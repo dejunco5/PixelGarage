@@ -14,6 +14,8 @@ from typing import List, Optional
 from datetime import datetime, timezone
 
 from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent
+from PIL import Image
+import io
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -56,6 +58,31 @@ def strip_data_url(b64: str) -> str:
     if "," in b64 and b64.strip().startswith("data:"):
         return b64.split(",", 1)[1]
     return b64
+
+
+# Longest-edge target and JPEG quality tuned to the lowest settings that still
+# give consistent vehicle make/model detection while minimizing token cost.
+LLM_MAX_EDGE = 512
+LLM_JPEG_QUALITY = 70
+
+
+def downscale_for_llm(clean_b64: str) -> str:
+    """Return a small, low-quality JPEG base64 to cut LLM token cost."""
+    try:
+        raw = base64.b64decode(clean_b64)
+        img = Image.open(io.BytesIO(raw))
+        img = img.convert("RGB")
+        w, h = img.size
+        longest = max(w, h)
+        if longest > LLM_MAX_EDGE:
+            scale = LLM_MAX_EDGE / float(longest)
+            img = img.resize((max(1, int(w * scale)), max(1, int(h * scale))), Image.LANCZOS)
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG", quality=LLM_JPEG_QUALITY, optimize=True)
+        return base64.b64encode(buf.getvalue()).decode("utf-8")
+    except Exception as e:
+        logger.error(f"Downscale failed, using original: {e}")
+        return clean_b64
 
 
 def extract_json(text: str) -> dict:
@@ -144,12 +171,15 @@ async def recognize(req: RecognizeRequest):
     except Exception:
         raise HTTPException(status_code=400, detail="Invalid image data")
 
-    car = await recognize_car(clean_b64)
+    # Downscaled/compressed copy sent to the AI models to reduce credit cost.
+    llm_b64 = downscale_for_llm(clean_b64)
+
+    car = await recognize_car(llm_b64)
     original_data_url = f"data:image/jpeg;base64,{clean_b64}"
 
     sprite = None
     if str(car.get("make", "")).lower() != "unknown":
-        sprite = await generate_sprite(clean_b64, car)
+        sprite = await generate_sprite(llm_b64, car)
 
     record = CarRecord(
         make=str(car.get("make", "Unknown")),
