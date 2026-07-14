@@ -179,7 +179,7 @@ async def recognize(req: RecognizeRequest):
 
     sprite = None
     if str(car.get("make", "")).lower() != "unknown":
-        sprite = await generate_sprite(llm_b64, car)
+        sprite = await generate_sprite(clean_b64, car)
 
     record = CarRecord(
         make=str(car.get("make", "Unknown")),
