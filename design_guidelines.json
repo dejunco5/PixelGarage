@@ -1,0 +1,121 @@
+{
+  "theme": "dark",
+  "archetype": "ELECTRIC & NEON (Future, Speed, Disruption) mixed with High-End Automotive Precision",
+  "typography": {
+    "headings": {
+      "family": "'Unbounded', sans-serif",
+      "weights": ["400", "700", "900"],
+      "description": "Wide, geometric, and aggressive. Used for impact and tech/arcade feel.",
+      "tracking": "tracking-tighter"
+    },
+    "body": {
+      "family": "'JetBrains Mono', monospace",
+      "weights": ["400", "500"],
+      "description": "Developer/Terminal UI font. Provides the 'AI recognition diagnostic' feel."
+    },
+    "hierarchy": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl tracking-tighter font-black",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl tracking-tight font-bold",
+      "h3": "text-xl sm:text-2xl font-bold",
+      "body": "text-base leading-relaxed",
+      "labels": "text-xs tracking-[0.2em] uppercase text-cyan-400"
+    }
+  },
+  "colors": {
+    "background": {
+      "base": "#050505",
+      "surface": "#0B0C10",
+      "surface_elevated": "#12141A"
+    },
+    "accents": {
+      "primary": "#00FFFF",
+      "secondary": "#FF00FF",
+      "tertiary": "#39FF14"
+    },
+    "text": {
+      "primary": "#FFFFFF",
+      "secondary": "#A0AAB2",
+      "muted": "#4A5568"
+    },
+    "states": {
+      "processing": "#FF00FF",
+      "success": "#39FF14",
+      "error": "#FF3333"
+    }
+  },
+  "visual_enhancers": {
+    "surfaces": "Retro-Futurism Terminal Look. Surfaces should be flat with 0px or 2px border radius. Use sharp, high-contrast borders (e.g., border-cyan/30).",
+    "glows": "Subtle drop-shadows on active elements (e.g., drop-shadow-[0_0_8px_rgba(0,255,255,0.5)]).",
+    "textures": "Background noise/grain overlay (opacity 3-5%) to ground the deep blacks. CRT scanlines (repeating linear gradient) on the camera viewfinder and AI processing states.",
+    "borders": "Expose the grid. Use border-collapse style layouts with visible technical borders.",
+    "tracing_beam": "Use a shimmering animated border around the camera/upload container when in the 'processing' state."
+  },
+  "components": {
+    "buttons": "Sharp edges (rounded-none). High contrast. Default state: transparent background, cyan border, cyan text. Hover state: cyan background, black text. Include a subtle inner glow.",
+    "inputs": "Flat, dark surfaces with cyan or pink borders on focus. Monospace font for input text.",
+    "camera_viewfinder": "Should look like an automotive HUD (Heads-Up Display) or a sniper scope. Include corner crosshairs, a central reticle, and monospace data readouts (e.g., ISO, Exposure simulated values).",
+    "gallery_cards": "Bento grid items. When hovering over a gallery item, the original image should glitch or instantly swap to the pixel art sprite.",
+    "toasts": "Use Sonner. Dark mode, monospace font, neon borders based on toast type (green for success, pink for loading)."
+  },
+  "grids_and_layouts": {
+    "spacing": "Generous spacing. Use p-8 or p-12 for major sections. Wide gaps (gap-8, gap-12) for layout.",
+    "header": "Sticky, glassmorphism: bg-black/60 backdrop-blur-xl border-b border-cyan/20. Z-index 50.",
+    "main_container": "Centrally focused for the active task (upload/camera), max-w-5xl mx-auto.",
+    "history_gallery": "MODE A: THE 'TETRIS' GRID. Asymmetrical bento box layout. Base grid-cols-1 md:grid-cols-8 lg:grid-cols-12. Mix tall and wide spans. Avoid boring symmetrical squares."
+  },
+  "motion_and_interactions": {
+    "hover": "Instant color swaps (cyan to black, etc.) without slow fades to mimic retro arcade snappiness.",
+    "page_load": "Staggered entrance animations. Elements wipe in like a terminal booting up.",
+    "ai_processing": "When AI is generating the sprite, show a scanning laser effect over the original image, accompanied by monospace text logging 'fake' processing steps (e.g., 'ANALYZING CHASSIS...', 'APPLYING CELL-SHADED MATRIX...').",
+    "transitions": "Use specific properties (e.g., transition: background-color 0.15s ease, transform 0.1s ease). No 'transition: all'."
+  },
+  "accessibility": {
+    "contrast": "Ensure neon colors against black meet APCA contrast ratios. Use text-shadow if placing text over images.",
+    "focus": "High-contrast focus rings: focus:ring-2 focus:ring-cyan-400 focus:outline-none.",
+    "motion": "Respect prefers-reduced-motion for the CRT and scanning effects.",
+    "testing": "All interactive elements MUST have data-testid attributes."
+  },
+  "media": {
+    "image_treatment": "Gallery original photos should have a subtle grayscale or blue-tinted filter until hovered, to let the pixel art sprites pop in full color.",
+    "icons": "Use Phosphor Icons (sharp/regular) or Lucide React. Keep them minimal and technical."
+  },
+  "image_urls": {
+    "gallery_placeholders": [
+      {
+        "url": "https://images.unsplash.com/photo-1759886512932-53724250433f?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzh8MHwxfHNlYXJjaHwxfHxzcG9ydHMlMjBjYXIlMjBuZW9uJTIwY2l0eXxlbnwwfHx8fDE3ODQwNjU2MTd8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Grey sports car on a city street at night. Use as a placeholder for 'Original Image' in history."
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1751412062417-de445b7de562?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzh8MHwxfHNlYXJjaHwyfHxzcG9ydHMlMjBjYXIlMjBuZW9uJTIwY2l0eXxlbnwwfHx8fDE3ODQwNjU2MTd8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Yellow sports car. Use as a placeholder for 'Original Image' in history."
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1701080460395-dc4219608aa7?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1ODR8MHwxfHNlYXJjaHwyfHxwaXhlbCUyMGFydCUyMGNhciUyMGlsbHVzdHJhdGlvbnxlbnwwfHx8fDE3ODQwNjU2MTd8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Pixel art car illustration. Use as a placeholder for 'Generated Sprite' in history."
+      }
+    ]
+  },
+  "instructions_to_main_agent": {
+    "setup": "Use React (JS, not TSX). Install Tailwind. Install lucide-react, sonner, framer-motion, and react-webcam.",
+    "fonts": "Add Unbounded and JetBrains Mono from Google Fonts in index.html or global css.",
+    "shadcn": "If using Shadcn components, heavily customize them to remove standard Vercel styles. Make them sharp, flat, and neon.",
+    "camera": "Implement camera capture using react-webcam or standard HTML5 video/canvas. Ensure mobile responsiveness.",
+    "mocking": "MOCK the AI recognition and sprite generation process. Use setTimeout to simulate a 3-5 second delay, showing the processing state, then return a mocked result (e.g., 'Make: Nissan, Model: GT-R') and display the placeholder pixel art image."
+  },
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
+    "Do not converge toward generic 'AI slop' aesthetics. Make it creative, distinctive, and surprisingly high-end.",
+    "Do not use dark colors as gradients. Use solid dark colors with noise textures.",
+    "Do not make generic centered layouts. Use asymmetrical bento grids for the gallery.",
+    "Create depth through layered design elements with z-index hierarchy, even in flat UI.",
+    "Use glass-morphism effects with backdrop filters (12-24px blur) for sticky navs.",
+    "You MUST NOT apply universal transitions (e.g., transition: all). Target specific properties.",
+    "You MUST NOT center align the app container in CSS. Keep text alignment natural.",
+    "Always use modern button styles (sharp corners for this theme) with interaction animations.",
+    "NEVER use emoji characters for icons. Use proper icon libraries.",
+    "Every interaction needs micro-animations. Static is dead.",
+    "Use 2-3x more spacing than feels comfortable.",
+    "Include data-testid attributes on all interactive elements.",
+    "Write .js / .jsx files, not .tsx.",
+    "DO NOT use complete transparent backgrounds in headers or overlays that have content under them."
+  ]
+}
