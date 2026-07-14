@@ -85,7 +85,17 @@ async def recognize_car(image_b64: str) -> dict:
         "'description' is one short sentence about the car. If no car is visible, set make and model to \"Unknown\"."
     )
     msg = UserMessage(text=prompt, file_contents=[ImageContent(image_b64)])
-    resp = await chat.send_message(msg)
+    try:
+        resp = await chat.send_message(msg)
+    except Exception as e:
+        err = str(e)
+        logger.error(f"Recognition LLM call failed: {err}")
+        if "Budget has been exceeded" in err or "budget" in err.lower():
+            raise HTTPException(
+                status_code=402,
+                detail="AI credits exhausted. Top up your Universal Key (Profile → Universal Key → Add Balance) and try again.",
+            )
+        raise HTTPException(status_code=502, detail="AI recognition service is unavailable right now. Please try again.")
     data = extract_json(resp if isinstance(resp, str) else str(resp))
     if not data:
         raise HTTPException(status_code=502, detail="Could not identify the car from the image.")
