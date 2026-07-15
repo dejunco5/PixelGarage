@@ -29,7 +29,9 @@ export default function ScanPage() {
       const { data } = await api.post("/recognize", payload);
       setResult(data.record);
       setStatus("done");
-      if (data.record.make?.toLowerCase() === "unknown") {
+      const vt = (data.record.vehicle_type || "").toLowerCase();
+      const detected = vt && !["none", "unknown", "n/a", ""].includes(vt);
+      if (!detected) {
         toast.warning("NO VEHICLE DETECTED", { id: t });
       } else {
         toast.success(`IDENTIFIED: ${data.record.make} ${data.record.model}`, { id: t });
@@ -62,12 +64,13 @@ export default function ScanPage() {
           AI vehicle recognition + sprite synthesis
         </p>
         <h1 className="font-fredoka text-4xl font-bold leading-tight tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-          Snap a car.{" "}
+          Snap any ride.{" "}
           <span className="text-primary">Forge its sprite.</span>
         </h1>
         <p className="mt-5 max-w-xl font-nunito text-base leading-relaxed text-muted-foreground">
-          Upload or capture any vehicle. We identify the exact make &amp; model,
-          render a clean HD cell-shaded sprite, and add it to your garage.
+          Cars, motorcycles, planes, trains, boats, tractors &amp; more — we
+          identify the make &amp; model, render a clean HD cell-shaded sprite,
+          and add it to your garage.
         </p>
       </section>
 

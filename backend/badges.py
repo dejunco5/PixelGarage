@@ -12,6 +12,7 @@ BADGES = [
     {"id": "german_engineering", "name": "German Engineering", "description": "Scan 3 different German marques.", "icon": "Cog", "tier": "silver"},
     {"id": "jdm_legend", "name": "JDM Legend", "description": "Scan 3 different Japanese marques.", "icon": "Zap", "tier": "silver"},
     {"id": "electric_pioneer", "name": "Electric Pioneer", "description": "Scan an EV brand.", "icon": "BatteryCharging", "tier": "silver"},
+    {"id": "all_terrain", "name": "All-Terrain", "description": "Collect 4+ different vehicle types.", "icon": "Compass", "tier": "gold"},
 ]
 
 EXOTIC = {"ferrari", "lamborghini", "mclaren", "bugatti", "aston martin", "bentley",
@@ -26,8 +27,14 @@ def _norm(v):
 
 
 def evaluate_badges(records):
-    """records: list of dicts with 'make' and 'model'. Returns set of earned badge ids."""
-    known = [r for r in records if _norm(r.get("make")) not in ("", "unknown")]
+    """records: dicts with 'make', 'model', optional 'vehicle_type'. Returns earned badge ids."""
+    # A record counts as a vehicle if it has a known make OR a known vehicle_type
+    # (covers legacy car records that predate vehicle_type, and branded-unknown vehicles).
+    known = [
+        r for r in records
+        if _norm(r.get("make")) not in ("", "unknown")
+        or _norm(r.get("vehicle_type")) not in ("", "none", "unknown", "n/a")
+    ]
     n = len(known)
     earned = set()
 
@@ -62,5 +69,15 @@ def evaluate_badges(records):
         earned.add("jdm_legend")
     if makes & EV:
         earned.add("electric_pioneer")
+
+    vtypes = set()
+    for r in known:
+        vt = _norm(r.get("vehicle_type"))
+        if vt in ("", "none", "unknown"):
+            vt = "car" if _norm(r.get("make")) not in ("", "unknown") else ""
+        if vt and vt != "other":
+            vtypes.add(vt)
+    if len(vtypes) >= 4:
+        earned.add("all_terrain")
 
     return earned

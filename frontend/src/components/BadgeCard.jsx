@@ -1,10 +1,10 @@
 import {
   Sparkles, Car, Gauge, Trophy, Crown, Warehouse, Heart, Flame, Cog, Zap,
-  BatteryCharging, Lock,
+  BatteryCharging, Compass, Lock,
 } from "lucide-react";
 
 const ICONS = {
-  Sparkles, Car, Gauge, Trophy, Crown, Warehouse, Heart, Flame, Cog, Zap, BatteryCharging,
+  Sparkles, Car, Gauge, Trophy, Crown, Warehouse, Heart, Flame, Cog, Zap, BatteryCharging, Compass,
 };
 
 const TIER_COLOR = {

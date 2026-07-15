@@ -12,7 +12,8 @@ const Stat = ({ label, value }) => (
 );
 
 export default function ResultView({ result, onReset }) {
-  const unknown = result.make?.toLowerCase() === "unknown";
+  const vt = (result.vehicle_type || "").toLowerCase();
+  const unknown = !vt || ["none", "unknown", "n/a"].includes(vt);
 
   const download = () => {
     if (!result.sprite_image) return;
@@ -94,6 +95,7 @@ export default function ResultView({ result, onReset }) {
       </div>
 
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat label="Type" value={result.vehicle_type} />
         <Stat label="Make" value={result.make} />
         <Stat label="Model" value={result.model} />
         <Stat label="Year" value={result.year} />

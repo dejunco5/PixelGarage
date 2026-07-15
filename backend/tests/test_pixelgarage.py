@@ -225,11 +225,11 @@ class TestProfile:
         for k in ("total_scans", "unique_makes", "unique_models",
                   "badges_earned", "badges_total"):
             assert k in stats
-        assert stats["badges_total"] == 11
+        assert stats["badges_total"] == 12
         assert stats["total_scans"] >= 1
         assert stats["badges_earned"] >= 1
-        # 11 badges total in response
-        assert len(data["badges"]) == 11
+        # 12 badges total in response (added all_terrain)
+        assert len(data["badges"]) == 12
         earned_ids = {b["id"] for b in data["badges"] if b.get("earned")}
         assert "first_scan" in earned_ids
 
@@ -284,12 +284,12 @@ class TestDelete:
 
 
 # ---------------- Badges listing ----------------
-def test_badges_list_has_11(api, base_url):
+def test_badges_list_has_12(api, base_url):
     r = api.get(f"{base_url}/api/badges")
     assert r.status_code == 200
     badges = r.json()
     assert isinstance(badges, list)
-    assert len(badges) == 11
+    assert len(badges) == 12
     ids = [b["id"] for b in badges]
-    for expected in ("first_scan", "exotic_hunter", "electric_pioneer"):
+    for expected in ("first_scan", "exotic_hunter", "electric_pioneer", "all_terrain"):
         assert expected in ids

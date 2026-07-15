@@ -50,6 +50,7 @@ class CarRecord(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     user_id: Optional[str] = None
     user_name: Optional[str] = None
+    vehicle_type: Optional[str] = "Car"
     make: str
     model: str
     year: Optional[str] = None
@@ -138,16 +139,22 @@ async def recognize_car(image_b64: str) -> dict:
         api_key=EMERGENT_LLM_KEY,
         session_id=f"recognize-{uuid.uuid4()}",
         system_message=(
-            "You are an expert automotive identification system. Given a photo of a car, "
-            "identify it as accurately as possible and respond ONLY with strict JSON."
+            "You are an expert vehicle identification system covering ALL vehicle types "
+            "(cars, motorcycles, trucks, buses, vans, airplanes, helicopters, trains, boats/ships, "
+            "tractors and other machinery). Given a photo, identify the vehicle as accurately as "
+            "possible and respond ONLY with strict JSON."
         ),
     ).with_model("gemini", VISION_MODEL)
 
     prompt = (
-        "Identify the car in this image. Respond ONLY with a JSON object using exactly these keys: "
-        '"make", "model", "year", "color", "body_type", "confidence", "description". '
-        "'year' is a best-guess model year or range. 'confidence' is one of Low/Medium/High. "
-        "'description' is one short sentence about the car. If no car is visible, set make and model to \"Unknown\"."
+        "Identify the vehicle in this image. Respond ONLY with a JSON object using exactly these keys: "
+        '"vehicle_type", "make", "model", "year", "color", "body_type", "confidence", "description". '
+        '"vehicle_type" MUST be one of exactly: '
+        '"Car", "Motorcycle", "Truck", "Bus", "Van", "Airplane", "Helicopter", "Train", "Boat", "Tractor", "Other". '
+        "'make' is the manufacturer/brand (use \"Unknown\" if unclear), 'model' the model name. "
+        "'year' is a best-guess year or range. 'confidence' is one of Low/Medium/High. "
+        "'description' is one short sentence about the vehicle. "
+        "If NO vehicle is visible at all, set vehicle_type to \"None\" and make and model to \"Unknown\"."
     )
     msg = UserMessage(text=prompt, file_contents=[ImageContent(image_b64)])
     try:
@@ -163,7 +170,7 @@ async def recognize_car(image_b64: str) -> dict:
         raise HTTPException(status_code=502, detail="AI recognition service is unavailable right now. Please try again.")
     data = extract_json(resp if isinstance(resp, str) else str(resp))
     if not data:
-        raise HTTPException(status_code=502, detail="Could not identify the car from the image.")
+        raise HTTPException(status_code=502, detail="Could not identify the vehicle from the image.")
     return data
 
 
@@ -174,12 +181,13 @@ async def generate_sprite(image_b64: str, car: dict) -> Optional[str]:
         system_message="You are a professional pixel-art sprite artist.",
     ).with_model("gemini", IMAGE_MODEL).with_params(modalities=["image", "text"])
 
+    vtype = car.get("vehicle_type", "") or "vehicle"
     descriptor = f"{car.get('year','')} {car.get('color','')} {car.get('make','')} {car.get('model','')}".strip()
     prompt = (
-        f"Create a clean, high-definition, modern cell-shaded pixel art sprite of this exact car "
+        f"Create a clean, high-definition, modern cell-shaded pixel art sprite of this exact {vtype.lower()} "
         f"(a {descriptor}). Render it as a crisp side-profile game sprite: bold cel-shaded coloring, "
-        f"clean pixel edges, subtle highlights and shadows, vibrant colors matching the real car. "
-        f"Center the car on a flat solid dark background. No text, no watermark, single vehicle."
+        f"clean pixel edges, subtle highlights and shadows, vibrant colors matching the real vehicle. "
+        f"Center the {vtype.lower()} on a flat solid dark background. No text, no watermark, single vehicle."
     )
     msg = UserMessage(text=prompt, file_contents=[ImageContent(image_b64)])
     try:
@@ -332,8 +340,11 @@ async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
     car = await recognize_car(llm_b64)
     original_data_url = f"data:image/jpeg;base64,{clean_b64}"
 
+    vtype = str(car.get("vehicle_type", "") or "").strip()
+    is_vehicle = vtype.lower() not in ("", "none", "unknown", "n/a", "null")
+
     sprite = None
-    if str(car.get("make", "")).lower() != "unknown":
+    if is_vehicle:
         sprite = await generate_sprite(clean_b64, car)  # full-res reference for sharper sprite
 
     # Location (optional): fuzz when the user chose obscured precision.
@@ -348,6 +359,7 @@ async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
     record = CarRecord(
         user_id=user["user_id"],
         user_name=user.get("name") or user.get("email"),
+        vehicle_type=vtype if is_vehicle else "None",
         make=str(car.get("make", "Unknown")),
         model=str(car.get("model", "Unknown")),
         year=str(car.get("year")) if car.get("year") is not None else None,
@@ -365,7 +377,7 @@ async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
 
     # Recompute badges and detect newly earned ones.
     records = await db.car_records.find(
-        {"user_id": user["user_id"]}, {"_id": 0, "make": 1, "model": 1}
+        {"user_id": user["user_id"]}, {"_id": 0, "make": 1, "model": 1, "vehicle_type": 1}
     ).to_list(1000)
     earned = evaluate_badges(records)
     previous = set(user.get("earned_badges", []))
@@ -402,7 +414,7 @@ async def delete_record(record_id: str, user: dict = Depends(current_user)):
         raise HTTPException(status_code=404, detail="Record not found")
     # Recompute badges after deletion.
     records = await db.car_records.find(
-        {"user_id": user["user_id"]}, {"_id": 0, "make": 1, "model": 1}
+        {"user_id": user["user_id"]}, {"_id": 0, "make": 1, "model": 1, "vehicle_type": 1}
     ).to_list(1000)
     await db.users.update_one(
         {"user_id": user["user_id"]}, {"$set": {"earned_badges": sorted(evaluate_badges(records))}}
@@ -443,7 +455,8 @@ async def list_badges():
 
 # ---------------- Community: Feed & Map ----------------
 
-KNOWN_FILTER = {"make": {"$not": {"$regex": "^unknown$", "$options": "i"}}}
+# Any record that produced a sprite is a recognized vehicle (regardless of make).
+KNOWN_FILTER = {"sprite_image": {"$ne": None}}
 
 
 @api_router.get("/feed")
@@ -456,6 +469,7 @@ async def get_feed(limit: int = 30, skip: int = 0, _: dict = Depends(current_use
     # Normalize legacy records that predate the location/user_name fields.
     for d in docs:
         d.setdefault("user_name", None)
+        d.setdefault("vehicle_type", "Car")
         d.setdefault("lat", None)
         d.setdefault("lng", None)
         d.setdefault("location_precision", None)
