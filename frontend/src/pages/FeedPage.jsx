@@ -25,7 +25,13 @@ function FeedCard({ item }) {
   const hasSprite = Boolean(item.sprite_image);
   const [mode, setMode] = useState(hasSprite ? "sprite" : "photo");
   const [flipped, setFlipped] = useState(false);
+  const [overlayVisible, setOverlayVisible] = useState(true);
   const [place, setPlace] = useState(null);
+
+  const handleFlip = () => {
+    setOverlayVisible(false); // hide front overlays for the whole animation
+    setFlipped((f) => !f);
+  };
   const img = mode === "sprite" && hasSprite ? item.sprite_image : item.original_image;
 
   const hasLoc = item.lat != null && item.lng != null;
@@ -63,11 +69,15 @@ function FeedCard({ item }) {
     <div
       data-testid={`feed-card-${item.id}`}
       className="[perspective:1400px]"
-      onClick={() => setFlipped((f) => !f)}
+      onClick={handleFlip}
     >
       <div
         className="relative h-72 w-full cursor-pointer transition-transform duration-500 [transform-style:preserve-3d]"
         style={{ transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)" }}
+        onTransitionEnd={() => {
+          // Only restore the front overlays once we're back on the front face.
+          if (!flipped) setOverlayVisible(true);
+        }}
       >
         {/* FRONT */}
         <div className="card-cozy absolute inset-0 flex flex-col overflow-hidden p-0 [backface-visibility:hidden]">
@@ -78,12 +88,12 @@ function FeedCard({ item }) {
               alt={`${item.make} ${item.model}`}
               className="h-full w-full object-cover animate-in fade-in duration-300"
             />
-            {hasSprite && (
+            {hasSprite && overlayVisible && (
               <div className="absolute left-2 top-2">
                 <CardMediaToggle mode={mode} setMode={setMode} testid={`feed-toggle-${item.id}`} />
               </div>
             )}
-            {hasLoc && (
+            {hasLoc && overlayVisible && (
               <span className="chip absolute right-2 top-2 !py-0.5 text-xs">
                 <MapPin className="h-3 w-3" />
                 {obscured ? "approx" : "located"}
