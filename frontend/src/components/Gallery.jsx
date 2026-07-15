@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Trash2, MapPin } from "lucide-react";
 import CardMediaToggle from "@/components/CardMediaToggle";
+import { formatWhen } from "@/lib/mapUtils";
 
 function GalleryCard({ item, onDelete }) {
   const hasSprite = Boolean(item.sprite_image);
@@ -8,6 +9,34 @@ function GalleryCard({ item, onDelete }) {
   const src = mode === "sprite" && hasSprite ? item.sprite_image : item.original_image;
   const hasLoc = item.lat != null && item.lng != null;
   const obscured = item.location_precision === "obscured";
+  const [place, setPlace] = useState(null);
+
+  useEffect(() => {
+    if (!hasLoc || place) return;
+    let cancelled = false;
+    fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${item.lat}&lon=${item.lng}&zoom=10&addressdetails=1`,
+      { headers: { Accept: "application/json" } }
+    )
+      .then((r) => r.json())
+      .then((d) => {
+        if (cancelled) return;
+        const a = d.address || {};
+        const city = a.city || a.town || a.village || a.hamlet || a.suburb || a.county;
+        const iso = a["ISO3166-2-lvl4"];
+        const region = iso && iso.includes("-") ? iso.split("-")[1] : a.state || a.country;
+        const name = [city, region].filter(Boolean).join(", ");
+        if (name) setPlace(name);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [hasLoc, place, item.lat, item.lng]);
+
+  const locationText =
+    place ||
+    (hasLoc ? `${obscured ? "≈ " : ""}${item.lat.toFixed(3)}, ${item.lng.toFixed(3)}` : "");
 
   return (
     <div
@@ -21,25 +50,35 @@ function GalleryCard({ item, onDelete }) {
           alt={`${item.make} ${item.model}`}
           className="h-full w-full object-cover animate-in fade-in duration-300"
         />
-        {hasLoc && (
-          <span className="chip absolute bottom-2 right-2 !py-0.5 text-xs">
-            <MapPin className="h-3 w-3" />
-            {obscured ? "approx" : "located"}
-          </span>
-        )}
       </div>
       {hasSprite && (
         <div className="absolute left-2 top-2">
           <CardMediaToggle mode={mode} setMode={setMode} testid={`gallery-toggle-${item.id}`} />
         </div>
       )}
-      <div className="flex flex-col gap-0.5 p-3">
-        <p className="font-fredoka text-base font-semibold text-foreground">
-          {item.make} <span className="text-primary">{item.model}</span>
-        </p>
-        <p className="font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
-          {[item.vehicle_type, item.year, item.color].filter(Boolean).join(" · ") || "—"}
-        </p>
+      <div className="flex items-start justify-between gap-2 p-3">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <p className="font-fredoka text-base font-semibold text-foreground">
+            {item.make} <span className="text-primary">{item.model}</span>
+          </p>
+          <p className="font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
+            {[item.vehicle_type, item.year, item.color].filter(Boolean).join(" · ") || "—"}
+          </p>
+        </div>
+        {hasLoc && (
+          <div
+            data-testid={`gallery-location-${item.id}`}
+            className="flex shrink-0 flex-col items-end gap-0.5 text-right"
+          >
+            <span className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
+              {formatWhen(item.created_at)}
+            </span>
+            <span className="flex items-center gap-1 font-vt323 text-xs uppercase tracking-wider text-secondary">
+              <MapPin className="h-3 w-3 shrink-0" />
+              {locationText}
+            </span>
+          </div>
+        )}
       </div>
       <button
         data-testid={`delete-${item.id}`}
