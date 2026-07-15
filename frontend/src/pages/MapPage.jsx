@@ -7,6 +7,7 @@ import { carIcon, formatWhen } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
 
 function ScanPopup({ point, detail }) {
+  const navigate = useNavigate();
   const img = detail && (detail.sprite_image || detail.original_image);
   return (
     <div className="w-48">
@@ -22,11 +23,36 @@ function ScanPopup({ point, detail }) {
       <p className="font-fredoka text-sm font-semibold text-foreground">
         {point.make} <span className="text-primary">{point.model}</span>
       </p>
-      <div className="mt-1 flex items-center justify-between font-nunito text-xs text-muted-foreground">
-        <span className="flex items-center gap-1 font-semibold">
-          <User className="h-3 w-3" /> {point.user_name || "Anon"}
+      <div className="mt-1.5 flex items-center justify-between gap-2">
+        <button
+          data-testid={`map-driver-${point.id}`}
+          onClick={() => navigate(`/u/${point.user_id}`)}
+          className="flex min-w-0 items-center gap-1.5 text-left"
+          title="View driver profile"
+        >
+          {point.user_picture ? (
+            <img
+              src={point.user_picture}
+              alt="driver"
+              className="h-7 w-7 shrink-0 rounded-full object-cover"
+            />
+          ) : (
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+              <User className="h-3.5 w-3.5" />
+            </span>
+          )}
+          <span className="min-w-0 leading-tight">
+            <span className="block font-vt323 text-[10px] uppercase tracking-wider text-muted-foreground">
+              Spotted by
+            </span>
+            <span className="block truncate font-fredoka text-xs font-semibold text-foreground hover:text-primary">
+              {point.user_name || "Anon"}
+            </span>
+          </span>
+        </button>
+        <span className="shrink-0 font-nunito text-[10px] text-muted-foreground">
+          {formatWhen(point.created_at)}
         </span>
-        <span>{formatWhen(point.created_at)}</span>
       </div>
     </div>
   );

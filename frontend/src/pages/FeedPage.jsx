@@ -112,19 +112,35 @@ function FeedCard({ item }) {
         {/* BACK */}
         <div className="card-cozy absolute inset-0 flex gap-3 p-4 [backface-visibility:hidden] [transform:rotateY(180deg)]">
           <div className="flex w-2/5 flex-col gap-2.5">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-border bg-primary/15 text-primary">
-                <User className="h-6 w-6" />
-              </span>
+            <button
+              data-testid={`feed-driver-${item.id}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                navigate(`/u/${item.user_id}`);
+              }}
+              className="flex items-center gap-2.5 text-left"
+              title="View driver profile"
+            >
+              {item.user_picture ? (
+                <img
+                  src={item.user_picture}
+                  alt="driver"
+                  className="h-11 w-11 shrink-0 rounded-full object-cover"
+                />
+              ) : (
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+                  <User className="h-6 w-6" />
+                </span>
+              )}
               <div className="min-w-0">
                 <p className="font-vt323 text-xs uppercase tracking-widest text-muted-foreground">
                   Spotted by
                 </p>
-                <p className="truncate font-fredoka text-sm font-semibold text-foreground">
+                <p className="truncate font-fredoka text-sm font-semibold text-foreground hover:text-primary">
                   {item.user_name || "Anon"}
                 </p>
               </div>
-            </div>
+            </button>
             <span className="font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
               {formatWhen(item.created_at)}
             </span>

@@ -10,6 +10,7 @@ import AuthPage from "@/pages/AuthPage";
 import ScanPage from "@/pages/ScanPage";
 import GaragePage from "@/pages/GaragePage";
 import ProfilePage from "@/pages/ProfilePage";
+import PublicProfilePage from "@/pages/PublicProfilePage";
 import FeedPage from "@/pages/FeedPage";
 import MapPage from "@/pages/MapPage";
 import ProPage from "@/pages/ProPage";
@@ -39,6 +40,7 @@ function AppRouter() {
         <Route path="/map" element={<MapPage />} />
         <Route path="/pro" element={<ProPage />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/u/:userId" element={<PublicProfilePage />} />
       </Route>
       <Route path="*" element={<Navigate to="/scan" replace />} />
     </Routes>

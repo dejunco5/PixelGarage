@@ -86,10 +86,10 @@ export default function ProfilePage() {
           <img
             src={user.picture}
             alt="avatar"
-            className="h-16 w-16 rounded-2xl border-2 border-border object-cover"
+            className="h-16 w-16 rounded-full object-cover"
           />
         ) : (
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-border bg-muted">
+          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/15">
             <User className="h-8 w-8 text-primary" />
           </div>
         )}
@@ -118,7 +118,7 @@ export default function ProfilePage() {
             )}
             {user.home_location?.name && (
               <span data-testid="profile-home" className="chip">
-                <MapPin className="h-3 w-3" /> {user.home_location.name}
+                <MapPin className="h-3 w-3" /> Garage Location: {user.home_location.name}
               </span>
             )}
           </div>

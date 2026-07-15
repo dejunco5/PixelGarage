@@ -25,6 +25,8 @@ const PRESET_AVATARS = Array.from({ length: 10 }, (_, i) => `/avatars/av${i + 1}
 export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
   const { checkAuth } = useAuth();
   const [name, setName] = useState(user.name || "");
+  const [email, setEmail] = useState(user.email || "");
+  const [currentPassword, setCurrentPassword] = useState("");
   const [picture, setPicture] = useState(user.picture || "");
   const [bio, setBio] = useState(user.bio || "");
   const [dcMake, setDcMake] = useState(user.dream_car?.make || "");
@@ -99,27 +101,40 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
   };
 
   const models = dcMake ? CAR_MAKES[dcMake] || [] : [];
+  const canEditEmail = user.auth_provider === "email";
+  const emailChanged =
+    canEditEmail && email.trim().toLowerCase() !== (user.email || "").toLowerCase();
 
   const save = async () => {
     if (!name.trim()) {
       toast.error("Driver name is required");
       return;
     }
+    if (emailChanged && !currentPassword) {
+      toast.error("Enter your current password to change your email");
+      return;
+    }
     setSaving(true);
     try {
-      await api.put("/profile", {
+      const payload = {
         name: name.trim(),
         picture: picture || null,
         bio,
         dream_car: { make: dcMake || null, model: dcModel || null },
         home_location: home,
-      });
+      };
+      if (emailChanged) {
+        payload.email = email.trim();
+        payload.current_password = currentPassword;
+      }
+      await api.put("/profile", payload);
       toast.success("Profile updated");
       await checkAuth();
       onSaved && onSaved();
       onOpenChange(false);
-    } catch {
-      toast.error("Could not save profile. Please try again.");
+    } catch (e) {
+      const d = e.response?.data?.detail;
+      toast.error(typeof d === "string" ? d : "Could not save profile. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -151,8 +166,8 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
                   type="button"
                   data-testid={`avatar-${src.split("/").pop().replace(".png", "")}`}
                   onClick={() => setPicture(src)}
-                  className={`relative h-14 w-14 overflow-hidden rounded-xl border-2 transition-transform duration-150 hover:-translate-y-0.5 ${
-                    picture === src ? "border-primary ring-2 ring-primary" : "border-border"
+                  className={`relative h-14 w-14 overflow-hidden rounded-full transition-transform duration-150 hover:-translate-y-0.5 ${
+                    picture === src ? "ring-2 ring-primary" : "ring-1 ring-border/60"
                   }`}
                 >
                   <img src={src} alt="avatar option" className="h-full w-full object-cover" />
@@ -167,13 +182,13 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
                 type="button"
                 data-testid="avatar-upload-btn"
                 onClick={() => fileRef.current?.click()}
-                className="flex h-14 w-14 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-dashed border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="flex h-14 w-14 flex-col items-center justify-center gap-0.5 rounded-full border-2 border-dashed border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 <Upload className="h-4 w-4" />
                 <span className="font-vt323 text-[10px] uppercase">Upload</span>
               </button>
               {picture && picture.startsWith("data:") && (
-                <div className="relative h-14 w-14 overflow-hidden rounded-xl border-2 border-primary ring-2 ring-primary">
+                <div className="relative h-14 w-14 overflow-hidden rounded-full ring-2 ring-primary">
                   <img src={picture} alt="your avatar" className="h-full w-full object-cover" />
                   <span className="absolute inset-0 flex items-center justify-center bg-primary/30">
                     <Check className="h-5 w-5 text-primary-foreground" />
@@ -203,6 +218,31 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
               placeholder="Your driver name"
             />
           </div>
+
+          {/* Email */}
+          {canEditEmail && (
+            <div className="flex flex-col gap-2">
+              <span className={label}>Email address</span>
+              <input
+                data-testid="edit-email"
+                type="email"
+                className="input-cozy"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+              />
+              {emailChanged && (
+                <input
+                  data-testid="edit-current-password"
+                  type="password"
+                  className="input-cozy"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="Current password (required to change email)"
+                />
+              )}
+            </div>
+          )}
 
           {/* Bio */}
           <div className="flex flex-col gap-2">

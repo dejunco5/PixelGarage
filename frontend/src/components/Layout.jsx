@@ -92,7 +92,7 @@ export default function Layout() {
               <img
                 src={user.picture}
                 alt="avatar"
-                className="h-9 w-9 rounded-xl border-2 border-border object-cover"
+                className="h-9 w-9 rounded-full object-cover"
               />
             ) : null}
             <span className="hidden font-nunito text-sm font-semibold text-muted-foreground lg:inline">
