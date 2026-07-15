@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
-import { Gauge, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { formatApiError } from "@/lib/api";
 
@@ -33,9 +33,11 @@ export default function AuthPage() {
     <div className="relative flex min-h-screen items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-8 flex items-center gap-2">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-            <Gauge className="h-6 w-6" />
-          </span>
+          <img
+            src="/logo-header.png"
+            alt="PixelGarage"
+            className="h-10 w-10 rounded-xl border-2 border-border object-cover"
+          />
           <span className="font-fredoka text-2xl font-bold tracking-tight text-foreground">
             Pixel<span className="text-primary">Garage</span>
           </span>
