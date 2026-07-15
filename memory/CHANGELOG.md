@@ -54,3 +54,12 @@
 
 ## 2026-06 — Located flag on garage cards
 - Added the same "located"/"approx" MapPin flag (from feed) to garage cards, positioned bottom-right of the image so it doesn't collide with the delete button or Sprite/Photo toggle. Verified live.
+
+## 2026-06 — Profile editor
+- New Edit button on Profile page opens a `ProfileEditor` dialog (`/app/frontend/src/components/ProfileEditor.jsx`).
+- Avatar: 10 pre-made pixel-art avatars (`/frontend/public/avatars/av1..10.png`, themed like the app icon) + custom upload (downscaled to 256px, stored as base64 in user.picture).
+- Driver name: editable; on save propagates to all the user's scans via `update_many` on car_records (feed "Spotted by", etc.).
+- Bio: max 250 chars (Pydantic-validated, 422 on overflow) with live counter.
+- Dream car: dependent Make -> Model dropdowns from `/frontend/src/lib/carData.js`.
+- Garage/home location: generalized city search via Nominatim (city/state only, no exact address).
+- Backend: `PUT /api/profile` (update_profile) + `public_user` now returns bio/dream_car/home_location. Tested end-to-end (iteration_11.json, 10/10 frontend pass, backend verified by curl). No bugs.
