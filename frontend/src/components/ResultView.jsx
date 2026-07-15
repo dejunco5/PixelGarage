@@ -103,12 +103,6 @@ export default function ResultView({ result, onReset }) {
         <Stat label="Body Type" value={result.body_type} />
         <Stat label="Confidence" value={result.confidence} />
       </div>
-
-      {result.description && (
-        <p className="mt-4 rounded-xl border-l-4 border-primary bg-muted/50 py-3 pl-4 font-nunito text-sm text-foreground">
-          {result.description}
-        </p>
-      )}
     </section>
   );
 }

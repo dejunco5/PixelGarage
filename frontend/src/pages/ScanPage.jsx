@@ -75,17 +75,13 @@ export default function ScanPage() {
   return (
     <div data-testid="scan-page">
       <section className="mb-10">
-        <p className="mb-3 font-vt323 text-lg uppercase tracking-widest text-secondary">
-          AI vehicle recognition + sprite synthesis
-        </p>
         <h1 className="font-fredoka text-4xl font-bold leading-tight tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-          Snap any ride.{" "}
-          <span className="text-primary">Forge its sprite.</span>
+          Capture and collect{" "}
+          <span className="text-primary">any ride.</span>
         </h1>
         <p className="mt-5 max-w-xl font-nunito text-base leading-relaxed text-muted-foreground">
-          Cars, motorcycles, planes, trains, boats, tractors &amp; more — we
-          identify the make &amp; model, render a clean HD cell-shaded sprite,
-          and add it to your garage.
+          Cars, motorcycles, planes, trains, boats, tractors &amp; more — you
+          capture it, we identify it, you collect it in your Pixel Garage.
         </p>
         {user && !user.is_pro && user.scan_limit != null && (
           <div

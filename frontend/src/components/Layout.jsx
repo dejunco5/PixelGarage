@@ -106,7 +106,7 @@ export default function Layout() {
       </main>
 
       <footer className="relative z-10 border-t-2 border-border py-6 text-center font-vt323 text-base uppercase tracking-widest text-muted-foreground">
-        PixelGarage · gemini vision + nano banana
+        Recognition and sprite generation powered by Gemini Vision + Nano Banana
       </footer>
     </div>
   );

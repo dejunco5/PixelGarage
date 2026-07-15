@@ -69,7 +69,7 @@ export default function LocationPicker({
     <div data-testid="location-picker" className="card-cozy mt-5 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 font-fredoka text-base font-semibold text-foreground">
-          <MapPin className="h-4 w-4 text-primary" /> Tag scan location
+          <MapPin className="h-4 w-4 text-primary" /> Tag capture location
           <span className="font-nunito text-sm font-normal text-muted-foreground">(optional)</span>
         </div>
         <div className="flex flex-wrap gap-2">
