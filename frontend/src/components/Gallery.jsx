@@ -1,24 +1,32 @@
 import { useState } from "react";
-import { Trash2 } from "lucide-react";
+import { Trash2, MapPin } from "lucide-react";
 import CardMediaToggle from "@/components/CardMediaToggle";
 
 function GalleryCard({ item, onDelete }) {
   const hasSprite = Boolean(item.sprite_image);
   const [mode, setMode] = useState(hasSprite ? "sprite" : "photo");
   const src = mode === "sprite" && hasSprite ? item.sprite_image : item.original_image;
+  const hasLoc = item.lat != null && item.lng != null;
+  const obscured = item.location_precision === "obscured";
 
   return (
     <div
       data-testid={`gallery-card-${item.id}`}
       className="card-cozy group relative overflow-hidden p-0 transition-transform duration-200 hover:-translate-y-1"
     >
-      <div className="aspect-video w-full overflow-hidden bg-muted">
+      <div className="relative aspect-video w-full overflow-hidden bg-muted">
         <img
           key={mode}
           src={src}
           alt={`${item.make} ${item.model}`}
           className="h-full w-full object-cover animate-in fade-in duration-300"
         />
+        {hasLoc && (
+          <span className="chip absolute bottom-2 right-2 !py-0.5 text-xs">
+            <MapPin className="h-3 w-3" />
+            {obscured ? "approx" : "located"}
+          </span>
+        )}
       </div>
       {hasSprite && (
         <div className="absolute left-2 top-2">

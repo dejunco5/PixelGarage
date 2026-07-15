@@ -51,3 +51,6 @@
 ## 2026-06 — Tap mini map -> Map page
 - Clicking/tapping a located feed card's mini map opens `/map?lat&lng&id` (click-capture overlay stops the flip).
 - MapPage reads focus params (`useSearchParams`): centers + zooms (15) on the scan and auto-opens that marker's popup via `markerRefs`. Verified live (MSC World America -> Longwood Gardens).
+
+## 2026-06 — Located flag on garage cards
+- Added the same "located"/"approx" MapPin flag (from feed) to garage cards, positioned bottom-right of the image so it doesn't collide with the delete button or Sprite/Photo toggle. Verified live.
