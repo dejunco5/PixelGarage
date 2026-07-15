@@ -12,6 +12,9 @@ import GaragePage from "@/pages/GaragePage";
 import ProfilePage from "@/pages/ProfilePage";
 import FeedPage from "@/pages/FeedPage";
 import MapPage from "@/pages/MapPage";
+import ProPage from "@/pages/ProPage";
+import PrivacyPage from "@/pages/PrivacyPage";
+import ConsentBanner from "@/components/ConsentBanner";
 
 function AppRouter() {
   const location = useLocation();
@@ -22,6 +25,7 @@ function AppRouter() {
   return (
     <Routes>
       <Route path="/login" element={<AuthPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
       <Route
         element={
           <ProtectedRoute>
@@ -33,6 +37,7 @@ function AppRouter() {
         <Route path="/garage" element={<GaragePage />} />
         <Route path="/feed" element={<FeedPage />} />
         <Route path="/map" element={<MapPage />} />
+        <Route path="/pro" element={<ProPage />} />
         <Route path="/profile" element={<ProfilePage />} />
       </Route>
       <Route path="*" element={<Navigate to="/scan" replace />} />
@@ -59,6 +64,7 @@ function App() {
         <ThemeProvider>
           <AuthProvider>
             <AppRouter />
+            <ConsentBanner />
           </AuthProvider>
         </ThemeProvider>
       </BrowserRouter>

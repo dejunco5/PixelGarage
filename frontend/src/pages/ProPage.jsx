@@ -1,0 +1,156 @@
+import { useState, useEffect, useCallback } from "react";
+import { useSearchParams, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { Crown, Check, Loader2, Sparkles } from "lucide-react";
+import api from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
+
+const PERKS = [
+  "Remove all ads",
+  "Unlimited vehicle scans every month",
+  "Support the app's running costs",
+  "Priority for future Pro-only sprite styles",
+];
+
+export default function ProPage() {
+  const { user, checkAuth } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [polling, setPolling] = useState(false);
+
+  const sessionId = params.get("session_id");
+
+  const pollStatus = useCallback(
+    async (sid, attempt = 0) => {
+      if (attempt > 8) {
+        setPolling(false);
+        toast.error("Payment status check timed out. If charged, refresh in a moment.");
+        return;
+      }
+      try {
+        const { data } = await api.get(`/payments/status/${sid}`);
+        if (data.payment_status === "paid") {
+          setPolling(false);
+          await checkAuth();
+          toast.success("Welcome to PixelGarage Pro! 🎉 Ads removed, scans unlimited.");
+          setParams({}, { replace: true });
+          return;
+        }
+        if (data.status === "expired") {
+          setPolling(false);
+          toast.error("Checkout session expired. Please try again.");
+          setParams({}, { replace: true });
+          return;
+        }
+      } catch {
+        /* keep polling */
+      }
+      setTimeout(() => pollStatus(sid, attempt + 1), 2000);
+    },
+    [checkAuth, setParams]
+  );
+
+  useEffect(() => {
+    if (sessionId) {
+      setPolling(true);
+      pollStatus(sessionId);
+    }
+  }, [sessionId, pollStatus]);
+
+  const upgrade = async () => {
+    setBusy(true);
+    try {
+      const origin = window.location.origin;
+      const { data } = await api.post("/payments/checkout", {
+        package_id: "pro_monthly",
+        origin_url: origin,
+      });
+      window.location.href = data.url; // redirect to Stripe Checkout
+    } catch (e) {
+      toast.error("Couldn't start checkout. Please try again.");
+      setBusy(false);
+    }
+  };
+
+  const isPro = user?.is_pro;
+
+  return (
+    <div data-testid="pro-page" className="mx-auto max-w-lg">
+      <div className="mb-8 flex items-center gap-3">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
+          <Crown className="h-5 w-5" />
+        </span>
+        <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+          PixelGarage Pro
+        </h1>
+      </div>
+
+      {polling ? (
+        <div className="card-cozy flex flex-col items-center gap-3 p-10 text-center">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <p className="font-fredoka text-lg font-semibold text-foreground">
+            Confirming your payment…
+          </p>
+          <p className="font-nunito text-sm text-muted-foreground">
+            This only takes a moment.
+          </p>
+        </div>
+      ) : isPro ? (
+        <div data-testid="pro-active" className="card-cozy flex flex-col items-center gap-4 p-10 text-center">
+          <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+            <Sparkles className="h-8 w-8" />
+          </span>
+          <p className="font-fredoka text-2xl font-bold text-foreground">You're Pro! 🎉</p>
+          <p className="font-nunito text-sm text-muted-foreground">
+            Ads are off and your scans are unlimited.
+            {user.pro_until && (
+              <> Your Pro pass is active until{" "}
+                <span className="font-semibold text-foreground">
+                  {new Date(user.pro_until).toLocaleDateString()}
+                </span>.
+              </>
+            )}
+          </p>
+          <button onClick={upgrade} disabled={busy} className="btn-ghost-cozy mt-2 px-6 py-3 text-sm disabled:opacity-50">
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Extend by 30 days"}
+          </button>
+        </div>
+      ) : (
+        <div className="card-cozy p-8">
+          <div className="flex items-end gap-1">
+            <span className="font-fredoka text-5xl font-bold text-foreground">$3.99</span>
+            <span className="mb-2 font-nunito text-sm text-muted-foreground">/ 30 days</span>
+          </div>
+          <p className="mt-1 font-nunito text-sm text-muted-foreground">
+            A renewable monthly pass — pay again anytime to extend.
+          </p>
+
+          <ul className="mt-6 flex flex-col gap-3">
+            {PERKS.map((p) => (
+              <li key={p} className="flex items-center gap-3 font-nunito text-sm text-foreground">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/15 text-primary">
+                  <Check className="h-4 w-4" />
+                </span>
+                {p}
+              </li>
+            ))}
+          </ul>
+
+          <button
+            data-testid="upgrade-btn"
+            onClick={upgrade}
+            disabled={busy}
+            className="btn-primary-cozy mt-8 flex w-full items-center justify-center gap-2 px-6 py-3.5 text-base disabled:opacity-60"
+          >
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Crown className="h-4 w-4" />}
+            Upgrade to Pro
+          </button>
+          <p className="mt-3 text-center font-nunito text-xs text-muted-foreground">
+            Secure checkout via Stripe. No card details are stored by us.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}

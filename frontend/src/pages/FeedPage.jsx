@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Rss, Loader2, User, MapPin } from "lucide-react";
 import api from "@/lib/api";
 import MediaToggle from "@/components/MediaToggle";
+import AdSlot from "@/components/AdSlot";
 import { formatWhen } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
 
@@ -106,6 +107,7 @@ export default function FeedPage() {
         </div>
       ) : (
         <>
+          <AdSlot slot="" className="mb-6" />
           <div
             data-testid="feed-grid"
             className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"

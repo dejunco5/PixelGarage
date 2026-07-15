@@ -11,9 +11,12 @@ import uuid
 from pathlib import Path
 from pydantic import BaseModel, Field, EmailStr
 from typing import List, Optional
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent
+from emergentintegrations.payments.stripe.checkout import (
+    StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest,
+)
 from PIL import Image
 import io
 
@@ -28,6 +31,12 @@ client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
 EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY')
+STRIPE_API_KEY = os.environ.get('STRIPE_API_KEY')
+
+# Pro / monetization config (server-defined; never trust client for amounts)
+FREE_SCAN_LIMIT = 20            # scans per calendar month for free users
+PRO_DAYS = 30                   # days of Pro granted per payment
+PRO_PACKAGES = {"pro_monthly": 3.99}  # USD, fixed server-side
 
 VISION_MODEL = "gemini-3.1-pro-preview"
 IMAGE_MODEL = "gemini-3.1-flash-image-preview"
@@ -212,6 +221,31 @@ MAX_FAILED = 5
 LOCKOUT_MIN = 15
 
 
+def user_is_pro(user: dict) -> bool:
+    pu = user.get("pro_until")
+    if not pu:
+        return False
+    if isinstance(pu, str):
+        try:
+            pu = datetime.fromisoformat(pu)
+        except Exception:
+            return False
+    if pu.tzinfo is None:
+        pu = pu.replace(tzinfo=timezone.utc)
+    return pu > datetime.now(timezone.utc)
+
+
+def month_start() -> str:
+    now = datetime.now(timezone.utc)
+    return now.replace(day=1, hour=0, minute=0, second=0, microsecond=0).isoformat()
+
+
+async def scans_this_month(user_id: str) -> int:
+    return await db.car_records.count_documents(
+        {"user_id": user_id, "created_at": {"$gte": month_start()}}
+    )
+
+
 def public_user(user: dict) -> dict:
     return {
         "user_id": user.get("user_id"),
@@ -219,6 +253,8 @@ def public_user(user: dict) -> dict:
         "name": user.get("name"),
         "picture": user.get("picture"),
         "auth_provider": user.get("auth_provider"),
+        "is_pro": user_is_pro(user),
+        "pro_until": user.get("pro_until"),
     }
 
 
@@ -317,7 +353,11 @@ async def logout(request: Request, response: Response):
 
 @api_router.get("/auth/me")
 async def me(user: dict = Depends(current_user)):
-    return public_user(user)
+    data = public_user(user)
+    used = await scans_this_month(user["user_id"])
+    data["scans_used"] = used
+    data["scan_limit"] = None if data["is_pro"] else FREE_SCAN_LIMIT
+    return data
 
 
 # ---------------- Recognition ----------------
@@ -327,6 +367,15 @@ async def me(user: dict = Depends(current_user)):
 async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
     if not EMERGENT_LLM_KEY:
         raise HTTPException(status_code=500, detail="LLM key not configured")
+
+    # Free-tier monthly scan limit (Pro users are unlimited).
+    if not user_is_pro(user):
+        used = await scans_this_month(user["user_id"])
+        if used >= FREE_SCAN_LIMIT:
+            raise HTTPException(
+                status_code=402,
+                detail=f"You've used all {FREE_SCAN_LIMIT} free scans this month. Upgrade to Pro for unlimited scans.",
+            )
 
     clean_b64 = strip_data_url(req.image_base64)
     try:
@@ -493,6 +542,113 @@ async def public_scan(record_id: str, _: dict = Depends(current_user)):
     if not doc:
         raise HTTPException(status_code=404, detail="Scan not found")
     return doc
+
+
+# ---------------- Payments (Stripe) : Pro upgrade ----------------
+
+
+class CheckoutRequest(BaseModel):
+    package_id: str
+    origin_url: str
+
+
+async def grant_pro(user_id: str):
+    """Extend the user's Pro window by PRO_DAYS from now (or from current expiry)."""
+    user = await db.users.find_one({"user_id": user_id})
+    if not user:
+        return
+    now = datetime.now(timezone.utc)
+    base = now
+    cur = user.get("pro_until")
+    if cur:
+        if isinstance(cur, str):
+            try:
+                cur = datetime.fromisoformat(cur)
+            except Exception:
+                cur = None
+        if cur:
+            if cur.tzinfo is None:
+                cur = cur.replace(tzinfo=timezone.utc)
+            if cur > now:
+                base = cur
+    new_until = (base + timedelta(days=PRO_DAYS)).isoformat()
+    await db.users.update_one({"user_id": user_id}, {"$set": {"pro_until": new_until}})
+
+
+async def process_paid_session(session_id: str):
+    """Idempotently mark a transaction paid and grant Pro exactly once."""
+    txn = await db.payment_transactions.find_one({"session_id": session_id})
+    if not txn or txn.get("payment_status") == "paid":
+        return
+    await db.payment_transactions.update_one(
+        {"session_id": session_id}, {"$set": {"payment_status": "paid", "status": "complete"}}
+    )
+    if txn.get("user_id"):
+        await grant_pro(txn["user_id"])
+
+
+@api_router.post("/payments/checkout")
+async def create_checkout(req: CheckoutRequest, http_request: Request, user: dict = Depends(current_user)):
+    if req.package_id not in PRO_PACKAGES:
+        raise HTTPException(status_code=400, detail="Invalid package")
+    amount = float(PRO_PACKAGES[req.package_id])
+
+    host_url = str(http_request.base_url)
+    webhook_url = f"{host_url}api/webhook/stripe"
+    stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
+
+    origin = req.origin_url.rstrip("/")
+    success_url = f"{origin}/pro?session_id={{CHECKOUT_SESSION_ID}}"
+    cancel_url = f"{origin}/pro"
+    metadata = {"user_id": user["user_id"], "package_id": req.package_id, "purpose": "pro_upgrade"}
+
+    checkout_req = CheckoutSessionRequest(
+        amount=amount, currency="usd", success_url=success_url, cancel_url=cancel_url, metadata=metadata
+    )
+    session: CheckoutSessionResponse = await stripe_checkout.create_checkout_session(checkout_req)
+
+    await db.payment_transactions.insert_one({
+        "session_id": session.session_id,
+        "user_id": user["user_id"],
+        "email": user.get("email"),
+        "package_id": req.package_id,
+        "amount": amount,
+        "currency": "usd",
+        "metadata": metadata,
+        "status": "initiated",
+        "payment_status": "pending",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    })
+    return {"url": session.url, "session_id": session.session_id}
+
+
+@api_router.get("/payments/status/{session_id}")
+async def checkout_status(session_id: str, user: dict = Depends(current_user)):
+    stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url="")
+    status: CheckoutStatusResponse = await stripe_checkout.get_checkout_status(session_id)
+    if status.payment_status == "paid":
+        await process_paid_session(session_id)
+    fresh = await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0, "password_hash": 0})
+    return {
+        "status": status.status,
+        "payment_status": status.payment_status,
+        "is_pro": user_is_pro(fresh) if fresh else False,
+        "pro_until": fresh.get("pro_until") if fresh else None,
+    }
+
+
+@api_router.post("/webhook/stripe")
+async def stripe_webhook(request: Request):
+    body = await request.body()
+    stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url="")
+    try:
+        result = await stripe_checkout.handle_webhook(body, request.headers.get("Stripe-Signature"))
+    except Exception as e:
+        logger.error(f"Stripe webhook error: {e}")
+        raise HTTPException(status_code=400, detail="Invalid webhook")
+    if getattr(result, "payment_status", None) == "paid" and getattr(result, "session_id", None):
+        await process_paid_session(result.session_id)
+    return {"received": True}
 
 
 app.include_router(api_router)

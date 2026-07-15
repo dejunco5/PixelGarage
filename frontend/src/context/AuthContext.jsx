@@ -27,12 +27,14 @@ export function AuthProvider({ children }) {
   const login = async (email, password) => {
     const { data } = await api.post("/auth/login", { email, password });
     setUser(data);
+    checkAuth(); // enrich with pro status + scan usage
     return data;
   };
 
   const register = async (name, email, password) => {
     const { data } = await api.post("/auth/register", { name, email, password });
     setUser(data);
+    checkAuth();
     return data;
   };
 

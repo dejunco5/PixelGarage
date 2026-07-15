@@ -1,14 +1,19 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { Crown } from "lucide-react";
 import api from "@/lib/api";
 import CapturePanel from "@/components/CapturePanel";
 import ProcessingOverlay from "@/components/ProcessingOverlay";
 import ResultView from "@/components/ResultView";
 import LocationPicker from "@/components/LocationPicker";
+import { useAuth } from "@/context/AuthContext";
 
 export default function ScanPage() {
   const [status, setStatus] = useState("idle"); // idle | processing | done
   const [result, setResult] = useState(null);
+  const { user, checkAuth } = useAuth();
+  const navigate = useNavigate();
 
   // Location state (optional).
   const [locEnabled, setLocEnabled] = useState(false);
@@ -29,6 +34,7 @@ export default function ScanPage() {
       const { data } = await api.post("/recognize", payload);
       setResult(data.record);
       setStatus("done");
+      checkAuth(); // refresh scan usage
       const vt = (data.record.vehicle_type || "").toLowerCase();
       const detected = vt && !["none", "unknown", "n/a", ""].includes(vt);
       if (!detected) {
@@ -45,8 +51,17 @@ export default function ScanPage() {
         }, 600 * (i + 1));
       });
     } catch (e) {
-      const msg = e.response?.data?.detail || "Recognition failed. Try another image.";
-      toast.error(typeof msg === "string" ? msg : "Recognition failed.", { id: t });
+      const detail = e.response?.data?.detail;
+      const msg = typeof detail === "string" ? detail : "Recognition failed. Try another image.";
+      if (e.response?.status === 402 && /scan/i.test(msg)) {
+        toast.error(msg, {
+          id: t,
+          action: { label: "Go Pro", onClick: () => navigate("/pro") },
+          duration: 8000,
+        });
+      } else {
+        toast.error(msg, { id: t });
+      }
       setStatus("idle");
     }
   };
@@ -72,6 +87,23 @@ export default function ScanPage() {
           identify the make &amp; model, render a clean HD cell-shaded sprite,
           and add it to your garage.
         </p>
+        {user && !user.is_pro && user.scan_limit != null && (
+          <div
+            data-testid="scan-usage"
+            className="mt-5 flex flex-wrap items-center gap-3 rounded-xl border-2 border-border bg-card px-4 py-2.5"
+          >
+            <span className="font-nunito text-sm text-foreground">
+              <span className="font-bold">{Math.max(0, user.scan_limit - (user.scans_used || 0))}</span>{" "}
+              of {user.scan_limit} free scans left this month
+            </span>
+            <button
+              onClick={() => navigate("/pro")}
+              className="flex items-center gap-1.5 font-fredoka text-sm font-semibold text-primary hover:opacity-70"
+            >
+              <Crown className="h-3.5 w-3.5" /> Go unlimited
+            </button>
+          </div>
+        )}
       </section>
 
       {status === "done" && result ? (

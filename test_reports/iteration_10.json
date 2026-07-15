@@ -1,0 +1,50 @@
+{
+  "summary": "Monetization (Stripe Pro + AdSense + free scan limit + consent + privacy) fully tested. 9/9 backend tests PASS (pytest_monetization.xml) and all 15 targeted frontend flows PASS: /privacy (public, no auth), consent-banner + consent-accept + localStorage pg-consent=accepted, login as free user, nav-pro visible, scan-usage indicator visible ('17 of 20 free scans left'), /pro shows $3.99 / 30 days + upgrade-btn, upgrade-btn triggers POST /api/payments/checkout -> 200 with checkout.stripe.com URL, ad-slot renders on Feed for non-Pro, Pro user (pro_until set in Mongo, re-logged in) sees nav-pro=Pro state, /pro shows pro-active card, scan-usage hidden, ad-slot hidden on Feed, all regression pages (garage/feed/map/profile) load, theme-toggle works. Free-limit gate verified WITHOUT spending LLM credits by pre-seeding 20 lightweight car_records in Mongo and asserting /api/recognize returns 402 with an 'upgrade' message. Also verified Pro user bypasses the gate (25 seeded records still returns 400 for invalid image, NOT 402).",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "AdSlot / FeedPage",
+        "issue": "Uncaught runtime error overlay appears on /feed for NON-Pro users: 'adsbygoogle.push() error: All ins elements in the DOM with class=adsbygoogle already have ads in them.' The try/catch in AdSlot.jsx does NOT catch it because Google's adsbygoogle.js throws the TagError asynchronously (window.onerror), bypassing the synchronous try/catch. Triggered by React StrictMode double-mount in dev (and by remounting the same <ins> when returning to /feed). In production the CRA overlay won't render, but the console error still fires and the ad slot won't fill. Fix idea: gate ensureScript()+push() to run only once per <ins> element (e.g., check if ins.dataset.adStatus is set, or use a module-level Set of pushed slots), or add a stable key + only push on first mount using useRef guard.",
+        "selector": "[data-testid=\"ad-slot\"]",
+        "priority": "MEDIUM"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_monetization.py",
+    "/app/test_reports/pytest/pytest_monetization.xml"
+  ],
+  "action_items": [
+    "Fix AdSlot double-push race: adsbygoogle.push() is called twice for the same <ins> element under React StrictMode/dev remounts, causing a TagError that is NOT caught (async). Guard with a useRef flag or check for existing data-adsbygoogle-status attribute on the <ins> before pushing. This will silence the dev error overlay on /feed for non-Pro users and prevent duplicate push in prod.",
+    "(nit) /app/frontend/src/pages/PrivacyPage.jsx has 'Last updated: July 2026' hardcoded — fine, but keep in mind for future edits."
+  ],
+  "critical_code_review_comments": [
+    "server.py: PRO_PACKAGES is server-side dict; /api/payments/checkout does not accept an 'amount' from the client — Pydantic CheckoutRequest only declares {package_id, origin_url}, verified by test_checkout_amount_cannot_be_overridden. Good.",
+    "server.py grant_pro() correctly extends from max(now, current pro_until) so re-purchases stack. Idempotency handled in process_paid_session() (early-return if already 'paid') — good.",
+    "server.py user_is_pro() handles both str and datetime pro_until with timezone normalization — robust.",
+    "server.py /api/recognize free-limit check runs BEFORE base64.b64decode and BEFORE the LLM call (line 372-378 vs line 389). Verified: fresh user with 20 seeded records returns 402 in <200ms, no LLM spend.",
+    "AdSlot.jsx: adsbygoogle.push({}) is called inside useEffect with only [isPro] in deps. Under React StrictMode dev, useEffect runs twice, causing the async TagError. Consider `if (ref.current && !ref.current.dataset.adsbygoogleStatus)` guard or a module-level WeakSet of pushed <ins> nodes.",
+    "ConsentBanner uses localStorage pg-consent correctly; renders above z-index 1000 and doesn't block clicks after dismiss. Good.",
+    "ProPage polling backoff is fixed at 2s * 9 attempts (~18s max) — reasonable. It calls checkAuth() on paid to refresh user.is_pro. Good.",
+    "Privacy Policy is a public route (outside ProtectedRoute) — confirmed loads without cookies. Good."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_monetization.py (new — 9 tests: /auth/me pro fields (free+pro), checkout auth/invalid-package/success/amount-injection/status, free-limit 402 gate, Pro bypass gate)"
+  ],
+  "success_rate": {
+    "backend": "9/9 (100%) — /auth/me pro fields, checkout auth, invalid package, session+txn creation, amount-not-overridable, status polling, free-limit 402, Pro-bypass",
+    "frontend": "15/15 (100%) — privacy public, consent banner+dismiss+localStorage, login free, nav-pro visible, scan-usage visible, /pro page $3.99, upgrade-btn triggers checkout, ad-slot on Feed for free, Pro re-login, nav-pro=Pro state, pro-active card, scan-usage hidden, ad-slot hidden, all regression routes load, theme-toggle. (Note: AdSense dev-overlay error observed on /feed for non-Pro — logged as UI bug.)"
+  },
+  "test_credentials": "demo@pixelgarage.app / Demo1234! (seeded). Stripe test key sk_test_emergent (test mode).",
+  "seed_data_creation": "During test_monetization.py runs: (a) 20 lightweight car_records inserted for fresh users to trigger 402 (auto-cleaned in test teardown). (b) demo user's pro_until temporarily set/unset in Mongo — CLEANED at end. (c) 2 real Stripe test checkout sessions were created in payment_transactions collection (session_id starts with cs_test_...); they are 'pending' status and safe to leave (they will expire naturally). No card was ever entered.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Monetization test suite at /app/backend/tests/test_monetization.py is fast (~5s), self-cleaning, and covers all pro/pay/limit paths without spending LLM credits. It uses pymongo to seed car_records and toggle pro_until. Demo user's pro_until is cleaned at end of both backend tests and my UI test. Two harmless 'pending' payment_transactions rows remain in Mongo from Stripe checkout smoke — safe. The only open UI issue is the AdSlot double-push TagError on /feed for non-Pro users (see action_items). To reproduce: login as demo (no pro_until), navigate to /feed — you'll see the CRA red error overlay in dev. Fix is small (~5 lines in AdSlot.jsx to guard the push).",
+  "rca of the issue": "AdSlot.jsx calls (window.adsbygoogle=[]).push({}) inside a useEffect that runs on mount. React StrictMode's dev double-invoke causes push({}) to be called twice against the same <ins data-adsbygoogle-status='done'> element after Google's script processes the first push. Google's adsbygoogle.js then throws a TagError('All ins elements in the DOM with class=adsbygoogle already have ads in them') asynchronously via its own error path, which the synchronous try/catch wrapping push() cannot catch. Same issue can trigger on client-side navigation back to /feed. Mitigation: use a useRef flag or check ref.current.getAttribute('data-adsbygoogle-status') === null before pushing; alternatively unmount+remount the <ins> element with a fresh key each time or use a stable slot-id set to skip repeats. Not a functional blocker (ad slot still visible; would fetch fine on approved domains), but the dev error overlay is confusing for users testing locally."
+}

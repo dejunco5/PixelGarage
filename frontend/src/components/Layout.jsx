@@ -1,5 +1,5 @@
-import { NavLink, useNavigate, Outlet } from "react-router-dom";
-import { Gauge, ScanLine, Warehouse, User, LogOut, Map, Rss, Sun, Moon } from "lucide-react";
+import { NavLink, useNavigate, Outlet, Link } from "react-router-dom";
+import { Gauge, ScanLine, Warehouse, User, LogOut, Map, Rss, Sun, Moon, Crown } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 
@@ -58,6 +58,19 @@ export default function Layout() {
           </nav>
 
           <div className="flex items-center gap-2">
+            <Link
+              to="/pro"
+              data-testid="nav-pro"
+              title={user?.is_pro ? "Pro active" : "Upgrade to Pro"}
+              className={`flex items-center gap-1.5 rounded-xl border-2 border-b-4 px-3 py-2 font-fredoka text-sm font-semibold transition-transform duration-150 active:translate-y-1 active:border-b-2 ${
+                user?.is_pro
+                  ? "border-primary/70 bg-primary text-primary-foreground"
+                  : "border-border bg-card text-primary hover:bg-muted"
+              }`}
+            >
+              <Crown className="h-4 w-4" />
+              <span className="hidden sm:inline">{user?.is_pro ? "Pro" : "Go Pro"}</span>
+            </Link>
             <button
               data-testid="theme-toggle"
               onClick={toggleTheme}
