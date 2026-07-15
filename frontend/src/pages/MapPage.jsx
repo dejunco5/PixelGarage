@@ -26,9 +26,10 @@ function ScanPopup({ point, detail }) {
       <div className="mt-1.5 flex items-center justify-between gap-2">
         <button
           data-testid={`map-driver-${point.id}`}
-          onClick={() => navigate(`/u/${point.user_id}`)}
-          className="flex min-w-0 items-center gap-1.5 text-left"
-          title="View driver profile"
+          onClick={() => point.user_id && navigate(`/u/${point.user_id}`)}
+          disabled={!point.user_id}
+          className="flex min-w-0 items-center gap-1.5 text-left disabled:cursor-default"
+          title={point.user_id ? "View driver profile" : undefined}
         >
           {point.user_picture ? (
             <img

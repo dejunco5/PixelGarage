@@ -63,3 +63,12 @@
 - Dream car: dependent Make -> Model dropdowns from `/frontend/src/lib/carData.js`.
 - Garage/home location: generalized city search via Nominatim (city/state only, no exact address).
 - Backend: `PUT /api/profile` (update_profile) + `public_user` now returns bio/dream_car/home_location. Tested end-to-end (iteration_11.json, 10/10 frontend pass, backend verified by curl). No bugs.
+
+## 2026-06 — Profile v2 (email, avatars, public profiles)
+- Email change: editor has email + current-password fields (email accounts only). `PUT /api/profile` verifies bcrypt password (403 wrong, 409 taken, 400 for google accounts) against full user doc.
+- Avatars: regenerated 10 borderless pixel-art avatars; all avatar displays now circular & borderless (header, profile, editor, feed, map). Custom upload still supported.
+- Avatar propagation: added `user_picture` to CarRecord; set on /recognize; propagated to records on profile save; Feed/Map show driver avatar. Backfilled legacy records (linked user_id + user_picture by matching user_name -> users; 0 orphans remain).
+- Map cards: added "Spotted by" + small circular avatar (mirrors feed).
+- Public profiles: new `GET /api/users/{id}/public` + `/u/:userId` page (avatar, name, collected count, dream car, garage location [name only], badges as a ROW). Clicking a driver avatar/name on Feed or Map opens it. Frontend guards against missing user_id (no broken /u/undefined).
+- Profile page: "Garage Location:" label prefix.
+- Verified: backend via curl (email flow + public endpoint) + live (map->public profile, avatar propagation, spotted-by). iteration_12 flagged legacy user_id=None which is now fixed & re-verified live.

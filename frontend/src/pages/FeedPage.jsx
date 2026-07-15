@@ -116,10 +116,11 @@ function FeedCard({ item }) {
               data-testid={`feed-driver-${item.id}`}
               onClick={(e) => {
                 e.stopPropagation();
-                navigate(`/u/${item.user_id}`);
+                if (item.user_id) navigate(`/u/${item.user_id}`);
               }}
-              className="flex items-center gap-2.5 text-left"
-              title="View driver profile"
+              disabled={!item.user_id}
+              className="flex items-center gap-2.5 text-left disabled:cursor-default"
+              title={item.user_id ? "View driver profile" : undefined}
             >
               {item.user_picture ? (
                 <img
@@ -136,7 +137,11 @@ function FeedCard({ item }) {
                 <p className="font-vt323 text-xs uppercase tracking-widest text-muted-foreground">
                   Spotted by
                 </p>
-                <p className="truncate font-fredoka text-sm font-semibold text-foreground hover:text-primary">
+                <p
+                  className={`truncate font-fredoka text-sm font-semibold text-foreground ${
+                    item.user_id ? "hover:text-primary" : ""
+                  }`}
+                >
                   {item.user_name || "Anon"}
                 </p>
               </div>
