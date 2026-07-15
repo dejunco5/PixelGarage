@@ -1,0 +1,33 @@
+{
+  "summary": "Targeted verification of 'Failed to load profile' bug-fix. Backend 8/8 pytest passed; frontend E2E for demo + fresh user + 401 session-expiry redirect all passed. The reported bug is FIXED — no dead-end 'Failed to load profile' error is reached anymore: 401 sends user back to /login; transient errors show COULDN'T LOAD PROFILE with a Retry button.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_profile_load.py",
+    "/app/test_reports/pytest/pytest_profile_load.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "ProfilePage.load(): correctly branches on err.response?.status === 401 to clear auth (setUser(false)) and navigate('/login', { replace: true }); non-401 falls through to profile-error state with retry — good separation of transient vs. auth failures.",
+    "GaragePage.load(): mirrors the 401 handling. Note that on non-401 errors it silently degrades to setItems([]) which renders the empty state — this can be confusing (a real network error looks identical to 'no cars yet'). Consider a similar retry state for garage for parity with profile.",
+    "Both pages call setUser(false) before navigate() — good ordering so the ProtectedRoute doesn't briefly re-render.",
+    "Not a bug from this iteration, but iteration_4's brute-force lockout finding still stands (identifier keyed by request.client.host = ingress pod IP)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_profile_load.py"
+  ],
+  "success_rate": {"backend": "100% (8/8 targeted profile/401 tests)", "frontend": "100% (all 6 verification points passed)"},
+  "test_credentials": "demo@pixelgarage.app / Demo1234! (seeded).",
+  "seed_data_creation": "Backend tests created a few short-lived TEST-prefixed users (proftest_*@pixelgarage.io). Frontend E2E created one uitest_*@pixelgarage.io user. No demo-account mutation.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Bug-fix verified end-to-end. Verification points: (1) demo profile loads with profile-name='Demo Driver', 11 badges, no profile-error — PASS. (2) fresh user profile loads with total_scans=0, unique_makes=0, unique_models=0, badges 0/11, all locked, no error — PASS. (3) fresh user garage shows garage-empty + garage-scan-cta — PASS. (4) Invalid session_token cookie on /profile -> redirected to /login (login form visible) — PASS. (5) Invalid session_token cookie on /garage -> redirected to /login — PASS. (6) Nav (scan/garage/profile) + logout regression — PASS. Backend /api/profile returns 200 for both demo and fresh users with the expected {user, stats(total_scans, unique_makes, unique_models, badges_earned, badges_total=11), badges[11]} shape.",
+  "rca of the issue": "Original symptom 'Failed to load profile' occurred when the httpOnly session_token cookie expired/became invalid while the SPA was still mounted. In that state axios GET /api/profile (and /api/garage) returned 401 but the pages caught the error and rendered a permanent error text with no path forward. Fix (verified in this iteration): ProfilePage and GaragePage inspect err.response?.status; if 401 they call setUser(false) and navigate('/login', {replace:true}), which routes the user back to sign-in. For non-401 (network/5xx) errors, ProfilePage now shows a COULDN'T LOAD PROFILE panel with a Retry button (data-testid profile-retry) that re-invokes load(). Reproduction of session-expiry redirect: log in as demo, then in devtools set document.cookie to an invalid session_token (or clear it) and click Profile — the app now lands on /login instead of the old dead-end. Frontend Playwright simulated this by clearing cookies, injecting session_token='invalid-token-xyz' (secure, sameSite=None), and navigating to /profile and /garage; both correctly redirected to /login."
+}

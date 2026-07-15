@@ -1,7 +1,9 @@
-import { useState, useEffect } from "react";
-import { Loader2, User, ScanLine, Layers, Car, Award } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
+import { Loader2, User, ScanLine, Layers, Car, Award, RotateCcw } from "lucide-react";
 import api from "@/lib/api";
 import BadgeCard from "@/components/BadgeCard";
+import { useAuth } from "@/context/AuthContext";
 
 function StatTile({ icon: Icon, label, value }) {
   return (
@@ -19,13 +21,28 @@ function StatTile({ icon: Icon, label, value }) {
 
 export default function ProfilePage() {
   const [data, setData] = useState(null);
+  const { setUser } = useAuth();
+  const navigate = useNavigate();
+
+  const load = useCallback(async () => {
+    setData(null);
+    try {
+      const res = await api.get("/profile");
+      setData(res.data);
+    } catch (err) {
+      if (err.response?.status === 401) {
+        // Session expired — send back to login instead of a dead-end error.
+        setUser(false);
+        navigate("/login", { replace: true });
+        return;
+      }
+      setData(false);
+    }
+  }, [navigate, setUser]);
 
   useEffect(() => {
-    api
-      .get("/profile")
-      .then(({ data }) => setData(data))
-      .catch(() => setData(false));
-  }, []);
+    load();
+  }, [load]);
 
   if (data === null) {
     return (
@@ -36,7 +53,24 @@ export default function ProfilePage() {
   }
   if (data === false) {
     return (
-      <p className="font-mono text-sm text-[#FF3333]">Failed to load profile.</p>
+      <div
+        data-testid="profile-error"
+        className="flex flex-col items-center gap-4 border border-[#FF3333]/30 bg-[#0b0c10] p-16 text-center"
+      >
+        <p className="font-display text-xl font-bold tracking-tight text-white">
+          COULDN'T LOAD PROFILE
+        </p>
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#4A5568]">
+          Network hiccup — please try again
+        </p>
+        <button
+          data-testid="profile-retry"
+          onClick={load}
+          className="mt-2 flex items-center gap-2 border border-cyan-400 px-6 py-3 font-mono text-xs font-bold uppercase tracking-[0.15em] text-cyan-400 transition-colors duration-150 hover:bg-cyan-400 hover:text-black"
+        >
+          <RotateCcw className="h-4 w-4" /> Retry
+        </button>
+      </div>
     );
   }
 

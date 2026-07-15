@@ -1,21 +1,29 @@
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { Warehouse, Loader2, ScanLine } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import api from "@/lib/api";
 import Gallery from "@/components/Gallery";
+import { useAuth } from "@/context/AuthContext";
 
 export default function GaragePage() {
   const [items, setItems] = useState(null);
+  const { setUser } = useAuth();
+  const navigate = useNavigate();
 
   const load = useCallback(async () => {
     try {
       const { data } = await api.get("/garage");
       setItems(data);
-    } catch {
+    } catch (err) {
+      if (err.response?.status === 401) {
+        setUser(false);
+        navigate("/login", { replace: true });
+        return;
+      }
       setItems([]);
     }
-  }, []);
+  }, [navigate, setUser]);
 
   useEffect(() => {
     load();
