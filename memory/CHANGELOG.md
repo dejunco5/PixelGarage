@@ -76,3 +76,10 @@
 ## 2026-06 — Fixes: garage card location + feed flip overlays
 - Garage cards: removed the "Located" chip; located scans now show date/time above the reverse-geocoded location (city, region + pin) in the bottom-right.
 - Feed flip bug: the Sprite/Photo toggle and located chip persisted (mirrored) through the flip animation. Fixed by gating both on an `overlayVisible` state — hidden on flip start, restored only via `onTransitionEnd` when back on the front face. Verified by testing_agent (iteration_13, 100%, no mirrored flash, regressions pass). Added data-testid to CardMediaToggle wrapper.
+
+## 2026-06 — Vehicle info pages (Garage)
+- Clicking a garage card opens a full-screen overlay (`VehicleInfoOverlay.jsx`, rendered via React portal to document.body so it sits above the header).
+- Contents: full uncut image (object-contain) with Sprite/Photo toggle; chunky two-color make+model; year/range; AI spec chips (styled like scan stat cards); one-paragraph Wikipedia-style summary; 2-3 fun facts under "Garage Lore".
+- Backend: `POST /api/vehicle-info` (Gemini via existing LlmChat pattern, `generate_vehicle_info`) returns {specs[], summary, fun_facts[]} adapted to vehicle type; cached in `db.vehicle_info` by make|model (generate-once). Client also caches per make/model per session.
+- Carousel: infinite prev/next arrows + swipe + keyboard (←/→), Escape/X to close. Gallery cards get onOpen; toggle/delete stopPropagation.
+- Verified by testing_agent (iteration_14, 100%, all flows incl. wrap-around + portal hit-test). Backend curl-verified (Porsche 911 -> 7 specs).
