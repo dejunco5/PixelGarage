@@ -77,7 +77,12 @@ export default function PublicProfilePage() {
           </h1>
         </div>
         {data.bio && (
-          <p className="max-w-xl font-nunito text-sm text-foreground">{data.bio}</p>
+          <p
+            data-testid="public-bio"
+            className="max-w-xl font-nunito text-sm leading-relaxed text-foreground"
+          >
+            {data.bio}
+          </p>
         )}
         <div className="flex flex-wrap justify-center gap-2">
           <span className="chip">
