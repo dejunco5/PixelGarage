@@ -91,6 +91,25 @@ class GoogleSessionRequest(BaseModel):
     session_id: str
 
 
+class DreamCar(BaseModel):
+    make: Optional[str] = None
+    model: Optional[str] = None
+
+
+class HomeLocation(BaseModel):
+    name: str
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+
+
+class ProfileUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, max_length=60)
+    picture: Optional[str] = None  # avatar path (/avatars/..) or base64 data URL
+    bio: Optional[str] = Field(default=None, max_length=250)
+    dream_car: Optional[DreamCar] = None
+    home_location: Optional[HomeLocation] = None
+
+
 async def current_user(request: Request) -> dict:
     return await auth_mod.get_current_user(request, db)
 
@@ -261,6 +280,9 @@ def public_user(user: dict) -> dict:
         "auth_provider": user.get("auth_provider"),
         "is_pro": user_is_pro(user),
         "pro_until": user.get("pro_until"),
+        "bio": user.get("bio"),
+        "dream_car": user.get("dream_car"),
+        "home_location": user.get("home_location"),
     }
 
 
@@ -533,6 +555,35 @@ async def get_profile(user: dict = Depends(current_user)):
         },
         "badges": badges,
     }
+
+
+@api_router.put("/profile")
+async def update_profile(req: ProfileUpdate, user: dict = Depends(current_user)):
+    updates = {}
+    if req.name is not None:
+        name = req.name.strip()
+        if not name:
+            raise HTTPException(status_code=400, detail="Driver name cannot be empty.")
+        updates["name"] = name
+    if req.picture is not None:
+        updates["picture"] = req.picture
+    if req.bio is not None:
+        updates["bio"] = req.bio.strip()
+    if req.dream_car is not None:
+        updates["dream_car"] = req.dream_car.model_dump()
+    if req.home_location is not None:
+        updates["home_location"] = req.home_location.model_dump()
+
+    if updates:
+        await db.users.update_one({"user_id": user["user_id"]}, {"$set": updates})
+        # Propagate a name change to all of this user's scans (feed/garage/map).
+        if "name" in updates:
+            await db.car_records.update_many(
+                {"user_id": user["user_id"]}, {"$set": {"user_name": updates["name"]}}
+            )
+
+    fresh = await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0, "password_hash": 0})
+    return public_user(fresh)
 
 
 @api_router.get("/badges")

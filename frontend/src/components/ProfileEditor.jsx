@@ -1,0 +1,347 @@
+import { useState, useRef, useEffect } from "react";
+import { toast } from "sonner";
+import { Upload, Loader2, MapPin, Check, Search, X } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
+import api from "@/lib/api";
+import { CAR_MAKES } from "@/lib/carData";
+import { useAuth } from "@/context/AuthContext";
+
+const PRESET_AVATARS = Array.from({ length: 10 }, (_, i) => `/avatars/av${i + 1}.png`);
+
+export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
+  const { checkAuth } = useAuth();
+  const [name, setName] = useState(user.name || "");
+  const [picture, setPicture] = useState(user.picture || "");
+  const [bio, setBio] = useState(user.bio || "");
+  const [dcMake, setDcMake] = useState(user.dream_car?.make || "");
+  const [dcModel, setDcModel] = useState(user.dream_car?.model || "");
+  const [home, setHome] = useState(user.home_location || null);
+  const [saving, setSaving] = useState(false);
+  const fileRef = useRef(null);
+
+  const [q, setQ] = useState("");
+  const [results, setResults] = useState([]);
+  const [searching, setSearching] = useState(false);
+
+  useEffect(() => {
+    if (!q || q.trim().length < 3) {
+      setResults([]);
+      return;
+    }
+    let cancelled = false;
+    setSearching(true);
+    const t = setTimeout(() => {
+      fetch(
+        `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&q=${encodeURIComponent(q)}`,
+        { headers: { Accept: "application/json" } }
+      )
+        .then((r) => r.json())
+        .then((d) => {
+          if (cancelled) return;
+          const seen = new Set();
+          const opts = [];
+          d.forEach((r) => {
+            const a = r.address || {};
+            const city = a.city || a.town || a.village || a.hamlet || a.county || a.state;
+            const iso = a["ISO3166-2-lvl4"];
+            const region = iso && iso.includes("-") ? iso.split("-")[1] : a.state || a.country;
+            const label = [city, region].filter(Boolean).join(", ");
+            if (label && !seen.has(label)) {
+              seen.add(label);
+              opts.push({ name: label, lat: parseFloat(r.lat), lng: parseFloat(r.lon) });
+            }
+          });
+          setResults(opts);
+        })
+        .catch(() => {})
+        .finally(() => !cancelled && setSearching(false));
+    }, 400);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [q]);
+
+  const onUpload = (file) => {
+    if (!file || !file.type.startsWith("image/")) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 256;
+        const c = document.createElement("canvas");
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext("2d");
+        const s = Math.min(img.width, img.height);
+        const sx = (img.width - s) / 2;
+        const sy = (img.height - s) / 2;
+        ctx.drawImage(img, sx, sy, s, s, 0, 0, size, size);
+        setPicture(c.toDataURL("image/jpeg", 0.85));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const models = dcMake ? CAR_MAKES[dcMake] || [] : [];
+
+  const save = async () => {
+    if (!name.trim()) {
+      toast.error("Driver name is required");
+      return;
+    }
+    setSaving(true);
+    try {
+      await api.put("/profile", {
+        name: name.trim(),
+        picture: picture || null,
+        bio,
+        dream_car: { make: dcMake || null, model: dcModel || null },
+        home_location: home,
+      });
+      toast.success("Profile updated");
+      await checkAuth();
+      onSaved && onSaved();
+      onOpenChange(false);
+    } catch {
+      toast.error("Could not save profile. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const label = "font-fredoka text-sm font-semibold text-foreground";
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        data-testid="profile-editor"
+        className="max-h-[88vh] max-w-lg overflow-y-auto rounded-2xl border-2 border-border"
+      >
+        <DialogHeader>
+          <DialogTitle className="font-fredoka text-2xl font-bold">Edit profile</DialogTitle>
+          <DialogDescription className="font-nunito">
+            Customize how you show up around the garage.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="flex flex-col gap-6 py-2">
+          {/* Avatar */}
+          <div className="flex flex-col gap-2">
+            <span className={label}>Avatar</span>
+            <div className="flex flex-wrap gap-2.5">
+              {PRESET_AVATARS.map((src) => (
+                <button
+                  key={src}
+                  type="button"
+                  data-testid={`avatar-${src.split("/").pop().replace(".png", "")}`}
+                  onClick={() => setPicture(src)}
+                  className={`relative h-14 w-14 overflow-hidden rounded-xl border-2 transition-transform duration-150 hover:-translate-y-0.5 ${
+                    picture === src ? "border-primary ring-2 ring-primary" : "border-border"
+                  }`}
+                >
+                  <img src={src} alt="avatar option" className="h-full w-full object-cover" />
+                  {picture === src && (
+                    <span className="absolute inset-0 flex items-center justify-center bg-primary/30">
+                      <Check className="h-5 w-5 text-primary-foreground" />
+                    </span>
+                  )}
+                </button>
+              ))}
+              <button
+                type="button"
+                data-testid="avatar-upload-btn"
+                onClick={() => fileRef.current?.click()}
+                className="flex h-14 w-14 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-dashed border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <Upload className="h-4 w-4" />
+                <span className="font-vt323 text-[10px] uppercase">Upload</span>
+              </button>
+              {picture && picture.startsWith("data:") && (
+                <div className="relative h-14 w-14 overflow-hidden rounded-xl border-2 border-primary ring-2 ring-primary">
+                  <img src={picture} alt="your avatar" className="h-full w-full object-cover" />
+                  <span className="absolute inset-0 flex items-center justify-center bg-primary/30">
+                    <Check className="h-5 w-5 text-primary-foreground" />
+                  </span>
+                </div>
+              )}
+              <input
+                ref={fileRef}
+                data-testid="avatar-file-input"
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => onUpload(e.target.files?.[0])}
+              />
+            </div>
+          </div>
+
+          {/* Driver name */}
+          <div className="flex flex-col gap-2">
+            <span className={label}>Driver name</span>
+            <input
+              data-testid="edit-name"
+              className="input-cozy"
+              value={name}
+              maxLength={60}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Your driver name"
+            />
+          </div>
+
+          {/* Bio */}
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+              <span className={label}>Bio</span>
+              <span className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
+                {bio.length}/250
+              </span>
+            </div>
+            <textarea
+              data-testid="edit-bio"
+              className="input-cozy min-h-[80px] resize-none"
+              value={bio}
+              maxLength={250}
+              onChange={(e) => setBio(e.target.value)}
+              placeholder="A short line about you and your rides…"
+            />
+          </div>
+
+          {/* Dream car */}
+          <div className="flex flex-col gap-2">
+            <span className={label}>Dream car</span>
+            <div className="grid grid-cols-2 gap-3">
+              <Select
+                value={dcMake}
+                onValueChange={(v) => {
+                  setDcMake(v);
+                  setDcModel("");
+                }}
+              >
+                <SelectTrigger data-testid="dream-make" className="input-cozy">
+                  <SelectValue placeholder="Make" />
+                </SelectTrigger>
+                <SelectContent className="max-h-64">
+                  {Object.keys(CAR_MAKES).map((m) => (
+                    <SelectItem key={m} value={m}>
+                      {m}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={dcModel} onValueChange={setDcModel} disabled={!dcMake}>
+                <SelectTrigger data-testid="dream-model" className="input-cozy">
+                  <SelectValue placeholder={dcMake ? "Model" : "Pick make first"} />
+                </SelectTrigger>
+                <SelectContent className="max-h-64">
+                  {models.map((m) => (
+                    <SelectItem key={m} value={m}>
+                      {m}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {/* Home location */}
+          <div className="flex flex-col gap-2">
+            <span className={label}>Garage location</span>
+            {home ? (
+              <div
+                data-testid="home-selected"
+                className="flex items-center justify-between rounded-xl border-2 border-border bg-card px-3 py-2.5"
+              >
+                <span className="flex items-center gap-2 font-nunito text-sm font-semibold text-foreground">
+                  <MapPin className="h-4 w-4 text-primary" /> {home.name}
+                </span>
+                <button
+                  type="button"
+                  data-testid="home-clear"
+                  onClick={() => {
+                    setHome(null);
+                    setQ("");
+                  }}
+                  className="text-muted-foreground hover:text-destructive"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            ) : (
+              <div className="relative">
+                <div className="flex items-center gap-2 rounded-xl border-2 border-border bg-card px-3">
+                  <Search className="h-4 w-4 text-muted-foreground" />
+                  <input
+                    data-testid="home-search"
+                    className="w-full bg-transparent py-2.5 font-nunito text-sm outline-none"
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    placeholder="Search a city (e.g. Austin)"
+                  />
+                  {searching && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+                </div>
+                {results.length > 0 && (
+                  <div className="absolute z-50 mt-1 w-full overflow-hidden rounded-xl border-2 border-border bg-card shadow-lg">
+                    {results.map((r) => (
+                      <button
+                        key={r.name}
+                        type="button"
+                        data-testid={`home-option-${r.name}`}
+                        onClick={() => {
+                          setHome(r);
+                          setResults([]);
+                          setQ("");
+                        }}
+                        className="flex w-full items-center gap-2 px-3 py-2 text-left font-nunito text-sm text-foreground hover:bg-muted"
+                      >
+                        <MapPin className="h-3.5 w-3.5 text-primary" /> {r.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <p className="mt-1 font-nunito text-xs text-muted-foreground">
+                  City/area only — no exact address is stored.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <DialogFooter>
+          <button
+            type="button"
+            data-testid="edit-cancel"
+            onClick={() => onOpenChange(false)}
+            className="btn-ghost-cozy px-5 py-2.5"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            data-testid="edit-save"
+            onClick={save}
+            disabled={saving}
+            className="btn-primary-cozy flex items-center gap-2 px-5 py-2.5 disabled:opacity-60"
+          >
+            {saving && <Loader2 className="h-4 w-4 animate-spin" />} Save changes
+          </button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

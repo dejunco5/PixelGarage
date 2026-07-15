@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Loader2, User, ScanLine, Layers, Car, Award, RotateCcw } from "lucide-react";
+import { Loader2, User, ScanLine, Layers, Car, Award, RotateCcw, Pencil, MapPin, Star } from "lucide-react";
 import api from "@/lib/api";
 import BadgeCard from "@/components/BadgeCard";
+import ProfileEditor from "@/components/ProfileEditor";
 import { useAuth } from "@/context/AuthContext";
 
 function StatTile({ icon: Icon, label, value }) {
@@ -23,6 +24,7 @@ function StatTile({ icon: Icon, label, value }) {
 
 export default function ProfilePage() {
   const [data, setData] = useState(null);
+  const [editing, setEditing] = useState(false);
   const { setUser } = useAuth();
   const navigate = useNavigate();
 
@@ -79,7 +81,7 @@ export default function ProfilePage() {
 
   return (
     <div data-testid="profile-page">
-      <div className="mb-10 flex items-center gap-5">
+      <div className="mb-10 flex items-start gap-5">
         {user.picture ? (
           <img
             src={user.picture}
@@ -91,7 +93,7 @@ export default function ProfilePage() {
             <User className="h-8 w-8 text-primary" />
           </div>
         )}
-        <div>
+        <div className="flex-1">
           <p className="mb-1 font-vt323 text-lg uppercase tracking-widest text-secondary">
             driver profile
           </p>
@@ -102,8 +104,40 @@ export default function ProfilePage() {
             {user.name || "Driver"}
           </h1>
           <p className="font-nunito text-sm text-muted-foreground">{user.email}</p>
+          {user.bio && (
+            <p data-testid="profile-bio" className="mt-2 max-w-xl font-nunito text-sm text-foreground">
+              {user.bio}
+            </p>
+          )}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {user.dream_car?.make && (
+              <span data-testid="profile-dream-car" className="chip">
+                <Star className="h-3 w-3" /> Dream car: {user.dream_car.make}
+                {user.dream_car.model ? ` ${user.dream_car.model}` : ""}
+              </span>
+            )}
+            {user.home_location?.name && (
+              <span data-testid="profile-home" className="chip">
+                <MapPin className="h-3 w-3" /> {user.home_location.name}
+              </span>
+            )}
+          </div>
         </div>
+        <button
+          data-testid="edit-profile-btn"
+          onClick={() => setEditing(true)}
+          className="btn-ghost-cozy flex items-center gap-2 px-4 py-2.5"
+        >
+          <Pencil className="h-4 w-4" /> Edit
+        </button>
       </div>
+
+      <ProfileEditor
+        open={editing}
+        onOpenChange={setEditing}
+        user={user}
+        onSaved={load}
+      />
 
       <div className="mb-12 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <StatTile icon={ScanLine} label="Total Scans" value={stats.total_scans} />
