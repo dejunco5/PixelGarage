@@ -13,30 +13,30 @@ function FeedCard({ item, mode }) {
   return (
     <div
       data-testid={`feed-card-${item.id}`}
-      className="group flex flex-col overflow-hidden border border-cyan-400/20 bg-[#0b0c10]"
+      className="card-cozy group flex flex-col overflow-hidden p-0 transition-transform duration-200 hover:-translate-y-1"
     >
-      <div className="relative aspect-video overflow-hidden bg-black">
+      <div className="relative aspect-video overflow-hidden bg-muted">
         <img
           src={img}
           alt={`${item.make} ${item.model}`}
-          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+          className="h-full w-full object-cover"
         />
         {item.lat != null && (
-          <span className="absolute right-2 top-2 flex items-center gap-1 border border-cyan-400/40 bg-black/70 px-2 py-0.5 font-mono text-[9px] uppercase tracking-widest text-cyan-400">
+          <span className="chip absolute right-2 top-2 !py-0.5 text-xs">
             <MapPin className="h-3 w-3" />
             {item.location_precision === "obscured" ? "approx" : "located"}
           </span>
         )}
       </div>
       <div className="flex flex-col gap-1 p-3">
-        <p className="font-display text-base font-bold tracking-tight text-white">
-          {item.make} <span className="text-cyan-400">{item.model}</span>
+        <p className="font-fredoka text-base font-semibold text-foreground">
+          {item.make} <span className="text-primary">{item.model}</span>
         </p>
-        <p className="font-mono text-[10px] uppercase tracking-widest text-[#A0AAB2]">
+        <p className="font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
           {[item.year, item.color].filter(Boolean).join(" · ") || "—"}
         </p>
-        <div className="mt-2 flex items-center justify-between font-mono text-[10px] text-[#4A5568]">
-          <span className="flex items-center gap-1">
+        <div className="mt-2 flex items-center justify-between font-nunito text-xs text-muted-foreground">
+          <span className="flex items-center gap-1 font-semibold">
             <User className="h-3 w-3" /> {item.user_name || "Anon"}
           </span>
           <span>{formatWhen(item.created_at)}</span>
@@ -86,9 +86,11 @@ export default function FeedPage() {
     <div data-testid="feed-page">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Rss className="h-6 w-6 text-cyan-400" />
-          <h1 className="font-display text-3xl font-black tracking-tighter sm:text-4xl">
-            GLOBAL FEED
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
+            <Rss className="h-5 w-5" />
+          </span>
+          <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+            Global Feed
           </h1>
         </div>
         <MediaToggle mode={mode} setMode={setMode} />
@@ -96,17 +98,17 @@ export default function FeedPage() {
 
       {items === null ? (
         <div className="flex justify-center py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-cyan-400" />
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
       ) : items.length === 0 ? (
-        <div className="border border-cyan-400/20 bg-[#0b0c10] p-16 text-center font-mono text-xs uppercase tracking-[0.2em] text-[#4A5568]">
+        <div className="card-cozy p-16 text-center font-nunito text-sm text-muted-foreground">
           No scans yet — be the first to add one.
         </div>
       ) : (
         <>
           <div
             data-testid="feed-grid"
-            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+            className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
           >
             {items.map((item) => (
               <FeedCard key={item.id} item={item} mode={mode} />
@@ -118,7 +120,7 @@ export default function FeedPage() {
                 data-testid="feed-load-more"
                 onClick={loadMore}
                 disabled={loadingMore}
-                className="flex items-center gap-2 border border-cyan-400 px-6 py-3 font-mono text-xs font-bold uppercase tracking-[0.15em] text-cyan-400 transition-colors duration-150 hover:bg-cyan-400 hover:text-black disabled:opacity-50"
+                className="btn-ghost-cozy flex items-center gap-2 px-6 py-3 disabled:opacity-50"
               >
                 {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
                 Load More

@@ -29,28 +29,30 @@ export default function AuthPage() {
     }
   };
 
-  const inputCls =
-    "w-full border border-cyan-400/25 bg-[#0b0c10] px-4 py-3 font-mono text-sm text-white outline-none transition-colors duration-150 placeholder:text-[#4A5568] focus:border-cyan-400";
-
   return (
-    <div className="grain relative flex min-h-screen items-center justify-center bg-[#050505] px-4">
-      <div className="relative z-10 w-full max-w-md">
+    <div className="relative flex min-h-screen items-center justify-center bg-background px-4 py-10">
+      <div className="w-full max-w-md">
         <div className="mb-8 flex items-center gap-2">
-          <Gauge className="h-7 w-7 text-cyan-400 drop-shadow-[0_0_8px_rgba(0,255,255,0.6)]" />
-          <span className="font-display text-xl font-black tracking-tighter">
-            PIXEL<span className="text-cyan-400">GARAGE</span>
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+            <Gauge className="h-6 w-6" />
+          </span>
+          <span className="font-fredoka text-2xl font-bold tracking-tight text-foreground">
+            Pixel<span className="text-primary">Garage</span>
           </span>
         </div>
 
-        <p className="mb-2 font-mono text-xs uppercase tracking-[0.3em]" style={{ color: "#ff00ff" }}>
-          // {mode === "login" ? "access your garage" : "create your profile"}
+        <p className="mb-2 font-vt323 text-lg uppercase tracking-widest text-primary">
+          {mode === "login" ? "access your garage" : "create your profile"}
         </p>
-        <h1 className="mb-8 font-display text-3xl font-black tracking-tighter sm:text-4xl">
-          {mode === "login" ? "WELCOME BACK" : "START COLLECTING"}
+        <h1 className="mb-8 font-fredoka text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
+          {mode === "login" ? "Welcome back!" : "Start collecting"}
         </h1>
 
         <div className="mb-6 flex gap-3">
-          {["login", "register"].map((m) => (
+          {[
+            ["login", "Sign In"],
+            ["register", "Register"],
+          ].map(([m, label]) => (
             <button
               key={m}
               data-testid={`tab-${m}`}
@@ -58,13 +60,11 @@ export default function AuthPage() {
                 setMode(m);
                 setError("");
               }}
-              className={`px-4 py-2 font-mono text-xs uppercase tracking-[0.15em] border transition-colors duration-150 ${
-                mode === m
-                  ? "border-cyan-400 bg-cyan-400 text-black"
-                  : "border-cyan-400/30 text-cyan-400 hover:border-cyan-400"
+              className={`px-5 py-2.5 ${
+                mode === m ? "btn-primary-cozy" : "btn-ghost-cozy"
               }`}
             >
-              {m === "login" ? "Sign In" : "Register"}
+              {label}
             </button>
           ))}
         </div>
@@ -73,8 +73,8 @@ export default function AuthPage() {
           {mode === "register" && (
             <input
               data-testid="input-name"
-              className={inputCls}
-              placeholder="DRIVER NAME"
+              className="input-cozy"
+              placeholder="Driver name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
@@ -83,8 +83,8 @@ export default function AuthPage() {
           <input
             data-testid="input-email"
             type="email"
-            className={inputCls}
-            placeholder="EMAIL"
+            className="input-cozy"
+            placeholder="Email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -92,15 +92,15 @@ export default function AuthPage() {
           <input
             data-testid="input-password"
             type="password"
-            className={inputCls}
-            placeholder="PASSWORD"
+            className="input-cozy"
+            placeholder="Password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
           />
 
           {error && (
-            <p data-testid="auth-error" className="font-mono text-xs text-[#FF3333]">
+            <p data-testid="auth-error" className="font-nunito text-sm font-semibold text-destructive">
               {error}
             </p>
           )}
@@ -109,7 +109,7 @@ export default function AuthPage() {
             data-testid="auth-submit"
             type="submit"
             disabled={busy}
-            className="flex items-center justify-center gap-2 border border-cyan-400 bg-cyan-400 px-6 py-3 font-mono text-xs font-bold uppercase tracking-[0.15em] text-black transition-transform duration-100 hover:scale-[1.02] disabled:opacity-50"
+            className="btn-primary-cozy flex items-center justify-center gap-2 px-6 py-3.5 text-base disabled:opacity-60"
           >
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}
             {mode === "login" ? "Sign In" : "Create Account"}
@@ -117,19 +117,19 @@ export default function AuthPage() {
         </form>
 
         <div className="my-6 flex items-center gap-3">
-          <div className="h-px flex-1 bg-cyan-400/15" />
-          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#4A5568]">
+          <div className="h-0.5 flex-1 rounded bg-border" />
+          <span className="font-vt323 text-base uppercase tracking-widest text-muted-foreground">
             or
           </span>
-          <div className="h-px flex-1 bg-cyan-400/15" />
+          <div className="h-0.5 flex-1 rounded bg-border" />
         </div>
 
         <button
           data-testid="google-login-btn"
           onClick={loginWithGoogle}
-          className="flex w-full items-center justify-center gap-3 border border-white/20 bg-white px-6 py-3 font-mono text-xs font-bold uppercase tracking-[0.12em] text-black transition-transform duration-100 hover:scale-[1.02]"
+          className="btn-ghost-cozy flex w-full items-center justify-center gap-3 px-6 py-3.5 text-base"
         >
-          <svg className="h-4 w-4" viewBox="0 0 24 24">
+          <svg className="h-5 w-5" viewBox="0 0 24 24">
             <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z" />
             <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z" />
             <path fill="#FBBC05" d="M5.84 14.1a6.6 6.6 0 0 1 0-4.2V7.06H2.18a11 11 0 0 0 0 9.88l3.66-2.84z" />

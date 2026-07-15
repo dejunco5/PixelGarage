@@ -2,13 +2,53 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-    --bg-base: #050505;
-    --bg-surface: #0b0c10;
-    --bg-elevated: #12141a;
-    --cyan: #00ffff;
-    --magenta: #ff00ff;
-    --green: #39ff14;
+@layer base {
+    :root {
+        --background: 42 45% 98%;
+        --foreground: 11 14% 15%;
+        --card: 0 0% 100%;
+        --card-foreground: 11 14% 15%;
+        --popover: 0 0% 100%;
+        --popover-foreground: 11 14% 15%;
+        --primary: 13 68% 63%;
+        --primary-foreground: 42 45% 98%;
+        --secondary: 151 28% 60%;
+        --secondary-foreground: 11 14% 15%;
+        --muted: 36 33% 94%;
+        --muted-foreground: 11 10% 40%;
+        --accent: 37 83% 75%;
+        --accent-foreground: 11 14% 15%;
+        --destructive: 0 72% 55%;
+        --destructive-foreground: 42 45% 98%;
+        --border: 25 20% 82%;
+        --input: 25 20% 82%;
+        --ring: 13 68% 63%;
+        --radius: 1rem;
+        --sprite-bg: 82 44% 67%;
+    }
+    .dark {
+        --background: 270 16% 12%;
+        --foreground: 42 45% 98%;
+        --card: 283 17% 16%;
+        --card-foreground: 42 45% 98%;
+        --popover: 283 17% 16%;
+        --popover-foreground: 42 45% 98%;
+        --primary: 27 87% 67%;
+        --primary-foreground: 270 16% 12%;
+        --secondary: 173 58% 45%;
+        --secondary-foreground: 270 16% 12%;
+        --muted: 270 10% 24%;
+        --muted-foreground: 42 20% 72%;
+        --accent: 43 74% 66%;
+        --accent-foreground: 270 16% 12%;
+        --destructive: 0 62% 52%;
+        --destructive-foreground: 42 45% 98%;
+        --border: 280 15% 28%;
+        --input: 280 15% 28%;
+        --ring: 27 87% 67%;
+        --radius: 1rem;
+        --sprite-bg: 120 58% 14%;
+    }
 }
 
 * {
@@ -17,23 +57,46 @@
 
 body {
     margin: 0;
-    background-color: var(--bg-base);
-    color: #fff;
-    font-family: "JetBrains Mono", monospace;
+    font-family: "Nunito", sans-serif;
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-.font-display {
-    font-family: "Unbounded", sans-serif;
+.font-fredoka {
+    font-family: "Fredoka", sans-serif;
 }
-.font-mono {
-    font-family: "JetBrains Mono", monospace;
+.font-nunito {
+    font-family: "Nunito", sans-serif;
+}
+.font-vt323 {
+    font-family: "VT323", monospace;
 }
 
 ::selection {
-    background: var(--cyan);
-    color: #000;
+    background: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+}
+
+@layer components {
+    .card-cozy {
+        @apply rounded-2xl border-2 border-border bg-card text-card-foreground;
+        box-shadow: 0 4px 0 0 hsl(var(--border));
+    }
+    .btn-primary-cozy {
+        @apply rounded-xl border-2 border-b-4 border-primary/70 bg-primary font-fredoka font-semibold tracking-wide text-primary-foreground transition-transform duration-150 hover:brightness-105 active:translate-y-1 active:border-b-2;
+    }
+    .btn-ghost-cozy {
+        @apply rounded-xl border-2 border-b-4 border-border bg-card font-fredoka font-semibold tracking-wide text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2;
+    }
+    .input-cozy {
+        @apply w-full rounded-xl border-2 border-border bg-background px-4 py-3 font-nunito text-foreground outline-none transition-all duration-150 placeholder:text-muted-foreground focus:border-primary focus:ring-4 focus:ring-primary/20;
+    }
+    .chip {
+        @apply inline-flex items-center gap-1 rounded-full border-2 border-border bg-muted px-3 py-1 font-vt323 text-sm uppercase tracking-wider text-muted-foreground;
+    }
 }
 
 /* Grain overlay */
@@ -160,48 +223,49 @@ body {
     }
 }
 
-/* Leaflet dark theme */
+/* Leaflet cozy theme */
 .leaflet-container {
-    background: #0b0c10;
-    font-family: "JetBrains Mono", monospace;
+    background: hsl(var(--muted));
+    font-family: "Nunito", sans-serif;
     z-index: 0;
 }
-.map-dark .leaflet-tile {
-    filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9)
-        saturate(0.7);
+.leaflet-tile {
+    filter: sepia(0.22) saturate(1.25) brightness(1.02);
+}
+.dark .leaflet-tile {
+    filter: invert(0.9) hue-rotate(180deg) brightness(0.85) contrast(0.9);
 }
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {
-    background: #0b0c10 !important;
-    color: #fff !important;
-    border: 1px solid rgba(0, 255, 255, 0.35) !important;
-    border-radius: 0 !important;
-    box-shadow: 0 0 18px rgba(0, 255, 255, 0.15) !important;
+    background: hsl(var(--card)) !important;
+    color: hsl(var(--card-foreground)) !important;
+    border: 2px solid hsl(var(--border)) !important;
+    border-radius: 0.75rem !important;
+    box-shadow: 0 4px 0 0 hsl(var(--border)) !important;
 }
 .leaflet-popup-content {
     margin: 10px 12px !important;
 }
 .leaflet-container a.leaflet-popup-close-button {
-    color: #00ffff !important;
+    color: hsl(var(--primary)) !important;
 }
 .leaflet-control-zoom a {
-    background: #0b0c10 !important;
-    color: #00ffff !important;
-    border-color: rgba(0, 255, 255, 0.25) !important;
+    background: hsl(var(--card)) !important;
+    color: hsl(var(--primary)) !important;
+    border-color: hsl(var(--border)) !important;
 }
 .leaflet-control-attribution {
-    background: rgba(0, 0, 0, 0.6) !important;
-    color: #4a5568 !important;
+    background: hsl(var(--card) / 0.7) !important;
+    color: hsl(var(--muted-foreground)) !important;
 }
 .map-pin {
-    width: 16px;
-    height: 16px;
-    background: #00ffff;
-    border: 2px solid #050505;
+    width: 18px;
+    height: 18px;
+    background: hsl(var(--primary));
+    border: 3px solid hsl(var(--card));
     border-radius: 50%;
-    box-shadow: 0 0 10px 2px rgba(0, 255, 255, 0.8);
+    box-shadow: 0 2px 0 0 hsl(var(--border));
 }
 .map-pin.obscured {
-    background: #ff00ff;
-    box-shadow: 0 0 10px 2px rgba(255, 0, 255, 0.8);
+    background: hsl(var(--secondary));
 }

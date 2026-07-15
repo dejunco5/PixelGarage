@@ -7,12 +7,14 @@ import { useAuth } from "@/context/AuthContext";
 
 function StatTile({ icon: Icon, label, value }) {
   return (
-    <div className="flex flex-col gap-2 border border-cyan-400/20 bg-[#0b0c10] p-5">
-      <Icon className="h-5 w-5 text-cyan-400" />
-      <span className="font-display text-3xl font-black tracking-tighter text-white">
+    <div className="card-cozy flex flex-col gap-2 p-5">
+      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/15 text-primary">
+        <Icon className="h-5 w-5" />
+      </span>
+      <span className="font-fredoka text-3xl font-bold tracking-tight text-foreground">
         {value}
       </span>
-      <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#4A5568]">
+      <span className="font-vt323 text-base uppercase tracking-wider text-muted-foreground">
         {label}
       </span>
     </div>
@@ -31,7 +33,6 @@ export default function ProfilePage() {
       setData(res.data);
     } catch (err) {
       if (err.response?.status === 401) {
-        // Session expired — send back to login instead of a dead-end error.
         setUser(false);
         navigate("/login", { replace: true });
         return;
@@ -47,7 +48,7 @@ export default function ProfilePage() {
   if (data === null) {
     return (
       <div className="flex justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-cyan-400" />
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
@@ -55,18 +56,18 @@ export default function ProfilePage() {
     return (
       <div
         data-testid="profile-error"
-        className="flex flex-col items-center gap-4 border border-[#FF3333]/30 bg-[#0b0c10] p-16 text-center"
+        className="card-cozy flex flex-col items-center gap-4 p-16 text-center"
       >
-        <p className="font-display text-xl font-bold tracking-tight text-white">
-          COULDN'T LOAD PROFILE
+        <p className="font-fredoka text-xl font-semibold text-foreground">
+          Couldn't load profile
         </p>
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#4A5568]">
+        <p className="font-nunito text-sm text-muted-foreground">
           Network hiccup — please try again
         </p>
         <button
           data-testid="profile-retry"
           onClick={load}
-          className="mt-2 flex items-center gap-2 border border-cyan-400 px-6 py-3 font-mono text-xs font-bold uppercase tracking-[0.15em] text-cyan-400 transition-colors duration-150 hover:bg-cyan-400 hover:text-black"
+          className="btn-primary-cozy mt-2 flex items-center gap-2 px-6 py-3"
         >
           <RotateCcw className="h-4 w-4" /> Retry
         </button>
@@ -78,32 +79,33 @@ export default function ProfilePage() {
 
   return (
     <div data-testid="profile-page">
-      {/* Identity */}
       <div className="mb-10 flex items-center gap-5">
         {user.picture ? (
           <img
             src={user.picture}
             alt="avatar"
-            className="h-16 w-16 border border-cyan-400/40 object-cover"
+            className="h-16 w-16 rounded-2xl border-2 border-border object-cover"
           />
         ) : (
-          <div className="flex h-16 w-16 items-center justify-center border border-cyan-400/40 bg-[#0b0c10]">
-            <User className="h-8 w-8 text-cyan-400" />
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-border bg-muted">
+            <User className="h-8 w-8 text-primary" />
           </div>
         )}
         <div>
-          <p className="mb-1 font-mono text-xs uppercase tracking-[0.3em]" style={{ color: "#ff00ff" }}>
-            // driver profile
+          <p className="mb-1 font-vt323 text-lg uppercase tracking-widest text-secondary">
+            driver profile
           </p>
-          <h1 data-testid="profile-name" className="font-display text-3xl font-black tracking-tighter sm:text-4xl">
+          <h1
+            data-testid="profile-name"
+            className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl"
+          >
             {user.name || "Driver"}
           </h1>
-          <p className="font-mono text-xs text-[#A0AAB2]">{user.email}</p>
+          <p className="font-nunito text-sm text-muted-foreground">{user.email}</p>
         </div>
       </div>
 
-      {/* Stats */}
-      <div className="mb-12 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="mb-12 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <StatTile icon={ScanLine} label="Total Scans" value={stats.total_scans} />
         <StatTile icon={Car} label="Unique Makes" value={stats.unique_makes} />
         <StatTile icon={Layers} label="Unique Models" value={stats.unique_models} />
@@ -114,16 +116,17 @@ export default function ProfilePage() {
         />
       </div>
 
-      {/* Badges */}
       <div className="mb-6 flex items-center gap-3">
-        <Award className="h-5 w-5 text-cyan-400" />
-        <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-          BADGE VAULT
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
+          <Award className="h-5 w-5" />
+        </span>
+        <h2 className="font-fredoka text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          Badge Vault
         </h2>
       </div>
       <div
         data-testid="badge-grid"
-        className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
+        className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
       >
         {badges.map((b) => (
           <BadgeCard key={b.id} badge={b} />

@@ -1,13 +1,14 @@
 import { useState, useEffect } from "react";
+import { Loader2 } from "lucide-react";
 
 const LOGS = [
-  "INITIALIZING VISION CORE...",
-  "ANALYZING CHASSIS GEOMETRY...",
-  "MATCHING GRILLE + BADGE SIGNATURE...",
-  "CROSS-REFERENCING MODEL DATABASE...",
-  "APPLYING CELL-SHADED MATRIX...",
-  "QUANTIZING PIXEL PALETTE...",
-  "RENDERING HD SPRITE...",
+  "Warming up the vision core…",
+  "Studying the chassis…",
+  "Matching grille & badge…",
+  "Flipping through the model catalog…",
+  "Mixing the cell-shade palette…",
+  "Placing pixels with care…",
+  "Framing your sprite…",
 ];
 
 export default function ProcessingOverlay() {
@@ -24,21 +25,23 @@ export default function ProcessingOverlay() {
   }, []);
 
   return (
-    <section data-testid="processing-overlay" className="fade-up">
-      <div className="relative scanlines overflow-hidden border border-cyan-400/40 bg-[#0b0c10]">
-        <div className="scan-laser" />
-        <div className="flex min-h-[340px] flex-col justify-center gap-2 p-8 font-mono text-sm">
-          <p className="mb-4 font-display text-2xl font-black tracking-tighter text-cyan-400">
-            PROCESSING<span className="blink">_</span>
+    <section data-testid="processing-overlay">
+      <div className="card-cozy p-8">
+        <div className="mb-5 flex items-center gap-3">
+          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          <p className="font-fredoka text-2xl font-bold tracking-tight text-foreground">
+            Forging your sprite…
           </p>
+        </div>
+        <div className="flex flex-col gap-2 font-vt323 text-lg text-muted-foreground">
           {visible.map((line, idx) => (
-            <p key={idx} className="fade-up text-[#39FF14]">
-              <span className="text-[#4A5568]">&gt;</span> {line}
+            <p key={idx} className="text-secondary">
+              <span className="text-muted-foreground">▸</span> {line}
             </p>
           ))}
         </div>
       </div>
-      <p className="mt-4 font-mono text-xs uppercase tracking-[0.2em] text-[#4A5568]">
+      <p className="mt-4 font-nunito text-sm text-muted-foreground">
         This can take 10-25 seconds while the sprite is forged.
       </p>
     </section>

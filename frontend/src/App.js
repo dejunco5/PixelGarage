@@ -2,6 +2,7 @@ import "@/App.css";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AuthProvider } from "@/context/AuthContext";
+import { ThemeProvider } from "@/context/ThemeContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AuthCallback from "@/components/AuthCallback";
 import Layout from "@/components/Layout";
@@ -43,22 +44,23 @@ function App() {
   return (
     <div className="App">
       <Toaster
-        theme="dark"
         position="top-right"
         toastOptions={{
           style: {
-            background: "#0b0c10",
-            border: "1px solid rgba(0,255,255,0.3)",
-            borderRadius: 0,
-            fontFamily: "JetBrains Mono, monospace",
-            color: "#fff",
+            background: "hsl(var(--card))",
+            border: "2px solid hsl(var(--border))",
+            borderRadius: "0.75rem",
+            fontFamily: "Nunito, sans-serif",
+            color: "hsl(var(--card-foreground))",
           },
         }}
       />
       <BrowserRouter>
-        <AuthProvider>
-          <AppRouter />
-        </AuthProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <AppRouter />
+          </AuthProvider>
+        </ThemeProvider>
       </BrowserRouter>
     </div>
   );

@@ -58,17 +58,14 @@ export default function ScanPage() {
   return (
     <div data-testid="scan-page">
       <section className="mb-10">
-        <p className="mb-3 font-mono text-xs uppercase tracking-[0.3em]" style={{ color: "#ff00ff" }}>
-          // AI VEHICLE RECOGNITION + SPRITE SYNTHESIS
+        <p className="mb-3 font-vt323 text-lg uppercase tracking-widest text-secondary">
+          AI vehicle recognition + sprite synthesis
         </p>
-        <h1 className="font-display text-4xl font-black leading-[0.95] tracking-tighter sm:text-5xl lg:text-6xl">
-          SNAP A CAR.
-          <br />
-          <span className="text-cyan-400 drop-shadow-[0_0_16px_rgba(0,255,255,0.35)]">
-            FORGE ITS SPRITE.
-          </span>
+        <h1 className="font-fredoka text-4xl font-bold leading-tight tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+          Snap a car.{" "}
+          <span className="text-primary">Forge its sprite.</span>
         </h1>
-        <p className="mt-5 max-w-xl font-mono text-sm leading-relaxed text-[#A0AAB2]">
+        <p className="mt-5 max-w-xl font-nunito text-base leading-relaxed text-muted-foreground">
           Upload or capture any vehicle. We identify the exact make &amp; model,
           render a clean HD cell-shaded sprite, and add it to your garage.
         </p>

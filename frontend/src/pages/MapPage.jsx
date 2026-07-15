@@ -12,20 +12,20 @@ function ScanPopup({ point, detail, mode }) {
     detail && (mode === "photo" ? detail.original_image : detail.sprite_image || detail.original_image);
   return (
     <div className="w-48">
-      <div className="mb-2 h-28 w-full overflow-hidden border border-cyan-400/30 bg-black">
+      <div className="mb-2 h-28 w-full overflow-hidden rounded-lg border-2 border-border bg-muted">
         {img ? (
           <img src={img} alt="scan" className="h-full w-full object-cover" />
         ) : (
           <div className="flex h-full items-center justify-center">
-            <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />
+            <Loader2 className="h-5 w-5 animate-spin text-primary" />
           </div>
         )}
       </div>
-      <p className="font-display text-sm font-bold tracking-tight text-white">
-        {point.make} <span className="text-cyan-400">{point.model}</span>
+      <p className="font-fredoka text-sm font-semibold text-foreground">
+        {point.make} <span className="text-primary">{point.model}</span>
       </p>
-      <div className="mt-1 flex items-center justify-between font-mono text-[10px] text-[#A0AAB2]">
-        <span className="flex items-center gap-1">
+      <div className="mt-1 flex items-center justify-between font-nunito text-xs text-muted-foreground">
+        <span className="flex items-center gap-1 font-semibold">
           <User className="h-3 w-3" /> {point.user_name || "Anon"}
         </span>
         <span>{formatWhen(point.created_at)}</span>
@@ -55,51 +55,45 @@ export default function MapPage() {
       });
   }, [navigate, setUser]);
 
-  const loadDetail = useCallback(
-    async (id) => {
-      setDetails((prev) => {
-        if (prev[id]) return prev;
-        api
-          .get(`/public/scan/${id}`)
-          .then(({ data }) => setDetails((p) => ({ ...p, [id]: data })))
-          .catch(() => {});
-        return prev;
-      });
-    },
-    []
-  );
+  const loadDetail = useCallback((id) => {
+    setDetails((prev) => {
+      if (prev[id]) return prev;
+      api
+        .get(`/public/scan/${id}`)
+        .then(({ data }) => setDetails((p) => ({ ...p, [id]: data })))
+        .catch(() => {});
+      return prev;
+    });
+  }, []);
 
-  const center =
-    points && points.length ? [points[0].lat, points[0].lng] : [20, 0];
+  const center = points && points.length ? [points[0].lat, points[0].lng] : [20, 0];
   const zoom = points && points.length ? 4 : 2;
 
   return (
     <div data-testid="map-page">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <MapIcon className="h-6 w-6 text-cyan-400" />
-          <h1 className="font-display text-3xl font-black tracking-tighter sm:text-4xl">
-            SCAN MAP
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
+            <MapIcon className="h-5 w-5" />
+          </span>
+          <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+            Scan Map
           </h1>
-          {Array.isArray(points) && (
-            <span className="font-mono text-sm text-[#4A5568]">
-              [{points.length}]
-            </span>
-          )}
+          {Array.isArray(points) && <span className="chip">{points.length}</span>}
         </div>
         <MediaToggle mode={mode} setMode={setMode} />
       </div>
 
       {points === null ? (
         <div className="flex justify-center py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-cyan-400" />
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
       ) : (
-        <div className="relative border border-cyan-400/20">
+        <div className="card-cozy relative overflow-hidden p-0">
           <MapContainer
             center={center}
             zoom={zoom}
-            className="map-dark h-[68vh] w-full"
+            className="h-[68vh] w-full"
             scrollWheelZoom
           >
             <TileLayer
@@ -121,7 +115,7 @@ export default function MapPage() {
           </MapContainer>
           {points.length === 0 && (
             <div className="pointer-events-none absolute inset-0 z-[400] flex items-center justify-center">
-              <p className="border border-cyan-400/30 bg-black/70 px-6 py-3 font-mono text-xs uppercase tracking-[0.2em] text-cyan-400">
+              <p className="card-cozy px-6 py-3 font-nunito text-sm text-muted-foreground">
                 No located scans yet — tag a location when you scan
               </p>
             </div>

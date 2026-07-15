@@ -31,10 +31,10 @@ export default function AuthCallback() {
   }, [navigate, setUser]);
 
   return (
-    <div className="grain flex min-h-screen flex-col items-center justify-center gap-4 bg-[#050505]">
-      <Loader2 className="h-8 w-8 animate-spin text-cyan-400" />
-      <p className="font-mono text-xs uppercase tracking-[0.3em] text-cyan-400">
-        Authenticating<span className="blink">_</span>
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background">
+      <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <p className="font-vt323 text-lg uppercase tracking-widest text-primary">
+        Loading your garage…
       </p>
     </div>
   );

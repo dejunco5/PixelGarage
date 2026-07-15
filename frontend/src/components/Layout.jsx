@@ -1,6 +1,7 @@
 import { NavLink, useNavigate, Outlet } from "react-router-dom";
-import { Gauge, ScanLine, Warehouse, User, LogOut, Map, Rss } from "lucide-react";
+import { Gauge, ScanLine, Warehouse, User, LogOut, Map, Rss, Sun, Moon } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useTheme } from "@/context/ThemeContext";
 
 const links = [
   { to: "/scan", label: "Scan", icon: ScanLine, testid: "nav-scan" },
@@ -12,6 +13,7 @@ const links = [
 
 export default function Layout() {
   const { user, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -20,55 +22,65 @@ export default function Layout() {
   };
 
   return (
-    <div className="grain relative min-h-screen bg-[#050505]">
+    <div className="relative min-h-screen bg-background">
       <header
         data-testid="app-header"
-        className="sticky top-0 z-50 border-b border-cyan-400/20 bg-black/60 backdrop-blur-xl"
+        className="sticky top-0 z-50 w-full border-b-2 border-border bg-card/90 backdrop-blur-xl"
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-8">
           <div className="flex items-center gap-2">
-            <Gauge className="h-6 w-6 text-cyan-400 drop-shadow-[0_0_8px_rgba(0,255,255,0.6)]" />
-            <span className="font-display text-base font-black tracking-tighter sm:text-lg">
-              PIXEL<span className="text-cyan-400">GARAGE</span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+              <Gauge className="h-5 w-5" />
+            </span>
+            <span className="font-fredoka text-lg font-bold tracking-tight text-foreground sm:text-xl">
+              Pixel<span className="text-primary">Garage</span>
             </span>
           </div>
 
-          <nav className="flex items-center gap-1 sm:gap-2">
+          <nav className="flex items-center gap-1 sm:gap-1.5">
             {links.map(({ to, label, icon: Icon, testid }) => (
               <NavLink
                 key={to}
                 to={to}
                 data-testid={testid}
                 className={({ isActive }) =>
-                  `flex items-center gap-2 border px-3 py-2 font-mono text-xs uppercase tracking-[0.12em] transition-colors duration-150 ${
+                  `flex items-center gap-2 rounded-xl px-3 py-2 font-fredoka text-sm font-medium transition-colors duration-150 ${
                     isActive
-                      ? "border-cyan-400 bg-cyan-400 text-black"
-                      : "border-transparent text-[#A0AAB2] hover:border-cyan-400/40 hover:text-cyan-400"
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
                   }`
                 }
               >
                 <Icon className="h-4 w-4" />
-                <span className="hidden sm:inline">{label}</span>
+                <span className="hidden md:inline">{label}</span>
               </NavLink>
             ))}
           </nav>
 
-          <div className="flex items-center gap-3">
-            <span className="hidden font-mono text-xs text-[#A0AAB2] md:inline">
-              {user?.name || user?.email}
-            </span>
+          <div className="flex items-center gap-2">
+            <button
+              data-testid="theme-toggle"
+              onClick={toggleTheme}
+              title="Toggle theme"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+            >
+              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
             {user?.picture ? (
               <img
                 src={user.picture}
                 alt="avatar"
-                className="h-8 w-8 border border-cyan-400/40 object-cover"
+                className="h-9 w-9 rounded-xl border-2 border-border object-cover"
               />
             ) : null}
+            <span className="hidden font-nunito text-sm font-semibold text-muted-foreground lg:inline">
+              {user?.name || user?.email}
+            </span>
             <button
               data-testid="logout-btn"
               onClick={handleLogout}
               title="Log out"
-              className="border border-[#ff00ff]/40 p-2 text-[#ff00ff] transition-colors duration-150 hover:bg-[#ff00ff] hover:text-black"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-destructive hover:text-destructive-foreground active:translate-y-1 active:border-b-2"
             >
               <LogOut className="h-4 w-4" />
             </button>
@@ -80,8 +92,8 @@ export default function Layout() {
         <Outlet />
       </main>
 
-      <footer className="relative z-10 border-t border-cyan-400/10 py-6 text-center font-mono text-xs uppercase tracking-[0.2em] text-[#4A5568]">
-        pixelgarage // gemini vision + nano banana
+      <footer className="relative z-10 border-t-2 border-border py-6 text-center font-vt323 text-base uppercase tracking-widest text-muted-foreground">
+        PixelGarage · gemini vision + nano banana
       </footer>
     </div>
   );

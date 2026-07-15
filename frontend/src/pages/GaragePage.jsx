@@ -33,7 +33,7 @@ export default function GaragePage() {
     try {
       await api.delete(`/garage/${id}`);
       setItems((h) => h.filter((r) => r.id !== id));
-      toast.success("RECORD PURGED");
+      toast.success("Removed from your garage");
     } catch {
       toast.error("Delete failed");
     }
@@ -42,35 +42,39 @@ export default function GaragePage() {
   return (
     <div data-testid="garage-page">
       <div className="mb-8 flex items-center gap-3">
-        <Warehouse className="h-6 w-6 text-cyan-400" />
-        <h1 className="font-display text-3xl font-black tracking-tighter sm:text-4xl">
-          MY GARAGE
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
+          <Warehouse className="h-5 w-5" />
+        </span>
+        <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+          My Garage
         </h1>
         {Array.isArray(items) && (
-          <span className="font-mono text-sm text-[#4A5568]">[{items.length}]</span>
+          <span className="chip">{items.length}</span>
         )}
       </div>
 
       {items === null ? (
         <div className="flex justify-center py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-cyan-400" />
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
       ) : items.length === 0 ? (
         <div
           data-testid="garage-empty"
-          className="flex flex-col items-center gap-4 border border-cyan-400/20 bg-[#0b0c10] p-16 text-center"
+          className="card-cozy flex flex-col items-center gap-4 p-16 text-center"
         >
-          <ScanLine className="h-12 w-12 text-cyan-400/60" />
-          <p className="font-display text-xl font-bold tracking-tight">
-            YOUR GARAGE IS EMPTY
+          <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+            <ScanLine className="h-8 w-8" />
+          </span>
+          <p className="font-fredoka text-xl font-semibold text-foreground">
+            Your garage is empty
           </p>
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#4A5568]">
+          <p className="font-nunito text-sm text-muted-foreground">
             Scan your first vehicle to start collecting
           </p>
           <Link
             to="/scan"
             data-testid="garage-scan-cta"
-            className="mt-2 border border-cyan-400 px-6 py-3 font-mono text-xs font-bold uppercase tracking-[0.15em] text-cyan-400 transition-colors duration-150 hover:bg-cyan-400 hover:text-black"
+            className="btn-primary-cozy mt-2 px-6 py-3"
           >
             Start Scanning
           </Link>

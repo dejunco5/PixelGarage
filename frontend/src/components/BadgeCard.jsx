@@ -8,52 +8,50 @@ const ICONS = {
 };
 
 const TIER_COLOR = {
-  bronze: "#cd7f32",
-  silver: "#c0c0c0",
-  gold: "#ffd700",
-  platinum: "#00ffff",
+  bronze: "#c1793f",
+  silver: "#9aa4ad",
+  gold: "#e0a92b",
+  platinum: "#3aa6a0",
 };
 
 export default function BadgeCard({ badge }) {
   const Icon = ICONS[badge.icon] || Sparkles;
   const earned = badge.earned;
-  const color = TIER_COLOR[badge.tier] || "#00ffff";
+  const color = TIER_COLOR[badge.tier] || "#c1793f";
 
   return (
     <div
       data-testid={`badge-${badge.id}`}
-      className="relative flex flex-col items-center gap-2 border p-4 text-center transition-transform duration-150 hover:-translate-y-1"
-      style={{
-        borderColor: earned ? `${color}66` : "#1e2230",
-        background: earned ? "#0b0c10" : "#080809",
-        boxShadow: earned ? `0 0 18px ${color}22` : "none",
-      }}
+      className={`card-cozy flex flex-col items-center gap-2 p-4 text-center transition-transform duration-200 hover:-translate-y-1 ${
+        earned ? "" : "opacity-70"
+      }`}
     >
       <div
-        className="flex h-14 w-14 items-center justify-center border"
+        className="flex h-16 w-16 items-center justify-center rounded-2xl border-2"
         style={{
-          borderColor: earned ? color : "#2a2f3a",
-          color: earned ? color : "#3a4150",
-          filter: earned ? "none" : "grayscale(1)",
+          borderColor: earned ? color : "hsl(var(--border))",
+          background: earned ? `${color}22` : "hsl(var(--muted))",
+          color: earned ? color : "hsl(var(--muted-foreground))",
         }}
       >
-        {earned ? <Icon className="h-7 w-7" /> : <Lock className="h-6 w-6" />}
+        {earned ? <Icon className="h-8 w-8" /> : <Lock className="h-6 w-6" />}
       </div>
-      <p
-        className="font-display text-sm font-bold tracking-tight"
-        style={{ color: earned ? "#fff" : "#4A5568" }}
-      >
+      <p className="font-vt323 text-xl uppercase tracking-wider text-foreground">
         {badge.name}
       </p>
-      <p className="font-mono text-[10px] leading-snug text-[#4A5568]">
+      <p className="font-nunito text-xs leading-snug text-muted-foreground">
         {badge.description}
       </p>
-      {earned && (
+      {earned ? (
         <span
-          className="mt-1 font-mono text-[9px] uppercase tracking-[0.2em]"
+          className="mt-1 font-vt323 text-sm uppercase tracking-widest"
           style={{ color }}
         >
           {badge.tier} · unlocked
+        </span>
+      ) : (
+        <span className="mt-1 font-vt323 text-sm uppercase tracking-widest text-muted-foreground">
+          locked
         </span>
       )}
     </div>

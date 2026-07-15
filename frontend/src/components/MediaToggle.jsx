@@ -6,10 +6,8 @@ export default function MediaToggle({ mode, setMode }) {
     <button
       data-testid={`media-toggle-${val}`}
       onClick={() => setMode(val)}
-      className={`flex items-center gap-2 px-4 py-2 font-mono text-xs uppercase tracking-[0.12em] border transition-colors duration-150 ${
-        mode === val
-          ? "border-cyan-400 bg-cyan-400 text-black"
-          : "border-cyan-400/30 text-cyan-400 hover:border-cyan-400"
+      className={`flex items-center gap-2 px-4 py-2 ${
+        mode === val ? "btn-primary-cozy" : "btn-ghost-cozy"
       }`}
     >
       <Icon className="h-4 w-4" />
