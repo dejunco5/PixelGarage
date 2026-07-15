@@ -3,7 +3,7 @@ import { Trash2, MapPin } from "lucide-react";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import { formatWhen } from "@/lib/mapUtils";
 
-function GalleryCard({ item, onDelete }) {
+function GalleryCard({ item, onDelete, onOpen }) {
   const hasSprite = Boolean(item.sprite_image);
   const [mode, setMode] = useState(hasSprite ? "sprite" : "photo");
   const src = mode === "sprite" && hasSprite ? item.sprite_image : item.original_image;
@@ -41,7 +41,8 @@ function GalleryCard({ item, onDelete }) {
   return (
     <div
       data-testid={`gallery-card-${item.id}`}
-      className="card-cozy group relative overflow-hidden p-0 transition-transform duration-200 hover:-translate-y-1"
+      onClick={() => onOpen && onOpen(item)}
+      className="card-cozy group relative cursor-pointer overflow-hidden p-0 transition-transform duration-200 hover:-translate-y-1"
     >
       <div className="relative aspect-video w-full overflow-hidden bg-muted">
         <img
@@ -82,7 +83,10 @@ function GalleryCard({ item, onDelete }) {
       </div>
       <button
         data-testid={`delete-${item.id}`}
-        onClick={() => onDelete(item.id)}
+        onClick={(e) => {
+          e.stopPropagation();
+          onDelete(item.id);
+        }}
         title="Remove from garage"
         className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-xl border-2 border-b-4 border-border bg-card/90 text-foreground backdrop-blur-sm transition-all duration-150 hover:bg-destructive hover:text-destructive-foreground active:translate-y-1 active:border-b-2"
       >
@@ -92,14 +96,14 @@ function GalleryCard({ item, onDelete }) {
   );
 }
 
-export default function Gallery({ items, onDelete }) {
+export default function Gallery({ items, onDelete, onOpen }) {
   return (
     <div
       data-testid="gallery-grid"
       className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
     >
       {items.map((item) => (
-        <GalleryCard key={item.id} item={item} onDelete={onDelete} />
+        <GalleryCard key={item.id} item={item} onDelete={onDelete} onOpen={onOpen} />
       ))}
     </div>
   );

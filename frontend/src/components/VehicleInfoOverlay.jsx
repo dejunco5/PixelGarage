@@ -1,0 +1,214 @@
+import { useState, useEffect, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
+import { X, ChevronLeft, ChevronRight, Loader2, BookOpen } from "lucide-react";
+import CardMediaToggle from "@/components/CardMediaToggle";
+import api from "@/lib/api";
+
+function Spec({ label, value }) {
+  return (
+    <div className="card-cozy p-3">
+      <p className="font-vt323 text-base uppercase tracking-wider text-primary">{label}</p>
+      <p className="mt-1 font-fredoka text-sm font-semibold text-foreground">{value}</p>
+    </div>
+  );
+}
+
+export default function VehicleInfoOverlay({ records, startId, onClose }) {
+  const n = records.length;
+  const startIdx = Math.max(0, records.findIndex((r) => r.id === startId));
+  const [index, setIndex] = useState(startIdx);
+  const item = records[index];
+
+  const hasSprite = Boolean(item?.sprite_image);
+  const [mode, setMode] = useState(hasSprite ? "sprite" : "photo");
+  const [info, setInfo] = useState(null); // null = loading
+  const cache = useRef({});
+  const touchX = useRef(null);
+
+  const prev = useCallback(() => setIndex((i) => (i - 1 + n) % n), [n]);
+  const next = useCallback(() => setIndex((i) => (i + 1) % n), [n]);
+
+  // Reset image mode when the vehicle changes.
+  useEffect(() => {
+    setMode(item?.sprite_image ? "sprite" : "photo");
+  }, [index, item?.sprite_image]);
+
+  // Fetch (and cache) AI vehicle info for the current make/model.
+  useEffect(() => {
+    if (!item) return;
+    const key = `${item.make}|${item.model}`.toLowerCase();
+    if (cache.current[key]) {
+      setInfo(cache.current[key]);
+      return;
+    }
+    setInfo(null);
+    let cancelled = false;
+    api
+      .post("/vehicle-info", {
+        make: item.make,
+        model: item.model,
+        year: item.year || "",
+        vehicle_type: item.vehicle_type || "Car",
+      })
+      .then(({ data }) => {
+        if (cancelled) return;
+        cache.current[key] = data;
+        setInfo(data);
+      })
+      .catch(() => {
+        if (!cancelled) setInfo({ specs: [], summary: "", fun_facts: [] });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [item?.make, item?.model]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Keyboard navigation.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "Escape") onClose();
+      else if (e.key === "ArrowLeft") prev();
+      else if (e.key === "ArrowRight") next();
+    };
+    window.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [onClose, prev, next]);
+
+  if (!item) return null;
+
+  const src = mode === "sprite" && hasSprite ? item.sprite_image : item.original_image;
+
+  const onTouchStart = (e) => (touchX.current = e.touches[0].clientX);
+  const onTouchEnd = (e) => {
+    if (touchX.current == null) return;
+    const dx = e.changedTouches[0].clientX - touchX.current;
+    if (dx > 60) prev();
+    else if (dx < -60) next();
+    touchX.current = null;
+  };
+
+  return createPortal(
+    <div
+      data-testid="vehicle-info-overlay"
+      className="fixed inset-0 z-[2000] overflow-y-auto bg-background/95 backdrop-blur-sm animate-in fade-in duration-200"
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
+    >
+      {/* Close */}
+      <button
+        data-testid="info-close-btn"
+        onClick={onClose}
+        title="Close"
+        className="fixed right-4 top-4 z-[2100] flex h-11 w-11 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+      >
+        <X className="h-5 w-5" />
+      </button>
+
+      {/* Nav arrows */}
+      {n > 1 && (
+        <>
+          <button
+            data-testid="info-prev-btn"
+            onClick={prev}
+            title="Previous"
+            className="fixed left-3 top-1/2 z-[2100] flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-[calc(-50%+4px)] active:border-b-2 sm:left-6"
+          >
+            <ChevronLeft className="h-6 w-6" />
+          </button>
+          <button
+            data-testid="info-next-btn"
+            onClick={next}
+            title="Next"
+            className="fixed right-3 top-1/2 z-[2100] flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-[calc(-50%+4px)] active:border-b-2 sm:right-6"
+          >
+            <ChevronRight className="h-6 w-6" />
+          </button>
+        </>
+      )}
+
+      <div className="mx-auto max-w-3xl px-5 py-10 sm:px-8">
+        {/* Image (full, nothing cut off) */}
+        <div className="relative flex items-center justify-center rounded-2xl border-2 border-border bg-muted p-2">
+          <img
+            key={`${index}-${mode}`}
+            src={src}
+            alt={`${item.make} ${item.model}`}
+            data-testid="info-image"
+            className="max-h-[62vh] w-auto max-w-full rounded-xl object-contain animate-in fade-in duration-300"
+          />
+          {hasSprite && (
+            <div className="absolute left-4 top-4">
+              <CardMediaToggle mode={mode} setMode={setMode} testid="info-toggle" />
+            </div>
+          )}
+        </div>
+
+        {/* Make / model */}
+        <h1
+          data-testid="info-title"
+          className="mt-6 font-fredoka text-4xl font-bold tracking-tight text-foreground sm:text-5xl"
+        >
+          {item.make} <span className="text-primary">{item.model}</span>
+        </h1>
+
+        {/* Year */}
+        <p data-testid="info-year" className="mt-1 font-vt323 text-xl uppercase tracking-widest text-secondary">
+          {item.year || "Year unknown"}
+        </p>
+
+        {/* Spec chips */}
+        <div className="mt-6">
+          {info === null ? (
+            <div className="flex items-center gap-2 font-nunito text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" /> Looking up the details…
+            </div>
+          ) : info.specs.length > 0 ? (
+            <div
+              data-testid="info-specs"
+              className="grid grid-cols-2 gap-3 sm:grid-cols-3"
+            >
+              {info.specs.map((s, i) => (
+                <Spec key={i} label={s.label} value={s.value} />
+              ))}
+            </div>
+          ) : null}
+        </div>
+
+        {/* Summary */}
+        {info && info.summary && (
+          <p
+            data-testid="info-summary"
+            className="mt-8 font-nunito text-base leading-relaxed text-foreground"
+          >
+            {info.summary}
+          </p>
+        )}
+
+        {/* Garage Lore */}
+        {info && info.fun_facts.length > 0 && (
+          <div className="mt-10">
+            <div className="mb-4 flex items-center gap-2">
+              <BookOpen className="h-5 w-5 text-primary" />
+              <h2 className="font-fredoka text-2xl font-bold text-foreground">Garage Lore</h2>
+            </div>
+            <div data-testid="info-fun-facts" className="flex flex-col gap-3">
+              {info.fun_facts.map((f, i) => (
+                <div key={i} className="card-cozy flex gap-3 p-4">
+                  <span className="font-vt323 text-2xl leading-none text-primary">{i + 1}</span>
+                  <p className="font-nunito text-sm leading-relaxed text-foreground">{f}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="h-6" />
+      </div>
+    </div>,
+    document.body
+  );
+}

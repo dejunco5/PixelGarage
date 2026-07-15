@@ -1,0 +1,48 @@
+{
+  "summary": "Frontend testing of VehicleInfoOverlay (PixelGarage vehicle info pages) - all core flows verified passing. Login → Garage → click card opens overlay via React portal to document.body (parent tag = BODY). All data-testid selectors present and behave correctly.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "VehicleInfoOverlay.jsx line 33 useEffect deps include index but eslint-disable-next-line references make/model deps below - the intent is fine but ESLint warning is suppressed intentionally; consider a comment explaining why index alone is not sufficient (sprite_image can change between records with same make/model).",
+    "The overlay caches vehicle info client-side per make|model but the client cache lives in a ref that resets when overlay unmounts (each close/reopen refetches unless server cache hits). This is acceptable because the server also caches, but noting that 'client caches per make/model' from the review request is only per-open session."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a", "frontend": "100%"},
+  "test_credentials": "demo@pixelgarage.app / Demo1234! (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "None. Used existing demo garage with 11 collected vehicles.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Demo garage has 11 vehicles. First card is 'Audi TT RS' (2016-2023), last (via prev-wrap) is 'Porsche 911 GT3 RS'. AI info generation takes ~10-30s per new make/model. info-specs selector is reliable; wait up to 60s on cold cache. Client-side cache in overlay's cache ref makes reopen of previously-viewed vehicles instant.",
+  "verified_flows": [
+    "Login with demo@pixelgarage.app/Demo1234! -> lands on /scan",
+    "Garage loads with 11 gallery cards; sort/filter chips render",
+    "Clicking a gallery card body opens VehicleInfoOverlay",
+    "Overlay is rendered via React portal - parentElement.tagName === 'BODY' (not inside garage-page)",
+    "Close button (info-close-btn) hit-test: element at its center IS the button (isBtn=true) - NOT covered by site header",
+    "Prev button (info-prev-btn) also not covered by any overlay (isBtn=true)",
+    "info-title shows 'Audi TT RS' with make in default color and model in primary (chunky two-color style)",
+    "info-year shows '2016-2023' (year range supported)",
+    "info-image src populated (base64, ~500KB for Audi TT RS sprite)",
+    "info-toggle wrapper + info-toggle-sprite + info-toggle-photo all present; clicking Photo changes image src (sprite<->original)",
+    "info-specs appears after AI fetch: 8 spec chips for Audi TT RS",
+    "info-summary present with ~690 chars",
+    "info-fun-facts present with 3 items under 'Garage Lore' heading",
+    "Next arrow: overlay stays open, title changes from 'Audi TT RS' to 'Boeing 787 Dreamliner'",
+    "Prev arrow: title goes back to 'Audi TT RS'",
+    "Keyboard ArrowRight: title changes forward",
+    "Keyboard ArrowLeft: title changes back",
+    "Infinite wrap - Prev from FIRST (Audi TT RS) wraps to LAST ('Porsche 911 GT3 RS')",
+    "Infinite wrap - Next from LAST wraps to FIRST ('Audi TT RS')",
+    "Escape key closes overlay (removed from DOM)",
+    "X button (info-close-btn) closes overlay (removed from DOM)",
+    "Cache: reopening previously-viewed vehicle shows specs within 5s (client cache hit)",
+    "Regression: clicking gallery-toggle-<id>-photo on card does NOT open overlay (stopPropagation works)"
+  ],
+  "rca of the issue": "No issues found. Feature implemented correctly per spec."
+}

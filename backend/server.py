@@ -88,6 +88,13 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class VehicleInfoRequest(BaseModel):
+    make: str
+    model: str
+    year: Optional[str] = None
+    vehicle_type: Optional[str] = "Car"
+
+
 class GoogleSessionRequest(BaseModel):
     session_id: str
 
@@ -645,6 +652,87 @@ async def public_profile(user_id: str, _: dict = Depends(current_user)):
 @api_router.get("/badges")
 async def list_badges():
     return BADGES
+
+
+async def generate_vehicle_info(make: str, model: str, year: str, vtype: str) -> dict:
+    chat = LlmChat(
+        api_key=EMERGENT_LLM_KEY,
+        session_id=f"vinfo-{uuid.uuid4()}",
+        system_message=(
+            "You are an automotive and vehicle encyclopedia covering ALL vehicle types "
+            "(cars, motorcycles, trucks, airplanes, boats, trains, tractors, etc.). Provide "
+            "accurate, concise, factual reference information. Respond ONLY with strict JSON."
+        ),
+    ).with_model("gemini", VISION_MODEL)
+
+    yr = f" ({year})" if year else ""
+    prompt = (
+        f"Provide reference information about this {vtype.lower()}: {make} {model}{yr}. "
+        "Respond ONLY with a JSON object with exactly these keys: "
+        "'specs' (array of 5-8 objects, each {\"label\": <short label>, \"value\": <short value>}, "
+        "of the most relevant technical specifications for this kind of vehicle. For cars prefer: "
+        "Horsepower, Top speed, 0-60 mph, Price (MSRP range), Engine, Drivetrain, Fuel economy or Range, "
+        "Body style, Country of origin, Production years. Adapt sensibly for other vehicle types "
+        "(e.g. aircraft: cruise speed, range, passenger capacity, engines; boats: length, top speed, capacity). "
+        "Keep values short, e.g. '400 hp', '155 mph', '3.9 s', '$45,000-$60,000'), "
+        "'summary' (ONE encyclopedic paragraph of about 4-6 sentences, Wikipedia-style: what it is, brief "
+        "history, notable traits, and current status), "
+        "'fun_facts' (array of 2-3 short, genuinely interesting facts, each a single sentence). "
+        "If uncertain about a spec, give a reasonable typical estimate rather than omitting it. "
+        "Do not include markdown or any text outside the JSON."
+    )
+    resp = await chat.send_message(UserMessage(text=prompt))
+    data = extract_json(resp if isinstance(resp, str) else str(resp))
+    specs = data.get("specs") or []
+    clean_specs = [
+        {"label": str(s.get("label", "")).strip(), "value": str(s.get("value", "")).strip()}
+        for s in specs
+        if isinstance(s, dict) and s.get("label") and s.get("value")
+    ]
+    facts = [str(f).strip() for f in (data.get("fun_facts") or []) if str(f).strip()]
+    return {
+        "specs": clean_specs,
+        "summary": str(data.get("summary", "")).strip(),
+        "fun_facts": facts[:3],
+    }
+
+
+@api_router.post("/vehicle-info")
+async def vehicle_info(req: VehicleInfoRequest, _: dict = Depends(current_user)):
+    make = (req.make or "").strip()
+    model = (req.model or "").strip()
+    key = f"{make}|{model}".lower()
+    cached = await db.vehicle_info.find_one({"key": key}, {"_id": 0})
+    if cached and cached.get("specs"):
+        return {
+            "make": make,
+            "model": model,
+            "specs": cached.get("specs", []),
+            "summary": cached.get("summary", ""),
+            "fun_facts": cached.get("fun_facts", []),
+            "from_cache": True,
+        }
+
+    info = await generate_vehicle_info(make, model, req.year or "", req.vehicle_type or "Car")
+    doc = {
+        "key": key,
+        "make": make,
+        "model": model,
+        "vehicle_type": req.vehicle_type or "Car",
+        "specs": info["specs"],
+        "summary": info["summary"],
+        "fun_facts": info["fun_facts"],
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.vehicle_info.update_one({"key": key}, {"$set": doc}, upsert=True)
+    return {
+        "make": make,
+        "model": model,
+        "specs": info["specs"],
+        "summary": info["summary"],
+        "fun_facts": info["fun_facts"],
+        "from_cache": False,
+    }
 
 
 # ---------------- Community: Feed & Map ----------------

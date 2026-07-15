@@ -7,6 +7,7 @@ import {
 import { Link, useNavigate } from "react-router-dom";
 import api from "@/lib/api";
 import Gallery from "@/components/Gallery";
+import VehicleInfoOverlay from "@/components/VehicleInfoOverlay";
 import { useAuth } from "@/context/AuthContext";
 
 const TYPE_ICONS = {
@@ -25,6 +26,7 @@ export default function GaragePage() {
   const [items, setItems] = useState(null);
   const [filterType, setFilterType] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
+  const [openId, setOpenId] = useState(null);
   const { setUser } = useAuth();
   const navigate = useNavigate();
 
@@ -171,9 +173,17 @@ export default function GaragePage() {
               No {filterType} vehicles yet.
             </div>
           ) : (
-            <Gallery items={visible} onDelete={handleDelete} />
+            <Gallery items={visible} onDelete={handleDelete} onOpen={(item) => setOpenId(item.id)} />
           )}
         </>
+      )}
+
+      {openId && (
+        <VehicleInfoOverlay
+          records={visible}
+          startId={openId}
+          onClose={() => setOpenId(null)}
+        />
       )}
     </div>
   );
