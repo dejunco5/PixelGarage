@@ -1,6 +1,6 @@
 Auth-Gated App Testing Playbook (unified session-token auth: email/password + Emergent Google)
 
-Cookie name: session_token (httpOnly, secure, samesite=none). Also accepted as Authorization: Bearer <token>.
+Cookie name: session_token (httpOnly, secure, samesite=lax). Also accepted as Authorization: Bearer <token>.
 
 Step 1: Email/password
 curl -c cookies.txt -X POST {BASE}/api/auth/login -H "Content-Type: application/json" -d '{"email":"demo@pixelgarage.app","password":"Demo1234!"}'
