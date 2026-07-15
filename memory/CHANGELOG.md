@@ -46,3 +46,8 @@
 ## 2026-06 — Feed card back: place names + richer content
 - Added lazy client-side reverse geocoding (OpenStreetMap Nominatim, zoom=10 city-level) to show a friendly place name (e.g., "East Marlborough Township, PA") instead of raw coords; falls back to coords if geocoding fails.
 - Back now shows: larger circular driver avatar + "Spotted by [name]", date/time, the AI one-sentence vehicle description, mini map, and city-level place name. Verified live.
+- AI `description` prompt changed to a general make/model summary (typical characteristics/reputation), not the specific pictured vehicle. Applies to new scans only.
+
+## 2026-06 — Tap mini map -> Map page
+- Clicking/tapping a located feed card's mini map opens `/map?lat&lng&id` (click-capture overlay stops the flip).
+- MapPage reads focus params (`useSearchParams`): centers + zooms (15) on the scan and auto-opens that marker's popup via `markerRefs`. Verified live (MSC World America -> Longwood Gardens).

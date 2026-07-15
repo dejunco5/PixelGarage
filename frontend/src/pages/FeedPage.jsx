@@ -21,6 +21,7 @@ function InvalidateSize() {
 }
 
 function FeedCard({ item }) {
+  const navigate = useNavigate();
   const hasSprite = Boolean(item.sprite_image);
   const [mode, setMode] = useState(hasSprite ? "sprite" : "photo");
   const [flipped, setFlipped] = useState(false);
@@ -136,20 +137,31 @@ function FeedCard({ item }) {
           <div className="flex min-h-0 flex-1 flex-col gap-1.5">
             <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border-2 border-border bg-muted">
               {flipped && hasLoc ? (
-                <MapContainer
-                  center={[item.lat, item.lng]}
-                  zoom={obscured ? 11 : 14}
-                  dragging={false}
-                  scrollWheelZoom={false}
-                  doubleClickZoom={false}
-                  zoomControl={false}
-                  attributionControl={false}
-                  className="h-full w-full"
-                >
-                  <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-                  <Marker position={[item.lat, item.lng]} icon={carIcon(obscured)} />
-                  <InvalidateSize />
-                </MapContainer>
+                <>
+                  <MapContainer
+                    center={[item.lat, item.lng]}
+                    zoom={obscured ? 11 : 14}
+                    dragging={false}
+                    scrollWheelZoom={false}
+                    doubleClickZoom={false}
+                    zoomControl={false}
+                    attributionControl={false}
+                    className="h-full w-full"
+                  >
+                    <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                    <Marker position={[item.lat, item.lng]} icon={carIcon(obscured)} />
+                    <InvalidateSize />
+                  </MapContainer>
+                  <button
+                    data-testid={`feed-open-map-${item.id}`}
+                    title="Open in map"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate(`/map?lat=${item.lat}&lng=${item.lng}&id=${item.id}`);
+                    }}
+                    className="absolute inset-0 z-[1000] cursor-pointer"
+                  />
+                </>
               ) : (
                 <div className="flex h-full flex-col items-center justify-center gap-1.5 text-muted-foreground">
                   <MapPin className="h-6 w-6" />

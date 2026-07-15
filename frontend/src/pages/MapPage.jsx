@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import { Map as MapIcon, Loader2, User } from "lucide-react";
 import api from "@/lib/api";
@@ -37,6 +37,13 @@ export default function MapPage() {
   const [details, setDetails] = useState({});
   const { setUser } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const markerRefs = useRef({});
+
+  const focusLat = parseFloat(searchParams.get("lat"));
+  const focusLng = parseFloat(searchParams.get("lng"));
+  const focusId = searchParams.get("id");
+  const hasFocus = !Number.isNaN(focusLat) && !Number.isNaN(focusLng);
 
   useEffect(() => {
     api
@@ -63,8 +70,22 @@ export default function MapPage() {
     });
   }, []);
 
-  const center = points && points.length ? [points[0].lat, points[0].lng] : [20, 0];
-  const zoom = points && points.length ? 4 : 2;
+  const center = hasFocus
+    ? [focusLat, focusLng]
+    : points && points.length
+    ? [points[0].lat, points[0].lng]
+    : [20, 0];
+  const zoom = hasFocus ? 15 : points && points.length ? 4 : 2;
+
+  // Auto-open the popup for the focused scan when arriving from the feed.
+  useEffect(() => {
+    if (!hasFocus || !focusId || !points) return;
+    const t = setTimeout(() => {
+      const m = markerRefs.current[focusId];
+      if (m) m.openPopup();
+    }, 500);
+    return () => clearTimeout(t);
+  }, [hasFocus, focusId, points]);
 
   return (
     <div data-testid="map-page">
@@ -101,6 +122,9 @@ export default function MapPage() {
                 key={p.id}
                 position={[p.lat, p.lng]}
                 icon={carIcon(p.location_precision === "obscured")}
+                ref={(m) => {
+                  if (m) markerRefs.current[p.id] = m;
+                }}
                 eventHandlers={{ popupopen: () => loadDetail(p.id) }}
               >
                 <Popup>
