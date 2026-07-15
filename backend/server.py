@@ -482,6 +482,8 @@ async def map_points(_: dict = Depends(current_user)):
     docs = await db.car_records.find(
         query, {"_id": 0, "original_image": 0, "sprite_image": 0}
     ).sort("created_at", -1).limit(1000).to_list(1000)
+    for d in docs:
+        d.setdefault("vehicle_type", "Car")  # legacy records predate vehicle_type
     return docs
 
 
