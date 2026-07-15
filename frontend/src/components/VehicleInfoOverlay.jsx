@@ -92,6 +92,7 @@ export default function VehicleInfoOverlay({ records, startId, onClose }) {
   };
 
   return createPortal(
+    <>
     <div
       data-testid="vehicle-info-overlay"
       className="fixed inset-0 z-[2000] overflow-y-auto bg-background/95 backdrop-blur-sm animate-in fade-in duration-200"
@@ -206,31 +207,35 @@ export default function VehicleInfoOverlay({ records, startId, onClose }) {
           </div>
         )}
 
-        {/* Mobile carousel controls: in-flow so they scroll with the page */}
-        {n > 1 && (
-          <div className="mt-10 flex items-center justify-between sm:hidden">
-            <button
-              data-testid="info-prev-btn-mobile"
-              onClick={prev}
-              title="Previous"
-              className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-muted active:scale-95"
-            >
-              <ChevronLeft className="h-6 w-6" />
-            </button>
-            <button
-              data-testid="info-next-btn-mobile"
-              onClick={next}
-              title="Next"
-              className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-muted active:scale-95"
-            >
-              <ChevronRight className="h-6 w-6" />
-            </button>
-          </div>
-        )}
+        {/* Mobile carousel controls are rendered as a viewport-fixed sibling below. */}
 
         <div className="h-6" />
       </div>
-    </div>,
+    </div>
+
+    {/* Mobile carousel controls: viewport-pinned (sibling of the blurred overlay
+        so position:fixed anchors to the viewport, not the scroll container). */}
+    {n > 1 && (
+      <div className="pointer-events-none fixed bottom-4 left-0 right-0 z-[2200] flex justify-between px-5 sm:hidden">
+        <button
+          data-testid="info-prev-btn-mobile"
+          onClick={prev}
+          title="Previous"
+          className="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground shadow-lg transition-transform duration-150 hover:bg-muted active:scale-95"
+        >
+          <ChevronLeft className="h-6 w-6" />
+        </button>
+        <button
+          data-testid="info-next-btn-mobile"
+          onClick={next}
+          title="Next"
+          className="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground shadow-lg transition-transform duration-150 hover:bg-muted active:scale-95"
+        >
+          <ChevronRight className="h-6 w-6" />
+        </button>
+      </div>
+    )}
+    </>,
     document.body
   );
 }
