@@ -453,6 +453,12 @@ async def get_feed(limit: int = 30, skip: int = 0, _: dict = Depends(current_use
     docs = await db.car_records.find(KNOWN_FILTER, {"_id": 0}).sort(
         "created_at", -1
     ).skip(skip).limit(limit).to_list(limit)
+    # Normalize legacy records that predate the location/user_name fields.
+    for d in docs:
+        d.setdefault("user_name", None)
+        d.setdefault("lat", None)
+        d.setdefault("lng", None)
+        d.setdefault("location_precision", None)
     return docs
 
 
