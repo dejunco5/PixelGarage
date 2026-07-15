@@ -18,12 +18,18 @@ function ensureScript() {
 // Renders a responsive AdSense unit. Hidden for Pro users and when no client id is set.
 export default function AdSlot({ slot = "", className = "", label = true }) {
   const ref = useRef(null);
+  const pushed = useRef(false);
   const { user } = useAuth();
   const isPro = user && user.is_pro;
 
   useEffect(() => {
     if (!CLIENT || isPro) return;
     ensureScript();
+    const ins = ref.current;
+    // Push once per <ins>; guards against StrictMode double-invoke / remounts
+    // which otherwise trigger an async adsbygoogle TagError.
+    if (!ins || pushed.current || ins.getAttribute("data-adsbygoogle-status")) return;
+    pushed.current = true;
     try {
       (window.adsbygoogle = window.adsbygoogle || []).push({});
     } catch {
