@@ -24,13 +24,39 @@ function FeedCard({ item }) {
   const hasSprite = Boolean(item.sprite_image);
   const [mode, setMode] = useState(hasSprite ? "sprite" : "photo");
   const [flipped, setFlipped] = useState(false);
+  const [place, setPlace] = useState(null);
   const img = mode === "sprite" && hasSprite ? item.sprite_image : item.original_image;
 
   const hasLoc = item.lat != null && item.lng != null;
   const obscured = item.location_precision === "obscured";
-  const locationText = hasLoc
-    ? `${obscured ? "≈ " : ""}${item.lat.toFixed(3)}, ${item.lng.toFixed(3)}`
-    : "No location available";
+
+  // Reverse-geocode to a friendly city/area name (lazy: only once flipped).
+  useEffect(() => {
+    if (!flipped || !hasLoc || place) return;
+    let cancelled = false;
+    fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${item.lat}&lon=${item.lng}&zoom=10&addressdetails=1`,
+      { headers: { Accept: "application/json" } }
+    )
+      .then((r) => r.json())
+      .then((d) => {
+        if (cancelled) return;
+        const a = d.address || {};
+        const city = a.city || a.town || a.village || a.hamlet || a.suburb || a.county;
+        const iso = a["ISO3166-2-lvl4"];
+        const region = iso && iso.includes("-") ? iso.split("-")[1] : a.state || a.country;
+        const name = [city, region].filter(Boolean).join(", ");
+        if (name) setPlace(name);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [flipped, hasLoc, place, item.lat, item.lng]);
+
+  const placeText = !hasLoc
+    ? "No location available"
+    : place || `${obscured ? "≈ " : ""}${item.lat.toFixed(3)}, ${item.lng.toFixed(3)}`;
 
   return (
     <div
@@ -84,13 +110,28 @@ function FeedCard({ item }) {
 
         {/* BACK */}
         <div className="card-cozy absolute inset-0 flex gap-3 p-4 [backface-visibility:hidden] [transform:rotateY(180deg)]">
-          <div className="flex w-2/5 flex-col gap-1">
-            <span className="flex items-center gap-1.5 font-nunito text-sm font-semibold text-foreground">
-              <User className="h-3.5 w-3.5" /> {item.user_name || "Anon"}
-            </span>
+          <div className="flex w-2/5 flex-col gap-2.5">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-border bg-primary/15 text-primary">
+                <User className="h-6 w-6" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-vt323 text-xs uppercase tracking-widest text-muted-foreground">
+                  Spotted by
+                </p>
+                <p className="truncate font-fredoka text-sm font-semibold text-foreground">
+                  {item.user_name || "Anon"}
+                </p>
+              </div>
+            </div>
             <span className="font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
               {formatWhen(item.created_at)}
             </span>
+            {item.description && (
+              <p className="font-nunito text-sm leading-relaxed text-muted-foreground">
+                {item.description}
+              </p>
+            )}
           </div>
           <div className="flex min-h-0 flex-1 flex-col gap-1.5">
             <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border-2 border-border bg-muted">
@@ -118,8 +159,9 @@ function FeedCard({ item }) {
                 </div>
               )}
             </div>
-            <span className="truncate font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
-              {locationText}
+            <span className="flex items-center gap-1 truncate font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
+              {hasLoc && <MapPin className="h-3 w-3 shrink-0" />}
+              {placeText}
             </span>
           </div>
         </div>

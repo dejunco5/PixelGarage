@@ -42,3 +42,7 @@
 - Feed cards now flip on click/tap (CSS 3D flip, no library). Front keeps sprite/photo + make/model/year/color and a "FLIP" hint; removed driver/date from front.
 - Back layout: driver name+icon top-left, date/time underneath, mini Leaflet map on the right, location coords underneath the map. When no location: a box with a pin + "No location available".
 - Mini map renders lazily only when a card is flipped (perf); `InvalidateSize` refreshes Leaflet after the flip. Verified live (located + no-location cases).
+
+## 2026-06 — Feed card back: place names + richer content
+- Added lazy client-side reverse geocoding (OpenStreetMap Nominatim, zoom=10 city-level) to show a friendly place name (e.g., "East Marlborough Township, PA") instead of raw coords; falls back to coords if geocoding fails.
+- Back now shows: larger circular driver avatar + "Spotted by [name]", date/time, the AI one-sentence vehicle description, mini map, and city-level place name. Verified live.
