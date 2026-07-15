@@ -194,9 +194,12 @@ async def generate_sprite(image_b64: str, car: dict) -> Optional[str]:
     vtype = car.get("vehicle_type", "") or "vehicle"
     descriptor = f"{car.get('year','')} {car.get('color','')} {car.get('make','')} {car.get('model','')}".strip()
     prompt = (
-        f"Create a clean, high-definition, modern cell-shaded pixel art sprite of this exact {vtype.lower()} "
-        f"(a {descriptor}). Render it as a crisp side-profile game sprite: bold cel-shaded coloring, "
-        f"clean pixel edges, subtle highlights and shadows, vibrant colors matching the real vehicle. "
+        f"Create a clean, high-definition retro pixel art sprite of this exact {vtype.lower()} "
+        f"(a {descriptor}). Render it from a three-quarter (3/4) FRONT angle viewed slightly from "
+        f"ABOVE (looking down at the front-left corner), showing the front face of the {vtype.lower()}. "
+        f"Strong cel-shaded video-game style: bold outlines, flat cel-shaded color bands with only a few "
+        f"distinct shades, hard-edged specular highlights, crisp aliased pixel edges (not photorealistic, "
+        f"no smooth gradients), vibrant colors matching the real vehicle. "
         f"Center the {vtype.lower()} on a flat solid dark background. No text, no watermark, single vehicle."
     )
     msg = UserMessage(text=prompt, file_contents=[ImageContent(image_b64)])

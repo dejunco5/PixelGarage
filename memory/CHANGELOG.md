@@ -22,3 +22,6 @@
 - Uncollected scans are now deleted immediately: on "Scan Again" (frontend DELETE) and defensively at the start of every `/recognize` (delete_many uncollected for the user). At most one transient uncollected record exists.
 - Decoupled monthly scan-limit counting from records: added `scan_events` collection logged on each `/recognize`; `scans_this_month` now counts `scan_events` (so deleting uncollected records doesn't let users bypass the free-scan cap). Note: this reset historical usage counts (pre-existing users start fresh this month).
 - Renamed location label "Tag capture location" -> "Tag scan location".
+
+## 2026-06 — Sprite angle & style
+- Changed `generate_sprite` prompt in server.py from flat side-profile to a 3/4 FRONT angle viewed slightly from above, with stronger cel-shaded pixel-art styling (bold outlines, flat color bands, crisp aliased edges). Verified live e2e (Audi TT RS scan renders new angle/style).
