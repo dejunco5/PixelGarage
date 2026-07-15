@@ -1,121 +1,99 @@
 {
-  "theme": "dark",
-  "archetype": "ELECTRIC & NEON (Future, Speed, Disruption) mixed with High-End Automotive Precision",
+  "theme_direction": "Cozy Retro Game",
+  "philosophy": "Transition from cold cyberpunk to a warm, inviting, playful '16-bit cozy handheld' aesthetic. Think Stardew Valley meets modern UI. Soft rounded corners, chunky interactive elements, warm earthy and pastel colors, and pixel-art accents. The design must feel tactile and nostalgic without sacrificing modern usability.",
+  "file_extensions": "This project uses React with `.js`/`.jsx` files (NOT TypeScript/`.tsx`). Ensure all components, hooks, and shadcn overrides are written in standard JavaScript.",
   "typography": {
-    "headings": {
-      "family": "'Unbounded', sans-serif",
-      "weights": ["400", "700", "900"],
-      "description": "Wide, geometric, and aggressive. Used for impact and tech/arcade feel.",
-      "tracking": "tracking-tighter"
-    },
-    "body": {
-      "family": "'JetBrains Mono', monospace",
-      "weights": ["400", "500"],
-      "description": "Developer/Terminal UI font. Provides the 'AI recognition diagnostic' feel."
-    },
-    "hierarchy": {
-      "h1": "text-4xl sm:text-5xl lg:text-6xl tracking-tighter font-black",
-      "h2": "text-2xl sm:text-3xl lg:text-4xl tracking-tight font-bold",
-      "h3": "text-xl sm:text-2xl font-bold",
-      "body": "text-base leading-relaxed",
-      "labels": "text-xs tracking-[0.2em] uppercase text-cyan-400"
+    "display_font": "Fredoka",
+    "display_font_url": "https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap",
+    "body_font": "Nunito",
+    "body_font_url": "https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap",
+    "accent_font": "VT323",
+    "accent_font_url": "https://fonts.googleapis.com/css2?family=VT323&display=swap",
+    "rules": {
+      "h1": "font-fredoka text-4xl sm:text-5xl lg:text-6xl tracking-tight font-bold text-foreground",
+      "h2": "font-fredoka text-2xl sm:text-3xl lg:text-4xl tracking-tight font-semibold text-foreground",
+      "body": "font-nunito text-base leading-relaxed text-foreground",
+      "badges_and_stats": "font-vt323 text-xl tracking-widest uppercase text-primary",
+      "buttons": "font-fredoka font-semibold tracking-wide"
     }
   },
-  "colors": {
-    "background": {
-      "base": "#050505",
-      "surface": "#0B0C10",
-      "surface_elevated": "#12141A"
+  "color_tokens": {
+    "instructions": "Place these exact tokens into your src/index.css or App.css file within :root and .dark selectors.",
+    "light_mode_root": {
+      "--background": "42 45% 98%",
+      "--foreground": "11 14% 15%",
+      "--card": "0 0% 100%",
+      "--card-foreground": "11 14% 15%",
+      "--popover": "0 0% 100%",
+      "--popover-foreground": "11 14% 15%",
+      "--primary": "13 68% 63%",
+      "--primary-foreground": "42 45% 98%",
+      "--secondary": "151 28% 60%",
+      "--secondary-foreground": "11 14% 15%",
+      "--muted": "36 33% 94%",
+      "--muted-foreground": "11 10% 45%",
+      "--accent": "37 83% 75%",
+      "--accent-foreground": "11 14% 15%",
+      "--border": "25 20% 85%",
+      "--input": "25 20% 85%",
+      "--ring": "13 68% 63%",
+      "--radius": "1rem",
+      "--sprite-bg": "82 44% 67%"
     },
-    "accents": {
-      "primary": "#00FFFF",
-      "secondary": "#FF00FF",
-      "tertiary": "#39FF14"
-    },
-    "text": {
-      "primary": "#FFFFFF",
-      "secondary": "#A0AAB2",
-      "muted": "#4A5568"
-    },
-    "states": {
-      "processing": "#FF00FF",
-      "success": "#39FF14",
-      "error": "#FF3333"
+    "dark_mode_class": {
+      "--background": "270 16% 12%",
+      "--foreground": "42 45% 98%",
+      "--card": "283 17% 16%",
+      "--card-foreground": "42 45% 98%",
+      "--popover": "283 17% 16%",
+      "--popover-foreground": "42 45% 98%",
+      "--primary": "27 87% 67%",
+      "--primary-foreground": "270 16% 12%",
+      "--secondary": "173 58% 39%",
+      "--secondary-foreground": "42 45% 98%",
+      "--muted": "270 10% 25%",
+      "--muted-foreground": "42 20% 70%",
+      "--accent": "43 74% 66%",
+      "--accent-foreground": "270 16% 12%",
+      "--border": "280 15% 25%",
+      "--input": "280 15% 25%",
+      "--ring": "27 87% 67%",
+      "--radius": "1rem",
+      "--sprite-bg": "120 58% 14%"
     }
   },
-  "visual_enhancers": {
-    "surfaces": "Retro-Futurism Terminal Look. Surfaces should be flat with 0px or 2px border radius. Use sharp, high-contrast borders (e.g., border-cyan/30).",
-    "glows": "Subtle drop-shadows on active elements (e.g., drop-shadow-[0_0_8px_rgba(0,255,255,0.5)]).",
-    "textures": "Background noise/grain overlay (opacity 3-5%) to ground the deep blacks. CRT scanlines (repeating linear gradient) on the camera viewfinder and AI processing states.",
-    "borders": "Expose the grid. Use border-collapse style layouts with visible technical borders.",
-    "tracing_beam": "Use a shimmering animated border around the camera/upload container when in the 'processing' state."
+  "surfaces_and_borders": {
+    "cards": "bg-card text-card-foreground rounded-2xl border-2 border-border shadow-[0_4px_0_0_hsl(var(--border))] transition-transform hover:-translate-y-1 hover:shadow-[0_6px_0_0_hsl(var(--border))]",
+    "buttons": "rounded-xl border-2 border-transparent border-b-4 bg-primary text-primary-foreground shadow-sm active:border-b-0 active:translate-y-1 transition-all",
+    "inputs": "rounded-xl border-2 border-border bg-background px-4 py-2 font-nunito focus:border-primary focus:ring-4 focus:ring-primary/20 transition-all outline-none",
+    "sprite_frame": "bg-[hsl(var(--sprite-bg))] border-4 border-foreground rounded-lg p-2 shadow-inner drop-shadow-md pixelated-render"
   },
-  "components": {
-    "buttons": "Sharp edges (rounded-none). High contrast. Default state: transparent background, cyan border, cyan text. Hover state: cyan background, black text. Include a subtle inner glow.",
-    "inputs": "Flat, dark surfaces with cyan or pink borders on focus. Monospace font for input text.",
-    "camera_viewfinder": "Should look like an automotive HUD (Heads-Up Display) or a sniper scope. Include corner crosshairs, a central reticle, and monospace data readouts (e.g., ISO, Exposure simulated values).",
-    "gallery_cards": "Bento grid items. When hovering over a gallery item, the original image should glitch or instantly swap to the pixel art sprite.",
-    "toasts": "Use Sonner. Dark mode, monospace font, neon borders based on toast type (green for success, pink for loading)."
+  "layout_and_grids": {
+    "bento_grid": "grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6",
+    "garage_grid": "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8",
+    "container_spacing": "px-6 py-8 md:px-12 md:py-16 mx-auto max-w-7xl",
+    "header": "sticky top-0 z-50 w-full backdrop-blur-xl bg-background/80 border-b-2 border-border shadow-sm",
+    "alignment": "Prioritize optical alignment. Left-align dense content. Use generous padding (p-6, p-8) to give elements breathing room."
   },
-  "grids_and_layouts": {
-    "spacing": "Generous spacing. Use p-8 or p-12 for major sections. Wide gaps (gap-8, gap-12) for layout.",
-    "header": "Sticky, glassmorphism: bg-black/60 backdrop-blur-xl border-b border-cyan/20. Z-index 50.",
-    "main_container": "Centrally focused for the active task (upload/camera), max-w-5xl mx-auto.",
-    "history_gallery": "MODE A: THE 'TETRIS' GRID. Asymmetrical bento box layout. Base grid-cols-1 md:grid-cols-8 lg:grid-cols-12. Mix tall and wide spans. Avoid boring symmetrical squares."
+  "components_instructions": {
+    "scan_upload": "Design this area like an interactive 'cartridge slot' or classic polaroid camera. Use dashed thick borders (border-4 border-dashed border-muted-foreground/50), soft background colors, and a bouncy hover effect. The dropzone should feel inviting.",
+    "sprite_display": "When showing the AI-generated pixel sprite, wrap it in a 'Gameboy screen' style container (use the var(--sprite-bg) token, which is classic green in light mode and dark green in dark mode). Add `.pixelated { image-rendering: pixelated; }` to your CSS and apply it to the sprite images.",
+    "badge_vault": "Display badges inside small bento-box grid items. Use the accent font (VT323) for badge titles to reinforce the retro game feel. Add a subtle rotation or scale 'pop' animation when hovering over badges.",
+    "theme_toggle": "Use a playful Sun/Moon or 'Day/Night' switch. The interaction should have a tactile 'click' feeling (translate-y and shadow reduction).",
+    "leaflet_map": "Since the map is Leaflet/OSM, apply CSS filters to the map tiles to match the theme. Light mode: `filter: sepia(0.2) saturate(1.5)`. Dark mode: `filter: invert(0.9) hue-rotate(180deg) brightness(0.8)`. Use custom pixel-art styled SVG markers for the car scans."
   },
   "motion_and_interactions": {
-    "hover": "Instant color swaps (cyan to black, etc.) without slow fades to mimic retro arcade snappiness.",
-    "page_load": "Staggered entrance animations. Elements wipe in like a terminal booting up.",
-    "ai_processing": "When AI is generating the sprite, show a scanning laser effect over the original image, accompanied by monospace text logging 'fake' processing steps (e.g., 'ANALYZING CHASSIS...', 'APPLYING CELL-SHADED MATRIX...').",
-    "transitions": "Use specific properties (e.g., transition: background-color 0.15s ease, transform 0.1s ease). No 'transition: all'."
+    "hover_states": "Elements should lift up (`-translate-y-1`) and increase shadow to feel tactile.",
+    "active_states": "Buttons and clickable cards should press down (`translate-y-1` or `translate-y-2`) and lose their bottom border/shadow to simulate physical button presses.",
+    "transitions": "Use `transition-transform duration-200 ease-in-out` or `transition-all duration-200` for physical movements (buttons, cards). Do not use `transition: all` indiscriminately.",
+    "entrance_animations": "Stagger grid items in the Garage and Feed using framer-motion or simple CSS keyframes so they 'pop' into place."
   },
-  "accessibility": {
-    "contrast": "Ensure neon colors against black meet APCA contrast ratios. Use text-shadow if placing text over images.",
-    "focus": "High-contrast focus rings: focus:ring-2 focus:ring-cyan-400 focus:outline-none.",
-    "motion": "Respect prefers-reduced-motion for the CRT and scanning effects.",
-    "testing": "All interactive elements MUST have data-testid attributes."
-  },
-  "media": {
-    "image_treatment": "Gallery original photos should have a subtle grayscale or blue-tinted filter until hovered, to let the pixel art sprites pop in full color.",
-    "icons": "Use Phosphor Icons (sharp/regular) or Lucide React. Keep them minimal and technical."
-  },
-  "image_urls": {
-    "gallery_placeholders": [
-      {
-        "url": "https://images.unsplash.com/photo-1759886512932-53724250433f?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzh8MHwxfHNlYXJjaHwxfHxzcG9ydHMlMjBjYXIlMjBuZW9uJTIwY2l0eXxlbnwwfHx8fDE3ODQwNjU2MTd8MA&ixlib=rb-4.1.0&q=85",
-        "description": "Grey sports car on a city street at night. Use as a placeholder for 'Original Image' in history."
-      },
-      {
-        "url": "https://images.unsplash.com/photo-1751412062417-de445b7de562?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzh8MHwxfHNlYXJjaHwyfHxzcG9ydHMlMjBjYXIlMjBuZW9uJTIwY2l0eXxlbnwwfHx8fDE3ODQwNjU2MTd8MA&ixlib=rb-4.1.0&q=85",
-        "description": "Yellow sports car. Use as a placeholder for 'Original Image' in history."
-      },
-      {
-        "url": "https://images.unsplash.com/photo-1701080460395-dc4219608aa7?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1ODR8MHwxfHNlYXJjaHwyfHxwaXhlbCUyMGFydCUyMGNhciUyMGlsbHVzdHJhdGlvbnxlbnwwfHx8fDE3ODQwNjU2MTd8MA&ixlib=rb-4.1.0&q=85",
-        "description": "Pixel art car illustration. Use as a placeholder for 'Generated Sprite' in history."
-      }
-    ]
-  },
-  "instructions_to_main_agent": {
-    "setup": "Use React (JS, not TSX). Install Tailwind. Install lucide-react, sonner, framer-motion, and react-webcam.",
-    "fonts": "Add Unbounded and JetBrains Mono from Google Fonts in index.html or global css.",
-    "shadcn": "If using Shadcn components, heavily customize them to remove standard Vercel styles. Make them sharp, flat, and neon.",
-    "camera": "Implement camera capture using react-webcam or standard HTML5 video/canvas. Ensure mobile responsiveness.",
-    "mocking": "MOCK the AI recognition and sprite generation process. Use setTimeout to simulate a 3-5 second delay, showing the processing state, then return a mocked result (e.g., 'Make: Nissan, Model: GT-R') and display the placeholder pixel art image."
-  },
-  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
-    "Do not converge toward generic 'AI slop' aesthetics. Make it creative, distinctive, and surprisingly high-end.",
-    "Do not use dark colors as gradients. Use solid dark colors with noise textures.",
-    "Do not make generic centered layouts. Use asymmetrical bento grids for the gallery.",
-    "Create depth through layered design elements with z-index hierarchy, even in flat UI.",
-    "Use glass-morphism effects with backdrop filters (12-24px blur) for sticky navs.",
-    "You MUST NOT apply universal transitions (e.g., transition: all). Target specific properties.",
-    "You MUST NOT center align the app container in CSS. Keep text alignment natural.",
-    "Always use modern button styles (sharp corners for this theme) with interaction animations.",
-    "NEVER use emoji characters for icons. Use proper icon libraries.",
-    "Every interaction needs micro-animations. Static is dead.",
-    "Use 2-3x more spacing than feels comfortable.",
-    "Include data-testid attributes on all interactive elements.",
-    "Write .js / .jsx files, not .tsx.",
-    "DO NOT use complete transparent backgrounds in headers or overlays that have content under them."
-  ]
+  "universal_guidelines": {
+    "no_ai_slop": "Do not use generic centered layouts or simplistic linear gradients. Create depth with solid drop shadows, chunky borders, and layered elements.",
+    "accessibility": "Ensure contrast ratios are high. Do NOT use complete transparent background in header, overlays, or any surface that has content under it.",
+    "test_ids": "All interactive and key informational elements MUST include a `data-testid` attribute (e.g., `data-testid='scan-upload-button'`).",
+    "icons": "Use Phosphor Icons (`@phosphor-icons/react`) with the 'duotone' or 'fill' weight for a chunkier, softer look that fits the cozy vibe.",
+    "shadcn_overrides": "Heavily override Shadcn's default borders and radii. Change `radius` to `1rem` or `0.75rem`. Remove the default Vercel look by ensuring buttons have the bottom border 'tactile' style.",
+    "css_utilities": "Add `.pixelated { image-rendering: pixelated; }` to global CSS for rendering the sprites perfectly crisp."
+  }
 }
