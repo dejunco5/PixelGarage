@@ -22,17 +22,28 @@ Build an app that recognizes car make & model from an image, then renders a clea
 
 ## Implemented (2026-07-14)
 - Car recognition via Gemini vision (structured JSON parse)
-- Cell-shaded HD pixel sprite generation via Nano Banana using source photo as reference
+- Cell-shaded HD pixel sprite generation via Nano Banana using full-res source photo as reference
+- Server-side downscale (512px/q70) of the recognition input to cut LLM cost
 - Upload + live camera capture with HUD viewfinder
-- Processing overlay with fake diagnostic logs + scan laser
-- Result view: source vs sprite, stats grid, download sprite
-- Bento history gallery with hover original->sprite swap + delete
+- Processing overlay, result view, download sprite
 - Verified end-to-end (testing agent: 100% backend, 100% frontend)
 
+## Implemented — Gamification + Auth (2026-07-14)
+- Unified session-token auth (httpOnly, secure, samesite=none): email/password (bcrypt) + Emergent Google OAuth
+- Brute-force lockout keyed by X-Forwarded-For client IP + email (fixed multi-pod fragmentation)
+- User profiles; all scans tied to user_id (each user has their own garage/badges)
+- 11 badges (scan-count tiers, unique models, brand loyalist, exotic/German/JDM/EV) computed in badges.py
+- Pages: Auth (login/register + Google), Scan, Garage (bento grid, hover swap, delete), Profile (stats dashboard + badge vault)
+- Endpoints: /api/auth/*, /api/recognize -> {record,new_badges}, /api/garage*, /api/profile, /api/badges
+- Seeded demo account: demo@pixelgarage.app / Demo1234!
+- Verified: 28/29 backend, all frontend non-scan flows; lockout fix confirmed (429 after 5). Scan happy-path verified via curl (credits-gated for automated retest).
+
 ## Backlog
-- P1: Payload size guard on /api/recognize; graceful Unknown fallback when JSON parse fails
-- P2: History pagination; share/export sprite; multiple sprite style presets (16-bit/retro)
-- P2: Restrict CORS origins; migrate to FastAPI lifespan handler
+- P1: Payload size guard on /api/recognize; graceful Unknown fallback on JSON parse fail
+- P1: Partial-success signal when sprite fails but recognition succeeds
+- P2: Store true image MIME (not hardcoded jpeg); migrate to FastAPI lifespan
+- P2: Garage pagination; shareable sprite/badge cards; leaderboard
 
 ## Next Tasks
-- Await user feedback on sprite style; consider style presets and shareable sprite links.
+- Top up Universal Key to re-enable scans; then full automated scan+badge retest.
+- Consider leaderboards / social sharing for growth.

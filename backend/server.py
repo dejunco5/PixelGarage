@@ -224,7 +224,10 @@ async def register(req: RegisterRequest, response: Response):
 @api_router.post("/auth/login")
 async def login(req: LoginRequest, request: Request, response: Response):
     email = req.email.lower().strip()
-    ip = request.client.host if request.client else "unknown"
+    # Real client IP: behind k8s ingress request.client.host is the pod IP, so
+    # prefer the first hop of X-Forwarded-For to keep the lockout counter consistent.
+    xff = request.headers.get("x-forwarded-for", "")
+    ip = xff.split(",")[0].strip() if xff else (request.client.host if request.client else "unknown")
     identifier = f"{ip}:{email}"
     attempt = await db.login_attempts.find_one({"identifier": identifier})
     if attempt and attempt.get("count", 0) >= MAX_FAILED:
