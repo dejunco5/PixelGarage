@@ -12,7 +12,7 @@ function GalleryCard({ item, onDelete }) {
       data-testid={`gallery-card-${item.id}`}
       className="card-cozy group relative overflow-hidden p-0 transition-transform duration-200 hover:-translate-y-1"
     >
-      <div className="aspect-square w-full overflow-hidden bg-muted">
+      <div className="aspect-video w-full overflow-hidden bg-muted">
         <img
           key={mode}
           src={src}
@@ -49,7 +49,7 @@ export default function Gallery({ items, onDelete }) {
   return (
     <div
       data-testid="gallery-grid"
-      className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+      className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
     >
       {items.map((item) => (
         <GalleryCard key={item.id} item={item} onDelete={onDelete} />
