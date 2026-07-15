@@ -12,11 +12,12 @@ function GalleryCard({ item, onDelete }) {
       data-testid={`gallery-card-${item.id}`}
       className="card-cozy group relative overflow-hidden p-0 transition-transform duration-200 hover:-translate-y-1"
     >
-      <div className="aspect-[4/3] w-full overflow-hidden bg-muted">
+      <div className="aspect-square w-full overflow-hidden bg-muted">
         <img
+          key={mode}
           src={src}
           alt={`${item.make} ${item.model}`}
-          className="h-full w-full object-cover"
+          className="h-full w-full object-cover animate-in fade-in duration-300"
         />
       </div>
       {hasSprite && (

@@ -20,9 +20,10 @@ function FeedCard({ item }) {
     >
       <div className="relative aspect-video overflow-hidden bg-muted">
         <img
+          key={mode}
           src={img}
           alt={`${item.make} ${item.model}`}
-          className="h-full w-full object-cover"
+          className="h-full w-full object-cover animate-in fade-in duration-300"
         />
         {hasSprite && (
           <div className="absolute left-2 top-2">

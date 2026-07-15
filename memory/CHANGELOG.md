@@ -31,3 +31,8 @@
 - Garage (`Gallery.jsx`): removed hover-to-show-sprite; each card now has its own toggle (defaults to Sprite). Delete button is now always visible (mobile-friendly).
 - Feed (`FeedPage.jsx`): removed the global `MediaToggle`; each card toggles independently (defaults to Sprite).
 - `MediaToggle` retained (still used on Map page). Verified live on both pages.
+
+## 2026-06 — Toggle animation, map default, garage cutoff
+- Sprite/Photo toggle now cross-fades the image (`animate-in fade-in duration-300`, keyed on mode) on garage + feed cards.
+- Map page: removed the Sprite/Photo toggle; popups always show the sprite (fallback to photo). Deleted unused `MediaToggle.jsx`.
+- Garage cutoff fix: cards changed from `aspect-[4/3]` to `aspect-square` so square sprites fit without `object-cover` cropping. Verified live.

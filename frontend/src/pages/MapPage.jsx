@@ -3,13 +3,11 @@ import { useNavigate } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import { Map as MapIcon, Loader2, User } from "lucide-react";
 import api from "@/lib/api";
-import MediaToggle from "@/components/MediaToggle";
 import { carIcon, formatWhen } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
 
-function ScanPopup({ point, detail, mode }) {
-  const img =
-    detail && (mode === "photo" ? detail.original_image : detail.sprite_image || detail.original_image);
+function ScanPopup({ point, detail }) {
+  const img = detail && (detail.sprite_image || detail.original_image);
   return (
     <div className="w-48">
       <div className="mb-2 h-28 w-full overflow-hidden rounded-lg border-2 border-border bg-muted">
@@ -37,7 +35,6 @@ function ScanPopup({ point, detail, mode }) {
 export default function MapPage() {
   const [points, setPoints] = useState(null);
   const [details, setDetails] = useState({});
-  const [mode, setMode] = useState("sprite");
   const { setUser } = useAuth();
   const navigate = useNavigate();
 
@@ -81,7 +78,6 @@ export default function MapPage() {
           </h1>
           {Array.isArray(points) && <span className="chip">{points.length}</span>}
         </div>
-        <MediaToggle mode={mode} setMode={setMode} />
       </div>
 
       {points === null ? (
@@ -108,7 +104,7 @@ export default function MapPage() {
                 eventHandlers={{ popupopen: () => loadDetail(p.id) }}
               >
                 <Popup>
-                  <ScanPopup point={p} detail={details[p.id]} mode={mode} />
+                  <ScanPopup point={p} detail={details[p.id]} />
                 </Popup>
               </Marker>
             ))}
