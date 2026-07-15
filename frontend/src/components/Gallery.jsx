@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Trash2, History } from "lucide-react";
+import { Trash2 } from "lucide-react";
 
 function GalleryCard({ item, span, onDelete }) {
   const [hover, setHover] = useState(false);
@@ -51,30 +51,19 @@ const SPANS = [
 ];
 
 export default function Gallery({ items, onDelete }) {
-  if (!items || items.length === 0) return null;
-
   return (
-    <section data-testid="gallery" className="mt-20">
-      <div className="mb-6 flex items-center gap-3">
-        <History className="h-5 w-5 text-cyan-400" />
-        <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-          GARAGE HISTORY
-        </h2>
-        <span className="font-mono text-xs text-[#4A5568]">
-          [{items.length}]
-        </span>
-      </div>
-
-      <div className="grid auto-rows-[180px] grid-cols-1 gap-4 md:grid-cols-8 lg:grid-cols-12">
-        {items.map((item, i) => (
-          <GalleryCard
-            key={item.id}
-            item={item}
-            span={SPANS[i % SPANS.length]}
-            onDelete={onDelete}
-          />
-        ))}
-      </div>
-    </section>
+    <div
+      data-testid="gallery-grid"
+      className="grid auto-rows-[180px] grid-cols-1 gap-4 md:grid-cols-8 lg:grid-cols-12"
+    >
+      {items.map((item, i) => (
+        <GalleryCard
+          key={item.id}
+          item={item}
+          span={SPANS[i % SPANS.length]}
+          onDelete={onDelete}
+        />
+      ))}
+    </div>
   );
 }

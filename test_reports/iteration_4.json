@@ -1,0 +1,50 @@
+{
+  "summary": "Auth + garage + profile + badges E2E validation. Backend 28/29 pytest passed (96.5%). Frontend flows verified end-to-end for demo user (redirect, login, nav, profile with correct stats + 11 badges, garage list, delete, logout, protected route re-block). One real backend bug found: 5-failure brute-force lockout never triggers because login_attempts is keyed by request.client.host which is the ingress pod IP (2+ pods), so identifier partitions across pods and count never reaches MAX_FAILED=5. Also LLM budget exhausted mid-test (402 'Budget has been exceeded! Current cost: 1.08 / Max 1.0') — new scans from fresh users now fail; demo user already has 1 record from earlier pytest run so demo garage/profile display remains correct.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST /api/auth/login", "issue": "Brute-force lockout (>=5 failed logins -> 429) does not trigger. Cause: identifier = f\"{request.client.host}:{email}\" but behind k8s ingress, request.client.host is the ingress pod IP; requests round-robin across 2+ backend pods (e.g. 10.227.37.2 and 10.227.37.5). Each pod records only its share of attempts, so count stays at ~2-3 per identifier and never reaches 5. Fix: derive real client IP from X-Forwarded-For / Forwarded header (first hop) or drop the IP prefix and key lockout by email only.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "POST /api/recognize", "issue": "EMERGENT_LLM_KEY budget exhausted mid-test: 'Budget has been exceeded! Current cost: 1.08036775, Max budget: 1.0'. Returns 402 (correctly surfaced with 'AI credits exhausted...' message). Not a code bug — needs credits top-up before further scan testing."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "New-user Scan on /scan page", "issue": "Cannot verify full ResultView / gallery-card / badge toast for a freshly registered user because backend /api/recognize returned 402 (LLM budget exhausted). UI correctly reverted from processing state to idle, but the happy-path result screen was not reachable during this run. Retest after topping up credits.", "affected_selectors": ["result-view", "result-title", "result-sprite", "download-sprite-btn", "gallery-card-*"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_pixelgarage.py",
+    "/app/backend/tests/conftest.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Fix brute-force lockout: use X-Forwarded-For (first IP) instead of request.client.host for the identifier, OR key the counter by email only. Currently a real attacker can attempt >>5 logins because the counter is fragmented across backend pods.",
+    "Top up EMERGENT_LLM_KEY balance (Profile -> Universal Key -> Add Balance). Current spend has exceeded the $1.00 cap; new /api/recognize calls return 402.",
+    "Optional: Migrate deprecated @app.on_event('startup'/'shutdown') to FastAPI lifespan context (already flagged in iteration_3).",
+    "Optional: Guard /api/recognize with a payload size limit (e.g. 10MB decoded) to reject over-sized base64 uploads before PIL/LLM.",
+    "Optional: Store the original_image data URL with the true MIME type (currently hardcoded to image/jpeg even when PNG/WEBP was uploaded)."
+  ],
+  "critical_code_review_comments": [
+    "auth.py + server.py login: identifier = f\"{ip}:{email}\" — ip comes from request.client.host, which is the ingress pod IP under k8s. Reading X-Forwarded-For (or trusting a specific reverse-proxy header) is required for the 5-failure lockout to be meaningful. Confirmed empirically: MongoDB shows two rows per attacker, one per backend pod, each with count < 5.",
+    "auth.py set_session_cookie uses secure=True + samesite='none' (required for cross-site cookie) — correct for production HTTPS but will silently drop cookies on plain-HTTP local dev.",
+    "google-session endpoint stores the *external* session_token from Emergent as its own user_sessions token (create_session(..., token=data.get('session_token'))). If Emergent's session_id and session_token collide with an existing app-owned token there could be a unique-index violation. Consider always generating our own token and storing the emergent one separately.",
+    "server.py /recognize does not enforce a payload size limit; a 20 MB base64 will happily pass validation and reach PIL/LLM (fixable via a request-body size guard).",
+    "conftest.py previously used a non-existent RFC-reserved TLD (.test) for generated emails, which pydantic's EmailStr rejects. Fixed to @pixelgarage.io in this iteration.",
+    "downscale_for_llm() correctly caps LLM input at 512px/q70 JPEG — recognition still returns 'Porsche Panamera Turbo' with High confidence.",
+    "Gallery card's default image is the original photo; hover swaps to sprite (verified visually)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_pixelgarage.py",
+    "/app/backend/tests/conftest.py"
+  ],
+  "success_rate": {"backend": "96.5% (28/29 pytest)", "frontend": "90% (all non-scan flows verified; scan-happy-path blocked by 402 credits)"},
+  "test_credentials": "demo@pixelgarage.app / Demo1234! (seeded). Additional test users created with @pixelgarage.io suffix (RFC-reserved .test TLD is rejected by pydantic EmailStr).",
+  "seed_data_creation": "Backend pytest created several TEST-prefixed users (register_*, scan_*, empty_*, del_*, lock_*, uitest_*) in Mongo. Demo user now has 1 car record (Porsche Panamera Turbo, black) with earned badges: first_scan + exotic_hunter.",
+  "retest_needed": true,
+  "main_agent_can_self_test": false,
+  "context_for_next_testing_agent": "Backend suite at /app/backend/tests/test_pixelgarage.py is now auth-aware. Fixtures: `demo_client` (seeded demo login), `fresh_user_client` (registers a new @pixelgarage.io user), `porsche_scan` (module-scoped, runs one /api/recognize for a fresh user — costs ~$0.20 in credits). If LLM budget is still exhausted, all scan tests will error at porsche_scan setup with 402. Frontend testids are all wired; only remaining unverified UI element is `result-view` and its children (requires a successful /api/recognize).",
+  "rca of the issue": "Lockout bug RCA: kubernetes ingress fronts >=2 backend pods; each pod records login failures independently because identifier includes request.client.host which resolves to the local pod IP (not the real client). Reproduce: `curl` /api/auth/login with wrong password 7 times against the preview URL, then `mongosh --eval 'db.login_attempts.find({identifier:/YOUR_EMAIL/})'` — you'll see two documents, one per pod, each with count ~3-4. Mitigation: parse the first hop of the X-Forwarded-For header (fastapi Request.headers.get('x-forwarded-for','').split(',')[0].strip()) and use that as the ip, OR drop the ip entirely and lock by email."
+}

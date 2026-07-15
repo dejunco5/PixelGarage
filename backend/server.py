@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException
+from fastapi import FastAPI, APIRouter, HTTPException, Request, Response, Depends
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -9,13 +9,16 @@ import base64
 import logging
 import uuid
 from pathlib import Path
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, EmailStr
 from typing import List, Optional
 from datetime import datetime, timezone
 
 from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent
 from PIL import Image
 import io
+
+import auth as auth_mod
+from badges import BADGES, evaluate_badges
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -42,6 +45,7 @@ class RecognizeRequest(BaseModel):
 
 class CarRecord(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: Optional[str] = None
     make: str
     model: str
     year: Optional[str] = None
@@ -52,6 +56,25 @@ class CarRecord(BaseModel):
     original_image: str  # data URL
     sprite_image: Optional[str] = None  # data URL
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+
+class RegisterRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=6)
+    name: str = Field(min_length=1)
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class GoogleSessionRequest(BaseModel):
+    session_id: str
+
+
+async def current_user(request: Request) -> dict:
+    return await auth_mod.get_current_user(request, db)
 
 
 def strip_data_url(b64: str) -> str:
@@ -160,8 +183,122 @@ async def root():
     return {"message": "Pixel Garage API"}
 
 
-@api_router.post("/recognize", response_model=CarRecord)
-async def recognize(req: RecognizeRequest):
+# ---------------- Auth ----------------
+
+MAX_FAILED = 5
+LOCKOUT_MIN = 15
+
+
+def public_user(user: dict) -> dict:
+    return {
+        "user_id": user.get("user_id"),
+        "email": user.get("email"),
+        "name": user.get("name"),
+        "picture": user.get("picture"),
+        "auth_provider": user.get("auth_provider"),
+    }
+
+
+@api_router.post("/auth/register")
+async def register(req: RegisterRequest, response: Response):
+    email = req.email.lower().strip()
+    if await db.users.find_one({"email": email}):
+        raise HTTPException(status_code=409, detail="An account with this email already exists.")
+    user_id = f"user_{uuid.uuid4().hex[:12]}"
+    doc = {
+        "user_id": user_id,
+        "email": email,
+        "name": req.name.strip(),
+        "picture": None,
+        "password_hash": auth_mod.hash_password(req.password),
+        "auth_provider": "email",
+        "earned_badges": [],
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.users.insert_one(doc)
+    token = await auth_mod.create_session(db, user_id)
+    auth_mod.set_session_cookie(response, token)
+    return public_user(doc)
+
+
+@api_router.post("/auth/login")
+async def login(req: LoginRequest, request: Request, response: Response):
+    email = req.email.lower().strip()
+    ip = request.client.host if request.client else "unknown"
+    identifier = f"{ip}:{email}"
+    attempt = await db.login_attempts.find_one({"identifier": identifier})
+    if attempt and attempt.get("count", 0) >= MAX_FAILED:
+        last = attempt.get("last")
+        if isinstance(last, str):
+            last = datetime.fromisoformat(last)
+        if last and last.tzinfo is None:
+            last = last.replace(tzinfo=timezone.utc)
+        if last and (datetime.now(timezone.utc) - last).total_seconds() < LOCKOUT_MIN * 60:
+            raise HTTPException(status_code=429, detail="Too many failed attempts. Try again in 15 minutes.")
+
+    user = await db.users.find_one({"email": email})
+    if not user or not user.get("password_hash") or not auth_mod.verify_password(req.password, user["password_hash"]):
+        await db.login_attempts.update_one(
+            {"identifier": identifier},
+            {"$inc": {"count": 1}, "$set": {"last": datetime.now(timezone.utc).isoformat()}},
+            upsert=True,
+        )
+        raise HTTPException(status_code=401, detail="Invalid email or password.")
+
+    await db.login_attempts.delete_one({"identifier": identifier})
+    token = await auth_mod.create_session(db, user["user_id"])
+    auth_mod.set_session_cookie(response, token)
+    return public_user(user)
+
+
+@api_router.post("/auth/google-session")
+async def google_session(req: GoogleSessionRequest, response: Response):
+    data = await auth_mod.fetch_emergent_user(req.session_id)
+    email = data["email"].lower().strip()
+    existing = await db.users.find_one({"email": email})
+    if existing:
+        user_id = existing["user_id"]
+        await db.users.update_one(
+            {"user_id": user_id},
+            {"$set": {"name": data.get("name"), "picture": data.get("picture")}},
+        )
+    else:
+        user_id = f"user_{uuid.uuid4().hex[:12]}"
+        await db.users.insert_one({
+            "user_id": user_id,
+            "email": email,
+            "name": data.get("name"),
+            "picture": data.get("picture"),
+            "password_hash": None,
+            "auth_provider": "google",
+            "earned_badges": [],
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        })
+    token = await auth_mod.create_session(db, user_id, token=data.get("session_token"))
+    auth_mod.set_session_cookie(response, token)
+    user = await db.users.find_one({"user_id": user_id}, {"_id": 0, "password_hash": 0})
+    return public_user(user)
+
+
+@api_router.post("/auth/logout")
+async def logout(request: Request, response: Response):
+    token = request.cookies.get(auth_mod.COOKIE_NAME)
+    if token:
+        await db.user_sessions.delete_one({"session_token": token})
+    auth_mod.clear_session_cookie(response)
+    return {"ok": True}
+
+
+@api_router.get("/auth/me")
+async def me(user: dict = Depends(current_user)):
+    return public_user(user)
+
+
+# ---------------- Recognition ----------------
+
+
+@api_router.post("/recognize")
+async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
     if not EMERGENT_LLM_KEY:
         raise HTTPException(status_code=500, detail="LLM key not configured")
 
@@ -171,7 +308,7 @@ async def recognize(req: RecognizeRequest):
     except Exception:
         raise HTTPException(status_code=400, detail="Invalid image data")
 
-    # Downscaled/compressed copy sent to the AI models to reduce credit cost.
+    # Downscaled/compressed copy sent to the recognition model to reduce credit cost.
     llm_b64 = downscale_for_llm(clean_b64)
 
     car = await recognize_car(llm_b64)
@@ -179,9 +316,10 @@ async def recognize(req: RecognizeRequest):
 
     sprite = None
     if str(car.get("make", "")).lower() != "unknown":
-        sprite = await generate_sprite(clean_b64, car)
+        sprite = await generate_sprite(clean_b64, car)  # full-res reference for sharper sprite
 
     record = CarRecord(
+        user_id=user["user_id"],
         make=str(car.get("make", "Unknown")),
         model=str(car.get("model", "Unknown")),
         year=str(car.get("year")) if car.get("year") is not None else None,
@@ -193,29 +331,83 @@ async def recognize(req: RecognizeRequest):
         sprite_image=sprite,
     )
     await db.car_records.insert_one(record.model_dump())
-    return record
+
+    # Recompute badges and detect newly earned ones.
+    records = await db.car_records.find(
+        {"user_id": user["user_id"]}, {"_id": 0, "make": 1, "model": 1}
+    ).to_list(1000)
+    earned = evaluate_badges(records)
+    previous = set(user.get("earned_badges", []))
+    new_ids = earned - previous
+    if earned != previous:
+        await db.users.update_one(
+            {"user_id": user["user_id"]}, {"$set": {"earned_badges": sorted(earned)}}
+        )
+    new_badges = [b for b in BADGES if b["id"] in new_ids]
+
+    return {"record": record.model_dump(), "new_badges": new_badges}
 
 
-@api_router.get("/history", response_model=List[CarRecord])
-async def get_history():
-    docs = await db.car_records.find({}, {"_id": 0}).sort("created_at", -1).to_list(200)
+@api_router.get("/garage", response_model=List[CarRecord])
+async def get_garage(user: dict = Depends(current_user)):
+    docs = await db.car_records.find(
+        {"user_id": user["user_id"]}, {"_id": 0}
+    ).sort("created_at", -1).to_list(500)
     return docs
 
 
-@api_router.get("/history/{record_id}", response_model=CarRecord)
-async def get_record(record_id: str):
-    doc = await db.car_records.find_one({"id": record_id}, {"_id": 0})
+@api_router.get("/garage/{record_id}", response_model=CarRecord)
+async def get_record(record_id: str, user: dict = Depends(current_user)):
+    doc = await db.car_records.find_one({"id": record_id, "user_id": user["user_id"]}, {"_id": 0})
     if not doc:
         raise HTTPException(status_code=404, detail="Record not found")
     return doc
 
 
-@api_router.delete("/history/{record_id}")
-async def delete_record(record_id: str):
-    res = await db.car_records.delete_one({"id": record_id})
+@api_router.delete("/garage/{record_id}")
+async def delete_record(record_id: str, user: dict = Depends(current_user)):
+    res = await db.car_records.delete_one({"id": record_id, "user_id": user["user_id"]})
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Record not found")
+    # Recompute badges after deletion.
+    records = await db.car_records.find(
+        {"user_id": user["user_id"]}, {"_id": 0, "make": 1, "model": 1}
+    ).to_list(1000)
+    await db.users.update_one(
+        {"user_id": user["user_id"]}, {"$set": {"earned_badges": sorted(evaluate_badges(records))}}
+    )
     return {"deleted": True}
+
+
+@api_router.get("/profile")
+async def get_profile(user: dict = Depends(current_user)):
+    records = await db.car_records.find(
+        {"user_id": user["user_id"]}, {"_id": 0, "make": 1, "model": 1, "created_at": 1}
+    ).to_list(1000)
+    known = [r for r in records if str(r.get("make", "")).lower() not in ("", "unknown")]
+    unique_makes = {str(r.get("make", "")).strip().lower() for r in known}
+    unique_models = {
+        (str(r.get("make", "")).strip().lower(), str(r.get("model", "")).strip().lower())
+        for r in known
+    }
+    earned = set(user.get("earned_badges", []))
+    badges = [{**b, "earned": b["id"] in earned} for b in BADGES]
+    return {
+        "user": public_user(user),
+        "stats": {
+            "total_scans": len(known),
+            "unique_makes": len(unique_makes),
+            "unique_models": len(unique_models),
+            "badges_earned": len(earned),
+            "badges_total": len(BADGES),
+        },
+        "badges": badges,
+    }
+
+
+@api_router.get("/badges")
+async def list_badges():
+    return BADGES
 
 
 app.include_router(api_router)
@@ -223,10 +415,40 @@ app.include_router(api_router)
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
+    allow_origins=os.environ.get('CORS_ORIGINS', 'http://localhost:3000').split(','),
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.on_event("startup")
+async def startup():
+    await db.users.create_index("email", unique=True)
+    await db.users.create_index("user_id", unique=True)
+    await db.user_sessions.create_index("session_token", unique=True)
+    await db.car_records.create_index("user_id")
+    await db.login_attempts.create_index("identifier")
+    # Seed a demo email/password account for testing.
+    demo_email = os.environ.get("ADMIN_EMAIL")
+    demo_password = os.environ.get("ADMIN_PASSWORD")
+    if demo_email and demo_password:
+        existing = await db.users.find_one({"email": demo_email.lower()})
+        if not existing:
+            await db.users.insert_one({
+                "user_id": f"user_{uuid.uuid4().hex[:12]}",
+                "email": demo_email.lower(),
+                "name": "Demo Driver",
+                "picture": None,
+                "password_hash": auth_mod.hash_password(demo_password),
+                "auth_provider": "email",
+                "earned_badges": [],
+                "created_at": datetime.now(timezone.utc).isoformat(),
+            })
+        elif existing.get("password_hash") and not auth_mod.verify_password(demo_password, existing["password_hash"]):
+            await db.users.update_one(
+                {"email": demo_email.lower()},
+                {"$set": {"password_hash": auth_mod.hash_password(demo_password)}},
+            )
 
 
 @app.on_event("shutdown")
