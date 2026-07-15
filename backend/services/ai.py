@@ -1,0 +1,176 @@
+import io
+import re
+import json
+import uuid
+import base64
+import logging
+from typing import Optional
+
+from fastapi import HTTPException
+from PIL import Image
+
+from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent
+
+from core.config import (
+    EMERGENT_LLM_KEY, VISION_MODEL, IMAGE_MODEL, LLM_MAX_EDGE, LLM_JPEG_QUALITY,
+)
+
+logger = logging.getLogger(__name__)
+
+
+def strip_data_url(b64: str) -> str:
+    if "," in b64 and b64.strip().startswith("data:"):
+        return b64.split(",", 1)[1]
+    return b64
+
+
+def fuzz_coord(lat: float, lng: float):
+    """Offset (~up to ~500m) and round coordinates for privacy."""
+    import random
+    jlat = round(lat + random.uniform(-0.004, 0.004), 3)
+    jlng = round(lng + random.uniform(-0.004, 0.004), 3)
+    return jlat, jlng
+
+
+def downscale_for_llm(clean_b64: str) -> str:
+    """Return a small, low-quality JPEG base64 to cut LLM token cost."""
+    try:
+        raw = base64.b64decode(clean_b64)
+        img = Image.open(io.BytesIO(raw))
+        img = img.convert("RGB")
+        w, h = img.size
+        longest = max(w, h)
+        if longest > LLM_MAX_EDGE:
+            scale = LLM_MAX_EDGE / float(longest)
+            img = img.resize((max(1, int(w * scale)), max(1, int(h * scale))), Image.LANCZOS)
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG", quality=LLM_JPEG_QUALITY, optimize=True)
+        return base64.b64encode(buf.getvalue()).decode("utf-8")
+    except Exception as e:
+        logger.error(f"Downscale failed, using original: {e}")
+        return clean_b64
+
+
+def extract_json(text: str) -> dict:
+    match = re.search(r"\{.*\}", text, re.DOTALL)
+    if not match:
+        return {}
+    try:
+        return json.loads(match.group(0))
+    except Exception:
+        return {}
+
+
+async def recognize_car(image_b64: str) -> dict:
+    chat = LlmChat(
+        api_key=EMERGENT_LLM_KEY,
+        session_id=f"recognize-{uuid.uuid4()}",
+        system_message=(
+            "You are an expert vehicle identification system covering ALL vehicle types "
+            "(cars, motorcycles, trucks, buses, vans, airplanes, helicopters, trains, boats/ships, "
+            "tractors and other machinery). Given a photo, identify the vehicle as accurately as "
+            "possible and respond ONLY with strict JSON."
+        ),
+    ).with_model("gemini", VISION_MODEL)
+
+    prompt = (
+        "Identify the vehicle in this image. Respond ONLY with a JSON object using exactly these keys: "
+        '"vehicle_type", "make", "model", "year", "color", "body_type", "confidence", "description". '
+        '"vehicle_type" MUST be one of exactly: '
+        '"Car", "Motorcycle", "Truck", "Bus", "Van", "Airplane", "Helicopter", "Train", "Boat", "Tractor", "Other". '
+        "'make' is the manufacturer/brand (use \"Unknown\" if unclear), 'model' the model name. "
+        "'year' is a best-guess year or range. 'confidence' is one of Low/Medium/High. "
+        "'description' is one short, general sentence about the make and model overall (its typical "
+        "characteristics, reputation, or category) — NOT a description of this specific pictured vehicle "
+        "(do not mention its color, livery, angle, background or condition). "
+        "If NO vehicle is visible at all, set vehicle_type to \"None\" and make and model to \"Unknown\"."
+    )
+    msg = UserMessage(text=prompt, file_contents=[ImageContent(image_b64)])
+    try:
+        resp = await chat.send_message(msg)
+    except Exception as e:
+        err = str(e)
+        logger.error(f"Recognition LLM call failed: {err}")
+        if "Budget has been exceeded" in err or "budget" in err.lower():
+            raise HTTPException(
+                status_code=402,
+                detail="AI credits exhausted. Top up your Universal Key (Profile → Universal Key → Add Balance) and try again.",
+            )
+        raise HTTPException(status_code=502, detail="AI recognition service is unavailable right now. Please try again.")
+    data = extract_json(resp if isinstance(resp, str) else str(resp))
+    if not data:
+        raise HTTPException(status_code=502, detail="Could not identify the vehicle from the image.")
+    return data
+
+
+async def generate_sprite(image_b64: str, car: dict) -> Optional[str]:
+    chat = LlmChat(
+        api_key=EMERGENT_LLM_KEY,
+        session_id=f"sprite-{uuid.uuid4()}",
+        system_message="You are a professional pixel-art sprite artist.",
+    ).with_model("gemini", IMAGE_MODEL).with_params(modalities=["image", "text"])
+
+    vtype = car.get("vehicle_type", "") or "vehicle"
+    descriptor = f"{car.get('year','')} {car.get('color','')} {car.get('make','')} {car.get('model','')}".strip()
+    prompt = (
+        f"Create a clean, high-definition retro pixel art sprite of this exact {vtype.lower()} "
+        f"(a {descriptor}). Render it from a three-quarter (3/4) FRONT angle viewed slightly from "
+        f"ABOVE (looking down at the front-left corner), showing the front face of the {vtype.lower()}. "
+        f"Strong cel-shaded video-game style: bold outlines, flat cel-shaded color bands with only a few "
+        f"distinct shades, hard-edged specular highlights, crisp aliased pixel edges (not photorealistic, "
+        f"no smooth gradients), vibrant colors matching the real vehicle. "
+        f"Center the {vtype.lower()} on a flat solid dark background. No text, no watermark, single vehicle."
+    )
+    msg = UserMessage(text=prompt, file_contents=[ImageContent(image_b64)])
+    try:
+        _, images = await chat.send_message_multimodal_response(msg)
+    except Exception as e:
+        logger.error(f"Sprite generation failed: {e}")
+        return None
+    if images:
+        img = images[0]
+        return f"data:{img['mime_type']};base64,{img['data']}"
+    return None
+
+
+async def generate_vehicle_info(make: str, model: str, year: str, vtype: str) -> dict:
+    chat = LlmChat(
+        api_key=EMERGENT_LLM_KEY,
+        session_id=f"vinfo-{uuid.uuid4()}",
+        system_message=(
+            "You are an automotive and vehicle encyclopedia covering ALL vehicle types "
+            "(cars, motorcycles, trucks, airplanes, boats, trains, tractors, etc.). Provide "
+            "accurate, concise, factual reference information. Respond ONLY with strict JSON."
+        ),
+    ).with_model("gemini", VISION_MODEL)
+
+    yr = f" ({year})" if year else ""
+    prompt = (
+        f"Provide reference information about this {vtype.lower()}: {make} {model}{yr}. "
+        "Respond ONLY with a JSON object with exactly these keys: "
+        "'specs' (array of 5-8 objects, each {\"label\": <short label>, \"value\": <short value>}, "
+        "of the most relevant technical specifications for this kind of vehicle. For cars prefer: "
+        "Horsepower, Top speed, 0-60 mph, Price (MSRP range), Engine, Drivetrain, Fuel economy or Range, "
+        "Body style, Country of origin, Production years. Adapt sensibly for other vehicle types "
+        "(e.g. aircraft: cruise speed, range, passenger capacity, engines; boats: length, top speed, capacity). "
+        "Keep values short, e.g. '400 hp', '155 mph', '3.9 s', '$45,000-$60,000'), "
+        "'summary' (ONE encyclopedic paragraph of about 4-6 sentences, Wikipedia-style: what it is, brief "
+        "history, notable traits, and current status), "
+        "'fun_facts' (array of 2-3 short, genuinely interesting facts, each a single sentence). "
+        "If uncertain about a spec, give a reasonable typical estimate rather than omitting it. "
+        "Do not include markdown or any text outside the JSON."
+    )
+    resp = await chat.send_message(UserMessage(text=prompt))
+    data = extract_json(resp if isinstance(resp, str) else str(resp))
+    specs = data.get("specs") or []
+    clean_specs = [
+        {"label": str(s.get("label", "")).strip(), "value": str(s.get("value", "")).strip()}
+        for s in specs
+        if isinstance(s, dict) and s.get("label") and s.get("value")
+    ]
+    facts = [str(f).strip() for f in (data.get("fun_facts") or []) if str(f).strip()]
+    return {
+        "specs": clean_specs,
+        "summary": str(data.get("summary", "")).strip(),
+        "fun_facts": facts[:3],
+    }

@@ -1,0 +1,82 @@
+import uuid
+from datetime import datetime, timezone
+from typing import List, Optional
+
+from pydantic import BaseModel, Field, EmailStr
+
+
+class RecognizeRequest(BaseModel):
+    image_base64: str  # raw base64 (no data URL prefix)
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+    location_precision: Optional[str] = "exact"  # "exact" | "obscured"
+
+
+class CarRecord(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: Optional[str] = None
+    user_name: Optional[str] = None
+    user_picture: Optional[str] = None
+    vehicle_type: Optional[str] = "Car"
+    make: str
+    model: str
+    year: Optional[str] = None
+    color: Optional[str] = None
+    body_type: Optional[str] = None
+    confidence: Optional[str] = None
+    description: Optional[str] = None
+    original_image: str  # data URL
+    sprite_image: Optional[str] = None  # data URL
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+    location_precision: Optional[str] = None
+    collected: bool = False  # only collected scans appear in garage/feed/map
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+
+class RegisterRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=6)
+    name: str = Field(min_length=1)
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class VehicleInfoRequest(BaseModel):
+    make: str
+    model: str
+    year: Optional[str] = None
+    vehicle_type: Optional[str] = "Car"
+
+
+class GoogleSessionRequest(BaseModel):
+    session_id: str
+
+
+class DreamCar(BaseModel):
+    make: Optional[str] = None
+    model: Optional[str] = None
+
+
+class HomeLocation(BaseModel):
+    name: str
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+
+
+class ProfileUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, max_length=60)
+    picture: Optional[str] = None  # avatar path (/avatars/..) or base64 data URL
+    bio: Optional[str] = Field(default=None, max_length=250)
+    dream_car: Optional[DreamCar] = None
+    home_location: Optional[HomeLocation] = None
+    email: Optional[EmailStr] = None
+    current_password: Optional[str] = None
+
+
+class CheckoutRequest(BaseModel):
+    package_id: str
+    origin_url: str

@@ -1,0 +1,123 @@
+from fastapi import APIRouter, HTTPException, Depends
+
+import auth as auth_mod
+from core.db import db
+from core.deps import current_user
+from models.schemas import ProfileUpdate
+from services.users import public_user
+from badges import BADGES
+
+router = APIRouter()
+
+
+@router.get("/profile")
+async def get_profile(user: dict = Depends(current_user)):
+    records = await db.car_records.find(
+        {"user_id": user["user_id"], "collected": {"$ne": False}},
+        {"_id": 0, "make": 1, "model": 1, "created_at": 1},
+    ).to_list(1000)
+    known = [r for r in records if str(r.get("make", "")).lower() not in ("", "unknown")]
+    unique_makes = {str(r.get("make", "")).strip().lower() for r in known}
+    unique_models = {
+        (str(r.get("make", "")).strip().lower(), str(r.get("model", "")).strip().lower())
+        for r in known
+    }
+    earned = set(user.get("earned_badges", []))
+    badges = [{**b, "earned": b["id"] in earned} for b in BADGES]
+    return {
+        "user": public_user(user),
+        "stats": {
+            "total_scans": len(known),
+            "unique_makes": len(unique_makes),
+            "unique_models": len(unique_models),
+            "badges_earned": len(earned),
+            "badges_total": len(BADGES),
+        },
+        "badges": badges,
+    }
+
+
+@router.put("/profile")
+async def update_profile(req: ProfileUpdate, user: dict = Depends(current_user)):
+    updates = {}
+
+    # Email change requires current-password verification (email accounts only).
+    if req.email is not None:
+        new_email = req.email.lower().strip()
+        if new_email != (user.get("email") or "").lower():
+            full = await db.users.find_one({"user_id": user["user_id"]})
+            if user.get("auth_provider") != "email" or not full or not full.get("password_hash"):
+                raise HTTPException(
+                    status_code=400,
+                    detail="Email can only be changed on password-based accounts.",
+                )
+            if not req.current_password or not auth_mod.verify_password(
+                req.current_password, full["password_hash"]
+            ):
+                raise HTTPException(status_code=403, detail="Incorrect password.")
+            existing = await db.users.find_one({"email": new_email})
+            if existing and existing.get("user_id") != user["user_id"]:
+                raise HTTPException(status_code=409, detail="That email is already in use.")
+            updates["email"] = new_email
+
+    if req.name is not None:
+        name = req.name.strip()
+        if not name:
+            raise HTTPException(status_code=400, detail="Driver name cannot be empty.")
+        updates["name"] = name
+    if req.picture is not None:
+        updates["picture"] = req.picture
+    if req.bio is not None:
+        updates["bio"] = req.bio.strip()
+    if req.dream_car is not None:
+        updates["dream_car"] = req.dream_car.model_dump()
+    if req.home_location is not None:
+        updates["home_location"] = req.home_location.model_dump()
+
+    if updates:
+        await db.users.update_one({"user_id": user["user_id"]}, {"$set": updates})
+        # Propagate name/avatar changes to all of this user's scans (feed/garage/map).
+        propagate = {}
+        if "name" in updates:
+            propagate["user_name"] = updates["name"]
+        if "picture" in updates:
+            propagate["user_picture"] = updates["picture"]
+        if propagate:
+            await db.car_records.update_many(
+                {"user_id": user["user_id"]}, {"$set": propagate}
+            )
+
+    fresh = await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0, "password_hash": 0})
+    return public_user(fresh)
+
+
+@router.get("/users/{user_id}/public")
+async def public_profile(user_id: str, _: dict = Depends(current_user)):
+    u = await db.users.find_one({"user_id": user_id}, {"_id": 0, "password_hash": 0})
+    if not u:
+        raise HTTPException(status_code=404, detail="Driver not found")
+    earned = set(u.get("earned_badges", []))
+    badges = [b for b in BADGES if b["id"] in earned]
+    records = await db.car_records.find(
+        {"user_id": user_id, "collected": {"$ne": False}}, {"_id": 0, "make": 1}
+    ).to_list(1000)
+    known = [
+        r for r in records
+        if str(r.get("make", "")).lower() not in ("", "unknown", "none")
+    ]
+    home = u.get("home_location")
+    return {
+        "user_id": user_id,
+        "name": u.get("name"),
+        "picture": u.get("picture"),
+        "bio": u.get("bio"),
+        "dream_car": u.get("dream_car"),
+        "home_location": {"name": home.get("name")} if home and home.get("name") else None,
+        "badges": badges,
+        "total_collected": len(known),
+    }
+
+
+@router.get("/badges")
+async def list_badges():
+    return BADGES

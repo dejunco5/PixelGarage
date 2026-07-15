@@ -85,3 +85,12 @@
 - Verified by testing_agent (iteration_14, 100%, all flows incl. wrap-around + portal hit-test). Backend curl-verified (Porsche 911 -> 7 specs).
 - Mobile fix: carousel arrows were vertically-centered (top-1/2) and overlapped the info content on narrow screens. Now responsive — bottom-left/right corners on mobile (bottom-5), vertically-centered sides on desktop (sm:top-1/2); content gets pb-28 on mobile. Verified by testing_agent (iteration_15, 100%, mobile + desktop).
 - Mobile arrows v2: user wanted them PINNED to the viewport bottom. Root cause: overlay's `backdrop-blur` created a containing block trapping `position:fixed` children (they scrolled with content). Fix: render the mobile nav as a SIBLING of the blurred overlay inside the same portal to document.body, so `fixed` anchors to the viewport. `pointer-events-none` on the row + `pointer-events-auto` on buttons keeps taps/scroll passing through the gap. Verified by testing_agent (iteration_16, 100%, Δy=0 after scroll; desktop unchanged).
+
+## 2026-06 — Backend refactor for maintainability
+- Split monolithic `backend/server.py` (931 lines) into a clean package layout:
+  - `core/`: `config.py` (env/constants), `db.py` (Mongo client), `deps.py` (`current_user`)
+  - `models/schemas.py`: all Pydantic request/response models
+  - `services/`: `ai.py` (recognize/sprite/vehicle-info + image helpers), `users.py` (pro/quota/public_user), `payments.py` (grant_pro/process_paid_session)
+  - `routes/`: `auth.py`, `scan.py`, `garage.py`, `profile.py`, `vehicle.py`, `community.py`, `payments.py` (each an APIRouter)
+  - `server.py` is now a 77-line bootstrap: app, CORS, router includes, startup indexes + demo seed, shutdown.
+- API surface unchanged (all `/api/*` paths identical). Verified via curl: root, badges(12), no-auth 401, login/me/profile/garage/feed. Existing pytest suite untouched and compatible.
