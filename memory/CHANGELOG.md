@@ -72,3 +72,7 @@
 - Public profiles: new `GET /api/users/{id}/public` + `/u/:userId` page (avatar, name, collected count, dream car, garage location [name only], badges as a ROW). Clicking a driver avatar/name on Feed or Map opens it. Frontend guards against missing user_id (no broken /u/undefined).
 - Profile page: "Garage Location:" label prefix.
 - Verified: backend via curl (email flow + public endpoint) + live (map->public profile, avatar propagation, spotted-by). iteration_12 flagged legacy user_id=None which is now fixed & re-verified live.
+
+## 2026-06 — Fixes: garage card location + feed flip overlays
+- Garage cards: removed the "Located" chip; located scans now show date/time above the reverse-geocoded location (city, region + pin) in the bottom-right.
+- Feed flip bug: the Sprite/Photo toggle and located chip persisted (mirrored) through the flip animation. Fixed by gating both on an `overlayVisible` state — hidden on flip start, restored only via `onTransitionEnd` when back on the front face. Verified by testing_agent (iteration_13, 100%, no mirrored flash, regressions pass). Added data-testid to CardMediaToggle wrapper.
