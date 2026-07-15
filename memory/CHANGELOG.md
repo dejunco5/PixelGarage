@@ -83,3 +83,4 @@
 - Backend: `POST /api/vehicle-info` (Gemini via existing LlmChat pattern, `generate_vehicle_info`) returns {specs[], summary, fun_facts[]} adapted to vehicle type; cached in `db.vehicle_info` by make|model (generate-once). Client also caches per make/model per session.
 - Carousel: infinite prev/next arrows + swipe + keyboard (←/→), Escape/X to close. Gallery cards get onOpen; toggle/delete stopPropagation.
 - Verified by testing_agent (iteration_14, 100%, all flows incl. wrap-around + portal hit-test). Backend curl-verified (Porsche 911 -> 7 specs).
+- Mobile fix: carousel arrows were vertically-centered (top-1/2) and overlapped the info content on narrow screens. Now responsive — bottom-left/right corners on mobile (bottom-5), vertically-centered sides on desktop (sm:top-1/2); content gets pb-28 on mobile. Verified by testing_agent (iteration_15, 100%, mobile + desktop).
