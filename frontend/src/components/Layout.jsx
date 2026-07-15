@@ -18,6 +18,14 @@ const links = [
   { to: "/profile", label: "Profile", icon: User, testid: "nav-profile" },
 ];
 
+// Profile shows the driver's avatar (falls back to the generic icon).
+function LinkIcon({ to, Icon, picture, size = "h-4 w-4" }) {
+  if (to === "/profile" && picture) {
+    return <img src={picture} alt="" className={`${size} rounded-full object-cover`} />;
+  }
+  return <Icon className={size} />;
+}
+
 export default function Layout() {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
@@ -60,7 +68,7 @@ export default function Layout() {
                   }`
                 }
               >
-                <Icon className="h-4 w-4" />
+                <LinkIcon to={to} Icon={Icon} picture={user?.picture} size="h-5 w-5" />
                 <span className="hidden md:inline">{label}</span>
               </NavLink>
             ))}
@@ -88,13 +96,6 @@ export default function Layout() {
             >
               {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
-            {user?.picture ? (
-              <img
-                src={user.picture}
-                alt="avatar"
-                className="h-9 w-9 rounded-full object-cover"
-              />
-            ) : null}
             <span className="hidden font-nunito text-sm font-semibold text-muted-foreground lg:inline">
               {user?.name || user?.email}
             </span>
@@ -123,14 +124,14 @@ export default function Layout() {
                 data-testid="mobile-menu"
                 className="w-52 rounded-xl border-2 border-border font-fredoka"
               >
-                {links.map(({ to, label, icon: Icon, testid }) => (
+                {[...links].sort((a, b) => (a.to === "/profile" ? -1 : b.to === "/profile" ? 1 : 0)).map(({ to, label, icon: Icon, testid }) => (
                   <DropdownMenuItem key={to} asChild>
                     <NavLink
                       to={to}
                       data-testid={`m-${testid}`}
                       className="flex cursor-pointer items-center gap-2.5 font-medium"
                     >
-                      <Icon className="h-4 w-4" /> {label}
+                      <LinkIcon to={to} Icon={Icon} picture={user?.picture} /> {label}
                     </NavLink>
                   </DropdownMenuItem>
                 ))}

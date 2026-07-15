@@ -131,7 +131,7 @@ export default function VehicleInfoOverlay({ records, startId, onClose }) {
         </>
       )}
 
-      <div className="mx-auto max-w-3xl px-5 py-10 sm:px-8">
+      <div className="mx-auto max-w-3xl px-5 pb-28 pt-10 sm:px-8 sm:pb-10">
         {/* Image (full, nothing cut off) */}
         <div className="relative flex items-center justify-center rounded-2xl border-2 border-border bg-muted p-2">
           <img
