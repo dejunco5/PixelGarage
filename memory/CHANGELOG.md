@@ -37,3 +37,8 @@
 - Map page: removed the Sprite/Photo toggle; popups always show the sprite (fallback to photo). Deleted unused `MediaToggle.jsx`.
 - Garage cutoff fix: cards changed from `aspect-[4/3]` to `aspect-square` so square sprites fit without `object-cover` cropping. Verified live.
 - Follow-up: garage cards now fully match the feed — `aspect-video` image area + `lg:grid-cols-3` grid (dropped the 4-col layout). Resolves remaining perceived cutoff by making garage render identically to feed.
+
+## 2026-06 — Feed card flip
+- Feed cards now flip on click/tap (CSS 3D flip, no library). Front keeps sprite/photo + make/model/year/color and a "FLIP" hint; removed driver/date from front.
+- Back layout: driver name+icon top-left, date/time underneath, mini Leaflet map on the right, location coords underneath the map. When no location: a box with a pin + "No location available".
+- Mini map renders lazily only when a card is flipped (perf); `InvalidateSize` refreshes Leaflet after the flip. Verified live (located + no-location cases).

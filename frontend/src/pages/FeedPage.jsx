@@ -1,54 +1,127 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Rss, Loader2, User, MapPin } from "lucide-react";
+import { MapContainer, TileLayer, Marker, useMap } from "react-leaflet";
+import { Rss, Loader2, User, MapPin, RotateCw } from "lucide-react";
 import api from "@/lib/api";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import AdSlot from "@/components/AdSlot";
-import { formatWhen } from "@/lib/mapUtils";
+import { formatWhen, carIcon } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
 
 const PAGE = 24;
 
+// Refresh Leaflet's size once the flipped face becomes visible.
+function InvalidateSize() {
+  const map = useMap();
+  useEffect(() => {
+    const t = setTimeout(() => map.invalidateSize(), 250);
+    return () => clearTimeout(t);
+  }, [map]);
+  return null;
+}
+
 function FeedCard({ item }) {
   const hasSprite = Boolean(item.sprite_image);
   const [mode, setMode] = useState(hasSprite ? "sprite" : "photo");
+  const [flipped, setFlipped] = useState(false);
   const img = mode === "sprite" && hasSprite ? item.sprite_image : item.original_image;
+
+  const hasLoc = item.lat != null && item.lng != null;
+  const obscured = item.location_precision === "obscured";
+  const locationText = hasLoc
+    ? `${obscured ? "≈ " : ""}${item.lat.toFixed(3)}, ${item.lng.toFixed(3)}`
+    : "No location available";
+
   return (
     <div
       data-testid={`feed-card-${item.id}`}
-      className="card-cozy group flex flex-col overflow-hidden p-0 transition-transform duration-200 hover:-translate-y-1"
+      className="[perspective:1400px]"
+      onClick={() => setFlipped((f) => !f)}
     >
-      <div className="relative aspect-video overflow-hidden bg-muted">
-        <img
-          key={mode}
-          src={img}
-          alt={`${item.make} ${item.model}`}
-          className="h-full w-full object-cover animate-in fade-in duration-300"
-        />
-        {hasSprite && (
-          <div className="absolute left-2 top-2">
-            <CardMediaToggle mode={mode} setMode={setMode} testid={`feed-toggle-${item.id}`} />
+      <div
+        className="relative h-72 w-full cursor-pointer transition-transform duration-500 [transform-style:preserve-3d]"
+        style={{ transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)" }}
+      >
+        {/* FRONT */}
+        <div className="card-cozy absolute inset-0 flex flex-col overflow-hidden p-0 [backface-visibility:hidden]">
+          <div className="relative aspect-video overflow-hidden bg-muted">
+            <img
+              key={mode}
+              src={img}
+              alt={`${item.make} ${item.model}`}
+              className="h-full w-full object-cover animate-in fade-in duration-300"
+            />
+            {hasSprite && (
+              <div className="absolute left-2 top-2">
+                <CardMediaToggle mode={mode} setMode={setMode} testid={`feed-toggle-${item.id}`} />
+              </div>
+            )}
+            {hasLoc && (
+              <span className="chip absolute right-2 top-2 !py-0.5 text-xs">
+                <MapPin className="h-3 w-3" />
+                {obscured ? "approx" : "located"}
+              </span>
+            )}
           </div>
-        )}
-        {item.lat != null && (
-          <span className="chip absolute right-2 top-2 !py-0.5 text-xs">
-            <MapPin className="h-3 w-3" />
-            {item.location_precision === "obscured" ? "approx" : "located"}
-          </span>
-        )}
-      </div>
-      <div className="flex flex-col gap-1 p-3">
-        <p className="font-fredoka text-base font-semibold text-foreground">
-          {item.make} <span className="text-primary">{item.model}</span>
-        </p>
-        <p className="font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
-          {[item.year, item.color].filter(Boolean).join(" · ") || "—"}
-        </p>
-        <div className="mt-2 flex items-center justify-between font-nunito text-xs text-muted-foreground">
-          <span className="flex items-center gap-1 font-semibold">
-            <User className="h-3 w-3" /> {item.user_name || "Anon"}
-          </span>
-          <span>{formatWhen(item.created_at)}</span>
+          <div className="flex flex-1 items-start justify-between p-3">
+            <div className="flex flex-col gap-1">
+              <p className="font-fredoka text-base font-semibold text-foreground">
+                {item.make} <span className="text-primary">{item.model}</span>
+              </p>
+              <p className="font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
+                {[item.year, item.color].filter(Boolean).join(" · ") || "—"}
+              </p>
+            </div>
+            <span
+              data-testid={`feed-flip-${item.id}`}
+              title="Tap to flip"
+              className="flex items-center gap-1 font-vt323 text-xs uppercase tracking-wider text-muted-foreground"
+            >
+              <RotateCw className="h-3.5 w-3.5" /> flip
+            </span>
+          </div>
+        </div>
+
+        {/* BACK */}
+        <div className="card-cozy absolute inset-0 flex gap-3 p-4 [backface-visibility:hidden] [transform:rotateY(180deg)]">
+          <div className="flex w-2/5 flex-col gap-1">
+            <span className="flex items-center gap-1.5 font-nunito text-sm font-semibold text-foreground">
+              <User className="h-3.5 w-3.5" /> {item.user_name || "Anon"}
+            </span>
+            <span className="font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
+              {formatWhen(item.created_at)}
+            </span>
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col gap-1.5">
+            <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border-2 border-border bg-muted">
+              {flipped && hasLoc ? (
+                <MapContainer
+                  center={[item.lat, item.lng]}
+                  zoom={obscured ? 11 : 14}
+                  dragging={false}
+                  scrollWheelZoom={false}
+                  doubleClickZoom={false}
+                  zoomControl={false}
+                  attributionControl={false}
+                  className="h-full w-full"
+                >
+                  <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                  <Marker position={[item.lat, item.lng]} icon={carIcon(obscured)} />
+                  <InvalidateSize />
+                </MapContainer>
+              ) : (
+                <div className="flex h-full flex-col items-center justify-center gap-1.5 text-muted-foreground">
+                  <MapPin className="h-6 w-6" />
+                  <span className="font-vt323 text-sm uppercase tracking-wider">
+                    No location available
+                  </span>
+                </div>
+              )}
+            </div>
+            <span className="truncate font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
+              {locationText}
+            </span>
+          </div>
         </div>
       </div>
     </div>
