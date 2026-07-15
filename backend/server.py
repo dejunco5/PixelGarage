@@ -242,7 +242,7 @@ def month_start() -> str:
 
 
 async def scans_this_month(user_id: str) -> int:
-    return await db.car_records.count_documents(
+    return await db.scan_events.count_documents(
         {"user_id": user_id, "created_at": {"$gte": month_start()}}
     )
 
@@ -384,11 +384,20 @@ async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
     except Exception:
         raise HTTPException(status_code=400, detail="Invalid image data")
 
+    # Clean up any previous uncollected scans for this user so they never accumulate.
+    await db.car_records.delete_many({"user_id": user["user_id"], "collected": False})
+
     # Downscaled/compressed copy sent to the recognition model to reduce credit cost.
     llm_b64 = downscale_for_llm(clean_b64)
 
     car = await recognize_car(llm_b64)
     original_data_url = f"data:image/jpeg;base64,{clean_b64}"
+
+    # Log the credit-consuming recognition for monthly usage tracking (independent
+    # of whether the scan is later collected).
+    await db.scan_events.insert_one(
+        {"user_id": user["user_id"], "created_at": datetime.now(timezone.utc).isoformat()}
+    )
 
     vtype = str(car.get("vehicle_type", "") or "").strip()
     is_vehicle = vtype.lower() not in ("", "none", "unknown", "n/a", "null")

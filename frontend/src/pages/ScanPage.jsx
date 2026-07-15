@@ -68,7 +68,11 @@ export default function ScanPage() {
     });
   };
 
-  const handleScanAgain = () => {
+  const handleScanAgain = async () => {
+    // Discard the uncollected scan so it never accumulates.
+    if (result?.id) {
+      api.delete(`/garage/${result.id}`).catch(() => {});
+    }
     setResult(null);
     setStatus("idle");
     window.scrollTo({ top: 0, behavior: "smooth" });

@@ -17,3 +17,8 @@
   - New `POST /api/garage/{id}/collect` marks it collected and awards badges.
   - Garage/feed/map/profile/public-scan queries filter `collected != false`.
 - ResultView now shows 3 actions: **Scan Again** (no save), **Collect** (save -> garage), **Collect & Scan Another** (save -> new scan). Verified e2e (Audi TT RS scan -> collect -> appears in garage).
+
+## 2026-06 — Auto-delete uncollected scans
+- Uncollected scans are now deleted immediately: on "Scan Again" (frontend DELETE) and defensively at the start of every `/recognize` (delete_many uncollected for the user). At most one transient uncollected record exists.
+- Decoupled monthly scan-limit counting from records: added `scan_events` collection logged on each `/recognize`; `scans_this_month` now counts `scan_events` (so deleting uncollected records doesn't let users bypass the free-scan cap). Note: this reset historical usage counts (pre-existing users start fresh this month).
+- Renamed location label "Tag capture location" -> "Tag scan location".
