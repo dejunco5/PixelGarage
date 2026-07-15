@@ -47,3 +47,9 @@ Build an app that recognizes car make & model from an image, then renders a clea
 ## Next Tasks
 - Top up Universal Key to re-enable scans; then full automated scan+badge retest.
 - Consider leaderboards / social sharing for growth.
+
+## Implemented — Cozy Retro Redesign + Theming (2026-07-15)
+- Full UI overhaul to a "Cozy Retro Game" aesthetic (Fredoka + Nunito + VT323, warm palette, tactile chunky buttons/cards, rounded corners).
+- Light ("Sunny Day") + Dark ("Campfire") themes via HSL tokens in index.css (:root / .dark); header theme-toggle persists to localStorage (pg-theme) and toggles html.dark.
+- Restyled every page/component; Leaflet map re-themed per mode. Sprite rendering left UNCHANGED per user (no pixelation filter, clean HD).
+- Verified: 100% frontend (theme toggle + persistence + both-theme rendering + full regression).
