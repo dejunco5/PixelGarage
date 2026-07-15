@@ -108,14 +108,14 @@ export default function VehicleInfoOverlay({ records, startId, onClose }) {
         <X className="h-5 w-5" />
       </button>
 
-      {/* Nav arrows */}
+      {/* Nav arrows: sides on desktop, bottom corners on mobile */}
       {n > 1 && (
         <>
           <button
             data-testid="info-prev-btn"
             onClick={prev}
             title="Previous"
-            className="fixed left-3 top-1/2 z-[2100] flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-[calc(-50%+4px)] active:border-b-2 sm:left-6"
+            className="fixed bottom-5 left-5 z-[2100] flex h-12 w-12 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-muted active:scale-95 sm:bottom-auto sm:left-6 sm:top-1/2 sm:-translate-y-1/2"
           >
             <ChevronLeft className="h-6 w-6" />
           </button>
@@ -123,14 +123,14 @@ export default function VehicleInfoOverlay({ records, startId, onClose }) {
             data-testid="info-next-btn"
             onClick={next}
             title="Next"
-            className="fixed right-3 top-1/2 z-[2100] flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-[calc(-50%+4px)] active:border-b-2 sm:right-6"
+            className="fixed bottom-5 right-5 z-[2100] flex h-12 w-12 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-muted active:scale-95 sm:bottom-auto sm:right-6 sm:top-1/2 sm:-translate-y-1/2"
           >
             <ChevronRight className="h-6 w-6" />
           </button>
         </>
       )}
 
-      <div className="mx-auto max-w-3xl px-5 py-10 sm:px-8">
+      <div className="mx-auto max-w-3xl px-5 py-10 pb-28 sm:px-8 sm:pb-10">
         {/* Image (full, nothing cut off) */}
         <div className="relative flex items-center justify-center rounded-2xl border-2 border-border bg-muted p-2">
           <img
