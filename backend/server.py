@@ -72,6 +72,7 @@ class CarRecord(BaseModel):
     lat: Optional[float] = None
     lng: Optional[float] = None
     location_precision: Optional[str] = None
+    collected: bool = False  # only collected scans appear in garage/feed/map
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 
@@ -421,12 +422,33 @@ async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
         lat=lat_s,
         lng=lng_s,
         location_precision=prec,
+        collected=False,
     )
     await db.car_records.insert_one(record.model_dump())
 
-    # Recompute badges and detect newly earned ones.
+    # Recognition is not saved to the garage/feed until the user chooses to
+    # "Collect" it. Badges are awarded at collect time.
+    return {"record": record.model_dump(), "new_badges": []}
+
+
+@api_router.post("/garage/{record_id}/collect")
+async def collect_record(record_id: str, user: dict = Depends(current_user)):
+    doc = await db.car_records.find_one(
+        {"id": record_id, "user_id": user["user_id"]}, {"_id": 0}
+    )
+    if not doc:
+        raise HTTPException(status_code=404, detail="Record not found")
+
+    if not doc.get("collected"):
+        await db.car_records.update_one(
+            {"id": record_id, "user_id": user["user_id"]}, {"$set": {"collected": True}}
+        )
+        doc["collected"] = True
+
+    # Recompute badges over the user's collected records and detect new ones.
     records = await db.car_records.find(
-        {"user_id": user["user_id"]}, {"_id": 0, "make": 1, "model": 1, "vehicle_type": 1}
+        {"user_id": user["user_id"], "collected": {"$ne": False}},
+        {"_id": 0, "make": 1, "model": 1, "vehicle_type": 1},
     ).to_list(1000)
     earned = evaluate_badges(records)
     previous = set(user.get("earned_badges", []))
@@ -437,13 +459,13 @@ async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
         )
     new_badges = [b for b in BADGES if b["id"] in new_ids]
 
-    return {"record": record.model_dump(), "new_badges": new_badges}
+    return {"record": doc, "new_badges": new_badges}
 
 
 @api_router.get("/garage", response_model=List[CarRecord])
 async def get_garage(user: dict = Depends(current_user)):
     docs = await db.car_records.find(
-        {"user_id": user["user_id"]}, {"_id": 0}
+        {"user_id": user["user_id"], "collected": {"$ne": False}}, {"_id": 0}
     ).sort("created_at", -1).to_list(500)
     return docs
 
@@ -463,7 +485,8 @@ async def delete_record(record_id: str, user: dict = Depends(current_user)):
         raise HTTPException(status_code=404, detail="Record not found")
     # Recompute badges after deletion.
     records = await db.car_records.find(
-        {"user_id": user["user_id"]}, {"_id": 0, "make": 1, "model": 1, "vehicle_type": 1}
+        {"user_id": user["user_id"], "collected": {"$ne": False}},
+        {"_id": 0, "make": 1, "model": 1, "vehicle_type": 1},
     ).to_list(1000)
     await db.users.update_one(
         {"user_id": user["user_id"]}, {"$set": {"earned_badges": sorted(evaluate_badges(records))}}
@@ -474,7 +497,8 @@ async def delete_record(record_id: str, user: dict = Depends(current_user)):
 @api_router.get("/profile")
 async def get_profile(user: dict = Depends(current_user)):
     records = await db.car_records.find(
-        {"user_id": user["user_id"]}, {"_id": 0, "make": 1, "model": 1, "created_at": 1}
+        {"user_id": user["user_id"], "collected": {"$ne": False}},
+        {"_id": 0, "make": 1, "model": 1, "created_at": 1},
     ).to_list(1000)
     known = [r for r in records if str(r.get("make", "")).lower() not in ("", "unknown")]
     unique_makes = {str(r.get("make", "")).strip().lower() for r in known}
@@ -504,8 +528,8 @@ async def list_badges():
 
 # ---------------- Community: Feed & Map ----------------
 
-# Any record that produced a sprite is a recognized vehicle (regardless of make).
-KNOWN_FILTER = {"sprite_image": {"$ne": None}}
+# Any collected record that produced a sprite is a recognized vehicle.
+KNOWN_FILTER = {"sprite_image": {"$ne": None}, "collected": {"$ne": False}}
 
 
 @api_router.get("/feed")
@@ -538,7 +562,7 @@ async def map_points(_: dict = Depends(current_user)):
 
 @api_router.get("/public/scan/{record_id}")
 async def public_scan(record_id: str, _: dict = Depends(current_user)):
-    doc = await db.car_records.find_one({"id": record_id}, {"_id": 0})
+    doc = await db.car_records.find_one({"id": record_id, "collected": {"$ne": False}}, {"_id": 0})
     if not doc:
         raise HTTPException(status_code=404, detail="Scan not found")
     return doc

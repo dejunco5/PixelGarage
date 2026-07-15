@@ -128,7 +128,7 @@ export default function CapturePanel({ onImage }) {
             onClick={confirm}
             className="btn-primary-cozy flex items-center gap-2 px-6 py-3 text-base"
           >
-            <Aperture className="h-4 w-4" /> Capture &amp; Analyze
+            <Aperture className="h-4 w-4" /> Scan &amp; Analyze
           </button>
         ) : mode === "camera" ? (
           <button

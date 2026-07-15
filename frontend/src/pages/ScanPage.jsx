@@ -12,6 +12,7 @@ import { useAuth } from "@/context/AuthContext";
 export default function ScanPage() {
   const [status, setStatus] = useState("idle"); // idle | processing | done
   const [result, setResult] = useState(null);
+  const [collecting, setCollecting] = useState(false);
   const { user, checkAuth } = useAuth();
   const navigate = useNavigate();
 
@@ -23,7 +24,6 @@ export default function ScanPage() {
   const handleImage = async (base64) => {
     setResult(null);
     setStatus("processing");
-    const t = toast.loading("SCANNING CHASSIS // IDENTIFYING VEHICLE...");
     const payload = { image_base64: base64 };
     if (locEnabled && location) {
       payload.lat = location.lat;
@@ -38,50 +38,78 @@ export default function ScanPage() {
       const vt = (data.record.vehicle_type || "").toLowerCase();
       const detected = vt && !["none", "unknown", "n/a", ""].includes(vt);
       if (!detected) {
-        toast.warning("NO VEHICLE DETECTED", { id: t });
+        toast.warning("NO VEHICLE DETECTED");
       } else {
-        toast.success(`IDENTIFIED: ${data.record.make} ${data.record.model}`, { id: t });
+        toast.success(`IDENTIFIED: ${data.record.make} ${data.record.model}`);
       }
-      (data.new_badges || []).forEach((b, i) => {
-        setTimeout(() => {
-          toast.success(`BADGE UNLOCKED: ${b.name}`, {
-            description: b.description,
-            duration: 6000,
-          });
-        }, 600 * (i + 1));
-      });
     } catch (e) {
       const detail = e.response?.data?.detail;
       const msg = typeof detail === "string" ? detail : "Recognition failed. Try another image.";
       if (e.response?.status === 402 && /scan/i.test(msg)) {
         toast.error(msg, {
-          id: t,
           action: { label: "Go Pro", onClick: () => navigate("/pro") },
           duration: 8000,
         });
       } else {
-        toast.error(msg, { id: t });
+        toast.error(msg);
       }
       setStatus("idle");
     }
   };
 
-  const handleReset = () => {
+  const announceBadges = (badges) => {
+    (badges || []).forEach((b, i) => {
+      setTimeout(() => {
+        toast.success(`BADGE UNLOCKED: ${b.name}`, {
+          description: b.description,
+          duration: 6000,
+        });
+      }, 600 * (i + 1));
+    });
+  };
+
+  const handleScanAgain = () => {
     setResult(null);
     setStatus("idle");
     window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleCollect = async (thenScan = false) => {
+    if (!result?.id || collecting) return;
+    const detected = (result.vehicle_type || "").toLowerCase();
+    if (["", "none", "unknown", "n/a"].includes(detected)) {
+      toast.error("No vehicle to collect. Try scanning again.");
+      return;
+    }
+    setCollecting(true);
+    try {
+      const { data } = await api.post(`/garage/${result.id}/collect`);
+      toast.success(`COLLECTED: ${result.make} ${result.model}`);
+      announceBadges(data.new_badges);
+      if (thenScan) {
+        setResult(null);
+        setStatus("idle");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        navigate("/garage");
+      }
+    } catch (e) {
+      toast.error("Could not collect this scan. Please try again.");
+    } finally {
+      setCollecting(false);
+    }
   };
 
   return (
     <div data-testid="scan-page">
       <section className="mb-10">
         <h1 className="font-fredoka text-4xl font-bold leading-tight tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-          Capture and collect{" "}
+          Scan and collect{" "}
           <span className="text-primary">any ride.</span>
         </h1>
         <p className="mt-5 max-w-xl font-nunito text-base leading-relaxed text-muted-foreground">
           Cars, motorcycles, planes, trains, boats, tractors &amp; more — you
-          capture it, we identify it, you collect it in your Pixel Garage.
+          scan it, we identify it, you collect it in your PixelGarage.
         </p>
         {user && !user.is_pro && user.scan_limit != null && (
           <div
@@ -103,7 +131,13 @@ export default function ScanPage() {
       </section>
 
       {status === "done" && result ? (
-        <ResultView result={result} onReset={handleReset} />
+        <ResultView
+          result={result}
+          collecting={collecting}
+          onScanAgain={handleScanAgain}
+          onCollect={() => handleCollect(false)}
+          onCollectAndScan={() => handleCollect(true)}
+        />
       ) : status === "processing" ? (
         <ProcessingOverlay />
       ) : (

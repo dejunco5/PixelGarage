@@ -3,9 +3,9 @@ import { Loader2 } from "lucide-react";
 
 const LOGS = [
   "Warming up the vision core…",
-  "Studying the chassis…",
-  "Matching grille & badge…",
-  "Flipping through the model catalog…",
+  "Studying the silhouette…",
+  "Reading badges & markings…",
+  "Matching against the catalog…",
   "Mixing the cell-shade palette…",
   "Placing pixels with care…",
   "Framing your sprite…",
@@ -13,24 +13,34 @@ const LOGS = [
 
 export default function ProcessingOverlay() {
   const [visible, setVisible] = useState([]);
+  const [progress, setProgress] = useState(6);
 
   useEffect(() => {
     let i = 0;
-    const iv = setInterval(() => {
-      setVisible((v) => [...v, LOGS[i % LOGS.length]]);
+    const logIv = setInterval(() => {
+      setVisible((v) => (i < LOGS.length ? [...v, LOGS[i]] : v));
       i += 1;
-      if (i >= LOGS.length) clearInterval(iv);
+      if (i >= LOGS.length) clearInterval(logIv);
     }, 900);
-    return () => clearInterval(iv);
+
+    // Eased indeterminate progress that creeps toward ~95% and holds.
+    const progIv = setInterval(() => {
+      setProgress((p) => (p >= 95 ? p : p + Math.max(0.6, (95 - p) * 0.06)));
+    }, 400);
+
+    return () => {
+      clearInterval(logIv);
+      clearInterval(progIv);
+    };
   }, []);
 
   return (
     <section data-testid="processing-overlay">
-      <div className="card-cozy p-8">
+      <div className="card-cozy relative overflow-hidden p-8">
         <div className="mb-5 flex items-center gap-3">
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
           <p className="font-fredoka text-2xl font-bold tracking-tight text-foreground">
-            Forging your sprite…
+            Analyzing…
           </p>
         </div>
         <div className="flex flex-col gap-2 font-vt323 text-lg text-muted-foreground">
@@ -40,9 +50,24 @@ export default function ProcessingOverlay() {
             </p>
           ))}
         </div>
+
+        {/* Cozy retro progress bar along the bottom of the box */}
+        <div
+          data-testid="processing-progress"
+          className="absolute inset-x-0 bottom-0 h-3 bg-muted"
+        >
+          <div
+            className="h-full rounded-r-full bg-primary transition-[width] duration-500 ease-out"
+            style={{
+              width: `${progress}%`,
+              backgroundImage:
+                "repeating-linear-gradient(45deg, transparent, transparent 8px, rgba(0,0,0,0.08) 8px, rgba(0,0,0,0.08) 16px)",
+            }}
+          />
+        </div>
       </div>
       <p className="mt-4 font-nunito text-sm text-muted-foreground">
-        This can take 10-25 seconds while the sprite is forged.
+        This can take 10-25 seconds while we identify it and forge your sprite.
       </p>
     </section>
   );

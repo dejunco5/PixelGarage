@@ -1,4 +1,4 @@
-import { RotateCcw, Download, Car } from "lucide-react";
+import { RotateCcw, Download, Car, Check, Repeat, Loader2 } from "lucide-react";
 
 const Stat = ({ label, value }) => (
   <div className="card-cozy p-3">
@@ -11,7 +11,13 @@ const Stat = ({ label, value }) => (
   </div>
 );
 
-export default function ResultView({ result, onReset }) {
+export default function ResultView({
+  result,
+  collecting,
+  onScanAgain,
+  onCollect,
+  onCollectAndScan,
+}) {
   const vt = (result.vehicle_type || "").toLowerCase();
   const unknown = !vt || ["none", "unknown", "n/a"].includes(vt);
 
@@ -37,13 +43,41 @@ export default function ResultView({ result, onReset }) {
             {result.make} <span className="text-primary">{result.model}</span>
           </h2>
         </div>
-        <button
-          data-testid="scan-another-btn"
-          onClick={onReset}
-          className="btn-ghost-cozy flex items-center gap-2 px-5 py-3"
-        >
-          <RotateCcw className="h-4 w-4" /> Scan Another
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            data-testid="scan-again-btn"
+            onClick={onScanAgain}
+            disabled={collecting}
+            className="btn-ghost-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-50"
+          >
+            <RotateCcw className="h-4 w-4" /> Scan Again
+          </button>
+          {!unknown && (
+            <>
+              <button
+                data-testid="collect-btn"
+                onClick={onCollect}
+                disabled={collecting}
+                className="btn-primary-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-60"
+              >
+                {collecting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Check className="h-4 w-4" />
+                )}
+                Collect
+              </button>
+              <button
+                data-testid="collect-scan-btn"
+                onClick={onCollectAndScan}
+                disabled={collecting}
+                className="btn-ghost-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-50"
+              >
+                <Repeat className="h-4 w-4" /> Collect &amp; Scan Another
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">

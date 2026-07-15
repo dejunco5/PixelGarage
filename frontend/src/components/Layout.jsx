@@ -1,7 +1,14 @@
 import { NavLink, useNavigate, Outlet, Link } from "react-router-dom";
-import { ScanLine, Warehouse, User, LogOut, Map, Rss, Sun, Moon, Crown } from "lucide-react";
+import { ScanLine, Warehouse, User, LogOut, Map, Rss, Sun, Moon, Crown, Menu } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
 
 const links = [
   { to: "/scan", label: "Scan", icon: ScanLine, testid: "nav-scan" },
@@ -39,7 +46,7 @@ export default function Layout() {
             </span>
           </div>
 
-          <nav className="flex items-center gap-1 sm:gap-1.5">
+          <nav className="hidden items-center gap-1 md:flex sm:gap-1.5">
             {links.map(({ to, label, icon: Icon, testid }) => (
               <NavLink
                 key={to}
@@ -64,7 +71,7 @@ export default function Layout() {
               to="/pro"
               data-testid="nav-pro"
               title={user?.is_pro ? "Pro active" : "Upgrade to Pro"}
-              className={`flex items-center gap-1.5 rounded-xl border-2 border-b-4 px-3 py-2 font-fredoka text-sm font-semibold transition-transform duration-150 active:translate-y-1 active:border-b-2 ${
+              className={`hidden items-center gap-1.5 rounded-xl border-2 border-b-4 px-3 py-2 font-fredoka text-sm font-semibold transition-transform duration-150 active:translate-y-1 active:border-b-2 md:flex ${
                 user?.is_pro
                   ? "border-primary/70 bg-primary text-primary-foreground"
                   : "border-border bg-card text-primary hover:bg-muted"
@@ -95,10 +102,57 @@ export default function Layout() {
               data-testid="logout-btn"
               onClick={handleLogout}
               title="Log out"
-              className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-destructive hover:text-destructive-foreground active:translate-y-1 active:border-b-2"
+              className="hidden h-9 w-9 items-center justify-center rounded-xl border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-destructive hover:text-destructive-foreground active:translate-y-1 active:border-b-2 md:flex"
             >
               <LogOut className="h-4 w-4" />
             </button>
+
+            {/* Mobile hamburger menu */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  data-testid="mobile-menu-btn"
+                  title="Menu"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2 md:hidden"
+                >
+                  <Menu className="h-4 w-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                data-testid="mobile-menu"
+                className="w-52 rounded-xl border-2 border-border font-fredoka"
+              >
+                {links.map(({ to, label, icon: Icon, testid }) => (
+                  <DropdownMenuItem key={to} asChild>
+                    <NavLink
+                      to={to}
+                      data-testid={`m-${testid}`}
+                      className="flex cursor-pointer items-center gap-2.5 font-medium"
+                    >
+                      <Icon className="h-4 w-4" /> {label}
+                    </NavLink>
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link
+                    to="/pro"
+                    data-testid="m-nav-pro"
+                    className="flex cursor-pointer items-center gap-2.5 font-semibold text-primary"
+                  >
+                    <Crown className="h-4 w-4" /> {user?.is_pro ? "Pro active" : "Go Pro"}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  data-testid="m-logout-btn"
+                  onSelect={handleLogout}
+                  className="flex cursor-pointer items-center gap-2.5 font-medium text-destructive focus:text-destructive"
+                >
+                  <LogOut className="h-4 w-4" /> Log out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </header>
