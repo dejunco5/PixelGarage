@@ -40,7 +40,7 @@ def set_session_cookie(response, token: str):
         value=token,
         httponly=True,
         secure=True,
-        samesite="none",
+        samesite="lax",
         max_age=SESSION_DAYS * 24 * 3600,
         path="/",
     )
