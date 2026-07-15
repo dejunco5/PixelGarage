@@ -163,7 +163,9 @@ async def recognize_car(image_b64: str) -> dict:
         '"Car", "Motorcycle", "Truck", "Bus", "Van", "Airplane", "Helicopter", "Train", "Boat", "Tractor", "Other". '
         "'make' is the manufacturer/brand (use \"Unknown\" if unclear), 'model' the model name. "
         "'year' is a best-guess year or range. 'confidence' is one of Low/Medium/High. "
-        "'description' is one short sentence about the vehicle. "
+        "'description' is one short, general sentence about the make and model overall (its typical "
+        "characteristics, reputation, or category) — NOT a description of this specific pictured vehicle "
+        "(do not mention its color, livery, angle, background or condition). "
         "If NO vehicle is visible at all, set vehicle_type to \"None\" and make and model to \"Unknown\"."
     )
     msg = UserMessage(text=prompt, file_contents=[ImageContent(image_b64)])
