@@ -4,17 +4,29 @@ import api from "@/lib/api";
 import CapturePanel from "@/components/CapturePanel";
 import ProcessingOverlay from "@/components/ProcessingOverlay";
 import ResultView from "@/components/ResultView";
+import LocationPicker from "@/components/LocationPicker";
 
 export default function ScanPage() {
   const [status, setStatus] = useState("idle"); // idle | processing | done
   const [result, setResult] = useState(null);
 
+  // Location state (optional).
+  const [locEnabled, setLocEnabled] = useState(false);
+  const [location, setLocation] = useState(null);
+  const [precision, setPrecision] = useState("exact");
+
   const handleImage = async (base64) => {
     setResult(null);
     setStatus("processing");
     const t = toast.loading("SCANNING CHASSIS // IDENTIFYING VEHICLE...");
+    const payload = { image_base64: base64 };
+    if (locEnabled && location) {
+      payload.lat = location.lat;
+      payload.lng = location.lng;
+      payload.location_precision = precision;
+    }
     try {
-      const { data } = await api.post("/recognize", { image_base64: base64 });
+      const { data } = await api.post("/recognize", payload);
       setResult(data.record);
       setStatus("done");
       if (data.record.make?.toLowerCase() === "unknown") {
@@ -67,7 +79,17 @@ export default function ScanPage() {
       ) : status === "processing" ? (
         <ProcessingOverlay />
       ) : (
-        <CapturePanel onImage={handleImage} />
+        <>
+          <CapturePanel onImage={handleImage} />
+          <LocationPicker
+            location={location}
+            setLocation={setLocation}
+            precision={precision}
+            setPrecision={setPrecision}
+            enabled={locEnabled}
+            setEnabled={setLocEnabled}
+          />
+        </>
       )}
     </div>
   );

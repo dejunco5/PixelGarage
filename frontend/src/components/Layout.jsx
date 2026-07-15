@@ -1,10 +1,12 @@
 import { NavLink, useNavigate, Outlet } from "react-router-dom";
-import { Gauge, ScanLine, Warehouse, User, LogOut } from "lucide-react";
+import { Gauge, ScanLine, Warehouse, User, LogOut, Map, Rss } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
 const links = [
   { to: "/scan", label: "Scan", icon: ScanLine, testid: "nav-scan" },
   { to: "/garage", label: "Garage", icon: Warehouse, testid: "nav-garage" },
+  { to: "/feed", label: "Feed", icon: Rss, testid: "nav-feed" },
+  { to: "/map", label: "Map", icon: Map, testid: "nav-map" },
   { to: "/profile", label: "Profile", icon: User, testid: "nav-profile" },
 ];
 

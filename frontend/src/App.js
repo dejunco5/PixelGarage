@@ -9,6 +9,8 @@ import AuthPage from "@/pages/AuthPage";
 import ScanPage from "@/pages/ScanPage";
 import GaragePage from "@/pages/GaragePage";
 import ProfilePage from "@/pages/ProfilePage";
+import FeedPage from "@/pages/FeedPage";
+import MapPage from "@/pages/MapPage";
 
 function AppRouter() {
   const location = useLocation();
@@ -28,6 +30,8 @@ function AppRouter() {
       >
         <Route path="/scan" element={<ScanPage />} />
         <Route path="/garage" element={<GaragePage />} />
+        <Route path="/feed" element={<FeedPage />} />
+        <Route path="/map" element={<MapPage />} />
         <Route path="/profile" element={<ProfilePage />} />
       </Route>
       <Route path="*" element={<Navigate to="/scan" replace />} />

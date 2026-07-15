@@ -41,11 +41,15 @@ logger = logging.getLogger(__name__)
 
 class RecognizeRequest(BaseModel):
     image_base64: str  # raw base64 (no data URL prefix)
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+    location_precision: Optional[str] = "exact"  # "exact" | "obscured"
 
 
 class CarRecord(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     user_id: Optional[str] = None
+    user_name: Optional[str] = None
     make: str
     model: str
     year: Optional[str] = None
@@ -55,6 +59,9 @@ class CarRecord(BaseModel):
     description: Optional[str] = None
     original_image: str  # data URL
     sprite_image: Optional[str] = None  # data URL
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+    location_precision: Optional[str] = None
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 
@@ -81,6 +88,14 @@ def strip_data_url(b64: str) -> str:
     if "," in b64 and b64.strip().startswith("data:"):
         return b64.split(",", 1)[1]
     return b64
+
+
+def fuzz_coord(lat: float, lng: float):
+    """Offset (~up to ~500m) and round coordinates for privacy."""
+    import random
+    jlat = round(lat + random.uniform(-0.004, 0.004), 3)
+    jlng = round(lng + random.uniform(-0.004, 0.004), 3)
+    return jlat, jlng
 
 
 # Longest-edge target and JPEG quality tuned to the lowest settings that still
@@ -321,8 +336,18 @@ async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
     if str(car.get("make", "")).lower() != "unknown":
         sprite = await generate_sprite(clean_b64, car)  # full-res reference for sharper sprite
 
+    # Location (optional): fuzz when the user chose obscured precision.
+    lat_s, lng_s, prec = None, None, None
+    if req.lat is not None and req.lng is not None:
+        prec = (req.location_precision or "exact").lower()
+        if prec == "obscured":
+            lat_s, lng_s = fuzz_coord(req.lat, req.lng)
+        else:
+            lat_s, lng_s = req.lat, req.lng
+
     record = CarRecord(
         user_id=user["user_id"],
+        user_name=user.get("name") or user.get("email"),
         make=str(car.get("make", "Unknown")),
         model=str(car.get("model", "Unknown")),
         year=str(car.get("year")) if car.get("year") is not None else None,
@@ -332,6 +357,9 @@ async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
         description=str(car.get("description")) if car.get("description") is not None else None,
         original_image=original_data_url,
         sprite_image=sprite,
+        lat=lat_s,
+        lng=lng_s,
+        location_precision=prec,
     )
     await db.car_records.insert_one(record.model_dump())
 
@@ -413,6 +441,38 @@ async def list_badges():
     return BADGES
 
 
+# ---------------- Community: Feed & Map ----------------
+
+KNOWN_FILTER = {"make": {"$not": {"$regex": "^unknown$", "$options": "i"}}}
+
+
+@api_router.get("/feed")
+async def get_feed(limit: int = 30, skip: int = 0, _: dict = Depends(current_user)):
+    limit = max(1, min(limit, 50))
+    skip = max(0, skip)
+    docs = await db.car_records.find(KNOWN_FILTER, {"_id": 0}).sort(
+        "created_at", -1
+    ).skip(skip).limit(limit).to_list(limit)
+    return docs
+
+
+@api_router.get("/map/points")
+async def map_points(_: dict = Depends(current_user)):
+    query = {**KNOWN_FILTER, "lat": {"$ne": None}, "lng": {"$ne": None}}
+    docs = await db.car_records.find(
+        query, {"_id": 0, "original_image": 0, "sprite_image": 0}
+    ).sort("created_at", -1).limit(1000).to_list(1000)
+    return docs
+
+
+@api_router.get("/public/scan/{record_id}")
+async def public_scan(record_id: str, _: dict = Depends(current_user)):
+    doc = await db.car_records.find_one({"id": record_id}, {"_id": 0})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Scan not found")
+    return doc
+
+
 app.include_router(api_router)
 
 app.add_middleware(
@@ -430,6 +490,7 @@ async def startup():
     await db.users.create_index("user_id", unique=True)
     await db.user_sessions.create_index("session_token", unique=True)
     await db.car_records.create_index("user_id")
+    await db.car_records.create_index("created_at")
     await db.login_attempts.create_index("identifier")
     # Seed a demo email/password account for testing.
     demo_email = os.environ.get("ADMIN_EMAIL")
