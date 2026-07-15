@@ -25,3 +25,9 @@
 
 ## 2026-06 — Sprite angle & style
 - Changed `generate_sprite` prompt in server.py from flat side-profile to a 3/4 FRONT angle viewed slightly from above, with stronger cel-shaded pixel-art styling (bold outlines, flat color bands, crisp aliased edges). Verified live e2e (Audi TT RS scan renders new angle/style).
+
+## 2026-06 — Per-card media toggle (garage + feed)
+- New reusable `CardMediaToggle` component (Sprite/Photo segmented pill) added to each vehicle card.
+- Garage (`Gallery.jsx`): removed hover-to-show-sprite; each card now has its own toggle (defaults to Sprite). Delete button is now always visible (mobile-friendly).
+- Feed (`FeedPage.jsx`): removed the global `MediaToggle`; each card toggles independently (defaults to Sprite).
+- `MediaToggle` retained (still used on Map page). Verified live on both pages.

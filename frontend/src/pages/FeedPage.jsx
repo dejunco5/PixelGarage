@@ -2,15 +2,17 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Rss, Loader2, User, MapPin } from "lucide-react";
 import api from "@/lib/api";
-import MediaToggle from "@/components/MediaToggle";
+import CardMediaToggle from "@/components/CardMediaToggle";
 import AdSlot from "@/components/AdSlot";
 import { formatWhen } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
 
 const PAGE = 24;
 
-function FeedCard({ item, mode }) {
-  const img = mode === "photo" ? item.original_image : item.sprite_image || item.original_image;
+function FeedCard({ item }) {
+  const hasSprite = Boolean(item.sprite_image);
+  const [mode, setMode] = useState(hasSprite ? "sprite" : "photo");
+  const img = mode === "sprite" && hasSprite ? item.sprite_image : item.original_image;
   return (
     <div
       data-testid={`feed-card-${item.id}`}
@@ -22,6 +24,11 @@ function FeedCard({ item, mode }) {
           alt={`${item.make} ${item.model}`}
           className="h-full w-full object-cover"
         />
+        {hasSprite && (
+          <div className="absolute left-2 top-2">
+            <CardMediaToggle mode={mode} setMode={setMode} testid={`feed-toggle-${item.id}`} />
+          </div>
+        )}
         {item.lat != null && (
           <span className="chip absolute right-2 top-2 !py-0.5 text-xs">
             <MapPin className="h-3 w-3" />
@@ -49,7 +56,6 @@ function FeedCard({ item, mode }) {
 
 export default function FeedPage() {
   const [items, setItems] = useState(null);
-  const [mode, setMode] = useState("sprite");
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const { setUser } = useAuth();
@@ -94,7 +100,6 @@ export default function FeedPage() {
             Global Feed
           </h1>
         </div>
-        <MediaToggle mode={mode} setMode={setMode} />
       </div>
 
       {items === null ? (
@@ -113,7 +118,7 @@ export default function FeedPage() {
             className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
           >
             {items.map((item) => (
-              <FeedCard key={item.id} item={item} mode={mode} />
+              <FeedCard key={item.id} item={item} />
             ))}
           </div>
           {hasMore && (

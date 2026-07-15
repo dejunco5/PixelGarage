@@ -1,24 +1,29 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
+import CardMediaToggle from "@/components/CardMediaToggle";
 
 function GalleryCard({ item, onDelete }) {
-  const [hover, setHover] = useState(false);
-  const showSprite = hover && item.sprite_image;
+  const hasSprite = Boolean(item.sprite_image);
+  const [mode, setMode] = useState(hasSprite ? "sprite" : "photo");
+  const src = mode === "sprite" && hasSprite ? item.sprite_image : item.original_image;
 
   return (
     <div
       data-testid={`gallery-card-${item.id}`}
       className="card-cozy group relative overflow-hidden p-0 transition-transform duration-200 hover:-translate-y-1"
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
     >
       <div className="aspect-[4/3] w-full overflow-hidden bg-muted">
         <img
-          src={showSprite ? item.sprite_image : item.original_image}
+          src={src}
           alt={`${item.make} ${item.model}`}
           className="h-full w-full object-cover"
         />
       </div>
+      {hasSprite && (
+        <div className="absolute left-2 top-2">
+          <CardMediaToggle mode={mode} setMode={setMode} testid={`gallery-toggle-${item.id}`} />
+        </div>
+      )}
       <div className="flex flex-col gap-0.5 p-3">
         <p className="font-fredoka text-base font-semibold text-foreground">
           {item.make} <span className="text-primary">{item.model}</span>
@@ -30,13 +35,11 @@ function GalleryCard({ item, onDelete }) {
       <button
         data-testid={`delete-${item.id}`}
         onClick={() => onDelete(item.id)}
-        className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-xl border-2 border-b-4 border-border bg-card text-foreground opacity-0 transition-all duration-150 hover:bg-destructive hover:text-destructive-foreground active:translate-y-1 active:border-b-2 group-hover:opacity-100"
+        title="Remove from garage"
+        className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-xl border-2 border-b-4 border-border bg-card/90 text-foreground backdrop-blur-sm transition-all duration-150 hover:bg-destructive hover:text-destructive-foreground active:translate-y-1 active:border-b-2"
       >
         <Trash2 className="h-3.5 w-3.5" />
       </button>
-      {item.sprite_image && (
-        <span className="chip absolute left-2 top-2 !py-0.5 text-xs">hover</span>
-      )}
     </div>
   );
 }
