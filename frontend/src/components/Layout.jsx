@@ -22,7 +22,7 @@ export default function Layout() {
   };
 
   return (
-    <div className="relative min-h-screen bg-background">
+    <div className="relative min-h-screen">
       <header
         data-testid="app-header"
         className="sticky top-0 z-50 w-full border-b-2 border-border bg-card/90 backdrop-blur-xl"

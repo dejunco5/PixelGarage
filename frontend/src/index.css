@@ -80,6 +80,25 @@ body {
     color: hsl(var(--primary-foreground));
 }
 
+/* Subtle cozy background texture (sits behind all content) */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+        radial-gradient(hsl(var(--foreground) / 0.045) 1px, transparent 1.6px),
+        radial-gradient(hsl(var(--primary) / 0.05) 1px, transparent 1.6px);
+    background-size: 22px 22px, 22px 22px;
+    background-position: 0 0, 11px 11px;
+}
+.dark body::before {
+    background-image:
+        radial-gradient(hsl(var(--foreground) / 0.05) 1px, transparent 1.6px),
+        radial-gradient(hsl(var(--primary) / 0.06) 1px, transparent 1.6px);
+}
+
 @layer components {
     .card-cozy {
         @apply rounded-2xl border-2 border-border bg-card text-card-foreground;
