@@ -108,14 +108,14 @@ export default function VehicleInfoOverlay({ records, startId, onClose }) {
         <X className="h-5 w-5" />
       </button>
 
-      {/* Nav arrows: sides on desktop, bottom corners on mobile */}
+      {/* Nav arrows: fixed on the sides for desktop only */}
       {n > 1 && (
         <>
           <button
             data-testid="info-prev-btn"
             onClick={prev}
             title="Previous"
-            className="fixed bottom-5 left-5 z-[2100] flex h-12 w-12 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-muted active:scale-95 sm:bottom-auto sm:left-6 sm:top-1/2 sm:-translate-y-1/2"
+            className="fixed left-6 top-1/2 z-[2100] hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-muted active:scale-95 sm:flex"
           >
             <ChevronLeft className="h-6 w-6" />
           </button>
@@ -123,14 +123,14 @@ export default function VehicleInfoOverlay({ records, startId, onClose }) {
             data-testid="info-next-btn"
             onClick={next}
             title="Next"
-            className="fixed bottom-5 right-5 z-[2100] flex h-12 w-12 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-muted active:scale-95 sm:bottom-auto sm:right-6 sm:top-1/2 sm:-translate-y-1/2"
+            className="fixed right-6 top-1/2 z-[2100] hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-muted active:scale-95 sm:flex"
           >
             <ChevronRight className="h-6 w-6" />
           </button>
         </>
       )}
 
-      <div className="mx-auto max-w-3xl px-5 py-10 pb-28 sm:px-8 sm:pb-10">
+      <div className="mx-auto max-w-3xl px-5 py-10 sm:px-8">
         {/* Image (full, nothing cut off) */}
         <div className="relative flex items-center justify-center rounded-2xl border-2 border-border bg-muted p-2">
           <img
@@ -203,6 +203,28 @@ export default function VehicleInfoOverlay({ records, startId, onClose }) {
                 </div>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* Mobile carousel controls: in-flow so they scroll with the page */}
+        {n > 1 && (
+          <div className="mt-10 flex items-center justify-between sm:hidden">
+            <button
+              data-testid="info-prev-btn-mobile"
+              onClick={prev}
+              title="Previous"
+              className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-muted active:scale-95"
+            >
+              <ChevronLeft className="h-6 w-6" />
+            </button>
+            <button
+              data-testid="info-next-btn-mobile"
+              onClick={next}
+              title="Next"
+              className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-muted active:scale-95"
+            >
+              <ChevronRight className="h-6 w-6" />
+            </button>
           </div>
         )}
 
