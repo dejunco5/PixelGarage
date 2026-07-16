@@ -31,6 +31,7 @@ class CarRecord(BaseModel):
     lng: Optional[float] = None
     location_precision: Optional[str] = None
     collected: bool = False  # only collected scans appear in garage/feed/map
+    owned: bool = False  # user marks vehicles they personally own
     notes: Optional[str] = None  # optional personal notes added by the owner
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
@@ -85,6 +86,14 @@ class CheckoutRequest(BaseModel):
 
 class NotesUpdate(BaseModel):
     notes: Optional[str] = Field(default=None, max_length=1000)
+
+
+class CollectRequest(BaseModel):
+    owned: bool = False
+
+
+class OwnedUpdate(BaseModel):
+    owned: bool
 
 
 class RoutePoint(BaseModel):

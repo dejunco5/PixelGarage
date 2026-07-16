@@ -1,10 +1,10 @@
-from typing import List
+from typing import List, Optional
 
 from fastapi import APIRouter, HTTPException, Depends, Query
 
 from core.db import db
 from core.deps import current_user
-from models.schemas import CarRecord, NotesUpdate
+from models.schemas import CarRecord, NotesUpdate, CollectRequest, OwnedUpdate
 from badges import BADGES, evaluate_badges
 from services.search import suggest_terms
 
@@ -27,18 +27,25 @@ def _search_filter(q: str):
 
 
 @router.post("/garage/{record_id}/collect")
-async def collect_record(record_id: str, user: dict = Depends(current_user)):
+async def collect_record(
+    record_id: str,
+    req: Optional[CollectRequest] = None,
+    user: dict = Depends(current_user),
+):
     doc = await db.car_records.find_one(
         {"id": record_id, "user_id": user["user_id"]}, {"_id": 0}
     )
     if not doc:
         raise HTTPException(status_code=404, detail="Record not found")
 
+    owned = bool(req.owned) if req else False
     if not doc.get("collected"):
         await db.car_records.update_one(
-            {"id": record_id, "user_id": user["user_id"]}, {"$set": {"collected": True}}
+            {"id": record_id, "user_id": user["user_id"]},
+            {"$set": {"collected": True, "owned": owned}},
         )
         doc["collected"] = True
+        doc["owned"] = owned
 
     # Recompute badges over the user's collected records and detect new ones.
     records = await db.car_records.find(
@@ -66,6 +73,16 @@ async def update_notes(record_id: str, req: NotesUpdate, user: dict = Depends(cu
     if res.matched_count == 0:
         raise HTTPException(status_code=404, detail="Record not found")
     return {"id": record_id, "notes": notes}
+
+
+@router.put("/garage/{record_id}/owned")
+async def update_owned(record_id: str, req: OwnedUpdate, user: dict = Depends(current_user)):
+    res = await db.car_records.update_one(
+        {"id": record_id, "user_id": user["user_id"]}, {"$set": {"owned": bool(req.owned)}}
+    )
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Record not found")
+    return {"id": record_id, "owned": bool(req.owned)}
 
 
 @router.get("/garage", response_model=List[CarRecord])

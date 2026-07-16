@@ -102,6 +102,39 @@ export default function PublicProfilePage() {
         </div>
       </div>
 
+      {/* Owned rides (small sprites) */}
+      {data.owned_vehicles?.length > 0 && (
+        <div className="mt-10">
+          <p className="mb-3 text-center font-vt323 text-lg uppercase tracking-widest text-muted-foreground">
+            owned rides
+          </p>
+          <div
+            data-testid="public-owned-row"
+            className="grid grid-cols-3 gap-4 sm:grid-cols-5 md:grid-cols-6"
+          >
+            {data.owned_vehicles.map((v) => (
+              <div
+                key={v.id}
+                data-testid={`public-owned-${v.id}`}
+                className="flex flex-col items-center gap-1.5"
+                title={`${v.make} ${v.model}`}
+              >
+                <div className="card-cozy aspect-square w-full overflow-hidden p-1">
+                  <img
+                    src={v.sprite_image}
+                    alt={`${v.make} ${v.model}`}
+                    className="h-full w-full object-contain"
+                  />
+                </div>
+                <span className="w-full truncate text-center font-vt323 text-xs uppercase leading-tight tracking-wider text-muted-foreground">
+                  {v.make} {v.model}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Badges as a simple row */}
       <div className="mt-10">
         <p className="mb-3 text-center font-vt323 text-lg uppercase tracking-widest text-muted-foreground">

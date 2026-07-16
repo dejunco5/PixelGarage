@@ -13,6 +13,7 @@ export default function ScanPage() {
   const [status, setStatus] = useState("idle"); // idle | processing | done
   const [result, setResult] = useState(null);
   const [collecting, setCollecting] = useState(false);
+  const [owned, setOwned] = useState(false);
   const { user, checkAuth } = useAuth();
   const navigate = useNavigate();
 
@@ -23,6 +24,7 @@ export default function ScanPage() {
 
   const handleImage = async (base64) => {
     setResult(null);
+    setOwned(false);
     setStatus("processing");
     const payload = { image_base64: base64 };
     if (locEnabled && location) {
@@ -74,6 +76,7 @@ export default function ScanPage() {
       api.delete(`/garage/${result.id}`).catch(() => {});
     }
     setResult(null);
+    setOwned(false);
     setStatus("idle");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -87,11 +90,12 @@ export default function ScanPage() {
     }
     setCollecting(true);
     try {
-      const { data } = await api.post(`/garage/${result.id}/collect`);
+      const { data } = await api.post(`/garage/${result.id}/collect`, { owned });
       toast.success(`COLLECTED: ${result.make} ${result.model}`);
       announceBadges(data.new_badges);
       if (thenScan) {
         setResult(null);
+        setOwned(false);
         setStatus("idle");
         window.scrollTo({ top: 0, behavior: "smooth" });
       } else {
@@ -138,6 +142,8 @@ export default function ScanPage() {
         <ResultView
           result={result}
           collecting={collecting}
+          owned={owned}
+          setOwned={setOwned}
           onScanAgain={handleScanAgain}
           onCollect={() => handleCollect(false)}
           onCollectAndScan={() => handleCollect(true)}

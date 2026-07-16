@@ -1,4 +1,4 @@
-import { RotateCcw, Download, Car, Check, Repeat, Loader2 } from "lucide-react";
+import { RotateCcw, Download, Car, Check, Repeat, Loader2, Key } from "lucide-react";
 
 const Stat = ({ label, value }) => (
   <div className="card-cozy p-3">
@@ -14,6 +14,8 @@ const Stat = ({ label, value }) => (
 export default function ResultView({
   result,
   collecting,
+  owned,
+  setOwned,
   onScanAgain,
   onCollect,
   onCollectAndScan,
@@ -79,6 +81,33 @@ export default function ResultView({
           )}
         </div>
       </div>
+
+      {!unknown && (
+        <button
+          type="button"
+          data-testid="own-toggle"
+          onClick={() => setOwned(!owned)}
+          className={`mb-6 flex w-full items-center gap-3 rounded-xl border-2 px-4 py-3 text-left transition-colors duration-150 ${
+            owned
+              ? "border-primary bg-primary/10"
+              : "border-border bg-card hover:bg-muted"
+          }`}
+        >
+          <span
+            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 ${
+              owned ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"
+            }`}
+          >
+            {owned && <Check className="h-4 w-4" />}
+          </span>
+          <span className="flex items-center gap-2 font-fredoka text-sm font-semibold text-foreground">
+            <Key className="h-4 w-4 text-primary" /> I own this vehicle
+            <span className="font-nunito font-normal text-muted-foreground">
+              — show it on your public profile
+            </span>
+          </span>
+        </button>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div>

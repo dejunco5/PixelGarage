@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Key } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import api from "@/lib/api";
@@ -14,7 +14,7 @@ function Spec({ label, value }) {
   );
 }
 
-export default function VehicleInfoOverlay({ records, startId, onClose, onNotesSaved }) {
+export default function VehicleInfoOverlay({ records, startId, onClose, onNotesSaved, onOwnedSaved }) {
   const n = records.length;
   const startIdx = Math.max(0, records.findIndex((r) => r.id === startId));
   const [index, setIndex] = useState(startIdx);
@@ -25,6 +25,7 @@ export default function VehicleInfoOverlay({ records, startId, onClose, onNotesS
   const [info, setInfo] = useState(null); // null = loading
   const [noteText, setNoteText] = useState(item?.notes || "");
   const [savingNote, setSavingNote] = useState(false);
+  const [savingOwned, setSavingOwned] = useState(false);
   const cache = useRef({});
   const touchX = useRef(null);
 
@@ -109,6 +110,19 @@ export default function VehicleInfoOverlay({ records, startId, onClose, onNotesS
     }
   };
 
+  const toggleOwned = async () => {
+    setSavingOwned(true);
+    try {
+      const { data } = await api.put(`/garage/${item.id}/owned`, { owned: !item.owned });
+      onOwnedSaved?.(item.id, data.owned);
+      toast.success(data.owned ? "Marked as owned" : "Removed owned mark");
+    } catch {
+      toast.error("Couldn't update ownership");
+    } finally {
+      setSavingOwned(false);
+    }
+  };
+
   return createPortal(
     <>
     <div
@@ -178,6 +192,21 @@ export default function VehicleInfoOverlay({ records, startId, onClose, onNotesS
         <p data-testid="info-year" className="mt-1 font-vt323 text-xl uppercase tracking-widest text-secondary">
           {item.year || "Year unknown"}
         </p>
+
+        {/* Owned toggle */}
+        <button
+          data-testid="info-owned-toggle"
+          onClick={toggleOwned}
+          disabled={savingOwned}
+          className={`mt-4 flex items-center gap-2 rounded-full border-2 border-b-4 px-4 py-2 font-fredoka text-sm font-semibold transition-transform duration-150 active:translate-y-1 active:border-b-2 disabled:opacity-60 ${
+            item.owned
+              ? "border-primary bg-primary text-primary-foreground"
+              : "border-border bg-card text-foreground hover:bg-muted"
+          }`}
+        >
+          {savingOwned ? <Loader2 className="h-4 w-4 animate-spin" /> : <Key className="h-4 w-4" />}
+          {item.owned ? "Owned" : "Mark as owned"}
+        </button>
 
         {/* Spec chips */}
         <div className="mt-6">

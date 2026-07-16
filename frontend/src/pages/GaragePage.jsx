@@ -256,6 +256,9 @@ export default function GaragePage() {
           onNotesSaved={(id, notes) =>
             setItems((prev) => prev.map((r) => (r.id === id ? { ...r, notes } : r)))
           }
+          onOwnedSaved={(id, owned) =>
+            setItems((prev) => prev.map((r) => (r.id === id ? { ...r, owned } : r)))
+          }
         />
       )}
     </div>

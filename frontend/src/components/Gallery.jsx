@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Trash2, MapPin } from "lucide-react";
+import { Trash2, MapPin, Key } from "lucide-react";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import { formatWhen } from "@/lib/mapUtils";
 
@@ -51,6 +51,14 @@ function GalleryCard({ item, onDelete, onOpen }) {
           alt={`${item.make} ${item.model}`}
           className="h-full w-full object-cover animate-in fade-in duration-300"
         />
+        {item.owned && (
+          <span
+            data-testid={`owned-chip-${item.id}`}
+            className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full border-2 border-primary/50 bg-primary px-2.5 py-1 font-fredoka text-[11px] font-bold uppercase tracking-wide text-primary-foreground shadow-sm"
+          >
+            <Key className="h-3 w-3" /> Owned
+          </span>
+        )}
       </div>
       {hasSprite && (
         <div className="absolute left-2 top-2">
