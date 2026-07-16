@@ -43,13 +43,11 @@ export default function AuthPage() {
           </span>
         </div>
 
-        {mode === "register" && (
-          <p className="mb-2 font-vt323 text-lg uppercase tracking-widest text-primary">
-            create your profile
-          </p>
-        )}
+        <p className="mb-2 font-vt323 text-lg uppercase tracking-widest text-primary">
+          {mode === "login" ? "welcome back" : "create your profile"}
+        </p>
         <h1 className="mb-8 font-fredoka text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-          {mode === "login" ? "Access your garage" : "Start collecting"}
+          {mode === "login" ? "Start your engines" : "Start collecting"}
         </h1>
 
         <div className="mb-6 flex gap-3">
