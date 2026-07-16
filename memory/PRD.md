@@ -96,3 +96,9 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - CategoryToggle now accepts an optional `counts={{vehicles, routes}}` prop; GaragePage passes vehicle grandTotal + route count. Feed toggle unchanged (no counts).
 - Added backend GET /api/routes/count (user's route count); declared before /routes/{id}.
 - Verified: bubbles show Vehicles=11 / Routes=1 for demo account; endpoint returns {count:1}.
+
+## Implemented — Profile Stats & Feed Counts (2026-07-16)
+- Feed toggle now shows community counts next to each category (Vehicles total + public Routes total). Added GET /api/routes/feed/count.
+- Profile page: added 3 stat tiles — Vehicle Types (distinct vehicle_type), Routes Logged, Distance Driven (formatDistance, respects km/mi). /api/profile stats extended with vehicle_types, routes_logged, distance_km.
+- Public profile: added "N logged" chip beside "N collected". /api/users/{id}/public now returns routes_logged.
+- Verified: profile stats {vehicle_types:2, routes_logged:1, distance_km:2.67}; feed toggle Vehicles 20/Routes 1; public chip "1 logged".

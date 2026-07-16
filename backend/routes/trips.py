@@ -176,6 +176,12 @@ async def routes_count(user: dict = Depends(current_user)):
     return {"count": n}
 
 
+@router.get("/routes/feed/count")
+async def routes_feed_count(_: dict = Depends(current_user)):
+    n = await db.routes.count_documents({"visibility": "public"})
+    return {"count": n}
+
+
 @router.get("/map/routes")
 async def map_routes(_: dict = Depends(current_user)):
     """Public routes for the map: a start-point pin + a downsampled path preview."""

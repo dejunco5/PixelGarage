@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Loader2, User, ScanLine, Layers, Car, Award, RotateCcw, Pencil, MapPin, Star } from "lucide-react";
+import { Loader2, User, ScanLine, Layers, Car, Award, RotateCcw, Pencil, MapPin, Star, Shapes, Route as RouteIcon, Gauge } from "lucide-react";
 import api from "@/lib/api";
 import BadgeVault from "@/components/BadgeVault";
 import ProfileEditor from "@/components/ProfileEditor";
 import { useAuth } from "@/context/AuthContext";
 import { getNewBadgeIds, clearNewBadgeIds } from "@/lib/badges";
+import { formatDistance } from "@/lib/routeUtils";
 
 function StatTile({ icon: Icon, label, value, onClick, testid, badgeCount = 0 }) {
   const Wrapper = onClick ? "button" : "div";
@@ -168,6 +169,9 @@ export default function ProfilePage() {
         <StatTile icon={ScanLine} label="Total Scans" value={stats.total_scans} />
         <StatTile icon={Car} label="Unique Makes" value={stats.unique_makes} />
         <StatTile icon={Layers} label="Unique Models" value={stats.unique_models} />
+        <StatTile testid="vehicle-types-tile" icon={Shapes} label="Vehicle Types" value={stats.vehicle_types ?? 0} />
+        <StatTile testid="routes-logged-tile" icon={RouteIcon} label="Routes Logged" value={stats.routes_logged ?? 0} />
+        <StatTile testid="distance-tile" icon={Gauge} label="Distance Driven" value={formatDistance(stats.distance_km || 0)} />
         <StatTile
           testid="badges-stat-tile"
           icon={Award}

@@ -21,7 +21,7 @@ router = APIRouter()
 async def get_profile(user: dict = Depends(current_user)):
     records = await db.car_records.find(
         {"user_id": user["user_id"], "collected": {"$ne": False}},
-        {"_id": 0, "make": 1, "model": 1, "created_at": 1},
+        {"_id": 0, "make": 1, "model": 1, "vehicle_type": 1, "created_at": 1},
     ).to_list(1000)
     known = [r for r in records if str(r.get("make", "")).lower() not in ("", "unknown")]
     unique_makes = {str(r.get("make", "")).strip().lower() for r in known}
@@ -29,6 +29,15 @@ async def get_profile(user: dict = Depends(current_user)):
         (str(r.get("make", "")).strip().lower(), str(r.get("model", "")).strip().lower())
         for r in known
     }
+    vehicle_types = {
+        str(r.get("vehicle_type") or "").strip()
+        for r in records
+        if str(r.get("vehicle_type") or "").strip()
+    }
+    routes = await db.routes.find(
+        {"user_id": user["user_id"]}, {"_id": 0, "distance_km": 1}
+    ).to_list(5000)
+    total_distance_km = sum((r.get("distance_km") or 0) for r in routes)
     earned = set(user.get("earned_badges", []))
     badges = [{**b, "earned": b["id"] in earned} for b in BADGES]
     return {
@@ -37,6 +46,9 @@ async def get_profile(user: dict = Depends(current_user)):
             "total_scans": len(known),
             "unique_makes": len(unique_makes),
             "unique_models": len(unique_models),
+            "vehicle_types": len(vehicle_types),
+            "routes_logged": len(routes),
+            "distance_km": total_distance_km,
             "badges_earned": len(earned),
             "badges_total": len(BADGES),
         },
@@ -118,6 +130,7 @@ async def public_profile(user_id: str, _: dict = Depends(current_user)):
         {"_id": 0, "id": 1, "make": 1, "model": 1, "sprite_image": 1},
     ).sort("created_at", -1).limit(60).to_list(60)
     home = u.get("home_location")
+    routes_logged = await db.routes.count_documents({"user_id": user_id})
     return {
         "user_id": user_id,
         "name": u.get("name"),
@@ -127,6 +140,7 @@ async def public_profile(user_id: str, _: dict = Depends(current_user)):
         "home_location": {"name": home.get("name")} if home and home.get("name") else None,
         "badges": badges,
         "total_collected": len(known),
+        "routes_logged": routes_logged,
         "owned_vehicles": owned_vehicles,
     }
 

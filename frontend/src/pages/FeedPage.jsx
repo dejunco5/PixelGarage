@@ -261,6 +261,7 @@ export default function FeedPage() {
   const [items, setItems] = useState(null);
   const [counts, setCounts] = useState({});
   const [total, setTotal] = useState(0);
+  const [feedRouteCount, setFeedRouteCount] = useState(null);
   const [filterType, setFilterType] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
   const [hasMore, setHasMore] = useState(false);
@@ -275,6 +276,13 @@ export default function FeedPage() {
     const t = setTimeout(() => setDebouncedSearch(search.trim()), 350);
     return () => clearTimeout(t);
   }, [search]);
+
+  useEffect(() => {
+    api
+      .get("/routes/feed/count")
+      .then(({ data }) => setFeedRouteCount(data.count ?? 0))
+      .catch(() => setFeedRouteCount(0));
+  }, []);
 
   const loadCounts = useCallback(async (searchTerm) => {
     try {
@@ -340,7 +348,12 @@ export default function FeedPage() {
       </p>
 
       <div className="mb-6 flex w-full flex-col gap-2 sm:flex-row sm:items-center">
-        <CategoryToggle value={category} onChange={setCategory} testid="feed-category" />
+        <CategoryToggle
+          value={category}
+          onChange={setCategory}
+          testid="feed-category"
+          counts={{ vehicles: total, routes: feedRouteCount }}
+        />
           <div className="w-full sm:w-64">
             {category === "vehicles" ? (
               <SearchBox

@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
-  Loader2, User, ArrowLeft, Star, MapPin, Layers,
+  Loader2, User, ArrowLeft, Star, MapPin, Layers, Route as RouteIcon,
   Sparkles, Car, Gauge, Trophy, Crown, Warehouse, Heart, Flame, Cog, Zap, BatteryCharging, Compass,
 } from "lucide-react";
 import api from "@/lib/api";
@@ -87,6 +87,9 @@ export default function PublicProfilePage() {
         <div className="flex flex-wrap justify-center gap-2">
           <span className="chip">
             <Layers className="h-3 w-3" /> {data.total_collected} collected
+          </span>
+          <span data-testid="public-routes-logged" className="chip">
+            <RouteIcon className="h-3 w-3" /> {data.routes_logged ?? 0} logged
           </span>
           {data.dream_car?.make && (
             <span data-testid="public-dream-car" className="chip">
