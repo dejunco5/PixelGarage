@@ -132,3 +132,9 @@
 - Added an optional `notes` field to car_records + `PUT /api/garage/{id}/notes` (owner-only, max 1000 chars, blank clears to null).
 - Frontend: new "My Notes" section in the Garage VehicleInfoOverlay, rendered below Garage Lore (fun facts). Editable textarea with char counter + Save (disabled unless changed); shows toast on save; parent garage items update so notes persist across carousel navigation/reopen.
 - Verified: curl (set/persist/clear/404) + screenshots (renders below fun facts, save → "Notes saved" toast, button disables). Demo test note cleaned up.
+
+## 2026-06 — Mark vehicles as "Owned"
+- Backend: added `owned` bool to car_records. POST /api/garage/{id}/collect accepts optional {owned} (backward compatible). New PUT /api/garage/{id}/owned toggle (owner-only). GET /api/users/{id}/public now returns owned_vehicles (collected+owned+sprite, newest 60, sprite_image $nin [None,'']).
+- Frontend: "I own this vehicle" toggle in scan ResultView (sent on collect); "OWNED" chip on garage cards (Gallery); owned toggle in the garage info overlay; public profile "OWNED RIDES" section with small sprite thumbnails.
+- Public profile sprites: new lib/spriteBg.js removes the baked-in solid dark background via an edge flood-fill (preserves dark vehicle bodies) → sprites render transparent with no card, just vehicle + name.
+- Verified: testing_agent iteration_21 (17/17 backend owned tests + all frontend flows, 0 bugs) + screenshots of the transparent OWNED RIDES row across varied sprites (red/white/black/green).

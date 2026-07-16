@@ -107,7 +107,7 @@ async def public_profile(user_id: str, _: dict = Depends(current_user)):
     ]
     owned_vehicles = await db.car_records.find(
         {"user_id": user_id, "collected": {"$ne": False}, "owned": True,
-         "sprite_image": {"$ne": None}},
+         "sprite_image": {"$nin": [None, ""]}},
         {"_id": 0, "id": 1, "make": 1, "model": 1, "sprite_image": 1},
     ).sort("created_at", -1).limit(60).to_list(60)
     home = u.get("home_location")
