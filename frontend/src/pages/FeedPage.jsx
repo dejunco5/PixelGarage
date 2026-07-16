@@ -329,6 +329,19 @@ export default function FeedPage() {
     loadCounts(debouncedSearch);
   }, [debouncedSearch, filterType, sortBy, load, loadCounts]);
 
+  // Scroll to + highlight a card when arriving from the map ("view in feed").
+  const focusId = searchParams.get("focus");
+  useEffect(() => {
+    if (!focusId || category !== "vehicles" || !items || !items.length) return;
+    const el = document.querySelector(`[data-testid="feed-card-${focusId}"]`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.classList.add("card-focus-highlight");
+    const t = setTimeout(() => el.classList.remove("card-focus-highlight"), 2600);
+    return () => clearTimeout(t);
+  }, [focusId, category, items]);
+
+
   const loadMore = async () => {
     setLoadingMore(true);
     await load(items.length, debouncedSearch, filterType, sortBy);

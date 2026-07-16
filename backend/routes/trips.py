@@ -203,6 +203,7 @@ async def map_routes(_: dict = Depends(current_user)):
             "user_id": d.get("user_id"),
             "user_name": d.get("user_name"),
             "user_picture": d.get("user_picture"),
+            "weather": d.get("weather"),
             "lat": pts[0]["lat"],
             "lng": pts[0]["lng"],
             "path": _downsample(pts),

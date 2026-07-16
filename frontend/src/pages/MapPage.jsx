@@ -5,12 +5,13 @@ import { Map as MapIcon, Loader2, User, Route as RouteIcon, Clock } from "lucide
 import api from "@/lib/api";
 import { carIcon, routeIcon, formatWhen } from "@/lib/mapUtils";
 import RoutePreview from "@/components/RoutePreview";
-import { formatDistance, formatDuration } from "@/lib/routeUtils";
+import { formatDistance, formatDuration, formatTemp, weatherIcon } from "@/lib/routeUtils";
 import AdSlot from "@/components/AdSlot";
 import { useAuth } from "@/context/AuthContext";
 
 function RoutePopup({ r }) {
   const navigate = useNavigate();
+  const WeatherIcon = weatherIcon(r.weather?.icon);
   return (
     <div className="w-52">
       <div className="mb-2 h-28 w-full overflow-hidden rounded-lg border-2 border-border bg-muted p-1">
@@ -31,6 +32,12 @@ function RoutePopup({ r }) {
           </>
         )}
       </p>
+      {r.weather?.temp_c != null && (
+        <p className="mt-0.5 flex items-center gap-1.5 font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
+          <WeatherIcon className="h-3 w-3 text-primary" /> {formatTemp(r.weather.temp_c)}
+          {r.weather.label && <span className="normal-case">· {r.weather.label}</span>}
+        </p>
+      )}
       <div className="mt-1.5 flex items-center justify-between gap-2">
         <button
           data-testid={`map-route-driver-${r.id}`}
@@ -64,21 +71,32 @@ function RoutePopup({ r }) {
 
 function ScanPopup({ point, detail }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const img = detail && (detail.sprite_image || detail.original_image);
+  const mine = user && point.user_id && user.user_id === point.user_id;
+  const openCard = () =>
+    navigate(mine ? `/garage?focus=${point.id}` : `/feed?focus=${point.id}`);
   return (
     <div className="w-48">
-      <div className="mb-2 h-28 w-full overflow-hidden rounded-lg border-2 border-border bg-muted">
-        {img ? (
-          <img src={img} alt="scan" className="h-full w-full object-cover" />
-        ) : (
-          <div className="flex h-full items-center justify-center">
-            <Loader2 className="h-5 w-5 animate-spin text-primary" />
-          </div>
-        )}
-      </div>
-      <p className="font-fredoka text-sm font-semibold text-foreground">
-        {point.make} <span className="text-primary">{point.model}</span>
-      </p>
+      <button
+        data-testid={`map-scan-open-${point.id}`}
+        onClick={openCard}
+        title={mine ? "View in your garage" : "View in the feed"}
+        className="block w-full text-left"
+      >
+        <div className="mb-2 h-28 w-full overflow-hidden rounded-lg border-2 border-border bg-muted">
+          {img ? (
+            <img src={img} alt="scan" className="h-full w-full object-cover" />
+          ) : (
+            <div className="flex h-full items-center justify-center">
+              <Loader2 className="h-5 w-5 animate-spin text-primary" />
+            </div>
+          )}
+        </div>
+        <p className="font-fredoka text-sm font-semibold text-foreground hover:text-primary">
+          {point.make} <span className="text-primary">{point.model}</span>
+        </p>
+      </button>
       <div className="mt-1.5 flex items-center justify-between gap-2">
         <button
           data-testid={`map-driver-${point.id}`}

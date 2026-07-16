@@ -113,3 +113,9 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Garage vehicle cards: one-time subtle tilt on the first card (sessionStorage 'pg-garage-hint').
 - Route cards (Feed + Garage): one-time subtle tilt on the first card, gated per-context ('pg-feed-routes-hint' / 'pg-garage-routes-hint'). Tilt clears on click. Respects reduce-motion.
 - Verified: exactly 1 hinted card in each of Garage-vehicles, Garage-routes, Feed-routes.
+
+## Implemented — Map Card Navigation & Route Weather (2026-07-16)
+- Map ScanPopup: clicking the scan image/title now navigates to Garage (own scan → /garage?focus=id) or Feed (others → /feed?focus=id). Driver name/avatar still opens public profile (unchanged).
+- Feed & Garage read ?focus=id: scroll the matching card into view + pulse a highlight ring (card-focus-highlight); best-effort if the card is on the loaded page.
+- Map RoutePopup: added weather line (temp + label). /api/map/routes now returns weather. Route popup click behavior unchanged.
+- Verified: route popup shows "17°C · Clear sky"; scan click routes to feed/garage; garage focus highlights the card (1 ring).
