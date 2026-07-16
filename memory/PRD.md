@@ -142,3 +142,10 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Backend: GET /api/community/stats + GET /api/community/leaderboards (aggregations on car_records/routes/users, 7-day window). Tests at /app/backend/tests/test_community.py.
 - Verified: testing agent iter27 — backend 14/14, frontend all pass, no bugs.
 - Known: /community/stats runs ~8 sequential aggregations (could $facet + cache later); rarest find is randomized per load by design; badges board sorts in Python (fine at current scale).
+
+## Implemented — Leaderboard "You" + Vehicle↔Route Linking (2026-07-16)
+- Community leaderboards now highlight the logged-in user's own row with a "(You)" marker; if outside the top 10, a dashed "You" row (lb-me-{tab}) shows their rank+value. Backend /api/community/leaderboards returns a `me` object {rank,value|null} per board (computed from full sorted lists).
+- Vehicle↔Route two-way link: Garage vehicle overlay shows a "Drove this/these route(s)" section (GET /api/routes/for-vehicle/{id}); each item → route detail. Route detail "Driven in" vehicle is now a button → /garage?focus={vehicle.id}.
+- Seed enrichment: attached demo's Coastal Cruise route to the Porsche 911 GT3 RS for demoable data.
+- Verified: testing agent iter28 — backend 9/9, frontend 100%, no bugs. New tests: /app/backend/tests/test_leaderboards_me_and_vehicle_routes.py.
+- Deferred nits (from review): cache leaderboards at scale; project route payload smaller; toast when focus vehicle no longer in garage.
