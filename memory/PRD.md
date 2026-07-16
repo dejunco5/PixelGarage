@@ -197,3 +197,10 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Backend: added PUT /api/routes/{route_id}/notes (owner-only) storing to `description`; reuses NotesUpdate schema.
 - Editability is owner-based (isOwner), which cleanly maps to "editable from garage / read-only from community".
 - Verified: curl (persist), owner screenshot (editable), non-owner screenshot (read-only), vehicle notes at bottom.
+
+## Route Vibe Tags + Save-Dialog Mobile Fix (2026-07-16)
+- Added preset "vibe" tags for routes (Scenic/Twisty/Coastal/City/Highway/Off-road/Sunset/Chill/Traffic/Epic), max 5. Shared: lib/routeTags.js + components/RouteTags.jsx (RouteTagChips read-only, RouteTagSelector editable).
+- Set at route creation (RouteSaveDialog), editable by owner on RouteDetailPage (saved with notes via PUT /routes/{id}/notes {notes,tags}), read-only chips for non-owners. Displayed on RouteCard.
+- Filterable by vibe in Community feed AND Garage routes (FilterSortMenu 'Vibe' section -> RoutesGrid `tag` prop -> &tag= query). Backend GET /routes and /routes/feed accept `tag`; invalid tags sanitized server-side (ALLOWED_TAGS).
+- Fixed reported mobile bug: Save Route dialog Date/Vehicle grid now `grid-cols-1 sm:grid-cols-2` (stacks on mobile, no overlap).
+- Verified: backend via curl (persist/sanitize/filter); testing agent iteration_30 = 7/7 frontend flows pass, no bugs. Demo test route cleaned up.
