@@ -1,35 +1,197 @@
-"""Badge definitions and evaluation from a user's scanned car records."""
+"""Badge definitions and evaluation from a user's scanned records and routes."""
+from datetime import datetime
+from collections import Counter
 
-BADGES = [
-    {"id": "first_scan", "name": "First Contact", "description": "Scan your first vehicle.", "icon": "Sparkles", "tier": "bronze"},
-    {"id": "scans_5", "name": "Getting Started", "description": "Scan 5 vehicles.", "icon": "Car", "tier": "bronze"},
-    {"id": "scans_10", "name": "Enthusiast", "description": "Scan 10 vehicles.", "icon": "Gauge", "tier": "silver"},
-    {"id": "scans_25", "name": "Collector", "description": "Scan 25 vehicles.", "icon": "Trophy", "tier": "gold"},
-    {"id": "scans_50", "name": "Curator", "description": "Scan 50 vehicles.", "icon": "Crown", "tier": "platinum"},
-    {"id": "unique_10", "name": "Full Garage", "description": "Collect 10 unique models.", "icon": "Warehouse", "tier": "gold"},
-    {"id": "brand_loyalist", "name": "Brand Loyalist", "description": "Scan 3+ vehicles of the same make.", "icon": "Heart", "tier": "silver"},
-    {"id": "exotic_hunter", "name": "Exotic Hunter", "description": "Scan an exotic supercar.", "icon": "Flame", "tier": "gold"},
-    {"id": "german_engineering", "name": "German Engineering", "description": "Scan 3 different German marques.", "icon": "Cog", "tier": "silver"},
-    {"id": "jdm_legend", "name": "JDM Legend", "description": "Scan 3 different Japanese marques.", "icon": "Zap", "tier": "silver"},
-    {"id": "electric_pioneer", "name": "Electric Pioneer", "description": "Scan an EV brand.", "icon": "BatteryCharging", "tier": "silver"},
-    {"id": "all_terrain", "name": "All-Terrain", "description": "Collect 4+ different vehicle types.", "icon": "Compass", "tier": "gold"},
-]
-
+# ---- Marque groups -----------------------------------------------------------
 EXOTIC = {"ferrari", "lamborghini", "mclaren", "bugatti", "aston martin", "bentley",
           "rolls-royce", "rolls royce", "maserati", "porsche", "koenigsegg", "pagani", "lotus"}
 GERMAN = {"bmw", "mercedes-benz", "mercedes", "audi", "porsche", "volkswagen", "vw", "opel", "smart", "maybach"}
 JDM = {"toyota", "nissan", "honda", "mazda", "subaru", "mitsubishi", "lexus", "acura", "infiniti", "suzuki", "isuzu", "daihatsu"}
 EV = {"tesla", "rivian", "lucid", "polestar", "byd", "nio"}
+AMERICAN = {"ford", "chevrolet", "chevy", "dodge", "jeep", "cadillac", "gmc", "chrysler",
+            "tesla", "ram", "buick", "lincoln", "pontiac"}
+ITALIAN = {"ferrari", "lamborghini", "maserati", "alfa romeo", "fiat", "lancia", "pagani", "abarth"}
+BRITISH = {"aston martin", "bentley", "rolls-royce", "rolls royce", "jaguar", "land rover",
+           "mini", "lotus", "mclaren", "triumph", "mg", "vauxhall"}
+FRENCH = {"renault", "peugeot", "citroen", "citroën", "bugatti", "ds", "alpine"}
+KOREAN = {"hyundai", "kia", "genesis", "ssangyong", "daewoo"}
+SWEDISH = {"volvo", "saab", "koenigsegg", "polestar"}
+
+_TIER4 = ["bronze", "silver", "gold", "platinum"]
+
+# ---- Build the badge catalogue ----------------------------------------------
+BADGES = []
 
 
+def _add(bid, name, desc, icon, tier):
+    BADGES.append({"id": bid, "name": name, "description": desc, "icon": icon, "tier": tier})
+
+
+# Scan milestones
+_SCAN = [
+    (1, "first_scan", "First Contact", "Sparkles", "bronze"),
+    (5, "scans_5", "Getting Started", "Car", "bronze"),
+    (10, "scans_10", "Enthusiast", "Gauge", "silver"),
+    (25, "scans_25", "Collector", "Trophy", "gold"),
+    (50, "scans_50", "Curator", "Crown", "platinum"),
+    (75, "scans_75", "Archivist", "Layers", "platinum"),
+    (100, "scans_100", "Centurion", "Medal", "diamond"),
+    (150, "scans_150", "Obsessed", "Flame", "diamond"),
+    (200, "scans_200", "Vehicle Whisperer", "Star", "diamond"),
+    (250, "scans_250", "Living Legend", "Rocket", "diamond"),
+    (500, "scans_500", "Hall of Famer", "Crown", "diamond"),
+]
+for t, bid, name, icon, tier in _SCAN:
+    d = "Scan your first vehicle." if t == 1 else f"Scan {t} vehicles."
+    _add(bid, name, d, icon, tier)
+
+# Per-vehicle-type (tiered)
+_TYPES = [
+    ("car", "Car", "car", "cars", "CarFront", [1, 10, 25, 50]),
+    ("motorcycle", "Motorcycle", "motorcycle", "motorcycles", "Bike", [1, 5, 15]),
+    ("truck", "Truck", "truck", "trucks", "Truck", [1, 5, 15]),
+    ("boat", "Boat", "boat", "boats", "Ship", [1, 5, 15]),
+    ("other", "Oddball", "oddball ride", "oddball rides", "Shapes", [1, 5, 10]),
+    ("airplane", "Airplane", "airplane", "aircraft", "Plane", [1, 5]),
+    ("helicopter", "Helicopter", "helicopter", "helicopters", "Fan", [1, 3]),
+    ("train", "Train", "train", "trains", "TrainFront", [1, 3]),
+    ("bus", "Bus", "bus", "buses", "Bus", [1, 5]),
+    ("van", "Van", "van", "vans", "Caravan", [1, 5]),
+    ("tractor", "Tractor", "tractor", "tractors", "Tractor", [1, 5]),
+]
+_TIER_NAMES = ["Spotter", "Collector", "Fanatic", "Legend"]
+for key, base, sing, plur, icon, thresholds in _TYPES:
+    for i, t in enumerate(thresholds):
+        d = f"Scan your first {sing}." if t == 1 else f"Scan {t} {plur}."
+        _add(f"type_{key}_{t}", f"{base} {_TIER_NAMES[i]}", d, icon, _TIER4[i])
+
+# Diversity
+_add("unique_5", "Budding Collection", "Collect 5 unique models.", "Boxes", "bronze")
+_add("unique_10", "Full Garage", "Collect 10 unique models.", "Warehouse", "silver")
+_add("unique_25", "Serious Collection", "Collect 25 unique models.", "Layers", "gold")
+_add("unique_50", "Encyclopedic", "Collect 50 unique models.", "Boxes", "diamond")
+_add("makes_5", "Brand Explorer", "Collect 5 different makes.", "Shapes", "bronze")
+_add("makes_10", "Brand Connoisseur", "Collect 10 different makes.", "Palette", "silver")
+_add("makes_25", "Marque Master", "Collect 25 different makes.", "Palette", "diamond")
+_add("all_terrain", "All-Terrain", "Collect 4+ different vehicle types.", "Compass", "gold")
+_add("types_8", "Jack of All Rides", "Collect 8+ different vehicle types.", "Globe", "platinum")
+_add("types_all", "Master of All Machines", "Collect all 11 vehicle types.", "Crown", "diamond")
+
+# Brands / marques
+_add("exotic_hunter", "Exotic Hunter", "Scan an exotic supercar.", "Flame", "gold")
+_add("exotic_5", "Supercar Squad", "Scan 5 exotic supercars.", "Flame", "diamond")
+_add("german_engineering", "German Engineering", "Scan 3 different German marques.", "Cog", "silver")
+_add("jdm_legend", "JDM Legend", "Scan 3 different Japanese marques.", "Zap", "silver")
+_add("electric_pioneer", "Electric Pioneer", "Scan an EV brand.", "BatteryCharging", "silver")
+_add("american_muscle", "American Muscle", "Scan 3 different American marques.", "Star", "silver")
+_add("italian_stallion", "Italian Stallion", "Scan an Italian marque.", "Flame", "silver")
+_add("british_class", "British Class", "Scan a British marque.", "Crown", "silver")
+_add("french_flair", "French Flair", "Scan a French marque.", "Sparkles", "silver")
+_add("korean_value", "Korean Wave", "Scan a Korean marque.", "Gauge", "bronze")
+_add("swedish_safety", "Swedish Safety", "Scan a Swedish marque.", "Shield", "bronze")
+_add("brand_loyalist", "Brand Loyalist", "Scan 3+ vehicles of the same make.", "Heart", "silver")
+_add("brand_devotee", "Brand Devotee", "Scan 5+ vehicles of the same make.", "Heart", "gold")
+_add("brand_superfan", "Brand Superfan", "Scan 10+ vehicles of the same make.", "Heart", "diamond")
+
+# Routes
+_add("first_route", "Ignition", "Log your first route.", "Route", "bronze")
+_add("routes_5", "Frequent Driver", "Log 5 routes.", "Route", "silver")
+_add("routes_10", "Road Regular", "Log 10 routes.", "Navigation", "gold")
+_add("routes_25", "Route Master", "Log 25 routes.", "Navigation", "diamond")
+_add("dist_10", "Warmed Up", "Drive 10 km total.", "Milestone", "bronze")
+_add("dist_50", "Getting Places", "Drive 50 km total.", "Milestone", "silver")
+_add("dist_100", "Century Club", "Drive 100 km total.", "Gauge", "gold")
+_add("dist_500", "Long Hauler", "Drive 500 km total.", "Fuel", "platinum")
+_add("dist_1000", "Odometer Legend", "Drive 1,000 km total.", "Fuel", "diamond")
+_add("road_tripper", "Road Tripper", "Log a single route of 100 km or more.", "Flag", "gold")
+_add("day_tripper", "Day Tripper", "Log a single route of 25 km or more.", "Flag", "silver")
+_add("route_recorded", "Live Wire", "Record a route live with GPS.", "Radio", "bronze")
+_add("route_drawn", "Cartographer", "Plot a route by hand on the map.", "MousePointerClick", "bronze")
+_add("route_imported", "Data Driver", "Import a route from a GPX file.", "Upload", "silver")
+_add("route_vehicle", "Matched Set", "Attach a vehicle to a route.", "Key", "bronze")
+_add("same_car_3", "Faithful Steed", "Drive the same vehicle on 3+ routes.", "Repeat", "gold")
+_add("weather_rain", "Rain or Shine", "Drive a route in the rain.", "CloudRain", "silver")
+_add("weather_snow", "Snow Driver", "Drive a route in the snow.", "Snowflake", "gold")
+_add("weather_clear", "Blue Skies", "Drive a route under clear skies.", "CloudSun", "bronze")
+
+# Location
+_add("first_located", "You Are Here", "Save your first located scan.", "MapPin", "bronze")
+_add("places_3", "Wanderer", "Scan in 3 different places.", "Map", "silver")
+_add("places_5", "Explorer", "Scan in 5 different places.", "Compass", "gold")
+_add("places_10", "Voyager", "Scan in 10 different places.", "Navigation", "platinum")
+_add("globetrotter", "Globetrotter", "Scan in 20 different places.", "Globe", "diamond")
+
+# Streaks / time-of-day
+_add("streak_3", "On a Roll", "Scan on 3 days in a row.", "CalendarCheck", "silver")
+_add("streak_7", "Week Streak", "Scan on 7 days in a row.", "CalendarCheck", "gold")
+_add("streak_30", "Unstoppable", "Scan on 30 days in a row.", "Flame", "diamond")
+_add("night_owl", "Night Owl", "Scan a vehicle after midnight.", "Moon", "silver")
+_add("early_bird", "Early Bird", "Scan a vehicle at dawn.", "Sunrise", "silver")
+
+# Color rainbow
+_add("rainbow_5", "Color Splash", "Collect vehicles in 5 different colors.", "Palette", "silver")
+_add("rainbow_10", "Full Spectrum", "Collect vehicles in 10 different colors.", "Palette", "diamond")
+
+# Ownership
+_add("owner_1", "It's Mine!", "Mark a vehicle as owned.", "KeyRound", "bronze")
+_add("fleet_5", "Fleet Owner", "Own 5 vehicles.", "Warehouse", "gold")
+_add("fleet_10", "Motor Pool", "Own 10 vehicles.", "Warehouse", "diamond")
+
+# Secret / easter-egg
+_add("secret_petrol_sparks", "Petrol & Sparks", "Collect both an EV and an exotic supercar.", "Zap", "gold")
+_add("secret_land_sea_air", "Land, Sea & Air", "Collect a road vehicle, a boat, and something that flies.", "Globe", "platinum")
+_add("secret_weatherproof", "Weatherproof", "Drive routes in 3 different weather conditions.", "CloudSun", "diamond")
+
+# Seasonal
+_add("weekend_warrior", "Weekend Warrior", "Scan a vehicle on a weekend.", "CalendarDays", "bronze")
+_add("holiday_spirit", "Holiday Spirit", "Scan a vehicle in December.", "Gift", "silver")
+_add("new_year_rides", "New Year, New Rides", "Scan a vehicle in January.", "Sparkles", "silver")
+
+
+# ---- Evaluation --------------------------------------------------------------
 def _norm(v):
     return (v or "").strip().lower()
 
 
-def evaluate_badges(records):
-    """records: dicts with 'make', 'model', optional 'vehicle_type'. Returns earned badge ids."""
-    # A record counts as a vehicle if it has a known make OR a known vehicle_type
-    # (covers legacy car records that predate vehicle_type, and branded-unknown vehicles).
+def _parse_dt(s):
+    if not s:
+        return None
+    try:
+        return datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+    except Exception:
+        return None
+
+
+def _weather_cat(w):
+    if not w:
+        return None
+    label = _norm(w.get("label"))
+    icon = _norm(w.get("icon"))
+    if "snow" in label:
+        return "snow"
+    if "rain" in label or "drizzle" in label or "shower" in label:
+        return "rain"
+    if "clear" in label or icon == "sun":
+        return "clear"
+    if "cloud" in label or "fog" in label or "overcast" in label:
+        return "cloud"
+    return "other"
+
+
+def _longest_streak(dates):
+    if not dates:
+        return 0
+    days = sorted({d.toordinal() for d in dates})
+    best = run = 1
+    for i in range(1, len(days)):
+        run = run + 1 if days[i] == days[i - 1] + 1 else 1
+        best = max(best, run)
+    return best
+
+
+def evaluate_badges(records, routes=None):
+    """records + routes (list of dicts) -> set of earned badge ids."""
+    routes = routes or []
     known = [
         r for r in records
         if _norm(r.get("make")) not in ("", "unknown")
@@ -38,46 +200,199 @@ def evaluate_badges(records):
     n = len(known)
     earned = set()
 
-    if n >= 1:
-        earned.add("first_scan")
-    if n >= 5:
-        earned.add("scans_5")
-    if n >= 10:
-        earned.add("scans_10")
-    if n >= 25:
-        earned.add("scans_25")
-    if n >= 50:
-        earned.add("scans_50")
+    for t, bid, *_ in _SCAN:
+        if n >= t:
+            earned.add(bid)
 
+    # Vehicle types
+    type_counts = Counter()
+    for r in known:
+        vt = _norm(r.get("vehicle_type"))
+        if vt in ("", "none", "unknown", "n/a"):
+            vt = "car" if _norm(r.get("make")) not in ("", "unknown") else ""
+        if vt:
+            type_counts[vt] += 1
+    for key, _b, _s, _p, _i, thresholds in _TYPES:
+        for t in thresholds:
+            if type_counts.get(key, 0) >= t:
+                earned.add(f"type_{key}_{t}")
+
+    distinct_types = set(type_counts.keys())
+    non_other = distinct_types - {"other"}
+    if len(non_other) >= 4:
+        earned.add("all_terrain")
+    if len(distinct_types) >= 8:
+        earned.add("types_8")
+    if len(distinct_types) >= 11:
+        earned.add("types_all")
+
+    # Diversity
     unique_models = {(_norm(r.get("make")), _norm(r.get("model"))) for r in known}
+    if len(unique_models) >= 5:
+        earned.add("unique_5")
     if len(unique_models) >= 10:
         earned.add("unique_10")
+    if len(unique_models) >= 25:
+        earned.add("unique_25")
+    if len(unique_models) >= 50:
+        earned.add("unique_50")
 
-    make_counts = {}
-    for r in known:
-        m = _norm(r.get("make"))
-        make_counts[m] = make_counts.get(m, 0) + 1
-    if any(c >= 3 for c in make_counts.values()):
-        earned.add("brand_loyalist")
-
+    make_counts = Counter(_norm(r.get("make")) for r in known if _norm(r.get("make")) not in ("", "unknown"))
     makes = set(make_counts.keys())
+    if len(makes) >= 5:
+        earned.add("makes_5")
+    if len(makes) >= 10:
+        earned.add("makes_10")
+    if len(makes) >= 25:
+        earned.add("makes_25")
+
+    # Brands
     if makes & EXOTIC:
         earned.add("exotic_hunter")
+    if sum(make_counts[m] for m in makes & EXOTIC) >= 5:
+        earned.add("exotic_5")
     if len(makes & GERMAN) >= 3:
         earned.add("german_engineering")
     if len(makes & JDM) >= 3:
         earned.add("jdm_legend")
     if makes & EV:
         earned.add("electric_pioneer")
+    if len(makes & AMERICAN) >= 3:
+        earned.add("american_muscle")
+    if makes & ITALIAN:
+        earned.add("italian_stallion")
+    if makes & BRITISH:
+        earned.add("british_class")
+    if makes & FRENCH:
+        earned.add("french_flair")
+    if makes & KOREAN:
+        earned.add("korean_value")
+    if makes & SWEDISH:
+        earned.add("swedish_safety")
+    if make_counts and max(make_counts.values()) >= 3:
+        earned.add("brand_loyalist")
+    if make_counts and max(make_counts.values()) >= 5:
+        earned.add("brand_devotee")
+    if make_counts and max(make_counts.values()) >= 10:
+        earned.add("brand_superfan")
 
-    vtypes = set()
-    for r in known:
-        vt = _norm(r.get("vehicle_type"))
-        if vt in ("", "none", "unknown"):
-            vt = "car" if _norm(r.get("make")) not in ("", "unknown") else ""
-        if vt and vt != "other":
-            vtypes.add(vt)
-    if len(vtypes) >= 4:
-        earned.add("all_terrain")
+    # Location
+    located = [r for r in known if r.get("lat") is not None and r.get("lng") is not None]
+    if located:
+        earned.add("first_located")
+    places = {(round(r["lat"], 1), round(r["lng"], 1)) for r in located}
+    if len(places) >= 3:
+        earned.add("places_3")
+    if len(places) >= 5:
+        earned.add("places_5")
+    if len(places) >= 10:
+        earned.add("places_10")
+    if len(places) >= 20:
+        earned.add("globetrotter")
+
+    # Colors
+    colors = {_norm(r.get("color")) for r in known if _norm(r.get("color")) not in ("", "unknown", "n/a", "none")}
+    if len(colors) >= 5:
+        earned.add("rainbow_5")
+    if len(colors) >= 10:
+        earned.add("rainbow_10")
+
+    # Ownership
+    owned_n = sum(1 for r in known if r.get("owned"))
+    if owned_n >= 1:
+        earned.add("owner_1")
+    if owned_n >= 5:
+        earned.add("fleet_5")
+    if owned_n >= 10:
+        earned.add("fleet_10")
+
+    # Time-of-day / streaks / seasonal (from scan timestamps)
+    dts = [d for d in (_parse_dt(r.get("created_at")) for r in known) if d]
+    for d in dts:
+        if d.hour < 5:
+            earned.add("night_owl")
+        if 5 <= d.hour < 8:
+            earned.add("early_bird")
+        if d.weekday() >= 5:
+            earned.add("weekend_warrior")
+        if d.month == 12:
+            earned.add("holiday_spirit")
+        if d.month == 1:
+            earned.add("new_year_rides")
+    streak = _longest_streak([d.date() for d in dts])
+    if streak >= 3:
+        earned.add("streak_3")
+    if streak >= 7:
+        earned.add("streak_7")
+    if streak >= 30:
+        earned.add("streak_30")
+
+    # Routes
+    rn = len(routes)
+    if rn >= 1:
+        earned.add("first_route")
+    if rn >= 5:
+        earned.add("routes_5")
+    if rn >= 10:
+        earned.add("routes_10")
+    if rn >= 25:
+        earned.add("routes_25")
+
+    total_km = sum((r.get("distance_km") or 0) for r in routes)
+    if total_km >= 10:
+        earned.add("dist_10")
+    if total_km >= 50:
+        earned.add("dist_50")
+    if total_km >= 100:
+        earned.add("dist_100")
+    if total_km >= 500:
+        earned.add("dist_500")
+    if total_km >= 1000:
+        earned.add("dist_1000")
+
+    max_km = max((r.get("distance_km") or 0) for r in routes) if routes else 0
+    if max_km >= 100:
+        earned.add("road_tripper")
+    if max_km >= 25:
+        earned.add("day_tripper")
+
+    sources = {_norm(r.get("source")) for r in routes}
+    if "live" in sources:
+        earned.add("route_recorded")
+    if "manual" in sources:
+        earned.add("route_drawn")
+    if "gpx" in sources:
+        earned.add("route_imported")
+
+    veh_counts = Counter()
+    for r in routes:
+        v = r.get("vehicle")
+        if v and v.get("id"):
+            earned.add("route_vehicle")
+            veh_counts[v["id"]] += 1
+    if veh_counts and max(veh_counts.values()) >= 3:
+        earned.add("same_car_3")
+
+    wcats = set()
+    for r in routes:
+        c = _weather_cat(r.get("weather"))
+        if c:
+            wcats.add(c)
+    if "rain" in wcats:
+        earned.add("weather_rain")
+    if "snow" in wcats:
+        earned.add("weather_snow")
+    if "clear" in wcats:
+        earned.add("weather_clear")
+
+    # Secrets
+    if (makes & EV) and (makes & EXOTIC):
+        earned.add("secret_petrol_sparks")
+    land = {"car", "truck", "bus", "van", "motorcycle", "tractor", "other"}
+    air = {"airplane", "helicopter"}
+    if (distinct_types & land) and ("boat" in distinct_types) and (distinct_types & air):
+        earned.add("secret_land_sea_air")
+    if len(wcats) >= 3:
+        earned.add("secret_weatherproof")
 
     return earned
