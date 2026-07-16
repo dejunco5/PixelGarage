@@ -22,7 +22,7 @@ export default function AuthCallback() {
       .post("/auth/google-session", { session_id: sid })
       .then(({ data }) => {
         setUser(data);
-        navigate("/scan", { replace: true });
+        navigate("/home", { replace: true });
       })
       .catch(() => {
         setUser(false);

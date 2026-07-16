@@ -7,6 +7,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import AuthCallback from "@/components/AuthCallback";
 import Layout from "@/components/Layout";
 import AuthPage from "@/pages/AuthPage";
+import HomePage from "@/pages/HomePage";
 import ScanPage from "@/pages/ScanPage";
 import GaragePage from "@/pages/GaragePage";
 import ProfilePage from "@/pages/ProfilePage";
@@ -37,6 +38,7 @@ function AppRouter() {
           </ProtectedRoute>
         }
       >
+        <Route path="/home" element={<HomePage />} />
         <Route path="/scan" element={<ScanPage />} />
         <Route path="/garage" element={<GaragePage />} />
         <Route path="/feed" element={<FeedPage />} />
@@ -48,7 +50,7 @@ function AppRouter() {
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/u/:userId" element={<PublicProfilePage />} />
       </Route>
-      <Route path="*" element={<Navigate to="/scan" replace />} />
+      <Route path="*" element={<Navigate to="/home" replace />} />
     </Routes>
   );
 }

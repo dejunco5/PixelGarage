@@ -13,7 +13,7 @@ export default function AuthPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  if (user) return <Navigate to="/scan" replace />;
+  if (user) return <Navigate to="/home" replace />;
 
   const submit = async (e) => {
     e.preventDefault();
