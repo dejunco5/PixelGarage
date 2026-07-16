@@ -25,7 +25,7 @@ const TIER_COLOR = {
   diamond: "#8b7fe8",
 };
 
-export default function BadgeCard({ badge, mystery = false }) {
+export default function BadgeCard({ badge, mystery = false, isNew = false }) {
   const Icon = ICONS[badge.icon] || Sparkles;
   const earned = badge.earned;
   const color = TIER_COLOR[badge.tier] || "#c1793f";
@@ -54,10 +54,20 @@ export default function BadgeCard({ badge, mystery = false }) {
   return (
     <div
       data-testid={`badge-${badge.id}`}
-      className={`card-cozy flex flex-col items-center gap-2 p-4 text-center transition-transform duration-200 hover:-translate-y-1 ${
+      className={`card-cozy relative flex flex-col items-center gap-2 p-4 text-center transition-transform duration-200 hover:-translate-y-1 ${
         earned ? "" : "opacity-70"
-      }`}
+      } ${isNew ? "badge-glow" : ""}`}
+      style={isNew ? { "--glow": color } : undefined}
     >
+      {isNew && (
+        <span
+          data-testid={`badge-new-${badge.id}`}
+          className="absolute -right-1.5 -top-1.5 z-10 rounded-full border border-background px-1.5 py-0.5 font-vt323 text-[10px] uppercase leading-none tracking-widest text-background"
+          style={{ background: color }}
+        >
+          new
+        </span>
+      )}
       <div
         className="flex h-16 w-16 items-center justify-center rounded-2xl border-2"
         style={{

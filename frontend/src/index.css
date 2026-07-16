@@ -135,6 +135,16 @@ body::before {
     border-radius: 1rem;
 }
 
+/* Subtle pulsing glow ring on freshly-unlocked badges in the Badge Vault. */
+@keyframes badge-glow-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 var(--glow, hsl(var(--primary))); }
+    50% { box-shadow: 0 0 14px 2px var(--glow, hsl(var(--primary))); }
+}
+.badge-glow {
+    animation: badge-glow-pulse 2s ease-in-out infinite;
+    border-color: var(--glow, hsl(var(--primary))) !important;
+}
+
 
 @layer components {
     .card-cozy {

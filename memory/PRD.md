@@ -166,3 +166,9 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Frontend BadgeCard.jsx: icon map expanded to all ~52 lucide icons used; added diamond tier color (#8b7fe8). BadgeVault renders all 103 in a scrollable grid.
 - Verified: testing agent iter29 — backend 13/13, no issues; frontend smoke screenshot confirms 103 cards render with correct icons + diamond tier. Tests: /app/backend/tests/test_badge_expansion.py.
 - Deferred nits (non-blocking): weather label mapping drops Thunderstorm/Mist/Haze into 'other'; holiday/new-year badges don't check year; collect ignores updated `owned` on idempotent re-collect; wrap route-create recompute in try/except for durability.
+
+## Badge Unlock Celebration + Recently Unlocked (2026-07-16)
+- Shared `announceBadges(new_badges)` in lib/badges.js: confetti burst (canvas-confetti, honors reduce-motion) + sonner toast. Wired into scan/collect flow (ScanPage) AND route-create flow (RouteSaveDialog, which now consumes new_badges from POST /api/routes).
+- Badge Vault: new "Recently unlocked" highlight section at the top showing freshly-earned badges (captured from localStorage before clearing) with a pulsing tier-colored glow (`.badge-glow`) + "NEW" corner tag. Deduped: glow/NEW only in the top section, main grid renders normally.
+- ProfilePage captures recentIds into state on vault open (before clearNewBadgeIds) and passes to BadgeVault.
+- Verified e2e via browser: route save fires confetti + "3 badges unlocked!" toast; opening vault shows Recently unlocked section with exactly the new badges glowing; hidden when no new badges.

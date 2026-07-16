@@ -45,10 +45,12 @@ export default function ProfilePage() {
   const [editing, setEditing] = useState(false);
   const [vaultOpen, setVaultOpen] = useState(false);
   const [newBadgeCount, setNewBadgeCount] = useState(getNewBadgeIds().length);
+  const [recentIds, setRecentIds] = useState([]);
   const { setUser } = useAuth();
   const navigate = useNavigate();
 
   const openVault = () => {
+    setRecentIds(getNewBadgeIds());
     clearNewBadgeIds();
     setNewBadgeCount(0);
     setVaultOpen(true);
@@ -182,7 +184,7 @@ export default function ProfilePage() {
         />
       </div>
 
-      <BadgeVault open={vaultOpen} onOpenChange={setVaultOpen} badges={badges} />
+      <BadgeVault open={vaultOpen} onOpenChange={setVaultOpen} badges={badges} recentIds={recentIds} />
     </div>
   );
 }
