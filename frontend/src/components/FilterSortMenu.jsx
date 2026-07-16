@@ -1,0 +1,65 @@
+import { SlidersHorizontal } from "lucide-react";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+
+// Reusable Filter & Sort popover.
+// sections: [{ key, label, options:[{id,label,count?,Icon?}], value, onChange }]
+export default function FilterSortMenu({ sections, activeCount = 0, testid = "filter-sort" }) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          data-testid={`${testid}-trigger`}
+          className="relative flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+        >
+          <SlidersHorizontal className="h-4 w-4 text-primary" />
+          Filter &amp; Sort
+          {activeCount > 0 && (
+            <span
+              data-testid={`${testid}-active-count`}
+              className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 font-fredoka text-[11px] font-bold text-primary-foreground"
+            >
+              {activeCount}
+            </span>
+          )}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        data-testid={`${testid}-panel`}
+        className="w-72 rounded-2xl border-2 border-border p-4"
+      >
+        <div className="space-y-5">
+          {sections.map((section) => (
+            <div key={section.key} data-testid={`${testid}-section-${section.key}`}>
+              <p className="mb-2 font-vt323 text-xs uppercase tracking-widest text-muted-foreground">
+                {section.label}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {section.options.map((opt) => {
+                  const active = section.value === opt.id;
+                  const Icon = opt.Icon;
+                  return (
+                    <button
+                      key={opt.id}
+                      data-testid={`${testid}-${section.key}-${opt.id}`}
+                      onClick={() => section.onChange(opt.id)}
+                      className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 font-fredoka text-sm font-medium transition-colors duration-150 ${
+                        active
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
+                      }`}
+                    >
+                      {Icon && <Icon className="h-3.5 w-3.5" />}
+                      {opt.label}
+                      {opt.count != null && <span className="opacity-70">{opt.count}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}

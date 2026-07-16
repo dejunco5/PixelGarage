@@ -1,15 +1,30 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, useMap } from "react-leaflet";
-import { Rss, Loader2, User, MapPin, RotateCw } from "lucide-react";
+import {
+  Rss, Loader2, User, MapPin, RotateCw,
+  Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
+} from "lucide-react";
 import api from "@/lib/api";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import SearchBox from "@/components/SearchBox";
+import FilterSortMenu from "@/components/FilterSortMenu";
 import AdSlot from "@/components/AdSlot";
 import { formatWhen, carIcon } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
 
 const PAGE = 24;
+
+const TYPE_ICONS = {
+  Car, Motorcycle: Bike, Truck, Bus, Van: Caravan, Airplane: Plane,
+  Helicopter: Plane, Train: TrainFront, Boat: Ship, Tractor, Other: Layers,
+};
+
+const FEED_SORTS = [
+  { id: "newest", label: "Newest" },
+  { id: "oldest", label: "Oldest" },
+  { id: "make", label: "Make A–Z" },
+];
 
 // Refresh Leaflet's size once the flipped face becomes visible.
 function InvalidateSize() {
@@ -216,6 +231,10 @@ function FeedCard({ item }) {
 
 export default function FeedPage() {
   const [items, setItems] = useState(null);
+  const [counts, setCounts] = useState({});
+  const [total, setTotal] = useState(0);
+  const [filterType, setFilterType] = useState("all");
+  const [sortBy, setSortBy] = useState("newest");
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [search, setSearch] = useState("");
@@ -229,11 +248,23 @@ export default function FeedPage() {
     return () => clearTimeout(t);
   }, [search]);
 
+  const loadCounts = useCallback(async (searchTerm) => {
+    try {
+      const { data } = await api.get(`/feed/type-counts?q=${encodeURIComponent(searchTerm || "")}`);
+      setCounts(data.counts || {});
+      setTotal(data.total || 0);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
   const load = useCallback(
-    async (skip, searchTerm, reqId) => {
+    async (skip, searchTerm, type, sort, reqId) => {
       try {
         const { data } = await api.get(
-          `/feed?limit=${PAGE}&skip=${skip}&q=${encodeURIComponent(searchTerm || "")}`
+          `/feed?limit=${PAGE}&skip=${skip}&q=${encodeURIComponent(
+            searchTerm || ""
+          )}&type=${encodeURIComponent(type)}&sort=${sort}`
         );
         if (reqId != null && reqId !== reqRef.current) return; // stale response
         setHasMore(data.length === PAGE);
@@ -252,15 +283,17 @@ export default function FeedPage() {
 
   useEffect(() => {
     const id = ++reqRef.current;
-    load(0, debouncedSearch, id);
-  }, [debouncedSearch, load]);
+    load(0, debouncedSearch, filterType, sortBy, id);
+    loadCounts(debouncedSearch);
+  }, [debouncedSearch, filterType, sortBy, load, loadCounts]);
 
   const loadMore = async () => {
     setLoadingMore(true);
-    await load(items.length, debouncedSearch);
+    await load(items.length, debouncedSearch, filterType, sortBy);
     setLoadingMore(false);
   };
 
+  const typeEntries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
   const searching = debouncedSearch.length > 0;
 
   return (
@@ -274,14 +307,44 @@ export default function FeedPage() {
             Global Feed
           </h1>
         </div>
-        <div className="w-full max-w-xs sm:w-72">
-          <SearchBox
-            value={search}
-            onValueChange={setSearch}
-            suggestUrl="/feed/suggest"
-            placeholder="Search make or model…"
-            inputTestid="feed-search-input"
-            clearTestid="feed-search-clear"
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <div className="w-full sm:w-64">
+            <SearchBox
+              value={search}
+              onValueChange={setSearch}
+              suggestUrl="/feed/suggest"
+              placeholder="Search make or model…"
+              inputTestid="feed-search-input"
+              clearTestid="feed-search-clear"
+            />
+          </div>
+          <FilterSortMenu
+            testid="feed-filter-sort"
+            activeCount={filterType !== "all" ? 1 : 0}
+            sections={[
+              {
+                key: "type",
+                label: "Vehicle type",
+                value: filterType,
+                onChange: setFilterType,
+                options: [
+                  { id: "all", label: "All", count: total },
+                  ...typeEntries.map(([t, count]) => ({
+                    id: t,
+                    label: t,
+                    count,
+                    Icon: TYPE_ICONS[t] || Car,
+                  })),
+                ],
+              },
+              {
+                key: "sort",
+                label: "Sort by",
+                value: sortBy,
+                onChange: setSortBy,
+                options: FEED_SORTS,
+              },
+            ]}
           />
         </div>
       </div>

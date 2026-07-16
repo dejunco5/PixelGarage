@@ -153,3 +153,10 @@
 - Injected AdSlot units: Feed (top/mid/end), Garage (mid interleaved after first half when >6 items, end), Scan/Map/Routes (bottom).
 - Fixed missing `AdSlot` import in pages/RoutesPage.jsx (would crash the Routes page).
 - Verified via authenticated screenshots: all slots render, no adsbygoogle TagError in console. Ads hidden for Pro users.
+
+## 2026-06 — Unified Filter & Sort menus
+- New reusable `FilterSortMenu` popover (components/FilterSortMenu.jsx) with an active-filter count badge.
+- Garage: removed the vehicle-type pills and standalone sort dropdown; replaced with the unified menu (type + sort).
+- Feed: added the menu (vehicle type + sort). Backend `/api/feed` now accepts `type` & `sort`; added `/api/feed/type-counts`.
+- Routes: added a routes-specific menu — "Recorded via" (all/live/manual/gpx) + sort (newest/oldest/longest/shortest). Backend `/api/routes` and `/api/routes/feed` now accept `sort` & `source`.
+- Verified: curl (feed type-counts/filter/sort, routes sort/source) + screenshots (Boat filter → 2 cards, active badge, all popovers render).

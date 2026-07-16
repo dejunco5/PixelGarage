@@ -9,10 +9,27 @@ import api from "@/lib/api";
 import AdSlot from "@/components/AdSlot";
 import { useAuth } from "@/context/AuthContext";
 import { formatDistance, formatDuration, formatDrivenDate, parseGpx } from "@/lib/routeUtils";
+import FilterSortMenu from "@/components/FilterSortMenu";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog";
+
+const PAGE = 30;
+
+const ROUTE_SORTS = [
+  { id: "newest", label: "Newest" },
+  { id: "oldest", label: "Oldest" },
+  { id: "longest", label: "Longest" },
+  { id: "shortest", label: "Shortest" },
+];
+
+const ROUTE_SOURCES = [
+  { id: "all", label: "All" },
+  { id: "live", label: "Live", Icon: Radio },
+  { id: "manual", label: "Drawn", Icon: MousePointerClick },
+  { id: "gpx", label: "GPX", Icon: Upload },
+];
 
 function RouteCard({ r, showDriver }) {
   return (
@@ -173,13 +190,14 @@ function NewRouteDialog({ open, onOpenChange }) {
 }
 
 export default function RoutesPage() {
-  const PAGE = 30;
   const [mine, setMine] = useState(null);
   const [feed, setFeed] = useState(null);
   const [mineMore, setMineMore] = useState(false);
   const [feedMore, setFeedMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
+  const [sortBy, setSortBy] = useState("newest");
+  const [sourceFilter, setSourceFilter] = useState("all");
   const { setUser } = useAuth();
   const navigate = useNavigate();
 
@@ -195,33 +213,41 @@ export default function RoutesPage() {
     [navigate, setUser]
   );
 
+  const qs = `sort=${sortBy}&source=${sourceFilter}`;
+
   useEffect(() => {
+    let active = true;
     api
-      .get(`/routes?skip=0&limit=${PAGE}`)
+      .get(`/routes?skip=0&limit=${PAGE}&${qs}`)
       .then(({ data }) => {
+        if (!active) return;
         setMine(data);
         setMineMore(data.length === PAGE);
       })
-      .catch((e) => !handle401(e) && setMine([]));
+      .catch((e) => active && !handle401(e) && setMine([]));
     api
-      .get(`/routes/feed?skip=0&limit=${PAGE}`)
+      .get(`/routes/feed?skip=0&limit=${PAGE}&${qs}`)
       .then(({ data }) => {
+        if (!active) return;
         setFeed(data);
         setFeedMore(data.length === PAGE);
       })
-      .catch((e) => !handle401(e) && setFeed([]));
-  }, [handle401]);
+      .catch((e) => active && !handle401(e) && setFeed([]));
+    return () => {
+      active = false;
+    };
+  }, [handle401, qs]);
 
   const loadMore = async (which) => {
     if (loadingMore) return;
     setLoadingMore(true);
     try {
       if (which === "mine") {
-        const { data } = await api.get(`/routes?skip=${mine.length}&limit=${PAGE}`);
+        const { data } = await api.get(`/routes?skip=${mine.length}&limit=${PAGE}&${qs}`);
         setMine((prev) => [...prev, ...data]);
         setMineMore(data.length === PAGE);
       } else {
-        const { data } = await api.get(`/routes/feed?skip=${feed.length}&limit=${PAGE}`);
+        const { data } = await api.get(`/routes/feed?skip=${feed.length}&limit=${PAGE}&${qs}`);
         setFeed((prev) => [...prev, ...data]);
         setFeedMore(data.length === PAGE);
       }
@@ -282,13 +308,35 @@ export default function RoutesPage() {
             Routes
           </h1>
         </div>
-        <button
-          data-testid="new-route-btn"
-          onClick={() => setNewOpen(true)}
-          className="btn-primary-cozy flex items-center gap-2 px-5 py-2.5"
-        >
-          <Plus className="h-4 w-4" /> New Route
-        </button>
+        <div className="flex items-center gap-2">
+          <FilterSortMenu
+            testid="routes-filter-sort"
+            activeCount={sourceFilter !== "all" ? 1 : 0}
+            sections={[
+              {
+                key: "source",
+                label: "Recorded via",
+                value: sourceFilter,
+                onChange: setSourceFilter,
+                options: ROUTE_SOURCES,
+              },
+              {
+                key: "sort",
+                label: "Sort by",
+                value: sortBy,
+                onChange: setSortBy,
+                options: ROUTE_SORTS,
+              },
+            ]}
+          />
+          <button
+            data-testid="new-route-btn"
+            onClick={() => setNewOpen(true)}
+            className="btn-primary-cozy flex items-center gap-2 px-5 py-2.5"
+          >
+            <Plus className="h-4 w-4" /> New Route
+          </button>
+        </div>
       </div>
       <p className="mb-8 max-w-2xl font-nunito text-base text-muted-foreground">
         Log the drives worth remembering. Record live as you roll, sketch a path on the map, or import

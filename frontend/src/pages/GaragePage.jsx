@@ -1,13 +1,14 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import {
-  Warehouse, Loader2, ScanLine, ArrowUpDown,
+  Warehouse, Loader2, ScanLine,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "@/lib/api";
 import Gallery from "@/components/Gallery";
 import SearchBox from "@/components/SearchBox";
+import FilterSortMenu from "@/components/FilterSortMenu";
 import AdSlot from "@/components/AdSlot";
 import VehicleInfoOverlay from "@/components/VehicleInfoOverlay";
 import { useAuth } from "@/context/AuthContext";
@@ -121,13 +122,6 @@ export default function GaragePage() {
   const typeEntries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
   const searching = debouncedSearch.length > 0;
 
-  const chip = (active) =>
-    `flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 font-fredoka text-sm font-medium transition-colors duration-150 ${
-      active
-        ? "border-primary bg-primary text-primary-foreground"
-        : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
-    }`;
-
   return (
     <div data-testid="garage-page">
       <div className="mb-3 flex items-center gap-3">
@@ -180,46 +174,39 @@ export default function GaragePage() {
             />
           </div>
 
-          {/* Filter + sort controls */}
-          <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div data-testid="type-filters" className="flex flex-wrap gap-2">
-              <button
-                data-testid="filter-all"
-                onClick={() => setFilterType("all")}
-                className={chip(filterType === "all")}
-              >
-                All <span className="opacity-70">{total}</span>
-              </button>
-              {typeEntries.map(([t, count]) => {
-                const Icon = TYPE_ICONS[t] || Car;
-                return (
-                  <button
-                    key={t}
-                    data-testid={`filter-${t}`}
-                    onClick={() => setFilterType(t)}
-                    className={chip(filterType === t)}
-                  >
-                    <Icon className="h-3.5 w-3.5" /> {t} <span className="opacity-70">{count}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex items-center gap-2">
-              <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
-              <select
-                data-testid="sort-select"
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                className="rounded-xl border-2 border-border bg-card px-3 py-2 font-fredoka text-sm font-medium text-foreground outline-none focus:border-primary"
-              >
-                {SORTS.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+          {/* Filter + sort */}
+          <div className="mb-6 flex items-center justify-between gap-3">
+            <span className="font-nunito text-sm text-muted-foreground">
+              {filterType === "all" ? "All vehicles" : filterType} · {total}
+            </span>
+            <FilterSortMenu
+              testid="garage-filter-sort"
+              activeCount={filterType !== "all" ? 1 : 0}
+              sections={[
+                {
+                  key: "type",
+                  label: "Vehicle type",
+                  value: filterType,
+                  onChange: setFilterType,
+                  options: [
+                    { id: "all", label: "All", count: total },
+                    ...typeEntries.map(([t, count]) => ({
+                      id: t,
+                      label: t,
+                      count,
+                      Icon: TYPE_ICONS[t] || Car,
+                    })),
+                  ],
+                },
+                {
+                  key: "sort",
+                  label: "Sort by",
+                  value: sortBy,
+                  onChange: setSortBy,
+                  options: SORTS.map((s) => ({ id: s.id, label: s.label })),
+                },
+              ]}
+            />
           </div>
 
           {items === null ? (
