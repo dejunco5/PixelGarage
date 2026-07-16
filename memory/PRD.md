@@ -130,3 +130,7 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Routes (public only): added a map-pin "View on map" button on route cards (Feed + Garage) and a "Map" button on the route detail page → /map?lat&lng&rid={id}.
 - MapPage: added route marker refs + ?rid auto-open so the route popup opens on arrival.
 - Verified: route card → map auto-opens route popup; garage overlay shows view-map for located vehicles.
+
+## Implemented — Map flyTo Animation (2026-07-16)
+- MapPage now starts wider (zoom 6) when focusing and uses a FlyToFocus component (Leaflet map.flyTo, 1.5s) to smoothly zoom into the focused scan (zoom 15) or route (zoom 14) when arriving from a "View on map" link. Popup still auto-opens.
+- Verified: /map?lat&lng&rid flies into the route and opens its popup, no errors.

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import { Map as MapIcon, Loader2, User, Route as RouteIcon, Clock } from "lucide-react";
 import api from "@/lib/api";
 import { carIcon, routeIcon, formatWhen } from "@/lib/mapUtils";
@@ -139,6 +139,23 @@ function ScanPopup({ point, detail }) {
   );
 }
 
+// Smoothly fly to the focused pin when arriving from a "View on map" link.
+function FlyToFocus({ lat, lng, zoom }) {
+  const map = useMap();
+  useEffect(() => {
+    if (lat == null || lng == null || Number.isNaN(lat) || Number.isNaN(lng)) return;
+    const t = setTimeout(() => {
+      try {
+        map.flyTo([lat, lng], zoom, { duration: 1.5 });
+      } catch {
+        /* ignore */
+      }
+    }, 350);
+    return () => clearTimeout(t);
+  }, [map, lat, lng, zoom]);
+  return null;
+}
+
 export default function MapPage() {
   const [points, setPoints] = useState(null);
   const [routes, setRoutes] = useState([]);
@@ -189,7 +206,9 @@ export default function MapPage() {
     : points && points.length
     ? [points[0].lat, points[0].lng]
     : [20, 0];
-  const zoom = hasFocus ? 15 : points && points.length ? 4 : 2;
+  // Start wider when focusing so the flyTo zoom-in is visible.
+  const zoom = hasFocus ? 6 : points && points.length ? 4 : 2;
+  const flyZoom = focusRid ? 14 : 15;
 
   // Auto-open the popup for the focused scan when arriving from the feed.
   useEffect(() => {
@@ -253,6 +272,7 @@ export default function MapPage() {
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
               attribution="&copy; OpenStreetMap"
             />
+            {hasFocus && <FlyToFocus lat={focusLat} lng={focusLng} zoom={flyZoom} />}
             {points.map((p) => (
               <Marker
                 key={p.id}
