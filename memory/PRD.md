@@ -84,3 +84,9 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Garage vehicle card: Owned pill restored to the meta area (top-right, next to make/model); scan date/time + location moved to the bottom-right corner of the card frame (absolute) so they never shift when the Owned pill appears.
 - Route detail page: added "Navigate" (confirm -> opens Google Maps directions to the route start point in the user's maps app) and "GPX" (confirm -> downloads a GPX file of the route path) buttons alongside Share/Delete.
 - Self-verified: GPX downloads (coastal_cruise.gpx), Navigate opens maps URL with destination=start lat,lng.
+
+## Implemented — Route Detail Navigation & Cleanup (2026-07-16)
+- Route cards now pass an origin via nav state; RouteDetailPage "Back to Routes" (and post-delete redirect) returns to the Routes tab of the Feed or Garage depending on where the user came from (Map popup defaults to Feed routes). Falls back to owner=>Garage / else=>Feed for direct/shared links.
+- Feed & Garage read ?tab=routes query param to open the Routes tab directly.
+- Removed the 4 stat cards (Distance/Duration/Driven/Weather) from the route detail page (redundant with the route card); dropped the now-unused Stat component + imports.
+- Self-verified: back hrefs /feed?tab=routes and /garage?tab=routes resolve correctly, routes tab active on return; detail page shows no stat row.

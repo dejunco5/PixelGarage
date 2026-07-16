@@ -11,6 +11,7 @@ const PAGE = 24;
 // shared control bar) and passes them in; this only fetches + renders + paginates.
 export default function RoutesGrid({ mine = false, search = "", sort = "newest", source = "all" }) {
   const endpoint = mine ? "/routes" : "/routes/feed";
+  const origin = mine ? "/garage?tab=routes" : "/feed?tab=routes";
   const [items, setItems] = useState(null);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);

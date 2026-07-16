@@ -2,31 +2,18 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  Route as RouteIcon, Loader2, Clock, MapPin, Share2, Trash2, ArrowLeft,
+  Route as RouteIcon, Loader2, Share2, Trash2, ArrowLeft,
   Globe, Lock, User, Radio, MousePointerClick, Upload, Navigation, Download,
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import RouteMap from "@/components/RouteMap";
-import { formatDistance, formatDuration, formatDrivenDate, formatTemp, weatherIcon } from "@/lib/routeUtils";
 
 const SOURCE_META = {
   live: { label: "Recorded", Icon: Radio },
   manual: { label: "Drawn", Icon: MousePointerClick },
   gpx: { label: "Imported", Icon: Upload },
 };
-
-function Stat({ Icon, label, value }) {
-  return (
-    <div className="flex items-center gap-2.5 rounded-xl border-2 border-border bg-card px-4 py-3">
-      <Icon className="h-5 w-5 shrink-0 text-primary" />
-      <div className="min-w-0">
-        <p className="font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">{label}</p>
-        <p className="truncate font-fredoka text-base font-bold text-foreground">{value}</p>
-      </div>
-    </div>
-  );
-}
 
 export default function RouteDetailPage() {
   const { id } = useParams();
@@ -152,7 +139,6 @@ ${trkpts}
 
   const isOwner = user?.user_id === route.user_id;
   const src = SOURCE_META[route.source] || SOURCE_META.live;
-  const WIcon = route.weather ? weatherIcon(route.weather.icon) : null;
   const backTo =
     location.state?.from || (isOwner ? "/garage?tab=routes" : "/feed?tab=routes");
 
@@ -235,21 +221,6 @@ ${trkpts}
 
       <div className="card-cozy mb-5 overflow-hidden p-0">
         <RouteMap points={route.points || []} height="56vh" />
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat Icon={RouteIcon} label="Distance" value={formatDistance(route.distance_km)} />
-        <Stat Icon={Clock} label="Duration" value={formatDuration(route.duration_sec) || "—"} />
-        <Stat Icon={MapPin} label="Driven" value={formatDrivenDate(route.driven_at)} />
-        {route.weather ? (
-          <Stat
-            Icon={WIcon}
-            label={route.weather.label}
-            value={route.weather.temp_c != null ? formatTemp(route.weather.temp_c) : "—"}
-          />
-        ) : (
-          <Stat Icon={MapPin} label="Points" value={(route.points || []).length} />
-        )}
       </div>
 
       {/* Vehicle + driver */}
