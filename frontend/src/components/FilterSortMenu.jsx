@@ -1,9 +1,15 @@
-import { SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal, RotateCcw } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 
 // Reusable Filter & Sort popover.
-// sections: [{ key, label, options:[{id,label,count?,Icon?}], value, onChange }]
+// sections: [{ key, label, options:[{id,label,count?,Icon?}], value, onChange, defaultId? }]
 export default function FilterSortMenu({ sections, activeCount = 0, testid = "filter-sort" }) {
+  const dirty = sections.some((s) => s.defaultId != null && s.value !== s.defaultId);
+  const resetAll = () => {
+    sections.forEach((s) => {
+      if (s.defaultId != null && s.value !== s.defaultId) s.onChange(s.defaultId);
+    });
+  };
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -28,6 +34,17 @@ export default function FilterSortMenu({ sections, activeCount = 0, testid = "fi
         data-testid={`${testid}-panel`}
         className="w-72 rounded-2xl border-2 border-border p-4"
       >
+        {dirty && (
+          <div className="mb-3 flex justify-end">
+            <button
+              data-testid={`${testid}-reset`}
+              onClick={resetAll}
+              className="flex items-center gap-1.5 font-fredoka text-xs font-semibold text-primary transition-opacity hover:opacity-70"
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> Reset filters
+            </button>
+          </div>
+        )}
         <div className="space-y-5">
           {sections.map((section) => (
             <div key={section.key} data-testid={`${testid}-section-${section.key}`}>

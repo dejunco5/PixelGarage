@@ -160,3 +160,6 @@
 - Feed: added the menu (vehicle type + sort). Backend `/api/feed` now accepts `type` & `sort`; added `/api/feed/type-counts`.
 - Routes: added a routes-specific menu — "Recorded via" (all/live/manual/gpx) + sort (newest/oldest/longest/shortest). Backend `/api/routes` and `/api/routes/feed` now accept `sort` & `source`.
 - Verified: curl (feed type-counts/filter/sort, routes sort/source) + screenshots (Boat filter → 2 cards, active badge, all popovers render).
+
+## 2026-06 — Reset filters link
+- FilterSortMenu now shows a "Reset filters" link (top of popover) whenever any section differs from its default; clicking resets all sections to defaults. Sections pass `defaultId` (type/source="all", sort="newest"). Applied on Garage, Feed, Routes. Verified via screenshots.

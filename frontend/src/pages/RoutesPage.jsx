@@ -318,6 +318,7 @@ export default function RoutesPage() {
                 label: "Recorded via",
                 value: sourceFilter,
                 onChange: setSourceFilter,
+                defaultId: "all",
                 options: ROUTE_SOURCES,
               },
               {
@@ -325,6 +326,7 @@ export default function RoutesPage() {
                 label: "Sort by",
                 value: sortBy,
                 onChange: setSortBy,
+                defaultId: "newest",
                 options: ROUTE_SORTS,
               },
             ]}

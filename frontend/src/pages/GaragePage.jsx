@@ -188,6 +188,7 @@ export default function GaragePage() {
                   label: "Vehicle type",
                   value: filterType,
                   onChange: setFilterType,
+                  defaultId: "all",
                   options: [
                     { id: "all", label: "All", count: total },
                     ...typeEntries.map(([t, count]) => ({
@@ -203,6 +204,7 @@ export default function GaragePage() {
                   label: "Sort by",
                   value: sortBy,
                   onChange: setSortBy,
+                  defaultId: "newest",
                   options: SORTS.map((s) => ({ id: s.id, label: s.label })),
                 },
               ]}
