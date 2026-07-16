@@ -8,7 +8,7 @@ BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://pixelcar-detect.prev
 API = f"{BASE_URL}/api"
 
 DEMO_EMAIL = "demo@pixelgarage.app"
-DEMO_PASSWORD = "Demo1234!"
+DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "Demo1234!")
 
 
 def _guest_session():
@@ -28,7 +28,7 @@ def _real_session():
 class TestDemoAuth:
     def test_demo_login_returns_is_guest(self):
         s, u = _guest_session()
-        assert u.get("is_guest") is True
+        assert u.get("is_guest") == True
         assert u.get("user_id", "").startswith("guest_")
         assert u.get("email", "").endswith("@demo.pixelgarage.app")
 
@@ -36,7 +36,7 @@ class TestDemoAuth:
         r = s.get(f"{API}/auth/me")
         assert r.status_code == 200
         me = r.json()
-        assert me.get("is_guest") is True
+        assert me.get("is_guest") == True
 
     def test_two_demo_sessions_are_isolated(self):
         s1, u1 = _guest_session()

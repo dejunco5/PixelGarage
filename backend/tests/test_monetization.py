@@ -18,7 +18,7 @@ MONGO_URL = os.environ.get('MONGO_URL', 'mongodb://localhost:27017')
 DB_NAME = os.environ.get('DB_NAME', 'test_database')
 
 DEMO_EMAIL = "demo@pixelgarage.app"
-DEMO_PASSWORD = "Demo1234!"
+DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "Demo1234!")
 
 
 @pytest.fixture(scope="module")
@@ -46,7 +46,7 @@ def fresh_user():
     s.headers.update({"Content-Type": "application/json"})
     email = f"test_mon_{uuid.uuid4().hex[:10]}@pixelgarage.io"
     r = s.post(f"{BASE_URL}/api/auth/register",
-               json={"email": email, "password": "Test1234!", "name": "TEST Monetization"})
+               json={"email": email, "password": os.getenv("TEST_USER_PASSWORD", "Test1234!"), "name": "TEST Monetization"})
     assert r.status_code == 200, f"register failed: {r.status_code} {r.text}"
     user_id = r.json()["user_id"]
     return s, user_id, email
@@ -68,7 +68,7 @@ class TestAuthMeProFields:
         assert r.status_code == 200
         data = r.json()
         assert data["email"] == DEMO_EMAIL
-        assert data["is_pro"] is False
+        assert data["is_pro"] == False
         assert data["pro_until"] in (None, "", None) or data.get("pro_until") is None
         assert isinstance(data["scans_used"], int)
         assert data["scans_used"] >= 0
@@ -81,7 +81,7 @@ class TestAuthMeProFields:
             r = demo_session.get(f"{BASE_URL}/api/auth/me")
             assert r.status_code == 200
             data = r.json()
-            assert data["is_pro"] is True
+            assert data["is_pro"] == True
             assert data["pro_until"] is not None
             assert data["scan_limit"] is None
             assert isinstance(data["scans_used"], int)
@@ -180,7 +180,7 @@ class TestScanLimit:
         try:
             # /auth/me should report scans_used >= 20
             me = session.get(f"{BASE_URL}/api/auth/me").json()
-            assert me["is_pro"] is False
+            assert me["is_pro"] == False
             assert me["scans_used"] >= 20
             assert me["scan_limit"] == 20
 
@@ -214,7 +214,7 @@ class TestScanLimit:
 
         try:
             me = session.get(f"{BASE_URL}/api/auth/me").json()
-            assert me["is_pro"] is True
+            assert me["is_pro"] == True
             assert me["scan_limit"] is None
             assert me["scans_used"] >= 25
 

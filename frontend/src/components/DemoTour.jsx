@@ -47,9 +47,9 @@ export default function DemoTour() {
         </DialogHeader>
 
         <div className="mt-2 flex items-center justify-center gap-1.5">
-          {STEPS.map((_, idx) => (
+          {STEPS.map((s, idx) => (
             <span
-              key={idx}
+              key={s.title}
               className={`h-1.5 rounded-full transition-all ${idx === i ? "w-5 bg-primary" : "w-1.5 bg-border"}`}
             />
           ))}

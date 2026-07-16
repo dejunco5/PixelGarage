@@ -44,8 +44,8 @@ export default function ProcessingOverlay() {
           </p>
         </div>
         <div className="flex flex-col gap-2 font-vt323 text-lg text-muted-foreground">
-          {visible.map((line, idx) => (
-            <p key={idx} className="text-secondary">
+          {visible.map((line) => (
+            <p key={line} className="text-secondary">
               <span className="text-muted-foreground">▸</span> {line}
             </p>
           ))}

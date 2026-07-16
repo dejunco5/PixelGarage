@@ -254,8 +254,8 @@ export default function VehicleInfoOverlay({ records, startId, onClose, onNotesS
               data-testid="info-specs"
               className="grid grid-cols-2 gap-3 sm:grid-cols-3"
             >
-              {info.specs.map((s, i) => (
-                <Spec key={i} label={s.label} value={s.value} />
+              {info.specs.map((s) => (
+                <Spec key={s.label} label={s.label} value={s.value} />
               ))}
             </div>
           ) : null}
@@ -280,7 +280,7 @@ export default function VehicleInfoOverlay({ records, startId, onClose, onNotesS
             </div>
             <div data-testid="info-fun-facts" className="flex flex-col gap-3">
               {info.fun_facts.map((f, i) => (
-                <div key={i} className="card-cozy flex gap-3 p-4">
+                <div key={f} className="card-cozy flex gap-3 p-4">
                   <span className="font-vt323 text-2xl leading-none text-primary">{i + 1}</span>
                   <p className="font-nunito text-sm leading-relaxed text-foreground">{f}</p>
                 </div>

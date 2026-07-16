@@ -6,8 +6,10 @@ import requests
 
 BASE_URL = os.environ['REACT_APP_BACKEND_URL'].rstrip('/')
 
-DEMO_EMAIL = "demo@pixelgarage.app"
-DEMO_PASSWORD = "Demo1234!"
+# Test credentials come from the environment (fall back to the seeded demo defaults).
+DEMO_EMAIL = os.getenv("DEMO_EMAIL", "demo@pixelgarage.app")
+DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "Demo1234!")
+TEST_USER_PASSWORD = os.getenv("TEST_USER_PASSWORD", "Test1234!")
 
 
 @pytest.fixture(scope="session")
@@ -41,7 +43,7 @@ def fresh_user_client(base_url):
     s.headers.update({"Content-Type": "application/json"})
     email = f"test_{uuid.uuid4().hex[:10]}@pixelgarage.io"
     r = s.post(f"{base_url}/api/auth/register",
-               json={"email": email, "password": "Test1234!", "name": "TEST User"})
+               json={"email": email, "password": TEST_USER_PASSWORD, "name": "TEST User"})
     assert r.status_code == 200, f"register failed: {r.status_code} {r.text}"
     s.email = email  # type: ignore[attr-defined]
     return s
