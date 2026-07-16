@@ -51,6 +51,11 @@ async def startup():
     await db.user_sessions.create_index("session_token", unique=True)
     await db.car_records.create_index("user_id")
     await db.car_records.create_index("created_at")
+    await db.car_records.create_index(
+        [("make", "text"), ("model", "text"), ("color", "text"),
+         ("body_type", "text"), ("user_name", "text")],
+        name="record_text",
+    )
     await db.login_attempts.create_index("identifier")
     await db.routes.create_index("user_id")
     await db.routes.create_index("created_at")

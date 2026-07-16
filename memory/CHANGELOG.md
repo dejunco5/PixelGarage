@@ -115,3 +115,9 @@
 - Frontend: debounced (350ms) search boxes on GaragePage (garage-search-input) and FeedPage (feed-search-input) with clear buttons; chips/counts update to the searched subset; grandTotal preserved for empty-garage detection. Added a request-id guard so a stale response can't overwrite a newer search.
 - Bug fix: AdSense async TagError ("adsbygoogle.push ... already have ads") on Feed — caused by AdSlot remounting when search reset items to null. Fixed by mounting AdSlot once above the results branch.
 - Verified: testing_agent iteration_19 — 24/24 backend pytest + all frontend search flows + AdSense regression (7 sequential searches, 0 errors/overlays). No regressions.
+
+## 2026-06 — Search now index-backed ($text)
+- Replaced the O(N) case-insensitive regex search with a MongoDB `$text` index on car_records (make, model, color, body_type, user_name), created in server.py startup (name record_text). Serves both Garage and Feed search.
+- Search uses quoted PHRASE queries ($search: '"<q>"') to keep all-terms-adjacent semantics and avoid $text's default OR-tokenization (which had matched a no-match hyphenated query on the global feed).
+- Behavior change: whole-word matching now (e.g. "porsche", "911", multi-word "911 gt3 rs" work; partial fragments like "porsch" no longer match). `year` dropped from search fields ($text indexes strings only; numeric years never matched the old regex either).
+- Verified: pytest tests/test_search_feature.py 24/24 pass; curl confirms porsche(7)/911(2)/"911 gt3 rs"(1)/panamera(5)/boeing(1)/audi(1), feed porsche(11).

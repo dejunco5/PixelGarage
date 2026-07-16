@@ -1,5 +1,3 @@
-import re
-
 from fastapi import APIRouter, HTTPException, Depends
 
 from core.db import db
@@ -12,13 +10,10 @@ KNOWN_FILTER = {"sprite_image": {"$ne": None}, "collected": {"$ne": False}}
 
 
 def _feed_search(q: str):
-    q = (q or "").strip()
+    q = (q or "").strip().replace('"', "")
     if not q:
         return None
-    rx = {"$regex": re.escape(q), "$options": "i"}
-    return {"$or": [
-        {"make": rx}, {"model": rx}, {"year": rx}, {"color": rx}, {"user_name": rx},
-    ]}
+    return {"$text": {"$search": f'"{q}"'}}  # quoted => phrase match (avoids OR tokenization)
 
 
 @router.get("/feed")
@@ -28,7 +23,7 @@ async def get_feed(limit: int = 30, skip: int = 0, q: str = "", _: dict = Depend
     query = dict(KNOWN_FILTER)
     sf = _feed_search(q)
     if sf:
-        query["$and"] = [sf]
+        query.update(sf)  # $text at top level (uses the record_text index)
     docs = await db.car_records.find(query, {"_id": 0}).sort(
         "created_at", -1
     ).skip(skip).limit(limit).to_list(limit)

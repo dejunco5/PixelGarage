@@ -1,6 +1,5 @@
 from typing import List
 
-import re
 from fastapi import APIRouter, HTTPException, Depends, Query
 
 from core.db import db
@@ -19,14 +18,11 @@ _SORTS = {
 
 
 def _search_filter(q: str):
-    """Case-insensitive match across the main text fields of a record."""
-    q = (q or "").strip()
+    """Index-backed full-text (whole-word) phrase search across a record's text fields."""
+    q = (q or "").strip().replace('"', "")
     if not q:
         return None
-    rx = {"$regex": re.escape(q), "$options": "i"}
-    return {"$or": [
-        {"make": rx}, {"model": rx}, {"year": rx}, {"color": rx}, {"body_type": rx},
-    ]}
+    return {"$text": {"$search": f'"{q}"'}}  # quoted => phrase match (avoids OR tokenization)
 
 
 @router.post("/garage/{record_id}/collect")
@@ -85,7 +81,7 @@ async def get_garage(
             query["vehicle_type"] = type
     sf = _search_filter(q)
     if sf:
-        and_conds.append(sf)
+        query.update(sf)  # $text at top level (uses the record_text index)
     if and_conds:
         query["$and"] = and_conds
     field, direction = _SORTS.get(sort, _SORTS["newest"])
@@ -102,7 +98,7 @@ async def garage_type_counts(q: str = "", user: dict = Depends(current_user)):
     match = {"user_id": user["user_id"], "collected": {"$ne": False}}
     sf = _search_filter(q)
     if sf:
-        match["$and"] = [sf]
+        match.update(sf)
     pipeline = [
         {"$match": match},
         {"$group": {"_id": {"$ifNull": ["$vehicle_type", "Car"]}, "count": {"$sum": 1}}},
