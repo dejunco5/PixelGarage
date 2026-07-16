@@ -9,6 +9,7 @@ import ResultView from "@/components/ResultView";
 import LocationPicker from "@/components/LocationPicker";
 import AdSlot from "@/components/AdSlot";
 import { useAuth } from "@/context/AuthContext";
+import { useSettings } from "@/context/SettingsContext";
 
 export default function ScanPage() {
   const [status, setStatus] = useState("idle"); // idle | processing | done
@@ -16,12 +17,13 @@ export default function ScanPage() {
   const [collecting, setCollecting] = useState(false);
   const [owned, setOwned] = useState(false);
   const { user, checkAuth } = useAuth();
+  const { settings } = useSettings();
   const navigate = useNavigate();
 
   // Location state (optional).
   const [locEnabled, setLocEnabled] = useState(false);
   const [location, setLocation] = useState(null);
-  const [precision, setPrecision] = useState("exact");
+  const [precision, setPrecision] = useState(settings.defaultPrecision);
 
   const handleImage = async (base64) => {
     setResult(null);

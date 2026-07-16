@@ -12,6 +12,7 @@ import FilterSortMenu from "@/components/FilterSortMenu";
 import AdSlot from "@/components/AdSlot";
 import { formatWhen, carIcon } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
+import { useSettings } from "@/context/SettingsContext";
 
 const PAGE = 24;
 
@@ -38,8 +39,11 @@ function InvalidateSize() {
 
 function FeedCard({ item }) {
   const navigate = useNavigate();
+  const { settings } = useSettings();
   const hasSprite = Boolean(item.sprite_image);
-  const [mode, setMode] = useState(hasSprite ? "sprite" : "photo");
+  const [mode, setMode] = useState(
+    hasSprite && settings.defaultMedia === "sprite" ? "sprite" : "photo"
+  );
   const [flipped, setFlipped] = useState(false);
   const [overlayVisible, setOverlayVisible] = useState(true);
   const [place, setPlace] = useState(null);

@@ -38,6 +38,18 @@ export function pathDistanceKm(points) {
 
 export function formatDistance(km) {
   if (km == null) return "—";
+  let unit = "km";
+  try {
+    const u = localStorage.getItem("pg-distance-unit");
+    if (u === "mi") unit = "mi";
+  } catch {
+    /* ignore */
+  }
+  if (unit === "mi") {
+    const mi = km * 0.621371;
+    if (mi < 0.1) return `${Math.round(mi * 5280)} ft`;
+    return `${mi.toFixed(1)} mi`;
+  }
   if (km < 1) return `${Math.round(km * 1000)} m`;
   return `${km.toFixed(1)} km`;
 }

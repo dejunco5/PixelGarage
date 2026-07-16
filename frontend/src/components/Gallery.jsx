@@ -2,10 +2,14 @@ import { useState, useEffect } from "react";
 import { Trash2, MapPin, Key } from "lucide-react";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import { formatWhen } from "@/lib/mapUtils";
+import { useSettings } from "@/context/SettingsContext";
 
 function GalleryCard({ item, onDelete, onOpen }) {
+  const { settings } = useSettings();
   const hasSprite = Boolean(item.sprite_image);
-  const [mode, setMode] = useState(hasSprite ? "sprite" : "photo");
+  const [mode, setMode] = useState(
+    hasSprite && settings.defaultMedia === "sprite" ? "sprite" : "photo"
+  );
   const src = mode === "sprite" && hasSprite ? item.sprite_image : item.original_image;
   const hasLoc = item.lat != null && item.lng != null;
   const obscured = item.location_precision === "obscured";

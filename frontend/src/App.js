@@ -19,8 +19,10 @@ import RoutesPage from "@/pages/RoutesPage";
 import RouteRecordPage from "@/pages/RouteRecordPage";
 import RouteDetailPage from "@/pages/RouteDetailPage";
 import ProPage from "@/pages/ProPage";
+import SettingsPage from "@/pages/SettingsPage";
 import PrivacyPage from "@/pages/PrivacyPage";
 import ConsentBanner from "@/components/ConsentBanner";
+import { SettingsProvider } from "@/context/SettingsContext";
 
 function AppRouter() {
   const location = useLocation();
@@ -48,6 +50,7 @@ function AppRouter() {
         <Route path="/routes/new" element={<RouteRecordPage />} />
         <Route path="/routes/:id" element={<RouteDetailPage />} />
         <Route path="/pro" element={<ProPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/u/:userId" element={<PublicProfilePage />} />
       </Route>
@@ -63,7 +66,8 @@ function App() {
     const onScroll = () => {
       if (raf) return;
       raf = requestAnimationFrame(() => {
-        const shift = -(window.scrollY * 0.15);
+        const reduce = document.documentElement.classList.contains("reduce-motion");
+        const shift = reduce ? 0 : -(window.scrollY * 0.15);
         document.documentElement.style.setProperty("--bg-shift", `${shift}px`);
         raf = 0;
       });
@@ -91,10 +95,12 @@ function App() {
       />
       <BrowserRouter>
         <ThemeProvider>
-          <AuthProvider>
-            <AppRouter />
-            <ConsentBanner />
-          </AuthProvider>
+          <SettingsProvider>
+            <AuthProvider>
+              <AppRouter />
+              <ConsentBanner />
+            </AuthProvider>
+          </SettingsProvider>
         </ThemeProvider>
       </BrowserRouter>
     </div>

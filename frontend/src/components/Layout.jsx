@@ -1,7 +1,6 @@
 import { NavLink, useNavigate, Outlet, Link } from "react-router-dom";
-import { ScanLine, Warehouse, User, LogOut, Map, Rss, Sun, Moon, Crown, Menu, Route } from "lucide-react";
+import { ScanLine, Warehouse, User, LogOut, Map, Rss, Crown, Menu, Route, Settings } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { useTheme } from "@/context/ThemeContext";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -17,6 +16,7 @@ const links = [
   { to: "/map", label: "Map", icon: Map, testid: "nav-map" },
   { to: "/garage", label: "Garage", icon: Warehouse, testid: "nav-garage" },
   { to: "/profile", label: "Profile", icon: User, testid: "nav-profile" },
+  { to: "/settings", label: "Settings", icon: Settings, testid: "nav-settings" },
 ];
 
 // Profile shows the driver's avatar (falls back to the generic icon).
@@ -29,7 +29,6 @@ function LinkIcon({ to, Icon, picture, size = "h-4 w-4" }) {
 
 export default function Layout() {
   const { user, logout } = useAuth();
-  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -89,14 +88,6 @@ export default function Layout() {
               <Crown className="h-4 w-4" />
               <span className="hidden sm:inline">{user?.is_pro ? "Pro" : "Go Pro"}</span>
             </Link>
-            <button
-              data-testid="theme-toggle"
-              onClick={toggleTheme}
-              title="Toggle theme"
-              className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
-            >
-              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
             <span className="hidden font-nunito text-sm font-semibold text-muted-foreground lg:inline">
               {user?.name || user?.email}
             </span>
