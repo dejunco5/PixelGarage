@@ -166,3 +166,7 @@
 
 ## 2026-06 — Vehicle-sprite background pattern
 - Replaced the radial-gradient dot background texture (body::before) with a tiled SVG data-URI of chunky 16-bit vehicle silhouettes (car, truck, motorcycle, plane, boat), small enough to read as an allover pattern. Kept the original subtle tinting: foreground-tone + coral primary-tone sprites at ~5-7% alpha; separate light/dark tiles. 260x180 repeating tile. Applies app-wide. Verified both themes via screenshot.
+
+## 2026-06 — Background: legible line-art sprites + parallax
+- Replaced the chunky pixel silhouettes with crisp Lucide line-art vehicle icons (car, truck, bike, plane, sailboat) for much better legibility; kept subtle foreground + coral-primary tinting, separate light/dark tiles, 260x180 repeat.
+- Added gentle scroll parallax: App.js scroll listener sets --bg-shift = -scrollY*0.15 (rAF-throttled); body::before uses background-position: 0 var(--bg-shift). Verified: shift updates 0 -> -180px on scroll; both themes render.
