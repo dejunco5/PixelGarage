@@ -4,6 +4,7 @@ import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import { Map as MapIcon, Loader2, User } from "lucide-react";
 import api from "@/lib/api";
 import { carIcon, formatWhen } from "@/lib/mapUtils";
+import AdSlot from "@/components/AdSlot";
 import { useAuth } from "@/context/AuthContext";
 
 function ScanPopup({ point, detail }) {
@@ -169,6 +170,8 @@ export default function MapPage() {
           )}
         </div>
       )}
+
+      <AdSlot slot="" testid="ad-map-bottom" className="mt-6" />
     </div>
   );
 }

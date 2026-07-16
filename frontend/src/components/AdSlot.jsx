@@ -16,7 +16,7 @@ function ensureScript() {
 }
 
 // Renders a responsive AdSense unit. Hidden for Pro users and when no client id is set.
-export default function AdSlot({ slot = "", className = "", label = true }) {
+export default function AdSlot({ slot = "", className = "", label = true, testid = "ad-slot" }) {
   const ref = useRef(null);
   const pushed = useRef(false);
   const { user } = useAuth();
@@ -40,7 +40,7 @@ export default function AdSlot({ slot = "", className = "", label = true }) {
   if (!CLIENT || isPro) return null;
 
   return (
-    <div data-testid="ad-slot" className={`card-cozy overflow-hidden p-2 ${className}`}>
+    <div data-testid={testid} className={`card-cozy overflow-hidden p-2 ${className}`}>
       {label && (
         <p className="mb-1 text-center font-vt323 text-xs uppercase tracking-widest text-muted-foreground">
           advertisement

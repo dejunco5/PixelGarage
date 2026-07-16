@@ -252,7 +252,6 @@ export default function FeedPage() {
 
   useEffect(() => {
     const id = ++reqRef.current;
-    setItems(null);
     load(0, debouncedSearch, id);
   }, [debouncedSearch, load]);
 
@@ -287,7 +286,7 @@ export default function FeedPage() {
         </div>
       </div>
 
-      <AdSlot slot="" className="mb-6" />
+      <AdSlot slot="" testid="ad-feed-top" className="mb-6" />
 
       {items === null ? (
         <div className="flex justify-center py-20">
@@ -303,10 +302,20 @@ export default function FeedPage() {
             data-testid="feed-grid"
             className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
           >
-            {items.map((item) => (
+            {items.slice(0, items.length > 6 ? Math.ceil(items.length / 2) : items.length).map((item) => (
               <FeedCard key={item.id} item={item} />
             ))}
           </div>
+          {items.length > 6 && (
+            <>
+              <AdSlot slot="" testid="ad-feed-mid" className="my-6" />
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {items.slice(Math.ceil(items.length / 2)).map((item) => (
+                  <FeedCard key={item.id} item={item} />
+                ))}
+              </div>
+            </>
+          )}
           {hasMore && (
             <div className="mt-8 flex justify-center">
               <button
@@ -322,6 +331,8 @@ export default function FeedPage() {
           )}
         </>
       )}
+
+      <AdSlot slot="" testid="ad-feed-end" className="mt-6" />
     </div>
   );
 }

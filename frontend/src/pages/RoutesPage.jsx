@@ -6,6 +6,7 @@ import {
   MapPin, Clock, Globe, Lock, User, Car,
 } from "lucide-react";
 import api from "@/lib/api";
+import AdSlot from "@/components/AdSlot";
 import { useAuth } from "@/context/AuthContext";
 import { formatDistance, formatDuration, formatDrivenDate, parseGpx } from "@/lib/routeUtils";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -306,6 +307,8 @@ export default function RoutesPage() {
           <Grid list={feed} showDriver hasMore={feedMore} which="feed" />
         </TabsContent>
       </Tabs>
+
+      <AdSlot slot="" testid="ad-routes-bottom" className="mt-8" />
 
       <NewRouteDialog open={newOpen} onOpenChange={setNewOpen} />
     </div>

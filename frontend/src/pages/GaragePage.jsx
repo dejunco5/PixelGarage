@@ -8,6 +8,7 @@ import { Link, useNavigate } from "react-router-dom";
 import api from "@/lib/api";
 import Gallery from "@/components/Gallery";
 import SearchBox from "@/components/SearchBox";
+import AdSlot from "@/components/AdSlot";
 import VehicleInfoOverlay from "@/components/VehicleInfoOverlay";
 import { useAuth } from "@/context/AuthContext";
 
@@ -96,7 +97,6 @@ export default function GaragePage() {
   // Reload list + counts whenever filter, sort, or search changes.
   useEffect(() => {
     const id = ++reqRef.current;
-    setItems(null);
     load(0, filterType, sortBy, debouncedSearch, id);
     loadCounts(debouncedSearch, id);
   }, [filterType, sortBy, debouncedSearch, load, loadCounts]);
@@ -230,7 +230,23 @@ export default function GaragePage() {
             </div>
           ) : (
             <>
-              <Gallery items={items} onDelete={handleDelete} onOpen={(item) => setOpenId(item.id)} />
+              {items.length > 6 ? (
+                <>
+                  <Gallery
+                    items={items.slice(0, Math.ceil(items.length / 2))}
+                    onDelete={handleDelete}
+                    onOpen={(item) => setOpenId(item.id)}
+                  />
+                  <AdSlot slot="" testid="ad-garage-mid" className="my-6" />
+                  <Gallery
+                    items={items.slice(Math.ceil(items.length / 2))}
+                    onDelete={handleDelete}
+                    onOpen={(item) => setOpenId(item.id)}
+                  />
+                </>
+              ) : (
+                <Gallery items={items} onDelete={handleDelete} onOpen={(item) => setOpenId(item.id)} />
+              )}
               {hasMore && (
                 <div className="mt-8 flex justify-center">
                   <button
@@ -245,6 +261,7 @@ export default function GaragePage() {
               )}
             </>
           )}
+          <AdSlot slot="" testid="ad-garage-end" className="mt-8" />
         </>
       )}
 
