@@ -117,7 +117,7 @@ export default function MapPage() {
 
   return (
     <div data-testid="map-page">
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
             <MapIcon className="h-5 w-5" />
@@ -128,6 +128,10 @@ export default function MapPage() {
           {Array.isArray(points) && <span className="chip">{points.length}</span>}
         </div>
       </div>
+      <p className="mb-8 max-w-2xl font-nunito text-base text-muted-foreground">
+        Every located scan, pinned across the globe. Explore where rides have been spotted and see
+        the world through pixel eyes — then tag a location on your next scan to leave your mark.
+      </p>
 
       {points === null ? (
         <div className="flex justify-center py-20">

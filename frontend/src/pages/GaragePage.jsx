@@ -130,7 +130,7 @@ export default function GaragePage() {
 
   return (
     <div data-testid="garage-page">
-      <div className="mb-6 flex items-center gap-3">
+      <div className="mb-3 flex items-center gap-3">
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
           <Warehouse className="h-5 w-5" />
         </span>
@@ -139,6 +139,10 @@ export default function GaragePage() {
         </h1>
         {grandTotal != null && <span className="chip">{grandTotal}</span>}
       </div>
+      <p className="mb-8 max-w-2xl font-nunito text-base text-muted-foreground">
+        Your whole collection, parked in one place. Filter by type, search for that one special ride,
+        and watch your fleet grow. Tap any sprite to pop the hood on its details.
+      </p>
 
       {grandTotal == null ? (
         <div className="flex justify-center py-20">

@@ -111,7 +111,7 @@ export default function ScanPage() {
 
   return (
     <div data-testid="scan-page">
-      <div className="mb-6 flex items-center gap-3">
+      <div className="mb-3 flex items-center gap-3">
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
           <ScanLine className="h-5 w-5" />
         </span>
@@ -119,6 +119,10 @@ export default function ScanPage() {
           Scan
         </h1>
       </div>
+      <p className="mb-8 max-w-2xl font-nunito text-base text-muted-foreground">
+        Point your camera at any car, bike, plane, boat, or tractor and let the AI work its magic.
+        Every scan becomes a crisp pixel-art sprite for your garage — so, what are you rolling up on today?
+      </p>
       {user && !user.is_pro && user.scan_limit != null && (
         <div
           data-testid="scan-usage"

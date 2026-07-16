@@ -273,7 +273,7 @@ export default function RoutesPage() {
 
   return (
     <div data-testid="routes-page">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
             <RouteIcon className="h-5 w-5" />
@@ -290,6 +290,10 @@ export default function RoutesPage() {
           <Plus className="h-4 w-4" /> New Route
         </button>
       </div>
+      <p className="mb-8 max-w-2xl font-nunito text-base text-muted-foreground">
+        Log the drives worth remembering. Record live as you roll, sketch a path on the map, or import
+        a GPX — each route saved with distance, time, and the weather you drove through. Where to next?
+      </p>
 
       <Tabs defaultValue="mine">
         <TabsList className="mb-6 font-fredoka">

@@ -265,7 +265,7 @@ export default function FeedPage() {
 
   return (
     <div data-testid="feed-page">
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
             <Rss className="h-5 w-5" />
@@ -285,6 +285,10 @@ export default function FeedPage() {
           />
         </div>
       </div>
+      <p className="mb-8 max-w-2xl font-nunito text-base text-muted-foreground">
+        See what the community is spotting right now. Fresh sprites are rolling in from drivers all
+        over — scroll through, get inspired, then go add your own catches to the feed.
+      </p>
 
       <AdSlot slot="" testid="ad-feed-top" className="mb-6" />
 
