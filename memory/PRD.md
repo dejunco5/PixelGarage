@@ -210,3 +210,11 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Map route pins were hardcoded #2f9e8f (teal) — identical/similar to scan pins (primary) in teal/cyan themes. Added a contrasting `--route-pin` CSS var to ALL 10 themes (hue chosen ~complementary to each theme's primary); .map-pin.route + the Map legend Route dot now use it. Neutralized hardcoded "Coral dots / teal squares" copy.
 - NOTE/learning: parallel search_replace on the SAME file dropped 3 edits silently — re-added coastal/deepsea/terminal route-pin vars sequentially. Avoid parallel edits to one file.
 - Verified: /community/stats returns trending_vibes; screenshots show chip row + click-to-filter working; deepsea theme map shows scan=cyan rgb(43,189,238) vs route=orange rgb(244,154,52), clearly distinct. Demo theme reset to sunny.
+
+## Demo / Guest Mode (2026-07-16)
+- "Explore the demo" button on /login (data-testid=demo-mode-btn) -> POST /api/auth/demo creates an isolated throwaway guest (is_guest=true), pre-seeded by cloning ~8 cars + up to 3 routes from the demo account (no AI calls; notes stripped). Sets session cookie.
+- READ-ONLY: server.py `demo_readonly` middleware blocks all guest POST/PUT/DELETE/PATCH (except /api/auth/*) with 403 {code:"demo_readonly"}. Frontend: hides garage delete buttons, scan capture (scan-guest-gate), vehicle/route notes editors + route delete; api.js interceptor nudges on 403; settings persist skipped for guests (apply locally).
+- Persistent DemoBanner (in sticky header) with "Create free account" -> sets localStorage pg-signup-intent + logout -> AuthPage opens Register mode (fixed the initial-mode useState sync bug via intent flag + useEffect).
+- Community isolation: guest data (guest=true flag + is_guest users) excluded from feed/map/routes-feed/stats/leaderboards/drivers-count. _cleanup_guests prunes guest accounts+data >24h on each demo login.
+- Backend schema/user: public_user now returns is_guest.
+- Verified: testing agent iteration_31 backend 18/18 pass; frontend 6/7 initially (signup-tab bug) -> FIXED + re-verified via screenshot (lands on Register). Credentials in test_credentials.md.

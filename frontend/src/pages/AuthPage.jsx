@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { Loader2, PlayCircle } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -7,7 +7,19 @@ import { formatApiError } from "@/lib/api";
 export default function AuthPage() {
   const { user, login, register, loginWithGoogle, startDemo } = useAuth();
   const [params] = useSearchParams();
-  const [mode, setMode] = useState(params.get("mode") === "register" ? "register" : "login");
+  const [mode, setMode] = useState(() => {
+    if (params.get("mode") === "register") return "register";
+    if (localStorage.getItem("pg-signup-intent")) {
+      localStorage.removeItem("pg-signup-intent");
+      return "register";
+    }
+    return "login";
+  });
+
+  // Keep the form mode in sync with the URL (?mode=register).
+  useEffect(() => {
+    if (params.get("mode") === "register") setMode("register");
+  }, [params]);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

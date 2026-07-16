@@ -55,6 +55,7 @@ async def _seed_guest(guest_id: str):
         r["user_name"] = "Demo Explorer"
         r["user_picture"] = None
         r["guest"] = True
+        r.pop("notes", None)
         r["created_at"] = (now - timedelta(days=i)).isoformat()
         r["collected"] = True
         clones.append(r)
