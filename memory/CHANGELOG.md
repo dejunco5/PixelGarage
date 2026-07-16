@@ -127,3 +127,8 @@
 - Backend: services/search.py suggest_terms + GET /api/garage/suggest & GET /api/feed/suggest — SUBSTRING (partial) match on make/model, returns distinct makes then 'make model' combos ranked by frequency (top 8). Bridges the whole-word $text gap: typing 'porsch' suggests 'Porsche', picking it runs the fast $text search.
 - Placeholders set to "Search make or model…" to match what suggestions cover; blurTimer cleanup on unmount; route-ordering guard comment added.
 - Verified: testing_agent iteration_20 — 48/48 backend pytest (new test_suggest_feature.py + prior search tests) + all frontend autocomplete/keyboard/clear/feed/AdSense flows. Zero bugs.
+
+## 2026-06 — Optional notes on scans
+- Added an optional `notes` field to car_records + `PUT /api/garage/{id}/notes` (owner-only, max 1000 chars, blank clears to null).
+- Frontend: new "My Notes" section in the Garage VehicleInfoOverlay, rendered below Garage Lore (fun facts). Editable textarea with char counter + Save (disabled unless changed); shows toast on save; parent garage items update so notes persist across carousel navigation/reopen.
+- Verified: curl (set/persist/clear/404) + screenshots (renders below fun facts, save → "Notes saved" toast, button disables). Demo test note cleaned up.

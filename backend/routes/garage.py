@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException, Depends, Query
 
 from core.db import db
 from core.deps import current_user
-from models.schemas import CarRecord
+from models.schemas import CarRecord, NotesUpdate
 from badges import BADGES, evaluate_badges
 from services.search import suggest_terms
 
@@ -55,6 +55,17 @@ async def collect_record(record_id: str, user: dict = Depends(current_user)):
     new_badges = [b for b in BADGES if b["id"] in new_ids]
 
     return {"record": doc, "new_badges": new_badges}
+
+
+@router.put("/garage/{record_id}/notes")
+async def update_notes(record_id: str, req: NotesUpdate, user: dict = Depends(current_user)):
+    notes = (req.notes or "").strip() or None
+    res = await db.car_records.update_one(
+        {"id": record_id, "user_id": user["user_id"]}, {"$set": {"notes": notes}}
+    )
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Record not found")
+    return {"id": record_id, "notes": notes}
 
 
 @router.get("/garage", response_model=List[CarRecord])

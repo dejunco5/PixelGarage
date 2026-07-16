@@ -253,6 +253,9 @@ export default function GaragePage() {
           records={items}
           startId={openId}
           onClose={() => setOpenId(null)}
+          onNotesSaved={(id, notes) =>
+            setItems((prev) => prev.map((r) => (r.id === id ? { ...r, notes } : r)))
+          }
         />
       )}
     </div>

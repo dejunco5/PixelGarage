@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { X, ChevronLeft, ChevronRight, Loader2, BookOpen } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine } from "lucide-react";
+import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import api from "@/lib/api";
 
@@ -13,7 +14,7 @@ function Spec({ label, value }) {
   );
 }
 
-export default function VehicleInfoOverlay({ records, startId, onClose }) {
+export default function VehicleInfoOverlay({ records, startId, onClose, onNotesSaved }) {
   const n = records.length;
   const startIdx = Math.max(0, records.findIndex((r) => r.id === startId));
   const [index, setIndex] = useState(startIdx);
@@ -22,16 +23,19 @@ export default function VehicleInfoOverlay({ records, startId, onClose }) {
   const hasSprite = Boolean(item?.sprite_image);
   const [mode, setMode] = useState(hasSprite ? "sprite" : "photo");
   const [info, setInfo] = useState(null); // null = loading
+  const [noteText, setNoteText] = useState(item?.notes || "");
+  const [savingNote, setSavingNote] = useState(false);
   const cache = useRef({});
   const touchX = useRef(null);
 
   const prev = useCallback(() => setIndex((i) => (i - 1 + n) % n), [n]);
   const next = useCallback(() => setIndex((i) => (i + 1) % n), [n]);
 
-  // Reset image mode when the vehicle changes.
+  // Reset image mode + notes draft when the vehicle changes.
   useEffect(() => {
     setMode(item?.sprite_image ? "sprite" : "photo");
-  }, [index, item?.sprite_image]);
+    setNoteText(item?.notes || "");
+  }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Fetch (and cache) AI vehicle info for the current make/model.
   useEffect(() => {
@@ -89,6 +93,20 @@ export default function VehicleInfoOverlay({ records, startId, onClose }) {
     if (dx > 60) prev();
     else if (dx < -60) next();
     touchX.current = null;
+  };
+
+  const noteDirty = noteText.trim() !== (item.notes || "").trim();
+  const saveNote = async () => {
+    setSavingNote(true);
+    try {
+      const { data } = await api.put(`/garage/${item.id}/notes`, { notes: noteText });
+      onNotesSaved?.(item.id, data.notes);
+      toast.success("Notes saved");
+    } catch {
+      toast.error("Couldn't save your notes");
+    } finally {
+      setSavingNote(false);
+    }
   };
 
   return createPortal(
@@ -208,6 +226,36 @@ export default function VehicleInfoOverlay({ records, startId, onClose }) {
         )}
 
         {/* Mobile carousel controls are rendered as a viewport-fixed sibling below. */}
+
+        {/* My Notes (owner's personal notes, saved per scan) */}
+        <div className="mt-10">
+          <div className="mb-4 flex items-center gap-2">
+            <PenLine className="h-5 w-5 text-primary" />
+            <h2 className="font-fredoka text-2xl font-bold text-foreground">My Notes</h2>
+          </div>
+          <textarea
+            data-testid="info-notes-input"
+            value={noteText}
+            onChange={(e) => setNoteText(e.target.value)}
+            maxLength={1000}
+            rows={4}
+            placeholder="Add your own notes — where you spotted it, a memory, mods, why it caught your eye…"
+            className="w-full resize-y rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
+          />
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <span className="font-nunito text-xs text-muted-foreground">
+              {noteText.length}/1000
+            </span>
+            <button
+              data-testid="info-notes-save"
+              onClick={saveNote}
+              disabled={!noteDirty || savingNote}
+              className="btn-primary-cozy flex items-center gap-2 px-5 py-2.5 disabled:opacity-50"
+            >
+              {savingNote && <Loader2 className="h-4 w-4 animate-spin" />} Save notes
+            </button>
+          </div>
+        </div>
 
         <div className="h-6" />
       </div>
