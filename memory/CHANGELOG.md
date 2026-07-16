@@ -163,3 +163,6 @@
 
 ## 2026-06 — Reset filters link
 - FilterSortMenu now shows a "Reset filters" link (top of popover) whenever any section differs from its default; clicking resets all sections to defaults. Sections pass `defaultId` (type/source="all", sort="newest"). Applied on Garage, Feed, Routes. Verified via screenshots.
+
+## 2026-06 — Vehicle-sprite background pattern
+- Replaced the radial-gradient dot background texture (body::before) with a tiled SVG data-URI of chunky 16-bit vehicle silhouettes (car, truck, motorcycle, plane, boat), small enough to read as an allover pattern. Kept the original subtle tinting: foreground-tone + coral primary-tone sprites at ~5-7% alpha; separate light/dark tiles. 260x180 repeating tile. Applies app-wide. Verified both themes via screenshot.
