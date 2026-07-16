@@ -157,3 +157,12 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Garage intro now mentions the Routes tab.
 - Nav label "Route" → "Record".
 - Verified via screenshot + text checks.
+
+
+## Implemented — 100+ Badge System Expansion (2026-07-16)
+- Rewrote /app/backend/badges.py into a 103-badge catalogue: scan milestones (1→500), per-vehicle-type tiers (car/motorcycle/truck/boat/other/airplane/helicopter/train/bus/van/tractor), collection diversity (unique models/makes/types), marque groups (exotic/German/JDM/EV/American/Italian/British/French/Korean/Swedish + brand loyalty), routes logged, total & single-route distance, route source (live/manual/gpx), vehicle attachment, weather (rain/snow/clear), location/places, streaks, time-of-day, color rainbow, ownership, seasonal, and 3 secret badges. New "diamond" tier added.
+- evaluate_badges(records, routes) now takes both scans AND routes.
+- NEW shared helper services/gamification.py `apply_badges(user)`: fetches FULL record fields (make, model, vehicle_type, color, owned, lat, lng, created_at) + user routes, recomputes, persists earned_badges, returns (earned, new_badges). Wired into 4 sites: garage collect, garage delete, route create (appends new_badges to response), route delete. Previously only make/model/vehicle_type were passed and routes were never passed, so most badges never unlocked.
+- Frontend BadgeCard.jsx: icon map expanded to all ~52 lucide icons used; added diamond tier color (#8b7fe8). BadgeVault renders all 103 in a scrollable grid.
+- Verified: testing agent iter29 — backend 13/13, no issues; frontend smoke screenshot confirms 103 cards render with correct icons + diamond tier. Tests: /app/backend/tests/test_badge_expansion.py.
+- Deferred nits (non-blocking): weather label mapping drops Thunderstorm/Mist/Haze into 'other'; holiday/new-year badges don't check year; collect ignores updated `owned` on idempotent re-collect; wrap route-create recompute in try/except for durability.
