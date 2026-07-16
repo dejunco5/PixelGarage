@@ -16,6 +16,23 @@ def _public(doc: dict) -> dict:
     return doc
 
 
+def _downsample(points, n=50):
+    """Reduce a point list to at most ~n points for lightweight previews/maps."""
+    if not points:
+        return []
+    if len(points) <= n:
+        return points
+    step = (len(points) - 1) / (n - 1)
+    return [points[round(i * step)] for i in range(n)]
+
+
+def _with_path(doc: dict) -> dict:
+    """Replace the full points array with a downsampled 'path' for list/map use."""
+    pts = doc.pop("points", None) or []
+    doc["path"] = _downsample(pts)
+    return doc
+
+
 @router.get("/weather")
 async def weather(lat: float, lng: float, _: dict = Depends(current_user)):
     w = await fetch_weather(lat, lng)
@@ -93,9 +110,9 @@ async def my_routes(
     query = _route_source_cond({"user_id": user["user_id"]}, source)
     field, direction = _ROUTE_SORTS.get(sort, _ROUTE_SORTS["newest"])
     docs = await db.routes.find(
-        query, {"_id": 0, "points": 0}
+        query, {"_id": 0}
     ).sort(field, direction).skip(skip).limit(limit).to_list(limit)
-    return docs
+    return [_with_path(d) for d in docs]
 
 
 @router.get("/routes/feed")
@@ -111,9 +128,37 @@ async def routes_feed(
     query = _route_source_cond({"visibility": "public"}, source)
     field, direction = _ROUTE_SORTS.get(sort, _ROUTE_SORTS["newest"])
     docs = await db.routes.find(
-        query, {"_id": 0, "points": 0}
+        query, {"_id": 0}
     ).sort(field, direction).skip(skip).limit(limit).to_list(limit)
-    return docs
+    return [_with_path(d) for d in docs]
+
+
+@router.get("/map/routes")
+async def map_routes(_: dict = Depends(current_user)):
+    """Public routes for the map: a start-point pin + a downsampled path preview."""
+    docs = await db.routes.find(
+        {"visibility": "public"}, {"_id": 0}
+    ).sort("created_at", -1).limit(500).to_list(500)
+    out = []
+    for d in docs:
+        pts = d.get("points") or []
+        if not pts:
+            continue
+        out.append({
+            "id": d["id"],
+            "name": d.get("name"),
+            "distance_km": d.get("distance_km"),
+            "duration_sec": d.get("duration_sec"),
+            "driven_at": d.get("driven_at"),
+            "created_at": d.get("created_at"),
+            "user_id": d.get("user_id"),
+            "user_name": d.get("user_name"),
+            "user_picture": d.get("user_picture"),
+            "lat": pts[0]["lat"],
+            "lng": pts[0]["lng"],
+            "path": _downsample(pts),
+        })
+    return out
 
 
 @router.get("/routes/{route_id}")

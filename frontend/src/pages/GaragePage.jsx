@@ -9,6 +9,8 @@ import api from "@/lib/api";
 import Gallery from "@/components/Gallery";
 import SearchBox from "@/components/SearchBox";
 import FilterSortMenu from "@/components/FilterSortMenu";
+import CategoryToggle from "@/components/CategoryToggle";
+import RoutesGrid from "@/components/RoutesGrid";
 import AdSlot from "@/components/AdSlot";
 import VehicleInfoOverlay from "@/components/VehicleInfoOverlay";
 import { useAuth } from "@/context/AuthContext";
@@ -28,6 +30,7 @@ const SORTS = [
 ];
 
 export default function GaragePage() {
+  const [category, setCategory] = useState("vehicles");
   const [items, setItems] = useState(null);
   const [counts, setCounts] = useState({});
   const [total, setTotal] = useState(0);
@@ -138,6 +141,14 @@ export default function GaragePage() {
         and watch your fleet grow. Tap any sprite to pop the hood on its details.
       </p>
 
+      <div className="mb-6">
+        <CategoryToggle value={category} onChange={setCategory} testid="garage-category" />
+      </div>
+
+      {category === "routes" ? (
+        <RoutesGrid mine={true} />
+      ) : (
+      <>
       {grandTotal == null ? (
         <div className="flex justify-center py-20">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -256,6 +267,8 @@ export default function GaragePage() {
           )}
           <AdSlot slot="" testid="ad-garage-end" className="mt-8" />
         </>
+      )}
+      </>
       )}
 
       {openId && (

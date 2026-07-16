@@ -296,3 +296,7 @@ body::before {
 .map-pin.obscured {
     background: hsl(var(--secondary));
 }
+.map-pin.route {
+    background: #2f9e8f;
+    border-radius: 4px;
+}

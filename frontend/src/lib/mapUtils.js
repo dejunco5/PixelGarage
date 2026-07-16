@@ -9,6 +9,15 @@ export const carIcon = (obscured = false) =>
     popupAnchor: [0, -8],
   });
 
+export const routeIcon = () =>
+  L.divIcon({
+    className: "",
+    html: `<div class="map-pin route"></div>`,
+    iconSize: [16, 16],
+    iconAnchor: [8, 8],
+    popupAnchor: [0, -8],
+  });
+
 export function formatWhen(iso) {
   try {
     const d = new Date(iso);

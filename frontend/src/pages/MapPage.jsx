@@ -1,11 +1,66 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
-import { Map as MapIcon, Loader2, User } from "lucide-react";
+import { Map as MapIcon, Loader2, User, Route as RouteIcon, Clock } from "lucide-react";
 import api from "@/lib/api";
-import { carIcon, formatWhen } from "@/lib/mapUtils";
+import { carIcon, routeIcon, formatWhen } from "@/lib/mapUtils";
+import RoutePreview from "@/components/RoutePreview";
+import { formatDistance, formatDuration } from "@/lib/routeUtils";
 import AdSlot from "@/components/AdSlot";
 import { useAuth } from "@/context/AuthContext";
+
+function RoutePopup({ r }) {
+  const navigate = useNavigate();
+  return (
+    <div className="w-52">
+      <div className="mb-2 h-28 w-full overflow-hidden rounded-lg border-2 border-border bg-muted p-1">
+        <RoutePreview path={r.path} className="h-full w-full" />
+      </div>
+      <button
+        data-testid={`map-route-title-${r.id}`}
+        onClick={() => navigate(`/routes/${r.id}`)}
+        className="block w-full truncate text-left font-fredoka text-sm font-semibold text-foreground hover:text-primary"
+      >
+        {r.name}
+      </button>
+      <p className="mt-0.5 flex items-center gap-2 font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
+        <RouteIcon className="h-3 w-3 text-primary" /> {formatDistance(r.distance_km)}
+        {r.duration_sec != null && (
+          <>
+            <Clock className="h-3 w-3" /> {formatDuration(r.duration_sec)}
+          </>
+        )}
+      </p>
+      <div className="mt-1.5 flex items-center justify-between gap-2">
+        <button
+          data-testid={`map-route-driver-${r.id}`}
+          onClick={() => r.user_id && navigate(`/u/${r.user_id}`)}
+          disabled={!r.user_id}
+          className="flex min-w-0 items-center gap-1.5 text-left disabled:cursor-default"
+        >
+          {r.user_picture ? (
+            <img src={r.user_picture} alt="driver" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+          ) : (
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+              <User className="h-3.5 w-3.5" />
+            </span>
+          )}
+          <span className="min-w-0 leading-tight">
+            <span className="block font-vt323 text-[10px] uppercase tracking-wider text-muted-foreground">
+              Driven by
+            </span>
+            <span className="block truncate font-fredoka text-xs font-semibold text-foreground hover:text-primary">
+              {r.user_name || "Anon"}
+            </span>
+          </span>
+        </button>
+        <span className="shrink-0 font-nunito text-[10px] text-muted-foreground">
+          {formatWhen(r.driven_at || r.created_at)}
+        </span>
+      </div>
+    </div>
+  );
+}
 
 function ScanPopup({ point, detail }) {
   const navigate = useNavigate();
@@ -62,6 +117,7 @@ function ScanPopup({ point, detail }) {
 
 export default function MapPage() {
   const [points, setPoints] = useState(null);
+  const [routes, setRoutes] = useState([]);
   const [details, setDetails] = useState({});
   const { setUser } = useAuth();
   const navigate = useNavigate();
@@ -85,6 +141,10 @@ export default function MapPage() {
         }
         setPoints([]);
       });
+    api
+      .get("/map/routes")
+      .then(({ data }) => setRoutes(data))
+      .catch(() => setRoutes([]));
   }, [navigate, setUser]);
 
   const loadDetail = useCallback((id) => {
@@ -128,10 +188,18 @@ export default function MapPage() {
           {Array.isArray(points) && <span className="chip">{points.length}</span>}
         </div>
       </div>
-      <p className="mb-8 max-w-2xl font-nunito text-base text-muted-foreground">
-        Every located scan, pinned across the globe. Explore where rides have been spotted and see
-        the world through pixel eyes — then tag a location on your next scan to leave your mark.
+      <p className="mb-6 max-w-2xl font-nunito text-base text-muted-foreground">
+        Every located scan and shared route, pinned across the globe. Coral dots are spotted vehicles;
+        teal squares are driven routes — tap any pin to take a closer look.
       </p>
+      <div className="mb-8 flex items-center gap-5 font-nunito text-xs text-muted-foreground">
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-3 w-3 rounded-full" style={{ background: "hsl(var(--primary))" }} /> Scan
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-3 w-3 rounded-sm" style={{ background: "#2f9e8f" }} /> Route
+        </span>
+      </div>
 
       {points === null ? (
         <div className="flex justify-center py-20">
@@ -161,6 +229,17 @@ export default function MapPage() {
               >
                 <Popup>
                   <ScanPopup point={p} detail={details[p.id]} />
+                </Popup>
+              </Marker>
+            ))}
+            {routes.map((r) => (
+              <Marker
+                key={`route-${r.id}`}
+                position={[r.lat, r.lng]}
+                icon={routeIcon()}
+              >
+                <Popup>
+                  <RoutePopup r={r} />
                 </Popup>
               </Marker>
             ))}

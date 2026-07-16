@@ -9,6 +9,8 @@ import api from "@/lib/api";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import SearchBox from "@/components/SearchBox";
 import FilterSortMenu from "@/components/FilterSortMenu";
+import CategoryToggle from "@/components/CategoryToggle";
+import RoutesGrid from "@/components/RoutesGrid";
 import AdSlot from "@/components/AdSlot";
 import { formatWhen, carIcon } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
@@ -234,6 +236,7 @@ function FeedCard({ item }) {
 }
 
 export default function FeedPage() {
+  const [category, setCategory] = useState("vehicles");
   const [items, setItems] = useState(null);
   const [counts, setCounts] = useState({});
   const [total, setTotal] = useState(0);
@@ -312,46 +315,51 @@ export default function FeedPage() {
           </h1>
         </div>
         <div className="flex w-full items-center gap-2 sm:w-auto">
-          <div className="w-full sm:w-64">
-            <SearchBox
-              value={search}
-              onValueChange={setSearch}
-              suggestUrl="/feed/suggest"
-              placeholder="Search make or model…"
-              inputTestid="feed-search-input"
-              clearTestid="feed-search-clear"
-            />
-          </div>
-          <FilterSortMenu
-            testid="feed-filter-sort"
-            activeCount={filterType !== "all" ? 1 : 0}
-            sections={[
-              {
-                key: "type",
-                label: "Vehicle type",
-                value: filterType,
-                onChange: setFilterType,
-                defaultId: "all",
-                options: [
-                  { id: "all", label: "All", count: total },
-                  ...typeEntries.map(([t, count]) => ({
-                    id: t,
-                    label: t,
-                    count,
-                    Icon: TYPE_ICONS[t] || Car,
-                  })),
-                ],
-              },
-              {
-                key: "sort",
-                label: "Sort by",
-                value: sortBy,
-                onChange: setSortBy,
-                defaultId: "newest",
-                options: FEED_SORTS,
-              },
-            ]}
-          />
+          <CategoryToggle value={category} onChange={setCategory} testid="feed-category" />
+          {category === "vehicles" && (
+            <>
+              <div className="w-full sm:w-64">
+                <SearchBox
+                  value={search}
+                  onValueChange={setSearch}
+                  suggestUrl="/feed/suggest"
+                  placeholder="Search make or model…"
+                  inputTestid="feed-search-input"
+                  clearTestid="feed-search-clear"
+                />
+              </div>
+              <FilterSortMenu
+                testid="feed-filter-sort"
+                activeCount={filterType !== "all" ? 1 : 0}
+                sections={[
+                  {
+                    key: "type",
+                    label: "Vehicle type",
+                    value: filterType,
+                    onChange: setFilterType,
+                    defaultId: "all",
+                    options: [
+                      { id: "all", label: "All", count: total },
+                      ...typeEntries.map(([t, count]) => ({
+                        id: t,
+                        label: t,
+                        count,
+                        Icon: TYPE_ICONS[t] || Car,
+                      })),
+                    ],
+                  },
+                  {
+                    key: "sort",
+                    label: "Sort by",
+                    value: sortBy,
+                    onChange: setSortBy,
+                    defaultId: "newest",
+                    options: FEED_SORTS,
+                  },
+                ]}
+              />
+            </>
+          )}
         </div>
       </div>
       <p className="mb-8 max-w-2xl font-nunito text-base text-muted-foreground">
@@ -359,6 +367,10 @@ export default function FeedPage() {
         over — scroll through, get inspired, then go add your own catches to the feed.
       </p>
 
+      {category === "routes" ? (
+        <RoutesGrid mine={false} />
+      ) : (
+        <>
       <AdSlot slot="" testid="ad-feed-top" className="mb-6" />
 
       {items === null ? (
@@ -402,6 +414,8 @@ export default function FeedPage() {
               </button>
             </div>
           )}
+        </>
+      )}
         </>
       )}
 
