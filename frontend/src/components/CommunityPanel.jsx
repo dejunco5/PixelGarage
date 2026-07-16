@@ -133,23 +133,20 @@ export default function CommunityPanel() {
         ) : (
           <ol data-testid={`lb-list-${tab}`} className="flex flex-col gap-1.5">
             {rows.map((r, i) => (
-              <li
-                key={`${r.user_id}-${i}`}
-                className="flex items-center gap-3 rounded-xl border-2 border-border bg-card px-3 py-2"
-              >
-                <span
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 font-fredoka text-xs font-bold ${
-                    RANK_STYLE[i] || "border-border bg-muted text-muted-foreground"
-                  }`}
-                >
-                  {i + 1}
-                </span>
+              <li key={`${r.user_id}-${i}`}>
                 <button
                   data-testid={`lb-row-${tab}-${i}`}
                   onClick={() => r.user_id && navigate(`/u/${r.user_id}`)}
                   disabled={!r.user_id}
-                  className="flex min-w-0 flex-1 items-center gap-2 text-left disabled:cursor-default"
+                  className="flex w-full items-center gap-3 rounded-xl border-2 border-border bg-card px-3 py-2 text-left transition-transform hover:-translate-y-0.5 disabled:cursor-default"
                 >
+                  <span
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 font-fredoka text-xs font-bold ${
+                      RANK_STYLE[i] || "border-border bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    {i + 1}
+                  </span>
                   {r.picture ? (
                     <img src={r.picture} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
                   ) : (
@@ -157,19 +154,19 @@ export default function CommunityPanel() {
                       <User className="h-3.5 w-3.5" />
                     </span>
                   )}
-                  <span className="truncate font-fredoka text-sm font-semibold text-foreground hover:text-primary">
+                  <span className="min-w-0 flex-1 truncate font-fredoka text-sm font-semibold text-foreground">
                     {r.name}
                   </span>
+                  <span className="shrink-0 font-fredoka text-sm font-bold text-primary">
+                    {activeTab?.distance
+                      ? formatDistance(r.value)
+                      : `${r.value} ${
+                          r.value === 1 && activeTab?.unit
+                            ? activeTab.unit.replace(/s$/, "")
+                            : activeTab?.unit || ""
+                        }`}
+                  </span>
                 </button>
-                <span className="shrink-0 font-fredoka text-sm font-bold text-primary">
-                  {activeTab?.distance
-                    ? formatDistance(r.value)
-                    : `${r.value} ${
-                        r.value === 1 && activeTab?.unit
-                          ? activeTab.unit.replace(/s$/, "")
-                          : activeTab?.unit || ""
-                      }`}
-                </span>
               </li>
             ))}
           </ol>

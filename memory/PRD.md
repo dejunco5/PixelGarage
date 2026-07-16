@@ -134,3 +134,11 @@ Build an app that recognizes car make & model from an image, then renders a clea
 ## Implemented — Map flyTo Animation (2026-07-16)
 - MapPage now starts wider (zoom 6) when focusing and uses a FlyToFocus component (Leaflet map.flyTo, 1.5s) to smoothly zoom into the focused scan (zoom 15) or route (zoom 14) when arriving from a "View on map" link. Popup still auto-opens.
 - Verified: /map?lat&lng&rid flies into the route and opens its popup, no errors.
+
+## Implemented — Community Pulse + Leaderboards (2026-07-16)
+- Renamed the Feed page to "Community" (nav + H1; route still /feed).
+- Added a "Community Pulse" section at the TOP of the Community page with 10 dynamic global stats: trending brand (7d), top style, most-collected model, sprites minted, distance driven, rarest find, places, new this week, longest route, drivers.
+- Added 4 leaderboards (top 10, everyone): Collectors, Explorers (distance), Most Diverse (unique makes), Badges — tabbed; whole row clickable → public profile.
+- Backend: GET /api/community/stats + GET /api/community/leaderboards (aggregations on car_records/routes/users, 7-day window). Tests at /app/backend/tests/test_community.py.
+- Verified: testing agent iter27 — backend 14/14, frontend all pass, no bugs.
+- Known: /community/stats runs ~8 sequential aggregations (could $facet + cache later); rarest find is randomized per load by design; badges board sorts in Python (fine at current scale).
