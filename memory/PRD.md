@@ -90,3 +90,9 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Feed & Garage read ?tab=routes query param to open the Routes tab directly.
 - Removed the 4 stat cards (Distance/Duration/Driven/Weather) from the route detail page (redundant with the route card); dropped the now-unused Stat component + imports.
 - Self-verified: back hrefs /feed?tab=routes and /garage?tab=routes resolve correctly, routes tab active on return; detail page shows no stat row.
+
+## Implemented — Garage Toggle Counts (2026-07-16)
+- Moved the count bubble from beside the "My Garage" header into the CategoryToggle, next to each category (Vehicles + Routes).
+- CategoryToggle now accepts an optional `counts={{vehicles, routes}}` prop; GaragePage passes vehicle grandTotal + route count. Feed toggle unchanged (no counts).
+- Added backend GET /api/routes/count (user's route count); declared before /routes/{id}.
+- Verified: bubbles show Vehicles=11 / Routes=1 for demo account; endpoint returns {count:1}.

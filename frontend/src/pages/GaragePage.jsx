@@ -56,6 +56,7 @@ export default function GaragePage() {
   const [counts, setCounts] = useState({});
   const [total, setTotal] = useState(0);
   const [grandTotal, setGrandTotal] = useState(null);
+  const [routeCount, setRouteCount] = useState(null);
   const [filterType, setFilterType] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
   const [search, setSearch] = useState("");
@@ -84,6 +85,14 @@ export default function GaragePage() {
     const t = setTimeout(() => setDebouncedSearch(search.trim()), 350);
     return () => clearTimeout(t);
   }, [search]);
+
+  // Route count for the toggle bubble.
+  useEffect(() => {
+    api
+      .get("/routes/count")
+      .then(({ data }) => setRouteCount(data.count ?? 0))
+      .catch(() => setRouteCount(0));
+  }, []);
 
   const loadCounts = useCallback(
     async (searchTerm, reqId) => {
@@ -155,7 +164,6 @@ export default function GaragePage() {
         <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
           My Garage
         </h1>
-        {grandTotal != null && <span className="chip">{grandTotal}</span>}
       </div>
       <p className="mb-8 max-w-2xl font-nunito text-base text-muted-foreground">
         Your whole collection, parked in one place. Filter by type, search for that one special ride,
@@ -163,7 +171,12 @@ export default function GaragePage() {
       </p>
 
       <div className="mb-6 flex w-full flex-col gap-2 sm:flex-row sm:items-center">
-        <CategoryToggle value={category} onChange={setCategory} testid="garage-category" />
+        <CategoryToggle
+          value={category}
+          onChange={setCategory}
+          testid="garage-category"
+          counts={{ vehicles: grandTotal, routes: routeCount }}
+        />
         <div className="w-full sm:w-64">
           {category === "vehicles" ? (
             <SearchBox
