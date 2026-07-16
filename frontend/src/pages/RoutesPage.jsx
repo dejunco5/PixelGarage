@@ -62,7 +62,7 @@ export default function RoutesPage() {
       <p className="mb-8 max-w-2xl font-nunito text-base text-muted-foreground">
         Log the drives worth remembering. Record live as you roll, sketch a path on the map, or import
         a GPX — each route is saved with distance, time, and the weather you drove through. Find your
-        saved routes in your Garage, the Feed, and on the Map.
+        saved routes in your Garage, the Community feed, and on the Map.
       </p>
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">

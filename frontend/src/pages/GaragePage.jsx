@@ -202,7 +202,8 @@ export default function GaragePage() {
       </div>
       <p className="mb-8 max-w-2xl font-nunito text-base text-muted-foreground">
         Your whole collection, parked in one place. Filter by type, search for that one special ride,
-        and watch your fleet grow. Tap any sprite to pop the hood on its details.
+        and watch your fleet grow. Tap any sprite to pop the hood on its details, or flip to the Routes
+        tab to revisit every drive.
       </p>
 
       <div className="mb-6 flex w-full flex-col gap-2 sm:flex-row sm:items-center">

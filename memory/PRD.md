@@ -149,3 +149,11 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Seed enrichment: attached demo's Coastal Cruise route to the Porsche 911 GT3 RS for demoable data.
 - Verified: testing agent iter28 — backend 9/9, frontend 100%, no bugs. New tests: /app/backend/tests/test_leaderboards_me_and_vehicle_routes.py.
 - Deferred nits (from review): cache leaderboards at scale; project route payload smaller; toast when focus vehicle no longer in garage.
+
+## Copy Audit Fixes (2026-07-16)
+- Map page H1 "Scan Map" → "Map"; removed the scan-only count chip (page shows scans + routes).
+- Routes page intro "the Feed" → "the Community feed"; map scan tooltip "View in the feed" → "View in Community".
+- Community page: added "Latest catches" subheading between the Pulse/Leaderboards panel and the live feed; intro now says "sprites and routes".
+- Garage intro now mentions the Routes tab.
+- Nav label "Route" → "Record".
+- Verified via screenshot + text checks.

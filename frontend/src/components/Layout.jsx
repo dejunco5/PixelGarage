@@ -11,7 +11,7 @@ import {
 
 const links = [
   { to: "/scan", label: "Scan", icon: ScanLine, testid: "nav-scan" },
-  { to: "/routes", label: "Route", icon: Route, testid: "nav-routes" },
+  { to: "/routes", label: "Record", icon: Route, testid: "nav-routes" },
   { to: "/feed", label: "Community", icon: Rss, testid: "nav-feed" },
   { to: "/map", label: "Map", icon: Map, testid: "nav-map" },
   { to: "/garage", label: "Garage", icon: Warehouse, testid: "nav-garage" },

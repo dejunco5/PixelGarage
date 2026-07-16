@@ -377,10 +377,12 @@ export default function FeedPage() {
       </div>
       <p className="mb-8 max-w-2xl font-nunito text-base text-muted-foreground">
         See what the community is spotting right now. Check the live pulse and leaderboards below,
-        then scroll the feed for fresh sprites rolling in from drivers all over.
+        then scroll the feed for fresh sprites and routes rolling in from drivers all over.
       </p>
 
       <CommunityPanel />
+
+      <h2 className="mb-4 font-fredoka text-xl font-bold text-foreground">Latest catches</h2>
 
       <div className="mb-6 flex w-full flex-col gap-2 sm:flex-row sm:items-center">
         <CategoryToggle

@@ -87,7 +87,7 @@ function ScanPopup({ point, detail }) {
       <button
         data-testid={`map-scan-open-${point.id}`}
         onClick={openCard}
-        title={mine ? "View in your garage" : "View in the feed"}
+        title={mine ? "View in your garage" : "View in Community"}
         className="block w-full text-left"
       >
         <div className="mb-2 h-28 w-full overflow-hidden rounded-lg border-2 border-border bg-muted">
@@ -238,9 +238,8 @@ export default function MapPage() {
             <MapIcon className="h-5 w-5" />
           </span>
           <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            Scan Map
+            Map
           </h1>
-          {Array.isArray(points) && <span className="chip">{points.length}</span>}
         </div>
       </div>
       <p className="mb-6 max-w-2xl font-nunito text-base text-muted-foreground">
