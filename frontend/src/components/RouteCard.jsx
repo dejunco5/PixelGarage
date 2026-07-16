@@ -1,16 +1,16 @@
 import { useNavigate } from "react-router-dom";
 import {
-  Route as RouteIcon, Clock, CalendarDays, User, Car,
-  Globe, Lock, ArrowRight,
+  Route as RouteIcon, Clock, CalendarDays, User, Car, Globe, Lock,
 } from "lucide-react";
 import RoutePreview from "@/components/RoutePreview";
 import {
   formatDistance, formatDuration, formatDrivenDate, formatTemp, weatherIcon,
 } from "@/lib/routeUtils";
 
-// Non-flipping route card. The front shows the OSM minimap plus route stats,
-// date and weather. In the Global Feed (showDriver) it also shows the driver.
-export default function RouteFlipCard({ r, showDriver = false }) {
+// Non-flipping route card. The whole card navigates to the route detail page.
+// The front shows the OSM minimap plus route stats, date and weather. In the
+// Global Feed (showDriver) it also shows the driver.
+export default function RouteCard({ r, showDriver = false }) {
   const navigate = useNavigate();
   const WeatherIcon = weatherIcon(r.weather?.icon);
   const isPublic = r.visibility === "public";
@@ -67,43 +67,33 @@ export default function RouteFlipCard({ r, showDriver = false }) {
           )}
         </div>
 
-        <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-          {showDriver ? (
-            <button
-              data-testid={`route-driver-${r.id}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (r.user_id) navigate(`/u/${r.user_id}`);
-              }}
-              disabled={!r.user_id}
-              className="flex min-w-0 items-center gap-2 text-left disabled:cursor-default"
-            >
-              {r.user_picture ? (
-                <img src={r.user_picture} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
-              ) : (
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
-                  <User className="h-4 w-4" />
-                </span>
-              )}
-              <span className="min-w-0">
-                <span className="block font-vt323 text-[10px] uppercase tracking-widest text-muted-foreground">
-                  Driven by
-                </span>
-                <span className="block truncate font-fredoka text-xs font-semibold text-foreground hover:text-primary">
-                  {r.user_name || "Anon"}
-                </span>
-              </span>
-            </button>
-          ) : (
-            <span />
-          )}
-          <span
-            data-testid={`route-view-${r.id}`}
-            className="flex shrink-0 items-center gap-1 font-fredoka text-xs font-semibold text-primary group-hover:opacity-70"
+        {showDriver && (
+          <button
+            data-testid={`route-driver-${r.id}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (r.user_id) navigate(`/u/${r.user_id}`);
+            }}
+            disabled={!r.user_id}
+            className="mt-auto flex min-w-0 items-center gap-2 pt-1 text-left disabled:cursor-default"
           >
-            View route <ArrowRight className="h-3.5 w-3.5" />
-          </span>
-        </div>
+            {r.user_picture ? (
+              <img src={r.user_picture} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
+            ) : (
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+                <User className="h-4 w-4" />
+              </span>
+            )}
+            <span className="min-w-0">
+              <span className="block font-vt323 text-[10px] uppercase tracking-widest text-muted-foreground">
+                Driven by
+              </span>
+              <span className="block truncate font-fredoka text-xs font-semibold text-foreground hover:text-primary">
+                {r.user_name || "Anon"}
+              </span>
+            </span>
+          </button>
+        )}
       </div>
     </div>
   );

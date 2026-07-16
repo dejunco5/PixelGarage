@@ -1,0 +1,33 @@
+{
+  "summary": "Verified the 4 scoped changes on PixelGarage via Playwright (logged in as demo@pixelgarage.app). RouteCard rename (no flip) is correct — old RouteFlipCard.jsx is deleted and no references remain. 'View route' text and old testid route-view-* are both absent on Feed and Garage route cards. Clicking the card body navigates to /routes/{id} on both Feed and Garage; clicking the 'Driven by' block on Feed stops propagation and navigates to /u/{user_id}. RoutePreview minimap renders OSM tiles (tile.openstreetmap.org, naturalWidth=256) and the polyline SVG path receives inline strokeDasharray='177.052' + transition='stroke-dashoffset 1.4s ease-in-out' and settles at strokeDashoffset='0' (fully drawn). Garage vehicle cards: owned-chip is rendered inside the image container (absolute bottom-left, vertically within image bbox); gallery-date and 'type · year' meta have IDENTICAL relative Y positions on owned vs non-owned cards (0.0px diff). Regressions passed: all 11 garage cards show a date, no color word in any meta line, CategoryToggle Vehicles↔Routes works on both Feed and Garage, Map RoutePopup still contains route-preview with OSM tiles. HOWEVER — a CRITICAL runtime bug was uncovered while validating card-click navigation: /routes/{id} (RouteDetailPage) throws 'ReferenceError: formatTemp is not defined' because RouteDetailPage.jsx uses formatTemp on line 177 but does not import it (it imports only formatDistance, formatDuration, formatDrivenDate, weatherIcon from @/lib/routeUtils). This is a regression — the detail page is currently broken for any route with weather data.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "RouteDetailPage",
+        "issue": "ReferenceError: formatTemp is not defined — RouteDetailPage.jsx line 177 calls formatTemp(route.weather.temp_c) but the import statement at line 11 only imports {formatDistance, formatDuration, formatDrivenDate, weatherIcon}. Runtime crashes the whole page whenever a route is opened. Reproduces immediately on the Coastal Cruise sample route (has weather.temp_c=17).",
+        "selector": "/routes/{id} page (path /app/frontend/src/pages/RouteDetailPage.jsx)",
+        "priority": "CRITICAL"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Fix RouteDetailPage.jsx import: change `import { formatDistance, formatDuration, formatDrivenDate, weatherIcon } from '@/lib/routeUtils';` to also include `formatTemp` (and possibly any other missing helpers). After fix, verify by clicking a Feed or Garage route card and confirming the detail page renders without the red overlay."
+  ],
+  "critical_code_review_comments": [
+    "RouteDetailPage.jsx: missing `formatTemp` import — see action_items. Add ESLint no-undef rule to CI to catch these earlier.",
+    "RouteCard.jsx: whole-card onClick uses navigate but there is no keyboard affordance (no role=button / tabIndex / onKeyDown). Consider a11y — currently the card is not focusable/enterable by keyboard.",
+    "RoutePreview.jsx: DrawAnimator relies on `layer._path` (a private Leaflet internal). If leaflet is upgraded this could silently stop animating. Safer to use `polyRef.current.getElement()` where available."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (frontend-only)", "frontend": "80% (4/5 scoped items OK; RouteDetailPage post-navigation is broken)"},
+  "test_credentials": "demo@pixelgarage.app / Demo1234!",
+  "seed_data_creation": "None",
+  "retest_needed": true,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Concrete evidence collected: [FEED route card] 'View route' text=0, old testid route-view-*=0, route-preview present inside route-card, polyline inline style={strokeDasharray:'177.052', strokeDashoffset:'0', transition:'stroke-dashoffset 1.4s ease-in-out'}, tiles from a/b/c.tile.openstreetmap.org loaded (256px). Driver click -> /u/user_0b68678eafe9. Card click -> /routes/7307be26-... [GARAGE route card] no driver block; card click -> /routes/7307be26... [GARAGE vehicle cards] 11 cards, 4 owned / 7 non-owned; owned-chip bbox y=471.7 within image bbox y=310..502; gallery-date relative-Y offset from card top identical between owned (206.7) and non-owned (206.7); meta 'CAR·2016-2023' relative-Y identical (232.7 vs 232.7). No color words in any of 11 metas. Map RoutePopup contains route-preview and 2 leaflet-tile imgs. CRITICAL: navigating to /routes/{id} triggers Uncaught ReferenceError: formatTemp is not defined in RouteDetailPage bundle (bundle.js:19241) — reproducible on Coastal Cruise (id 7307be26-ec0c-4783-aa6c-1870dffc66cb). Fix is a one-line import addition. After main agent fixes it, please retest by simply visiting /routes/7307be26-ec0c-4783-aa6c-1870dffc66cb while logged in.",
+  "rca of the issue": "RCA — RouteDetailPage.jsx uses formatTemp() to display temperature but the import statement was not updated to include it. Reproduction: login as demo@pixelgarage.app, open Feed, toggle Routes, click Coastal Cruise route card (or navigate directly to /routes/7307be26-ec0c-4783-aa6c-1870dffc66cb). Result: red Uncaught runtime error overlay with 'ReferenceError: formatTemp is not defined at RouteDetailPage'. Mitigation: add `formatTemp` to the destructured import from '@/lib/routeUtils' at line 11 of /app/frontend/src/pages/RouteDetailPage.jsx. The helper already exists in /app/frontend/src/lib/routeUtils.js line 57 and is exported."
+}

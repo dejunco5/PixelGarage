@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Loader2 } from "lucide-react";
 import api from "@/lib/api";
-import RouteFlipCard from "@/components/RouteFlipCard";
+import RouteCard from "@/components/RouteCard";
 import { useAuth } from "@/context/AuthContext";
 import { useNavigate } from "react-router-dom";
 
@@ -86,7 +86,7 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
         className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
       >
         {items.map((r) => (
-          <RouteFlipCard key={r.id} r={r} showDriver={!mine} />
+          <RouteCard key={r.id} r={r} showDriver={!mine} />
         ))}
       </div>
       {hasMore && (

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { MapContainer, TileLayer, Polyline, CircleMarker, useMap } from "react-leaflet";
 import { Route as RouteIcon } from "lucide-react";
 
@@ -20,11 +20,50 @@ function FitPath({ positions }) {
   return null;
 }
 
-// Minimap of a route path rendered over an actual OpenStreetMap tile underlay.
-// Non-interactive (pointer-events disabled) so it never steals clicks from the
-// surrounding card / popup.
-export default function RoutePreview({ path = [], className = "" }) {
+// Draws the route line with a "trace" animation once the map has settled.
+function DrawAnimator({ polyRef }) {
+  const map = useMap();
+  useEffect(() => {
+    if (document.documentElement.classList.contains("reduce-motion")) return;
+    let ran = false;
+    const draw = () => {
+      if (ran) return;
+      const layer = polyRef.current;
+      const el = layer && layer._path;
+      if (!el) return;
+      let len;
+      try {
+        len = el.getTotalLength();
+      } catch {
+        return;
+      }
+      if (!len) return;
+      ran = true;
+      el.style.transition = "none";
+      el.style.strokeDasharray = String(len);
+      el.style.strokeDashoffset = String(len);
+      el.getBoundingClientRect(); // force reflow
+      requestAnimationFrame(() => {
+        el.style.transition = "stroke-dashoffset 1.4s ease-in-out";
+        el.style.strokeDashoffset = "0";
+      });
+    };
+    map.on("moveend", draw);
+    const t = setTimeout(draw, 700); // fallback if the map never moves
+    return () => {
+      map.off("moveend", draw);
+      clearTimeout(t);
+    };
+  }, [map, polyRef]);
+  return null;
+}
+
+// Minimap of a route path over an actual OpenStreetMap tile underlay.
+// Non-interactive (pointer-events disabled) so it never steals clicks. The
+// route line animates in with a trace effect (unless reduced-motion is on).
+export default function RoutePreview({ path = [], className = "", animate = true }) {
   const pts = (path || []).filter((p) => p && p.lat != null && p.lng != null);
+  const polyRef = useRef(null);
 
   if (pts.length < 2) {
     return (
@@ -55,7 +94,11 @@ export default function RoutePreview({ path = [], className = "" }) {
         style={{ pointerEvents: "none", background: "transparent" }}
       >
         <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-        <Polyline positions={positions} pathOptions={{ color: "#f97316", weight: 4, opacity: 0.9 }} />
+        <Polyline
+          ref={polyRef}
+          positions={positions}
+          pathOptions={{ color: "#f97316", weight: 4, opacity: 0.9 }}
+        />
         <CircleMarker
           center={start}
           radius={5}
@@ -67,6 +110,7 @@ export default function RoutePreview({ path = [], className = "" }) {
           pathOptions={{ color: "#fff", weight: 2, fillColor: "#ef4444", fillOpacity: 1 }}
         />
         <FitPath positions={positions} />
+        {animate && <DrawAnimator polyRef={polyRef} />}
       </MapContainer>
     </div>
   );
