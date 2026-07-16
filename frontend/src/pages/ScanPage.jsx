@@ -26,10 +26,33 @@ export default function ScanPage() {
   const [location, setLocation] = useState(null);
   const [precision, setPrecision] = useState(settings.defaultPrecision);
 
+  const goSignup = async () => {
+    localStorage.setItem("pg-signup-intent", "1");
+    await logout();
+  };
+
   const handleImage = async (base64) => {
     setResult(null);
     setOwned(false);
     setStatus("processing");
+
+    // Demo/guest: mimic the scan flow with a pre-made sample sprite — no AI call.
+    if (user?.is_guest) {
+      try {
+        await new Promise((r) => setTimeout(r, 1600));
+        const { data } = await api.get("/demo/recognize");
+        setResult(data);
+        setStatus("done");
+        toast.success(`IDENTIFIED: ${data.make} ${data.model}`, {
+          description: "Demo sprite — sign up to scan your own vehicles.",
+        });
+      } catch {
+        toast.error("Demo scan failed. Please try again.");
+        setStatus("idle");
+      }
+      return;
+    }
+
     const payload = { image_base64: base64 };
     if (locEnabled && location) {
       payload.lat = location.lat;
@@ -68,8 +91,8 @@ export default function ScanPage() {
   };
 
   const handleScanAgain = async () => {
-    // Discard the uncollected scan so it never accumulates.
-    if (result?.id) {
+    // Discard the uncollected scan so it never accumulates (real users only).
+    if (!user?.is_guest && result?.id) {
       api.delete(`/garage/${result.id}`).catch(() => {});
     }
     setResult(null);
@@ -137,31 +160,7 @@ export default function ScanPage() {
         </div>
       )}
 
-      {user?.is_guest ? (
-        <div
-          data-testid="scan-guest-gate"
-          className="card-cozy flex flex-col items-center gap-4 p-10 text-center"
-        >
-          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 text-primary">
-            <Lock className="h-7 w-7" />
-          </span>
-          <h2 className="font-fredoka text-2xl font-bold text-foreground">Scanning is off in demo mode</h2>
-          <p className="max-w-md font-nunito text-sm text-muted-foreground">
-            Live AI recognition &amp; sprite generation are reserved for members. Create a free
-            account to scan real vehicles, build your garage, and earn badges.
-          </p>
-          <button
-            data-testid="scan-guest-signup"
-            onClick={async () => {
-              await logout();
-              navigate("/login?mode=register", { replace: true });
-            }}
-            className="btn-primary-cozy px-6 py-3 text-base"
-          >
-            Create free account
-          </button>
-        </div>
-      ) : status === "done" && result ? (
+      {status === "done" && result ? (
         <ResultView
           result={result}
           collecting={collecting}
@@ -170,20 +169,44 @@ export default function ScanPage() {
           onScanAgain={handleScanAgain}
           onCollect={() => handleCollect(false)}
           onCollectAndScan={() => handleCollect(true)}
+          demo={user?.is_guest}
+          onSignup={goSignup}
         />
       ) : status === "processing" ? (
         <ProcessingOverlay />
       ) : (
         <>
+          {user?.is_guest && (
+            <div
+              data-testid="demo-scan-note"
+              className="mb-5 flex items-start gap-3 rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 px-4 py-3"
+            >
+              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <p className="font-nunito text-sm text-foreground">
+                <strong>Demo scan:</strong> upload or snap any photo and we'll forge a sample
+                pixel sprite instantly — no AI is used in demo mode.{" "}
+                <button
+                  data-testid="demo-scan-signup-inline"
+                  onClick={goSignup}
+                  className="font-semibold text-primary underline-offset-2 hover:underline"
+                >
+                  Sign up
+                </button>{" "}
+                to scan your own rides for real.
+              </p>
+            </div>
+          )}
           <CapturePanel onImage={handleImage} />
-          <LocationPicker
-            location={location}
-            setLocation={setLocation}
-            precision={precision}
-            setPrecision={setPrecision}
-            enabled={locEnabled}
-            setEnabled={setLocEnabled}
-          />
+          {!user?.is_guest && (
+            <LocationPicker
+              location={location}
+              setLocation={setLocation}
+              precision={precision}
+              setPrecision={setPrecision}
+              enabled={locEnabled}
+              setEnabled={setLocEnabled}
+            />
+          )}
         </>
       )}
 

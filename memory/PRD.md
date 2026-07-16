@@ -218,3 +218,10 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Community isolation: guest data (guest=true flag + is_guest users) excluded from feed/map/routes-feed/stats/leaderboards/drivers-count. _cleanup_guests prunes guest accounts+data >24h on each demo login.
 - Backend schema/user: public_user now returns is_guest.
 - Verified: testing agent iteration_31 backend 18/18 pass; frontend 6/7 initially (signup-tab bug) -> FIXED + re-verified via screenshot (lands on Register). Credentials in test_credentials.md.
+
+## Demo Welcome Tour + Demo Scan (2026-07-16)
+- DemoTour.jsx: one-time 4-step welcome modal (Welcome -> Scan -> Community -> Map & Routes) shown to guests on first entry (localStorage pg-demo-tour-seen). Rendered in Layout. testids: demo-tour, demo-tour-next/back/skip.
+- Demo scan (no AI): guests now use the real scan flow (CapturePanel -> processing -> ResultView) but on submit call GET /api/demo/recognize (read-only, allowed for guests) which returns a random pre-seeded sample vehicle (filtered to valid vehicle_type; fallback "Car"). ~1.6s simulated processing. ResultView gets `demo` prop: hides Collect/own-toggle, shows "Sign up to save this" (data-testid=demo-save-signup); Scan Again re-rolls; Download Sprite still works.
+- Demo scan note (data-testid=demo-scan-note) above CapturePanel; LocationPicker hidden for guests.
+- Signup nudges use localStorage pg-signup-intent + logout so AuthPage reliably opens Register mode.
+- Verified via screenshots: tour appears + steps/closes; demo scan produces a full recognized result (Boeing 787 sprite) with no AI call; write controls hidden.

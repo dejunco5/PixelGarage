@@ -13,6 +13,35 @@ from services.ai import strip_data_url, downscale_for_llm, recognize_car, genera
 router = APIRouter()
 
 
+@router.get("/demo/recognize")
+async def demo_recognize(user: dict = Depends(current_user)):
+    """Return a pre-generated sample vehicle so guests can experience the scan flow
+    without any AI call. Read-only; picks a random car from the guest's seeded garage."""
+    recs = await db.car_records.find(
+        {
+            "user_id": user["user_id"],
+            "sprite_image": {"$ne": None},
+            "vehicle_type": {"$nin": [None, "", "None", "unknown", "n/a"]},
+        },
+        {"_id": 0},
+    ).to_list(20)
+    if not recs:
+        raise HTTPException(status_code=404, detail="No demo vehicles available")
+    import random
+    r = random.choice(recs)
+    return {
+        "make": r.get("make"),
+        "model": r.get("model"),
+        "vehicle_type": r.get("vehicle_type") or "Car",
+        "year": r.get("year"),
+        "color": r.get("color"),
+        "body_type": r.get("body_type"),
+        "confidence": r.get("confidence") or "Demo",
+        "sprite_image": r.get("sprite_image"),
+        "original_image": r.get("original_image"),
+    }
+
+
 @router.post("/recognize")
 async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
     if not EMERGENT_LLM_KEY:

@@ -19,6 +19,8 @@ export default function ResultView({
   onScanAgain,
   onCollect,
   onCollectAndScan,
+  demo = false,
+  onSignup,
 }) {
   const vt = (result.vehicle_type || "").toLowerCase();
   const unknown = !vt || ["none", "unknown", "n/a"].includes(vt);
@@ -76,34 +78,44 @@ export default function ResultView({
             <RotateCcw className="h-4 w-4" /> Scan Again
           </button>
           {!unknown && (
-            <>
+            demo ? (
               <button
-                data-testid="collect-btn"
-                onClick={onCollect}
-                disabled={collecting}
-                className="btn-primary-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-60"
+                data-testid="demo-save-signup"
+                onClick={onSignup}
+                className="btn-primary-cozy flex items-center gap-2 px-5 py-3"
               >
-                {collecting ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Check className="h-4 w-4" />
-                )}
-                Collect
+                <Check className="h-4 w-4" /> Sign up to save this
               </button>
-              <button
-                data-testid="collect-scan-btn"
-                onClick={onCollectAndScan}
-                disabled={collecting}
-                className="btn-ghost-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-50"
-              >
-                <Repeat className="h-4 w-4" /> Collect &amp; Scan Another
-              </button>
-            </>
+            ) : (
+              <>
+                <button
+                  data-testid="collect-btn"
+                  onClick={onCollect}
+                  disabled={collecting}
+                  className="btn-primary-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-60"
+                >
+                  {collecting ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Check className="h-4 w-4" />
+                  )}
+                  Collect
+                </button>
+                <button
+                  data-testid="collect-scan-btn"
+                  onClick={onCollectAndScan}
+                  disabled={collecting}
+                  className="btn-ghost-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-50"
+                >
+                  <Repeat className="h-4 w-4" /> Collect &amp; Scan Another
+                </button>
+              </>
+            )
           )}
         </div>
       </div>
 
-      {!unknown && (
+      {!unknown && !demo && (
         <button
           type="button"
           data-testid="own-toggle"

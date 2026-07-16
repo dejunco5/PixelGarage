@@ -2,6 +2,7 @@ import { NavLink, useNavigate, Outlet, Link } from "react-router-dom";
 import { ScanLine, Warehouse, User, LogOut, Map, Rss, Crown, Menu, Route, Settings } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import DemoBanner from "@/components/DemoBanner";
+import DemoTour from "@/components/DemoTour";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -39,6 +40,7 @@ export default function Layout() {
 
   return (
     <div className="relative min-h-screen">
+      <DemoTour />
       <header
         data-testid="app-header"
         className="sticky top-0 z-50 w-full border-b-2 border-border bg-card/90 backdrop-blur-xl"
