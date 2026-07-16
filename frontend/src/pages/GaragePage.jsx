@@ -5,7 +5,7 @@ import {
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
   Radio, MousePointerClick, Upload,
 } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "@/lib/api";
 import Gallery from "@/components/Gallery";
 import SearchBox from "@/components/SearchBox";
@@ -45,7 +45,10 @@ const ROUTE_SOURCES = [
 ];
 
 export default function GaragePage() {
-  const [category, setCategory] = useState("vehicles");
+  const [searchParams] = useSearchParams();
+  const [category, setCategory] = useState(
+    searchParams.get("tab") === "routes" ? "routes" : "vehicles"
+  );
   const [routeSearch, setRouteSearch] = useState("");
   const [routeSort, setRouteSort] = useState("newest");
   const [routeSource, setRouteSource] = useState("all");

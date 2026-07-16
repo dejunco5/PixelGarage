@@ -18,7 +18,7 @@ function RoutePopup({ r }) {
       </div>
       <button
         data-testid={`map-route-title-${r.id}`}
-        onClick={() => navigate(`/routes/${r.id}`)}
+        onClick={() => navigate(`/routes/${r.id}`, { state: { from: "/feed?tab=routes" } })}
         className="block w-full truncate text-left font-fredoka text-sm font-semibold text-foreground hover:text-primary"
       >
         {r.name}

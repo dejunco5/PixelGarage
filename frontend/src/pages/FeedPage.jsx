@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, useMap } from "react-leaflet";
 import {
   Rss, Loader2, User, MapPin, RotateCw,
@@ -251,7 +251,10 @@ function FeedCard({ item }) {
 }
 
 export default function FeedPage() {
-  const [category, setCategory] = useState("vehicles");
+  const [searchParams] = useSearchParams();
+  const [category, setCategory] = useState(
+    searchParams.get("tab") === "routes" ? "routes" : "vehicles"
+  );
   const [routeSearch, setRouteSearch] = useState("");
   const [routeSort, setRouteSort] = useState("newest");
   const [routeSource, setRouteSource] = useState("all");

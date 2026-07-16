@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Route as RouteIcon, Loader2, Clock, MapPin, Share2, Trash2, ArrowLeft,
@@ -31,6 +31,7 @@ function Stat({ Icon, label, value }) {
 export default function RouteDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, setUser } = useAuth();
   const [route, setRoute] = useState(null);
   const [notFound, setNotFound] = useState(false);
@@ -69,7 +70,10 @@ export default function RouteDetailPage() {
     try {
       await api.delete(`/routes/${id}`);
       toast.success("Route deleted");
-      navigate("/routes");
+      navigate(
+        location.state?.from ||
+          (user?.user_id === route?.user_id ? "/garage?tab=routes" : "/feed?tab=routes")
+      );
     } catch {
       toast.error("Could not delete this route");
       setDeleting(false);
@@ -149,11 +153,13 @@ ${trkpts}
   const isOwner = user?.user_id === route.user_id;
   const src = SOURCE_META[route.source] || SOURCE_META.live;
   const WIcon = route.weather ? weatherIcon(route.weather.icon) : null;
+  const backTo =
+    location.state?.from || (isOwner ? "/garage?tab=routes" : "/feed?tab=routes");
 
   return (
     <div data-testid="route-detail-page">
       <Link
-        to="/routes"
+        to={backTo}
         className="mb-4 inline-flex items-center gap-1.5 font-fredoka text-sm font-semibold text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" /> Back to Routes

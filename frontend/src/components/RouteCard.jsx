@@ -10,7 +10,7 @@ import {
 // Non-flipping route card. The whole card navigates to the route detail page.
 // The front shows the OSM minimap plus route stats, date and weather. In the
 // Global Feed (showDriver) it also shows the driver.
-export default function RouteCard({ r, showDriver = false }) {
+export default function RouteCard({ r, showDriver = false, origin }) {
   const navigate = useNavigate();
   const WeatherIcon = weatherIcon(r.weather?.icon);
   const isPublic = r.visibility === "public";
@@ -18,7 +18,7 @@ export default function RouteCard({ r, showDriver = false }) {
   return (
     <div
       data-testid={`route-card-${r.id}`}
-      onClick={() => navigate(`/routes/${r.id}`)}
+      onClick={() => navigate(`/routes/${r.id}`, origin ? { state: { from: origin } } : undefined)}
       className="card-cozy group flex cursor-pointer flex-col overflow-hidden p-0 transition-transform duration-200 hover:-translate-y-1"
     >
       {/* Minimap */}
