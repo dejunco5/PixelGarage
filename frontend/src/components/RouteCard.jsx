@@ -4,6 +4,7 @@ import {
   Route as RouteIcon, Clock, CalendarDays, User, Car, Globe, Lock, MapPinned,
 } from "lucide-react";
 import RoutePreview from "@/components/RoutePreview";
+import { RouteTagChips } from "@/components/RouteTags";
 import {
   formatDistance, formatDuration, formatDrivenDate, formatTemp, weatherIcon,
 } from "@/lib/routeUtils";
@@ -86,6 +87,8 @@ export default function RouteCard({ r, showDriver = false, origin, hint = false 
             </span>
           )}
         </div>
+
+        {r.tags?.length > 0 && <RouteTagChips tags={r.tags} className="mt-0.5" />}
 
         {showDriver && (
           <button

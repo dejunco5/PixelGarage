@@ -5,6 +5,7 @@ import { Loader2, Globe, Lock, Save } from "lucide-react";
 import api, { formatApiError } from "@/lib/api";
 import { pathDistanceKm, formatDistance, formatDuration } from "@/lib/routeUtils";
 import { announceBadges } from "@/lib/badges";
+import { RouteTagSelector } from "@/components/RouteTags";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
@@ -21,6 +22,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
   const [desc, setDesc] = useState("");
   const [vehicleId, setVehicleId] = useState("none");
   const [visibility, setVisibility] = useState("unlisted");
+  const [tags, setTags] = useState([]);
   const [drivenAt, setDrivenAt] = useState(() => new Date().toISOString().slice(0, 10));
   const [vehicles, setVehicles] = useState([]);
   const [saving, setSaving] = useState(false);
@@ -47,6 +49,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
         duration_sec: durationSec ?? null,
         source,
         visibility,
+        tags,
         driven_at: new Date(`${drivenAt}T12:00:00Z`).toISOString(),
       };
       if (vehicleId !== "none") payload.vehicle_id = vehicleId;
@@ -103,7 +106,12 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <Label className="font-fredoka">Vibe tags (optional)</Label>
+            <RouteTagSelector value={tags} onChange={setTags} />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-3">
             <div className="space-y-1.5">
               <Label className="font-fredoka">Date driven</Label>
               <Input

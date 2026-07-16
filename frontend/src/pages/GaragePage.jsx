@@ -13,6 +13,7 @@ import FilterSortMenu from "@/components/FilterSortMenu";
 import CategoryToggle from "@/components/CategoryToggle";
 import RoutesGrid from "@/components/RoutesGrid";
 import AdSlot from "@/components/AdSlot";
+import { ROUTE_TAGS } from "@/lib/routeTags";
 import VehicleInfoOverlay from "@/components/VehicleInfoOverlay";
 import { useAuth } from "@/context/AuthContext";
 
@@ -44,6 +45,8 @@ const ROUTE_SOURCES = [
   { id: "gpx", label: "GPX", Icon: Upload },
 ];
 
+const ROUTE_VIBES = [{ id: "all", label: "Any vibe" }, ...ROUTE_TAGS];
+
 export default function GaragePage() {
   const [searchParams] = useSearchParams();
   const [category, setCategory] = useState(
@@ -52,6 +55,7 @@ export default function GaragePage() {
   const [routeSearch, setRouteSearch] = useState("");
   const [routeSort, setRouteSort] = useState("newest");
   const [routeSource, setRouteSource] = useState("all");
+  const [routeTag, setRouteTag] = useState("all");
   const [items, setItems] = useState(null);
   const [counts, setCounts] = useState({});
   const [total, setTotal] = useState(0);
@@ -268,7 +272,7 @@ export default function GaragePage() {
         ) : (
           <FilterSortMenu
             testid="garage-routes-filter-sort"
-            activeCount={routeSource !== "all" ? 1 : 0}
+            activeCount={(routeSource !== "all" ? 1 : 0) + (routeTag !== "all" ? 1 : 0)}
             sections={[
               {
                 key: "source",
@@ -277,6 +281,14 @@ export default function GaragePage() {
                 onChange: setRouteSource,
                 defaultId: "all",
                 options: ROUTE_SOURCES,
+              },
+              {
+                key: "vibe",
+                label: "Vibe",
+                value: routeTag,
+                onChange: setRouteTag,
+                defaultId: "all",
+                options: ROUTE_VIBES,
               },
               {
                 key: "sort",
@@ -292,7 +304,7 @@ export default function GaragePage() {
       </div>
 
       {category === "routes" ? (
-        <RoutesGrid mine={true} search={routeSearch} sort={routeSort} source={routeSource} />
+        <RoutesGrid mine={true} search={routeSearch} sort={routeSort} source={routeSource} tag={routeTag} />
       ) : (
       <>
       {grandTotal == null ? (

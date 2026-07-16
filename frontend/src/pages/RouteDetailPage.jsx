@@ -8,6 +8,7 @@ import {
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import RouteMap from "@/components/RouteMap";
+import { RouteTagSelector, RouteTagChips } from "@/components/RouteTags";
 
 const SOURCE_META = {
   live: { label: "Recorded", Icon: Radio },
@@ -24,6 +25,7 @@ export default function RouteDetailPage() {
   const [notFound, setNotFound] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [noteText, setNoteText] = useState("");
+  const [tagsSel, setTagsSel] = useState([]);
   const [savingNote, setSavingNote] = useState(false);
 
   useEffect(() => {
@@ -32,6 +34,7 @@ export default function RouteDetailPage() {
       .then(({ data }) => {
         setRoute(data);
         setNoteText(data.description || "");
+        setTagsSel(data.tags || []);
       })
       .catch((err) => {
         if (err.response?.status === 401) {
@@ -75,8 +78,9 @@ export default function RouteDetailPage() {
   const saveNote = async () => {
     setSavingNote(true);
     try {
-      const { data } = await api.put(`/routes/${id}/notes`, { notes: noteText });
-      setRoute((r) => ({ ...r, description: data.notes }));
+      const { data } = await api.put(`/routes/${id}/notes`, { notes: noteText, tags: tagsSel });
+      setRoute((r) => ({ ...r, description: data.notes, tags: data.tags || [] }));
+      setTagsSel(data.tags || []);
       toast.success("Notes saved");
     } catch {
       toast.error("Couldn't save your notes");
@@ -263,12 +267,20 @@ ${trkpts}
             placeholder="What made this drive special? Add notes about the scenery, the stops, the company…"
             className="w-full resize-y rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
           />
+          <div className="mt-3">
+            <p className="mb-2 font-vt323 text-xs uppercase tracking-widest text-muted-foreground">Vibe tags</p>
+            <RouteTagSelector value={tagsSel} onChange={setTagsSel} />
+          </div>
           <div className="mt-3 flex items-center justify-between gap-3">
             <span className="font-nunito text-xs text-muted-foreground">{noteText.length}/500</span>
             <button
               data-testid="route-notes-save"
               onClick={saveNote}
-              disabled={noteText.trim() === (route.description || "").trim() || savingNote}
+              disabled={
+                (noteText.trim() === (route.description || "").trim() &&
+                  JSON.stringify(tagsSel) === JSON.stringify(route.tags || [])) ||
+                savingNote
+              }
               className="btn-primary-cozy flex items-center gap-2 px-5 py-2.5 disabled:opacity-50"
             >
               {savingNote && <Loader2 className="h-4 w-4 animate-spin" />} Save notes
@@ -276,18 +288,21 @@ ${trkpts}
           </div>
         </div>
       ) : (
-        route.description && (
+        (route.description || route.tags?.length > 0) && (
           <div className="mb-5" data-testid="route-notes-section">
             <div className="mb-3 flex items-center gap-2">
               <PenLine className="h-5 w-5 text-primary" />
               <h2 className="font-fredoka text-xl font-bold text-foreground">Notes</h2>
             </div>
-            <p
-              data-testid="route-notes-readonly"
-              className="rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground"
-            >
-              {route.description}
-            </p>
+            {route.description && (
+              <p
+                data-testid="route-notes-readonly"
+                className="rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground"
+              >
+                {route.description}
+              </p>
+            )}
+            {route.tags?.length > 0 && <RouteTagChips tags={route.tags} className="mt-3" />}
           </div>
         )
       )}

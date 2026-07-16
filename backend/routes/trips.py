@@ -6,11 +6,28 @@ from fastapi import APIRouter, HTTPException, Depends
 
 from core.db import db
 from core.deps import current_user
-from models.schemas import RouteCreate, NotesUpdate
+from models.schemas import RouteCreate, RouteNotesUpdate
 from services.geo import path_distance_km, fetch_weather
 from services.gamification import apply_badges
 
 router = APIRouter()
+
+ALLOWED_TAGS = {
+    "scenic", "twisty", "coastal", "city", "highway",
+    "offroad", "sunset", "chill", "traffic", "epic",
+}
+MAX_TAGS = 5
+
+
+def _clean_tags(tags):
+    out = []
+    for t in (tags or []):
+        t = (t or "").strip().lower()
+        if t in ALLOWED_TAGS and t not in out:
+            out.append(t)
+        if len(out) >= MAX_TAGS:
+            break
+    return out
 
 
 def _public(doc: dict) -> dict:
@@ -79,6 +96,7 @@ async def create_route(req: RouteCreate, user: dict = Depends(current_user)):
         "weather": weather_info,
         "visibility": req.visibility,
         "driven_at": driven_at,
+        "tags": _clean_tags(req.tags),
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.routes.insert_one(doc)
@@ -132,12 +150,15 @@ async def my_routes(
     skip: int = 0,
     sort: str = "newest",
     source: str = "all",
+    tag: str = "all",
     q: str = "",
     user: dict = Depends(current_user),
 ):
     limit = max(1, min(limit, 50))
     skip = max(0, skip)
     query = _route_name_q(_route_source_cond({"user_id": user["user_id"]}, source), q)
+    if tag and tag != "all":
+        query["tags"] = tag
     field, direction = _ROUTE_SORTS.get(sort, _ROUTE_SORTS["newest"])
     docs = await db.routes.find(
         query, {"_id": 0}
@@ -156,12 +177,15 @@ async def routes_feed(
     skip: int = 0,
     sort: str = "newest",
     source: str = "all",
+    tag: str = "all",
     q: str = "",
     _: dict = Depends(current_user),
 ):
     limit = max(1, min(limit, 50))
     skip = max(0, skip)
     query = _route_name_q(_route_source_cond({"visibility": "public"}, source), q)
+    if tag and tag != "all":
+        query["tags"] = tag
     field, direction = _ROUTE_SORTS.get(sort, _ROUTE_SORTS["newest"])
     docs = await db.routes.find(
         query, {"_id": 0}
@@ -242,11 +266,14 @@ async def delete_route(route_id: str, user: dict = Depends(current_user)):
 
 
 @router.put("/routes/{route_id}/notes")
-async def update_route_notes(route_id: str, req: NotesUpdate, user: dict = Depends(current_user)):
+async def update_route_notes(route_id: str, req: RouteNotesUpdate, user: dict = Depends(current_user)):
     notes = (req.notes or "").strip() or None
+    update = {"description": notes}
+    if req.tags is not None:
+        update["tags"] = _clean_tags(req.tags)
     res = await db.routes.update_one(
-        {"id": route_id, "user_id": user["user_id"]}, {"$set": {"description": notes}}
+        {"id": route_id, "user_id": user["user_id"]}, {"$set": update}
     )
     if res.matched_count == 0:
         raise HTTPException(status_code=404, detail="Route not found")
-    return {"id": route_id, "notes": notes}
+    return {"id": route_id, "notes": notes, "tags": update.get("tags")}

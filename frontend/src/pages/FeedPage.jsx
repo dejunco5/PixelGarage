@@ -14,6 +14,7 @@ import CategoryToggle from "@/components/CategoryToggle";
 import CommunityPanel from "@/components/CommunityPanel";
 import RoutesGrid from "@/components/RoutesGrid";
 import AdSlot from "@/components/AdSlot";
+import { ROUTE_TAGS } from "@/lib/routeTags";
 import { formatWhen, carIcon } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
@@ -44,6 +45,8 @@ const ROUTE_SOURCES = [
   { id: "manual", label: "Drawn", Icon: MousePointerClick },
   { id: "gpx", label: "GPX", Icon: Upload },
 ];
+
+const ROUTE_VIBES = [{ id: "all", label: "Any vibe" }, ...ROUTE_TAGS];
 
 // Refresh Leaflet's size once the flipped face becomes visible.
 function InvalidateSize() {
@@ -256,6 +259,7 @@ export default function FeedPage() {
   const [routeSearch, setRouteSearch] = useState("");
   const [routeSort, setRouteSort] = useState("newest");
   const [routeSource, setRouteSource] = useState("all");
+  const [routeTag, setRouteTag] = useState("all");
   const [items, setItems] = useState(null);
   const [counts, setCounts] = useState({});
   const [total, setTotal] = useState(0);
@@ -446,7 +450,7 @@ export default function FeedPage() {
           ) : (
             <FilterSortMenu
               testid="feed-routes-filter-sort"
-              activeCount={routeSource !== "all" ? 1 : 0}
+              activeCount={(routeSource !== "all" ? 1 : 0) + (routeTag !== "all" ? 1 : 0)}
               sections={[
                 {
                   key: "source",
@@ -455,6 +459,14 @@ export default function FeedPage() {
                   onChange: setRouteSource,
                   defaultId: "all",
                   options: ROUTE_SOURCES,
+                },
+                {
+                  key: "vibe",
+                  label: "Vibe",
+                  value: routeTag,
+                  onChange: setRouteTag,
+                  defaultId: "all",
+                  options: ROUTE_VIBES,
                 },
                 {
                   key: "sort",
@@ -470,7 +482,7 @@ export default function FeedPage() {
         </div>
 
       {category === "routes" ? (
-        <RoutesGrid mine={false} search={routeSearch} sort={routeSort} source={routeSource} />
+        <RoutesGrid mine={false} search={routeSearch} sort={routeSort} source={routeSource} tag={routeTag} />
       ) : (
         <>
       <AdSlot slot="" testid="ad-feed-top" className="mb-6" />

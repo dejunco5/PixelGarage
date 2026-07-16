@@ -105,6 +105,11 @@ class NotesUpdate(BaseModel):
     notes: Optional[str] = Field(default=None, max_length=1000)
 
 
+class RouteNotesUpdate(BaseModel):
+    notes: Optional[str] = Field(default=None, max_length=500)
+    tags: Optional[List[str]] = None
+
+
 class CollectRequest(BaseModel):
     owned: bool = False
 
@@ -127,3 +132,4 @@ class RouteCreate(BaseModel):
     vehicle_id: Optional[str] = None
     visibility: Literal["public", "unlisted"] = "unlisted"
     driven_at: Optional[str] = None
+    tags: Optional[List[str]] = None
