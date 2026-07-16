@@ -1,9 +1,11 @@
-from fastapi import APIRouter, HTTPException, Depends
+import re
+
+from fastapi import APIRouter, HTTPException, Depends, Request, Response
 
 import auth as auth_mod
 from core.db import db
 from core.deps import current_user
-from models.schemas import ProfileUpdate
+from models.schemas import ProfileUpdate, SettingsUpdate
 from services.users import public_user
 from badges import BADGES
 
@@ -127,3 +129,30 @@ async def public_profile(user_id: str, _: dict = Depends(current_user)):
 @router.get("/badges")
 async def list_badges():
     return BADGES
+
+
+@router.put("/settings")
+async def update_settings(req: SettingsUpdate, user: dict = Depends(current_user)):
+    prefs = dict(user.get("preferences") or {})
+    incoming = req.model_dump(exclude_none=True)
+    prefs.update(incoming)
+    await db.users.update_one({"user_id": user["user_id"]}, {"$set": {"preferences": prefs}})
+    return {"preferences": prefs}
+
+
+@router.delete("/account")
+async def delete_account(request: Request, response: Response, user: dict = Depends(current_user)):
+    uid = user["user_id"]
+    email = (user.get("email") or "").lower().strip()
+    # Purge every trace of this user: scans (photos + sprites), routes, quota events,
+    # sessions, payments, and the account itself.
+    await db.car_records.delete_many({"user_id": uid})
+    await db.routes.delete_many({"user_id": uid})
+    await db.scan_events.delete_many({"user_id": uid})
+    await db.user_sessions.delete_many({"user_id": uid})
+    await db.payment_transactions.delete_many({"user_id": uid})
+    if email:
+        await db.login_attempts.delete_many({"identifier": {"$regex": f":{re.escape(email)}$"}})
+    await db.users.delete_one({"user_id": uid})
+    auth_mod.clear_session_cookie(response)
+    return {"deleted": True}

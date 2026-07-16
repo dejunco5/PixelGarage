@@ -174,7 +174,7 @@ export default function RouteDetailPage() {
           <Stat
             Icon={WIcon}
             label={route.weather.label}
-            value={route.weather.temp_c != null ? `${Math.round(route.weather.temp_c)}°C` : "—"}
+            value={route.weather.temp_c != null ? formatTemp(route.weather.temp_c) : "—"}
           />
         ) : (
           <Stat Icon={MapPin} label="Points" value={(route.points || []).length} />

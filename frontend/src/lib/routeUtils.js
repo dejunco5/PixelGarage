@@ -54,6 +54,18 @@ export function formatDistance(km) {
   return `${km.toFixed(1)} km`;
 }
 
+export function formatTemp(c) {
+  if (c == null) return "—";
+  let unit = "C";
+  try {
+    if (localStorage.getItem("pg-temp-unit") === "F") unit = "F";
+  } catch {
+    /* ignore */
+  }
+  if (unit === "F") return `${Math.round((c * 9) / 5 + 32)}°F`;
+  return `${Math.round(c)}°C`;
+}
+
 export function formatDuration(sec) {
   if (sec == null) return null;
   const s = Math.max(0, Math.round(sec));

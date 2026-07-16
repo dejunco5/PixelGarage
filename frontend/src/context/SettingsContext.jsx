@@ -1,4 +1,7 @@
-import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
+import api from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
+import { useTheme } from "@/context/ThemeContext";
 
 const SettingsContext = createContext(null);
 
@@ -9,6 +12,7 @@ const DEFAULTS = {
   defaultMedia: "sprite", // "sprite" | "photo"
   defaultPrecision: "exact", // "exact" | "obscured"
   distanceUnit: "km", // "km" | "mi"
+  tempUnit: "C", // "C" | "F"
 };
 
 const KEYS = {
@@ -16,51 +20,108 @@ const KEYS = {
   defaultMedia: "pg-default-media",
   defaultPrecision: "pg-default-precision",
   distanceUnit: "pg-distance-unit",
+  tempUnit: "pg-temp-unit",
 };
+
+function coerce(key, raw) {
+  if (raw == null) return undefined;
+  if (key === "reducedMotion") return raw === "true";
+  if (key === "defaultMedia") return raw === "sprite" || raw === "photo" ? raw : undefined;
+  if (key === "defaultPrecision") return raw === "exact" || raw === "obscured" ? raw : undefined;
+  if (key === "distanceUnit") return raw === "km" || raw === "mi" ? raw : undefined;
+  if (key === "tempUnit") return raw === "C" || raw === "F" ? raw : undefined;
+  return undefined;
+}
 
 function load() {
   const s = { ...DEFAULTS };
   try {
-    const rm = localStorage.getItem(KEYS.reducedMotion);
-    if (rm != null) s.reducedMotion = rm === "true";
-    const dm = localStorage.getItem(KEYS.defaultMedia);
-    if (dm === "sprite" || dm === "photo") s.defaultMedia = dm;
-    const dp = localStorage.getItem(KEYS.defaultPrecision);
-    if (dp === "exact" || dp === "obscured") s.defaultPrecision = dp;
-    const du = localStorage.getItem(KEYS.distanceUnit);
-    if (du === "km" || du === "mi") s.distanceUnit = du;
+    for (const key of Object.keys(KEYS)) {
+      const v = coerce(key, localStorage.getItem(KEYS[key]));
+      if (v !== undefined) s[key] = v;
+    }
   } catch {
     /* ignore */
   }
   return s;
 }
 
+function writeLocal(key, value) {
+  try {
+    localStorage.setItem(KEYS[key], String(value));
+  } catch {
+    /* ignore */
+  }
+}
+
 export function SettingsProvider({ children }) {
   const [settings, setSettings] = useState(load);
+  const { user } = useAuth();
+  const { theme, setTheme } = useTheme();
+  const hydrated = useRef(false);
 
   // Reflect reduced-motion as a root class so CSS + the parallax handler can react.
   useEffect(() => {
     document.documentElement.classList.toggle("reduce-motion", settings.reducedMotion);
-    // Immediately neutralize the parallax offset (don't wait for the next scroll).
     if (settings.reducedMotion) {
       document.documentElement.style.setProperty("--bg-shift", "0px");
     }
   }, [settings.reducedMotion]);
 
-  const updateSetting = useCallback((key, value) => {
+  // Hydrate from the account's saved preferences once per session (server wins).
+  useEffect(() => {
+    if (user === false) {
+      hydrated.current = false;
+      return;
+    }
+    if (!user || hydrated.current) return;
+    hydrated.current = true;
+    const p = user.preferences || {};
     setSettings((prev) => {
-      const next = { ...prev, [key]: value };
-      try {
-        localStorage.setItem(KEYS[key], String(value));
-      } catch {
-        /* ignore */
+      const next = { ...prev };
+      for (const key of Object.keys(KEYS)) {
+        if (p[key] !== undefined) {
+          next[key] = p[key];
+          writeLocal(key, p[key]);
+        }
       }
       return next;
     });
-  }, []);
+    if (p.theme === "light" || p.theme === "dark") setTheme(p.theme);
+  }, [user, setTheme]);
+
+  const persistServer = useCallback(
+    (partial) => {
+      if (!user) return;
+      api.put("/settings", partial).catch(() => {
+        /* best-effort; localStorage keeps the value */
+      });
+    },
+    [user]
+  );
+
+  const updateSetting = useCallback(
+    (key, value) => {
+      setSettings((prev) => ({ ...prev, [key]: value }));
+      writeLocal(key, value);
+      persistServer({ [key]: value });
+    },
+    [persistServer]
+  );
+
+  // Theme lives in ThemeContext; expose a helper that also syncs it to the account.
+  const setThemeSynced = useCallback(
+    (value) => {
+      setTheme(value);
+      persistServer({ theme: value });
+    },
+    [setTheme, persistServer]
+  );
 
   return (
-    <SettingsContext.Provider value={{ settings, updateSetting }}>
+    <SettingsContext.Provider
+      value={{ settings, updateSetting, theme, setTheme: setThemeSynced }}
+    >
       {children}
     </SettingsContext.Provider>
   );

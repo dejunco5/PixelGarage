@@ -192,3 +192,8 @@
 - Nav: Settings added as last item (rightmost horizontal / bottom vertical); removed the header light/dark toggle.
 - Wired prefs: Gallery & FeedCard initial media, ScanPage precision init, routeUtils.formatDistance units; reduced-motion adds html.reduce-motion class (disables parallax + minimizes animations), reset immediately on toggle.
 - Tested by testing agent (iteration_22): 100% frontend pass after fixing a missing useSettings import in FeedPage.jsx.
+
+## 2026-06 — Settings sync + temp units + delete account
+- Settings now sync to the account (server-side): added `preferences` on user doc, `PUT /api/settings`, and `/auth/me`/login/register return preferences. SettingsProvider moved inside AuthProvider; hydrates from server on login (server wins), still localStorage-backed for logged-out/offline. Theme also synced (ThemeContext exposes setTheme; SettingsContext.setThemeSynced persists it).
+- Temperature units (C/F): new tempUnit pref + formatTemp() in routeUtils reading pg-temp-unit; RouteDetailPage weather uses it. Distance + Temperature combined into one "Units" card in Settings.
+- Delete account: DELETE /api/account purges car_records, routes, scan_events, user_sessions, payment_transactions, login_attempts (by email), and the user doc, then clears the session cookie. Settings page has a danger section + confirmation dialog; on confirm clears user and routes to /login. Verified via curl (register temp user -> PUT settings -> me returns prefs -> DELETE -> me 401 + login 401).

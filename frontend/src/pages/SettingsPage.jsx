@@ -1,7 +1,17 @@
-import { Settings as SettingsIcon, Sun, Moon, Zap, Image, Camera, MapPin, EyeOff, Ruler } from "lucide-react";
-import { useTheme } from "@/context/ThemeContext";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import {
+  Settings as SettingsIcon, Sun, Moon, Zap, Image, Camera,
+  MapPin, EyeOff, Ruler, Thermometer, Trash2, AlertTriangle, Loader2,
+} from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
+import { useAuth } from "@/context/AuthContext";
 import { Switch } from "@/components/ui/switch";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
+} from "@/components/ui/dialog";
+import api from "@/lib/api";
 
 function Segmented({ value, onChange, options, testid }) {
   return (
@@ -47,8 +57,25 @@ function Row({ Icon, title, desc, children }) {
 }
 
 export default function SettingsPage() {
-  const { theme, toggleTheme } = useTheme();
-  const { settings, updateSetting } = useSettings();
+  const { settings, updateSetting, theme, setTheme } = useSettings();
+  const { setUser } = useAuth();
+  const navigate = useNavigate();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const handleDelete = async () => {
+    setDeleting(true);
+    try {
+      await api.delete("/account");
+      setConfirmOpen(false);
+      setUser(false);
+      toast.success("Your account and all data have been deleted.");
+      navigate("/login", { replace: true });
+    } catch {
+      toast.error("Couldn't delete your account. Please try again.");
+      setDeleting(false);
+    }
+  };
 
   return (
     <div data-testid="settings-page" className="mx-auto max-w-3xl">
@@ -61,8 +88,8 @@ export default function SettingsPage() {
         </h1>
       </div>
       <p className="mb-8 max-w-2xl font-nunito text-base text-muted-foreground">
-        Tune PixelGarage to your taste. These preferences are saved on this device and apply across
-        the whole app.
+        Tune PixelGarage to your taste. These preferences sync to your account and follow you across
+        devices.
       </p>
 
       <div className="space-y-4">
@@ -70,9 +97,7 @@ export default function SettingsPage() {
           <Segmented
             testid="setting-theme"
             value={theme}
-            onChange={(v) => {
-              if (v !== theme) toggleTheme();
-            }}
+            onChange={setTheme}
             options={[
               { id: "light", label: "Light", Icon: Sun },
               { id: "dark", label: "Dark", Icon: Moon },
@@ -112,18 +137,109 @@ export default function SettingsPage() {
           />
         </Row>
 
-        <Row Icon={Ruler} title="Distance units" desc="Units used for route distances across the app.">
-          <Segmented
-            testid="setting-units"
-            value={settings.distanceUnit}
-            onChange={(v) => updateSetting("distanceUnit", v)}
-            options={[
-              { id: "km", label: "Kilometers" },
-              { id: "mi", label: "Miles" },
-            ]}
-          />
-        </Row>
+        {/* Combined units card */}
+        <div className="card-cozy p-5">
+          <div className="mb-4 flex items-start gap-3">
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+              <Ruler className="h-5 w-5" />
+            </span>
+            <div>
+              <h3 className="font-fredoka text-base font-bold text-foreground">Units</h3>
+              <p className="max-w-md font-nunito text-sm text-muted-foreground">
+                Distance and temperature units used across routes and weather.
+              </p>
+            </div>
+          </div>
+          <div className="space-y-4 sm:pl-12">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <span className="flex items-center gap-2 font-fredoka text-sm font-semibold text-foreground">
+                <Ruler className="h-4 w-4 text-primary" /> Distance
+              </span>
+              <Segmented
+                testid="setting-units"
+                value={settings.distanceUnit}
+                onChange={(v) => updateSetting("distanceUnit", v)}
+                options={[
+                  { id: "km", label: "Kilometers" },
+                  { id: "mi", label: "Miles" },
+                ]}
+              />
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <span className="flex items-center gap-2 font-fredoka text-sm font-semibold text-foreground">
+                <Thermometer className="h-4 w-4 text-primary" /> Temperature
+              </span>
+              <Segmented
+                testid="setting-temp"
+                value={settings.tempUnit}
+                onChange={(v) => updateSetting("tempUnit", v)}
+                options={[
+                  { id: "C", label: "Celsius" },
+                  { id: "F", label: "Fahrenheit" },
+                ]}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Danger zone */}
+        <div className="card-cozy border-destructive/40 p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-destructive/15 text-destructive">
+                <AlertTriangle className="h-5 w-5" />
+              </span>
+              <div>
+                <h3 className="font-fredoka text-base font-bold text-foreground">Delete account</h3>
+                <p className="max-w-md font-nunito text-sm text-muted-foreground">
+                  Permanently erase your account and everything in it — scans, routes, photos, and
+                  sprites. This cannot be undone.
+                </p>
+              </div>
+            </div>
+            <button
+              data-testid="delete-account-btn"
+              onClick={() => setConfirmOpen(true)}
+              className="flex shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-b-4 border-destructive bg-destructive px-4 py-2 font-fredoka text-sm font-semibold text-destructive-foreground transition-transform duration-150 hover:opacity-90 active:translate-y-1 active:border-b-2"
+            >
+              <Trash2 className="h-4 w-4" /> Delete account
+            </button>
+          </div>
+        </div>
       </div>
+
+      <Dialog open={confirmOpen} onOpenChange={(o) => !deleting && setConfirmOpen(o)}>
+        <DialogContent data-testid="delete-account-dialog" className="rounded-2xl border-2 border-border">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 font-fredoka text-xl">
+              <AlertTriangle className="h-5 w-5 text-destructive" /> Delete your account?
+            </DialogTitle>
+            <DialogDescription className="font-nunito text-sm">
+              This will immediately and permanently delete your account and <b>all</b> of your data —
+              every scan, route, photo, and sprite. There's no going back.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-2">
+            <button
+              data-testid="delete-cancel-btn"
+              onClick={() => setConfirmOpen(false)}
+              disabled={deleting}
+              className="rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2 disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              data-testid="delete-confirm-btn"
+              onClick={handleDelete}
+              disabled={deleting}
+              className="flex items-center justify-center gap-2 rounded-xl border-2 border-b-4 border-destructive bg-destructive px-4 py-2 font-fredoka text-sm font-semibold text-destructive-foreground transition-transform duration-150 hover:opacity-90 active:translate-y-1 active:border-b-2 disabled:opacity-60"
+            >
+              {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+              {deleting ? "Deleting…" : "Yes, delete everything"}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

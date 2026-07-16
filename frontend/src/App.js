@@ -95,12 +95,12 @@ function App() {
       />
       <BrowserRouter>
         <ThemeProvider>
-          <SettingsProvider>
-            <AuthProvider>
+          <AuthProvider>
+            <SettingsProvider>
               <AppRouter />
               <ConsentBanner />
-            </AuthProvider>
-          </SettingsProvider>
+            </SettingsProvider>
+          </AuthProvider>
         </ThemeProvider>
       </BrowserRouter>
     </div>

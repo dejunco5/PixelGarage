@@ -40,4 +40,5 @@ def public_user(user: dict) -> dict:
         "bio": user.get("bio"),
         "dream_car": user.get("dream_car"),
         "home_location": user.get("home_location"),
+        "preferences": user.get("preferences") or {},
     }
