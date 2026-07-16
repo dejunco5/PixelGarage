@@ -51,14 +51,6 @@ function GalleryCard({ item, onDelete, onOpen }) {
           alt={`${item.make} ${item.model}`}
           className="h-full w-full object-cover animate-in fade-in duration-300"
         />
-        {item.owned && (
-          <span
-            data-testid={`owned-chip-${item.id}`}
-            className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full border-2 border-primary/50 bg-primary px-2.5 py-1 font-fredoka text-[11px] font-bold uppercase tracking-wide text-primary-foreground shadow-sm"
-          >
-            <Key className="h-3 w-3" /> Owned
-          </span>
-        )}
       </div>
       {hasSprite && (
         <div className="absolute left-2 top-2">
@@ -74,18 +66,30 @@ function GalleryCard({ item, onDelete, onOpen }) {
             {[item.vehicle_type, item.year, item.color].filter(Boolean).join(" · ") || "—"}
           </p>
         </div>
-        {hasLoc && (
-          <div
-            data-testid={`gallery-location-${item.id}`}
-            className="flex shrink-0 flex-col items-end gap-0.5 text-right"
-          >
-            <span className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
-              {formatWhen(item.created_at)}
-            </span>
-            <span className="flex items-center gap-1 font-vt323 text-xs uppercase tracking-wider text-secondary">
-              <MapPin className="h-3 w-3 shrink-0" />
-              {locationText}
-            </span>
+        {(item.owned || hasLoc) && (
+          <div className="flex shrink-0 flex-col items-end gap-1 text-right">
+            {item.owned && (
+              <span
+                data-testid={`owned-chip-${item.id}`}
+                className="flex items-center gap-1 rounded-full border-2 border-primary/50 bg-primary px-2 py-0.5 font-fredoka text-[10px] font-bold uppercase tracking-wide text-primary-foreground"
+              >
+                <Key className="h-3 w-3" /> Owned
+              </span>
+            )}
+            {hasLoc && (
+              <div
+                data-testid={`gallery-location-${item.id}`}
+                className="flex flex-col items-end gap-0.5"
+              >
+                <span className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
+                  {formatWhen(item.created_at)}
+                </span>
+                <span className="flex items-center gap-1 font-vt323 text-xs uppercase tracking-wider text-secondary">
+                  <MapPin className="h-3 w-3 shrink-0" />
+                  {locationText}
+                </span>
+              </div>
+            )}
           </div>
         )}
       </div>

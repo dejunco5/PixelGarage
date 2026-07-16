@@ -138,3 +138,7 @@
 - Frontend: "I own this vehicle" toggle in scan ResultView (sent on collect); "OWNED" chip on garage cards (Gallery); owned toggle in the garage info overlay; public profile "OWNED RIDES" section with small sprite thumbnails.
 - Public profile sprites: new lib/spriteBg.js removes the baked-in solid dark background via an edge flood-fill (preserves dark vehicle bodies) → sprites render transparent with no card, just vehicle + name.
 - Verified: testing_agent iteration_21 (17/17 backend owned tests + all frontend flows, 0 bugs) + screenshots of the transparent OWNED RIDES row across varied sprites (red/white/black/green).
+
+## 2026-06 — Owned chip + flood-fill fixes
+- Moved the garage "OWNED" chip out of the image into the card footer's bottom-right (stacked above location when present) so it no longer clutters the sprite/photo.
+- Fixed public-profile sprite background removal eating dark car bodies: lowered flood-fill tolerance 46→34 in lib/spriteBg.js. Verified on black Panamera (body preserved) plus red/white/green sprites (bg fully removed) via magenta-composite inspection.

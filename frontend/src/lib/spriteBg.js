@@ -2,7 +2,7 @@
 // returns a transparent PNG data URL. Uses a flood fill from the image borders
 // so only the background that touches an edge is removed — the vehicle body is
 // preserved even when it contains dark pixels (it's enclosed by the outline).
-export function removeSpriteBackground(src, maxEdge = 320, tolerance = 46) {
+export function removeSpriteBackground(src, maxEdge = 320, tolerance = 34) {
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => {
