@@ -143,7 +143,7 @@ function FeedCard({ item }) {
                 {item.make} <span className="text-primary">{item.model}</span>
               </p>
               <p className="font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
-                {[item.year, item.color].filter(Boolean).join(" · ") || "—"}
+                {[item.vehicle_type, item.year].filter(Boolean).join(" · ") || "—"}
               </p>
             </div>
             <span

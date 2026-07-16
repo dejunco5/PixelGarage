@@ -1,0 +1,24 @@
+{
+  "summary": "Verified all 6 change items via Playwright against public URL after login as demo@pixelgarage.app. Garage vehicle cards always show scan date+time (11/11 cards); Feed & Garage vehicle meta lines show vehicle_type · year with no color words; Route cards do NOT flip (click navigates to /routes/{id}); Feed route card front shows date, weather (17°C · Clear sky) and 'Driven by Demo Driver' with avatar; Garage route card looks identical minus the 'Driven by' block (route-driver-{id} absent, route-view-{id} present); OSM tile underlay confirmed on Garage route card, Feed route card, and the Map page RoutePopup (nested react-leaflet with tiles loaded, naturalWidth=256, URLs from tile.openstreetmap.org). CategoryToggle switching Vehicles↔Routes on both Feed and Garage still works.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "MapPage.jsx: Route pins are rendered AFTER scan pins so on world-zoomed default view the route pin can be visually stacked/hidden behind scan pins for testers — consider distinguishing testid on marker (e.g. data-testid=\"map-route-pin-{id}\") so QA can locate the route pin without relying on inner '.map-pin.route' selector.",
+    "FeedPage.jsx (FeedCard): Front face still uses the flip 3D animation for vehicle cards which is intentional — only route cards were required to stop flipping. Verified vehicle-card flip still works. No issue, but confirmed change scope.",
+    "RouteFlipCard.jsx: Component name still contains 'Flip' but the card no longer flips. Rename to `RouteCard.jsx` for clarity in a future cleanup."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (frontend-only)", "frontend": "100%"},
+  "test_credentials": "demo@pixelgarage.app / Demo1234!",
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Detailed evidence: Garage vehicle sample meta: 'CAR · 2016-2023', dates like 'JUL 15, 03:51 PM' present on ALL 11 cards (including ones with no location). Feed vehicle sample meta: 'CAR · 2023'. No color word matched in any meta line (regex whole-word check across red/blue/green/yellow/black/white/silver/gray/grey/orange/purple/brown). Route card click for Coastal Cruise navigated to /routes/7307be26-ec0c-4783-aa6c-1870dffc66cb from both Feed and Garage. Map RoutePopup: located via '.leaflet-marker-icon:has(.map-pin.route)'; inside popup we found [data-testid=route-preview] and 2 img.leaflet-tile with src=https://{a,b,c}.tile.openstreetmap.org/... naturalWidth=256 (loaded). Screenshot .screenshots/map_route_popup_ok.png shows the OSM minimap inside the popup with the orange route line and start/end dots.",
+  "rca of the issue": "N/A — all scoped changes verified working."
+}
