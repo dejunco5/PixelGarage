@@ -1,4 +1,5 @@
 import re
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, HTTPException, Depends, Request, Response
 
@@ -138,6 +139,20 @@ async def update_settings(req: SettingsUpdate, user: dict = Depends(current_user
     prefs.update(incoming)
     await db.users.update_one({"user_id": user["user_id"]}, {"$set": {"preferences": prefs}})
     return {"preferences": prefs}
+
+
+@router.get("/account/export")
+async def export_account(user: dict = Depends(current_user)):
+    uid = user["user_id"]
+    scans = await db.car_records.find({"user_id": uid}, {"_id": 0}).to_list(10000)
+    routes = await db.routes.find({"user_id": uid}, {"_id": 0}).to_list(10000)
+    return {
+        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "account": public_user(user),
+        "scans": scans,
+        "routes": routes,
+        "counts": {"scans": len(scans), "routes": len(routes)},
+    }
 
 
 @router.delete("/account")

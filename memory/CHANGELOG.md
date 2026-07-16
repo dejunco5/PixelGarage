@@ -197,3 +197,6 @@
 - Settings now sync to the account (server-side): added `preferences` on user doc, `PUT /api/settings`, and `/auth/me`/login/register return preferences. SettingsProvider moved inside AuthProvider; hydrates from server on login (server wins), still localStorage-backed for logged-out/offline. Theme also synced (ThemeContext exposes setTheme; SettingsContext.setThemeSynced persists it).
 - Temperature units (C/F): new tempUnit pref + formatTemp() in routeUtils reading pg-temp-unit; RouteDetailPage weather uses it. Distance + Temperature combined into one "Units" card in Settings.
 - Delete account: DELETE /api/account purges car_records, routes, scan_events, user_sessions, payment_transactions, login_attempts (by email), and the user doc, then clears the session cookie. Settings page has a danger section + confirmation dialog; on confirm clears user and routes to /login. Verified via curl (register temp user -> PUT settings -> me returns prefs -> DELETE -> me 401 + login 401).
+
+## 2026-06 — Export my data
+- GET /api/account/export returns full JSON dump (account + all scans incl. photos/sprites + all routes + counts). Settings page "Export my data" row downloads it as pixelgarage-export-<date>.json client-side. Verified: 200, ~9.4MB for 12 scans, fast. (Fixed a transient profile.py corruption during edit.)

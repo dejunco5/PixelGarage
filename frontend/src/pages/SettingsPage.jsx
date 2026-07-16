@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Settings as SettingsIcon, Sun, Moon, Zap, Image, Camera,
-  MapPin, EyeOff, Ruler, Thermometer, Trash2, AlertTriangle, Loader2,
+  MapPin, EyeOff, Ruler, Thermometer, Trash2, AlertTriangle, Loader2, Download,
 } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 import { useAuth } from "@/context/AuthContext";
@@ -62,6 +62,28 @@ export default function SettingsPage() {
   const navigate = useNavigate();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const { data } = await api.get("/account/export");
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `pixelgarage-export-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast.success(`Exported ${data.counts.scans} scans and ${data.counts.routes} routes.`);
+    } catch {
+      toast.error("Couldn't export your data. Please try again.");
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const handleDelete = async () => {
     setDeleting(true);
@@ -181,6 +203,19 @@ export default function SettingsPage() {
             </div>
           </div>
         </div>
+
+        {/* Data export */}
+        <Row Icon={Download} title="Export my data" desc="Download a complete copy of your account — every scan (with photos & sprites) and route — as a JSON file.">
+          <button
+            data-testid="export-data-btn"
+            onClick={handleExport}
+            disabled={exporting}
+            className="flex shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2 disabled:opacity-60"
+          >
+            {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+            {exporting ? "Preparing…" : "Export"}
+          </button>
+        </Row>
 
         {/* Danger zone */}
         <div className="card-cozy border-destructive/40 p-5">
