@@ -323,17 +323,21 @@ export default function FeedPage() {
 
   return (
     <div data-testid="feed-page">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
-            <Rss className="h-5 w-5" />
-          </span>
-          <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            Global Feed
-          </h1>
-        </div>
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-          <CategoryToggle value={category} onChange={setCategory} testid="feed-category" />
+      <div className="mb-3 flex items-center gap-3">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
+          <Rss className="h-5 w-5" />
+        </span>
+        <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+          Global Feed
+        </h1>
+      </div>
+      <p className="mb-8 max-w-2xl font-nunito text-base text-muted-foreground">
+        See what the community is spotting right now. Fresh sprites are rolling in from drivers all
+        over — scroll through, get inspired, then go add your own catches to the feed.
+      </p>
+
+      <div className="mb-6 flex w-full flex-col gap-2 sm:flex-row sm:items-center">
+        <CategoryToggle value={category} onChange={setCategory} testid="feed-category" />
           <div className="w-full sm:w-64">
             {category === "vehicles" ? (
               <SearchBox
@@ -411,11 +415,6 @@ export default function FeedPage() {
             />
           )}
         </div>
-      </div>
-      <p className="mb-8 max-w-2xl font-nunito text-base text-muted-foreground">
-        See what the community is spotting right now. Fresh sprites are rolling in from drivers all
-        over — scroll through, get inspired, then go add your own catches to the feed.
-      </p>
 
       {category === "routes" ? (
         <RoutesGrid mine={false} search={routeSearch} sort={routeSort} source={routeSource} />

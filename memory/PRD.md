@@ -53,3 +53,13 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Light ("Sunny Day") + Dark ("Campfire") themes via HSL tokens in index.css (:root / .dark); header theme-toggle persists to localStorage (pg-theme) and toggles html.dark.
 - Restyled every page/component; Leaflet map re-themed per mode. Sprite rendering left UNCHANGED per user (no pixelation filter, clean HD).
 - Verified: 100% frontend (theme toggle + persistence + both-theme rendering + full regression).
+
+## Implemented — Control Bar Layout Parity (2026-07-16)
+- Unified control bar (CategoryToggle → Search → Filter&Sort) on Feed & Garage: horizontal on desktop (sm:flex-row), stacked vertically on mobile (flex-col) so nothing compresses.
+- Moved Feed control bar BELOW the intro paragraph to match Garage layout (was in header row next to title).
+- Verified (testing agent iter24): backend 49/49 pass; frontend geometry pixel-identical between Feed/Garage on both breakpoints; category toggle swap + routes search work.
+
+## Next Tasks (as of 2026-07-16)
+- P1 (awaiting user go-ahead): Route gamification badges (e.g. "Road Tripper — log a 100km+ route"). User previously deferred.
+- Future: Leaderboards; vehicle wishlist/trading; social sprite sharing (public share card w/ OG-image); deployment readiness check.
+- Refactor note (non-blocking): extract shared <CatalogControlBar /> — Feed & Garage duplicate ~80 lines that must stay in sync.
