@@ -1,4 +1,8 @@
 import re
+import io
+import json
+import base64
+import zipfile
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, HTTPException, Depends, Request, Response
@@ -141,18 +145,61 @@ async def update_settings(req: SettingsUpdate, user: dict = Depends(current_user
     return {"preferences": prefs}
 
 
+def _decode_data_url(s):
+    """Return (bytes, ext) for a data URL, else None."""
+    if not s or not isinstance(s, str) or not s.startswith("data:"):
+        return None
+    try:
+        header, b64 = s.split(",", 1)
+        ext = "png"
+        if "jpeg" in header or "jpg" in header:
+            ext = "jpg"
+        elif "webp" in header:
+            ext = "webp"
+        return base64.b64decode(b64), ext
+    except Exception:
+        return None
+
+
 @router.get("/account/export")
 async def export_account(user: dict = Depends(current_user)):
     uid = user["user_id"]
     scans = await db.car_records.find({"user_id": uid}, {"_id": 0}).to_list(10000)
     routes = await db.routes.find({"user_id": uid}, {"_id": 0}).to_list(10000)
-    return {
-        "exported_at": datetime.now(timezone.utc).isoformat(),
-        "account": public_user(user),
-        "scans": scans,
-        "routes": routes,
-        "counts": {"scans": len(scans), "routes": len(routes)},
-    }
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        meta_scans = []
+        for s in scans:
+            meta = {k: v for k, v in s.items() if k not in ("original_image", "sprite_image")}
+            files = {}
+            sid = s.get("id") or "scan"
+            photo = _decode_data_url(s.get("original_image"))
+            if photo:
+                fname = f"scans/{sid}_photo.{photo[1]}"
+                z.writestr(fname, photo[0])
+                files["photo"] = fname
+            sprite = _decode_data_url(s.get("sprite_image"))
+            if sprite:
+                fname = f"scans/{sid}_sprite.{sprite[1]}"
+                z.writestr(fname, sprite[0])
+                files["sprite"] = fname
+            meta["files"] = files
+            meta_scans.append(meta)
+
+        data = {
+            "exported_at": datetime.now(timezone.utc).isoformat(),
+            "account": public_user(user),
+            "scans": meta_scans,
+            "routes": routes,
+            "counts": {"scans": len(scans), "routes": len(routes)},
+            "note": "Sprite and photo image files are in the scans/ folder; each scan's 'files' maps to them.",
+        }
+        z.writestr("data.json", json.dumps(data, indent=2, default=str))
+
+    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    headers = {"Content-Disposition": f'attachment; filename="pixelgarage-export-{stamp}.zip"'}
+    return Response(content=buf.getvalue(), media_type="application/zip", headers=headers)
 
 
 @router.delete("/account")
