@@ -204,3 +204,7 @@
 ## 2026-06 — Badge Vault overlay + mystery badges
 - Removed the inline Badge Vault from the profile page; it now opens as an overlay (BadgeVault.jsx Dialog) when the "Badges" stat tile is clicked/tapped.
 - Overlay sorts earned badges first (full detail); unearned badges render as mystery cards (dashed blank shape + "?", "?????", no name/description) to spark discovery. Public profile badge display unchanged (uses its own markup, earned-only).
+
+## 2026-06 — Badge unlock celebration
+- Added canvas-confetti. On collect, if new_badges returned: fire a two-sided confetti burst (skipped under reduced-motion) + a celebratory toast featuring the badge name(s) — single: "Badge unlocked: {name}!"; multiple: "N badges unlocked!" with names in the description.
+- New badge ids stored in localStorage (lib/badges.js); Profile "Badges" tile shows an "N new" indicator, cleared when the vault overlay opens. Verified indicator + clear e2e via injected localStorage.

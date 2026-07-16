@@ -5,17 +5,26 @@ import api from "@/lib/api";
 import BadgeVault from "@/components/BadgeVault";
 import ProfileEditor from "@/components/ProfileEditor";
 import { useAuth } from "@/context/AuthContext";
+import { getNewBadgeIds, clearNewBadgeIds } from "@/lib/badges";
 
-function StatTile({ icon: Icon, label, value, onClick, testid }) {
+function StatTile({ icon: Icon, label, value, onClick, testid, badgeCount = 0 }) {
   const Wrapper = onClick ? "button" : "div";
   return (
     <Wrapper
       onClick={onClick}
       data-testid={testid}
-      className={`card-cozy flex flex-col gap-2 p-5 text-left ${
+      className={`card-cozy relative flex flex-col gap-2 p-5 text-left ${
         onClick ? "cursor-pointer transition-transform duration-150 hover:-translate-y-1" : ""
       }`}
     >
+      {badgeCount > 0 && (
+        <span
+          data-testid="badges-new-indicator"
+          className="absolute -right-2 -top-2 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-background bg-primary px-1.5 font-fredoka text-xs font-bold text-primary-foreground shadow-md"
+        >
+          {badgeCount} new
+        </span>
+      )}
       <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/15 text-primary">
         <Icon className="h-5 w-5" />
       </span>
@@ -34,8 +43,15 @@ export default function ProfilePage() {
   const [data, setData] = useState(null);
   const [editing, setEditing] = useState(false);
   const [vaultOpen, setVaultOpen] = useState(false);
+  const [newBadgeCount, setNewBadgeCount] = useState(getNewBadgeIds().length);
   const { setUser } = useAuth();
   const navigate = useNavigate();
+
+  const openVault = () => {
+    clearNewBadgeIds();
+    setNewBadgeCount(0);
+    setVaultOpen(true);
+  };
 
   const load = useCallback(async () => {
     setData(null);
@@ -157,7 +173,8 @@ export default function ProfilePage() {
           icon={Award}
           label="Badges"
           value={`${stats.badges_earned}/${stats.badges_total}`}
-          onClick={() => setVaultOpen(true)}
+          onClick={openVault}
+          badgeCount={newBadgeCount}
         />
       </div>
 
