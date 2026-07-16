@@ -67,10 +67,12 @@ async def create_route(req: RouteCreate, user: dict = Depends(current_user)):
 
 
 @router.get("/routes")
-async def my_routes(user: dict = Depends(current_user)):
+async def my_routes(limit: int = 30, skip: int = 0, user: dict = Depends(current_user)):
+    limit = max(1, min(limit, 50))
+    skip = max(0, skip)
     docs = await db.routes.find(
         {"user_id": user["user_id"]}, {"_id": 0, "points": 0}
-    ).sort("created_at", -1).to_list(500)
+    ).sort("created_at", -1).skip(skip).limit(limit).to_list(limit)
     return docs
 
 

@@ -172,8 +172,12 @@ function NewRouteDialog({ open, onOpenChange }) {
 }
 
 export default function RoutesPage() {
+  const PAGE = 30;
   const [mine, setMine] = useState(null);
   const [feed, setFeed] = useState(null);
+  const [mineMore, setMineMore] = useState(false);
+  const [feedMore, setFeedMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
   const { setUser } = useAuth();
   const navigate = useNavigate();
@@ -191,15 +195,47 @@ export default function RoutesPage() {
   );
 
   useEffect(() => {
-    api.get("/routes").then(({ data }) => setMine(data)).catch((e) => !handle401(e) && setMine([]));
-    api.get("/routes/feed").then(({ data }) => setFeed(data)).catch((e) => !handle401(e) && setFeed([]));
+    api
+      .get(`/routes?skip=0&limit=${PAGE}`)
+      .then(({ data }) => {
+        setMine(data);
+        setMineMore(data.length === PAGE);
+      })
+      .catch((e) => !handle401(e) && setMine([]));
+    api
+      .get(`/routes/feed?skip=0&limit=${PAGE}`)
+      .then(({ data }) => {
+        setFeed(data);
+        setFeedMore(data.length === PAGE);
+      })
+      .catch((e) => !handle401(e) && setFeed([]));
   }, [handle401]);
+
+  const loadMore = async (which) => {
+    if (loadingMore) return;
+    setLoadingMore(true);
+    try {
+      if (which === "mine") {
+        const { data } = await api.get(`/routes?skip=${mine.length}&limit=${PAGE}`);
+        setMine((prev) => [...prev, ...data]);
+        setMineMore(data.length === PAGE);
+      } else {
+        const { data } = await api.get(`/routes/feed?skip=${feed.length}&limit=${PAGE}`);
+        setFeed((prev) => [...prev, ...data]);
+        setFeedMore(data.length === PAGE);
+      }
+    } catch (e) {
+      handle401(e);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const Empty = ({ text }) => (
     <div className="card-cozy p-12 text-center font-nunito text-sm text-muted-foreground">{text}</div>
   );
 
-  const Grid = ({ list, showDriver }) =>
+  const Grid = ({ list, showDriver, hasMore, which }) =>
     list === null ? (
       <div className="flex justify-center py-20">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -213,11 +249,25 @@ export default function RoutesPage() {
         }
       />
     ) : (
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {list.map((r) => (
-          <RouteCard key={r.id} r={r} showDriver={showDriver} />
-        ))}
-      </div>
+      <>
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {list.map((r) => (
+            <RouteCard key={r.id} r={r} showDriver={showDriver} />
+          ))}
+        </div>
+        {hasMore && (
+          <div className="mt-8 flex justify-center">
+            <button
+              data-testid={`routes-load-more-${which}`}
+              onClick={() => loadMore(which)}
+              disabled={loadingMore}
+              className="flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-6 py-3 font-fredoka font-semibold text-foreground transition-transform hover:bg-muted active:translate-y-1 active:border-b-2 disabled:opacity-60"
+            >
+              {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />} Load more
+            </button>
+          </div>
+        )}
+      </>
     );
 
   return (
@@ -250,10 +300,10 @@ export default function RoutesPage() {
           </TabsTrigger>
         </TabsList>
         <TabsContent value="mine">
-          <Grid list={mine} showDriver={false} />
+          <Grid list={mine} showDriver={false} hasMore={mineMore} which="mine" />
         </TabsContent>
         <TabsContent value="explore">
-          <Grid list={feed} showDriver />
+          <Grid list={feed} showDriver hasMore={feedMore} which="feed" />
         </TabsContent>
       </Tabs>
 
