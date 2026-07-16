@@ -5,7 +5,6 @@ import {
   Sparkles, Car, Gauge, Trophy, Crown, Warehouse, Heart, Flame, Cog, Zap, BatteryCharging, Compass,
 } from "lucide-react";
 import api from "@/lib/api";
-import { removeSpriteBackground } from "@/lib/spriteBg";
 
 const ICONS = {
   Sparkles, Car, Gauge, Trophy, Crown, Warehouse, Heart, Flame, Cog, Zap, BatteryCharging, Compass,
@@ -17,32 +16,15 @@ export default function PublicProfilePage() {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [notFound, setNotFound] = useState(false);
-  const [sprites, setSprites] = useState({});
 
   useEffect(() => {
     setData(null);
     setNotFound(false);
-    setSprites({});
     api
       .get(`/users/${userId}/public`)
       .then(({ data }) => setData(data))
       .catch(() => setNotFound(true));
   }, [userId]);
-
-  // Strip the baked-in background from each owned sprite so it floats freely.
-  useEffect(() => {
-    if (!data?.owned_vehicles?.length) return;
-    let cancelled = false;
-    data.owned_vehicles.forEach((v) => {
-      if (!v.sprite_image) return;
-      removeSpriteBackground(v.sprite_image).then((out) => {
-        if (!cancelled) setSprites((prev) => ({ ...prev, [v.id]: out }));
-      });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [data]);
 
   if (notFound) {
     return (
@@ -137,16 +119,12 @@ export default function PublicProfilePage() {
                 className="flex flex-col items-center gap-1.5"
                 title={`${v.make} ${v.model}`}
               >
-                <div className="flex aspect-square w-full items-center justify-center">
-                  {sprites[v.id] ? (
-                    <img
-                      src={sprites[v.id]}
-                      alt={`${v.make} ${v.model}`}
-                      className="h-full w-full object-contain drop-shadow-md animate-in fade-in duration-300"
-                    />
-                  ) : (
-                    <div className="h-3/4 w-3/4 animate-pulse rounded-lg bg-muted/40" />
-                  )}
+                <div className="card-cozy aspect-square w-full overflow-hidden p-1">
+                  <img
+                    src={v.sprite_image}
+                    alt={`${v.make} ${v.model}`}
+                    className="h-full w-full object-contain"
+                  />
                 </div>
                 <span className="w-full truncate text-center font-vt323 text-xs uppercase leading-tight tracking-wider text-muted-foreground">
                   {v.make} {v.model}

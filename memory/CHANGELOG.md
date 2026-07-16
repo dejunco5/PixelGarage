@@ -145,3 +145,6 @@
 
 ## 2026-06 — Sprite background: matte-fringe fix
 - The tolerance-34 flood fill left a grey anti-aliased halo around each sprite on the public profile. Added a hysteresis pass to lib/spriteBg.js: after the safe flood (tol 34), erode up to 2px into pixels still near the bg color (tolHigh 90). Removes the fringe without eroding the (differently colored) car body. Verified on red/white/black/green sprites — halo gone, black Panamera body intact.
+
+## 2026-06 — Reverted sprite background removal
+- Per user request, removed the client-side sprite background-removal feature (deleted lib/spriteBg.js). Public profile "OWNED RIDES" sprites now render in their card-cozy frames with original backgrounds, as before. Rest of the Owned feature unchanged.
