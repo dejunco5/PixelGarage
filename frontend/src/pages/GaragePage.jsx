@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import {
   Warehouse, Loader2, ScanLine,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
+  Radio, MousePointerClick, Upload,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "@/lib/api";
@@ -29,8 +30,25 @@ const SORTS = [
   { id: "type", label: "Type A–Z" },
 ];
 
+const ROUTE_SORTS = [
+  { id: "newest", label: "Newest" },
+  { id: "oldest", label: "Oldest" },
+  { id: "longest", label: "Longest" },
+  { id: "shortest", label: "Shortest" },
+];
+
+const ROUTE_SOURCES = [
+  { id: "all", label: "All" },
+  { id: "live", label: "Live", Icon: Radio },
+  { id: "manual", label: "Drawn", Icon: MousePointerClick },
+  { id: "gpx", label: "GPX", Icon: Upload },
+];
+
 export default function GaragePage() {
   const [category, setCategory] = useState("vehicles");
+  const [routeSearch, setRouteSearch] = useState("");
+  const [routeSort, setRouteSort] = useState("newest");
+  const [routeSource, setRouteSource] = useState("all");
   const [items, setItems] = useState(null);
   const [counts, setCounts] = useState({});
   const [total, setTotal] = useState(0);
@@ -141,12 +159,88 @@ export default function GaragePage() {
         and watch your fleet grow. Tap any sprite to pop the hood on its details.
       </p>
 
-      <div className="mb-6">
+      <div className="mb-6 flex w-full flex-col gap-2 sm:flex-row sm:items-center">
         <CategoryToggle value={category} onChange={setCategory} testid="garage-category" />
+        <div className="w-full sm:w-64">
+          {category === "vehicles" ? (
+            <SearchBox
+              value={search}
+              onValueChange={setSearch}
+              suggestUrl="/garage/suggest"
+              placeholder="Search make or model…"
+              inputTestid="garage-search-input"
+              clearTestid="garage-search-clear"
+            />
+          ) : (
+            <SearchBox
+              value={routeSearch}
+              onValueChange={setRouteSearch}
+              suggestUrl="/routes/suggest"
+              placeholder="Search route name…"
+              inputTestid="garage-route-search-input"
+              clearTestid="garage-route-search-clear"
+            />
+          )}
+        </div>
+        {category === "vehicles" ? (
+          <FilterSortMenu
+            testid="garage-filter-sort"
+            activeCount={filterType !== "all" ? 1 : 0}
+            sections={[
+              {
+                key: "type",
+                label: "Vehicle type",
+                value: filterType,
+                onChange: setFilterType,
+                defaultId: "all",
+                options: [
+                  { id: "all", label: "All", count: total },
+                  ...typeEntries.map(([t, count]) => ({
+                    id: t,
+                    label: t,
+                    count,
+                    Icon: TYPE_ICONS[t] || Car,
+                  })),
+                ],
+              },
+              {
+                key: "sort",
+                label: "Sort by",
+                value: sortBy,
+                onChange: setSortBy,
+                defaultId: "newest",
+                options: SORTS.map((s) => ({ id: s.id, label: s.label })),
+              },
+            ]}
+          />
+        ) : (
+          <FilterSortMenu
+            testid="garage-routes-filter-sort"
+            activeCount={routeSource !== "all" ? 1 : 0}
+            sections={[
+              {
+                key: "source",
+                label: "Recorded via",
+                value: routeSource,
+                onChange: setRouteSource,
+                defaultId: "all",
+                options: ROUTE_SOURCES,
+              },
+              {
+                key: "sort",
+                label: "Sort by",
+                value: routeSort,
+                onChange: setRouteSort,
+                defaultId: "newest",
+                options: ROUTE_SORTS,
+              },
+            ]}
+          />
+        )}
       </div>
 
       {category === "routes" ? (
-        <RoutesGrid mine={true} />
+        <RoutesGrid mine={true} search={routeSearch} sort={routeSort} source={routeSource} />
       ) : (
       <>
       {grandTotal == null ? (
@@ -173,55 +267,6 @@ export default function GaragePage() {
         </div>
       ) : (
         <>
-          {/* Search */}
-          <div className="mb-4 max-w-md">
-            <SearchBox
-              value={search}
-              onValueChange={setSearch}
-              suggestUrl="/garage/suggest"
-              placeholder="Search make or model…"
-              inputTestid="garage-search-input"
-              clearTestid="garage-search-clear"
-            />
-          </div>
-
-          {/* Filter + sort */}
-          <div className="mb-6 flex items-center justify-between gap-3">
-            <span className="font-nunito text-sm text-muted-foreground">
-              {filterType === "all" ? "All vehicles" : filterType} · {total}
-            </span>
-            <FilterSortMenu
-              testid="garage-filter-sort"
-              activeCount={filterType !== "all" ? 1 : 0}
-              sections={[
-                {
-                  key: "type",
-                  label: "Vehicle type",
-                  value: filterType,
-                  onChange: setFilterType,
-                  defaultId: "all",
-                  options: [
-                    { id: "all", label: "All", count: total },
-                    ...typeEntries.map(([t, count]) => ({
-                      id: t,
-                      label: t,
-                      count,
-                      Icon: TYPE_ICONS[t] || Car,
-                    })),
-                  ],
-                },
-                {
-                  key: "sort",
-                  label: "Sort by",
-                  value: sortBy,
-                  onChange: setSortBy,
-                  defaultId: "newest",
-                  options: SORTS.map((s) => ({ id: s.id, label: s.label })),
-                },
-              ]}
-            />
-          </div>
-
           {items === null ? (
             <div className="flex justify-center py-16">
               <Loader2 className="h-7 w-7 animate-spin text-primary" />

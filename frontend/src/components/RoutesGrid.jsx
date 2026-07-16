@@ -1,36 +1,19 @@
 import { useState, useEffect, useCallback } from "react";
-import { Loader2, Radio, MousePointerClick, Upload } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import api from "@/lib/api";
 import RouteFlipCard from "@/components/RouteFlipCard";
-import FilterSortMenu from "@/components/FilterSortMenu";
 import { useAuth } from "@/context/AuthContext";
 import { useNavigate } from "react-router-dom";
 
 const PAGE = 24;
 
-const ROUTE_SORTS = [
-  { id: "newest", label: "Newest" },
-  { id: "oldest", label: "Oldest" },
-  { id: "longest", label: "Longest" },
-  { id: "shortest", label: "Shortest" },
-];
-
-const ROUTE_SOURCES = [
-  { id: "all", label: "All" },
-  { id: "live", label: "Live", Icon: Radio },
-  { id: "manual", label: "Drawn", Icon: MousePointerClick },
-  { id: "gpx", label: "GPX", Icon: Upload },
-];
-
-// Self-contained routes grid with its own filter/sort + pagination.
-// mine=true -> the user's own routes; otherwise the public feed.
-export default function RoutesGrid({ mine = false }) {
+// Controlled routes grid. The parent owns search/sort/source (rendered in the
+// shared control bar) and passes them in; this only fetches + renders + paginates.
+export default function RoutesGrid({ mine = false, search = "", sort = "newest", source = "all" }) {
   const endpoint = mine ? "/routes" : "/routes/feed";
   const [items, setItems] = useState(null);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [sortBy, setSortBy] = useState("newest");
-  const [source, setSource] = useState("all");
   const { setUser } = useAuth();
   const navigate = useNavigate();
 
@@ -46,7 +29,7 @@ export default function RoutesGrid({ mine = false }) {
     [navigate, setUser]
   );
 
-  const qs = `sort=${sortBy}&source=${source}`;
+  const qs = `sort=${sort}&source=${source}&q=${encodeURIComponent(search.trim())}`;
 
   useEffect(() => {
     let active = true;
@@ -77,72 +60,48 @@ export default function RoutesGrid({ mine = false }) {
     }
   };
 
-  return (
-    <div>
-      <div className="mb-6 flex items-center justify-between gap-3">
-        <span className="font-nunito text-sm text-muted-foreground">
-          {mine ? "Your routes" : "Community routes"}
-          {Array.isArray(items) && ` · ${items.length}`}
-        </span>
-        <FilterSortMenu
-          testid="routes-grid-filter-sort"
-          activeCount={source !== "all" ? 1 : 0}
-          sections={[
-            {
-              key: "source",
-              label: "Recorded via",
-              value: source,
-              onChange: setSource,
-              defaultId: "all",
-              options: ROUTE_SOURCES,
-            },
-            {
-              key: "sort",
-              label: "Sort by",
-              value: sortBy,
-              onChange: setSortBy,
-              defaultId: "newest",
-              options: ROUTE_SORTS,
-            },
-          ]}
-        />
+  if (items === null) {
+    return (
+      <div className="flex justify-center py-20">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
+    );
+  }
+  if (items.length === 0) {
+    return (
+      <div className="card-cozy p-16 text-center font-nunito text-sm text-muted-foreground">
+        {search.trim()
+          ? "No routes match your search."
+          : mine
+          ? "You haven't logged any routes yet. Head to the Route tab to record one!"
+          : "No public routes yet — be the first to share a drive!"}
+      </div>
+    );
+  }
 
-      {items === null ? (
-        <div className="flex justify-center py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
-      ) : items.length === 0 ? (
-        <div className="card-cozy p-16 text-center font-nunito text-sm text-muted-foreground">
-          {mine
-            ? "You haven't logged any routes yet. Head to the Route tab to record one!"
-            : "No public routes yet — be the first to share a drive!"}
-        </div>
-      ) : (
-        <>
-          <div
-            data-testid="routes-grid"
-            className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
+  return (
+    <>
+      <div
+        data-testid="routes-grid"
+        className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
+      >
+        {items.map((r) => (
+          <RouteFlipCard key={r.id} r={r} showDriver={!mine} />
+        ))}
+      </div>
+      {hasMore && (
+        <div className="mt-8 flex justify-center">
+          <button
+            data-testid="routes-grid-load-more"
+            onClick={loadMore}
+            disabled={loadingMore}
+            className="btn-ghost-cozy flex items-center gap-2 px-6 py-3 disabled:opacity-50"
           >
-            {items.map((r) => (
-              <RouteFlipCard key={r.id} r={r} showDriver={!mine} />
-            ))}
-          </div>
-          {hasMore && (
-            <div className="mt-8 flex justify-center">
-              <button
-                data-testid="routes-grid-load-more"
-                onClick={loadMore}
-                disabled={loadingMore}
-                className="btn-ghost-cozy flex items-center gap-2 px-6 py-3 disabled:opacity-50"
-              >
-                {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
-                Load More
-              </button>
-            </div>
-          )}
-        </>
+            {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
+            Load More
+          </button>
+        </div>
       )}
-    </div>
+    </>
   );
 }

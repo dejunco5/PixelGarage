@@ -4,6 +4,7 @@ import { MapContainer, TileLayer, Marker, useMap } from "react-leaflet";
 import {
   Rss, Loader2, User, MapPin, RotateCw,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
+  Radio, MousePointerClick, Upload,
 } from "lucide-react";
 import api from "@/lib/api";
 import CardMediaToggle from "@/components/CardMediaToggle";
@@ -27,6 +28,20 @@ const FEED_SORTS = [
   { id: "newest", label: "Newest" },
   { id: "oldest", label: "Oldest" },
   { id: "make", label: "Make A–Z" },
+];
+
+const ROUTE_SORTS = [
+  { id: "newest", label: "Newest" },
+  { id: "oldest", label: "Oldest" },
+  { id: "longest", label: "Longest" },
+  { id: "shortest", label: "Shortest" },
+];
+
+const ROUTE_SOURCES = [
+  { id: "all", label: "All" },
+  { id: "live", label: "Live", Icon: Radio },
+  { id: "manual", label: "Drawn", Icon: MousePointerClick },
+  { id: "gpx", label: "GPX", Icon: Upload },
 ];
 
 // Refresh Leaflet's size once the flipped face becomes visible.
@@ -237,6 +252,9 @@ function FeedCard({ item }) {
 
 export default function FeedPage() {
   const [category, setCategory] = useState("vehicles");
+  const [routeSearch, setRouteSearch] = useState("");
+  const [routeSort, setRouteSort] = useState("newest");
+  const [routeSource, setRouteSource] = useState("all");
   const [items, setItems] = useState(null);
   const [counts, setCounts] = useState({});
   const [total, setTotal] = useState(0);
@@ -314,51 +332,83 @@ export default function FeedPage() {
             Global Feed
           </h1>
         </div>
-        <div className="flex w-full items-center gap-2 sm:w-auto">
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
           <CategoryToggle value={category} onChange={setCategory} testid="feed-category" />
-          {category === "vehicles" && (
-            <>
-              <div className="w-full sm:w-64">
-                <SearchBox
-                  value={search}
-                  onValueChange={setSearch}
-                  suggestUrl="/feed/suggest"
-                  placeholder="Search make or model…"
-                  inputTestid="feed-search-input"
-                  clearTestid="feed-search-clear"
-                />
-              </div>
-              <FilterSortMenu
-                testid="feed-filter-sort"
-                activeCount={filterType !== "all" ? 1 : 0}
-                sections={[
-                  {
-                    key: "type",
-                    label: "Vehicle type",
-                    value: filterType,
-                    onChange: setFilterType,
-                    defaultId: "all",
-                    options: [
-                      { id: "all", label: "All", count: total },
-                      ...typeEntries.map(([t, count]) => ({
-                        id: t,
-                        label: t,
-                        count,
-                        Icon: TYPE_ICONS[t] || Car,
-                      })),
-                    ],
-                  },
-                  {
-                    key: "sort",
-                    label: "Sort by",
-                    value: sortBy,
-                    onChange: setSortBy,
-                    defaultId: "newest",
-                    options: FEED_SORTS,
-                  },
-                ]}
+          <div className="w-full sm:w-64">
+            {category === "vehicles" ? (
+              <SearchBox
+                value={search}
+                onValueChange={setSearch}
+                suggestUrl="/feed/suggest"
+                placeholder="Search make or model…"
+                inputTestid="feed-search-input"
+                clearTestid="feed-search-clear"
               />
-            </>
+            ) : (
+              <SearchBox
+                value={routeSearch}
+                onValueChange={setRouteSearch}
+                suggestUrl="/routes/feed/suggest"
+                placeholder="Search route name…"
+                inputTestid="feed-route-search-input"
+                clearTestid="feed-route-search-clear"
+              />
+            )}
+          </div>
+          {category === "vehicles" ? (
+            <FilterSortMenu
+              testid="feed-filter-sort"
+              activeCount={filterType !== "all" ? 1 : 0}
+              sections={[
+                {
+                  key: "type",
+                  label: "Vehicle type",
+                  value: filterType,
+                  onChange: setFilterType,
+                  defaultId: "all",
+                  options: [
+                    { id: "all", label: "All", count: total },
+                    ...typeEntries.map(([t, count]) => ({
+                      id: t,
+                      label: t,
+                      count,
+                      Icon: TYPE_ICONS[t] || Car,
+                    })),
+                  ],
+                },
+                {
+                  key: "sort",
+                  label: "Sort by",
+                  value: sortBy,
+                  onChange: setSortBy,
+                  defaultId: "newest",
+                  options: FEED_SORTS,
+                },
+              ]}
+            />
+          ) : (
+            <FilterSortMenu
+              testid="feed-routes-filter-sort"
+              activeCount={routeSource !== "all" ? 1 : 0}
+              sections={[
+                {
+                  key: "source",
+                  label: "Recorded via",
+                  value: routeSource,
+                  onChange: setRouteSource,
+                  defaultId: "all",
+                  options: ROUTE_SOURCES,
+                },
+                {
+                  key: "sort",
+                  label: "Sort by",
+                  value: routeSort,
+                  onChange: setRouteSort,
+                  defaultId: "newest",
+                  options: ROUTE_SORTS,
+                },
+              ]}
+            />
           )}
         </div>
       </div>
@@ -368,7 +418,7 @@ export default function FeedPage() {
       </p>
 
       {category === "routes" ? (
-        <RoutesGrid mine={false} />
+        <RoutesGrid mine={false} search={routeSearch} sort={routeSort} source={routeSource} />
       ) : (
         <>
       <AdSlot slot="" testid="ad-feed-top" className="mb-6" />
