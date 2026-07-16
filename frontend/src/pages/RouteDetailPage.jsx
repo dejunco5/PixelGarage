@@ -237,9 +237,15 @@ ${trkpts}
       {/* Vehicle + driver */}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
         {route.vehicle && (
-          <div
+          <button
             data-testid="route-vehicle"
-            className="flex items-center gap-3 rounded-xl border-2 border-border bg-card px-4 py-2.5"
+            onClick={() =>
+              route.vehicle.id
+                ? navigate(`/garage?focus=${route.vehicle.id}`)
+                : navigate("/garage")
+            }
+            title={route.vehicle.id ? "View this vehicle in your garage" : undefined}
+            className="flex items-center gap-3 rounded-xl border-2 border-border bg-card px-4 py-2.5 text-left transition-transform hover:-translate-y-0.5"
           >
             {route.vehicle.sprite_image && (
               <img
@@ -252,11 +258,11 @@ ${trkpts}
               <p className="font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">
                 Driven in
               </p>
-              <p className="font-fredoka text-base font-bold text-foreground">
+              <p className="font-fredoka text-base font-bold text-foreground hover:text-primary">
                 {route.vehicle.make} {route.vehicle.model}
               </p>
             </div>
-          </div>
+          </button>
         )}
 
         <button

@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Key, MapPin } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Key, MapPin, Route as RouteIcon, Clock } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import api from "@/lib/api";
+import { formatDistance, formatDuration, formatDrivenDate } from "@/lib/routeUtils";
 
 function Spec({ label, value }) {
   return (
@@ -69,6 +70,21 @@ export default function VehicleInfoOverlay({ records, startId, onClose, onNotesS
       cancelled = true;
     };
   }, [item?.make, item?.model]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Routes driven in this specific vehicle.
+  const [routes, setRoutes] = useState(null);
+  useEffect(() => {
+    if (!item?.id) return;
+    setRoutes(null);
+    let cancelled = false;
+    api
+      .get(`/routes/for-vehicle/${item.id}`)
+      .then(({ data }) => !cancelled && setRoutes(data))
+      .catch(() => !cancelled && setRoutes([]));
+    return () => {
+      cancelled = true;
+    };
+  }, [item?.id]);
 
   // Keyboard navigation.
   useEffect(() => {
@@ -301,6 +317,45 @@ export default function VehicleInfoOverlay({ records, startId, onClose, onNotesS
             </button>
           </div>
         </div>
+
+        {routes && routes.length > 0 && (
+          <div className="mt-8" data-testid="vehicle-routes-section">
+            <h3 className="mb-3 flex items-center gap-2 font-fredoka text-lg font-bold text-foreground">
+              <RouteIcon className="h-5 w-5 text-primary" />
+              {routes.length === 1 ? "Drove this route" : `Drove these ${routes.length} routes`}
+            </h3>
+            <div className="flex flex-col gap-2">
+              {routes.map((r) => (
+                <button
+                  key={r.id}
+                  data-testid={`vehicle-route-${r.id}`}
+                  onClick={() => {
+                    onClose();
+                    navigate(`/routes/${r.id}`, { state: { from: "/garage?tab=routes" } });
+                  }}
+                  className="flex items-center justify-between gap-3 rounded-xl border-2 border-border bg-card px-4 py-3 text-left transition-transform hover:-translate-y-0.5"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-fredoka text-sm font-semibold text-foreground">
+                      {r.name}
+                    </span>
+                    <span className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
+                      {formatDrivenDate(r.driven_at || r.created_at)}
+                    </span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-2 font-vt323 text-xs uppercase tracking-wider text-primary">
+                    <RouteIcon className="h-3.5 w-3.5" /> {formatDistance(r.distance_km)}
+                    {r.duration_sec != null && (
+                      <>
+                        <Clock className="h-3.5 w-3.5" /> {formatDuration(r.duration_sec)}
+                      </>
+                    )}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="h-6" />
       </div>

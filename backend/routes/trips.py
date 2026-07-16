@@ -182,6 +182,15 @@ async def routes_feed_count(_: dict = Depends(current_user)):
     return {"count": n}
 
 
+@router.get("/routes/for-vehicle/{vehicle_id}")
+async def routes_for_vehicle(vehicle_id: str, user: dict = Depends(current_user)):
+    docs = await db.routes.find(
+        {"user_id": user["user_id"], "vehicle.id": vehicle_id}
+    ).sort("driven_at", -1).to_list(200)
+    return [_with_path(_public(d)) for d in docs]
+
+
+
 @router.get("/map/routes")
 async def map_routes(_: dict = Depends(current_user)):
     """Public routes for the map: a start-point pin + a downsampled path preview."""

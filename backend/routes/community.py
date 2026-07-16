@@ -182,30 +182,31 @@ async def community_stats(_: dict = Depends(current_user)):
 
 
 @router.get("/community/leaderboards")
-async def community_leaderboards(_: dict = Depends(current_user)):
+async def community_leaderboards(user: dict = Depends(current_user)):
     known = dict(KNOWN_FILTER)
+    uid = user.get("user_id")
 
     collectors = await db.car_records.aggregate([
         {"$match": {**known, "user_id": {"$ne": None}}},
         {"$group": {"_id": "$user_id", "value": {"$sum": 1},
                     "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}}},
-        {"$sort": {"value": -1}}, {"$limit": 10},
-    ]).to_list(10)
+        {"$sort": {"value": -1}},
+    ]).to_list(5000)
 
     explorers = await db.routes.aggregate([
         {"$match": {"user_id": {"$ne": None}}},
         {"$group": {"_id": "$user_id", "value": {"$sum": "$distance_km"},
                     "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}}},
-        {"$sort": {"value": -1}}, {"$limit": 10},
-    ]).to_list(10)
+        {"$sort": {"value": -1}},
+    ]).to_list(5000)
 
     diverse = await db.car_records.aggregate([
         {"$match": {**known, "user_id": {"$ne": None}, "make": {"$nin": _UNKNOWN}}},
         {"$group": {"_id": "$user_id", "makes": {"$addToSet": "$make"},
                     "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}}},
         {"$project": {"value": {"$size": "$makes"}, "name": 1, "picture": 1}},
-        {"$sort": {"value": -1}}, {"$limit": 10},
-    ]).to_list(10)
+        {"$sort": {"value": -1}},
+    ]).to_list(5000)
 
     users = await db.users.find(
         {}, {"_id": 0, "user_id": 1, "name": 1, "picture": 1, "earned_badges": 1}
@@ -216,20 +217,34 @@ async def community_leaderboards(_: dict = Depends(current_user)):
         key=lambda x: x["value"], reverse=True,
     )
 
-    def fmt(rows, rounding=False):
-        out = []
-        for r in rows:
-            out.append({
-                "user_id": r["_id"],
-                "name": r.get("name") or "Anon",
-                "picture": r.get("picture"),
-                "value": round(r.get("value") or 0, 1) if rounding else (r.get("value") or 0),
-            })
-        return out
+    def fmt(row, rounding=False):
+        return {
+            "user_id": row["_id"],
+            "name": row.get("name") or "Anon",
+            "picture": row.get("picture"),
+            "value": round(row.get("value") or 0, 1) if rounding else (row.get("value") or 0),
+        }
+
+    def board(rows, rounding=False):
+        # rows already sorted desc; drop zero values.
+        ranked = [r for r in rows if (r.get("value") or 0) > 0]
+        top = [fmt(r, rounding) for r in ranked[:10]]
+        me = None
+        for i, r in enumerate(ranked):
+            if r["_id"] == uid:
+                me = {"rank": i + 1, "value": fmt(r, rounding)["value"]}
+                break
+        return top, me
+
+    c_top, c_me = board(collectors)
+    e_top, e_me = board(explorers, rounding=True)
+    d_top, d_me = board(diverse)
+    b_top, b_me = board(champs)
 
     return {
-        "collectors": fmt(collectors),
-        "explorers": fmt(explorers, rounding=True),
-        "diverse": fmt(diverse),
-        "badges": fmt([c for c in champs if c["value"] > 0][:10]),
+        "collectors": c_top,
+        "explorers": e_top,
+        "diverse": d_top,
+        "badges": b_top,
+        "me": {"collectors": c_me, "explorers": e_me, "diverse": d_me, "badges": b_me},
     }

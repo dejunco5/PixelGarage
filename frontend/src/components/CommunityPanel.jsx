@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import api from "@/lib/api";
 import { formatDistance } from "@/lib/routeUtils";
+import { useAuth } from "@/context/AuthContext";
 
 const LB_TABS = [
   { id: "collectors", label: "Collectors", Icon: Layers, unit: "cars" },
@@ -44,6 +45,8 @@ function StatCard({ Icon, label, value, sub, testid }) {
 
 export default function CommunityPanel() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const myId = user?.user_id;
   const [stats, setStats] = useState(null);
   const [boards, setBoards] = useState(null);
   const [tab, setTab] = useState("collectors");
@@ -77,6 +80,12 @@ export default function CommunityPanel() {
 
   const rows = (boards && boards[tab]) || [];
   const activeTab = LB_TABS.find((t) => t.id === tab);
+  const me = boards?.me?.[tab];
+  const meInTop = rows.some((r) => r.user_id === myId);
+  const unitLabel = (val) =>
+    activeTab?.distance
+      ? formatDistance(val)
+      : `${val} ${val === 1 && activeTab?.unit ? activeTab.unit.replace(/s$/, "") : activeTab?.unit || ""}`;
 
   return (
     <section data-testid="community-panel" className="mb-10 card-cozy p-5 sm:p-6">
@@ -132,43 +141,65 @@ export default function CommunityPanel() {
           </p>
         ) : (
           <ol data-testid={`lb-list-${tab}`} className="flex flex-col gap-1.5">
-            {rows.map((r, i) => (
-              <li key={`${r.user_id}-${i}`}>
-                <button
-                  data-testid={`lb-row-${tab}-${i}`}
-                  onClick={() => r.user_id && navigate(`/u/${r.user_id}`)}
-                  disabled={!r.user_id}
-                  className="flex w-full items-center gap-3 rounded-xl border-2 border-border bg-card px-3 py-2 text-left transition-transform hover:-translate-y-0.5 disabled:cursor-default"
-                >
-                  <span
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 font-fredoka text-xs font-bold ${
-                      RANK_STYLE[i] || "border-border bg-muted text-muted-foreground"
+            {rows.map((r, i) => {
+              const isMe = r.user_id && r.user_id === myId;
+              return (
+                <li key={`${r.user_id}-${i}`}>
+                  <button
+                    data-testid={`lb-row-${tab}-${i}`}
+                    onClick={() => r.user_id && navigate(`/u/${r.user_id}`)}
+                    disabled={!r.user_id}
+                    className={`flex w-full items-center gap-3 rounded-xl border-2 px-3 py-2 text-left transition-transform hover:-translate-y-0.5 disabled:cursor-default ${
+                      isMe ? "border-primary bg-primary/10" : "border-border bg-card"
                     }`}
                   >
-                    {i + 1}
+                    <span
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 font-fredoka text-xs font-bold ${
+                        RANK_STYLE[i] || "border-border bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {i + 1}
+                    </span>
+                    {r.picture ? (
+                      <img src={r.picture} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+                    ) : (
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+                        <User className="h-3.5 w-3.5" />
+                      </span>
+                    )}
+                    <span className="min-w-0 flex-1 truncate font-fredoka text-sm font-semibold text-foreground">
+                      {r.name}
+                      {isMe && <span className="ml-1.5 text-primary">(You)</span>}
+                    </span>
+                    <span className="shrink-0 font-fredoka text-sm font-bold text-primary">
+                      {unitLabel(r.value)}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+            {me && !meInTop && (
+              <li data-testid={`lb-me-${tab}`} className="mt-1.5 border-t-2 border-dashed border-border pt-2.5">
+                <div className="flex w-full items-center gap-3 rounded-xl border-2 border-primary bg-primary/10 px-3 py-2">
+                  <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-primary px-1 font-fredoka text-xs font-bold text-primary-foreground">
+                    {me.rank}
                   </span>
-                  {r.picture ? (
-                    <img src={r.picture} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+                  {user?.picture ? (
+                    <img src={user.picture} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
                   ) : (
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary">
                       <User className="h-3.5 w-3.5" />
                     </span>
                   )}
                   <span className="min-w-0 flex-1 truncate font-fredoka text-sm font-semibold text-foreground">
-                    {r.name}
+                    You
                   </span>
                   <span className="shrink-0 font-fredoka text-sm font-bold text-primary">
-                    {activeTab?.distance
-                      ? formatDistance(r.value)
-                      : `${r.value} ${
-                          r.value === 1 && activeTab?.unit
-                            ? activeTab.unit.replace(/s$/, "")
-                            : activeTab?.unit || ""
-                        }`}
+                    {unitLabel(me.value)}
                   </span>
-                </button>
+                </div>
               </li>
-            ))}
+            )}
           </ol>
         )}
       </div>
