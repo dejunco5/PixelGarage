@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import {
   Settings as SettingsIcon, Sun, Moon, Zap, Image, Camera,
   MapPin, EyeOff, Ruler, Thermometer, Trash2, AlertTriangle, Loader2, Download,
+  MonitorSmartphone,
 } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 import { useAuth } from "@/context/AuthContext";
@@ -59,7 +60,7 @@ function Row({ Icon, title, desc, children }) {
 }
 
 export default function SettingsPage() {
-  const { settings, updateSetting, theme, setTheme } = useSettings();
+  const { settings, updateSetting, theme, auto, lightTheme, darkTheme, setTheme, setAuto } = useSettings();
   const { setUser } = useAuth();
   const navigate = useNavigate();
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -129,7 +130,34 @@ export default function SettingsPage() {
               </p>
             </div>
           </div>
-          <ThemePicker value={theme} onChange={setTheme} />
+
+          {/* Follow system toggle */}
+          <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border-2 border-border bg-muted/40 px-4 py-3 sm:pl-12">
+            <div className="flex items-center gap-2">
+              <MonitorSmartphone className="h-4 w-4 text-primary" />
+              <div>
+                <p className="font-fredoka text-sm font-semibold text-foreground">Follow system</p>
+                <p className="font-nunito text-xs text-muted-foreground">
+                  {auto
+                    ? "Auto-switches between your light and dark picks with your device."
+                    : "Match your device's light or dark appearance automatically."}
+                </p>
+              </div>
+            </div>
+            <Switch
+              data-testid="setting-auto-theme"
+              checked={auto}
+              onCheckedChange={setAuto}
+            />
+          </div>
+
+          <ThemePicker
+            value={theme}
+            onChange={setTheme}
+            auto={auto}
+            lightTheme={lightTheme}
+            darkTheme={darkTheme}
+          />
         </div>
 
         <Row Icon={Zap} title="Reduced motion" desc="Turn off the background parallax drift and minimize animations.">

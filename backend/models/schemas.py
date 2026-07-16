@@ -96,6 +96,9 @@ class SettingsUpdate(BaseModel):
         "midnight", "deepsea", "terminal", "campfire", "crimson",
         "light", "dark",
     ]] = None
+    lightTheme: Optional[Literal["sunny", "mint", "coastal", "blossom", "paper"]] = None
+    darkTheme: Optional[Literal["midnight", "deepsea", "terminal", "campfire", "crimson"]] = None
+    autoTheme: Optional[bool] = None
 
 
 class NotesUpdate(BaseModel):

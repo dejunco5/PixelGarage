@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, useCallback, useRef } f
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
+import { themeMode } from "@/lib/themes";
 
 const SettingsContext = createContext(null);
 
@@ -57,7 +58,7 @@ function writeLocal(key, value) {
 export function SettingsProvider({ children }) {
   const [settings, setSettings] = useState(load);
   const { user } = useAuth();
-  const { theme, setTheme } = useTheme();
+  const { theme, auto, lightTheme, darkTheme, setTheme, setAuto, hydrate } = useTheme();
   const hydrated = useRef(false);
 
   // Reflect reduced-motion as a root class so CSS + the parallax handler can react.
@@ -87,8 +88,8 @@ export function SettingsProvider({ children }) {
       }
       return next;
     });
-    if (p.theme) setTheme(p.theme);
-  }, [user, setTheme]);
+    hydrate(p);
+  }, [user, hydrate]);
 
   const persistServer = useCallback(
     (partial) => {
@@ -109,18 +110,39 @@ export function SettingsProvider({ children }) {
     [persistServer]
   );
 
-  // Theme lives in ThemeContext; expose a helper that also syncs it to the account.
+  // Theme lives in ThemeContext; expose helpers that also sync to the account.
   const setThemeSynced = useCallback(
     (value) => {
       setTheme(value);
-      persistServer({ theme: value });
+      const mode = value && themeMode(value);
+      const partial = { theme: value };
+      if (mode === "dark") partial.darkTheme = value;
+      else if (mode === "light") partial.lightTheme = value;
+      persistServer(partial);
     },
     [setTheme, persistServer]
   );
 
+  const setAutoSynced = useCallback(
+    (value) => {
+      setAuto(value);
+      persistServer({ autoTheme: !!value });
+    },
+    [setAuto, persistServer]
+  );
+
   return (
     <SettingsContext.Provider
-      value={{ settings, updateSetting, theme, setTheme: setThemeSynced }}
+      value={{
+        settings,
+        updateSetting,
+        theme,
+        auto,
+        lightTheme,
+        darkTheme,
+        setTheme: setThemeSynced,
+        setAuto: setAutoSynced,
+      }}
     >
       {children}
     </SettingsContext.Provider>

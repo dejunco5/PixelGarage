@@ -181,3 +181,10 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Settings UI: new `ThemePicker.jsx` — swatch grid grouped Light/Dark with color previews + active checkmark (testids: theme-picker, theme-option-{id}, theme-active-{id}).
 - Backend: SettingsUpdate.theme Literal expanded to the 10 ids (+ legacy light/dark).
 - Verified e2e: picker shows 10 options; selecting Deep Sea → data-theme=deepsea + .dark; Blossom → data-theme=blossom (light); whole UI recolors live. Demo account reset to sunny.
+
+## Follow-System (Auto) Theme (2026-07-16)
+- Added a "Follow system" toggle to the Appearance settings. When on, the app auto-switches between the user's chosen Light theme and Dark theme based on the OS `prefers-color-scheme`, updating live via a matchMedia listener.
+- ThemeContext now tracks: auto (bool), lightTheme + darkTheme slots (per-mode picks), manual (last click), systemDark (live). Resolved theme = auto ? (systemDark?darkTheme:lightTheme) : manual. All persisted to localStorage (pg-theme, pg-theme-light, pg-theme-dark, pg-theme-auto) + account.
+- Picking any theme updates its light/dark slot; in auto mode both chosen palettes show a checkmark in the picker.
+- Backend SettingsUpdate: added autoTheme(bool), lightTheme, darkTheme literals; hydrated on login via ThemeContext.hydrate().
+- Verified e2e: auto ON + emulate system light → Mint Breeze (light); emulate system dark → Deep Sea (dark), live switch. Demo account reset to defaults.

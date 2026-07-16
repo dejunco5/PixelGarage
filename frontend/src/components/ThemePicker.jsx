@@ -33,9 +33,13 @@ function Swatch({ theme, active, onSelect }) {
   );
 }
 
-export default function ThemePicker({ value, onChange }) {
+export default function ThemePicker({ value, onChange, auto = false, lightTheme, darkTheme }) {
   const light = THEMES.filter((t) => t.mode === "light");
   const dark = THEMES.filter((t) => t.mode === "dark");
+
+  // In auto mode both chosen palettes are "selected"; otherwise the single active one.
+  const isActive = (id) =>
+    auto ? id === lightTheme || id === darkTheme : id === value;
 
   return (
     <div data-testid="theme-picker" className="space-y-5">
@@ -45,7 +49,7 @@ export default function ThemePicker({ value, onChange }) {
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           {light.map((t) => (
-            <Swatch key={t.id} theme={t} active={value === t.id} onSelect={onChange} />
+            <Swatch key={t.id} theme={t} active={isActive(t.id)} onSelect={onChange} />
           ))}
         </div>
       </div>
@@ -55,7 +59,7 @@ export default function ThemePicker({ value, onChange }) {
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           {dark.map((t) => (
-            <Swatch key={t.id} theme={t} active={value === t.id} onSelect={onChange} />
+            <Swatch key={t.id} theme={t} active={isActive(t.id)} onSelect={onChange} />
           ))}
         </div>
       </div>
