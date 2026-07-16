@@ -170,3 +170,7 @@
 ## 2026-06 — Background: legible line-art sprites + parallax
 - Replaced the chunky pixel silhouettes with crisp Lucide line-art vehicle icons (car, truck, bike, plane, sailboat) for much better legibility; kept subtle foreground + coral-primary tinting, separate light/dark tiles, 260x180 repeat.
 - Added gentle scroll parallax: App.js scroll listener sets --bg-shift = -scrollY*0.15 (rAF-throttled); body::before uses background-position: 0 var(--bg-shift). Verified: shift updates 0 -> -180px on scroll; both themes render.
+
+## 2026-06 — Background grid + subtler tint
+- Rearranged the vehicle-sprite background into a regular 3x3 grid (60px cells, 180px repeating tile) with an alternating foreground/coral checkerboard tint (mirrors the old two-layer dot spacing).
+- Reduced icon alpha to ~0.045-0.055 to minimize interference with foreground text. Parallax drift retained. Verified both themes.
