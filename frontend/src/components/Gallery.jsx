@@ -4,12 +4,13 @@ import CardMediaToggle from "@/components/CardMediaToggle";
 import { formatWhen } from "@/lib/mapUtils";
 import { useSettings } from "@/context/SettingsContext";
 
-function GalleryCard({ item, onDelete, onOpen }) {
+function GalleryCard({ item, onDelete, onOpen, hint = false }) {
   const { settings } = useSettings();
   const hasSprite = Boolean(item.sprite_image);
   const [mode, setMode] = useState(
     hasSprite && settings.defaultMedia === "sprite" ? "sprite" : "photo"
   );
+  const [tilt, setTilt] = useState(hint);
   const src = mode === "sprite" && hasSprite ? item.sprite_image : item.original_image;
   const hasLoc = item.lat != null && item.lng != null;
   const obscured = item.location_precision === "obscured";
@@ -45,8 +46,13 @@ function GalleryCard({ item, onDelete, onOpen }) {
   return (
     <div
       data-testid={`gallery-card-${item.id}`}
-      onClick={() => onOpen && onOpen(item)}
-      className="card-cozy group relative cursor-pointer overflow-hidden p-0 transition-transform duration-200 hover:-translate-y-1"
+      onClick={() => {
+        setTilt(false);
+        if (onOpen) onOpen(item);
+      }}
+      className={`card-cozy group relative cursor-pointer overflow-hidden p-0 transition-transform duration-200 hover:-translate-y-1 ${
+        tilt ? "animate-hint-tilt-flat" : ""
+      }`}
     >
       <div className="relative aspect-video w-full overflow-hidden bg-muted">
         <img
@@ -108,14 +114,20 @@ function GalleryCard({ item, onDelete, onOpen }) {
   );
 }
 
-export default function Gallery({ items, onDelete, onOpen }) {
+export default function Gallery({ items, onDelete, onOpen, hintFirst = false }) {
   return (
     <div
       data-testid="gallery-grid"
       className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
     >
-      {items.map((item) => (
-        <GalleryCard key={item.id} item={item} onDelete={onDelete} onOpen={onOpen} />
+      {items.map((item, i) => (
+        <GalleryCard
+          key={item.id}
+          item={item}
+          onDelete={onDelete}
+          onOpen={onOpen}
+          hint={hintFirst && i === 0}
+        />
       ))}
     </div>
   );

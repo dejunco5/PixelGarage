@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Route as RouteIcon, Clock, CalendarDays, User, Car, Globe, Lock,
@@ -10,16 +11,22 @@ import {
 // Non-flipping route card. The whole card navigates to the route detail page.
 // The front shows the OSM minimap plus route stats, date and weather. In the
 // Global Feed (showDriver) it also shows the driver.
-export default function RouteCard({ r, showDriver = false, origin }) {
+export default function RouteCard({ r, showDriver = false, origin, hint = false }) {
   const navigate = useNavigate();
+  const [tilt, setTilt] = useState(hint);
   const WeatherIcon = weatherIcon(r.weather?.icon);
   const isPublic = r.visibility === "public";
 
   return (
     <div
       data-testid={`route-card-${r.id}`}
-      onClick={() => navigate(`/routes/${r.id}`, origin ? { state: { from: origin } } : undefined)}
-      className="card-cozy group flex cursor-pointer flex-col overflow-hidden p-0 transition-transform duration-200 hover:-translate-y-1"
+      onClick={() => {
+        setTilt(false);
+        navigate(`/routes/${r.id}`, origin ? { state: { from: origin } } : undefined);
+      }}
+      className={`card-cozy group flex cursor-pointer flex-col overflow-hidden p-0 transition-transform duration-200 hover:-translate-y-1 ${
+        tilt ? "animate-hint-tilt-flat" : ""
+      }`}
     >
       {/* Minimap */}
       <div className="relative h-36 w-full overflow-hidden bg-muted">

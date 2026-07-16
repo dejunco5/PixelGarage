@@ -107,3 +107,9 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Removed the "flip" word + RotateCw icon from feed vehicle cards.
 - Added a subtle one-time 3D tilt hint (keyframe animate-hint-tilt) on the FIRST feed card when the user first opens the page (gated by sessionStorage 'pg-feed-hint'; respects reduce-motion via global rule). Cards still flip on click.
 - Verified: 0 flip spans, no "flip" text, animate-hint-tilt applied to first card.
+
+## Implemented — Click Hints on Garage & Route Cards (2026-07-16)
+- Added a flat perspective-based tilt keyframe (animate-hint-tilt-flat) for non-3D cards.
+- Garage vehicle cards: one-time subtle tilt on the first card (sessionStorage 'pg-garage-hint').
+- Route cards (Feed + Garage): one-time subtle tilt on the first card, gated per-context ('pg-feed-routes-hint' / 'pg-garage-routes-hint'). Tilt clears on click. Respects reduce-motion.
+- Verified: exactly 1 hinted card in each of Garage-vehicles, Garage-routes, Feed-routes.

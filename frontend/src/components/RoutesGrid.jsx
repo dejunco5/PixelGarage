@@ -12,6 +12,16 @@ const PAGE = 24;
 export default function RoutesGrid({ mine = false, search = "", sort = "newest", source = "all" }) {
   const endpoint = mine ? "/routes" : "/routes/feed";
   const origin = mine ? "/garage?tab=routes" : "/feed?tab=routes";
+  const [showHint] = useState(() => {
+    const key = mine ? "pg-garage-routes-hint" : "pg-feed-routes-hint";
+    try {
+      if (sessionStorage.getItem(key)) return false;
+      sessionStorage.setItem(key, "1");
+      return true;
+    } catch {
+      return true;
+    }
+  });
   const [items, setItems] = useState(null);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -86,8 +96,8 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
         data-testid="routes-grid"
         className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
       >
-        {items.map((r) => (
-          <RouteCard key={r.id} r={r} showDriver={!mine} origin={origin} />
+        {items.map((r, i) => (
+          <RouteCard key={r.id} r={r} showDriver={!mine} origin={origin} hint={showHint && i === 0} />
         ))}
       </div>
       {hasMore && (

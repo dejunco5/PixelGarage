@@ -57,6 +57,15 @@ export default function GaragePage() {
   const [total, setTotal] = useState(0);
   const [grandTotal, setGrandTotal] = useState(null);
   const [routeCount, setRouteCount] = useState(null);
+  const [showHint] = useState(() => {
+    try {
+      if (sessionStorage.getItem("pg-garage-hint")) return false;
+      sessionStorage.setItem("pg-garage-hint", "1");
+      return true;
+    } catch {
+      return true;
+    }
+  });
   const [filterType, setFilterType] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
   const [search, setSearch] = useState("");
@@ -301,6 +310,7 @@ export default function GaragePage() {
                     items={items.slice(0, Math.ceil(items.length / 2))}
                     onDelete={handleDelete}
                     onOpen={(item) => setOpenId(item.id)}
+                    hintFirst={showHint}
                   />
                   <AdSlot slot="" testid="ad-garage-mid" nudge className="my-6" />
                   <Gallery
@@ -310,7 +320,12 @@ export default function GaragePage() {
                   />
                 </>
               ) : (
-                <Gallery items={items} onDelete={handleDelete} onOpen={(item) => setOpenId(item.id)} />
+                <Gallery
+                  items={items}
+                  onDelete={handleDelete}
+                  onOpen={(item) => setOpenId(item.id)}
+                  hintFirst={showHint}
+                />
               )}
               {hasMore && (
                 <div className="mt-8 flex justify-center">

@@ -116,6 +116,15 @@ body::before {
 }
 .animate-hint-tilt { animation: hint-tilt 1.7s ease-in-out 0.5s 1; }
 
+/* Same hint for flat (non-3D) cards — Garage vehicles + route cards. */
+@keyframes hint-tilt-flat {
+    0%, 100% { transform: perspective(1000px) rotateY(0deg); }
+    25% { transform: perspective(1000px) rotateY(13deg); }
+    55% { transform: perspective(1000px) rotateY(-6deg); }
+    80% { transform: perspective(1000px) rotateY(3deg); }
+}
+.animate-hint-tilt-flat { animation: hint-tilt-flat 1.7s ease-in-out 0.5s 1; }
+
 
 @layer components {
     .card-cozy {
