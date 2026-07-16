@@ -174,3 +174,7 @@
 ## 2026-06 — Background grid + subtler tint
 - Rearranged the vehicle-sprite background into a regular 3x3 grid (60px cells, 180px repeating tile) with an alternating foreground/coral checkerboard tint (mirrors the old two-layer dot spacing).
 - Reduced icon alpha to ~0.045-0.055 to minimize interference with foreground text. Parallax drift retained. Verified both themes.
+
+## 2026-06 — Non-vehicle rejection rules
+- Tightened recognize_car AI prompt with an eligibility rule: a subject qualifies only if a person can ride/board it AND it has multiple moving parts. Bicycles/scooters/surreys/skateboards/golf carts etc. -> classified (Other if no specific type). Push mowers, skis, snowboards, sleds, hand tools, appliances -> rejected (vehicle_type="None", no sprite, not collectible).
+- Verified live: skateboard -> Other (sprite made); push mower -> None; skis -> None.

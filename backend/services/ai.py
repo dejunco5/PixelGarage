@@ -66,10 +66,19 @@ async def recognize_car(image_b64: str) -> dict:
         api_key=EMERGENT_LLM_KEY,
         session_id=f"recognize-{uuid.uuid4()}",
         system_message=(
-            "You are an expert vehicle identification system covering ALL vehicle types "
-            "(cars, motorcycles, trucks, buses, vans, airplanes, helicopters, trains, boats/ships, "
-            "tractors and other machinery). Given a photo, identify the vehicle as accurately as "
-            "possible and respond ONLY with strict JSON."
+            "You are an expert vehicle identification system covering ALL rideable vehicle types "
+            "(cars, motorcycles, scooters, bicycles, surreys, skateboards, trucks, buses, vans, "
+            "airplanes, helicopters, trains, boats/ships, tractors and other rideable machinery). "
+            "An ELIGIBLE vehicle is any conveyance that (a) a person can ride, sit in/on, or board, "
+            "AND (b) has multiple moving parts (e.g. wheels, pedals, rotors, propellers, tracks, "
+            "treads). Examples that ARE eligible: cars, motorcycles, mopeds, kick/electric scooters, "
+            "bicycles, tricycles, surreys, pedal carts, skateboards, longboards, golf carts, "
+            "trucks, buses, vans, airplanes, helicopters, trains, boats, jet-skis, tractors, "
+            "forklifts, snowmobiles. Examples that are NOT eligible (must be rejected): objects a "
+            "person does not ride (push lawn mowers, wheelbarrows, hand tools, appliances, strollers) "
+            "and rideable items with NO moving parts (skis, snowboards, sleds, surfboards, static "
+            "rocking horses). When in doubt, require BOTH the 'can ride' and 'multiple moving parts' "
+            "conditions. Given a photo, identify the vehicle and respond ONLY with strict JSON."
         ),
     ).with_model("gemini", VISION_MODEL)
 
@@ -78,12 +87,17 @@ async def recognize_car(image_b64: str) -> dict:
         '"vehicle_type", "make", "model", "year", "color", "body_type", "confidence", "description". '
         '"vehicle_type" MUST be one of exactly: '
         '"Car", "Motorcycle", "Truck", "Bus", "Van", "Airplane", "Helicopter", "Train", "Boat", "Tractor", "Other". '
+        "Use \"Other\" for eligible rideables that don't fit a specific type above "
+        "(e.g. bicycle, scooter, surrey, skateboard, golf cart, snowmobile, forklift). "
         "'make' is the manufacturer/brand (use \"Unknown\" if unclear), 'model' the model name. "
         "'year' is a best-guess year or range. 'confidence' is one of Low/Medium/High. "
         "'description' is one short, general sentence about the make and model overall (its typical "
         "characteristics, reputation, or category) — NOT a description of this specific pictured vehicle "
         "(do not mention its color, livery, angle, background or condition). "
-        "If NO vehicle is visible at all, set vehicle_type to \"None\" and make and model to \"Unknown\"."
+        "REJECTION RULE: If the main subject is NOT an eligible vehicle — i.e. it is not something a "
+        "person can ride/board, OR it has no multiple moving parts (e.g. push mower, skis, snowboard, "
+        "sled, surfboard, hand tool, appliance), OR no vehicle is visible at all — set \"vehicle_type\" "
+        "to \"None\" and set \"make\" and \"model\" to \"Unknown\"."
     )
     msg = UserMessage(text=prompt, file_contents=[ImageContent(image_b64)])
     try:
