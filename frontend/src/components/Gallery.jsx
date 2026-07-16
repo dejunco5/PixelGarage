@@ -55,21 +55,13 @@ function GalleryCard({ item, onDelete, onOpen }) {
           alt={`${item.make} ${item.model}`}
           className="h-full w-full object-cover animate-in fade-in duration-300"
         />
-        {item.owned && (
-          <span
-            data-testid={`owned-chip-${item.id}`}
-            className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full border-2 border-primary/50 bg-primary px-2 py-0.5 font-fredoka text-[10px] font-bold uppercase tracking-wide text-primary-foreground"
-          >
-            <Key className="h-3 w-3" /> Owned
-          </span>
-        )}
       </div>
       {hasSprite && (
         <div className="absolute left-2 top-2">
           <CardMediaToggle mode={mode} setMode={setMode} testid={`gallery-toggle-${item.id}`} />
         </div>
       )}
-      <div className="flex items-start justify-between gap-2 p-3">
+      <div className="flex items-start justify-between gap-2 p-3 pb-10">
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="font-fredoka text-base font-semibold text-foreground">
             {item.make} <span className="text-primary">{item.model}</span>
@@ -78,20 +70,28 @@ function GalleryCard({ item, onDelete, onOpen }) {
             {[item.vehicle_type, item.year].filter(Boolean).join(" · ") || "—"}
           </p>
         </div>
-        <div
-          data-testid={`gallery-date-${item.id}`}
-          className="flex shrink-0 flex-col items-end gap-0.5 text-right"
-        >
-          <span className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
-            {formatWhen(item.created_at)}
+        {item.owned && (
+          <span
+            data-testid={`owned-chip-${item.id}`}
+            className="flex shrink-0 items-center gap-1 rounded-full border-2 border-primary/50 bg-primary px-2 py-0.5 font-fredoka text-[10px] font-bold uppercase tracking-wide text-primary-foreground"
+          >
+            <Key className="h-3 w-3" /> Owned
           </span>
-          {hasLoc && (
-            <span className="flex items-center gap-1 font-vt323 text-xs uppercase tracking-wider text-secondary">
-              <MapPin className="h-3 w-3 shrink-0" />
-              {locationText}
-            </span>
-          )}
-        </div>
+        )}
+      </div>
+      <div
+        data-testid={`gallery-date-${item.id}`}
+        className="absolute bottom-2 right-3 flex flex-col items-end gap-0.5 text-right"
+      >
+        <span className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
+          {formatWhen(item.created_at)}
+        </span>
+        {hasLoc && (
+          <span className="flex items-center gap-1 font-vt323 text-xs uppercase tracking-wider text-secondary">
+            <MapPin className="h-3 w-3 shrink-0" />
+            {locationText}
+          </span>
+        )}
       </div>
       <button
         data-testid={`delete-${item.id}`}

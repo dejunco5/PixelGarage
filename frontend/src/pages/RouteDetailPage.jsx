@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Route as RouteIcon, Loader2, Clock, MapPin, Share2, Trash2, ArrowLeft,
-  Globe, Lock, User, Radio, MousePointerClick, Upload,
+  Globe, Lock, User, Radio, MousePointerClick, Upload, Navigation, Download,
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -76,6 +76,57 @@ export default function RouteDetailPage() {
     }
   };
 
+  const navigateToStart = () => {
+    const p = (route?.points || [])[0];
+    if (!p) {
+      toast.error("No starting point available for this route");
+      return;
+    }
+    if (!window.confirm("Open your maps app and navigate to this route's starting point?")) return;
+    const url = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
+  const exportGpx = () => {
+    const pts = route?.points || [];
+    if (pts.length < 2) {
+      toast.error("Not enough points to export a GPX file");
+      return;
+    }
+    if (!window.confirm("Export this route as a GPX file?")) return;
+    const esc = (s) =>
+      String(s || "").replace(/[<>&'"]/g, (c) =>
+        ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" }[c])
+      );
+    const when = route.driven_at || route.created_at || "";
+    const trkpts = pts
+      .map((p) => `      <trkpt lat="${p.lat}" lon="${p.lng}"></trkpt>`)
+      .join("\n");
+    const gpx = `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="PixelGarage" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>${esc(route.name)}</name>
+    <time>${esc(when)}</time>
+  </metadata>
+  <trk>
+    <name>${esc(route.name)}</name>
+    <trkseg>
+${trkpts}
+    </trkseg>
+  </trk>
+</gpx>`;
+    const blob = new Blob([gpx], { type: "application/gpx+xml" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${(route.name || "route").replace(/[^a-z0-9]+/gi, "_").toLowerCase()}.gpx`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast.success("GPX file downloaded");
+  };
+
   if (notFound) {
     return (
       <div data-testid="route-detail-page" className="card-cozy p-12 text-center">
@@ -135,7 +186,21 @@ export default function RouteDetailPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            data-testid="route-navigate-btn"
+            onClick={navigateToStart}
+            className="flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2.5 font-fredoka text-sm font-semibold text-foreground transition-transform hover:bg-muted active:translate-y-1 active:border-b-2"
+          >
+            <Navigation className="h-4 w-4" /> Navigate
+          </button>
+          <button
+            data-testid="route-gpx-btn"
+            onClick={exportGpx}
+            className="flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2.5 font-fredoka text-sm font-semibold text-foreground transition-transform hover:bg-muted active:translate-y-1 active:border-b-2"
+          >
+            <Download className="h-4 w-4" /> GPX
+          </button>
           <button
             data-testid="route-share-btn"
             onClick={share}

@@ -79,3 +79,8 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Garage vehicle card layout stability: Owned pill moved onto the sprite image (bottom-left) so date/time + type·year never shift between owned/non-owned (verified 0px diff).
 - Fixed CRITICAL regression: RouteDetailPage.jsx used formatTemp without importing it (crashed detail page for routes with weather) — import added.
 - Verified (testing agent iter26 + main-agent screenshot): all items pass; route detail page renders.
+
+## Implemented — Card Layout & Route Actions (2026-07-16)
+- Garage vehicle card: Owned pill restored to the meta area (top-right, next to make/model); scan date/time + location moved to the bottom-right corner of the card frame (absolute) so they never shift when the Owned pill appears.
+- Route detail page: added "Navigate" (confirm -> opens Google Maps directions to the route start point in the user's maps app) and "GPX" (confirm -> downloads a GPX file of the route path) buttons alongside Share/Delete.
+- Self-verified: GPX downloads (coastal_cruise.gpx), Navigate opens maps URL with destination=start lat,lng.
