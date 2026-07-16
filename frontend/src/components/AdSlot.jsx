@@ -1,4 +1,6 @@
 import { useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
+import { Crown } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
 const CLIENT = process.env.REACT_APP_ADSENSE_CLIENT;
@@ -16,7 +18,7 @@ function ensureScript() {
 }
 
 // Renders a responsive AdSense unit. Hidden for Pro users and when no client id is set.
-export default function AdSlot({ slot = "", className = "", label = true, testid = "ad-slot" }) {
+export default function AdSlot({ slot = "", className = "", label = true, nudge = false, testid = "ad-slot" }) {
   const ref = useRef(null);
   const pushed = useRef(false);
   const { user } = useAuth();
@@ -41,11 +43,24 @@ export default function AdSlot({ slot = "", className = "", label = true, testid
 
   return (
     <div data-testid={testid} className={`card-cozy overflow-hidden p-2 ${className}`}>
-      {label && (
-        <p className="mb-1 text-center font-vt323 text-xs uppercase tracking-widest text-muted-foreground">
-          advertisement
-        </p>
-      )}
+      <div className="mb-1 flex items-center justify-between gap-2 px-1">
+        {label ? (
+          <p className="font-vt323 text-xs uppercase tracking-widest text-muted-foreground">
+            advertisement
+          </p>
+        ) : (
+          <span />
+        )}
+        {nudge && (
+          <Link
+            to="/pro"
+            data-testid={`${testid}-go-pro`}
+            className="flex shrink-0 items-center gap-1 rounded-full border-2 border-primary/40 bg-primary/10 px-2.5 py-0.5 font-fredoka text-[11px] font-semibold text-primary transition-transform hover:-translate-y-0.5 hover:bg-primary/20"
+          >
+            <Crown className="h-3 w-3" /> Remove ads — Go Pro
+          </Link>
+        )}
+      </div>
       <ins
         ref={ref}
         className="adsbygoogle"

@@ -237,7 +237,7 @@ export default function GaragePage() {
                     onDelete={handleDelete}
                     onOpen={(item) => setOpenId(item.id)}
                   />
-                  <AdSlot slot="" testid="ad-garage-mid" className="my-6" />
+                  <AdSlot slot="" testid="ad-garage-mid" nudge className="my-6" />
                   <Gallery
                     items={items.slice(Math.ceil(items.length / 2))}
                     onDelete={handleDelete}
