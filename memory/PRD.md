@@ -124,3 +124,9 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Feed/Garage ?focus=id now ALWAYS resolves: if the card isn't on the loaded page, it fetches the single record (feed: /public/scan/{id}, garage: /garage/{id}) and prepends it, then scrolls to + highlights it (once per focusId via ref).
 - Map RoutePopup: entire card + minimap is now clickable to open the route info page (/routes/{id}); driver name/avatar uses stopPropagation to open the public profile instead.
 - Verified: feed focus fetch-prepend shows the card + highlight (1); clicking route popup card navigates to /routes/{id}.
+
+## Implemented — "View on Map" Round-Trip (2026-07-16)
+- Located vehicles: Feed card back-face minimap already links to /map?lat&lng&id (auto-opens scan popup). Added a "View on map" button to the Garage VehicleInfoOverlay for located vehicles (lat/lng present).
+- Routes (public only): added a map-pin "View on map" button on route cards (Feed + Garage) and a "Map" button on the route detail page → /map?lat&lng&rid={id}.
+- MapPage: added route marker refs + ?rid auto-open so the route popup opens on arrival.
+- Verified: route card → map auto-opens route popup; garage overlay shows view-map for located vehicles.

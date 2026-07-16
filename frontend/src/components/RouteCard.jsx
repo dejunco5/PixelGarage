@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Route as RouteIcon, Clock, CalendarDays, User, Car, Globe, Lock,
+  Route as RouteIcon, Clock, CalendarDays, User, Car, Globe, Lock, MapPinned,
 } from "lucide-react";
 import RoutePreview from "@/components/RoutePreview";
 import {
@@ -31,6 +31,19 @@ export default function RouteCard({ r, showDriver = false, origin, hint = false 
       {/* Minimap */}
       <div className="relative h-36 w-full overflow-hidden bg-muted">
         <RoutePreview path={r.path} className="h-full w-full" />
+        {isPublic && r.path?.[0] && (
+          <button
+            data-testid={`route-view-map-${r.id}`}
+            title="View on map"
+            onClick={(e) => {
+              e.stopPropagation();
+              navigate(`/map?lat=${r.path[0].lat}&lng=${r.path[0].lng}&rid=${r.id}`);
+            }}
+            className="absolute left-2 top-2 z-[500] flex h-7 w-7 items-center justify-center rounded-full border-2 border-border bg-card text-primary transition-transform hover:bg-muted active:scale-95"
+          >
+            <MapPinned className="h-3.5 w-3.5" />
+          </button>
+        )}
         <span
           className={`absolute right-2 top-2 z-[500] flex items-center gap-1 rounded-full border-2 px-2 py-0.5 font-fredoka text-[11px] font-semibold ${
             isPublic

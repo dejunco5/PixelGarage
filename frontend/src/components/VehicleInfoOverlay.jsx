@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Key } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Key, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import api from "@/lib/api";
@@ -15,6 +16,7 @@ function Spec({ label, value }) {
 }
 
 export default function VehicleInfoOverlay({ records, startId, onClose, onNotesSaved, onOwnedSaved }) {
+  const navigate = useNavigate();
   const n = records.length;
   const startIdx = Math.max(0, records.findIndex((r) => r.id === startId));
   const [index, setIndex] = useState(startIdx);
@@ -193,20 +195,34 @@ export default function VehicleInfoOverlay({ records, startId, onClose, onNotesS
           {item.year || "Year unknown"}
         </p>
 
-        {/* Owned toggle */}
-        <button
-          data-testid="info-owned-toggle"
-          onClick={toggleOwned}
-          disabled={savingOwned}
-          className={`mt-4 flex items-center gap-2 rounded-full border-2 border-b-4 px-4 py-2 font-fredoka text-sm font-semibold transition-transform duration-150 active:translate-y-1 active:border-b-2 disabled:opacity-60 ${
-            item.owned
-              ? "border-primary bg-primary text-primary-foreground"
-              : "border-border bg-card text-foreground hover:bg-muted"
-          }`}
-        >
-          {savingOwned ? <Loader2 className="h-4 w-4 animate-spin" /> : <Key className="h-4 w-4" />}
-          {item.owned ? "Owned" : "Mark as owned"}
-        </button>
+        {/* Owned toggle + View on map */}
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button
+            data-testid="info-owned-toggle"
+            onClick={toggleOwned}
+            disabled={savingOwned}
+            className={`flex items-center gap-2 rounded-full border-2 border-b-4 px-4 py-2 font-fredoka text-sm font-semibold transition-transform duration-150 active:translate-y-1 active:border-b-2 disabled:opacity-60 ${
+              item.owned
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-card text-foreground hover:bg-muted"
+            }`}
+          >
+            {savingOwned ? <Loader2 className="h-4 w-4 animate-spin" /> : <Key className="h-4 w-4" />}
+            {item.owned ? "Owned" : "Mark as owned"}
+          </button>
+          {item.lat != null && item.lng != null && (
+            <button
+              data-testid="info-view-map"
+              onClick={() => {
+                onClose();
+                navigate(`/map?lat=${item.lat}&lng=${item.lng}&id=${item.id}`);
+              }}
+              className="flex items-center gap-2 rounded-full border-2 border-b-4 border-border bg-card px-4 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+            >
+              <MapPin className="h-4 w-4 text-primary" /> View on map
+            </button>
+          )}
+        </div>
 
         {/* Spec chips */}
         <div className="mt-6">

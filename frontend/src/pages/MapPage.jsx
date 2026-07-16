@@ -147,10 +147,12 @@ export default function MapPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const markerRefs = useRef({});
+  const routeRefs = useRef({});
 
   const focusLat = parseFloat(searchParams.get("lat"));
   const focusLng = parseFloat(searchParams.get("lng"));
   const focusId = searchParams.get("id");
+  const focusRid = searchParams.get("rid");
   const hasFocus = !Number.isNaN(focusLat) && !Number.isNaN(focusLng);
 
   useEffect(() => {
@@ -198,6 +200,16 @@ export default function MapPage() {
     }, 500);
     return () => clearTimeout(t);
   }, [hasFocus, focusId, points]);
+
+  // Auto-open the popup for the focused route when arriving from a route card.
+  useEffect(() => {
+    if (!focusRid || !routes.length) return;
+    const t = setTimeout(() => {
+      const m = routeRefs.current[focusRid];
+      if (m) m.openPopup();
+    }, 500);
+    return () => clearTimeout(t);
+  }, [focusRid, routes]);
 
   return (
     <div data-testid="map-page">
@@ -261,6 +273,9 @@ export default function MapPage() {
                 key={`route-${r.id}`}
                 position={[r.lat, r.lng]}
                 icon={routeIcon()}
+                ref={(m) => {
+                  if (m) routeRefs.current[r.id] = m;
+                }}
               >
                 <Popup>
                   <RoutePopup r={r} />

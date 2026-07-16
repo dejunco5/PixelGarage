@@ -3,7 +3,7 @@ import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Route as RouteIcon, Loader2, Share2, Trash2, ArrowLeft,
-  Globe, Lock, User, Radio, MousePointerClick, Upload, Navigation, Download,
+  Globe, Lock, User, Radio, MousePointerClick, Upload, Navigation, Download, MapPinned,
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -179,6 +179,17 @@ ${trkpts}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {route.visibility === "public" && route.points?.[0] && (
+            <button
+              data-testid="route-view-map-btn"
+              onClick={() =>
+                navigate(`/map?lat=${route.points[0].lat}&lng=${route.points[0].lng}&rid=${route.id}`)
+              }
+              className="flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2.5 font-fredoka text-sm font-semibold text-foreground transition-transform hover:bg-muted active:translate-y-1 active:border-b-2"
+            >
+              <MapPinned className="h-4 w-4 text-primary" /> Map
+            </button>
+          )}
           <button
             data-testid="route-navigate-btn"
             onClick={navigateToStart}
