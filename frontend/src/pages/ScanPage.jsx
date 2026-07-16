@@ -10,7 +10,7 @@ import LocationPicker from "@/components/LocationPicker";
 import AdSlot from "@/components/AdSlot";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
-import { celebrate, addNewBadgeIds } from "@/lib/badges";
+import { announceBadges } from "@/lib/badges";
 
 export default function ScanPage() {
   const [status, setStatus] = useState("idle"); // idle | processing | done
@@ -65,23 +65,6 @@ export default function ScanPage() {
       }
       setStatus("idle");
     }
-  };
-
-  const announceBadges = (badges) => {
-    if (!badges || !badges.length) return;
-    // Mark as freshly earned so the profile shows a "new" cue.
-    addNewBadgeIds(badges.map((b) => b.id));
-    celebrate();
-    const names = badges.map((b) => b.name);
-    const title =
-      badges.length === 1
-        ? `Badge unlocked: ${names[0]}!`
-        : `${badges.length} badges unlocked!`;
-    toast.success(title, {
-      description:
-        badges.length === 1 ? badges[0].description : names.join(" · "),
-      duration: 6000,
-    });
   };
 
   const handleScanAgain = async () => {

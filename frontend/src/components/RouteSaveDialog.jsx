@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Loader2, Globe, Lock, Save } from "lucide-react";
 import api, { formatApiError } from "@/lib/api";
 import { pathDistanceKm, formatDistance, formatDuration } from "@/lib/routeUtils";
+import { announceBadges } from "@/lib/badges";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
@@ -51,6 +52,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
       if (vehicleId !== "none") payload.vehicle_id = vehicleId;
       const { data } = await api.post("/routes", payload);
       toast.success("Route saved to your log");
+      announceBadges(data.new_badges);
       onOpenChange(false);
       navigate(`/routes/${data.id}`);
     } catch (e) {
