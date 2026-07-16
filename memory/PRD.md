@@ -63,3 +63,11 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - P1 (awaiting user go-ahead): Route gamification badges (e.g. "Road Tripper — log a 100km+ route"). User previously deferred.
 - Future: Leaderboards; vehicle wishlist/trading; social sprite sharing (public share card w/ OG-image); deployment readiness check.
 - Refactor note (non-blocking): extract shared <CatalogControlBar /> — Feed & Garage duplicate ~80 lines that must stay in sync.
+
+## Implemented — Card Behavior Overhaul (2026-07-16)
+- Garage vehicle cards: always show scan date+time (was location-gated); color removed from meta (now vehicle_type · year).
+- Feed vehicle cards: meta now shows vehicle_type · year (color removed).
+- Route cards (Feed, Garage, everywhere): no longer flip — whole card navigates to /routes/{id}. Front shows minimap, name, distance/duration, date, weather. Feed route cards add "Driven by" + avatar; Garage omits it.
+- Route minimap (RoutePreview) now renders a real OpenStreetMap tile underlay (react-leaflet, non-interactive) with orange polyline + green/red endpoints, everywhere incl. Map page popup.
+- Verified (testing agent iter25): frontend 100%, all 6 items confirmed, no bugs.
+- Cleanup note: RouteFlipCard.jsx no longer flips — rename to RouteCard.jsx in a future pass.
