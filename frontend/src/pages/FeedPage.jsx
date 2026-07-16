@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, useMap } from "react-leaflet";
-import { Rss, Loader2, User, MapPin, RotateCw, Search, X } from "lucide-react";
+import { Rss, Loader2, User, MapPin, RotateCw } from "lucide-react";
 import api from "@/lib/api";
 import CardMediaToggle from "@/components/CardMediaToggle";
+import SearchBox from "@/components/SearchBox";
 import AdSlot from "@/components/AdSlot";
 import { formatWhen, carIcon } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
@@ -274,25 +275,15 @@ export default function FeedPage() {
             Global Feed
           </h1>
         </div>
-        <div className="relative w-full max-w-xs sm:w-72">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            data-testid="feed-search-input"
+        <div className="w-full max-w-xs sm:w-72">
+          <SearchBox
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onValueChange={setSearch}
+            suggestUrl="/feed/suggest"
             placeholder="Search make, model, driver…"
-            className="w-full rounded-xl border-2 border-border bg-card py-2.5 pl-10 pr-10 font-nunito text-sm text-foreground outline-none transition-colors focus:border-primary"
+            inputTestid="feed-search-input"
+            clearTestid="feed-search-clear"
           />
-          {search && (
-            <button
-              data-testid="feed-search-clear"
-              onClick={() => setSearch("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-              title="Clear search"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
         </div>
       </div>
 

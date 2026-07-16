@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException, Depends
 
 from core.db import db
 from core.deps import current_user
+from services.search import suggest_terms
 
 router = APIRouter()
 
@@ -35,6 +36,11 @@ async def get_feed(limit: int = 30, skip: int = 0, q: str = "", _: dict = Depend
         d.setdefault("lng", None)
         d.setdefault("location_precision", None)
     return docs
+
+
+@router.get("/feed/suggest")
+async def feed_suggest(q: str = "", _: dict = Depends(current_user)):
+    return await suggest_terms(q, dict(KNOWN_FILTER))
 
 
 @router.get("/map/points")

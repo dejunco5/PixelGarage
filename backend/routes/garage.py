@@ -6,6 +6,7 @@ from core.db import db
 from core.deps import current_user
 from models.schemas import CarRecord
 from badges import BADGES, evaluate_badges
+from services.search import suggest_terms
 
 router = APIRouter()
 
@@ -111,6 +112,11 @@ async def garage_type_counts(q: str = "", user: dict = Depends(current_user)):
         counts[key] = counts.get(key, 0) + r["count"]
         total += r["count"]
     return {"total": total, "counts": counts}
+
+
+@router.get("/garage/suggest")
+async def garage_suggest(q: str = "", user: dict = Depends(current_user)):
+    return await suggest_terms(q, {"user_id": user["user_id"], "collected": {"$ne": False}})
 
 
 @router.get("/garage/{record_id}", response_model=CarRecord)

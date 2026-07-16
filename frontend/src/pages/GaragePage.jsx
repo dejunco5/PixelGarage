@@ -1,12 +1,13 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import {
-  Warehouse, Loader2, ScanLine, ArrowUpDown, Search, X,
+  Warehouse, Loader2, ScanLine, ArrowUpDown,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "@/lib/api";
 import Gallery from "@/components/Gallery";
+import SearchBox from "@/components/SearchBox";
 import VehicleInfoOverlay from "@/components/VehicleInfoOverlay";
 import { useAuth } from "@/context/AuthContext";
 
@@ -164,25 +165,15 @@ export default function GaragePage() {
       ) : (
         <>
           {/* Search */}
-          <div className="relative mb-4 max-w-md">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              data-testid="garage-search-input"
+          <div className="mb-4 max-w-md">
+            <SearchBox
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search make, model, year, color…"
-              className="w-full rounded-xl border-2 border-border bg-card py-2.5 pl-10 pr-10 font-nunito text-sm text-foreground outline-none transition-colors focus:border-primary"
+              onValueChange={setSearch}
+              suggestUrl="/garage/suggest"
+              placeholder="Search make, model, color…"
+              inputTestid="garage-search-input"
+              clearTestid="garage-search-clear"
             />
-            {search && (
-              <button
-                data-testid="garage-search-clear"
-                onClick={() => setSearch("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                title="Clear search"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
           </div>
 
           {/* Filter + sort controls */}
