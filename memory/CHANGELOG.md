@@ -178,3 +178,7 @@
 ## 2026-06 — Non-vehicle rejection rules
 - Tightened recognize_car AI prompt with an eligibility rule: a subject qualifies only if a person can ride/board it AND it has multiple moving parts. Bicycles/scooters/surreys/skateboards/golf carts etc. -> classified (Other if no specific type). Push mowers, skis, snowboards, sleds, hand tools, appliances -> rejected (vehicle_type="None", no sprite, not collectible).
 - Verified live: skateboard -> Other (sprite made); push mower -> None; skis -> None.
+
+## 2026-06 — Friendly non-vehicle rejection UI
+- Scan toast for rejected items now reads "That's not something you can ride!" with description "Try a car, bike, boat, plane, or other vehicle with moving parts."
+- ResultView unknown-state redesigned: eyebrow "not a rideable vehicle", heading "Hmm, can't add that one", plus an explanatory line; sprite placeholder text updated. Collect is still disabled for rejected scans.

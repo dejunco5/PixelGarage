@@ -35,15 +35,35 @@ export default function ResultView({
     <section data-testid="result-view">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="font-vt323 text-lg uppercase tracking-widest text-secondary">
-            identification complete
-          </p>
-          <h2
-            data-testid="result-title"
-            className="mt-1 font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl"
-          >
-            {result.make} <span className="text-primary">{result.model}</span>
-          </h2>
+          {unknown ? (
+            <>
+              <p className="font-vt323 text-lg uppercase tracking-widest text-secondary">
+                not a rideable vehicle
+              </p>
+              <h2
+                data-testid="result-title"
+                className="mt-1 font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl"
+              >
+                Hmm, can't add <span className="text-primary">that one</span>
+              </h2>
+              <p className="mt-2 max-w-md font-nunito text-sm text-muted-foreground">
+                PixelGarage only collects things you can ride with moving parts — cars, bikes,
+                boats, planes, and the like. Try scanning a real ride!
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="font-vt323 text-lg uppercase tracking-widest text-secondary">
+                identification complete
+              </p>
+              <h2
+                data-testid="result-title"
+                className="mt-1 font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl"
+              >
+                {result.make} <span className="text-primary">{result.model}</span>
+              </h2>
+            </>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <button
@@ -140,7 +160,7 @@ export default function ResultView({
               <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 p-8 text-center">
                 <Car className="h-10 w-10 text-muted-foreground" />
                 <p className="font-vt323 text-base uppercase tracking-widest text-muted-foreground">
-                  {unknown ? "No vehicle detected — sprite skipped" : "Sprite unavailable"}
+                  {unknown ? "Not a rideable vehicle — no sprite" : "Sprite unavailable"}
                 </p>
               </div>
             )}

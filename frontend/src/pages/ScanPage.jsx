@@ -41,7 +41,9 @@ export default function ScanPage() {
       const vt = (data.record.vehicle_type || "").toLowerCase();
       const detected = vt && !["none", "unknown", "n/a", ""].includes(vt);
       if (!detected) {
-        toast.warning("NO VEHICLE DETECTED");
+        toast.warning("That's not something you can ride!", {
+          description: "Try a car, bike, boat, plane, or other vehicle with moving parts.",
+        });
       } else {
         toast.success(`IDENTIFIED: ${data.record.make} ${data.record.model}`);
       }
