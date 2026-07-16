@@ -29,9 +29,6 @@ async def create_route(req: RouteCreate, user: dict = Depends(current_user)):
     points = [{"lat": p.lat, "lng": p.lng} for p in req.points]
     distance_km = path_distance_km(points)
 
-    visibility = "public" if req.visibility == "public" else "unlisted"
-    source = req.source if req.source in ("live", "manual", "gpx") else "live"
-
     # Optional vehicle attachment (must be the user's own collected vehicle).
     vehicle = None
     if req.vehicle_id:
@@ -58,10 +55,10 @@ async def create_route(req: RouteCreate, user: dict = Depends(current_user)):
         "points": points,
         "distance_km": distance_km,
         "duration_sec": req.duration_sec,
-        "source": source,
+        "source": req.source,
         "vehicle": vehicle,
         "weather": weather_info,
-        "visibility": visibility,
+        "visibility": req.visibility,
         "driven_at": driven_at,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }

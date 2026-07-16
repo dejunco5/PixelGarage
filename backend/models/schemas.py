@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime, timezone
-from typing import List, Optional
+from typing import List, Optional, Literal
 
 from pydantic import BaseModel, Field, EmailStr
 
@@ -92,7 +92,7 @@ class RouteCreate(BaseModel):
     description: Optional[str] = Field(default=None, max_length=500)
     points: List[RoutePoint] = Field(min_length=2)
     duration_sec: Optional[int] = None
-    source: str = "live"  # "live" | "manual" | "gpx"
+    source: Literal["live", "manual", "gpx"] = "live"
     vehicle_id: Optional[str] = None
-    visibility: str = "unlisted"  # "public" | "unlisted"
+    visibility: Literal["public", "unlisted"] = "unlisted"
     driven_at: Optional[str] = None

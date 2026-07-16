@@ -1,4 +1,5 @@
 import math
+import time
 import logging
 
 import httpx
@@ -6,6 +7,10 @@ import httpx
 logger = logging.getLogger(__name__)
 
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
+
+# Coarse in-memory cache: key = (round(lat,2), round(lng,2)); TTL 5 min.
+_WEATHER_CACHE = {}
+_WEATHER_TTL = 300
 
 # WMO weather code -> (label, lucide icon name used on the frontend)
 _WMO = {
@@ -62,7 +67,11 @@ def path_distance_km(points) -> float:
 
 
 async def fetch_weather(lat: float, lng: float):
-    """Current weather at a coordinate via Open-Meteo (free, no key). Best-effort."""
+    """Current weather at a coordinate via Open-Meteo (free, no key). Best-effort, cached ~5min."""
+    key = (round(lat, 2), round(lng, 2))
+    hit = _WEATHER_CACHE.get(key)
+    if hit and (time.time() - hit[0]) < _WEATHER_TTL:
+        return hit[1]
     try:
         async with httpx.AsyncClient() as c:
             r = await c.get(
@@ -79,12 +88,14 @@ async def fetch_weather(lat: float, lng: float):
         cur = r.json().get("current") or {}
         code = int(cur.get("weather_code", -1))
         label, icon = _WMO.get(code, ("Unknown", "Cloud"))
-        return {
+        result = {
             "temp_c": cur.get("temperature_2m"),
             "code": code,
             "label": label,
             "icon": icon,
         }
+        _WEATHER_CACHE[key] = (time.time(), result)
+        return result
     except Exception as e:
         logger.error(f"Weather fetch failed: {e}")
         return None

@@ -94,3 +94,12 @@
   - `routes/`: `auth.py`, `scan.py`, `garage.py`, `profile.py`, `vehicle.py`, `community.py`, `payments.py` (each an APIRouter)
   - `server.py` is now a 77-line bootstrap: app, CORS, router includes, startup indexes + demo seed, shutdown.
 - API surface unchanged (all `/api/*` paths identical). Verified via curl: root, badges(12), no-auth 401, login/me/profile/garage/feed. Existing pytest suite untouched and compatible.
+
+## 2026-06 — Routes feature (track & share drives)
+- New backend module `routes/trips.py` + `services/geo.py`:
+  - `POST /api/routes` (name, notes, points[], source live|manual|gpx, vehicle_id?, visibility public|unlisted, driven_at) — server computes haversine distance, attaches Open-Meteo weather at start (free, no key, 5-min cache), denormalizes owned vehicle.
+  - `GET /api/routes` (my routes), `GET /api/routes/feed` (public only), `GET /api/routes/{id}` (full, unlisted = link-only), `DELETE /api/routes/{id}` (owner only), `GET /api/weather`.
+  - Pydantic Literal validation on source/visibility (422 on bad values). New `db.routes` collection + indexes.
+- Frontend: nav "Routes" tab; `RoutesPage` (My Routes / Explore tabs + New Route chooser), `RouteRecordPage` (Live GPS watchPosition record / Manual map-draw / GPX import), `RouteSaveDialog`, `RouteDetailPage` (map, stats, weather, vehicle, driver, share link, delete). `RouteMap` (Leaflet polyline) + `routeUtils` (haversine, GPX parse, formatters, weather icons).
+- Note: browser background GPS tracking is not possible; Live mode records only while the app is foregrounded (documented in UI).
+- Verified: testing_agent iteration_18 — 17/17 backend pytest + all frontend flows pass, no regressions from the earlier server.py refactor.
