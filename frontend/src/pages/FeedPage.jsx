@@ -330,15 +330,28 @@ export default function FeedPage() {
   }, [debouncedSearch, filterType, sortBy, load, loadCounts]);
 
   // Scroll to + highlight a card when arriving from the map ("view in feed").
+  // If the card isn't on the loaded page, fetch it once and prepend it.
   const focusId = searchParams.get("focus");
+  const focusFetchedRef = useRef(null);
   useEffect(() => {
-    if (!focusId || category !== "vehicles" || !items || !items.length) return;
+    if (!focusId || category !== "vehicles" || !items) return;
     const el = document.querySelector(`[data-testid="feed-card-${focusId}"]`);
-    if (!el) return;
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
-    el.classList.add("card-focus-highlight");
-    const t = setTimeout(() => el.classList.remove("card-focus-highlight"), 2600);
-    return () => clearTimeout(t);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("card-focus-highlight");
+      const t = setTimeout(() => el.classList.remove("card-focus-highlight"), 2600);
+      return () => clearTimeout(t);
+    }
+    if (focusFetchedRef.current === focusId) return;
+    focusFetchedRef.current = focusId;
+    api
+      .get(`/public/scan/${focusId}`)
+      .then(({ data }) =>
+        setItems((prev) =>
+          !prev || prev.some((x) => x.id === data.id) ? prev : [data, ...prev]
+        )
+      )
+      .catch(() => {});
   }, [focusId, category, items]);
 
 

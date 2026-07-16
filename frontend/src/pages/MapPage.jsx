@@ -13,17 +13,20 @@ function RoutePopup({ r }) {
   const navigate = useNavigate();
   const WeatherIcon = weatherIcon(r.weather?.icon);
   return (
-    <div className="w-52">
+    <div
+      data-testid={`map-route-card-${r.id}`}
+      onClick={() => navigate(`/routes/${r.id}`, { state: { from: "/feed?tab=routes" } })}
+      className="w-52 cursor-pointer"
+    >
       <div className="mb-2 h-28 w-full overflow-hidden rounded-lg border-2 border-border bg-muted p-1">
         <RoutePreview path={r.path} className="h-full w-full" />
       </div>
-      <button
+      <span
         data-testid={`map-route-title-${r.id}`}
-        onClick={() => navigate(`/routes/${r.id}`, { state: { from: "/feed?tab=routes" } })}
         className="block w-full truncate text-left font-fredoka text-sm font-semibold text-foreground hover:text-primary"
       >
         {r.name}
-      </button>
+      </span>
       <p className="mt-0.5 flex items-center gap-2 font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
         <RouteIcon className="h-3 w-3 text-primary" /> {formatDistance(r.distance_km)}
         {r.duration_sec != null && (
@@ -41,7 +44,10 @@ function RoutePopup({ r }) {
       <div className="mt-1.5 flex items-center justify-between gap-2">
         <button
           data-testid={`map-route-driver-${r.id}`}
-          onClick={() => r.user_id && navigate(`/u/${r.user_id}`)}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (r.user_id) navigate(`/u/${r.user_id}`);
+          }}
           disabled={!r.user_id}
           className="flex min-w-0 items-center gap-1.5 text-left disabled:cursor-default"
         >

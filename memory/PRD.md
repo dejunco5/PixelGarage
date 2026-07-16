@@ -119,3 +119,8 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Feed & Garage read ?focus=id: scroll the matching card into view + pulse a highlight ring (card-focus-highlight); best-effort if the card is on the loaded page.
 - Map RoutePopup: added weather line (temp + label). /api/map/routes now returns weather. Route popup click behavior unchanged.
 - Verified: route popup shows "17°C · Clear sky"; scan click routes to feed/garage; garage focus highlights the card (1 ring).
+
+## Implemented — Guaranteed Focus + Route Popup Click (2026-07-16)
+- Feed/Garage ?focus=id now ALWAYS resolves: if the card isn't on the loaded page, it fetches the single record (feed: /public/scan/{id}, garage: /garage/{id}) and prepends it, then scrolls to + highlights it (once per focusId via ref).
+- Map RoutePopup: entire card + minimap is now clickable to open the route info page (/routes/{id}); driver name/avatar uses stopPropagation to open the public profile instead.
+- Verified: feed focus fetch-prepend shows the card + highlight (1); clicking route popup card navigates to /routes/{id}.
