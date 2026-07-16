@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException, Depends
+from datetime import datetime, timedelta, timezone
 
 from core.db import db
 from core.deps import current_user
@@ -113,3 +114,122 @@ async def public_scan(record_id: str, _: dict = Depends(current_user)):
     if not doc:
         raise HTTPException(status_code=404, detail="Scan not found")
     return doc
+
+
+
+_UNKNOWN = ["", "Unknown", "unknown", None]
+
+
+@router.get("/community/stats")
+async def community_stats(_: dict = Depends(current_user)):
+    week = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+    known = dict(KNOWN_FILTER)
+
+    async def one(pipeline):
+        rows = await db.car_records.aggregate(pipeline).to_list(1)
+        return rows[0] if rows else None
+
+    trend = await one([
+        {"$match": {**known, "created_at": {"$gte": week}, "make": {"$nin": _UNKNOWN}}},
+        {"$group": {"_id": "$make", "count": {"$sum": 1}}},
+        {"$sort": {"count": -1}}, {"$limit": 1},
+    ])
+    style = await one([
+        {"$match": known},
+        {"$group": {"_id": {"$ifNull": ["$vehicle_type", "Car"]}, "count": {"$sum": 1}}},
+        {"$sort": {"count": -1}}, {"$limit": 1},
+    ])
+    model = await one([
+        {"$match": {**known, "make": {"$nin": _UNKNOWN}}},
+        {"$group": {"_id": {"make": "$make", "model": "$model"}, "count": {"$sum": 1}}},
+        {"$sort": {"count": -1}}, {"$limit": 1},
+    ])
+    rare = await one([
+        {"$match": {**known, "make": {"$nin": _UNKNOWN}}},
+        {"$group": {"_id": {"make": "$make", "model": "$model"}, "count": {"$sum": 1}}},
+        {"$match": {"count": 1}},
+        {"$sample": {"size": 1}},
+    ])
+    places = await one([
+        {"$match": {**known, "lat": {"$ne": None}, "lng": {"$ne": None}}},
+        {"$group": {"_id": {"lat": {"$round": ["$lat", 1]}, "lng": {"$round": ["$lng", 1]}}}},
+        {"$count": "n"},
+    ])
+    total_scans = await db.car_records.count_documents(known)
+    new_week = await db.car_records.count_documents({**known, "created_at": {"$gte": week}})
+    dist = await db.routes.aggregate([{"$group": {"_id": None, "km": {"$sum": "$distance_km"}}}]).to_list(1)
+    longest = await db.routes.find(
+        {}, {"_id": 0, "name": 1, "distance_km": 1, "user_name": 1}
+    ).sort("distance_km", -1).limit(1).to_list(1)
+    drivers = await db.users.count_documents({})
+
+    return {
+        "trending_brand": {"label": trend["_id"], "count": trend["count"]} if trend else None,
+        "top_style": {"label": style["_id"], "count": style["count"]} if style else None,
+        "top_model": {"label": f'{model["_id"]["make"]} {model["_id"]["model"]}', "count": model["count"]} if model else None,
+        "total_scans": total_scans,
+        "total_distance_km": round(dist[0]["km"], 1) if dist and dist[0].get("km") else 0,
+        "rarest": {"label": f'{rare["_id"]["make"]} {rare["_id"]["model"]}'} if rare else None,
+        "places": places["n"] if places else 0,
+        "new_this_week": new_week,
+        "longest_route": {
+            "label": longest[0].get("name"),
+            "distance_km": round(longest[0].get("distance_km") or 0, 1),
+            "by": longest[0].get("user_name"),
+        } if longest else None,
+        "drivers": drivers,
+    }
+
+
+@router.get("/community/leaderboards")
+async def community_leaderboards(_: dict = Depends(current_user)):
+    known = dict(KNOWN_FILTER)
+
+    collectors = await db.car_records.aggregate([
+        {"$match": {**known, "user_id": {"$ne": None}}},
+        {"$group": {"_id": "$user_id", "value": {"$sum": 1},
+                    "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}}},
+        {"$sort": {"value": -1}}, {"$limit": 10},
+    ]).to_list(10)
+
+    explorers = await db.routes.aggregate([
+        {"$match": {"user_id": {"$ne": None}}},
+        {"$group": {"_id": "$user_id", "value": {"$sum": "$distance_km"},
+                    "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}}},
+        {"$sort": {"value": -1}}, {"$limit": 10},
+    ]).to_list(10)
+
+    diverse = await db.car_records.aggregate([
+        {"$match": {**known, "user_id": {"$ne": None}, "make": {"$nin": _UNKNOWN}}},
+        {"$group": {"_id": "$user_id", "makes": {"$addToSet": "$make"},
+                    "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}}},
+        {"$project": {"value": {"$size": "$makes"}, "name": 1, "picture": 1}},
+        {"$sort": {"value": -1}}, {"$limit": 10},
+    ]).to_list(10)
+
+    users = await db.users.find(
+        {}, {"_id": 0, "user_id": 1, "name": 1, "picture": 1, "earned_badges": 1}
+    ).to_list(2000)
+    champs = sorted(
+        ({"_id": u.get("user_id"), "name": u.get("name"), "picture": u.get("picture"),
+          "value": len(u.get("earned_badges") or [])} for u in users),
+        key=lambda x: x["value"], reverse=True,
+    )
+
+    def fmt(rows, rounding=False):
+        out = []
+        for r in rows:
+            out.append({
+                "user_id": r["_id"],
+                "name": r.get("name") or "Anon",
+                "picture": r.get("picture"),
+                "value": round(r.get("value") or 0, 1) if rounding else (r.get("value") or 0),
+            })
+        return out
+
+    return {
+        "collectors": fmt(collectors),
+        "explorers": fmt(explorers, rounding=True),
+        "diverse": fmt(diverse),
+        "badges": fmt([c for c in champs if c["value"] > 0][:10]),
+    }

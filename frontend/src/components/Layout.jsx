@@ -12,7 +12,7 @@ import {
 const links = [
   { to: "/scan", label: "Scan", icon: ScanLine, testid: "nav-scan" },
   { to: "/routes", label: "Route", icon: Route, testid: "nav-routes" },
-  { to: "/feed", label: "Feed", icon: Rss, testid: "nav-feed" },
+  { to: "/feed", label: "Community", icon: Rss, testid: "nav-feed" },
   { to: "/map", label: "Map", icon: Map, testid: "nav-map" },
   { to: "/garage", label: "Garage", icon: Warehouse, testid: "nav-garage" },
   { to: "/profile", label: "Profile", icon: User, testid: "nav-profile" },

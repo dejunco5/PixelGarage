@@ -11,6 +11,7 @@ import CardMediaToggle from "@/components/CardMediaToggle";
 import SearchBox from "@/components/SearchBox";
 import FilterSortMenu from "@/components/FilterSortMenu";
 import CategoryToggle from "@/components/CategoryToggle";
+import CommunityPanel from "@/components/CommunityPanel";
 import RoutesGrid from "@/components/RoutesGrid";
 import AdSlot from "@/components/AdSlot";
 import { formatWhen, carIcon } from "@/lib/mapUtils";
@@ -371,13 +372,15 @@ export default function FeedPage() {
           <Rss className="h-5 w-5" />
         </span>
         <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-          Global Feed
+          Community
         </h1>
       </div>
       <p className="mb-8 max-w-2xl font-nunito text-base text-muted-foreground">
-        See what the community is spotting right now. Fresh sprites are rolling in from drivers all
-        over — scroll through, get inspired, then go add your own catches to the feed.
+        See what the community is spotting right now. Check the live pulse and leaderboards below,
+        then scroll the feed for fresh sprites rolling in from drivers all over.
       </p>
+
+      <CommunityPanel />
 
       <div className="mb-6 flex w-full flex-col gap-2 sm:flex-row sm:items-center">
         <CategoryToggle

@@ -1,0 +1,180 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  TrendingUp, Shapes, Trophy, Zap, Gauge, Gem, MapPin, CalendarPlus,
+  Route as RouteIcon, Users, Layers, Compass, Award, User, Loader2,
+} from "lucide-react";
+import api from "@/lib/api";
+import { formatDistance } from "@/lib/routeUtils";
+
+const LB_TABS = [
+  { id: "collectors", label: "Collectors", Icon: Layers, unit: "cars" },
+  { id: "explorers", label: "Explorers", Icon: Compass, distance: true },
+  { id: "diverse", label: "Most Diverse", Icon: Shapes, unit: "makes" },
+  { id: "badges", label: "Badges", Icon: Award, unit: "badges" },
+];
+
+const RANK_STYLE = {
+  0: "bg-yellow-400 text-yellow-950 border-yellow-500",
+  1: "bg-slate-300 text-slate-800 border-slate-400",
+  2: "bg-amber-600 text-amber-50 border-amber-700",
+};
+
+function StatCard({ Icon, label, value, sub, testid }) {
+  return (
+    <div
+      data-testid={testid}
+      className="flex flex-col gap-1 rounded-xl border-2 border-border bg-card p-3 transition-transform hover:-translate-y-0.5"
+    >
+      <div className="flex items-center gap-1.5">
+        <Icon className="h-4 w-4 shrink-0 text-primary" />
+        <span className="truncate font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
+          {label}
+        </span>
+      </div>
+      <p className="truncate font-fredoka text-lg font-bold leading-tight text-foreground">{value}</p>
+      {sub ? (
+        <p className="truncate font-vt323 text-xs uppercase tracking-wider text-secondary">{sub}</p>
+      ) : (
+        <p className="font-vt323 text-xs">&nbsp;</p>
+      )}
+    </div>
+  );
+}
+
+export default function CommunityPanel() {
+  const navigate = useNavigate();
+  const [stats, setStats] = useState(null);
+  const [boards, setBoards] = useState(null);
+  const [tab, setTab] = useState("collectors");
+
+  useEffect(() => {
+    api.get("/community/stats").then(({ data }) => setStats(data)).catch(() => setStats({}));
+    api.get("/community/leaderboards").then(({ data }) => setBoards(data)).catch(() => setBoards({}));
+  }, []);
+
+  const s = stats || {};
+  const v = (x) => (x == null ? "—" : x);
+  const cards = [
+    { testid: "stat-trending-brand", Icon: TrendingUp, label: "Trending Brand",
+      value: v(s.trending_brand?.label), sub: s.trending_brand ? `${s.trending_brand.count} this week` : null },
+    { testid: "stat-top-style", Icon: Shapes, label: "Top Style",
+      value: v(s.top_style?.label), sub: s.top_style ? `${s.top_style.count} sprites` : null },
+    { testid: "stat-top-model", Icon: Trophy, label: "Most Collected",
+      value: v(s.top_model?.label), sub: s.top_model ? `${s.top_model.count} collected` : null },
+    { testid: "stat-total-scans", Icon: Zap, label: "Sprites Minted", value: v(s.total_scans) },
+    { testid: "stat-distance", Icon: Gauge, label: "Distance Driven",
+      value: s.total_distance_km != null ? formatDistance(s.total_distance_km) : "—" },
+    { testid: "stat-rarest", Icon: Gem, label: "Rarest Find",
+      value: v(s.rarest?.label), sub: s.rarest ? "1 of a kind" : null },
+    { testid: "stat-places", Icon: MapPin, label: "Places", value: v(s.places) },
+    { testid: "stat-new-week", Icon: CalendarPlus, label: "New This Week", value: v(s.new_this_week) },
+    { testid: "stat-longest", Icon: RouteIcon, label: "Longest Route",
+      value: s.longest_route ? formatDistance(s.longest_route.distance_km) : "—",
+      sub: s.longest_route ? `${s.longest_route.label} · ${s.longest_route.by || "Anon"}` : null },
+    { testid: "stat-drivers", Icon: Users, label: "Drivers", value: v(s.drivers) },
+  ];
+
+  const rows = (boards && boards[tab]) || [];
+  const activeTab = LB_TABS.find((t) => t.id === tab);
+
+  return (
+    <section data-testid="community-panel" className="mb-10 card-cozy p-5 sm:p-6">
+      <div className="mb-4 flex items-center gap-2">
+        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/15 text-primary">
+          <TrendingUp className="h-4 w-4" />
+        </span>
+        <h2 className="font-fredoka text-xl font-bold text-foreground">Community Pulse</h2>
+      </div>
+
+      {!stats ? (
+        <div className="flex h-40 items-center justify-center">
+          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {cards.map((c) => (
+            <StatCard key={c.testid} {...c} />
+          ))}
+        </div>
+      )}
+
+      {/* Leaderboards */}
+      <div className="mt-7">
+        <h3 className="mb-3 font-fredoka text-lg font-bold text-foreground">Leaderboards</h3>
+        <div className="mb-4 flex flex-wrap gap-2">
+          {LB_TABS.map((t) => {
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                data-testid={`lb-tab-${t.id}`}
+                onClick={() => setTab(t.id)}
+                className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors ${
+                  active
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-card text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <t.Icon className="h-3.5 w-3.5" /> {t.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {!boards ? (
+          <div className="flex h-24 items-center justify-center">
+            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+          </div>
+        ) : rows.length === 0 ? (
+          <p className="py-6 text-center font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
+            No rankings yet — be the first!
+          </p>
+        ) : (
+          <ol data-testid={`lb-list-${tab}`} className="flex flex-col gap-1.5">
+            {rows.map((r, i) => (
+              <li
+                key={`${r.user_id}-${i}`}
+                className="flex items-center gap-3 rounded-xl border-2 border-border bg-card px-3 py-2"
+              >
+                <span
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 font-fredoka text-xs font-bold ${
+                    RANK_STYLE[i] || "border-border bg-muted text-muted-foreground"
+                  }`}
+                >
+                  {i + 1}
+                </span>
+                <button
+                  data-testid={`lb-row-${tab}-${i}`}
+                  onClick={() => r.user_id && navigate(`/u/${r.user_id}`)}
+                  disabled={!r.user_id}
+                  className="flex min-w-0 flex-1 items-center gap-2 text-left disabled:cursor-default"
+                >
+                  {r.picture ? (
+                    <img src={r.picture} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+                  ) : (
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+                      <User className="h-3.5 w-3.5" />
+                    </span>
+                  )}
+                  <span className="truncate font-fredoka text-sm font-semibold text-foreground hover:text-primary">
+                    {r.name}
+                  </span>
+                </button>
+                <span className="shrink-0 font-fredoka text-sm font-bold text-primary">
+                  {activeTab?.distance
+                    ? formatDistance(r.value)
+                    : `${r.value} ${
+                        r.value === 1 && activeTab?.unit
+                          ? activeTab.unit.replace(/s$/, "")
+                          : activeTab?.unit || ""
+                      }`}
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </section>
+  );
+}
