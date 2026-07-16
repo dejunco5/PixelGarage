@@ -208,3 +208,11 @@
 ## 2026-06 — Badge unlock celebration
 - Added canvas-confetti. On collect, if new_badges returned: fire a two-sided confetti burst (skipped under reduced-motion) + a celebratory toast featuring the badge name(s) — single: "Badge unlocked: {name}!"; multiple: "N badges unlocked!" with names in the description.
 - New badge ids stored in localStorage (lib/badges.js); Profile "Badges" tile shows an "N new" indicator, cleared when the vault overlay opens. Verified indicator + clear e2e via injected localStorage.
+
+## 2026-06 — Routes across Feed, Map & Garage
+- Backend: /routes & /routes/feed now return a downsampled `path` (<=50 pts); new GET /map/routes returns public routes (start pin + path + driver info).
+- Route page is now recording-only (live / draw / GPX option cards); removed Explore + My Routes tabs and filter menu.
+- New components: RoutePreview (SVG minimap), RouteFlipCard (flip: preview→details+Driven by+View route), RoutesGrid (self-contained fetch+filter+paginate), CategoryToggle.
+- Feed & Garage: Vehicles/Routes toggle; per-category filter/sort (vehicles: type+sort; routes: source+sort). Feed routes = public (with driver); Garage routes = the user's own.
+- Map: public routes as teal square pins (vs coral scan dots) + Scan/Route legend; route popup shows minimap, name, distance/duration, date/time, and "Driven by" driver + avatar.
+- Tested (iteration_23): 100% backend (24/24) + 100% frontend, no bugs. Vehicle regressions intact ("Spotted by" kept for scans).
