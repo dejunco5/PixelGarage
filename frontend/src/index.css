@@ -25,6 +25,7 @@
         --ring: 13 68% 63%;
         --radius: 1rem;
         --sprite-bg: 82 44% 67%;
+        --route-pin: 190 65% 42%;
     }
     .dark {
         --background: 270 16% 12%;
@@ -48,6 +49,7 @@
         --ring: 27 87% 67%;
         --radius: 1rem;
         --sprite-bg: 120 58% 14%;
+        --route-pin: 173 58% 45%;
     }
 
     /* ---- Light themes ---- */
@@ -73,6 +75,7 @@
         --ring: 168 55% 40%;
         --radius: 1rem;
         --sprite-bg: 150 40% 75%;
+        --route-pin: 28 82% 55%;
     }
     html[data-theme="coastal"] {
         --background: 205 55% 97%;
@@ -96,6 +99,7 @@
         --ring: 205 78% 52%;
         --radius: 1rem;
         --sprite-bg: 200 55% 78%;
+        --route-pin: 32 88% 55%;
     }
     html[data-theme="blossom"] {
         --background: 340 50% 98%;
@@ -119,6 +123,7 @@
         --ring: 332 62% 60%;
         --radius: 1rem;
         --sprite-bg: 320 45% 85%;
+        --route-pin: 158 52% 45%;
     }
     html[data-theme="paper"] {
         --background: 40 38% 94%;
@@ -142,6 +147,7 @@
         --ring: 24 52% 46%;
         --radius: 1rem;
         --sprite-bg: 60 28% 72%;
+        --route-pin: 198 55% 45%;
     }
 
     /* ---- Dark themes (paired with the .dark class) ---- */
@@ -167,6 +173,7 @@
         --ring: 195 85% 55%;
         --radius: 1rem;
         --sprite-bg: 200 60% 12%;
+        --route-pin: 32 90% 58%;
     }
     html[data-theme="terminal"] {
         --background: 150 22% 8%;
@@ -190,6 +197,7 @@
         --ring: 140 62% 48%;
         --radius: 1rem;
         --sprite-bg: 140 50% 10%;
+        --route-pin: 35 92% 58%;
     }
     html[data-theme="campfire"] {
         --background: 20 24% 10%;
@@ -213,6 +221,7 @@
         --ring: 25 90% 58%;
         --radius: 1rem;
         --sprite-bg: 25 45% 13%;
+        --route-pin: 190 72% 52%;
     }
     html[data-theme="crimson"] {
         --background: 260 22% 9%;
@@ -236,6 +245,7 @@
         --ring: 345 80% 60%;
         --radius: 1rem;
         --sprite-bg: 320 40% 14%;
+        --route-pin: 158 55% 52%;
     }
 }
 
@@ -524,6 +534,6 @@ body::before {
     background: hsl(var(--secondary));
 }
 .map-pin.route {
-    background: #2f9e8f;
+    background: hsl(var(--route-pin));
     border-radius: 4px;
 }

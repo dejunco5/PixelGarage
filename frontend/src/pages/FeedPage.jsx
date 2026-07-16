@@ -259,7 +259,14 @@ export default function FeedPage() {
   const [routeSearch, setRouteSearch] = useState("");
   const [routeSort, setRouteSort] = useState("newest");
   const [routeSource, setRouteSource] = useState("all");
-  const [routeTag, setRouteTag] = useState("all");
+  const [routeTag, setRouteTag] = useState(searchParams.get("vibe") || "all");
+  const catchesRef = useRef(null);
+
+  const handleVibeClick = (tag) => {
+    setCategory("routes");
+    setRouteTag(tag);
+    setTimeout(() => catchesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  };
   const [items, setItems] = useState(null);
   const [counts, setCounts] = useState({});
   const [total, setTotal] = useState(0);
@@ -384,9 +391,9 @@ export default function FeedPage() {
         then scroll the feed for fresh sprites and routes rolling in from drivers all over.
       </p>
 
-      <CommunityPanel />
+      <CommunityPanel onVibeClick={handleVibeClick} />
 
-      <h2 className="mb-4 font-fredoka text-xl font-bold text-foreground">Latest catches</h2>
+      <h2 ref={catchesRef} className="mb-4 scroll-mt-24 font-fredoka text-xl font-bold text-foreground">Latest catches</h2>
 
       <div className="mb-6 flex w-full flex-col gap-2 sm:flex-row sm:items-center">
         <CategoryToggle

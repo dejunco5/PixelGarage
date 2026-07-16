@@ -2,10 +2,11 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   TrendingUp, Shapes, Trophy, Zap, Gauge, Gem, MapPin, CalendarPlus,
-  Route as RouteIcon, Users, Layers, Compass, Award, User, Loader2,
+  Route as RouteIcon, Users, Layers, Compass, Award, User, Loader2, Flame,
 } from "lucide-react";
 import api from "@/lib/api";
 import { formatDistance } from "@/lib/routeUtils";
+import { ROUTE_TAG_MAP } from "@/lib/routeTags";
 import { useAuth } from "@/context/AuthContext";
 
 const LB_TABS = [
@@ -43,7 +44,7 @@ function StatCard({ Icon, label, value, sub, testid }) {
   );
 }
 
-export default function CommunityPanel() {
+export default function CommunityPanel({ onVibeClick }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const myId = user?.user_id;
@@ -105,6 +106,31 @@ export default function CommunityPanel() {
           {cards.map((c) => (
             <StatCard key={c.testid} {...c} />
           ))}
+        </div>
+      )}
+
+      {/* Trending vibes — quick discovery of the week's popular route moods */}
+      {stats && s.trending_vibes?.length > 0 && (
+        <div className="mt-5" data-testid="trending-vibes">
+          <div className="mb-2 flex items-center gap-1.5">
+            <Flame className="h-4 w-4 text-primary" />
+            <span className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
+              Trending vibes this week
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {s.trending_vibes.map((v) => (
+              <button
+                key={v.tag}
+                data-testid={`trending-vibe-${v.tag}`}
+                onClick={() => onVibeClick?.(v.tag)}
+                className="group flex items-center gap-1.5 rounded-full border-2 border-primary/40 bg-primary/10 px-3 py-1 font-fredoka text-xs font-semibold text-primary transition-transform hover:-translate-y-0.5"
+              >
+                {ROUTE_TAG_MAP[v.tag] || v.tag}
+                <span className="rounded-full bg-primary/20 px-1.5 font-vt323 text-[11px]">{v.count}</span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
 

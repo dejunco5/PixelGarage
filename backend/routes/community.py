@@ -163,6 +163,19 @@ async def community_stats(_: dict = Depends(current_user)):
     ).sort("distance_km", -1).limit(1).to_list(1)
     drivers = await db.users.count_documents({})
 
+    # Trending vibe tags on routes — this week, falling back to all-time.
+    async def _vibes(match):
+        return await db.routes.aggregate([
+            {"$match": {**match, "tags": {"$exists": True, "$ne": []}}},
+            {"$unwind": "$tags"},
+            {"$group": {"_id": "$tags", "count": {"$sum": 1}}},
+            {"$sort": {"count": -1}}, {"$limit": 5},
+        ]).to_list(5)
+
+    vibes = await _vibes({"created_at": {"$gte": week}})
+    if not vibes:
+        vibes = await _vibes({})
+
     return {
         "trending_brand": {"label": trend["_id"], "count": trend["count"]} if trend else None,
         "top_style": {"label": style["_id"], "count": style["count"]} if style else None,
@@ -178,6 +191,7 @@ async def community_stats(_: dict = Depends(current_user)):
             "by": longest[0].get("user_name"),
         } if longest else None,
         "drivers": drivers,
+        "trending_vibes": [{"tag": v["_id"], "count": v["count"]} for v in vibes],
     }
 
 

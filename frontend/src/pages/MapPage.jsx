@@ -243,15 +243,15 @@ export default function MapPage() {
         </div>
       </div>
       <p className="mb-6 max-w-2xl font-nunito text-base text-muted-foreground">
-        Every located scan and shared route, pinned across the globe. Coral dots are spotted vehicles;
-        teal squares are driven routes — tap any pin to take a closer look.
+        Every located scan and shared route, pinned across the globe. Round dots are spotted vehicles;
+        square pins are driven routes — tap any pin to take a closer look.
       </p>
       <div className="mb-8 flex items-center gap-5 font-nunito text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5">
           <span className="inline-block h-3 w-3 rounded-full" style={{ background: "hsl(var(--primary))" }} /> Scan
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-3 w-3 rounded-sm" style={{ background: "#2f9e8f" }} /> Route
+          <span className="inline-block h-3 w-3 rounded-sm" style={{ background: "hsl(var(--route-pin))" }} /> Route
         </span>
       </div>
 

@@ -204,3 +204,9 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Filterable by vibe in Community feed AND Garage routes (FilterSortMenu 'Vibe' section -> RoutesGrid `tag` prop -> &tag= query). Backend GET /routes and /routes/feed accept `tag`; invalid tags sanitized server-side (ALLOWED_TAGS).
 - Fixed reported mobile bug: Save Route dialog Date/Vehicle grid now `grid-cols-1 sm:grid-cols-2` (stacks on mobile, no overlap).
 - Verified: backend via curl (persist/sanitize/filter); testing agent iteration_30 = 7/7 frontend flows pass, no bugs. Demo test route cleaned up.
+
+## Trending Vibes + Theme-Aware Route Pins (2026-07-16)
+- Community Pulse: added "Trending vibes this week" clickable chip row (backend /community/stats now returns trending_vibes = top 5 route tags this week, falls back to all-time). Clicking a chip switches the feed to Routes tab filtered by that vibe and scrolls to it (CommunityPanel onVibeClick -> FeedPage handler; routeTag also inits from ?vibe URL param).
+- Map route pins were hardcoded #2f9e8f (teal) — identical/similar to scan pins (primary) in teal/cyan themes. Added a contrasting `--route-pin` CSS var to ALL 10 themes (hue chosen ~complementary to each theme's primary); .map-pin.route + the Map legend Route dot now use it. Neutralized hardcoded "Coral dots / teal squares" copy.
+- NOTE/learning: parallel search_replace on the SAME file dropped 3 edits silently — re-added coastal/deepsea/terminal route-pin vars sequentially. Avoid parallel edits to one file.
+- Verified: /community/stats returns trending_vibes; screenshots show chip row + click-to-filter working; deepsea theme map shows scan=cyan rgb(43,189,238) vs route=orange rgb(244,154,52), clearly distinct. Demo theme reset to sunny.
