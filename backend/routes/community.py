@@ -8,7 +8,8 @@ from services.search import suggest_terms
 router = APIRouter()
 
 # Any collected record that produced a sprite is a recognized vehicle.
-KNOWN_FILTER = {"sprite_image": {"$ne": None}, "collected": {"$ne": False}}
+# guest clones are excluded so they never leak into community feeds/stats.
+KNOWN_FILTER = {"sprite_image": {"$ne": None}, "collected": {"$ne": False}, "guest": {"$ne": True}}
 
 
 def _feed_search(q: str):
@@ -157,16 +158,16 @@ async def community_stats(_: dict = Depends(current_user)):
     ])
     total_scans = await db.car_records.count_documents(known)
     new_week = await db.car_records.count_documents({**known, "created_at": {"$gte": week}})
-    dist = await db.routes.aggregate([{"$group": {"_id": None, "km": {"$sum": "$distance_km"}}}]).to_list(1)
+    dist = await db.routes.aggregate([{"$match": {"guest": {"$ne": True}}}, {"$group": {"_id": None, "km": {"$sum": "$distance_km"}}}]).to_list(1)
     longest = await db.routes.find(
-        {}, {"_id": 0, "name": 1, "distance_km": 1, "user_name": 1}
+        {"guest": {"$ne": True}}, {"_id": 0, "name": 1, "distance_km": 1, "user_name": 1}
     ).sort("distance_km", -1).limit(1).to_list(1)
-    drivers = await db.users.count_documents({})
+    drivers = await db.users.count_documents({"is_guest": {"$ne": True}})
 
     # Trending vibe tags on routes — this week, falling back to all-time.
     async def _vibes(match):
         return await db.routes.aggregate([
-            {"$match": {**match, "tags": {"$exists": True, "$ne": []}}},
+            {"$match": {**match, "guest": {"$ne": True}, "tags": {"$exists": True, "$ne": []}}},
             {"$unwind": "$tags"},
             {"$group": {"_id": "$tags", "count": {"$sum": 1}}},
             {"$sort": {"count": -1}}, {"$limit": 5},
@@ -208,7 +209,7 @@ async def community_leaderboards(user: dict = Depends(current_user)):
     ]).to_list(5000)
 
     explorers = await db.routes.aggregate([
-        {"$match": {"user_id": {"$ne": None}}},
+        {"$match": {"user_id": {"$ne": None}, "guest": {"$ne": True}}},
         {"$group": {"_id": "$user_id", "value": {"$sum": "$distance_km"},
                     "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}}},
         {"$sort": {"value": -1}},
@@ -223,7 +224,7 @@ async def community_leaderboards(user: dict = Depends(current_user)):
     ]).to_list(5000)
 
     users = await db.users.find(
-        {}, {"_id": 0, "user_id": 1, "name": 1, "picture": 1, "earned_badges": 1}
+        {"is_guest": {"$ne": True}}, {"_id": 0, "user_id": 1, "name": 1, "picture": 1, "earned_badges": 1}
     ).to_list(2000)
     champs = sorted(
         ({"_id": u.get("user_id"), "name": u.get("name"), "picture": u.get("picture"),

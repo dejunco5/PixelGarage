@@ -1,17 +1,19 @@
 import { useState } from "react";
-import { Navigate } from "react-router-dom";
-import { Loader2 } from "lucide-react";
+import { Navigate, useSearchParams } from "react-router-dom";
+import { Loader2, PlayCircle } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { formatApiError } from "@/lib/api";
 
 export default function AuthPage() {
-  const { user, login, register, loginWithGoogle } = useAuth();
-  const [mode, setMode] = useState("login");
+  const { user, login, register, loginWithGoogle, startDemo } = useAuth();
+  const [params] = useSearchParams();
+  const [mode, setMode] = useState(params.get("mode") === "register" ? "register" : "login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [demoBusy, setDemoBusy] = useState(false);
 
   if (user) return <Navigate to="/home" replace />;
 
@@ -26,6 +28,17 @@ export default function AuthPage() {
       setError(formatApiError(err.response?.data?.detail) || err.message);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const exploreDemo = async () => {
+    setError("");
+    setDemoBusy(true);
+    try {
+      await startDemo();
+    } catch (err) {
+      setError(formatApiError(err.response?.data?.detail) || err.message);
+      setDemoBusy(false);
     }
   };
 
@@ -139,6 +152,19 @@ export default function AuthPage() {
           </svg>
           Continue with Google
         </button>
+
+        <button
+          data-testid="demo-mode-btn"
+          onClick={exploreDemo}
+          disabled={demoBusy}
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary/50 px-6 py-3 font-fredoka text-sm font-semibold text-primary transition-colors hover:bg-primary/10 disabled:opacity-60"
+        >
+          {demoBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <PlayCircle className="h-4 w-4" />}
+          Explore the demo — no sign-up needed
+        </button>
+        <p className="mt-2 text-center font-nunito text-xs text-muted-foreground">
+          Browse a pre-loaded garage, community feed &amp; map. Read-only preview.
+        </p>
       </div>
     </div>
   );

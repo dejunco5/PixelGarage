@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 
 from fastapi import FastAPI, APIRouter
 from starlette.middleware.cors import CORSMiddleware
+from starlette.responses import JSONResponse
 
 import auth as auth_mod
 from core.db import client, db
@@ -42,6 +43,40 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Guest/demo sessions are read-only. Block state-changing requests (except leaving
+# demo or upgrading to a real account) so demo visitors can't mutate data.
+_GUEST_WRITE_ALLOW = {
+    "/api/auth/logout", "/api/auth/register", "/api/auth/login",
+    "/api/auth/google-session", "/api/auth/demo",
+}
+
+
+@app.middleware("http")
+async def demo_readonly(request, call_next):
+    if (
+        request.method in {"POST", "PUT", "DELETE", "PATCH"}
+        and request.url.path.startswith("/api/")
+        and request.url.path not in _GUEST_WRITE_ALLOW
+    ):
+        token = request.cookies.get(auth_mod.COOKIE_NAME)
+        if not token:
+            ah = request.headers.get("Authorization", "")
+            if ah.startswith("Bearer "):
+                token = ah[7:]
+        if token:
+            session = await db.user_sessions.find_one({"session_token": token}, {"user_id": 1})
+            if session:
+                u = await db.users.find_one({"user_id": session["user_id"]}, {"is_guest": 1})
+                if u and u.get("is_guest"):
+                    return JSONResponse(
+                        status_code=403,
+                        content={
+                            "detail": "You're exploring in demo mode — create a free account to do this.",
+                            "code": "demo_readonly",
+                        },
+                    )
+    return await call_next(request)
 
 
 @app.on_event("startup")

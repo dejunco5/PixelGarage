@@ -159,7 +159,8 @@ ${trkpts}
     );
   }
 
-  const isOwner = user?.user_id === route.user_id;
+  const isGuest = user?.is_guest;
+  const isOwner = user?.user_id === route.user_id && !isGuest;
   const src = SOURCE_META[route.source] || SOURCE_META.live;
   const backTo =
     location.state?.from || (isOwner ? "/garage?tab=routes" : "/feed?tab=routes");

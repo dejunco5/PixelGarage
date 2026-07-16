@@ -41,4 +41,5 @@ def public_user(user: dict) -> dict:
         "dream_car": user.get("dream_car"),
         "home_location": user.get("home_location"),
         "preferences": user.get("preferences") or {},
+        "is_guest": bool(user.get("is_guest")),
     }

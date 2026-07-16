@@ -183,7 +183,7 @@ async def routes_feed(
 ):
     limit = max(1, min(limit, 50))
     skip = max(0, skip)
-    query = _route_name_q(_route_source_cond({"visibility": "public"}, source), q)
+    query = _route_name_q(_route_source_cond({"visibility": "public", "guest": {"$ne": True}}, source), q)
     if tag and tag != "all":
         query["tags"] = tag
     field, direction = _ROUTE_SORTS.get(sort, _ROUTE_SORTS["newest"])
@@ -223,7 +223,7 @@ async def routes_for_vehicle(vehicle_id: str, user: dict = Depends(current_user)
 async def map_routes(_: dict = Depends(current_user)):
     """Public routes for the map: a start-point pin + a downsampled path preview."""
     docs = await db.routes.find(
-        {"visibility": "public"}, {"_id": 0}
+        {"visibility": "public", "guest": {"$ne": True}}, {"_id": 0}
     ).sort("created_at", -1).limit(500).to_list(500)
     out = []
     for d in docs:

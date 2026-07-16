@@ -1,6 +1,7 @@
 import { NavLink, useNavigate, Outlet, Link } from "react-router-dom";
 import { ScanLine, Warehouse, User, LogOut, Map, Rss, Crown, Menu, Route, Settings } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import DemoBanner from "@/components/DemoBanner";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -42,6 +43,7 @@ export default function Layout() {
         data-testid="app-header"
         className="sticky top-0 z-50 w-full border-b-2 border-border bg-card/90 backdrop-blur-xl"
       >
+        <DemoBanner />
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-8">
           <Link to="/home" data-testid="header-logo-link" className="flex items-center gap-2">
             <img

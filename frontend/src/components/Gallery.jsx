@@ -3,9 +3,11 @@ import { Trash2, MapPin, Key } from "lucide-react";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import { formatWhen } from "@/lib/mapUtils";
 import { useSettings } from "@/context/SettingsContext";
+import { useAuth } from "@/context/AuthContext";
 
 function GalleryCard({ item, onDelete, onOpen, hint = false }) {
   const { settings } = useSettings();
+  const { user } = useAuth();
   const hasSprite = Boolean(item.sprite_image);
   const [mode, setMode] = useState(
     hasSprite && settings.defaultMedia === "sprite" ? "sprite" : "photo"
@@ -106,7 +108,9 @@ function GalleryCard({ item, onDelete, onOpen, hint = false }) {
           onDelete(item.id);
         }}
         title="Remove from garage"
-        className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-xl border-2 border-b-4 border-border bg-card/90 text-foreground backdrop-blur-sm transition-all duration-150 hover:bg-destructive hover:text-destructive-foreground active:translate-y-1 active:border-b-2"
+        className={`absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-xl border-2 border-b-4 border-border bg-card/90 text-foreground backdrop-blur-sm transition-all duration-150 hover:bg-destructive hover:text-destructive-foreground active:translate-y-1 active:border-b-2 ${
+          user?.is_guest ? "hidden" : ""
+        }`}
       >
         <Trash2 className="h-3.5 w-3.5" />
       </button>

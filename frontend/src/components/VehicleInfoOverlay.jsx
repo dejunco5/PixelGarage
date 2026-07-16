@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import api from "@/lib/api";
 import { formatDistance, formatDuration, formatDrivenDate } from "@/lib/routeUtils";
+import { useAuth } from "@/context/AuthContext";
 
 function Spec({ label, value }) {
   return (
@@ -18,6 +19,8 @@ function Spec({ label, value }) {
 
 export default function VehicleInfoOverlay({ records, startId, onClose, onNotesSaved, onOwnedSaved }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isGuest = user?.is_guest;
   const n = records.length;
   const startIdx = Math.max(0, records.findIndex((r) => r.id === startId));
   const [index, setIndex] = useState(startIdx);
@@ -327,35 +330,50 @@ export default function VehicleInfoOverlay({ records, startId, onClose, onNotesS
           </div>
         )}
 
-        {/* My Notes (owner's personal notes, saved per scan) — kept at the bottom */}
-        <div className="mt-10">
-          <div className="mb-4 flex items-center gap-2">
-            <PenLine className="h-5 w-5 text-primary" />
-            <h2 className="font-fredoka text-2xl font-bold text-foreground">My Notes</h2>
+        {/* My Notes (owner's personal notes, saved per scan) — kept at the bottom.
+            Hidden for guests (read-only demo) unless a note already exists. */}
+        {isGuest ? (
+          noteText ? (
+            <div className="mt-10">
+              <div className="mb-4 flex items-center gap-2">
+                <PenLine className="h-5 w-5 text-primary" />
+                <h2 className="font-fredoka text-2xl font-bold text-foreground">Notes</h2>
+              </div>
+              <p className="rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground">
+                {noteText}
+              </p>
+            </div>
+          ) : null
+        ) : (
+          <div className="mt-10">
+            <div className="mb-4 flex items-center gap-2">
+              <PenLine className="h-5 w-5 text-primary" />
+              <h2 className="font-fredoka text-2xl font-bold text-foreground">My Notes</h2>
+            </div>
+            <textarea
+              data-testid="info-notes-input"
+              value={noteText}
+              onChange={(e) => setNoteText(e.target.value)}
+              maxLength={1000}
+              rows={4}
+              placeholder="Add your own notes — where you spotted it, a memory, mods, why it caught your eye…"
+              className="w-full resize-y rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
+            />
+            <div className="mt-3 flex items-center justify-between gap-3">
+              <span className="font-nunito text-xs text-muted-foreground">
+                {noteText.length}/1000
+              </span>
+              <button
+                data-testid="info-notes-save"
+                onClick={saveNote}
+                disabled={!noteDirty || savingNote}
+                className="btn-primary-cozy flex items-center gap-2 px-5 py-2.5 disabled:opacity-50"
+              >
+                {savingNote && <Loader2 className="h-4 w-4 animate-spin" />} Save notes
+              </button>
+            </div>
           </div>
-          <textarea
-            data-testid="info-notes-input"
-            value={noteText}
-            onChange={(e) => setNoteText(e.target.value)}
-            maxLength={1000}
-            rows={4}
-            placeholder="Add your own notes — where you spotted it, a memory, mods, why it caught your eye…"
-            className="w-full resize-y rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
-          />
-          <div className="mt-3 flex items-center justify-between gap-3">
-            <span className="font-nunito text-xs text-muted-foreground">
-              {noteText.length}/1000
-            </span>
-            <button
-              data-testid="info-notes-save"
-              onClick={saveNote}
-              disabled={!noteDirty || savingNote}
-              className="btn-primary-cozy flex items-center gap-2 px-5 py-2.5 disabled:opacity-50"
-            >
-              {savingNote && <Loader2 className="h-4 w-4 animate-spin" />} Save notes
-            </button>
-          </div>
-        </div>
+        )}
 
         <div className="h-6" />
       </div>

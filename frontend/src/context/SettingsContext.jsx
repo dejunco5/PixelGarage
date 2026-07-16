@@ -93,7 +93,7 @@ export function SettingsProvider({ children }) {
 
   const persistServer = useCallback(
     (partial) => {
-      if (!user) return;
+      if (!user || user.is_guest) return; // demo settings apply locally only
       api.put("/settings", partial).catch(() => {
         /* best-effort; localStorage keeps the value */
       });

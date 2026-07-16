@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Crown, ScanLine } from "lucide-react";
+import { Crown, ScanLine, Lock } from "lucide-react";
 import api from "@/lib/api";
 import CapturePanel from "@/components/CapturePanel";
 import ProcessingOverlay from "@/components/ProcessingOverlay";
@@ -17,7 +17,7 @@ export default function ScanPage() {
   const [result, setResult] = useState(null);
   const [collecting, setCollecting] = useState(false);
   const [owned, setOwned] = useState(false);
-  const { user, checkAuth } = useAuth();
+  const { user, checkAuth, logout } = useAuth();
   const { settings } = useSettings();
   const navigate = useNavigate();
 
@@ -119,7 +119,7 @@ export default function ScanPage() {
         Point your camera at any car, bike, plane, boat, or tractor and let the AI work its magic.
         Every scan becomes a crisp pixel-art sprite for your garage — so, what are you rolling up on today?
       </p>
-      {user && !user.is_pro && user.scan_limit != null && (
+      {user && !user.is_guest && !user.is_pro && user.scan_limit != null && (
         <div
           data-testid="scan-usage"
           className="mb-8 flex flex-wrap items-center gap-3 rounded-xl border-2 border-border bg-card px-4 py-2.5"
@@ -137,7 +137,31 @@ export default function ScanPage() {
         </div>
       )}
 
-      {status === "done" && result ? (
+      {user?.is_guest ? (
+        <div
+          data-testid="scan-guest-gate"
+          className="card-cozy flex flex-col items-center gap-4 p-10 text-center"
+        >
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+            <Lock className="h-7 w-7" />
+          </span>
+          <h2 className="font-fredoka text-2xl font-bold text-foreground">Scanning is off in demo mode</h2>
+          <p className="max-w-md font-nunito text-sm text-muted-foreground">
+            Live AI recognition &amp; sprite generation are reserved for members. Create a free
+            account to scan real vehicles, build your garage, and earn badges.
+          </p>
+          <button
+            data-testid="scan-guest-signup"
+            onClick={async () => {
+              await logout();
+              navigate("/login?mode=register", { replace: true });
+            }}
+            className="btn-primary-cozy px-6 py-3 text-base"
+          >
+            Create free account
+          </button>
+        </div>
+      ) : status === "done" && result ? (
         <ResultView
           result={result}
           collecting={collecting}
