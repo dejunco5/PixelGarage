@@ -188,3 +188,12 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Picking any theme updates its light/dark slot; in auto mode both chosen palettes show a checkmark in the picker.
 - Backend SettingsUpdate: added autoTheme(bool), lightTheme, darkTheme literals; hydrated on login via ThemeContext.hydrate().
 - Verified e2e: auto ON + emulate system light → Mint Breeze (light); emulate system dark → Deep Sea (dark), live switch. Demo account reset to defaults.
+
+## Notes Placement + Route Notes (2026-07-16)
+- Vehicle info overlay: moved the "My Notes" editor to the BOTTOM of the page (now renders after Garage Lore and the vehicle's routes list).
+- Route detail page: the route's description now shows as a "Notes" section BELOW the map and ABOVE the vehicle/driver row (previously a small paragraph above the map).
+  - Owner: editable textarea + Save (PUT /api/routes/{id}/notes, max 500) — mirrors vehicle notes UX. Updates route.description in place.
+  - Non-owner (e.g. viewed from Community): read-only card, only shown when a description exists.
+- Backend: added PUT /api/routes/{route_id}/notes (owner-only) storing to `description`; reuses NotesUpdate schema.
+- Editability is owner-based (isOwner), which cleanly maps to "editable from garage / read-only from community".
+- Verified: curl (persist), owner screenshot (editable), non-owner screenshot (read-only), vehicle notes at bottom.

@@ -288,36 +288,6 @@ export default function VehicleInfoOverlay({ records, startId, onClose, onNotesS
 
         {/* Mobile carousel controls are rendered as a viewport-fixed sibling below. */}
 
-        {/* My Notes (owner's personal notes, saved per scan) */}
-        <div className="mt-10">
-          <div className="mb-4 flex items-center gap-2">
-            <PenLine className="h-5 w-5 text-primary" />
-            <h2 className="font-fredoka text-2xl font-bold text-foreground">My Notes</h2>
-          </div>
-          <textarea
-            data-testid="info-notes-input"
-            value={noteText}
-            onChange={(e) => setNoteText(e.target.value)}
-            maxLength={1000}
-            rows={4}
-            placeholder="Add your own notes — where you spotted it, a memory, mods, why it caught your eye…"
-            className="w-full resize-y rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
-          />
-          <div className="mt-3 flex items-center justify-between gap-3">
-            <span className="font-nunito text-xs text-muted-foreground">
-              {noteText.length}/1000
-            </span>
-            <button
-              data-testid="info-notes-save"
-              onClick={saveNote}
-              disabled={!noteDirty || savingNote}
-              className="btn-primary-cozy flex items-center gap-2 px-5 py-2.5 disabled:opacity-50"
-            >
-              {savingNote && <Loader2 className="h-4 w-4 animate-spin" />} Save notes
-            </button>
-          </div>
-        </div>
-
         {routes && routes.length > 0 && (
           <div className="mt-8" data-testid="vehicle-routes-section">
             <h3 className="mb-3 flex items-center gap-2 font-fredoka text-lg font-bold text-foreground">
@@ -356,6 +326,36 @@ export default function VehicleInfoOverlay({ records, startId, onClose, onNotesS
             </div>
           </div>
         )}
+
+        {/* My Notes (owner's personal notes, saved per scan) — kept at the bottom */}
+        <div className="mt-10">
+          <div className="mb-4 flex items-center gap-2">
+            <PenLine className="h-5 w-5 text-primary" />
+            <h2 className="font-fredoka text-2xl font-bold text-foreground">My Notes</h2>
+          </div>
+          <textarea
+            data-testid="info-notes-input"
+            value={noteText}
+            onChange={(e) => setNoteText(e.target.value)}
+            maxLength={1000}
+            rows={4}
+            placeholder="Add your own notes — where you spotted it, a memory, mods, why it caught your eye…"
+            className="w-full resize-y rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
+          />
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <span className="font-nunito text-xs text-muted-foreground">
+              {noteText.length}/1000
+            </span>
+            <button
+              data-testid="info-notes-save"
+              onClick={saveNote}
+              disabled={!noteDirty || savingNote}
+              className="btn-primary-cozy flex items-center gap-2 px-5 py-2.5 disabled:opacity-50"
+            >
+              {savingNote && <Loader2 className="h-4 w-4 animate-spin" />} Save notes
+            </button>
+          </div>
+        </div>
 
         <div className="h-6" />
       </div>

@@ -3,7 +3,7 @@ import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Route as RouteIcon, Loader2, Share2, Trash2, ArrowLeft,
-  Globe, Lock, User, Radio, MousePointerClick, Upload, Navigation, Download, MapPinned,
+  Globe, Lock, User, Radio, MousePointerClick, Upload, Navigation, Download, MapPinned, PenLine,
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -23,11 +23,16 @@ export default function RouteDetailPage() {
   const [route, setRoute] = useState(null);
   const [notFound, setNotFound] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [noteText, setNoteText] = useState("");
+  const [savingNote, setSavingNote] = useState(false);
 
   useEffect(() => {
     api
       .get(`/routes/${id}`)
-      .then(({ data }) => setRoute(data))
+      .then(({ data }) => {
+        setRoute(data);
+        setNoteText(data.description || "");
+      })
       .catch((err) => {
         if (err.response?.status === 401) {
           setUser(false);
@@ -64,6 +69,19 @@ export default function RouteDetailPage() {
     } catch {
       toast.error("Could not delete this route");
       setDeleting(false);
+    }
+  };
+
+  const saveNote = async () => {
+    setSavingNote(true);
+    try {
+      const { data } = await api.put(`/routes/${id}/notes`, { notes: noteText });
+      setRoute((r) => ({ ...r, description: data.notes }));
+      toast.success("Notes saved");
+    } catch {
+      toast.error("Couldn't save your notes");
+    } finally {
+      setSavingNote(false);
     }
   };
 
@@ -224,15 +242,55 @@ ${trkpts}
         </div>
       </div>
 
-      {route.description && (
-        <p className="mb-5 max-w-2xl font-nunito text-base leading-relaxed text-muted-foreground">
-          {route.description}
-        </p>
-      )}
-
       <div className="card-cozy mb-5 overflow-hidden p-0">
         <RouteMap points={route.points || []} height="56vh" />
       </div>
+
+      {/* Route notes (the description entered when saving). Editable by the owner,
+          read-only for everyone else (e.g. when viewed from the Community feed). */}
+      {isOwner ? (
+        <div className="mb-5" data-testid="route-notes-section">
+          <div className="mb-3 flex items-center gap-2">
+            <PenLine className="h-5 w-5 text-primary" />
+            <h2 className="font-fredoka text-xl font-bold text-foreground">Notes</h2>
+          </div>
+          <textarea
+            data-testid="route-notes-input"
+            value={noteText}
+            onChange={(e) => setNoteText(e.target.value)}
+            maxLength={500}
+            rows={3}
+            placeholder="What made this drive special? Add notes about the scenery, the stops, the company…"
+            className="w-full resize-y rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
+          />
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <span className="font-nunito text-xs text-muted-foreground">{noteText.length}/500</span>
+            <button
+              data-testid="route-notes-save"
+              onClick={saveNote}
+              disabled={noteText.trim() === (route.description || "").trim() || savingNote}
+              className="btn-primary-cozy flex items-center gap-2 px-5 py-2.5 disabled:opacity-50"
+            >
+              {savingNote && <Loader2 className="h-4 w-4 animate-spin" />} Save notes
+            </button>
+          </div>
+        </div>
+      ) : (
+        route.description && (
+          <div className="mb-5" data-testid="route-notes-section">
+            <div className="mb-3 flex items-center gap-2">
+              <PenLine className="h-5 w-5 text-primary" />
+              <h2 className="font-fredoka text-xl font-bold text-foreground">Notes</h2>
+            </div>
+            <p
+              data-testid="route-notes-readonly"
+              className="rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground"
+            >
+              {route.description}
+            </p>
+          </div>
+        )
+      )}
 
       {/* Vehicle + driver */}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-4">

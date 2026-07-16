@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Depends
 
 from core.db import db
 from core.deps import current_user
-from models.schemas import RouteCreate
+from models.schemas import RouteCreate, NotesUpdate
 from services.geo import path_distance_km, fetch_weather
 from services.gamification import apply_badges
 
@@ -239,3 +239,14 @@ async def delete_route(route_id: str, user: dict = Depends(current_user)):
         raise HTTPException(status_code=404, detail="Route not found")
     await apply_badges(user)
     return {"deleted": True}
+
+
+@router.put("/routes/{route_id}/notes")
+async def update_route_notes(route_id: str, req: NotesUpdate, user: dict = Depends(current_user)):
+    notes = (req.notes or "").strip() or None
+    res = await db.routes.update_one(
+        {"id": route_id, "user_id": user["user_id"]}, {"$set": {"description": notes}}
+    )
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Route not found")
+    return {"id": route_id, "notes": notes}
