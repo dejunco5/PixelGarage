@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, useMap } from "react-leaflet";
 import {
-  Rss, Loader2, User, MapPin, RotateCw,
+  Rss, Loader2, User, MapPin,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
   Radio, MousePointerClick, Upload,
 } from "lucide-react";
@@ -54,7 +54,7 @@ function InvalidateSize() {
   return null;
 }
 
-function FeedCard({ item }) {
+function FeedCard({ item, hint = false }) {
   const navigate = useNavigate();
   const { settings } = useSettings();
   const hasSprite = Boolean(item.sprite_image);
@@ -64,8 +64,10 @@ function FeedCard({ item }) {
   const [flipped, setFlipped] = useState(false);
   const [overlayVisible, setOverlayVisible] = useState(true);
   const [place, setPlace] = useState(null);
+  const [tilt, setTilt] = useState(hint);
 
   const handleFlip = () => {
+    setTilt(false); // stop the hint once the user interacts
     setOverlayVisible(false); // hide front overlays for the whole animation
     setFlipped((f) => !f);
   };
@@ -109,7 +111,9 @@ function FeedCard({ item }) {
       onClick={handleFlip}
     >
       <div
-        className="relative h-72 w-full cursor-pointer transition-transform duration-500 [transform-style:preserve-3d]"
+        className={`relative h-72 w-full cursor-pointer transition-transform duration-500 [transform-style:preserve-3d] ${
+          tilt && !flipped ? "animate-hint-tilt" : ""
+        }`}
         style={{ transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)" }}
         onTransitionEnd={() => {
           // Only restore the front overlays once we're back on the front face.
@@ -146,13 +150,6 @@ function FeedCard({ item }) {
                 {[item.vehicle_type, item.year].filter(Boolean).join(" · ") || "—"}
               </p>
             </div>
-            <span
-              data-testid={`feed-flip-${item.id}`}
-              title="Tap to flip"
-              className="flex items-center gap-1 font-vt323 text-xs uppercase tracking-wider text-muted-foreground"
-            >
-              <RotateCw className="h-3.5 w-3.5" /> flip
-            </span>
           </div>
         </div>
 
@@ -262,6 +259,15 @@ export default function FeedPage() {
   const [counts, setCounts] = useState({});
   const [total, setTotal] = useState(0);
   const [feedRouteCount, setFeedRouteCount] = useState(null);
+  const [showHint] = useState(() => {
+    try {
+      if (sessionStorage.getItem("pg-feed-hint")) return false;
+      sessionStorage.setItem("pg-feed-hint", "1");
+      return true;
+    } catch {
+      return true;
+    }
+  });
   const [filterType, setFilterType] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
   const [hasMore, setHasMore] = useState(false);
@@ -452,8 +458,8 @@ export default function FeedPage() {
             data-testid="feed-grid"
             className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
           >
-            {items.slice(0, items.length > 6 ? Math.ceil(items.length / 2) : items.length).map((item) => (
-              <FeedCard key={item.id} item={item} />
+            {items.slice(0, items.length > 6 ? Math.ceil(items.length / 2) : items.length).map((item, i) => (
+              <FeedCard key={item.id} item={item} hint={showHint && i === 0} />
             ))}
           </div>
           {items.length > 6 && (

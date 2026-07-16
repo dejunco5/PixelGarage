@@ -107,6 +107,16 @@ body::before {
     scroll-behavior: auto !important;
 }
 
+/* One-time "click to flip" hint: subtle 3D tilt on the first feed card. */
+@keyframes hint-tilt {
+    0%, 100% { transform: rotateY(0deg); }
+    25% { transform: rotateY(16deg); }
+    55% { transform: rotateY(-7deg); }
+    80% { transform: rotateY(3deg); }
+}
+.animate-hint-tilt { animation: hint-tilt 1.7s ease-in-out 0.5s 1; }
+
+
 @layer components {
     .card-cozy {
         @apply rounded-2xl border-2 border-border bg-card text-card-foreground;

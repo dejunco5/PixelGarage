@@ -102,3 +102,8 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Profile page: added 3 stat tiles — Vehicle Types (distinct vehicle_type), Routes Logged, Distance Driven (formatDistance, respects km/mi). /api/profile stats extended with vehicle_types, routes_logged, distance_km.
 - Public profile: added "N logged" chip beside "N collected". /api/users/{id}/public now returns routes_logged.
 - Verified: profile stats {vehicle_types:2, routes_logged:1, distance_km:2.67}; feed toggle Vehicles 20/Routes 1; public chip "1 logged".
+
+## Implemented — Feed Card Flip Hint (2026-07-16)
+- Removed the "flip" word + RotateCw icon from feed vehicle cards.
+- Added a subtle one-time 3D tilt hint (keyframe animate-hint-tilt) on the FIRST feed card when the user first opens the page (gated by sessionStorage 'pg-feed-hint'; respects reduce-motion via global rule). Cards still flip on click.
+- Verified: 0 flip spans, no "flip" text, animate-hint-tilt applied to first card.
