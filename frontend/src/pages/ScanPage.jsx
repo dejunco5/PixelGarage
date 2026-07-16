@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Crown } from "lucide-react";
+import { Crown, ScanLine } from "lucide-react";
 import api from "@/lib/api";
 import CapturePanel from "@/components/CapturePanel";
 import ProcessingOverlay from "@/components/ProcessingOverlay";
@@ -111,33 +111,31 @@ export default function ScanPage() {
 
   return (
     <div data-testid="scan-page">
-      <section className="mb-10">
-        <h1 className="font-fredoka text-4xl font-bold leading-tight tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-          Scan and collect{" "}
-          <span className="text-primary">any ride.</span>
+      <div className="mb-6 flex items-center gap-3">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
+          <ScanLine className="h-5 w-5" />
+        </span>
+        <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+          Scan
         </h1>
-        <p className="mt-5 max-w-xl font-nunito text-base leading-relaxed text-muted-foreground">
-          Cars, motorcycles, planes, trains, boats, tractors &amp; more — you
-          scan it, we identify it, you collect it in your PixelGarage.
-        </p>
-        {user && !user.is_pro && user.scan_limit != null && (
-          <div
-            data-testid="scan-usage"
-            className="mt-5 flex flex-wrap items-center gap-3 rounded-xl border-2 border-border bg-card px-4 py-2.5"
+      </div>
+      {user && !user.is_pro && user.scan_limit != null && (
+        <div
+          data-testid="scan-usage"
+          className="mb-8 flex flex-wrap items-center gap-3 rounded-xl border-2 border-border bg-card px-4 py-2.5"
+        >
+          <span className="font-nunito text-sm text-foreground">
+            <span className="font-bold">{Math.max(0, user.scan_limit - (user.scans_used || 0))}</span>{" "}
+            of {user.scan_limit} free scans left this month
+          </span>
+          <button
+            onClick={() => navigate("/pro")}
+            className="flex items-center gap-1.5 font-fredoka text-sm font-semibold text-primary hover:opacity-70"
           >
-            <span className="font-nunito text-sm text-foreground">
-              <span className="font-bold">{Math.max(0, user.scan_limit - (user.scans_used || 0))}</span>{" "}
-              of {user.scan_limit} free scans left this month
-            </span>
-            <button
-              onClick={() => navigate("/pro")}
-              className="flex items-center gap-1.5 font-fredoka text-sm font-semibold text-primary hover:opacity-70"
-            >
-              <Crown className="h-3.5 w-3.5" /> Go unlimited
-            </button>
-          </div>
-        )}
-      </section>
+            <Crown className="h-3.5 w-3.5" /> Go unlimited
+          </button>
+        </div>
+      )}
 
       {status === "done" && result ? (
         <ResultView
