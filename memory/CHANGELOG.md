@@ -186,3 +186,9 @@
 ## 2026-06 — Contextual rejection nudge
 - recognize_car now returns a "hint" field: on rejection, a short playful sentence naming what was seen and suggesting a related rideable (e.g. horse -> carriage/surrey). Added hint to CarRecord schema; scan.py stores it only for rejected scans.
 - ResultView rejection message and Scan toast now show the AI hint when present (fallback to generic copy). Verified live: horse -> None + hint "That's a horse — try a horse-drawn carriage or a surrey instead!".
+
+## 2026-06 — Settings page
+- New Settings page (/settings) + SettingsContext (localStorage): theme (light/dark), reduced motion (a11y), default card view (sprite/photo), default scan location precision (exact/approx), distance units (km/mi).
+- Nav: Settings added as last item (rightmost horizontal / bottom vertical); removed the header light/dark toggle.
+- Wired prefs: Gallery & FeedCard initial media, ScanPage precision init, routeUtils.formatDistance units; reduced-motion adds html.reduce-motion class (disables parallax + minimizes animations), reset immediately on toggle.
+- Tested by testing agent (iteration_22): 100% frontend pass after fixing a missing useSettings import in FeedPage.jsx.

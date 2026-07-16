@@ -41,6 +41,10 @@ export function SettingsProvider({ children }) {
   // Reflect reduced-motion as a root class so CSS + the parallax handler can react.
   useEffect(() => {
     document.documentElement.classList.toggle("reduce-motion", settings.reducedMotion);
+    // Immediately neutralize the parallax offset (don't wait for the next scroll).
+    if (settings.reducedMotion) {
+      document.documentElement.style.setProperty("--bg-shift", "0px");
+    }
   }, [settings.reducedMotion]);
 
   const updateSetting = useCallback((key, value) => {
