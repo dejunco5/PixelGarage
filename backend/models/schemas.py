@@ -80,3 +80,19 @@ class ProfileUpdate(BaseModel):
 class CheckoutRequest(BaseModel):
     package_id: str
     origin_url: str
+
+
+class RoutePoint(BaseModel):
+    lat: float
+    lng: float
+
+
+class RouteCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    description: Optional[str] = Field(default=None, max_length=500)
+    points: List[RoutePoint] = Field(min_length=2)
+    duration_sec: Optional[int] = None
+    source: str = "live"  # "live" | "manual" | "gpx"
+    vehicle_id: Optional[str] = None
+    visibility: str = "unlisted"  # "public" | "unlisted"
+    driven_at: Optional[str] = None

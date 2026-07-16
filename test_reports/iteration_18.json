@@ -1,0 +1,57 @@
+{
+  "summary": "Full end-to-end verification of PixelGarage Routes feature and post-refactor regression. Ran 17 pytest cases (all pass) covering weather + routes CRUD + user scoping + feed + owner-only delete + existing endpoint regressions (health, badges, auth/me, garage, profile, feed). Ran a Playwright UI script that logs in as the demo user, opens /routes, exercises the New-Route dialog (live/manual/gpx options), draws a 3-point route on the Leaflet map, saves as Public via RouteSaveDialog, verifies /routes/:id detail page (name, distance, share toast, delete-for-owner), sees the saved route appear in Explore, opens it from the feed card, deletes it, then loads /routes/new?mode=live and confirms Start/live-distance/live-time controls exist. Weather API returned 200 during test with all expected keys. No regressions detected.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_routes_feature.py",
+    "/app/test_reports/pytest/routes_feature.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "routes/trips.py `_public` mutates the input doc (pops _id) then returns it — harmless because pymongo returns a fresh dict, but consider returning a copy or excluding _id via projection at insert-response time for clarity.",
+    "POST /api/routes does not enforce `visibility in {public,unlisted}` at the schema layer (RouteCreate declares it as str). The route coerces anything != 'public' to 'unlisted' — safe, but adding a Pydantic Literal['public','unlisted'] would surface bad clients with 422 instead of silently downgrading.",
+    "trips.py does the same silent-fallback for `source` (defaults to 'live' for unknown values). Consider Literal['live','manual','gpx'] to reject typos explicitly.",
+    "GET /api/routes returns up to 500 documents unpaginated. Fine for MVP but should add skip/limit like /api/routes/feed before production scale.",
+    "fetch_weather has no request-level cache; POST /api/routes triggers an Open-Meteo call each time (best-effort but adds ~200-800ms latency to saves). A short LRU (60s, coarse lat/lng grid) would help.",
+    "RouteDetailPage: on unknown id the initial call catches ALL non-401 errors as notFound (including transient 5xx). Consider distinguishing 404 vs network errors so users can retry."
+  ],
+  "updated_files": ["/app/backend/tests/test_routes_feature.py"],
+  "success_rate": {"backend": "100% (17/17)", "frontend": "100% (all critical flows verified)"},
+  "test_credentials": "demo@pixelgarage.app / Demo1234! (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "Tests create/delete their own TEST_ prefixed routes and register throwaway users via /api/auth/register. All test data is cleaned up in fixtures; no residual pollution.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "test_routes_feature.py can be re-used as a Routes regression suite. It relies on fixtures in tests/conftest.py: `demo_client` (seeded demo user), `fresh_user_client` (freshly registered throwaway user) — both are cookie-authenticated Sessions. Playwright script pattern: use [data-testid=input-email/input-password/auth-submit] to log in (button text is 'Sign In', not 'Log in'). Grant clipboard-read/write permissions to the context before clicking route-share-btn or the share toast won't fire. On RouteDetailPage the route-map is a large div (56vh) that renders below the fold at 1920x1080 — Playwright's is_visible() returns False even though it renders (verified via Share/Delete flow), so if you need to assert it, scroll into view first or check element existence via query_selector instead of is_visible.",
+  "verification_details": {
+    "backend_pytest": {
+      "passed": 17,
+      "failed": 0,
+      "cases": [
+        "regression: /api/, /api/badges (12), /api/auth/me, /api/garage, /api/profile, /api/feed",
+        "weather: 401 without auth, 200/502 with auth (best-effort)",
+        "POST /api/routes: 422 with <2 points, 200 with 2+ points (distance_km>0)",
+        "vehicle_id: bogus -> vehicle=null, owner's collected -> denormalized {make,model,sprite_image}",
+        "GET /api/routes user-scoped (fresh user sees none of demo's routes)",
+        "GET /api/routes/feed returns visibility=public only",
+        "GET /api/routes/{id}: full points included; unlisted viewable by any authed user; 404 unknown id",
+        "DELETE /api/routes/{id}: 404 for non-owner (route still exists), 200 for owner, then 404"
+      ]
+    },
+    "frontend_playwright": {
+      "login": "OK -> /scan",
+      "nav_routes_present": true,
+      "routes_page_tabs": ["routes-tab-mine","routes-tab-explore"],
+      "new_route_dialog_options": ["new-route-live","new-route-manual","new-route-gpx"],
+      "manual_flow": {"pts_after_3_clicks": "3 pts", "live_distance": "367 m", "save_btn_enabled": true},
+      "save_dialog": "name/desc/vis-public/submit -> navigated to /routes/:id",
+      "detail_page": {"name_visible": true, "share_toast": "'copied' visible", "owner_delete_btn": true},
+      "explore_feed": {"contains_saved_route": true, "card_click_navigates_to_detail": true},
+      "delete": "redirects to /routes",
+      "live_page": {"route-start-btn": true, "route-live-distance": true, "route-live-time": true}
+    }
+  }
+}

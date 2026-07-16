@@ -15,6 +15,7 @@ from routes.profile import router as profile_router
 from routes.vehicle import router as vehicle_router
 from routes.community import router as community_router
 from routes.payments import router as payments_router
+from routes.trips import router as trips_router
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -29,7 +30,7 @@ async def root():
 
 
 for r in (auth_router, scan_router, garage_router, profile_router,
-          vehicle_router, community_router, payments_router):
+          vehicle_router, community_router, payments_router, trips_router):
     api_router.include_router(r)
 
 app.include_router(api_router)
@@ -51,6 +52,8 @@ async def startup():
     await db.car_records.create_index("user_id")
     await db.car_records.create_index("created_at")
     await db.login_attempts.create_index("identifier")
+    await db.routes.create_index("user_id")
+    await db.routes.create_index("created_at")
     # Seed a demo email/password account for testing.
     if ADMIN_EMAIL and ADMIN_PASSWORD:
         existing = await db.users.find_one({"email": ADMIN_EMAIL.lower()})

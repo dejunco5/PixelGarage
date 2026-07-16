@@ -13,6 +13,9 @@ import ProfilePage from "@/pages/ProfilePage";
 import PublicProfilePage from "@/pages/PublicProfilePage";
 import FeedPage from "@/pages/FeedPage";
 import MapPage from "@/pages/MapPage";
+import RoutesPage from "@/pages/RoutesPage";
+import RouteRecordPage from "@/pages/RouteRecordPage";
+import RouteDetailPage from "@/pages/RouteDetailPage";
 import ProPage from "@/pages/ProPage";
 import PrivacyPage from "@/pages/PrivacyPage";
 import ConsentBanner from "@/components/ConsentBanner";
@@ -38,6 +41,9 @@ function AppRouter() {
         <Route path="/garage" element={<GaragePage />} />
         <Route path="/feed" element={<FeedPage />} />
         <Route path="/map" element={<MapPage />} />
+        <Route path="/routes" element={<RoutesPage />} />
+        <Route path="/routes/new" element={<RouteRecordPage />} />
+        <Route path="/routes/:id" element={<RouteDetailPage />} />
         <Route path="/pro" element={<ProPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/u/:userId" element={<PublicProfilePage />} />
