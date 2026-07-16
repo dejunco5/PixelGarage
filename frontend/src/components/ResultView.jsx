@@ -47,8 +47,9 @@ export default function ResultView({
                 Hmm, can't add <span className="text-primary">that one</span>
               </h2>
               <p className="mt-2 max-w-md font-nunito text-sm text-muted-foreground">
-                PixelGarage only collects things you can ride with moving parts — cars, bikes,
-                boats, planes, and the like. Try scanning a real ride!
+                {result.hint
+                  ? result.hint
+                  : "PixelGarage only collects things you can ride with moving parts — cars, bikes, boats, planes, and the like. Try scanning a real ride!"}
               </p>
             </>
           ) : (

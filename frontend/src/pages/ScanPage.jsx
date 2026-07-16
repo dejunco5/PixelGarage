@@ -42,7 +42,9 @@ export default function ScanPage() {
       const detected = vt && !["none", "unknown", "n/a", ""].includes(vt);
       if (!detected) {
         toast.warning("That's not something you can ride!", {
-          description: "Try a car, bike, boat, plane, or other vehicle with moving parts.",
+          description:
+            data.record.hint ||
+            "Try a car, bike, boat, plane, or other vehicle with moving parts.",
         });
       } else {
         toast.success(`IDENTIFIED: ${data.record.make} ${data.record.model}`);

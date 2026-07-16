@@ -84,7 +84,7 @@ async def recognize_car(image_b64: str) -> dict:
 
     prompt = (
         "Identify the vehicle in this image. Respond ONLY with a JSON object using exactly these keys: "
-        '"vehicle_type", "make", "model", "year", "color", "body_type", "confidence", "description". '
+        '"vehicle_type", "make", "model", "year", "color", "body_type", "confidence", "description", "hint". '
         '"vehicle_type" MUST be one of exactly: '
         '"Car", "Motorcycle", "Truck", "Bus", "Van", "Airplane", "Helicopter", "Train", "Boat", "Tractor", "Other". '
         "Use \"Other\" for eligible rideables that don't fit a specific type above "
@@ -97,7 +97,13 @@ async def recognize_car(image_b64: str) -> dict:
         "REJECTION RULE: If the main subject is NOT an eligible vehicle — i.e. it is not something a "
         "person can ride/board, OR it has no multiple moving parts (e.g. push mower, skis, snowboard, "
         "sled, surfboard, hand tool, appliance), OR no vehicle is visible at all — set \"vehicle_type\" "
-        "to \"None\" and set \"make\" and \"model\" to \"Unknown\"."
+        "to \"None\" and set \"make\" and \"model\" to \"Unknown\". "
+        "'hint': when REJECTED, write ONE short, friendly, playful sentence that names what the subject "
+        "appears to be and nudges the user toward a related rideable vehicle if a natural one exists "
+        "(e.g. for a horse: 'That's a horse — try a horse-drawn carriage or a surrey instead!'; for a "
+        "skateboard deck with no trucks/wheels: 'Looks like a bare deck — scan a full skateboard with "
+        "wheels!'; for a random object: 'That's not a ride — point me at a car, bike, boat, or plane!'). "
+        "When the subject IS an eligible vehicle, set 'hint' to an empty string \"\"."
     )
     msg = UserMessage(text=prompt, file_contents=[ImageContent(image_b64)])
     try:

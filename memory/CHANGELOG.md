@@ -182,3 +182,7 @@
 ## 2026-06 — Friendly non-vehicle rejection UI
 - Scan toast for rejected items now reads "That's not something you can ride!" with description "Try a car, bike, boat, plane, or other vehicle with moving parts."
 - ResultView unknown-state redesigned: eyebrow "not a rideable vehicle", heading "Hmm, can't add that one", plus an explanatory line; sprite placeholder text updated. Collect is still disabled for rejected scans.
+
+## 2026-06 — Contextual rejection nudge
+- recognize_car now returns a "hint" field: on rejection, a short playful sentence naming what was seen and suggesting a related rideable (e.g. horse -> carriage/surrey). Added hint to CarRecord schema; scan.py stores it only for rejected scans.
+- ResultView rejection message and Scan toast now show the AI hint when present (fallback to generic copy). Verified live: horse -> None + hint "That's a horse — try a horse-drawn carriage or a surrey instead!".

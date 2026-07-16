@@ -25,6 +25,7 @@ class CarRecord(BaseModel):
     body_type: Optional[str] = None
     confidence: Optional[str] = None
     description: Optional[str] = None
+    hint: Optional[str] = None  # friendly guidance shown when a scan is rejected
     original_image: str  # data URL
     sprite_image: Optional[str] = None  # data URL
     lat: Optional[float] = None
