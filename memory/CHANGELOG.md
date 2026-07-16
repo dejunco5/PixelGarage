@@ -103,3 +103,9 @@
 - Frontend: nav "Routes" tab; `RoutesPage` (My Routes / Explore tabs + New Route chooser), `RouteRecordPage` (Live GPS watchPosition record / Manual map-draw / GPX import), `RouteSaveDialog`, `RouteDetailPage` (map, stats, weather, vehicle, driver, share link, delete). `RouteMap` (Leaflet polyline) + `routeUtils` (haversine, GPX parse, formatters, weather icons).
 - Note: browser background GPS tracking is not possible; Live mode records only while the app is foregrounded (documented in UI).
 - Verified: testing_agent iteration_18 — 17/17 backend pytest + all frontend flows pass, no regressions from the earlier server.py refactor.
+
+## 2026-06 — Garage scaling (server-side pagination, Option A)
+- `GET /api/garage?type=&sort=&skip=&limit=` now filters/sorts server-side and paginates (page size 24, max 50). Removes the old 500-record cap. `sort=make|type` uses case-insensitive collation; `type=Car` includes legacy records with missing vehicle_type.
+- New `GET /api/garage/type-counts` -> {total, counts{}} powers the filter chips accurately across the whole collection (declared before /garage/{id} so it isn't captured as a record id).
+- Frontend GaragePage: loads counts once, loads list per-page, reloads page 0 on filter/sort change, "Load more" (garage-load-more) appends. Delete refreshes counts.
+- Verified: backend curl (type-counts, pagination, case-insensitive make sort, Car filter, route ordering) + frontend screenshots (filter + sort). Load-more logic mirrors the already-tested Feed pattern.

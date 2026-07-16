@@ -1,6 +1,6 @@
 from typing import List
 
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Query
 
 from core.db import db
 from core.deps import current_user
@@ -8,6 +8,13 @@ from models.schemas import CarRecord
 from badges import BADGES, evaluate_badges
 
 router = APIRouter()
+
+_SORTS = {
+    "newest": ("created_at", -1),
+    "oldest": ("created_at", 1),
+    "make": ("make", 1),
+    "type": ("vehicle_type", 1),
+}
 
 
 @router.post("/garage/{record_id}/collect")
@@ -42,11 +49,49 @@ async def collect_record(record_id: str, user: dict = Depends(current_user)):
 
 
 @router.get("/garage", response_model=List[CarRecord])
-async def get_garage(user: dict = Depends(current_user)):
-    docs = await db.car_records.find(
-        {"user_id": user["user_id"], "collected": {"$ne": False}}, {"_id": 0}
-    ).sort("created_at", -1).to_list(500)
+async def get_garage(
+    type: str = Query("all", alias="type"),
+    sort: str = "newest",
+    skip: int = 0,
+    limit: int = 24,
+    user: dict = Depends(current_user),
+):
+    limit = max(1, min(limit, 50))
+    skip = max(0, skip)
+    q = {"user_id": user["user_id"], "collected": {"$ne": False}}
+    if type and type != "all":
+        if type == "Car":
+            # Legacy records predate vehicle_type; treat missing/null as Car.
+            q["$or"] = [
+                {"vehicle_type": "Car"},
+                {"vehicle_type": None},
+                {"vehicle_type": {"$exists": False}},
+            ]
+        else:
+            q["vehicle_type"] = type
+    field, direction = _SORTS.get(sort, _SORTS["newest"])
+    cursor = db.car_records.find(q, {"_id": 0})
+    if sort in ("make", "type"):
+        cursor = cursor.collation({"locale": "en", "strength": 2})  # case-insensitive A–Z
+    docs = await cursor.sort(field, direction).skip(skip).limit(limit).to_list(limit)
     return docs
+
+
+@router.get("/garage/type-counts")
+async def garage_type_counts(user: dict = Depends(current_user)):
+    """Per-vehicle-type counts across the user's whole collected garage (for filter chips)."""
+    pipeline = [
+        {"$match": {"user_id": user["user_id"], "collected": {"$ne": False}}},
+        {"$group": {"_id": {"$ifNull": ["$vehicle_type", "Car"]}, "count": {"$sum": 1}}},
+    ]
+    rows = await db.car_records.aggregate(pipeline).to_list(100)
+    counts = {}
+    total = 0
+    for r in rows:
+        key = r["_id"] or "Car"
+        counts[key] = counts.get(key, 0) + r["count"]
+        total += r["count"]
+    return {"total": total, "counts": counts}
 
 
 @router.get("/garage/{record_id}", response_model=CarRecord)

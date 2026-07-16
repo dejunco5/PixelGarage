@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import {
   Warehouse, Loader2, ScanLine, ArrowUpDown,
@@ -9,6 +9,8 @@ import api from "@/lib/api";
 import Gallery from "@/components/Gallery";
 import VehicleInfoOverlay from "@/components/VehicleInfoOverlay";
 import { useAuth } from "@/context/AuthContext";
+
+const PAGE = 24;
 
 const TYPE_ICONS = {
   Car, Motorcycle: Bike, Truck, Bus, Van: Caravan, Airplane: Plane,
@@ -24,64 +26,82 @@ const SORTS = [
 
 export default function GaragePage() {
   const [items, setItems] = useState(null);
+  const [counts, setCounts] = useState({});
+  const [total, setTotal] = useState(null);
   const [filterType, setFilterType] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [openId, setOpenId] = useState(null);
   const { setUser } = useAuth();
   const navigate = useNavigate();
 
-  const load = useCallback(async () => {
-    try {
-      const { data } = await api.get("/garage");
-      setItems(data);
-    } catch (err) {
+  const handle401 = useCallback(
+    (err) => {
       if (err.response?.status === 401) {
         setUser(false);
         navigate("/login", { replace: true });
-        return;
+        return true;
       }
-      setItems([]);
+      return false;
+    },
+    [navigate, setUser]
+  );
+
+  const loadCounts = useCallback(async () => {
+    try {
+      const { data } = await api.get("/garage/type-counts");
+      setCounts(data.counts || {});
+      setTotal(data.total || 0);
+    } catch (err) {
+      if (!handle401(err)) setTotal(0);
     }
-  }, [navigate, setUser]);
+  }, [handle401]);
+
+  const load = useCallback(
+    async (skip, type, sort) => {
+      try {
+        const { data } = await api.get(
+          `/garage?type=${encodeURIComponent(type)}&sort=${sort}&skip=${skip}&limit=${PAGE}`
+        );
+        setHasMore(data.length === PAGE);
+        setItems((prev) => (skip === 0 ? data : [...(prev || []), ...data]));
+      } catch (err) {
+        if (handle401(err)) return;
+        setItems([]);
+      }
+    },
+    [handle401]
+  );
+
+  // Reload the list from page 0 whenever the filter or sort changes.
+  useEffect(() => {
+    setItems(null);
+    load(0, filterType, sortBy);
+  }, [filterType, sortBy, load]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    loadCounts();
+  }, [loadCounts]);
+
+  const loadMore = async () => {
+    setLoadingMore(true);
+    await load(items.length, filterType, sortBy);
+    setLoadingMore(false);
+  };
 
   const handleDelete = async (id) => {
     try {
       await api.delete(`/garage/${id}`);
       setItems((h) => h.filter((r) => r.id !== id));
+      loadCounts();
       toast.success("Removed from your garage");
     } catch {
       toast.error("Delete failed");
     }
   };
 
-  const types = useMemo(() => {
-    if (!items) return [];
-    const counts = {};
-    items.forEach((r) => {
-      const t = r.vehicle_type || "Car";
-      counts[t] = (counts[t] || 0) + 1;
-    });
-    return Object.entries(counts).sort((a, b) => b[1] - a[1]);
-  }, [items]);
-
-  const visible = useMemo(() => {
-    if (!items) return [];
-    let list = items;
-    if (filterType !== "all") {
-      list = list.filter((r) => (r.vehicle_type || "Car") === filterType);
-    }
-    const sorted = [...list];
-    if (sortBy === "newest") sorted.sort((a, b) => b.created_at.localeCompare(a.created_at));
-    else if (sortBy === "oldest") sorted.sort((a, b) => a.created_at.localeCompare(b.created_at));
-    else if (sortBy === "make") sorted.sort((a, b) => (a.make || "").localeCompare(b.make || ""));
-    else if (sortBy === "type")
-      sorted.sort((a, b) => (a.vehicle_type || "").localeCompare(b.vehicle_type || ""));
-    return sorted;
-  }, [items, filterType, sortBy]);
+  const typeEntries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
 
   const chip = (active) =>
     `flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 font-fredoka text-sm font-medium transition-colors duration-150 ${
@@ -99,14 +119,14 @@ export default function GaragePage() {
         <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
           My Garage
         </h1>
-        {Array.isArray(items) && <span className="chip">{items.length}</span>}
+        {total != null && <span className="chip">{total}</span>}
       </div>
 
-      {items === null ? (
+      {total == null || items === null ? (
         <div className="flex justify-center py-20">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
-      ) : items.length === 0 ? (
+      ) : total === 0 ? (
         <div
           data-testid="garage-empty"
           className="card-cozy flex flex-col items-center gap-4 p-16 text-center"
@@ -134,9 +154,9 @@ export default function GaragePage() {
                 onClick={() => setFilterType("all")}
                 className={chip(filterType === "all")}
               >
-                All <span className="opacity-70">{items.length}</span>
+                All <span className="opacity-70">{total}</span>
               </button>
-              {types.map(([t, count]) => {
+              {typeEntries.map(([t, count]) => {
                 const Icon = TYPE_ICONS[t] || Car;
                 return (
                   <button
@@ -168,19 +188,33 @@ export default function GaragePage() {
             </div>
           </div>
 
-          {visible.length === 0 ? (
+          {items.length === 0 ? (
             <div className="card-cozy p-12 text-center font-nunito text-sm text-muted-foreground">
               No {filterType} vehicles yet.
             </div>
           ) : (
-            <Gallery items={visible} onDelete={handleDelete} onOpen={(item) => setOpenId(item.id)} />
+            <>
+              <Gallery items={items} onDelete={handleDelete} onOpen={(item) => setOpenId(item.id)} />
+              {hasMore && (
+                <div className="mt-8 flex justify-center">
+                  <button
+                    data-testid="garage-load-more"
+                    onClick={loadMore}
+                    disabled={loadingMore}
+                    className="flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-6 py-3 font-fredoka font-semibold text-foreground transition-transform hover:bg-muted active:translate-y-1 active:border-b-2 disabled:opacity-60"
+                  >
+                    {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />} Load more
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </>
       )}
 
       {openId && (
         <VehicleInfoOverlay
-          records={visible}
+          records={items}
           startId={openId}
           onClose={() => setOpenId(null)}
         />
