@@ -71,3 +71,11 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Route minimap (RoutePreview) now renders a real OpenStreetMap tile underlay (react-leaflet, non-interactive) with orange polyline + green/red endpoints, everywhere incl. Map page popup.
 - Verified (testing agent iter25): frontend 100%, all 6 items confirmed, no bugs.
 - Cleanup note: RouteFlipCard.jsx no longer flips — rename to RouteCard.jsx in a future pass.
+
+## Implemented — Route Animations & Card Polish (2026-07-16)
+- Route minimaps now animate a "trace" line-draw (stroke-dashoffset transition on the polyline) when the map settles; respects reduced-motion.
+- Renamed RouteFlipCard.jsx -> RouteCard.jsx (no longer flips); updated RoutesGrid import; old file deleted.
+- Removed the broken "View route" button from route cards — whole card navigates to /routes/{id}.
+- Garage vehicle card layout stability: Owned pill moved onto the sprite image (bottom-left) so date/time + type·year never shift between owned/non-owned (verified 0px diff).
+- Fixed CRITICAL regression: RouteDetailPage.jsx used formatTemp without importing it (crashed detail page for routes with weather) — import added.
+- Verified (testing agent iter26 + main-agent screenshot): all items pass; route detail page renders.

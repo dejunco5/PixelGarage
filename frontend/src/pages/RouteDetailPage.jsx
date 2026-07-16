@@ -8,7 +8,7 @@ import {
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import RouteMap from "@/components/RouteMap";
-import { formatDistance, formatDuration, formatDrivenDate, weatherIcon } from "@/lib/routeUtils";
+import { formatDistance, formatDuration, formatDrivenDate, formatTemp, weatherIcon } from "@/lib/routeUtils";
 
 const SOURCE_META = {
   live: { label: "Recorded", Icon: Radio },
