@@ -8,6 +8,7 @@ from core.db import db
 from core.deps import current_user
 from models.schemas import RouteCreate
 from services.geo import path_distance_km, fetch_weather
+from services.gamification import apply_badges
 
 router = APIRouter()
 
@@ -81,7 +82,10 @@ async def create_route(req: RouteCreate, user: dict = Depends(current_user)):
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.routes.insert_one(doc)
-    return _public(doc)
+    result = _public(doc)
+    _, new_badges = await apply_badges(user)
+    result["new_badges"] = new_badges
+    return result
 
 
 _ROUTE_SORTS = {
@@ -233,4 +237,5 @@ async def delete_route(route_id: str, user: dict = Depends(current_user)):
     res = await db.routes.delete_one({"id": route_id, "user_id": user["user_id"]})
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Route not found")
+    await apply_badges(user)
     return {"deleted": True}

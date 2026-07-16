@@ -1,10 +1,20 @@
 import {
   Sparkles, Car, Gauge, Trophy, Crown, Warehouse, Heart, Flame, Cog, Zap,
-  BatteryCharging, Compass, Lock, HelpCircle,
+  BatteryCharging, Compass, Lock, HelpCircle, Layers, Medal, Star, Rocket,
+  CarFront, Bike, Truck, Ship, Shapes, Plane, Fan, TrainFront, Bus, Caravan,
+  Tractor, Boxes, Palette, Globe, Shield, Route, Navigation, Milestone, Fuel,
+  Flag, Radio, MousePointerClick, Upload, Key, Repeat, CloudRain, Snowflake,
+  CloudSun, MapPin, Map, CalendarCheck, Moon, Sunrise, KeyRound, CalendarDays,
+  Gift,
 } from "lucide-react";
 
 const ICONS = {
-  Sparkles, Car, Gauge, Trophy, Crown, Warehouse, Heart, Flame, Cog, Zap, BatteryCharging, Compass,
+  Sparkles, Car, Gauge, Trophy, Crown, Warehouse, Heart, Flame, Cog, Zap,
+  BatteryCharging, Compass, Layers, Medal, Star, Rocket, CarFront, Bike, Truck,
+  Ship, Shapes, Plane, Fan, TrainFront, Bus, Caravan, Tractor, Boxes, Palette,
+  Globe, Shield, Route, Navigation, Milestone, Fuel, Flag, Radio,
+  MousePointerClick, Upload, Key, Repeat, CloudRain, Snowflake, CloudSun,
+  MapPin, Map, CalendarCheck, Moon, Sunrise, KeyRound, CalendarDays, Gift,
 };
 
 const TIER_COLOR = {
@@ -12,6 +22,7 @@ const TIER_COLOR = {
   silver: "#9aa4ad",
   gold: "#e0a92b",
   platinum: "#3aa6a0",
+  diamond: "#8b7fe8",
 };
 
 export default function BadgeCard({ badge, mystery = false }) {

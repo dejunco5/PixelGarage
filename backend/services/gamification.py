@@ -1,0 +1,30 @@
+"""Shared badge recomputation over a user's collected records and routes."""
+from core.db import db
+from badges import BADGES, evaluate_badges
+
+_REC_FIELDS = {
+    "_id": 0, "make": 1, "model": 1, "vehicle_type": 1,
+    "color": 1, "owned": 1, "lat": 1, "lng": 1, "created_at": 1,
+}
+_ROUTE_FIELDS = {
+    "_id": 0, "distance_km": 1, "source": 1, "vehicle": 1, "weather": 1,
+}
+
+
+async def apply_badges(user: dict):
+    """Recompute badges for a user, persist, and return (earned_set, new_badges)."""
+    user_id = user["user_id"]
+    records = await db.car_records.find(
+        {"user_id": user_id, "collected": {"$ne": False}}, _REC_FIELDS
+    ).to_list(2000)
+    routes = await db.routes.find({"user_id": user_id}, _ROUTE_FIELDS).to_list(2000)
+
+    earned = evaluate_badges(records, routes)
+    previous = set(user.get("earned_badges", []))
+    new_ids = earned - previous
+    if earned != previous:
+        await db.users.update_one(
+            {"user_id": user_id}, {"$set": {"earned_badges": sorted(earned)}}
+        )
+    new_badges = [b for b in BADGES if b["id"] in new_ids]
+    return earned, new_badges

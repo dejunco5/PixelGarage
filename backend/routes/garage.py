@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Depends, Query
 from core.db import db
 from core.deps import current_user
 from models.schemas import CarRecord, NotesUpdate, CollectRequest, OwnedUpdate
-from badges import BADGES, evaluate_badges
+from services.gamification import apply_badges
 from services.search import suggest_terms
 
 router = APIRouter()
@@ -47,19 +47,8 @@ async def collect_record(
         doc["collected"] = True
         doc["owned"] = owned
 
-    # Recompute badges over the user's collected records and detect new ones.
-    records = await db.car_records.find(
-        {"user_id": user["user_id"], "collected": {"$ne": False}},
-        {"_id": 0, "make": 1, "model": 1, "vehicle_type": 1},
-    ).to_list(1000)
-    earned = evaluate_badges(records)
-    previous = set(user.get("earned_badges", []))
-    new_ids = earned - previous
-    if earned != previous:
-        await db.users.update_one(
-            {"user_id": user["user_id"]}, {"$set": {"earned_badges": sorted(earned)}}
-        )
-    new_badges = [b for b in BADGES if b["id"] in new_ids]
+    # Recompute badges over the user's collected records + routes.
+    _, new_badges = await apply_badges(user)
 
     return {"record": doc, "new_badges": new_badges}
 
@@ -163,11 +152,5 @@ async def delete_record(record_id: str, user: dict = Depends(current_user)):
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Record not found")
     # Recompute badges after deletion.
-    records = await db.car_records.find(
-        {"user_id": user["user_id"], "collected": {"$ne": False}},
-        {"_id": 0, "make": 1, "model": 1, "vehicle_type": 1},
-    ).to_list(1000)
-    await db.users.update_one(
-        {"user_id": user["user_id"]}, {"$set": {"earned_badges": sorted(evaluate_badges(records))}}
-    )
+    await apply_badges(user)
     return {"deleted": True}
