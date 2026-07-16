@@ -16,6 +16,9 @@ export default function SearchBox({
   const suppress = useRef(false);
   const blurTimer = useRef(null);
 
+  // Avoid a setState after unmount if a blur is pending.
+  useEffect(() => () => clearTimeout(blurTimer.current), []);
+
   // Fetch suggestions (debounced) as the user types.
   useEffect(() => {
     const term = value.trim();

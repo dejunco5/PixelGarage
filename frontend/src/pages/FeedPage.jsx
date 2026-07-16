@@ -280,7 +280,7 @@ export default function FeedPage() {
             value={search}
             onValueChange={setSearch}
             suggestUrl="/feed/suggest"
-            placeholder="Search make, model, driver…"
+            placeholder="Search make or model…"
             inputTestid="feed-search-input"
             clearTestid="feed-search-clear"
           />

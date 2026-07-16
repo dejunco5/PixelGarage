@@ -116,6 +116,8 @@ async def garage_type_counts(q: str = "", user: dict = Depends(current_user)):
 
 @router.get("/garage/suggest")
 async def garage_suggest(q: str = "", user: dict = Depends(current_user)):
+    # NOTE: keep this route declared BEFORE /garage/{record_id} so "suggest"
+    # is not captured as a record id.
     return await suggest_terms(q, {"user_id": user["user_id"], "collected": {"$ne": False}})
 
 

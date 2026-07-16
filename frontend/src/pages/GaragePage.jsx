@@ -170,7 +170,7 @@ export default function GaragePage() {
               value={search}
               onValueChange={setSearch}
               suggestUrl="/garage/suggest"
-              placeholder="Search make, model, color…"
+              placeholder="Search make or model…"
               inputTestid="garage-search-input"
               clearTestid="garage-search-clear"
             />

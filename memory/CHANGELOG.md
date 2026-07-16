@@ -121,3 +121,9 @@
 - Search uses quoted PHRASE queries ($search: '"<q>"') to keep all-terms-adjacent semantics and avoid $text's default OR-tokenization (which had matched a no-match hyphenated query on the global feed).
 - Behavior change: whole-word matching now (e.g. "porsche", "911", multi-word "911 gt3 rs" work; partial fragments like "porsch" no longer match). `year` dropped from search fields ($text indexes strings only; numeric years never matched the old regex either).
 - Verified: pytest tests/test_search_feature.py 24/24 pass; curl confirms porsche(7)/911(2)/"911 gt3 rs"(1)/panamera(5)/boeing(1)/audi(1), feed porsche(11).
+
+## 2026-06 — Search autocomplete
+- New shared SearchBox component with a suggestion dropdown + keyboard nav (Arrow/Enter/Escape), clear button, and suppress-after-pick. Used on Garage and Feed.
+- Backend: services/search.py suggest_terms + GET /api/garage/suggest & GET /api/feed/suggest — SUBSTRING (partial) match on make/model, returns distinct makes then 'make model' combos ranked by frequency (top 8). Bridges the whole-word $text gap: typing 'porsch' suggests 'Porsche', picking it runs the fast $text search.
+- Placeholders set to "Search make or model…" to match what suggestions cover; blurTimer cleanup on unmount; route-ordering guard comment added.
+- Verified: testing_agent iteration_20 — 48/48 backend pytest (new test_suggest_feature.py + prior search tests) + all frontend autocomplete/keyboard/clear/feed/AdSense flows. Zero bugs.
