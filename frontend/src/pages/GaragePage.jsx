@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import {
   Warehouse, Loader2, ScanLine, ArrowUpDown, Search, X,
@@ -36,6 +36,7 @@ export default function GaragePage() {
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [openId, setOpenId] = useState(null);
+  const reqRef = useRef(0);
   const { setUser } = useAuth();
   const navigate = useNavigate();
 
@@ -58,9 +59,10 @@ export default function GaragePage() {
   }, [search]);
 
   const loadCounts = useCallback(
-    async (searchTerm) => {
+    async (searchTerm, reqId) => {
       try {
         const { data } = await api.get(`/garage/type-counts?q=${encodeURIComponent(searchTerm || "")}`);
+        if (reqId != null && reqId !== reqRef.current) return; // stale response
         setCounts(data.counts || {});
         setTotal(data.total || 0);
         if (!searchTerm) setGrandTotal(data.total || 0);
@@ -72,13 +74,14 @@ export default function GaragePage() {
   );
 
   const load = useCallback(
-    async (skip, type, sort, searchTerm) => {
+    async (skip, type, sort, searchTerm, reqId) => {
       try {
         const { data } = await api.get(
           `/garage?type=${encodeURIComponent(type)}&sort=${sort}&q=${encodeURIComponent(
             searchTerm || ""
           )}&skip=${skip}&limit=${PAGE}`
         );
+        if (reqId != null && reqId !== reqRef.current) return; // stale response
         setHasMore(data.length === PAGE);
         setItems((prev) => (skip === 0 ? data : [...(prev || []), ...data]));
       } catch (err) {
@@ -91,13 +94,11 @@ export default function GaragePage() {
 
   // Reload list + counts whenever filter, sort, or search changes.
   useEffect(() => {
+    const id = ++reqRef.current;
     setItems(null);
-    load(0, filterType, sortBy, debouncedSearch);
-  }, [filterType, sortBy, debouncedSearch, load]);
-
-  useEffect(() => {
-    loadCounts(debouncedSearch);
-  }, [debouncedSearch, loadCounts]);
+    load(0, filterType, sortBy, debouncedSearch, id);
+    loadCounts(debouncedSearch, id);
+  }, [filterType, sortBy, debouncedSearch, load, loadCounts]);
 
   const loadMore = async () => {
     setLoadingMore(true);

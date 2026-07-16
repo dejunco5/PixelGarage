@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, useMap } from "react-leaflet";
 import { Rss, Loader2, User, MapPin, RotateCw, Search, X } from "lucide-react";
@@ -219,6 +219,7 @@ export default function FeedPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const reqRef = useRef(0);
   const { setUser } = useAuth();
   const navigate = useNavigate();
 
@@ -228,11 +229,12 @@ export default function FeedPage() {
   }, [search]);
 
   const load = useCallback(
-    async (skip, searchTerm) => {
+    async (skip, searchTerm, reqId) => {
       try {
         const { data } = await api.get(
           `/feed?limit=${PAGE}&skip=${skip}&q=${encodeURIComponent(searchTerm || "")}`
         );
+        if (reqId != null && reqId !== reqRef.current) return; // stale response
         setHasMore(data.length === PAGE);
         setItems((prev) => (skip === 0 ? data : [...(prev || []), ...data]));
       } catch (err) {
@@ -248,8 +250,9 @@ export default function FeedPage() {
   );
 
   useEffect(() => {
+    const id = ++reqRef.current;
     setItems(null);
-    load(0, debouncedSearch);
+    load(0, debouncedSearch, id);
   }, [debouncedSearch, load]);
 
   const loadMore = async () => {

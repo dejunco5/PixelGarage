@@ -109,3 +109,9 @@
 - New `GET /api/garage/type-counts` -> {total, counts{}} powers the filter chips accurately across the whole collection (declared before /garage/{id} so it isn't captured as a record id).
 - Frontend GaragePage: loads counts once, loads list per-page, reloads page 0 on filter/sort change, "Load more" (garage-load-more) appends. Delete refreshes counts.
 - Verified: backend curl (type-counts, pagination, case-insensitive make sort, Car filter, route ordering) + frontend screenshots (filter + sort). Load-more logic mirrors the already-tested Feed pattern.
+
+## 2026-06 — Search on Garage & Feed
+- Backend: `GET /api/garage?q=` and `GET /api/garage/type-counts?q=` + `GET /api/feed?q=` — case-insensitive regex match. Garage searches make/model/year/color/body_type; feed also matches user_name. Search combines with the garage type filter via $and; type-counts reflect the searched subset.
+- Frontend: debounced (350ms) search boxes on GaragePage (garage-search-input) and FeedPage (feed-search-input) with clear buttons; chips/counts update to the searched subset; grandTotal preserved for empty-garage detection. Added a request-id guard so a stale response can't overwrite a newer search.
+- Bug fix: AdSense async TagError ("adsbygoogle.push ... already have ads") on Feed — caused by AdSlot remounting when search reset items to null. Fixed by mounting AdSlot once above the results branch.
+- Verified: testing_agent iteration_19 — 24/24 backend pytest + all frontend search flows + AdSense regression (7 sequential searches, 0 errors/overlays). No regressions.
