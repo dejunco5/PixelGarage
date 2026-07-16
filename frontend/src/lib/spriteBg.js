@@ -2,7 +2,7 @@
 // returns a transparent PNG data URL. Uses a flood fill from the image borders
 // so only the background that touches an edge is removed — the vehicle body is
 // preserved even when it contains dark pixels (it's enclosed by the outline).
-export function removeSpriteBackground(src, maxEdge = 320, tolerance = 34) {
+export function removeSpriteBackground(src, maxEdge = 320, tolerance = 34, tolHigh = 90, grow = 2) {
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => {
@@ -67,6 +67,32 @@ export function removeSpriteBackground(src, maxEdge = 320, tolerance = 34) {
             pushIf(x, y + 1);
             pushIf(x, y - 1);
           }
+        }
+
+        // Hysteresis: clear the anti-aliased matte fringe up to `grow` px deep,
+        // but only into pixels that are still near the background color. This
+        // removes the grey halo without eroding the (differently colored) body.
+        const th2 = tolHigh * tolHigh;
+        const rowBytes = w * 4;
+        for (let pass = 0; pass < grow; pass++) {
+          const toClear = [];
+          for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+              const i = (y * w + x) * 4;
+              if (data[i + 3] === 0) continue;
+              const adj =
+                (x + 1 < w && data[i + 4 + 3] === 0) ||
+                (x - 1 >= 0 && data[i - 4 + 3] === 0) ||
+                (y + 1 < h && data[i + rowBytes + 3] === 0) ||
+                (y - 1 >= 0 && data[i - rowBytes + 3] === 0);
+              if (!adj) continue;
+              const er = data[i] - br;
+              const eg = data[i + 1] - bg;
+              const eb = data[i + 2] - bb;
+              if (er * er + eg * eg + eb * eb <= th2) toClear.push(i + 3);
+            }
+          }
+          for (const a of toClear) data[a] = 0;
         }
 
         ctx.putImageData(imageData, 0, 0);

@@ -142,3 +142,6 @@
 ## 2026-06 — Owned chip + flood-fill fixes
 - Moved the garage "OWNED" chip out of the image into the card footer's bottom-right (stacked above location when present) so it no longer clutters the sprite/photo.
 - Fixed public-profile sprite background removal eating dark car bodies: lowered flood-fill tolerance 46→34 in lib/spriteBg.js. Verified on black Panamera (body preserved) plus red/white/green sprites (bg fully removed) via magenta-composite inspection.
+
+## 2026-06 — Sprite background: matte-fringe fix
+- The tolerance-34 flood fill left a grey anti-aliased halo around each sprite on the public profile. Added a hysteresis pass to lib/spriteBg.js: after the safe flood (tol 34), erode up to 2px into pixels still near the bg color (tolHigh 90). Removes the fringe without eroding the (differently colored) car body. Verified on red/white/black/green sprites — halo gone, black Panamera body intact.
