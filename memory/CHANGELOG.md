@@ -148,3 +148,8 @@
 
 ## 2026-06 — Reverted sprite background removal
 - Per user request, removed the client-side sprite background-removal feature (deleted lib/spriteBg.js). Public profile "OWNED RIDES" sprites now render in their card-cozy frames with original backgrounds, as before. Rest of the Owned feature unchanged.
+
+## 2026-06 — Additional AdSense placements
+- Injected AdSlot units: Feed (top/mid/end), Garage (mid interleaved after first half when >6 items, end), Scan/Map/Routes (bottom).
+- Fixed missing `AdSlot` import in pages/RoutesPage.jsx (would crash the Routes page).
+- Verified via authenticated screenshots: all slots render, no adsbygoogle TagError in console. Ads hidden for Pro users.
