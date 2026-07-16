@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, useMap } from "react-leaflet";
-import { Rss, Loader2, User, MapPin, RotateCw } from "lucide-react";
+import { Rss, Loader2, User, MapPin, RotateCw, Search, X } from "lucide-react";
 import api from "@/lib/api";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import AdSlot from "@/components/AdSlot";
@@ -217,13 +217,22 @@ export default function FeedPage() {
   const [items, setItems] = useState(null);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const { setUser } = useAuth();
   const navigate = useNavigate();
 
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search.trim()), 350);
+    return () => clearTimeout(t);
+  }, [search]);
+
   const load = useCallback(
-    async (skip) => {
+    async (skip, searchTerm) => {
       try {
-        const { data } = await api.get(`/feed?limit=${PAGE}&skip=${skip}`);
+        const { data } = await api.get(
+          `/feed?limit=${PAGE}&skip=${skip}&q=${encodeURIComponent(searchTerm || "")}`
+        );
         setHasMore(data.length === PAGE);
         setItems((prev) => (skip === 0 ? data : [...(prev || []), ...data]));
       } catch (err) {
@@ -239,14 +248,17 @@ export default function FeedPage() {
   );
 
   useEffect(() => {
-    load(0);
-  }, [load]);
+    setItems(null);
+    load(0, debouncedSearch);
+  }, [debouncedSearch, load]);
 
   const loadMore = async () => {
     setLoadingMore(true);
-    await load(items.length);
+    await load(items.length, debouncedSearch);
     setLoadingMore(false);
   };
+
+  const searching = debouncedSearch.length > 0;
 
   return (
     <div data-testid="feed-page">
@@ -259,7 +271,29 @@ export default function FeedPage() {
             Global Feed
           </h1>
         </div>
+        <div className="relative w-full max-w-xs sm:w-72">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            data-testid="feed-search-input"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search make, model, driver…"
+            className="w-full rounded-xl border-2 border-border bg-card py-2.5 pl-10 pr-10 font-nunito text-sm text-foreground outline-none transition-colors focus:border-primary"
+          />
+          {search && (
+            <button
+              data-testid="feed-search-clear"
+              onClick={() => setSearch("")}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              title="Clear search"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
       </div>
+
+      <AdSlot slot="" className="mb-6" />
 
       {items === null ? (
         <div className="flex justify-center py-20">
@@ -267,11 +301,10 @@ export default function FeedPage() {
         </div>
       ) : items.length === 0 ? (
         <div className="card-cozy p-16 text-center font-nunito text-sm text-muted-foreground">
-          No scans yet — be the first to add one.
+          {searching ? `No scans match “${debouncedSearch}”.` : "No scans yet — be the first to add one."}
         </div>
       ) : (
         <>
-          <AdSlot slot="" className="mb-6" />
           <div
             data-testid="feed-grid"
             className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"

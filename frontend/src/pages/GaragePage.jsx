@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import {
-  Warehouse, Loader2, ScanLine, ArrowUpDown,
+  Warehouse, Loader2, ScanLine, ArrowUpDown, Search, X,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
@@ -27,9 +27,12 @@ const SORTS = [
 export default function GaragePage() {
   const [items, setItems] = useState(null);
   const [counts, setCounts] = useState({});
-  const [total, setTotal] = useState(null);
+  const [total, setTotal] = useState(0);
+  const [grandTotal, setGrandTotal] = useState(null);
   const [filterType, setFilterType] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [openId, setOpenId] = useState(null);
@@ -48,21 +51,33 @@ export default function GaragePage() {
     [navigate, setUser]
   );
 
-  const loadCounts = useCallback(async () => {
-    try {
-      const { data } = await api.get("/garage/type-counts");
-      setCounts(data.counts || {});
-      setTotal(data.total || 0);
-    } catch (err) {
-      if (!handle401(err)) setTotal(0);
-    }
-  }, [handle401]);
+  // Debounce the search term.
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search.trim()), 350);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  const loadCounts = useCallback(
+    async (searchTerm) => {
+      try {
+        const { data } = await api.get(`/garage/type-counts?q=${encodeURIComponent(searchTerm || "")}`);
+        setCounts(data.counts || {});
+        setTotal(data.total || 0);
+        if (!searchTerm) setGrandTotal(data.total || 0);
+      } catch (err) {
+        if (!handle401(err)) setGrandTotal(0);
+      }
+    },
+    [handle401]
+  );
 
   const load = useCallback(
-    async (skip, type, sort) => {
+    async (skip, type, sort, searchTerm) => {
       try {
         const { data } = await api.get(
-          `/garage?type=${encodeURIComponent(type)}&sort=${sort}&skip=${skip}&limit=${PAGE}`
+          `/garage?type=${encodeURIComponent(type)}&sort=${sort}&q=${encodeURIComponent(
+            searchTerm || ""
+          )}&skip=${skip}&limit=${PAGE}`
         );
         setHasMore(data.length === PAGE);
         setItems((prev) => (skip === 0 ? data : [...(prev || []), ...data]));
@@ -74,19 +89,19 @@ export default function GaragePage() {
     [handle401]
   );
 
-  // Reload the list from page 0 whenever the filter or sort changes.
+  // Reload list + counts whenever filter, sort, or search changes.
   useEffect(() => {
     setItems(null);
-    load(0, filterType, sortBy);
-  }, [filterType, sortBy, load]);
+    load(0, filterType, sortBy, debouncedSearch);
+  }, [filterType, sortBy, debouncedSearch, load]);
 
   useEffect(() => {
-    loadCounts();
-  }, [loadCounts]);
+    loadCounts(debouncedSearch);
+  }, [debouncedSearch, loadCounts]);
 
   const loadMore = async () => {
     setLoadingMore(true);
-    await load(items.length, filterType, sortBy);
+    await load(items.length, filterType, sortBy, debouncedSearch);
     setLoadingMore(false);
   };
 
@@ -94,7 +109,7 @@ export default function GaragePage() {
     try {
       await api.delete(`/garage/${id}`);
       setItems((h) => h.filter((r) => r.id !== id));
-      loadCounts();
+      loadCounts(debouncedSearch);
       toast.success("Removed from your garage");
     } catch {
       toast.error("Delete failed");
@@ -102,6 +117,7 @@ export default function GaragePage() {
   };
 
   const typeEntries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const searching = debouncedSearch.length > 0;
 
   const chip = (active) =>
     `flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 font-fredoka text-sm font-medium transition-colors duration-150 ${
@@ -119,14 +135,14 @@ export default function GaragePage() {
         <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
           My Garage
         </h1>
-        {total != null && <span className="chip">{total}</span>}
+        {grandTotal != null && <span className="chip">{grandTotal}</span>}
       </div>
 
-      {total == null || items === null ? (
+      {grandTotal == null ? (
         <div className="flex justify-center py-20">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
-      ) : total === 0 ? (
+      ) : grandTotal === 0 ? (
         <div
           data-testid="garage-empty"
           className="card-cozy flex flex-col items-center gap-4 p-16 text-center"
@@ -146,6 +162,28 @@ export default function GaragePage() {
         </div>
       ) : (
         <>
+          {/* Search */}
+          <div className="relative mb-4 max-w-md">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              data-testid="garage-search-input"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search make, model, year, color…"
+              className="w-full rounded-xl border-2 border-border bg-card py-2.5 pl-10 pr-10 font-nunito text-sm text-foreground outline-none transition-colors focus:border-primary"
+            />
+            {search && (
+              <button
+                data-testid="garage-search-clear"
+                onClick={() => setSearch("")}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                title="Clear search"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+
           {/* Filter + sort controls */}
           <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div data-testid="type-filters" className="flex flex-wrap gap-2">
@@ -188,9 +226,15 @@ export default function GaragePage() {
             </div>
           </div>
 
-          {items.length === 0 ? (
+          {items === null ? (
+            <div className="flex justify-center py-16">
+              <Loader2 className="h-7 w-7 animate-spin text-primary" />
+            </div>
+          ) : items.length === 0 ? (
             <div className="card-cozy p-12 text-center font-nunito text-sm text-muted-foreground">
-              No {filterType} vehicles yet.
+              {searching
+                ? `No vehicles match “${debouncedSearch}”.`
+                : `No ${filterType} vehicles yet.`}
             </div>
           ) : (
             <>

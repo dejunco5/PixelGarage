@@ -1,5 +1,6 @@
 from typing import List
 
+import re
 from fastapi import APIRouter, HTTPException, Depends, Query
 
 from core.db import db
@@ -15,6 +16,17 @@ _SORTS = {
     "make": ("make", 1),
     "type": ("vehicle_type", 1),
 }
+
+
+def _search_filter(q: str):
+    """Case-insensitive match across the main text fields of a record."""
+    q = (q or "").strip()
+    if not q:
+        return None
+    rx = {"$regex": re.escape(q), "$options": "i"}
+    return {"$or": [
+        {"make": rx}, {"model": rx}, {"year": rx}, {"color": rx}, {"body_type": rx},
+    ]}
 
 
 @router.post("/garage/{record_id}/collect")
@@ -52,25 +64,32 @@ async def collect_record(record_id: str, user: dict = Depends(current_user)):
 async def get_garage(
     type: str = Query("all", alias="type"),
     sort: str = "newest",
+    q: str = "",
     skip: int = 0,
     limit: int = 24,
     user: dict = Depends(current_user),
 ):
     limit = max(1, min(limit, 50))
     skip = max(0, skip)
-    q = {"user_id": user["user_id"], "collected": {"$ne": False}}
+    query = {"user_id": user["user_id"], "collected": {"$ne": False}}
+    and_conds = []
     if type and type != "all":
         if type == "Car":
             # Legacy records predate vehicle_type; treat missing/null as Car.
-            q["$or"] = [
+            and_conds.append({"$or": [
                 {"vehicle_type": "Car"},
                 {"vehicle_type": None},
                 {"vehicle_type": {"$exists": False}},
-            ]
+            ]})
         else:
-            q["vehicle_type"] = type
+            query["vehicle_type"] = type
+    sf = _search_filter(q)
+    if sf:
+        and_conds.append(sf)
+    if and_conds:
+        query["$and"] = and_conds
     field, direction = _SORTS.get(sort, _SORTS["newest"])
-    cursor = db.car_records.find(q, {"_id": 0})
+    cursor = db.car_records.find(query, {"_id": 0})
     if sort in ("make", "type"):
         cursor = cursor.collation({"locale": "en", "strength": 2})  # case-insensitive A–Z
     docs = await cursor.sort(field, direction).skip(skip).limit(limit).to_list(limit)
@@ -78,10 +97,14 @@ async def get_garage(
 
 
 @router.get("/garage/type-counts")
-async def garage_type_counts(user: dict = Depends(current_user)):
-    """Per-vehicle-type counts across the user's whole collected garage (for filter chips)."""
+async def garage_type_counts(q: str = "", user: dict = Depends(current_user)):
+    """Per-vehicle-type counts across the user's collected garage (respects search)."""
+    match = {"user_id": user["user_id"], "collected": {"$ne": False}}
+    sf = _search_filter(q)
+    if sf:
+        match["$and"] = [sf]
     pipeline = [
-        {"$match": {"user_id": user["user_id"], "collected": {"$ne": False}}},
+        {"$match": match},
         {"$group": {"_id": {"$ifNull": ["$vehicle_type", "Car"]}, "count": {"$sum": 1}}},
     ]
     rows = await db.car_records.aggregate(pipeline).to_list(100)

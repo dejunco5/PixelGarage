@@ -1,3 +1,5 @@
+import re
+
 from fastapi import APIRouter, HTTPException, Depends
 
 from core.db import db
@@ -9,11 +11,25 @@ router = APIRouter()
 KNOWN_FILTER = {"sprite_image": {"$ne": None}, "collected": {"$ne": False}}
 
 
+def _feed_search(q: str):
+    q = (q or "").strip()
+    if not q:
+        return None
+    rx = {"$regex": re.escape(q), "$options": "i"}
+    return {"$or": [
+        {"make": rx}, {"model": rx}, {"year": rx}, {"color": rx}, {"user_name": rx},
+    ]}
+
+
 @router.get("/feed")
-async def get_feed(limit: int = 30, skip: int = 0, _: dict = Depends(current_user)):
+async def get_feed(limit: int = 30, skip: int = 0, q: str = "", _: dict = Depends(current_user)):
     limit = max(1, min(limit, 50))
     skip = max(0, skip)
-    docs = await db.car_records.find(KNOWN_FILTER, {"_id": 0}).sort(
+    query = dict(KNOWN_FILTER)
+    sf = _feed_search(q)
+    if sf:
+        query["$and"] = [sf]
+    docs = await db.car_records.find(query, {"_id": 0}).sort(
         "created_at", -1
     ).skip(skip).limit(limit).to_list(limit)
     # Normalize legacy records that predate the location/user_name fields.
