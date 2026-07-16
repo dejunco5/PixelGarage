@@ -1,6 +1,6 @@
 import {
   Sparkles, Car, Gauge, Trophy, Crown, Warehouse, Heart, Flame, Cog, Zap,
-  BatteryCharging, Compass, Lock,
+  BatteryCharging, Compass, Lock, HelpCircle,
 } from "lucide-react";
 
 const ICONS = {
@@ -14,10 +14,31 @@ const TIER_COLOR = {
   platinum: "#3aa6a0",
 };
 
-export default function BadgeCard({ badge }) {
+export default function BadgeCard({ badge, mystery = false }) {
   const Icon = ICONS[badge.icon] || Sparkles;
   const earned = badge.earned;
   const color = TIER_COLOR[badge.tier] || "#c1793f";
+
+  // Mystery mode: hide unearned badge identity to spark discovery.
+  if (mystery && !earned) {
+    return (
+      <div
+        data-testid={`badge-${badge.id}`}
+        className="card-cozy flex flex-col items-center gap-2 border-dashed p-4 text-center opacity-80"
+      >
+        <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-dashed border-border bg-muted text-muted-foreground">
+          <HelpCircle className="h-8 w-8" />
+        </div>
+        <p className="font-vt323 text-xl uppercase tracking-wider text-muted-foreground">?????</p>
+        <p className="font-nunito text-xs leading-snug text-muted-foreground">
+          Keep scanning to reveal this badge.
+        </p>
+        <span className="mt-1 font-vt323 text-sm uppercase tracking-widest text-muted-foreground">
+          locked
+        </span>
+      </div>
+    );
+  }
 
   return (
     <div

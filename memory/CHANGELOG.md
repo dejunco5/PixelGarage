@@ -200,3 +200,7 @@
 
 ## 2026-06 — Export my data
 - GET /api/account/export now returns a ZIP (data.json with metadata + scans/ folder of separate photo - GET /api/account/export returns full JSON dump (account + all scans incl. photos/sprites + all routes + counts). Settings page "Export my data" row downloads it as pixelgarage-export-<date>.json client-side. Verified: 200, ~9.4MB for 12 scans, fast. (Fixed a transient profile.py corruption during edit.) sprite image files; each scan has a "files" map). Settings "Export my data" downloads pixelgarage-export-<date>.zip. Verified: 200 application/zip, 7MB / 23 entries for 12 scans.
+
+## 2026-06 — Badge Vault overlay + mystery badges
+- Removed the inline Badge Vault from the profile page; it now opens as an overlay (BadgeVault.jsx Dialog) when the "Badges" stat tile is clicked/tapped.
+- Overlay sorts earned badges first (full detail); unearned badges render as mystery cards (dashed blank shape + "?", "?????", no name/description) to spark discovery. Public profile badge display unchanged (uses its own markup, earned-only).

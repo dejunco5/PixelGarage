@@ -2,29 +2,38 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Loader2, User, ScanLine, Layers, Car, Award, RotateCcw, Pencil, MapPin, Star } from "lucide-react";
 import api from "@/lib/api";
-import BadgeCard from "@/components/BadgeCard";
+import BadgeVault from "@/components/BadgeVault";
 import ProfileEditor from "@/components/ProfileEditor";
 import { useAuth } from "@/context/AuthContext";
 
-function StatTile({ icon: Icon, label, value }) {
+function StatTile({ icon: Icon, label, value, onClick, testid }) {
+  const Wrapper = onClick ? "button" : "div";
   return (
-    <div className="card-cozy flex flex-col gap-2 p-5">
+    <Wrapper
+      onClick={onClick}
+      data-testid={testid}
+      className={`card-cozy flex flex-col gap-2 p-5 text-left ${
+        onClick ? "cursor-pointer transition-transform duration-150 hover:-translate-y-1" : ""
+      }`}
+    >
       <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/15 text-primary">
         <Icon className="h-5 w-5" />
       </span>
       <span className="font-fredoka text-3xl font-bold tracking-tight text-foreground">
         {value}
       </span>
-      <span className="font-vt323 text-base uppercase tracking-wider text-muted-foreground">
+      <span className="flex items-center gap-1 font-vt323 text-base uppercase tracking-wider text-muted-foreground">
         {label}
+        {onClick && <span className="text-primary">›</span>}
       </span>
-    </div>
+    </Wrapper>
   );
 }
 
 export default function ProfilePage() {
   const [data, setData] = useState(null);
   const [editing, setEditing] = useState(false);
+  const [vaultOpen, setVaultOpen] = useState(false);
   const { setUser } = useAuth();
   const navigate = useNavigate();
 
@@ -144,28 +153,15 @@ export default function ProfilePage() {
         <StatTile icon={Car} label="Unique Makes" value={stats.unique_makes} />
         <StatTile icon={Layers} label="Unique Models" value={stats.unique_models} />
         <StatTile
+          testid="badges-stat-tile"
           icon={Award}
           label="Badges"
           value={`${stats.badges_earned}/${stats.badges_total}`}
+          onClick={() => setVaultOpen(true)}
         />
       </div>
 
-      <div className="mb-6 flex items-center gap-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
-          <Award className="h-5 w-5" />
-        </span>
-        <h2 className="font-fredoka text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          Badge Vault
-        </h2>
-      </div>
-      <div
-        data-testid="badge-grid"
-        className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
-      >
-        {badges.map((b) => (
-          <BadgeCard key={b.id} badge={b} />
-        ))}
-      </div>
+      <BadgeVault open={vaultOpen} onOpenChange={setVaultOpen} badges={badges} />
     </div>
   );
 }
