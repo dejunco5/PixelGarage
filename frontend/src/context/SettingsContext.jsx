@@ -87,7 +87,7 @@ export function SettingsProvider({ children }) {
       }
       return next;
     });
-    if (p.theme === "light" || p.theme === "dark") setTheme(p.theme);
+    if (p.theme) setTheme(p.theme);
   }, [user, setTheme]);
 
   const persistServer = useCallback(

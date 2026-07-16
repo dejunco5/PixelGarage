@@ -1,32 +1,33 @@
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { normalizeTheme, themeMode } from "@/lib/themes";
 
 const ThemeContext = createContext(null);
 
 export const useTheme = () => useContext(ThemeContext);
 
 function getInitialTheme() {
-  const saved = localStorage.getItem("pg-theme");
-  if (saved === "light" || saved === "dark") return saved;
-  return "light"; // cozy "Sunny Day" by default
+  const saved = normalizeTheme(localStorage.getItem("pg-theme"));
+  return saved || "sunny"; // cozy "Sunny Day" by default
 }
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(getInitialTheme);
+  const [theme, setThemeRaw] = useState(getInitialTheme);
+
+  // Accept either a new theme id or a legacy "light"/"dark" value.
+  const setTheme = useCallback((value) => {
+    const next = normalizeTheme(value);
+    if (next) setThemeRaw(next);
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === "dark") root.classList.add("dark");
-    else root.classList.remove("dark");
+    root.dataset.theme = theme;
+    root.classList.toggle("dark", themeMode(theme) === "dark");
     localStorage.setItem("pg-theme", theme);
   }, [theme]);
 
-  const toggleTheme = useCallback(
-    () => setTheme((t) => (t === "dark" ? "light" : "dark")),
-    []
-  );
-
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme }}>
       {children}
     </ThemeContext.Provider>
   );

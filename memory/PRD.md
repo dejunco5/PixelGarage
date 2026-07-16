@@ -172,3 +172,12 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Badge Vault: new "Recently unlocked" highlight section at the top showing freshly-earned badges (captured from localStorage before clearing) with a pulsing tier-colored glow (`.badge-glow`) + "NEW" corner tag. Deduped: glow/NEW only in the top section, main grid renders normally.
 - ProfilePage captures recentIds into state on vault open (before clearNewBadgeIds) and passes to BadgeVault.
 - Verified e2e via browser: route save fires confetti + "3 badges unlocked!" toast; opening vault shows Recently unlocked section with exactly the new badges glowing; hidden when no new badges.
+
+## Multi-Theme System — 5 Light + 5 Dark (2026-07-16)
+- Extended theming from binary light/dark to 10 named palettes selected via `html[data-theme]` (the `.dark` class is still toggled per theme mode so body texture + Leaflet tile inversion keep working).
+- Themes registry: `frontend/src/lib/themes.js` (id, label, mode, swatch). Light: sunny(default), mint, coastal, blossom, paper. Dark: midnight(default), deepsea, terminal, campfire, crimson.
+- CSS: sunny=`:root`, midnight=`.dark`; the other 8 defined as `html[data-theme="id"]` blocks (higher specificity, full var set) in index.css.
+- ThemeContext rewritten: stores a theme id, normalizes legacy "light"/"dark", sets data-theme + toggles .dark. Applies instantly (live preview). Persisted to localStorage + account (`PUT /api/settings`).
+- Settings UI: new `ThemePicker.jsx` — swatch grid grouped Light/Dark with color previews + active checkmark (testids: theme-picker, theme-option-{id}, theme-active-{id}).
+- Backend: SettingsUpdate.theme Literal expanded to the 10 ids (+ legacy light/dark).
+- Verified e2e: picker shows 10 options; selecting Deep Sea → data-theme=deepsea + .dark; Blossom → data-theme=blossom (light); whole UI recolors live. Demo account reset to sunny.

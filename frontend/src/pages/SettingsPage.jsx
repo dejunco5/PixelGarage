@@ -8,6 +8,8 @@ import {
 import { useSettings } from "@/context/SettingsContext";
 import { useAuth } from "@/context/AuthContext";
 import { Switch } from "@/components/ui/switch";
+import ThemePicker from "@/components/ThemePicker";
+import { themeMode } from "@/lib/themes";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from "@/components/ui/dialog";
@@ -114,17 +116,21 @@ export default function SettingsPage() {
       </p>
 
       <div className="space-y-4">
-        <Row Icon={theme === "dark" ? Moon : Sun} title="Appearance" desc="Switch between the cozy Sunny Day and Night Drive themes.">
-          <Segmented
-            testid="setting-theme"
-            value={theme}
-            onChange={setTheme}
-            options={[
-              { id: "light", label: "Light", Icon: Sun },
-              { id: "dark", label: "Dark", Icon: Moon },
-            ]}
-          />
-        </Row>
+        {/* Appearance / theme picker */}
+        <div className="card-cozy p-5">
+          <div className="mb-4 flex items-start gap-3">
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+              {themeMode(theme) === "dark" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
+            </span>
+            <div>
+              <h3 className="font-fredoka text-base font-bold text-foreground">Appearance</h3>
+              <p className="max-w-md font-nunito text-sm text-muted-foreground">
+                Pick a theme — five cozy light palettes and five moody dark ones. Applies instantly.
+              </p>
+            </div>
+          </div>
+          <ThemePicker value={theme} onChange={setTheme} />
+        </div>
 
         <Row Icon={Zap} title="Reduced motion" desc="Turn off the background parallax drift and minimize animations.">
           <Switch

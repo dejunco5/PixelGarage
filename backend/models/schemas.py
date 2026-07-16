@@ -91,7 +91,11 @@ class SettingsUpdate(BaseModel):
     defaultPrecision: Optional[Literal["exact", "obscured"]] = None
     distanceUnit: Optional[Literal["km", "mi"]] = None
     tempUnit: Optional[Literal["C", "F"]] = None
-    theme: Optional[Literal["light", "dark"]] = None
+    theme: Optional[Literal[
+        "sunny", "mint", "coastal", "blossom", "paper",
+        "midnight", "deepsea", "terminal", "campfire", "crimson",
+        "light", "dark",
+    ]] = None
 
 
 class NotesUpdate(BaseModel):

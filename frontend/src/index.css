@@ -49,6 +49,194 @@
         --radius: 1rem;
         --sprite-bg: 120 58% 14%;
     }
+
+    /* ---- Light themes ---- */
+    html[data-theme="mint"] {
+        --background: 150 30% 97%;
+        --foreground: 165 25% 15%;
+        --card: 0 0% 100%;
+        --card-foreground: 165 25% 15%;
+        --popover: 0 0% 100%;
+        --popover-foreground: 165 25% 15%;
+        --primary: 168 55% 40%;
+        --primary-foreground: 150 30% 97%;
+        --secondary: 145 38% 55%;
+        --secondary-foreground: 165 25% 15%;
+        --muted: 150 22% 93%;
+        --muted-foreground: 165 12% 38%;
+        --accent: 95 45% 68%;
+        --accent-foreground: 165 25% 15%;
+        --destructive: 0 72% 55%;
+        --destructive-foreground: 150 30% 97%;
+        --border: 150 18% 82%;
+        --input: 150 18% 82%;
+        --ring: 168 55% 40%;
+        --radius: 1rem;
+        --sprite-bg: 150 40% 75%;
+    }
+    html[data-theme="coastal"] {
+        --background: 205 55% 97%;
+        --foreground: 215 30% 18%;
+        --card: 0 0% 100%;
+        --card-foreground: 215 30% 18%;
+        --popover: 0 0% 100%;
+        --popover-foreground: 215 30% 18%;
+        --primary: 205 78% 52%;
+        --primary-foreground: 205 55% 98%;
+        --secondary: 190 45% 52%;
+        --secondary-foreground: 215 30% 18%;
+        --muted: 205 35% 93%;
+        --muted-foreground: 215 15% 40%;
+        --accent: 45 90% 68%;
+        --accent-foreground: 215 30% 18%;
+        --destructive: 0 72% 55%;
+        --destructive-foreground: 205 55% 98%;
+        --border: 205 25% 84%;
+        --input: 205 25% 84%;
+        --ring: 205 78% 52%;
+        --radius: 1rem;
+        --sprite-bg: 200 55% 78%;
+    }
+    html[data-theme="blossom"] {
+        --background: 340 50% 98%;
+        --foreground: 325 22% 20%;
+        --card: 0 0% 100%;
+        --card-foreground: 325 22% 20%;
+        --popover: 0 0% 100%;
+        --popover-foreground: 325 22% 20%;
+        --primary: 332 62% 60%;
+        --primary-foreground: 340 50% 98%;
+        --secondary: 275 45% 66%;
+        --secondary-foreground: 325 22% 20%;
+        --muted: 340 30% 95%;
+        --muted-foreground: 325 14% 42%;
+        --accent: 45 90% 78%;
+        --accent-foreground: 325 22% 20%;
+        --destructive: 0 72% 55%;
+        --destructive-foreground: 340 50% 98%;
+        --border: 335 28% 88%;
+        --input: 335 28% 88%;
+        --ring: 332 62% 60%;
+        --radius: 1rem;
+        --sprite-bg: 320 45% 85%;
+    }
+    html[data-theme="paper"] {
+        --background: 40 38% 94%;
+        --foreground: 30 28% 20%;
+        --card: 42 45% 97%;
+        --card-foreground: 30 28% 20%;
+        --popover: 42 45% 97%;
+        --popover-foreground: 30 28% 20%;
+        --primary: 24 52% 46%;
+        --primary-foreground: 40 38% 96%;
+        --secondary: 95 25% 46%;
+        --secondary-foreground: 40 38% 96%;
+        --muted: 40 25% 89%;
+        --muted-foreground: 30 18% 40%;
+        --accent: 38 58% 62%;
+        --accent-foreground: 30 28% 20%;
+        --destructive: 4 65% 48%;
+        --destructive-foreground: 40 38% 96%;
+        --border: 38 26% 79%;
+        --input: 38 26% 79%;
+        --ring: 24 52% 46%;
+        --radius: 1rem;
+        --sprite-bg: 60 28% 72%;
+    }
+
+    /* ---- Dark themes (paired with the .dark class) ---- */
+    html[data-theme="deepsea"] {
+        --background: 215 42% 9%;
+        --foreground: 200 30% 92%;
+        --card: 214 36% 14%;
+        --card-foreground: 200 30% 92%;
+        --popover: 214 36% 14%;
+        --popover-foreground: 200 30% 92%;
+        --primary: 195 85% 55%;
+        --primary-foreground: 215 42% 9%;
+        --secondary: 220 60% 62%;
+        --secondary-foreground: 215 42% 9%;
+        --muted: 214 26% 21%;
+        --muted-foreground: 200 18% 70%;
+        --accent: 175 70% 48%;
+        --accent-foreground: 215 42% 9%;
+        --destructive: 0 62% 52%;
+        --destructive-foreground: 200 30% 95%;
+        --border: 214 26% 26%;
+        --input: 214 26% 26%;
+        --ring: 195 85% 55%;
+        --radius: 1rem;
+        --sprite-bg: 200 60% 12%;
+    }
+    html[data-theme="terminal"] {
+        --background: 150 22% 8%;
+        --foreground: 120 15% 90%;
+        --card: 152 20% 12%;
+        --card-foreground: 120 15% 90%;
+        --popover: 152 20% 12%;
+        --popover-foreground: 120 15% 90%;
+        --primary: 140 62% 48%;
+        --primary-foreground: 150 22% 8%;
+        --secondary: 90 45% 52%;
+        --secondary-foreground: 150 22% 8%;
+        --muted: 150 14% 19%;
+        --muted-foreground: 120 12% 68%;
+        --accent: 55 78% 58%;
+        --accent-foreground: 150 22% 8%;
+        --destructive: 0 62% 52%;
+        --destructive-foreground: 120 15% 92%;
+        --border: 150 14% 23%;
+        --input: 150 14% 23%;
+        --ring: 140 62% 48%;
+        --radius: 1rem;
+        --sprite-bg: 140 50% 10%;
+    }
+    html[data-theme="campfire"] {
+        --background: 20 24% 10%;
+        --foreground: 35 40% 92%;
+        --card: 18 22% 14%;
+        --card-foreground: 35 40% 92%;
+        --popover: 18 22% 14%;
+        --popover-foreground: 35 40% 92%;
+        --primary: 25 90% 58%;
+        --primary-foreground: 20 24% 10%;
+        --secondary: 5 68% 58%;
+        --secondary-foreground: 20 24% 10%;
+        --muted: 20 16% 21%;
+        --muted-foreground: 35 20% 70%;
+        --accent: 45 85% 60%;
+        --accent-foreground: 20 24% 10%;
+        --destructive: 0 68% 52%;
+        --destructive-foreground: 35 40% 94%;
+        --border: 20 16% 25%;
+        --input: 20 16% 25%;
+        --ring: 25 90% 58%;
+        --radius: 1rem;
+        --sprite-bg: 25 45% 13%;
+    }
+    html[data-theme="crimson"] {
+        --background: 260 22% 9%;
+        --foreground: 300 15% 92%;
+        --card: 264 20% 13%;
+        --card-foreground: 300 15% 92%;
+        --popover: 264 20% 13%;
+        --popover-foreground: 300 15% 92%;
+        --primary: 345 80% 60%;
+        --primary-foreground: 260 22% 9%;
+        --secondary: 280 55% 62%;
+        --secondary-foreground: 260 22% 9%;
+        --muted: 260 14% 20%;
+        --muted-foreground: 300 12% 70%;
+        --accent: 320 70% 64%;
+        --accent-foreground: 260 22% 9%;
+        --destructive: 0 68% 54%;
+        --destructive-foreground: 300 15% 94%;
+        --border: 262 14% 25%;
+        --input: 262 14% 25%;
+        --ring: 345 80% 60%;
+        --radius: 1rem;
+        --sprite-bg: 320 40% 14%;
+    }
 }
 
 * {
