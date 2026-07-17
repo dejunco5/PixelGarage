@@ -437,7 +437,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
               onChange={(e) => setNoteText(e.target.value)}
               maxLength={1000}
               rows={4}
-              placeholder="Add your own notes — where you spotted it, a memory, mods, why it caught your eye…"
+              placeholder="Where you spotted it, a memory, mods, why it caught your eye…"
               className="w-full resize-y rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
             />
             <div className="mt-3 flex items-center justify-between gap-3">

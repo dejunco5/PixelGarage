@@ -145,7 +145,7 @@ export default function PublicProfilePage() {
         </p>
         {data.badges.length === 0 ? (
           <p className="text-center font-nunito text-sm text-muted-foreground">
-            No badges earned yet.
+            No badges earned yet — plenty of road ahead.
           </p>
         ) : (
           <div

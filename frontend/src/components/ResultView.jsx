@@ -177,7 +177,7 @@ export default function ResultView({
             onChange={(e) => setNotes?.(e.target.value)}
             maxLength={1000}
             rows={3}
-            placeholder="Where you spotted it, a memory, mods, why it caught your eye… (saved to this vehicle's notes)"
+            placeholder="Where you spotted it, a memory, mods, why it caught your eye…"
             className="w-full resize-y rounded-xl border-2 border-border bg-card p-3 font-nunito text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
           />
         </div>

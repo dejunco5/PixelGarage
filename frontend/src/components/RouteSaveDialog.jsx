@@ -103,7 +103,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
               value={desc}
               maxLength={500}
               onChange={(e) => setDesc(e.target.value)}
-              placeholder="What made this drive special?"
+              placeholder="What made this drive special? Add notes about the scenery, the stops, the company…"
               rows={3}
             />
           </div>
