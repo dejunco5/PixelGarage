@@ -47,6 +47,8 @@ async def get_feed(
     type: str = "all",
     sort: str = "newest",
     trait: str = "",
+    livery: str = "",
+    color: str = "",
     _: dict = Depends(current_user),
 ):
     limit = max(1, min(limit, 50))
@@ -61,6 +63,12 @@ async def get_feed(
     tr = (trait or "").strip()
     if tr and tr != "all":
         query["traits"] = {"$exists": True, "$ne": []} if tr == "__any__" else tr
+    lv = (livery or "").strip()
+    if lv and lv != "all":
+        query["livery"] = {"$nin": [None, ""]} if lv == "__any__" else lv
+    cl = (color or "").strip()
+    if cl and cl != "all":
+        query["color"] = cl
     field, direction = _FEED_SORTS.get(sort, _FEED_SORTS["newest"])
     cursor = db.car_records.find(query, {"_id": 0})
     if sort == "make":
@@ -117,6 +125,60 @@ async def feed_trait_counts(q: str = "", _: dict = Depends(current_user)):
     counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
     total = await db.car_records.count_documents(match)
     return {"total": total, "counts": counts}
+
+
+@router.get("/feed/livery-counts")
+async def feed_livery_counts(q: str = "", _: dict = Depends(current_user)):
+    match = {**KNOWN_FILTER, "livery": {"$nin": [None, ""]}}
+    sf = _feed_search(q)
+    if sf:
+        match.update(sf)
+    rows = await db.car_records.aggregate([
+        {"$match": match},
+        {"$group": {"_id": "$livery", "count": {"$sum": 1}}},
+    ]).to_list(500)
+    counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
+    return {"total": sum(counts.values()), "counts": counts}
+
+
+@router.get("/feed/color-counts")
+async def feed_color_counts(q: str = "", _: dict = Depends(current_user)):
+    match = {**KNOWN_FILTER, "color": {"$nin": [None, "", "Unknown", "unknown", "N/A", "n/a"]}}
+    sf = _feed_search(q)
+    if sf:
+        match.update(sf)
+    rows = await db.car_records.aggregate([
+        {"$match": match},
+        {"$group": {"_id": "$color", "count": {"$sum": 1}}},
+    ]).to_list(500)
+    counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
+    return {"total": sum(counts.values()), "counts": counts}
+
+
+@router.get("/community/rarest")
+async def community_rarest(limit: int = 6, _: dict = Depends(current_user)):
+    """Spotlight the rarest finds: vehicles whose make+model is least common across the feed."""
+    limit = max(1, min(limit, 12))
+    rows = await db.car_records.aggregate([
+        {"$match": {**KNOWN_FILTER, "sprite_image": {"$nin": [None, ""]}}},
+        {"$sort": {"created_at": -1}},
+        {"$group": {
+            "_id": {"mk": "$make", "md": "$model"},
+            "count": {"$sum": 1},
+            "id": {"$first": "$id"},
+            "make": {"$first": "$make"},
+            "model": {"$first": "$model"},
+            "year": {"$first": "$year"},
+            "sprite_image": {"$first": "$sprite_image"},
+        }},
+        {"$sort": {"count": 1, "_id": 1}},
+        {"$limit": limit},
+    ]).to_list(limit)
+    return [
+        {"id": r["id"], "make": r["make"], "model": r["model"],
+         "year": r.get("year"), "sprite_image": r["sprite_image"], "count": r["count"]}
+        for r in rows
+    ]
 
 
 @router.get("/map/points")

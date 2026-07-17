@@ -52,11 +52,13 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
   const myId = user?.user_id;
   const [stats, setStats] = useState(null);
   const [boards, setBoards] = useState(null);
+  const [rarest, setRarest] = useState([]);
   const [tab, setTab] = useState("collectors");
 
   useEffect(() => {
     api.get("/community/stats").then(({ data }) => setStats(data)).catch(() => setStats({}));
     api.get("/community/leaderboards").then(({ data }) => setBoards(data)).catch(() => setBoards({}));
+    api.get("/community/rarest?limit=6").then(({ data }) => setRarest(data || [])).catch(() => setRarest([]));
   }, []);
 
   const s = stats || {};
@@ -159,6 +161,37 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
               >
                 {traitLabel(t.trait)}
                 <span className="rounded-full bg-secondary/20 px-1.5 font-vt323 text-[11px]">{t.count}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Rarest finds spotlight */}
+      {rarest.length > 0 && (
+        <div className="mt-6" data-testid="rarest-finds">
+          <div className="mb-2 flex items-center gap-1.5">
+            <Gem className="h-4 w-4 text-primary" />
+            <span className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
+              Rarest finds
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+            {rarest.map((r) => (
+              <button
+                key={r.id}
+                data-testid={`rarest-${r.id}`}
+                onClick={() => navigate(`/feed?focus=${r.id}`)}
+                title={`${r.make} ${r.model}`}
+                className="group flex flex-col items-center gap-1 rounded-xl border-2 border-border bg-card p-2 transition-transform hover:-translate-y-0.5"
+              >
+                <img src={r.sprite_image} alt={`${r.make} ${r.model}`} className="h-12 w-full object-contain" />
+                <span className="line-clamp-1 w-full text-center font-fredoka text-[10px] font-semibold text-foreground">
+                  {r.model}
+                </span>
+                <span className="rounded-full bg-primary/15 px-1.5 font-vt323 text-[10px] text-primary">
+                  {r.count === 1 ? "1 of a kind" : `${r.count} spotted`}
+                </span>
               </button>
             ))}
           </div>

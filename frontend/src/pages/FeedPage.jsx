@@ -17,6 +17,7 @@ import AdSlot from "@/components/AdSlot";
 import { ROUTE_TAGS } from "@/lib/routeTags";
 import { formatWhen, carIcon, formatColorLivery } from "@/lib/mapUtils";
 import { traitLabel } from "@/lib/vehicleTraits";
+import { paintParams, paintOptions, paintActive } from "@/lib/paintFilter";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
 
@@ -57,6 +58,23 @@ function InvalidateSize() {
     return () => clearTimeout(t);
   }, [map]);
   return null;
+}
+
+// Trim a description to whole sentences that fit within maxChars (keeps full
+// sentences instead of clamping mid-word). Falls back to a word-boundary cut.
+function shortenToSentences(text, maxChars = 170) {
+  if (!text) return text;
+  const t = String(text).trim();
+  if (t.length <= maxChars) return t;
+  const parts = t.match(/[^.!?]+[.!?]+|\s*[^.!?]+$/g) || [t];
+  let out = "";
+  for (const p of parts) {
+    if ((out + p).trim().length > maxChars) break;
+    out += p;
+  }
+  out = out.trim();
+  if (!out) out = t.slice(0, maxChars).replace(/\s+\S*$/, "") + "…";
+  return out;
 }
 
 function FeedCard({ item, hint = false }) {
@@ -219,8 +237,8 @@ function FeedCard({ item, hint = false }) {
               {formatWhen(item.created_at)}
             </span>
             {item.description && (
-              <p className="line-clamp-3 font-nunito text-sm leading-relaxed text-muted-foreground">
-                {item.description}
+              <p className="font-nunito text-sm leading-relaxed text-muted-foreground">
+                {shortenToSentences(item.description)}
               </p>
             )}
           </div>
@@ -310,6 +328,9 @@ export default function FeedPage() {
   const [filterTrait, setFilterTrait] = useState(searchParams.get("trait") || "all");
   const [traitCounts, setTraitCounts] = useState({});
   const [traitTotal, setTraitTotal] = useState(0);
+  const [filterPaint, setFilterPaint] = useState("all");
+  const [liveryCounts, setLiveryCounts] = useState({});
+  const [colorCounts, setColorCounts] = useState({});
   const [sortBy, setSortBy] = useState("newest");
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -346,15 +367,29 @@ export default function FeedPage() {
     } catch {
       /* ignore */
     }
+    try {
+      const { data } = await api.get(`/feed/livery-counts?q=${encodeURIComponent(searchTerm || "")}`);
+      setLiveryCounts(data.counts || {});
+    } catch {
+      /* ignore */
+    }
+    try {
+      const { data } = await api.get(`/feed/color-counts?q=${encodeURIComponent(searchTerm || "")}`);
+      setColorCounts(data.counts || {});
+    } catch {
+      /* ignore */
+    }
   }, []);
 
   const load = useCallback(
-    async (skip, searchTerm, type, sort, trait, reqId) => {
+    async (skip, searchTerm, type, sort, trait, livery, color, reqId) => {
       try {
         const { data } = await api.get(
           `/feed?limit=${PAGE}&skip=${skip}&q=${encodeURIComponent(
             searchTerm || ""
-          )}&type=${encodeURIComponent(type)}&sort=${sort}&trait=${encodeURIComponent(trait || "all")}`
+          )}&type=${encodeURIComponent(type)}&sort=${sort}&trait=${encodeURIComponent(
+            trait || "all"
+          )}&livery=${encodeURIComponent(livery || "all")}&color=${encodeURIComponent(color || "all")}`
         );
         if (reqId != null && reqId !== reqRef.current) return; // stale response
         setHasMore(data.length === PAGE);
@@ -373,9 +408,10 @@ export default function FeedPage() {
 
   useEffect(() => {
     const id = ++reqRef.current;
-    load(0, debouncedSearch, filterType, sortBy, filterTrait, id);
+    const p = paintParams(filterPaint);
+    load(0, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color, id);
     loadCounts(debouncedSearch);
-  }, [debouncedSearch, filterType, sortBy, filterTrait, load, loadCounts]);
+  }, [debouncedSearch, filterType, sortBy, filterTrait, filterPaint, load, loadCounts]);
 
   // Scroll to + highlight a card when arriving from the map ("view in feed").
   // If the card isn't on the loaded page, fetch it once and prepend it.
@@ -405,12 +441,15 @@ export default function FeedPage() {
 
   const loadMore = async () => {
     setLoadingMore(true);
-    await load(items.length, debouncedSearch, filterType, sortBy, filterTrait);
+    const p = paintParams(filterPaint);
+    await load(items.length, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color);
     setLoadingMore(false);
   };
 
   const typeEntries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
   const traitEntries = Object.entries(traitCounts).sort((a, b) => b[1] - a[1]);
+  const liveryTotal = Object.values(liveryCounts).reduce((n, c) => n + c, 0);
+  const paintOpts = paintOptions({ liveryCounts, colorCounts, liveryTotal });
   const searching = debouncedSearch.length > 0;
 
   return (
@@ -463,7 +502,7 @@ export default function FeedPage() {
           {category === "vehicles" ? (
             <FilterSortMenu
               testid="feed-filter-sort"
-              activeCount={(filterType !== "all" ? 1 : 0) + (filterTrait !== "all" ? 1 : 0)}
+              activeCount={(filterType !== "all" ? 1 : 0) + (filterTrait !== "all" ? 1 : 0) + paintActive(filterPaint)}
               sections={[
                 {
                   key: "type",
@@ -493,6 +532,16 @@ export default function FeedPage() {
                         { id: "__any__", label: "Any trait", count: traitTotal },
                         ...traitEntries.map(([tr, count]) => ({ id: tr, label: traitLabel(tr), count })),
                       ],
+                    }]
+                  : []),
+                ...(paintOpts.length > 1
+                  ? [{
+                      key: "paint",
+                      label: "Livery / Color",
+                      value: filterPaint,
+                      onChange: setFilterPaint,
+                      defaultId: "all",
+                      options: paintOpts,
                     }]
                   : []),
                 {

@@ -138,6 +138,12 @@ _add("livery_5", "Brand Spotter", "Collect 5 liveried vehicles.", "Shapes", "sil
 _add("livery_10", "Livery Hunter", "Collect 10 liveried vehicles.", "Flame", "gold")
 _add("livery_distinct_5", "Brand Bonanza", "Collect 5 different liveries.", "Palette", "diamond")
 
+# Traits (vehicle character tags)
+_add("trait_first", "Character Study", "Tag a vehicle with traits.", "Sparkles", "bronze")
+_add("trait_variety_5", "Trait Hunter", "Collect vehicles spanning 5 different traits.", "Shapes", "silver")
+_add("trait_variety_10", "Trait Collector", "Collect vehicles spanning 10 different traits.", "Boxes", "gold")
+_add("trait_variety_15", "Trait Curator", "Collect vehicles spanning 15 different traits.", "Medal", "diamond")
+
 # Ownership
 _add("owner_1", "It's Mine!", "Mark a vehicle as owned.", "KeyRound", "bronze")
 _add("fleet_5", "Fleet Owner", "Own 5 vehicles.", "Warehouse", "gold")
@@ -319,6 +325,26 @@ def _livery_badges(known):
     return earned
 
 
+def _trait_badges(known):
+    earned = set()
+    all_traits = set()
+    tagged = False
+    for r in known:
+        ts = [t for t in (r.get("traits") or []) if t]
+        if ts:
+            tagged = True
+            all_traits.update(ts)
+    if tagged:
+        earned.add("trait_first")
+    if len(all_traits) >= 5:
+        earned.add("trait_variety_5")
+    if len(all_traits) >= 10:
+        earned.add("trait_variety_10")
+    if len(all_traits) >= 15:
+        earned.add("trait_variety_15")
+    return earned
+
+
 def _ownership_badges(known):
     earned = set()
     owned_n = sum(1 for r in known if r.get("owned"))
@@ -429,6 +455,7 @@ def evaluate_badges(records, routes=None):
     earned |= _location_badges(known)
     earned |= _color_badges(known)
     earned |= _livery_badges(known)
+    earned |= _trait_badges(known)
     earned |= _ownership_badges(known)
     earned |= _time_badges(known)
     earned |= route_earned

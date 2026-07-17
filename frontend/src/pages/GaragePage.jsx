@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import {
-  Warehouse, Loader2, ScanLine, Sticker, Tag,
+  Warehouse, Loader2, ScanLine, Sticker, Tag, Palette,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
   Radio, MousePointerClick, Upload,
 } from "lucide-react";
@@ -15,6 +15,7 @@ import RoutesGrid from "@/components/RoutesGrid";
 import AdSlot from "@/components/AdSlot";
 import { ROUTE_TAGS } from "@/lib/routeTags";
 import { traitLabel } from "@/lib/vehicleTraits";
+import { paintParams, paintOptions, paintActive } from "@/lib/paintFilter";
 import VehicleInfoOverlay from "@/components/VehicleInfoOverlay";
 import { useAuth } from "@/context/AuthContext";
 
@@ -72,8 +73,9 @@ export default function GaragePage() {
     }
   });
   const [filterType, setFilterType] = useState("all");
-  const [filterLivery, setFilterLivery] = useState("all");
+  const [filterPaint, setFilterPaint] = useState("all");
   const [liveryCounts, setLiveryCounts] = useState({});
+  const [colorCounts, setColorCounts] = useState({});
   const [filterTrait, setFilterTrait] = useState("all");
   const [traitCounts, setTraitCounts] = useState({});
   const [traitTotal, setTraitTotal] = useState(0);
@@ -132,6 +134,13 @@ export default function GaragePage() {
         /* ignore */
       }
       try {
+        const { data } = await api.get(`/garage/color-counts?q=${encodeURIComponent(searchTerm || "")}`);
+        if (reqId != null && reqId !== reqRef.current) return;
+        setColorCounts(data.counts || {});
+      } catch {
+        /* ignore */
+      }
+      try {
         const { data } = await api.get(`/garage/trait-counts?q=${encodeURIComponent(searchTerm || "")}`);
         if (reqId != null && reqId !== reqRef.current) return;
         setTraitCounts(data.counts || {});
@@ -144,14 +153,14 @@ export default function GaragePage() {
   );
 
   const load = useCallback(
-    async (skip, type, sort, searchTerm, livery, trait, reqId) => {
+    async (skip, type, sort, searchTerm, livery, color, trait, reqId) => {
       try {
         const { data } = await api.get(
           `/garage?type=${encodeURIComponent(type)}&sort=${sort}&q=${encodeURIComponent(
             searchTerm || ""
-          )}&livery=${encodeURIComponent(livery || "all")}&trait=${encodeURIComponent(
-            trait || "all"
-          )}&skip=${skip}&limit=${PAGE}`
+          )}&livery=${encodeURIComponent(livery || "all")}&color=${encodeURIComponent(
+            color || "all"
+          )}&trait=${encodeURIComponent(trait || "all")}&skip=${skip}&limit=${PAGE}`
         );
         if (reqId != null && reqId !== reqRef.current) return; // stale response
         setHasMore(data.length === PAGE);
@@ -167,9 +176,10 @@ export default function GaragePage() {
   // Reload list + counts whenever filter, sort, or search changes.
   useEffect(() => {
     const id = ++reqRef.current;
-    load(0, filterType, sortBy, debouncedSearch, filterLivery, filterTrait, id);
+    const p = paintParams(filterPaint);
+    load(0, filterType, sortBy, debouncedSearch, p.livery, p.color, filterTrait, id);
     loadCounts(debouncedSearch, id);
-  }, [filterType, sortBy, debouncedSearch, filterLivery, filterTrait, load, loadCounts]);
+  }, [filterType, sortBy, debouncedSearch, filterPaint, filterTrait, load, loadCounts]);
 
   // Scroll to + highlight a card when arriving from the map ("view in garage").
   // If the card isn't on the loaded page, fetch it once and prepend it.
@@ -199,7 +209,8 @@ export default function GaragePage() {
 
   const loadMore = async () => {
     setLoadingMore(true);
-    await load(items.length, filterType, sortBy, debouncedSearch, filterLivery, filterTrait);
+    const p = paintParams(filterPaint);
+    await load(items.length, filterType, sortBy, debouncedSearch, p.livery, p.color, filterTrait);
     setLoadingMore(false);
   };
 
@@ -215,8 +226,8 @@ export default function GaragePage() {
   };
 
   const typeEntries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-  const liveryEntries = Object.entries(liveryCounts).sort((a, b) => b[1] - a[1]);
-  const liveryTotal = liveryEntries.reduce((n, [, c]) => n + c, 0);
+  const liveryTotal = Object.values(liveryCounts).reduce((n, c) => n + c, 0);
+  const paintOpts = paintOptions({ liveryCounts, colorCounts, liveryTotal });
   const traitEntries = Object.entries(traitCounts).sort((a, b) => b[1] - a[1]);
   const searching = debouncedSearch.length > 0;
 
@@ -267,7 +278,7 @@ export default function GaragePage() {
         {category === "vehicles" ? (
           <FilterSortMenu
             testid="garage-filter-sort"
-            activeCount={(filterType !== "all" ? 1 : 0) + (filterLivery !== "all" ? 1 : 0) + (filterTrait !== "all" ? 1 : 0)}
+            activeCount={(filterType !== "all" ? 1 : 0) + paintActive(filterPaint) + (filterTrait !== "all" ? 1 : 0)}
             sections={[
               {
                 key: "type",
@@ -285,18 +296,14 @@ export default function GaragePage() {
                   })),
                 ],
               },
-              ...(liveryEntries.length > 0
+              ...(paintOpts.length > 1
                 ? [{
-                    key: "livery",
-                    label: "Livery",
-                    value: filterLivery,
-                    onChange: setFilterLivery,
+                    key: "paint",
+                    label: "Livery / Color",
+                    value: filterPaint,
+                    onChange: setFilterPaint,
                     defaultId: "all",
-                    options: [
-                      { id: "all", label: "All" },
-                      { id: "__any__", label: "Any livery", count: liveryTotal, Icon: Sticker },
-                      ...liveryEntries.map(([lv, count]) => ({ id: lv, label: lv, count, Icon: Sticker })),
-                    ],
+                    options: paintOpts.map((o) => ({ ...o, Icon: o.id.startsWith("c:") ? Palette : Sticker })),
                   }]
                 : []),
               ...(traitEntries.length > 0

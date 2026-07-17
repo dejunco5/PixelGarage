@@ -116,6 +116,7 @@ async def get_garage(
     sort: str = "newest",
     q: str = "",
     livery: str = "",
+    color: str = "",
     trait: str = "",
     skip: int = 0,
     limit: int = 24,
@@ -127,6 +128,9 @@ async def get_garage(
     lv = (livery or "").strip()
     if lv and lv != "all":
         query["livery"] = {"$nin": [None, ""]} if lv == "__any__" else lv
+    cl = (color or "").strip()
+    if cl and cl != "all":
+        query["color"] = cl
     tr = (trait or "").strip()
     if tr and tr != "all":
         query["traits"] = {"$exists": True, "$ne": []} if tr == "__any__" else tr
@@ -193,6 +197,23 @@ async def garage_livery_counts(q: str = "", user: dict = Depends(current_user)):
             continue
         counts[key] = counts.get(key, 0) + r["count"]
         total += r["count"]
+    return {"total": total, "counts": counts}
+
+
+@router.get("/garage/color-counts")
+async def garage_color_counts(q: str = "", user: dict = Depends(current_user)):
+    """Per-color counts across the user's collected vehicles (respects search)."""
+    match = {"user_id": user["user_id"], "collected": {"$ne": False},
+             "color": {"$nin": [None, "", "Unknown", "unknown", "N/A", "n/a"]}}
+    sf = _search_filter(q)
+    if sf:
+        match.update(sf)
+    rows = await db.car_records.aggregate([
+        {"$match": match},
+        {"$group": {"_id": "$color", "count": {"$sum": 1}}},
+    ]).to_list(500)
+    counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
+    total = sum(counts.values())
     return {"total": total, "counts": counts}
 
 
