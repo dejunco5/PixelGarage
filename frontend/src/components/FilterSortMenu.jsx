@@ -31,8 +31,9 @@ export default function FilterSortMenu({ sections, activeCount = 0, testid = "fi
       </PopoverTrigger>
       <PopoverContent
         align="end"
+        collisionPadding={12}
         data-testid={`${testid}-panel`}
-        className="w-72 rounded-2xl border-2 border-border p-4"
+        className="max-h-[70vh] w-[calc(100vw-1.5rem)] max-w-sm overflow-y-auto rounded-2xl border-2 border-border p-4 sm:w-80"
       >
         {dirty && (
           <div className="mb-3 flex justify-end">
