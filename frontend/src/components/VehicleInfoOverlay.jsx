@@ -226,13 +226,25 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
           )}
         </div>
 
-        {flags && (flags.rarest || flags.top_liked) && (
-          <SpotlightPills
-            rarest={flags.rarest}
-            topLiked={flags.top_liked}
-            testidPrefix="info"
-            className="mt-3 justify-end"
-          />
+        {((hasSprite && !isGuest) || (flags && (flags.rarest || flags.top_liked))) && (
+          <div className="mt-3 flex items-center justify-between gap-2">
+            {hasSprite && !isGuest ? (
+              <button
+                data-testid="info-share-btn"
+                onClick={() => shareSprite(item.id, { make: item.make, model: item.model })}
+                className="flex items-center gap-1.5 rounded-full border-2 border-b-4 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+              >
+                <Share2 className="h-3.5 w-3.5 text-primary" /> Share sprite
+              </button>
+            ) : (
+              <span />
+            )}
+            {flags && (flags.rarest || flags.top_liked) ? (
+              <SpotlightPills rarest={flags.rarest} topLiked={flags.top_liked} testidPrefix="info" />
+            ) : (
+              <span />
+            )}
+          </div>
         )}
 
         {/* Make / model */}
@@ -278,15 +290,6 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
               <MapPin className="h-4 w-4 text-primary" /> View on map
             </button>
           )}
-          {hasSprite && !isGuest && (
-            <button
-              data-testid="info-share-btn"
-              onClick={() => shareSprite(item.id, { make: item.make, model: item.model })}
-              className="flex items-center gap-2 rounded-full border-2 border-b-4 border-border bg-card px-4 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
-            >
-              <Share2 className="h-4 w-4 text-primary" /> Share sprite
-            </button>
-          )}
         </div>
 
         {/* Spec chips */}
@@ -306,41 +309,6 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
             </div>
           ) : null}
         </div>
-
-        {/* Traits — vehicle character tags (owner-editable), below tiles / above description */}
-        {isGuest ? (
-          savedTraits.length ? (
-            <div className="mt-6" data-testid="info-traits">
-              <div className="mb-3 flex items-center gap-2">
-                <Tag className="h-4 w-4 text-secondary" />
-                <span className="font-vt323 text-base uppercase tracking-widest text-secondary">Traits</span>
-              </div>
-              <VehicleTraitChips traits={savedTraits} />
-            </div>
-          ) : null
-        ) : (
-          <div className="mt-6" data-testid="info-traits">
-            <div className="mb-3 flex items-center gap-2">
-              <Tag className="h-4 w-4 text-secondary" />
-              <span className="font-vt323 text-base uppercase tracking-widest text-secondary">Traits</span>
-            </div>
-            <VehicleTraitSelector
-              value={traitDraft}
-              onChange={setTraitDraft}
-              vehicleType={item.vehicle_type}
-            />
-            {traitDirty && (
-              <button
-                data-testid="info-traits-save"
-                onClick={saveTraits}
-                disabled={savingTraits}
-                className="btn-primary-cozy mt-3 inline-flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-50"
-              >
-                {savingTraits && <Loader2 className="h-4 w-4 animate-spin" />} Save traits
-              </button>
-            )}
-          </div>
-        )}
 
         {/* Summary */}
         {info && info.summary && (
@@ -367,6 +335,41 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
                 </div>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* Traits — vehicle character tags (owner-editable), below lore / above notes */}
+        {isGuest ? (
+          savedTraits.length ? (
+            <div className="mt-10" data-testid="info-traits">
+              <div className="mb-3 flex items-center gap-2">
+                <Tag className="h-4 w-4 text-secondary" />
+                <span className="font-vt323 text-base uppercase tracking-widest text-secondary">Traits</span>
+              </div>
+              <VehicleTraitChips traits={savedTraits} />
+            </div>
+          ) : null
+        ) : (
+          <div className="mt-10" data-testid="info-traits">
+            <div className="mb-3 flex items-center gap-2">
+              <Tag className="h-4 w-4 text-secondary" />
+              <span className="font-vt323 text-base uppercase tracking-widest text-secondary">Traits</span>
+            </div>
+            <VehicleTraitSelector
+              value={traitDraft}
+              onChange={setTraitDraft}
+              vehicleType={item.vehicle_type}
+            />
+            {traitDirty && (
+              <button
+                data-testid="info-traits-save"
+                onClick={saveTraits}
+                disabled={savingTraits}
+                className="btn-primary-cozy mt-3 inline-flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-50"
+              >
+                {savingTraits && <Loader2 className="h-4 w-4 animate-spin" />} Save traits
+              </button>
+            )}
           </div>
         )}
 

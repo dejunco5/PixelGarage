@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   Loader2, User, ArrowLeft, Star, MapPin, Layers, Route as RouteIcon,
-  Sparkles, Car, Gauge, Trophy, Crown, Warehouse, Heart, Flame, Cog, Zap, BatteryCharging, Compass,
+  Sparkles, Car, Gauge, Trophy, Crown, Warehouse, Heart, Flame, Cog, Zap, BatteryCharging, Compass, ShieldCheck,
 } from "lucide-react";
 import api from "@/lib/api";
 import { tierColor } from "@/lib/badges";
@@ -75,6 +75,20 @@ export default function PublicProfilePage() {
           >
             {data.name || "Driver"}
           </h1>
+          {(data.is_admin || data.is_pro) && (
+            <div className="mt-2 flex flex-wrap justify-center gap-2">
+              {data.is_admin && (
+                <span data-testid="public-admin-badge" className="inline-flex items-center gap-1 rounded-full border-2 border-secondary/50 bg-secondary/10 px-2.5 py-1 font-fredoka text-xs font-bold text-secondary">
+                  <ShieldCheck className="h-3.5 w-3.5" /> Admin
+                </span>
+              )}
+              {data.is_pro && (
+                <span data-testid="public-pro-badge" className="inline-flex items-center gap-1 rounded-full border-2 border-primary/50 bg-primary/10 px-2.5 py-1 font-fredoka text-xs font-bold text-primary">
+                  <Crown className="h-3.5 w-3.5" /> Pro
+                </span>
+              )}
+            </div>
+          )}
         </div>
         {data.bio && (
           <p

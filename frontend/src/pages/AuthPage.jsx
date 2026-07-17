@@ -55,7 +55,7 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center px-4 py-10">
+    <div className="relative flex min-h-screen items-center justify-center px-4 pt-10 pb-40 sm:pb-10">
       <div className="w-full max-w-md">
         <div className="mb-8 flex items-center gap-2">
           <img

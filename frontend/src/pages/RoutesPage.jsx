@@ -66,6 +66,8 @@ export default function RoutesPage() {
         saved routes in your Garage, the Community feed, and on the Map.
       </p>
 
+      <DailyQuests className="mb-8" only="route" />
+
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
         <OptionCard
           testid="new-route-live"
@@ -97,8 +99,6 @@ export default function RoutesPage() {
         data-testid="gpx-file-input"
         onChange={onGpx}
       />
-
-      <DailyQuests className="mt-10" />
 
       <AdSlot slot="" testid="ad-routes-bottom" className="mt-10" />
     </div>

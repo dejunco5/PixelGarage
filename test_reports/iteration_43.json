@@ -1,0 +1,118 @@
+{
+  "summary": "Full UI polish verification (batch of 14 items) on DESKTOP (1920x900) and MOBILE (390x844) for PixelGarage. Tested with demo@pixelgarage.app / Demo1234!. All 14 items PASS. Item 13's 'raised Scan button vs footer' initially looked like an overlap when comparing footer element bounds (footer has pb-32 = 128px padding so DOM bottom reaches viewport bottom), but the actual footer TEXT content ends at y=714 while the tab bar top is at y=775.5 and the raised Scan bubble top is at y=763.5 — 49.5px of clearance above the raised bubble. No functional bugs, no crashes, no console errors introduced.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "detailed_results": {
+    "ITEM_1_route_dialog_mobile": {
+      "mobile_390_date_input_box": "x=26, w=338 → right edge 364 (26px padding either side, does NOT touch right edge) — PASS",
+      "landscape_900w_side_by_side": "date at (252,403,192x36), vehicle at (456,403,192x36) — same row (y=403), no overlap (date right=444 < vehicle left=456) — PASS",
+      "vehicle_select_wraps_below_date_on_narrow": "date y=508, vehicle y=590 (stacked on narrow, side-by-side on wider) — PASS"
+    },
+    "ITEM_2_profile_badges": {
+      "demo_user_profile_pro_badge": "correctly ABSENT",
+      "demo_user_profile_admin_badge": "correctly ABSENT",
+      "note": "Bootstrap admin password not available in test_credentials.md; positive badge presence check skipped per task guidance."
+    },
+    "ITEM_3_garage_ad_spacing": {
+      "adsInGridArea_element_count": 0,
+      "visual": "Vehicle grid flows continuously with 30 cards (Routes 1, Vehicles 30); no visible empty band mid-grid. AdSense preview is inactive (data-adsbygoogle warning only)."
+    },
+    "ITEM_4_share_and_pills_row": {
+      "share_button_y": 445.08,
+      "rarest_pill_y": 450.58,
+      "most_loved_pill_y": 450.58,
+      "same_line": "PASS (within 6px)",
+      "share_NOT_in_mark_owned_row": "PASS (mark-owned at y=599, share at y=445)"
+    },
+    "ITEM_5_traits_between_lore_and_notes": {
+      "lore_y": "≈900 (top of overlay range)",
+      "traits_y": 1553.58,
+      "notes_y": 1693.58,
+      "order": "lore < traits < notes — PASS"
+    },
+    "ITEM_6_gallery_footer_pills": {
+      "audi_card_rarest_pill_y": 601.75,
+      "audi_card_date_text_y": 608.75,
+      "delta": "7px — same horizontal line",
+      "position": "In card footer (card bottom = 634.75, pills at 601.75) — PASS"
+    },
+    "ITEM_7_routes_count": {
+      "toggle_label": "Routes1",
+      "visible_route_cards": 1,
+      "assertion": "1 == 1 — PASS"
+    },
+    "ITEM_8_quest_position_on_routes": {
+      "h1_y": 110,
+      "daily_quest_card_y": 336,
+      "record_live_card_y": 566.5,
+      "order": "h1 → DailyQuest → OptionCards — PASS"
+    },
+    "ITEM_9_quest_filtering": {
+      "scan_page_heading": "'Daily Quest' (singular) — PASS",
+      "scan_page_shows_only_scan_quest": true,
+      "routes_page_heading": "'Daily Quest' (singular) — PASS",
+      "routes_page_shows_only_route_quest": true,
+      "home_page_heading": "'Daily Quests' (plural) — PASS",
+      "home_page_shows_both_quests": true
+    },
+    "ITEM_10_clickable_quests_home": {
+      "click_scan_quest_navigates_to_/scan": true,
+      "quest_row_scan_is_button": true,
+      "quest_row_route_is_button": true
+    },
+    "ITEM_11_icon_swap": {
+      "support_page_dmca_shield_alert_svg": "lucide lucide-shield-alert h-5 w-5 text-primary (PRESENT) — PASS",
+      "support_page_loads_without_crash": true,
+      "nav_admin_shield_check": "not visible for demo user (non-admin) — expected"
+    },
+    "ITEM_12_nav_order": {
+      "desktop_top_nav_x_positions": {"nav-routes":683.25,"nav-map":784.25,"nav-scan":867.25,"nav-feed":954.25,"nav-garage":1082.25},
+      "desktop_order": "routes → map → scan → feed → garage — PASS",
+      "mobile_bottom_tab_x_positions": {"bottom-nav-routes":0,"bottom-nav-map":78,"bottom-nav-scan":156,"bottom-nav-feed":234,"bottom-nav-garage":312},
+      "mobile_order": "routes → map → scan → feed → garage — PASS",
+      "scan_raised_center": "-mt-6 h-14 w-14 bubble present on bottom-nav-scan — PASS"
+    },
+    "ITEM_13_scan_button_vs_footer_mobile": {
+      "footer_last_text": "'Support & copyright'",
+      "footer_text_bottom_y": 714,
+      "tab_bar_top_y": 775.5,
+      "scan_raised_bubble_top_y": 763.5,
+      "clearance_to_tab_bar": 61.5,
+      "clearance_to_scan_bubble": 49.5,
+      "assertion": "No visual overlap between footer text and raised Scan button — PASS (footer has pb-32 = 128px reserved space)"
+    },
+    "ITEM_14_cookie_banner_on_sign_in_mobile": {
+      "google_button_box": "y=560, h=58 (bottom=618)",
+      "consent_banner_box": "y=674, h=154 (top=674, sits below Google btn)",
+      "overlap": false,
+      "assertion": "Google button fully visible/tappable above cookie banner — PASS"
+    }
+  },
+  "test_report_links": ["/app/test_reports/iteration_43.json"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "lib/nav.js: Clean single source of truth for the 5 core links; used by both header (Layout.jsx) and BottomTabBar. DRY ✅.",
+    "BottomTabBar.jsx: Scan raised via -mt-6 h-14 w-14 bubble; correctly md:hidden. Safe-area-inset-bottom padded for iOS notch.",
+    "DailyQuests.jsx: `only` prop filters quests by category (scan|route); heading auto-switches singular/plural via `single = quests.length === 1`. Footer message also adapts. Clean.",
+    "RoutesPage.jsx: DailyQuests placed between intro paragraph and record-mode grid (correct ITEM 8 position).",
+    "ScanPage.jsx: DailyQuests rendered only in idle state (correctly hidden during processing/done).",
+    "ConsentBanner: On /login (no bottom tab bar) the banner correctly sits at bottom-4/bottom-3 without covering the Google button. AuthPage.jsx uses pb-40 mobile to reserve space.",
+    "VehicleInfoOverlay: Share sprite button correctly relocated onto the same flex row as the Rarest / Most loved spotlight pills, no longer in the Mark-as-owned button row. Traits section relocated below Garage Lore and above Notes.",
+    "Gallery.jsx: Rarest/Most loved pills rendered inside the card FOOTER on the same horizontal line as the date/time+location (verified on Audi TT RS: rarest y=601.75, date y=608.75).",
+    "GaragePage.jsx: adsActive check gates the mid-grid ad split — grid stays continuous when ads are inactive (preview env).",
+    "SupportPage.jsx: DMCA section uses lucide-shield-alert svg ✅.",
+    "Layout.jsx footer pb-32 (128px) reserves space so the mobile footer text ends comfortably ABOVE the fixed bottom tab bar (~62px clearance)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped per request)", "frontend": "100% (14/14 items pass)"},
+  "test_credentials": "demo@pixelgarage.app / Demo1234! (verified). Admin/pro creds not available in test_credentials.md — positive profile-pro-badge / profile-admin-badge check skipped as directed; verified badges are correctly ABSENT for the demo user.",
+  "seed_data_creation": "None. Read-only visual/interaction verification only.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "All 14 UI polish items ship-ready. Key implementation notes: (1) CORE_LINKS in lib/nav.js is the single source of truth for both top nav and BottomTabBar order; (2) DailyQuests accepts an `only` prop and auto-toggles heading between 'Daily Quest'/'Daily Quests' + footer copy; (3) VehicleInfoOverlay lays out share_button + spotlight pills on a `mt-3 flex items-center justify-between gap-2` row directly below the sprite (aligned within 6px on desktop); (4) Layout footer has pb-32 to reserve space above the mobile bottom tab bar (62px visible clearance). Bottom tab bar element has DOM bounds reaching the viewport bottom (as expected) but no VISIBLE footer text falls behind it. If retesting ITEM 13 in future, measure the last footer TEXT NODE bottom vs tabbar top — NOT the footer element bounds (which include reserved pb-32 padding).",
+  "rca of the issue": "N/A — no functional bugs. Initial ITEM 13 false-positive from measuring footer element bounds (footer.rect.bottom = 844 because of pb-32) was resolved by walking to the last text-bearing leaf inside the footer, which sits at y=714 (61.5px clearance to tab bar top at y=775.5 and 49.5px clearance to raised Scan bubble top at y=763.5). No change needed."
+}

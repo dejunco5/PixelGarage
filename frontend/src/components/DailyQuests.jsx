@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Target, ScanLine, Car, Palette, Flame, KeyRound, Route as RouteIcon,
   Milestone, Sparkles, Radio, MousePointerClick, Upload, Key, Check, Loader2,
+  ChevronRight,
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -13,14 +15,18 @@ const ICONS = {
 };
 
 function QuestRow({ quest }) {
+  const navigate = useNavigate();
   const Icon = ICONS[quest.icon] || Target;
   const done = quest.done;
+  const to = quest.cat === "scan" ? "/scan" : "/routes";
   return (
-    <div
+    <button
+      type="button"
+      onClick={() => navigate(to)}
       data-testid={`quest-row-${quest.cat}`}
       data-done={done ? "true" : "false"}
-      className={`flex items-center gap-3 rounded-xl border-2 px-3 py-2.5 transition-colors ${
-        done ? "border-primary/60 bg-primary/10" : "border-border bg-card"
+      className={`flex w-full items-center gap-3 rounded-xl border-2 px-3 py-2.5 text-left transition-all duration-150 hover:-translate-y-0.5 ${
+        done ? "border-primary/60 bg-primary/10" : "border-border bg-card hover:bg-muted"
       }`}
     >
       <span
@@ -30,7 +36,7 @@ function QuestRow({ quest }) {
       >
         {done ? <Check className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
       </span>
-      <span className="flex-1">
+      <span className="min-w-0 flex-1">
         <span className="block font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
           {quest.cat === "scan" ? "Scan quest" : "Route quest"}
         </span>
@@ -42,11 +48,12 @@ function QuestRow({ quest }) {
           {quest.text}
         </span>
       </span>
-    </div>
+      {!done && <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />}
+    </button>
   );
 }
 
-export default function DailyQuests({ className = "" }) {
+export default function DailyQuests({ className = "", only }) {
   const { user } = useAuth();
   const [data, setData] = useState(null);
 
@@ -66,9 +73,19 @@ export default function DailyQuests({ className = "" }) {
 
   if (!user || user.is_guest || data === false) return null;
 
-  const quests = data?.quests || [];
+  const allQuests = data?.quests || [];
+  const quests = only ? allQuests.filter((q) => q.cat === only) : allQuests;
+  const single = quests.length === 1;
   const allDone = quests.length > 0 && quests.every((q) => q.done);
   const streak = data?.streak?.count || 0;
+
+  const footer = allDone
+    ? single
+      ? "Done for today — a fresh quest drops tomorrow. Nice driving!"
+      : "All done for today — fresh quests drop tomorrow. Nice driving!"
+    : single
+      ? "Complete it before midnight (UTC) to keep your streak alive."
+      : "Complete both before midnight (UTC) to keep your streak alive.";
 
   return (
     <section data-testid="daily-quests" className={`card-cozy p-5 ${className}`}>
@@ -77,7 +94,9 @@ export default function DailyQuests({ className = "" }) {
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/15 text-primary">
             <Target className="h-4 w-4" />
           </span>
-          <h2 className="font-fredoka text-lg font-bold text-foreground">Daily Quests</h2>
+          <h2 className="font-fredoka text-lg font-bold text-foreground">
+            {single ? "Daily Quest" : "Daily Quests"}
+          </h2>
         </div>
         {streak > 0 && (
           <span
@@ -98,13 +117,8 @@ export default function DailyQuests({ className = "" }) {
           {quests.map((q) => (
             <QuestRow key={q.cat} quest={q} />
           ))}
-          <p
-            data-testid="quest-footer"
-            className="mt-1 font-nunito text-xs text-muted-foreground"
-          >
-            {allDone
-              ? "All done for today — fresh quests drop tomorrow. Nice driving!"
-              : "Complete both before midnight (UTC) to keep your streak alive."}
+          <p data-testid="quest-footer" className="mt-1 font-nunito text-xs text-muted-foreground">
+            {footer}
           </p>
         </div>
       )}

@@ -1,13 +1,9 @@
 import { NavLink } from "react-router-dom";
 import { CORE_LINKS } from "@/lib/nav";
 
-// Mobile bottom tab bar. Scan is pulled to the center as a raised, accent
-// action button (the app's primary action); the other 4 flank it 2-per-side.
+// Mobile bottom tab bar. Scan is the center item, rendered as a raised, accent
+// action button (the app's primary action). Order comes from CORE_LINKS.
 // Hidden on md+ (desktop uses the top nav).
-const byPath = Object.fromEntries(CORE_LINKS.map((l) => [l.to, l]));
-const ORDER = ["/routes", "/garage", "/scan", "/feed", "/map"];
-const TABS = ORDER.map((to) => byPath[to]).filter(Boolean);
-
 export default function BottomTabBar() {
   return (
     <nav
@@ -16,7 +12,7 @@ export default function BottomTabBar() {
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <div className="mx-auto flex max-w-lg items-end justify-around">
-        {TABS.map(({ to, label, icon: Icon, testid }) => {
+        {CORE_LINKS.map(({ to, label, icon: Icon, testid }) => {
           const isScan = to === "/scan";
           return (
             <NavLink

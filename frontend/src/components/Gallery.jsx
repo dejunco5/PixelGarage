@@ -71,7 +71,7 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
           <CardMediaToggle mode={mode} setMode={setMode} testid={`gallery-toggle-${item.id}`} />
         </div>
       )}
-      <div className="flex items-start justify-between gap-2 p-3 pb-10">
+      <div className="flex items-start justify-between gap-2 p-3 pb-12">
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="font-fredoka text-base font-semibold text-foreground">
             {item.make} <span className="text-primary">{item.model}</span>
@@ -82,14 +82,6 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
               <span data-testid={`gallery-color-${item.id}`} className="text-secondary"> · {colorLivery}</span>
             )}
           </p>
-          {spotlight && (spotlight.rarest || spotlight.top_liked) && (
-            <SpotlightPills
-              rarest={spotlight.rarest}
-              topLiked={spotlight.top_liked}
-              testidPrefix={`gallery-${item.id}`}
-              className="mt-1.5"
-            />
-          )}
         </div>
         {item.owned && (
           <span
@@ -100,19 +92,30 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
           </span>
         )}
       </div>
-      <div
-        data-testid={`gallery-date-${item.id}`}
-        className="absolute bottom-2 right-3 flex flex-col items-end gap-0.5 text-right"
-      >
-        <span className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
-          {formatWhen(item.created_at)}
-        </span>
-        {hasLoc && (
-          <span className="flex items-center gap-1 font-vt323 text-xs uppercase tracking-wider text-secondary">
-            <MapPin className="h-3 w-3 shrink-0" />
-            {locationText}
-          </span>
+      <div className="absolute inset-x-3 bottom-2 flex items-end justify-between gap-2">
+        {spotlight && (spotlight.rarest || spotlight.top_liked) ? (
+          <SpotlightPills
+            rarest={spotlight.rarest}
+            topLiked={spotlight.top_liked}
+            testidPrefix={`gallery-${item.id}`}
+          />
+        ) : (
+          <span />
         )}
+        <div
+          data-testid={`gallery-date-${item.id}`}
+          className="flex flex-col items-end gap-0.5 text-right"
+        >
+          <span className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
+            {formatWhen(item.created_at)}
+          </span>
+          {hasLoc && (
+            <span className="flex items-center gap-1 font-vt323 text-xs uppercase tracking-wider text-secondary">
+              <MapPin className="h-3 w-3 shrink-0" />
+              {locationText}
+            </span>
+          )}
+        </div>
       </div>
       <button
         data-testid={`delete-${item.id}`}

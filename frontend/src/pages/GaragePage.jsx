@@ -294,6 +294,7 @@ export default function GaragePage() {
   const paintOpts = paintOptions({ liveryCounts, colorCounts, liveryTotal });
   const traitEntries = Object.entries(traitCounts).sort((a, b) => b[1] - a[1]);
   const searching = debouncedSearch.length > 0;
+  const adsActive = Boolean(process.env.REACT_APP_ADSENSE_CLIENT) && !user?.is_pro;
 
   return (
     <div data-testid="garage-page">
@@ -468,7 +469,7 @@ export default function GaragePage() {
             </div>
           ) : (
             <>
-              {items.length > 6 ? (
+              {items.length > 6 && adsActive ? (
                 <>
                   <Gallery
                     items={items.slice(0, Math.ceil(items.length / 2))}

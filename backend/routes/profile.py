@@ -11,7 +11,7 @@ import auth as auth_mod
 from core.db import db
 from core.deps import current_user
 from models.schemas import ProfileUpdate, SettingsUpdate
-from services.users import public_user
+from services.users import public_user, user_is_pro, user_is_admin
 from badges import BADGES
 
 router = APIRouter()
@@ -139,6 +139,8 @@ async def public_profile(user_id: str, _: dict = Depends(current_user)):
         "name": u.get("name"),
         "picture": u.get("picture"),
         "bio": u.get("bio"),
+        "is_pro": user_is_pro(u),
+        "is_admin": user_is_admin(u),
         "dream_car": u.get("dream_car"),
         "home_location": {"name": home.get("name")} if home and home.get("name") else None,
         "badges": badges,

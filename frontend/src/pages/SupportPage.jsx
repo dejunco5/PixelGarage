@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { LifeBuoy, ShieldCheck, MessageSquare, Sparkles, CheckCircle2, Loader2 } from "lucide-react";
+import { LifeBuoy, ShieldAlert, MessageSquare, Sparkles, CheckCircle2, Loader2 } from "lucide-react";
 import api from "@/lib/api";
 
 const CONTACT_EMAIL = "info@pixelgarage.net";
@@ -241,7 +241,7 @@ export default function SupportPage() {
 
       {/* ---------- DMCA ---------- */}
       <div className="mb-3 flex items-center gap-2">
-        <ShieldCheck className="h-5 w-5 text-primary" />
+        <ShieldAlert className="h-5 w-5 text-primary" />
         <h2 className="font-fredoka text-2xl font-bold text-foreground">DMCA takedown request</h2>
       </div>
       <p className="mb-6 max-w-2xl font-nunito text-sm text-muted-foreground">
@@ -368,7 +368,7 @@ export default function SupportPage() {
             disabled={!dmcaValid || dmcaBusy}
             className="btn-primary-cozy mt-6 flex items-center gap-2 px-6 py-3 text-base disabled:opacity-50"
           >
-            {dmcaBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+            {dmcaBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldAlert className="h-4 w-4" />}
             Submit takedown request
           </button>
         </form>

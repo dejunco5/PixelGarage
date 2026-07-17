@@ -114,19 +114,20 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-3">
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <Label className="font-fredoka">Date driven</Label>
               <Input
                 type="date"
                 data-testid="route-date-input"
                 value={drivenAt}
                 onChange={(e) => setDrivenAt(e.target.value)}
+                className="w-full min-w-0"
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <Label className="font-fredoka">Vehicle</Label>
               <Select value={vehicleId} onValueChange={setVehicleId}>
-                <SelectTrigger data-testid="route-vehicle-select">
+                <SelectTrigger data-testid="route-vehicle-select" className="w-full min-w-0">
                   <SelectValue placeholder="None" />
                 </SelectTrigger>
                 <SelectContent className="max-h-56">

@@ -191,7 +191,7 @@ export default function ScanPage() {
         <ProcessingOverlay />
       ) : (
         <>
-          <DailyQuests className="mb-6" />
+          <DailyQuests className="mb-6" only="scan" />
           {user?.is_guest && (
             <div
               data-testid="demo-scan-note"

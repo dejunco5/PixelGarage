@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Loader2, User, ScanLine, Layers, Car, Award, RotateCcw, Pencil, MapPin, Star, Shapes, Route as RouteIcon, Gauge, Target, Flame } from "lucide-react";
+import { Loader2, User, ScanLine, Layers, Car, Award, RotateCcw, Pencil, MapPin, Star, Shapes, Route as RouteIcon, Gauge, Target, Flame, Crown, ShieldCheck } from "lucide-react";
 import api from "@/lib/api";
 import BadgeVault from "@/components/BadgeVault";
 import ProfileEditor from "@/components/ProfileEditor";
@@ -46,7 +46,7 @@ export default function ProfilePage() {
   const [vaultOpen, setVaultOpen] = useState(false);
   const [newBadgeCount, setNewBadgeCount] = useState(getNewBadgeIds().length);
   const [recentIds, setRecentIds] = useState([]);
-  const { setUser } = useAuth();
+  const { user: authUser, setUser } = useAuth();
   const navigate = useNavigate();
 
   const openVault = () => {
@@ -131,6 +131,20 @@ export default function ProfilePage() {
           >
             {user.name || "Driver"}
           </h1>
+          {(authUser?.is_admin || authUser?.is_pro) && (
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              {authUser?.is_admin && (
+                <span data-testid="profile-admin-badge" className="inline-flex items-center gap-1 rounded-full border-2 border-secondary/50 bg-secondary/10 px-2.5 py-1 font-fredoka text-xs font-bold text-secondary">
+                  <ShieldCheck className="h-3.5 w-3.5" /> Admin
+                </span>
+              )}
+              {authUser?.is_pro && (
+                <span data-testid="profile-pro-badge" className="inline-flex items-center gap-1 rounded-full border-2 border-primary/50 bg-primary/10 px-2.5 py-1 font-fredoka text-xs font-bold text-primary">
+                  <Crown className="h-3.5 w-3.5" /> Pro
+                </span>
+              )}
+            </div>
+          )}
           <p className="font-nunito text-sm text-muted-foreground">{user.email}</p>
           {user.bio && (
             <p data-testid="profile-bio" className="mt-2 max-w-xl font-nunito text-sm text-foreground">

@@ -10,7 +10,7 @@ import { useAuth } from "@/context/AuthContext";
 
 const TABS = [
   { id: "users", label: "Users", Icon: Users },
-  { id: "dmca", label: "DMCA requests", Icon: ShieldCheck },
+  { id: "dmca", label: "DMCA requests", Icon: ShieldAlert },
   { id: "contact", label: "Messages", Icon: MessageSquare },
 ];
 
@@ -193,7 +193,7 @@ export default function AdminPage() {
     <div data-testid="admin-page">
       <div className="mb-3 flex items-center gap-3">
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
-          <ShieldAlert className="h-5 w-5" />
+          <ShieldCheck className="h-5 w-5" />
         </span>
         <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
           Admin

@@ -212,7 +212,7 @@ async def routes_count(user: dict = Depends(current_user)):
 
 @router.get("/routes/feed/count")
 async def routes_feed_count(_: dict = Depends(current_user)):
-    n = await db.routes.count_documents({"visibility": "public"})
+    n = await db.routes.count_documents({"visibility": "public", "guest": {"$ne": True}})
     return {"count": n}
 
 

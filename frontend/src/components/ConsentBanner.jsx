@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Cookie } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
 
 export default function ConsentBanner() {
+  const { user } = useAuth();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -16,10 +18,13 @@ export default function ConsentBanner() {
 
   if (!visible) return null;
 
+  // On mobile, lift above the bottom tab bar only when it's present (logged in).
+  const mobileBottom = user && !user.is_guest ? "bottom-20" : "bottom-4";
+
   return (
     <div
       data-testid="consent-banner"
-      className="fixed inset-x-3 bottom-20 z-[1000] mx-auto max-w-3xl md:bottom-6"
+      className={`fixed inset-x-3 z-[1000] mx-auto max-w-3xl ${mobileBottom} md:bottom-6`}
     >
       <div className="card-cozy flex flex-col items-center gap-3 p-4 sm:flex-row sm:justify-between">
         <div className="flex items-start gap-3">
