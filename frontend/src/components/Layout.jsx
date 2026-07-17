@@ -1,5 +1,5 @@
 import { NavLink, useNavigate, Outlet, Link } from "react-router-dom";
-import { ScanLine, Warehouse, User, LogOut, Map, Rss, Crown, Menu, Route, Settings, LifeBuoy } from "lucide-react";
+import { ScanLine, Warehouse, User, LogOut, Map, Rss, Crown, Menu, Route, Settings, LifeBuoy, ShieldAlert } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import DemoBanner from "@/components/DemoBanner";
 import DemoTour from "@/components/DemoTour";
@@ -22,6 +22,7 @@ const links = [
 ];
 
 const supportLink = { to: "/support", label: "Support", icon: LifeBuoy, testid: "nav-support" };
+const adminLink = { to: "/admin", label: "Admin", icon: ShieldAlert, testid: "nav-admin" };
 
 // Profile shows the driver's avatar (falls back to the generic icon).
 function LinkIcon({ to, Icon, picture, size = "h-4 w-4" }) {
@@ -60,14 +61,14 @@ export default function Layout() {
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-1 md:flex sm:gap-1.5">
+          <nav className="hidden items-center gap-1 md:flex lg:gap-1.5">
             {links.map(({ to, label, icon: Icon, testid }) => (
               <NavLink
                 key={to}
                 to={to}
                 data-testid={testid}
                 className={({ isActive }) =>
-                  `flex items-center gap-2 rounded-xl px-3 py-2 font-fredoka text-sm font-medium transition-colors duration-150 ${
+                  `flex items-center gap-2 rounded-xl px-2.5 py-2 font-fredoka text-sm font-medium transition-colors duration-150 lg:px-3 ${
                     isActive
                       ? "bg-primary text-primary-foreground"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -75,14 +76,30 @@ export default function Layout() {
                 }
               >
                 <LinkIcon to={to} Icon={Icon} picture={user?.picture} size="h-5 w-5" />
-                <span className="hidden md:inline">{label}</span>
+                <span className="hidden lg:inline">{label}</span>
               </NavLink>
             ))}
+            {user?.is_admin && (
+              <NavLink
+                to={adminLink.to}
+                data-testid={adminLink.testid}
+                className={({ isActive }) =>
+                  `flex items-center gap-2 rounded-xl px-2.5 py-2 font-fredoka text-sm font-medium transition-colors duration-150 lg:px-3 ${
+                    isActive
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  }`
+                }
+              >
+                <adminLink.icon className="h-5 w-5" />
+                <span className="hidden lg:inline">{adminLink.label}</span>
+              </NavLink>
+            )}
             <NavLink
               to={supportLink.to}
               data-testid={supportLink.testid}
               className={({ isActive }) =>
-                `flex items-center gap-2 rounded-xl px-3 py-2 font-fredoka text-sm font-medium transition-colors duration-150 ${
+                `flex items-center gap-2 rounded-xl px-2.5 py-2 font-fredoka text-sm font-medium transition-colors duration-150 lg:px-3 ${
                   isActive
                     ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -90,7 +107,7 @@ export default function Layout() {
               }
             >
               <supportLink.icon className="h-5 w-5" />
-              <span className="hidden md:inline">{supportLink.label}</span>
+              <span className="hidden lg:inline">{supportLink.label}</span>
             </NavLink>
           </nav>
 
@@ -165,6 +182,17 @@ export default function Layout() {
                   <LogOut className="h-4 w-4" /> Log out
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
+                {user?.is_admin && (
+                  <DropdownMenuItem asChild>
+                    <NavLink
+                      to={adminLink.to}
+                      data-testid={`m-${adminLink.testid}`}
+                      className="flex cursor-pointer items-center gap-2.5 font-medium"
+                    >
+                      <adminLink.icon className="h-4 w-4" /> {adminLink.label}
+                    </NavLink>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem asChild>
                   <NavLink
                     to={supportLink.to}

@@ -1,9 +1,19 @@
 from datetime import datetime, timezone
 
 from core.db import db
+from core.config import BOOTSTRAP_ADMIN_EMAIL
+
+
+def user_is_admin(user: dict) -> bool:
+    if bool(user.get("is_admin")):
+        return True
+    email = (user.get("email") or "").lower().strip()
+    return bool(BOOTSTRAP_ADMIN_EMAIL) and email == BOOTSTRAP_ADMIN_EMAIL
 
 
 def user_is_pro(user: dict) -> bool:
+    if user_is_admin(user):
+        return True
     pu = user.get("pro_until")
     if not pu:
         return False
@@ -36,6 +46,7 @@ def public_user(user: dict) -> dict:
         "picture": user.get("picture"),
         "auth_provider": user.get("auth_provider"),
         "is_pro": user_is_pro(user),
+        "is_admin": user_is_admin(user),
         "pro_until": user.get("pro_until"),
         "bio": user.get("bio"),
         "dream_car": user.get("dream_car"),

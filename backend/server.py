@@ -8,7 +8,7 @@ from starlette.responses import JSONResponse
 
 import auth as auth_mod
 from core.db import client, db
-from core.config import CORS_ORIGINS, ADMIN_EMAIL, ADMIN_PASSWORD
+from core.config import CORS_ORIGINS, ADMIN_EMAIL, ADMIN_PASSWORD, BOOTSTRAP_ADMIN_EMAIL
 from routes.auth import router as auth_router
 from routes.scan import router as scan_router
 from routes.garage import router as garage_router
@@ -19,6 +19,7 @@ from routes.payments import router as payments_router
 from routes.trips import router as trips_router
 from routes.share import router as share_router
 from routes.support import router as support_router
+from routes.admin import router as admin_router
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -34,7 +35,7 @@ async def root():
 
 for r in (auth_router, scan_router, garage_router, profile_router,
           vehicle_router, community_router, payments_router, trips_router,
-          share_router, support_router):
+          share_router, support_router, admin_router):
     api_router.include_router(r)
 
 app.include_router(api_router)
@@ -52,6 +53,7 @@ app.add_middleware(
 _GUEST_WRITE_ALLOW = {
     "/api/auth/logout", "/api/auth/register", "/api/auth/login",
     "/api/auth/google-session", "/api/auth/demo", "/api/support/dmca",
+    "/api/support/contact",
 }
 
 
@@ -116,6 +118,12 @@ async def startup():
                 {"email": ADMIN_EMAIL.lower()},
                 {"$set": {"password_hash": auth_mod.hash_password(ADMIN_PASSWORD)}},
             )
+    # Persist admin flag on the bootstrap admin account if it already exists.
+    # (Even without this, that email is always treated as admin via user_is_admin.)
+    if BOOTSTRAP_ADMIN_EMAIL:
+        await db.users.update_one(
+            {"email": BOOTSTRAP_ADMIN_EMAIL}, {"$set": {"is_admin": True}}
+        )
 
 
 @app.on_event("shutdown")
