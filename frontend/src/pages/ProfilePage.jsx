@@ -8,13 +8,13 @@ import { useAuth } from "@/context/AuthContext";
 import { getNewBadgeIds, clearNewBadgeIds } from "@/lib/badges";
 import { formatDistance } from "@/lib/routeUtils";
 
-function StatTile({ icon: Icon, label, value, onClick, testid, badgeCount = 0 }) {
+function StatTile({ icon: Icon, label, value, onClick, testid, badgeCount = 0, hero = false }) {
   const Wrapper = onClick ? "button" : "div";
   return (
     <Wrapper
       onClick={onClick}
       data-testid={testid}
-      className={`card-cozy relative flex flex-col gap-2 p-5 text-left ${
+      className={`card-cozy relative flex flex-col gap-2 text-left ${hero ? "p-6" : "p-4"} ${
         onClick ? "cursor-pointer transition-transform duration-150 hover:-translate-y-1" : ""
       }`}
     >
@@ -26,10 +26,10 @@ function StatTile({ icon: Icon, label, value, onClick, testid, badgeCount = 0 })
           {badgeCount} new
         </span>
       )}
-      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/15 text-primary">
-        <Icon className="h-5 w-5" />
+      <span className={`flex items-center justify-center rounded-xl bg-primary/15 text-primary ${hero ? "h-11 w-11" : "h-9 w-9"}`}>
+        <Icon className={hero ? "h-6 w-6" : "h-5 w-5"} />
       </span>
-      <span className="font-fredoka text-3xl font-bold tracking-tight text-foreground">
+      <span className={`font-fredoka font-bold tracking-tight text-foreground ${hero ? "text-4xl" : "text-2xl"}`}>
         {value}
       </span>
       <span className="flex items-center gap-1 font-vt323 text-base uppercase tracking-wider text-muted-foreground">
@@ -167,16 +167,12 @@ export default function ProfilePage() {
         onSaved={load}
       />
 
-      <div className="mb-12 grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <StatTile icon={ScanLine} label="Total Scans" value={stats.total_scans} />
-        <StatTile icon={Car} label="Unique Makes" value={stats.unique_makes} />
-        <StatTile icon={Layers} label="Unique Models" value={stats.unique_models} />
-        <StatTile testid="vehicle-types-tile" icon={Shapes} label="Vehicle Types" value={stats.vehicle_types ?? 0} />
-        <StatTile testid="routes-logged-tile" icon={RouteIcon} label="Routes Logged" value={stats.routes_logged ?? 0} />
-        <StatTile testid="distance-tile" icon={Gauge} label="Distance Driven" value={formatDistance(stats.distance_km || 0)} />
-        <StatTile testid="quests-done-tile" icon={Target} label="Quests Done" value={stats.quests_completed ?? 0} />
-        <StatTile testid="quest-streak-tile" icon={Flame} label="Quest Streak" value={`${stats.quest_streak ?? 0}d`} />
+      {/* Hero stats — the three headline numbers */}
+      <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <StatTile hero icon={ScanLine} label="Total Scans" value={stats.total_scans} />
+        <StatTile hero testid="routes-logged-tile" icon={RouteIcon} label="Routes Logged" value={stats.routes_logged ?? 0} />
         <StatTile
+          hero
           testid="badges-stat-tile"
           icon={Award}
           label="Badges"
@@ -184,6 +180,19 @@ export default function ProfilePage() {
           onClick={openVault}
           badgeCount={newBadgeCount}
         />
+      </div>
+
+      {/* Secondary stats */}
+      <p className="mb-3 px-1 font-vt323 text-lg uppercase tracking-widest text-secondary">
+        The details
+      </p>
+      <div className="mb-12 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <StatTile icon={Car} label="Unique Makes" value={stats.unique_makes} />
+        <StatTile icon={Layers} label="Unique Models" value={stats.unique_models} />
+        <StatTile testid="vehicle-types-tile" icon={Shapes} label="Vehicle Types" value={stats.vehicle_types ?? 0} />
+        <StatTile testid="distance-tile" icon={Gauge} label="Distance Driven" value={formatDistance(stats.distance_km || 0)} />
+        <StatTile testid="quests-done-tile" icon={Target} label="Quests Done" value={stats.quests_completed ?? 0} />
+        <StatTile testid="quest-streak-tile" icon={Flame} label="Quest Streak" value={`${stats.quest_streak ?? 0}d`} />
       </div>
 
       <BadgeVault open={vaultOpen} onOpenChange={setVaultOpen} badges={badges} recentIds={recentIds} />

@@ -117,6 +117,9 @@ export default function SettingsPage() {
       </p>
 
       <div className="space-y-4">
+        <p data-testid="settings-section-preferences" className="px-1 pt-1 font-vt323 text-lg uppercase tracking-widest text-secondary">
+          Preferences
+        </p>
         {/* Appearance / theme picker */}
         <div className="card-cozy p-5">
           <div className="mb-4 flex items-start gap-3">
@@ -237,6 +240,10 @@ export default function SettingsPage() {
           </div>
         </div>
 
+        {/* Data & Privacy */}
+        <p data-testid="settings-section-data" className="px-1 pt-4 font-vt323 text-lg uppercase tracking-widest text-secondary">
+          Data &amp; Privacy
+        </p>
         {/* Data export */}
         <Row Icon={Download} title="Export my data" desc="Download a complete copy of your account as a ZIP — a data.json plus every scan photo and sprite as image files.">
           <button

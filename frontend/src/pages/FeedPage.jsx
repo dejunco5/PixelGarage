@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, useMap } from "react-leaflet";
 import {
-  Rss, Loader2, User, MapPin,
+  Rss, Loader2, User, MapPin, Compass,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
   Radio, MousePointerClick, Upload,
 } from "lucide-react";
@@ -354,6 +354,7 @@ export default function FeedPage() {
   const [category, setCategory] = useState(
     searchParams.get("tab") === "routes" ? "routes" : "vehicles"
   );
+  const [view, setView] = useState(searchParams.get("view") === "discover" ? "discover" : "feed");
   const [routeSearch, setRouteSearch] = useState("");
   const [routeSort, setRouteSort] = useState("newest");
   const [routeSource, setRouteSource] = useState("all");
@@ -361,11 +362,13 @@ export default function FeedPage() {
   const catchesRef = useRef(null);
 
   const handleVibeClick = (tag) => {
+    setView("feed");
     setCategory("routes");
     setRouteTag(tag);
     setTimeout(() => catchesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
   };
   const handleTraitClick = (trait) => {
+    setView("feed");
     setCategory("vehicles");
     setFilterTrait(trait);
     setTimeout(() => catchesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
@@ -521,13 +524,42 @@ export default function FeedPage() {
           Community
         </h1>
       </div>
-      <p className="mb-8 max-w-2xl font-nunito text-base text-muted-foreground">
-        See what the community is spotting right now. Check the live pulse and leaderboards below,
-        then scroll the feed for fresh sprites and routes rolling in from drivers all over.
+      <p className="mb-6 max-w-2xl font-nunito text-base text-muted-foreground">
+        See what the community is spotting right now — fresh sprites and routes in the <b>Feed</b>, plus
+        the live pulse, trending vibes and leaderboards under <b>Discover</b>.
       </p>
 
-      <CommunityPanel onVibeClick={handleVibeClick} onTraitClick={handleTraitClick} />
+      <div
+        data-testid="community-view-toggle"
+        className="mb-8 inline-flex gap-1 rounded-2xl border-2 border-border bg-card p-1"
+      >
+        {[
+          { id: "feed", label: "Feed", Icon: Rss },
+          { id: "discover", label: "Discover", Icon: Compass },
+        ].map((t) => {
+          const active = view === t.id;
+          return (
+            <button
+              key={t.id}
+              data-testid={`community-view-${t.id}`}
+              onClick={() => setView(t.id)}
+              className={`flex items-center gap-2 rounded-xl px-4 py-2 font-fredoka text-sm font-semibold transition-colors duration-150 ${
+                active
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              }`}
+            >
+              <t.Icon className="h-4 w-4" /> {t.label}
+            </button>
+          );
+        })}
+      </div>
 
+      <div className={view === "discover" ? "" : "hidden"}>
+        <CommunityPanel onVibeClick={handleVibeClick} onTraitClick={handleTraitClick} />
+      </div>
+
+      <div className={view === "feed" ? "" : "hidden"}>
       <h2 ref={catchesRef} className="mb-4 scroll-mt-24 font-fredoka text-xl font-bold text-foreground">Latest catches</h2>
 
       <div className="mb-6 flex w-full flex-col gap-2 sm:flex-row sm:items-center">
@@ -698,6 +730,7 @@ export default function FeedPage() {
       )}
         </>
       )}
+      </div>
 
       <AdSlot slot="" testid="ad-feed-end" className="mt-6" />
     </div>
