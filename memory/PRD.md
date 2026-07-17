@@ -437,3 +437,13 @@ Verified by testing agent iter44: 12/12 backend pytest + 100% frontend, all 8 it
 - **Item 7 (settings demo):** Export ZIP + Delete account buttons visible but disabled/greyed for guests (+ helper note).
 - **Item 1 (banner):** `DemoBanner` rewritten to a responsive stacked layout (text block + CTA), wraps cleanly on mobile portrait.
 - **Item 6 (diamond badge):** confirmed diamond `#8b7fe8` is a single source (`lib/badges.js TIER_COLOR` via `tierColor()`), used identically by BadgeCard/BadgeVault/ProfilePage and PublicProfilePage — no discrepancy, renders same everywhere. No change made (per user request to keep as-is).
+
+
+## Demo Mode follow-up batch — 6 fixes (2026-07-17)
+Verified by testing agent iter45: 100% frontend, all 6 PASS, zero bugs.
+1. **Sample Community flag:** `FeedPage` shows `community-sample-flag` ("Sample Community — demo drivers…") for guests only.
+2. **Map pin spread:** `seed_personas.py` now spreads all persona vehicles/routes across a 15-city `CITY_POOL` (each vehicle in its own distinct city) so pins don't overlap when zoomed out.
+3. **Scan page:** both Upload + Live Camera tabs disabled/greyed (lock icons) for guests; note reads "Upload and camera are only available after signing up."; removed the dashed `demo-scan-note` box; sample photo pre-filled.
+4. **Feed card back text:** seed now copies the `description` field to persona vehicles → flip-card backs show descriptive text.
+5. **Route detail (demo):** Navigate / GPX / Share buttons disabled for guests (enabled for real users); Map button stays active.
+6. **Map pins from garage:** guest `/map/points` + `/map/routes` now include the guest's OWN located scans/routes (`{$or:[{persona},{user_id}]}`) so opening the map from a garage card/detail always lands on visible pins.
