@@ -461,6 +461,9 @@ Verified by testing agent iter46: 100% frontend, all PASS, zero bugs (incl. real
 
 
 ## Icon changes (2026-07-17)
-- **Scan quests:** scan-type quest icon changed from Car → Camera. Backend `services/quests.py` `_build_scan_quests` now emits `"icon": "Camera"`; frontend `components/DailyQuests.jsx` ICONS map now includes `Camera` (removed `Car`). Applies to live + demo (quests served fresh from definition).
+- **Scan quests:** scan-type quest icon changed from Car → **ImagePlus** (photo-with-plus, unused elsewhere; earlier tried Camera but user preferred a photo icon). Backend `services/quests.py` emits `"icon": "ImagePlus"`; frontend `components/DailyQuests.jsx` ICONS map includes `ImagePlus`. Live + demo.
 - **Community icon:** switched from `Rss` to `Users` (double-figure) everywhere Community appears — `lib/nav.js` ("/feed" nav item, drives desktop header + BottomTabBar) and `pages/FeedPage.jsx` page header. The DemoTour Community step already used `Users`. The **Feed** sub-tab toggle in FeedPage keeps `Rss` (unchanged). Applies to live + demo.
 
+
+## Daily-quest category accent colors (2026-07-17)
+- `components/DailyQuests.jsx` now colors quest tiles by category via an ACCENT map: scan = primary, route = secondary (icon chip bg/text, done-state row tint, and done text/strike color). Verified via screenshots (scan tile peach/primary, route tile teal/secondary). Live + demo.

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Target, ScanLine, Camera, Palette, Flame, KeyRound, Route as RouteIcon,
+  Target, ScanLine, ImagePlus, Palette, Flame, KeyRound, Route as RouteIcon,
   Milestone, Sparkles, Radio, MousePointerClick, Upload, Key, Check, Loader2,
   ChevronRight,
 } from "lucide-react";
@@ -10,8 +10,24 @@ import { useAuth } from "@/context/AuthContext";
 import { QUESTS_REFRESH_EVENT } from "@/lib/quests";
 
 const ICONS = {
-  ScanLine, Camera, Palette, Flame, KeyRound, Route: RouteIcon, Milestone,
+  ScanLine, ImagePlus, Palette, Flame, KeyRound, Route: RouteIcon, Milestone,
   Sparkles, Radio, MousePointerClick, Upload, Key, Target,
+};
+
+// Per-category accent so tiles are instantly scannable: scan = primary, route = secondary.
+const ACCENT = {
+  scan: {
+    icon: "bg-primary/15 text-primary",
+    iconDone: "bg-primary text-primary-foreground",
+    rowDone: "border-primary/60 bg-primary/10",
+    textDone: "text-primary decoration-primary/50",
+  },
+  route: {
+    icon: "bg-secondary/15 text-secondary",
+    iconDone: "bg-secondary text-secondary-foreground",
+    rowDone: "border-secondary/60 bg-secondary/10",
+    textDone: "text-secondary decoration-secondary/50",
+  },
 };
 
 function QuestRow({ quest, interactive }) {
@@ -19,6 +35,7 @@ function QuestRow({ quest, interactive }) {
   const Icon = ICONS[quest.icon] || Target;
   const done = quest.done;
   const to = quest.cat === "scan" ? "/scan" : "/routes";
+  const a = ACCENT[quest.cat] || ACCENT.scan;
   const Wrapper = interactive ? "button" : "div";
   return (
     <Wrapper
@@ -26,12 +43,12 @@ function QuestRow({ quest, interactive }) {
       data-testid={`quest-row-${quest.cat}`}
       data-done={done ? "true" : "false"}
       className={`flex w-full items-center gap-3 rounded-xl border-2 px-3 py-2.5 text-left transition-all duration-150 ${
-        done ? "border-primary/60 bg-primary/10" : "border-border bg-card"
+        done ? a.rowDone : "border-border bg-card"
       } ${interactive ? "hover:-translate-y-0.5" + (done ? "" : " hover:bg-muted") : ""}`}
     >
       <span
         className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-          done ? "bg-primary text-primary-foreground" : "bg-primary/15 text-primary"
+          done ? a.iconDone : a.icon
         }`}
       >
         {done ? <Check className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
@@ -42,7 +59,7 @@ function QuestRow({ quest, interactive }) {
         </span>
         <span
           className={`block font-fredoka text-sm font-semibold ${
-            done ? "text-primary line-through decoration-primary/50" : "text-foreground"
+            done ? `line-through ${a.textDone}` : "text-foreground"
           }`}
         >
           {quest.text}

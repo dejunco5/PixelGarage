@@ -37,7 +37,7 @@ _ROUTE_SOURCES = [
 def _build_scan_quests():
     q = [{"id": "scan_any", "text": "Scan & collect any vehicle", "icon": "ScanLine"}]
     for key, label in _SCAN_TYPES:
-        q.append({"id": f"scan_type:{key}", "text": f"Collect {label}", "icon": "Camera"})
+        q.append({"id": f"scan_type:{key}", "text": f"Collect {label}", "icon": "ImagePlus"})
     for c in _SCAN_COLORS:
         q.append({"id": f"scan_color:{c}", "text": f"Collect a {c} vehicle", "icon": "Palette"})
     for key, label in _SCAN_MARQUES:
