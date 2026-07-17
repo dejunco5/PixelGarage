@@ -36,7 +36,7 @@ export function formatWhen(iso) {
 export function formatColorLivery(item) {
   const clean = (s) => {
     const v = (s == null ? "" : String(s)).trim();
-    return v && !["unknown", "n/a", "none"].includes(v.toLowerCase()) ? v : "";
+    return v && !["unknown", "n/a", "none", "null"].includes(v.toLowerCase()) ? v : "";
   };
   return [clean(item?.color), clean(item?.livery)].filter(Boolean).join("/");
 }
