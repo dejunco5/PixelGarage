@@ -504,3 +504,10 @@ Verified by testing agent iter46: 100% frontend, all PASS, zero bugs (incl. real
   - Garage route CARD: NEW trash button (`RouteCard.jsx`, `route-delete-{id}`) top-right of the details row next to the name; only shown when `onDelete` is passed. `RoutesGrid.jsx` passes `onDelete={removeRoute}` ONLY when `mine && !user.is_guest` (community route cards have no delete); `removeRoute` DELETEs `/routes/{id}`, drops it from the list, toasts.
   - No confirm dialog (matches existing gallery + route-detail delete behavior).
 - Verified via screenshots: overlay "Remove" + garage route-card trash render correctly; compiles clean.
+
+## Unified delete confirmation dialog (2026-07-17)
+- New app-wide, promise-based confirm dialog: `context/ConfirmContext.jsx` (`ConfirmProvider` + `useConfirm()`), mounted once in `App.js` inside SettingsProvider. `const confirm = useConfirm(); if (await confirm({title, description, confirmText, destructive})) {...}`.
+- Built on `@radix-ui/react-alert-dialog` primitives directly so the overlay (z-[3000]) + content (z-[3001]) sit ABOVE full-screen overlays like VehicleInfoOverlay (z-[2000]). Cozy-retro styled (warning icon, chunky buttons, red destructive confirm). Icon-only trash buttons unchanged; the confirm is the gate. testids: confirm-dialog / confirm-cancel / confirm-accept.
+- Wired into ALL four content-delete call sites (at the button click, so cancelling never closes overlays or deletes): Gallery vehicle card, VehicleInfoOverlay "Remove", RouteCard (garage) trash, RouteDetailPage delete. Messages are contextual ("Remove this vehicle?" with make/model; "Delete this route?" with name) but the dialog/UX is unified.
+- `useConfirm` returns a no-op `() => true` fallback if used outside the provider (never silently breaks a delete).
+- Verified via screenshot: confirm renders above the vehicle-info overlay; Cancel dismisses without deleting and keeps the overlay open. Compiles clean.

@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { useConfirm } from "@/context/ConfirmContext";
 import RouteMap from "@/components/RouteMap";
 import { RouteTagSelector, RouteTagChips } from "@/components/RouteTags";
 import SignUpNudge from "@/components/SignUpNudge";
@@ -22,6 +23,7 @@ export default function RouteDetailPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, setUser } = useAuth();
+  const confirm = useConfirm();
   const [route, setRoute] = useState(null);
   const [notFound, setNotFound] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -62,6 +64,12 @@ export default function RouteDetailPage() {
   };
 
   const remove = async () => {
+    const ok = await confirm({
+      title: "Delete this route?",
+      description: `“${route?.name || "This route"}” will be permanently deleted. This can't be undone.`,
+      confirmText: "Delete",
+    });
+    if (!ok) return;
     setDeleting(true);
     try {
       await api.delete(`/routes/${id}`);

@@ -9,12 +9,14 @@ import { RouteTagChips } from "@/components/RouteTags";
 import {
   formatDistance, formatDuration, formatDrivenDate, formatTemp, weatherIcon,
 } from "@/lib/routeUtils";
+import { useConfirm } from "@/context/ConfirmContext";
 
 // Non-flipping route card. The whole card navigates to the route detail page.
 // The front shows the OSM minimap plus route stats, date and weather. In the
 // Global Feed (showDriver) it also shows the driver.
 export default function RouteCard({ r, showDriver = false, showReactions = false, origin, hint = false, onDelete }) {
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const [tilt, setTilt] = useState(hint);
   const WeatherIcon = weatherIcon(r.weather?.icon);
   const isPublic = r.visibility === "public";
@@ -65,9 +67,14 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
           {onDelete && (
             <button
               data-testid={`route-delete-${r.id}`}
-              onClick={(e) => {
+              onClick={async (e) => {
                 e.stopPropagation();
-                onDelete(r.id);
+                const ok = await confirm({
+                  title: "Delete this route?",
+                  description: `“${r.name}” will be permanently deleted. This can't be undone.`,
+                  confirmText: "Delete",
+                });
+                if (ok) onDelete(r.id);
               }}
               title="Delete route"
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 border-b-4 border-border bg-card text-foreground transition-all duration-150 hover:bg-destructive hover:text-destructive-foreground active:translate-y-1 active:border-b-2"

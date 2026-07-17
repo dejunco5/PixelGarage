@@ -27,6 +27,7 @@ import AdminPage from "@/pages/AdminPage";
 import ConsentBanner from "@/components/ConsentBanner";
 import NavigationManager from "@/components/NavigationManager";
 import { SettingsProvider } from "@/context/SettingsContext";
+import { ConfirmProvider } from "@/context/ConfirmContext";
 
 function AppRouter() {
   const location = useLocation();
@@ -104,9 +105,11 @@ function App() {
         <ThemeProvider>
           <AuthProvider>
             <SettingsProvider>
-              <NavigationManager />
-              <AppRouter />
-              <ConsentBanner />
+              <ConfirmProvider>
+                <NavigationManager />
+                <AppRouter />
+                <ConsentBanner />
+              </ConfirmProvider>
             </SettingsProvider>
           </AuthProvider>
         </ThemeProvider>

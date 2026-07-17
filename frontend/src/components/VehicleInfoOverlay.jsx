@@ -12,6 +12,7 @@ import { VehicleTraitChips, VehicleTraitSelector } from "@/components/VehicleTra
 import { formatDistance, formatDuration, formatDrivenDate } from "@/lib/routeUtils";
 import { formatColorLivery } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
+import { useConfirm } from "@/context/ConfirmContext";
 
 function Spec({ label, value }) {
   return (
@@ -25,6 +26,7 @@ function Spec({ label, value }) {
 export default function VehicleInfoOverlay({ records, startId, spotlight = {}, onClose, onNotesSaved, onOwnedSaved, onTraitsSaved, onDelete }) {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const confirm = useConfirm();
   const isGuest = user?.is_guest;
   const n = records.length;
   const startIdx = Math.max(0, records.findIndex((r) => r.id === startId));
@@ -295,9 +297,16 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
           {!isGuest && onDelete && (
             <button
               data-testid="info-delete-btn"
-              onClick={() => {
-                onDelete(item.id);
-                onClose();
+              onClick={async () => {
+                const ok = await confirm({
+                  title: "Remove this vehicle?",
+                  description: `${item.make} ${item.model} will be removed from your garage. This can't be undone.`,
+                  confirmText: "Remove",
+                });
+                if (ok) {
+                  onDelete(item.id);
+                  onClose();
+                }
               }}
               title="Remove from garage"
               aria-label="Remove from garage"
