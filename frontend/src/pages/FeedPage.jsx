@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, useMap } from "react-leaflet";
 import {
-  Rss, Loader2, User, Users, MapPin, Compass, Sparkles,
+  Rss, Loader2, User, Users, MapPin, Compass, Sparkles, LocateFixed,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
   Radio, MousePointerClick, Upload,
 } from "lucide-react";
@@ -21,6 +21,7 @@ import { traitLabel } from "@/lib/vehicleTraits";
 import { paintParams, paintOptions, paintActive } from "@/lib/paintFilter";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
+import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const PAGE = 24;
@@ -34,6 +35,7 @@ const FEED_SORTS = [
   { id: "newest", label: "Newest" },
   { id: "oldest", label: "Oldest" },
   { id: "make", label: "Make A–Z" },
+  { id: "nearest", label: "Nearest me", Icon: LocateFixed },
 ];
 
 const ROUTE_SORTS = [
@@ -41,6 +43,7 @@ const ROUTE_SORTS = [
   { id: "oldest", label: "Oldest" },
   { id: "longest", label: "Longest" },
   { id: "shortest", label: "Shortest" },
+  { id: "nearest", label: "Nearest me", Icon: LocateFixed },
 ];
 
 const ROUTE_SOURCES = [
@@ -400,7 +403,58 @@ export default function FeedPage() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const reqRef = useRef(0);
   const { setUser, user } = useAuth();
+  const { settings } = useSettings();
+  const [me, setMe] = useState(null);
+  const [locating, setLocating] = useState(false);
   const navigate = useNavigate();
+
+  // Acquire the viewer's location for "Nearest me" sorting: GPS -> saved home
+  // -> gentle toast. Gated by the master location setting.
+  const acquireLocation = useCallback(() => {
+    return new Promise((resolve) => {
+      if (me) return resolve(me);
+      if (!settings.locationEnabled) {
+        toast.info("Turn on location features in Settings to sort by distance.");
+        return resolve(null);
+      }
+      const fallbackHome = () => {
+        const h = user?.home_location;
+        if (h && h.lat != null && h.lng != null) {
+          const m = { lat: h.lat, lng: h.lng };
+          setMe(m);
+          toast.info("Using your saved home location.");
+          resolve(m);
+        } else {
+          toast.error("Location unavailable — allow location access, or set a home location on your profile.");
+          resolve(null);
+        }
+      };
+      if (!navigator.geolocation) return fallbackHome();
+      setLocating(true);
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setLocating(false);
+          const m = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          setMe(m);
+          resolve(m);
+        },
+        () => {
+          setLocating(false);
+          fallbackHome();
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+      );
+    });
+  }, [me, settings.locationEnabled, user]);
+
+  const handleVehicleSort = async (val) => {
+    if (val === "nearest" && !(await acquireLocation())) return;
+    setSortBy(val);
+  };
+  const handleRouteSort = async (val) => {
+    if (val === "nearest" && !(await acquireLocation())) return;
+    setRouteSort(val);
+  };
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedSearch(search.trim()), 350);
@@ -444,14 +498,15 @@ export default function FeedPage() {
   }, []);
 
   const load = useCallback(
-    async (skip, searchTerm, type, sort, trait, livery, color, reqId) => {
+    async (skip, searchTerm, type, sort, trait, livery, color, reqId, meLoc) => {
       try {
+        const geo = sort === "nearest" && meLoc ? `&lat=${meLoc.lat}&lng=${meLoc.lng}` : "";
         const { data } = await api.get(
           `/feed?limit=${PAGE}&skip=${skip}&q=${encodeURIComponent(
             searchTerm || ""
           )}&type=${encodeURIComponent(type)}&sort=${sort}&trait=${encodeURIComponent(
             trait || "all"
-          )}&livery=${encodeURIComponent(livery || "all")}&color=${encodeURIComponent(color || "all")}`
+          )}&livery=${encodeURIComponent(livery || "all")}&color=${encodeURIComponent(color || "all")}${geo}`
         );
         if (reqId != null && reqId !== reqRef.current) return; // stale response
         setHasMore(data.length === PAGE);
@@ -471,9 +526,9 @@ export default function FeedPage() {
   useEffect(() => {
     const id = ++reqRef.current;
     const p = paintParams(filterPaint);
-    load(0, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color, id);
+    load(0, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color, id, me);
     loadCounts(debouncedSearch);
-  }, [debouncedSearch, filterType, sortBy, filterTrait, filterPaint, load, loadCounts]);
+  }, [debouncedSearch, filterType, sortBy, filterTrait, filterPaint, load, loadCounts, me]);
 
   // Scroll to + highlight a card when arriving from the map ("view in feed").
   // If the card isn't on the loaded page, fetch it once and prepend it.
@@ -504,7 +559,7 @@ export default function FeedPage() {
   const loadMore = async () => {
     setLoadingMore(true);
     const p = paintParams(filterPaint);
-    await load(items.length, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color);
+    await load(items.length, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color, ++reqRef.current, me);
     setLoadingMore(false);
   };
 
@@ -652,7 +707,7 @@ export default function FeedPage() {
                   key: "sort",
                   label: "Sort by",
                   value: sortBy,
-                  onChange: setSortBy,
+                  onChange: handleVehicleSort,
                   defaultId: "newest",
                   options: FEED_SORTS,
                 },
@@ -683,7 +738,7 @@ export default function FeedPage() {
                   key: "sort",
                   label: "Sort by",
                   value: routeSort,
-                  onChange: setRouteSort,
+                  onChange: handleRouteSort,
                   defaultId: "newest",
                   options: ROUTE_SORTS,
                 },
@@ -693,7 +748,7 @@ export default function FeedPage() {
         </div>
 
       {category === "routes" ? (
-        <RoutesGrid mine={false} search={routeSearch} sort={routeSort} source={routeSource} tag={routeTag} />
+        <RoutesGrid mine={false} search={routeSearch} sort={routeSort} source={routeSource} tag={routeTag} lat={routeSort === "nearest" ? me?.lat ?? null : null} lng={routeSort === "nearest" ? me?.lng ?? null : null} />
       ) : (
         <>
       <AdSlot slot="" testid="ad-feed-top" className="mb-6" />

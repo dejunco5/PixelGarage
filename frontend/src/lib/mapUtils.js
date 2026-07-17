@@ -18,6 +18,30 @@ export const routeIcon = () =>
     popupAnchor: [0, -8],
   });
 
+// Distinct "You are here" marker: a ringed dot that stands apart from scan/route pins.
+export const meIcon = () =>
+  L.divIcon({
+    className: "",
+    html: `<div class="map-pin-me"><span class="map-pin-me-dot"></span></div>`,
+    iconSize: [22, 22],
+    iconAnchor: [11, 11],
+    popupAnchor: [0, -11],
+  });
+
+// Great-circle distance in km between two {lat,lng} points.
+export function haversineKm(a, b) {
+  const R = 6371;
+  const toRad = (d) => (d * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const lat1 = toRad(a.lat);
+  const lat2 = toRad(b.lat);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
 export function formatWhen(iso) {
   try {
     const d = new Date(iso);

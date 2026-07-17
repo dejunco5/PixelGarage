@@ -1,13 +1,15 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
-import { Map as MapIcon, Loader2, User, Route as RouteIcon, Clock } from "lucide-react";
+import { Map as MapIcon, Loader2, User, Route as RouteIcon, Clock, LocateFixed } from "lucide-react";
+import { toast } from "sonner";
 import api from "@/lib/api";
-import { carIcon, routeIcon, formatWhen } from "@/lib/mapUtils";
+import { carIcon, routeIcon, meIcon, haversineKm, formatWhen } from "@/lib/mapUtils";
 import RoutePreview from "@/components/RoutePreview";
 import { formatDistance, formatDuration, formatTemp, weatherIcon } from "@/lib/routeUtils";
 import AdSlot from "@/components/AdSlot";
 import { useAuth } from "@/context/AuthContext";
+import { useSettings } from "@/context/SettingsContext";
 
 function RoutePopup({ r }) {
   const navigate = useNavigate();
@@ -156,13 +158,31 @@ function FlyToFocus({ lat, lng, zoom }) {
   return null;
 }
 
+// Interactive fly target (Near Me + nearest-list clicks). Fires on every change.
+function FlyTo({ target }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!target) return;
+    try {
+      map.flyTo([target.lat, target.lng], target.zoom, { duration: 1.2 });
+    } catch {
+      /* ignore */
+    }
+  }, [map, target]);
+  return null;
+}
+
 export default function MapPage() {
   const [points, setPoints] = useState(null);
   const [routes, setRoutes] = useState([]);
   const [details, setDetails] = useState({});
   const [showScans, setShowScans] = useState(true);
   const [showRoutes, setShowRoutes] = useState(true);
-  const { setUser } = useAuth();
+  const [me, setMe] = useState(null);
+  const [locating, setLocating] = useState(false);
+  const [flyTarget, setFlyTarget] = useState(null);
+  const { setUser, user } = useAuth();
+  const { settings } = useSettings();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const markerRefs = useRef({});
@@ -232,6 +252,62 @@ export default function MapPage() {
     return () => clearTimeout(t);
   }, [focusRid, routes]);
 
+  const goNearMe = useCallback(() => {
+    // Deselect: clear the "you are here" state, hide the nearest list, zoom out.
+    if (me) {
+      setMe(null);
+      setFlyTarget({ lat: 20, lng: 0, zoom: 2, _t: Date.now() });
+      return;
+    }
+    if (!settings.locationEnabled) {
+      toast.info("Turn on location features in Settings to use Near Me.");
+      return;
+    }
+    const fallbackHome = () => {
+      const h = user?.home_location;
+      if (h && h.lat != null && h.lng != null) {
+        setMe({ lat: h.lat, lng: h.lng, source: "home" });
+        setFlyTarget({ lat: h.lat, lng: h.lng, zoom: 11 });
+        toast.info("Using your saved home location.");
+      } else {
+        toast.error("Location unavailable — allow location access, or set a home location on your profile.");
+      }
+    };
+    if (!navigator.geolocation) return fallbackHome();
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude, source: "gps" };
+        setMe(loc);
+        setFlyTarget({ lat: loc.lat, lng: loc.lng, zoom: 11 });
+      },
+      () => {
+        setLocating(false);
+        fallbackHome();
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+    );
+  }, [me, settings.locationEnabled, user]);
+
+  const nearest = me
+    ? [
+        ...(showScans ? (points || []).map((p) => ({ kind: "scan", id: p.id, lat: p.lat, lng: p.lng, label: `${p.make || ""} ${p.model || ""}`.trim() || "Vehicle" })) : []),
+        ...(showRoutes ? routes.map((r) => ({ kind: "route", id: r.id, lat: r.lat, lng: r.lng, label: r.name || "Route" })) : []),
+      ]
+        .map((it) => ({ ...it, dist: haversineKm(me, it) }))
+        .sort((a, b) => a.dist - b.dist)
+        .slice(0, 6)
+    : [];
+
+  const flyToItem = (it) => {
+    setFlyTarget({ lat: it.lat, lng: it.lng, zoom: 14 });
+    setTimeout(() => {
+      const m = it.kind === "scan" ? markerRefs.current[it.id] : routeRefs.current[it.id];
+      if (m) m.openPopup();
+    }, 700);
+  };
+
   return (
     <div data-testid="map-page">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-4">
@@ -287,6 +363,19 @@ export default function MapPage() {
           />
           Routes
         </button>
+        <button
+          data-testid="map-near-me"
+          onClick={goNearMe}
+          disabled={locating}
+          className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 font-semibold transition-all duration-150 active:scale-95 disabled:opacity-60 ${
+            me
+              ? "border-primary bg-primary text-primary-foreground"
+              : "border-border bg-card text-foreground hover:bg-muted"
+          }`}
+        >
+          {locating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LocateFixed className="h-3.5 w-3.5" />}
+          Near me
+        </button>
       </div>
 
       {points === null ? (
@@ -298,7 +387,7 @@ export default function MapPage() {
           <MapContainer
             center={center}
             zoom={zoom}
-            className="h-[68vh] w-full"
+            className="h-[45vh] w-full sm:h-[68vh]"
             scrollWheelZoom
           >
             <TileLayer
@@ -306,6 +395,21 @@ export default function MapPage() {
               attribution="&copy; OpenStreetMap"
             />
             {hasFocus && <FlyToFocus lat={focusLat} lng={focusLng} zoom={flyZoom} />}
+            <FlyTo target={flyTarget} />
+            {me && (
+              <Marker position={[me.lat, me.lng]} icon={meIcon()}>
+                <Popup>
+                  <div className="w-40 text-center font-fredoka text-sm font-semibold text-foreground">
+                    You are here
+                    {me.source === "home" && (
+                      <span className="mt-0.5 block font-nunito text-xs font-normal text-muted-foreground">
+                        (saved home location)
+                      </span>
+                    )}
+                  </div>
+                </Popup>
+              </Marker>
+            )}
             {showScans && points.map((p) => (
               <Marker
                 key={p.id}
@@ -342,6 +446,53 @@ export default function MapPage() {
                 No located scans yet — tag a location when you scan
               </p>
             </div>
+          )}
+        </div>
+      )}
+
+      {me && (
+        <div data-testid="near-me-panel" className="card-cozy mt-4 p-4">
+          <div className="mb-3 flex items-center gap-2">
+            <LocateFixed className="h-4 w-4 text-primary" />
+            <span className="font-fredoka text-base font-bold text-foreground">Nearest to you</span>
+          </div>
+          {nearest.length === 0 ? (
+            <p className="font-nunito text-sm text-muted-foreground">
+              Nothing to show — try enabling the Scans or Routes filters above.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {nearest.map((it) => (
+                <li key={`${it.kind}-${it.id}`}>
+                  <button
+                    data-testid={`near-me-item-${it.id}`}
+                    onClick={() => flyToItem(it)}
+                    className="flex w-full items-center gap-3 rounded-xl border-2 border-border bg-card px-3 py-2 text-left transition-transform duration-150 hover:-translate-y-0.5 hover:bg-muted"
+                  >
+                    <span
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+                      style={{
+                        background: it.kind === "scan" ? "hsl(var(--primary) / 0.15)" : "hsl(var(--route-pin) / 0.18)",
+                        color: it.kind === "scan" ? "hsl(var(--primary))" : "hsl(var(--route-pin))",
+                      }}
+                    >
+                      {it.kind === "scan" ? <MapIcon className="h-4 w-4" /> : <RouteIcon className="h-4 w-4" />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-vt323 text-[10px] uppercase tracking-widest text-muted-foreground">
+                        {it.kind === "scan" ? "Scan" : "Route"}
+                      </span>
+                      <span className="block truncate font-fredoka text-sm font-semibold text-foreground">
+                        {it.label}
+                      </span>
+                    </span>
+                    <span className="shrink-0 font-fredoka text-sm font-bold text-primary">
+                      {formatDistance(it.dist)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
       )}

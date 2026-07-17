@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 from core.db import db
 from core.deps import current_user
-from core.feeds import known_filter, route_filter, user_filter
+from core.feeds import known_filter, route_filter, user_filter, distance_km
 from services.search import suggest_terms
 from services.reactions import REACTIONS, TARGET_TYPES, toggle, attach
 
@@ -52,6 +52,8 @@ async def get_feed(
     trait: str = "",
     livery: str = "",
     color: str = "",
+    lat: float = None,
+    lng: float = None,
     user: dict = Depends(current_user),
 ):
     limit = max(1, min(limit, 50))
@@ -72,11 +74,18 @@ async def get_feed(
     cl = (color or "").strip()
     if cl and cl != "all":
         query["color"] = cl
-    field, direction = _FEED_SORTS.get(sort, _FEED_SORTS["newest"])
-    cursor = db.car_records.find(query, {"_id": 0})
-    if sort == "make":
-        cursor = cursor.collation({"locale": "en", "strength": 2})  # case-insensitive A–Z
-    docs = await cursor.sort(field, direction).skip(skip).limit(limit).to_list(limit)
+    if sort == "nearest" and lat is not None and lng is not None:
+        # Distance sort needs the whole matching set (located pins first, then
+        # unlocated), computed in Python for stable pagination across pages.
+        rows = await db.car_records.find(query, {"_id": 0}).limit(2000).to_list(2000)
+        rows.sort(key=lambda d: distance_km(lat, lng, d.get("lat"), d.get("lng")))
+        docs = rows[skip:skip + limit]
+    else:
+        field, direction = _FEED_SORTS.get(sort, _FEED_SORTS["newest"])
+        cursor = db.car_records.find(query, {"_id": 0})
+        if sort == "make":
+            cursor = cursor.collation({"locale": "en", "strength": 2})  # case-insensitive A–Z
+        docs = await cursor.sort(field, direction).skip(skip).limit(limit).to_list(limit)
     # Normalize legacy records that predate the location/user_name fields.
     for d in docs:
         d.setdefault("user_name", None)

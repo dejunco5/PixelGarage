@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import {
   Settings as SettingsIcon, Sun, Moon, Zap, Image, Camera,
   MapPin, EyeOff, Ruler, Thermometer, Trash2, AlertTriangle, Loader2, Download,
-  MonitorSmartphone,
+  MonitorSmartphone, LocateFixed, Navigation,
 } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 import { useAuth } from "@/context/AuthContext";
@@ -184,17 +184,60 @@ export default function SettingsPage() {
           />
         </Row>
 
-        <Row Icon={settings.defaultPrecision === "exact" ? MapPin : EyeOff} title="Default scan location" desc="Choose whether new scans tag your exact spot or an approximate area.">
-          <Segmented
-            testid="setting-precision"
-            value={settings.defaultPrecision}
-            onChange={(v) => updateSetting("defaultPrecision", v)}
-            options={[
-              { id: "exact", label: "Exact", Icon: MapPin },
-              { id: "obscured", label: "Approx.", Icon: EyeOff },
-            ]}
-          />
-        </Row>
+        {/* Location */}
+        <div className="card-cozy p-5">
+          <div className="mb-4 flex items-start gap-3">
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+              <LocateFixed className="h-5 w-5" />
+            </span>
+            <div>
+              <h3 className="font-fredoka text-base font-bold text-foreground">Location</h3>
+              <p className="max-w-md font-nunito text-sm text-muted-foreground">
+                Used for <b>Near me</b> on the map, geotagging your scans, and recording routes. Your
+                browser's own location prompt is separate — it controls the actual permission.
+              </p>
+            </div>
+          </div>
+          <div className="space-y-4 sm:pl-12">
+            <div className="flex items-center justify-between gap-3 rounded-xl border-2 border-border bg-muted/40 px-4 py-3">
+              <div className="flex items-center gap-2">
+                <Navigation className="h-4 w-4 text-primary" />
+                <div>
+                  <p className="font-fredoka text-sm font-semibold text-foreground">Enable location features</p>
+                  <p className="font-nunito text-xs text-muted-foreground">
+                    {settings.locationEnabled
+                      ? "PixelGarage may ask for your location for the features above."
+                      : "PixelGarage won't request your location anywhere."}
+                  </p>
+                </div>
+              </div>
+              <Switch
+                data-testid="setting-location-enabled"
+                checked={settings.locationEnabled}
+                onCheckedChange={(v) => updateSetting("locationEnabled", v)}
+              />
+            </div>
+            <div
+              className={`flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between ${
+                settings.locationEnabled ? "" : "pointer-events-none opacity-50"
+              }`}
+            >
+              <span className="flex items-center gap-2 font-fredoka text-sm font-semibold text-foreground">
+                {settings.defaultPrecision === "exact" ? <MapPin className="h-4 w-4 text-primary" /> : <EyeOff className="h-4 w-4 text-primary" />}
+                Default scan location
+              </span>
+              <Segmented
+                testid="setting-precision"
+                value={settings.defaultPrecision}
+                onChange={(v) => updateSetting("defaultPrecision", v)}
+                options={[
+                  { id: "exact", label: "Exact", Icon: MapPin },
+                  { id: "obscured", label: "Approx.", Icon: EyeOff },
+                ]}
+              />
+            </div>
+          </div>
+        </div>
 
         {/* Combined units card */}
         <div className="card-cozy p-5">

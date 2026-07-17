@@ -42,3 +42,16 @@ def user_filter(user, base=None):
         f["is_guest"] = {"$ne": True}
         f["persona"] = {"$ne": True}
     return f
+
+
+def distance_km(lat1, lng1, lat2, lng2):
+    """Great-circle distance in km; used for 'nearest me' feed sorting."""
+    import math
+    if None in (lat1, lng1, lat2, lng2):
+        return float("inf")
+    r = 6371.0
+    d_lat = math.radians(lat2 - lat1)
+    d_lng = math.radians(lng2 - lng1)
+    a = (math.sin(d_lat / 2) ** 2
+         + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(d_lng / 2) ** 2)
+    return 2 * r * math.asin(math.sqrt(a))

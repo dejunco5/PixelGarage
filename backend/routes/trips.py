@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Depends
 
 from core.db import db
 from core.deps import current_user
-from core.feeds import route_filter
+from core.feeds import route_filter, distance_km
 from models.schemas import RouteCreate, RouteNotesUpdate
 from services.geo import path_distance_km, fetch_weather
 from services.gamification import apply_badges
@@ -184,6 +184,8 @@ async def routes_feed(
     source: str = "all",
     tag: str = "all",
     q: str = "",
+    lat: float = None,
+    lng: float = None,
     user: dict = Depends(current_user),
 ):
     limit = max(1, min(limit, 50))
@@ -191,11 +193,23 @@ async def routes_feed(
     query = _route_name_q(_route_source_cond(route_filter(user, {"visibility": "public"}), source), q)
     if tag and tag != "all":
         query["tags"] = tag
-    field, direction = _ROUTE_SORTS.get(sort, _ROUTE_SORTS["newest"])
-    docs = await db.routes.find(
-        query, {"_id": 0}
-    ).sort(field, direction).skip(skip).limit(limit).to_list(limit)
-    docs = [_with_path(d) for d in docs]
+    if sort == "nearest" and lat is not None and lng is not None:
+        rows = await db.routes.find(query, {"_id": 0}).limit(2000).to_list(2000)
+
+        def _rdist(d):
+            pts = d.get("points") or []
+            if not pts:
+                return float("inf")
+            return distance_km(lat, lng, pts[0].get("lat"), pts[0].get("lng"))
+
+        rows.sort(key=_rdist)
+        docs = [_with_path(d) for d in rows[skip:skip + limit]]
+    else:
+        field, direction = _ROUTE_SORTS.get(sort, _ROUTE_SORTS["newest"])
+        docs = await db.routes.find(
+            query, {"_id": 0}
+        ).sort(field, direction).skip(skip).limit(limit).to_list(limit)
+        docs = [_with_path(d) for d in docs]
     await attach("route", docs, user.get("user_id"))
     return docs
 

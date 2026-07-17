@@ -14,6 +14,7 @@ const DEFAULTS = {
   defaultPrecision: "exact", // "exact" | "obscured"
   distanceUnit: "km", // "km" | "mi"
   tempUnit: "C", // "C" | "F"
+  locationEnabled: true, // master gate for any location request
 };
 
 const KEYS = {
@@ -22,6 +23,7 @@ const KEYS = {
   defaultPrecision: "pg-default-precision",
   distanceUnit: "pg-distance-unit",
   tempUnit: "pg-temp-unit",
+  locationEnabled: "pg-location-enabled",
 };
 
 function coerce(key, raw) {
@@ -31,6 +33,7 @@ function coerce(key, raw) {
   if (key === "defaultPrecision") return raw === "exact" || raw === "obscured" ? raw : undefined;
   if (key === "distanceUnit") return raw === "km" || raw === "mi" ? raw : undefined;
   if (key === "tempUnit") return raw === "C" || raw === "F" ? raw : undefined;
+  if (key === "locationEnabled") return raw === "true" || raw === "false" ? raw === "true" : undefined;
   return undefined;
 }
 

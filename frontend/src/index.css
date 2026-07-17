@@ -550,6 +550,40 @@ body::before {
     background: hsl(var(--route-pin));
     border-radius: 4px;
 }
+/* "You are here" marker — a ringed, pulsing dot distinct from scan/route pins. */
+.map-pin-me {
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: hsl(var(--accent, var(--primary)) / 0.25);
+}
+.map-pin-me::before {
+    content: "";
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: hsl(var(--primary) / 0.35);
+    animation: pg-me-pulse 1.8s ease-out infinite;
+}
+.map-pin-me-dot {
+    position: relative;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: hsl(var(--primary));
+    border: 3px solid hsl(var(--card));
+    box-shadow: 0 0 0 2px hsl(var(--primary));
+}
+@keyframes pg-me-pulse {
+    0% { transform: scale(1); opacity: 0.6; }
+    100% { transform: scale(2.4); opacity: 0; }
+}
+.reduce-motion .map-pin-me::before { animation: none; }
+
 
 /* iOS Safari native date inputs ignore width:100% and size to intrinsic
    content (centering the value + overflowing the container). Reset the

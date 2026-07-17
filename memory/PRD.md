@@ -474,3 +474,10 @@ Verified by testing agent iter46: 100% frontend, all PASS, zero bugs (incl. real
 
 ## Map filter pills (2026-07-17)
 - `pages/MapPage.jsx` legend converted into two toggle pills (`map-filter-scans`, `map-filter-routes`) that show/hide scan and route markers independently. Active = filled color dot + tinted pill; deselected = hollow dot + muted. Default both on. Same component drives live + demo (identical). Verified via toggle marker counts (both=17, routes-only=6, scans-only=11, none=0).
+
+## Near Me + location features (2026-07-17)
+- **Map "Near Me"** (`MapPage.jsx`): a deselectable pill (`map-near-me`) beside the Scans/Routes filter pills. Select → geolocation (fallback: saved home_location → gentle toast), drops a pulsing "You are here" marker (`meIcon` in mapUtils + `.map-pin-me` CSS), flies to the user, and shows a STATIC "Nearest to you" list (`near-me-panel`, top ~6 by haversine, respects active filters; click item flies to pin + opens popup). Deselect → clears marker, hides list, zooms back out to world view [20,0] z2.
+- **Map height**: reduced to `h-[45vh]` on mobile portrait, `sm:h-[68vh]` on larger (was 68vh everywhere).
+- **Community feed "Nearest me" sort** (both vehicles + routes): backend `/feed` and `/routes/feed` accept `sort=nearest&lat&lng`, sorting the full matching set by `distance_km` (core/feeds.py) in Python for stable pagination (located pins first, unlocated last). Frontend `FeedPage` + `RoutesGrid` acquire location on selecting the sort (same GPS→home→toast fallback), gated by the master location setting.
+- **Settings "Location" section** (`SettingsPage.jsx`): master `locationEnabled` toggle (`setting-location-enabled`, default true, persisted via `/settings` + `SettingsUpdate.locationEnabled`) with the "Default scan location" precision control moved under it (disabled when off) + explanatory text (browser prompt is separate). Master toggle gates every location request: Near Me, feed nearest sort, ScanPage geotag picker, and RouteRecordPage live recording.
+- NOTE: inner fallback helpers must NOT be named `useHome` (eslint react-hooks treats `use*` as a Hook) — renamed to `fallbackHome`.

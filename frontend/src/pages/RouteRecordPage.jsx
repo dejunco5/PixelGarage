@@ -8,6 +8,7 @@ import {
 import api from "@/lib/api";
 import RouteMap from "@/components/RouteMap";
 import RouteSaveDialog from "@/components/RouteSaveDialog";
+import { useSettings } from "@/context/SettingsContext";
 import { haversineKm, pathDistanceKm, formatDistance, formatDuration } from "@/lib/routeUtils";
 
 export default function RouteRecordPage() {
@@ -15,6 +16,7 @@ export default function RouteRecordPage() {
   const mode = params.get("mode") || "live"; // live | manual | gpx
   const { state } = useLocation();
   const navigate = useNavigate();
+  const { settings } = useSettings();
 
   const [points, setPoints] = useState(mode === "gpx" ? state?.points || [] : []);
   const [center, setCenter] = useState([20, 0]);
@@ -52,7 +54,7 @@ export default function RouteRecordPage() {
 
   // Best-effort initial centering for live/manual modes.
   useEffect(() => {
-    if (mode === "gpx" || !navigator.geolocation) return;
+    if (mode === "gpx" || !navigator.geolocation || !settings.locationEnabled) return;
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setCenter([pos.coords.latitude, pos.coords.longitude]);
@@ -87,6 +89,10 @@ export default function RouteRecordPage() {
   };
 
   const handleStart = () => {
+    if (!settings.locationEnabled) {
+      setGeoError("Location features are turned off. Enable them in Settings to record live routes.");
+      return;
+    }
     if (!navigator.geolocation) {
       setGeoError("Geolocation is not supported on this device.");
       return;

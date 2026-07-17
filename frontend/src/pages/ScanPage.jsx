@@ -193,7 +193,7 @@ export default function ScanPage() {
         <>
           <DailyQuests className="mb-6" only="scan" />
           <CapturePanel onImage={handleImage} demo={user?.is_guest} />
-          {!user?.is_guest && (
+          {!user?.is_guest && settings.locationEnabled && (
             <LocationPicker
               location={location}
               setLocation={setLocation}
