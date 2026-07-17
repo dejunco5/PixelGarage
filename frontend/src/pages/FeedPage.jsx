@@ -147,23 +147,8 @@ function FeedCard({ item, hint = false }) {
                 {obscured ? "approx" : "located"}
               </span>
             )}
-            {traits.length > 0 && overlayVisible && (
-              <div
-                data-testid={`feed-traits-${item.id}`}
-                className="absolute bottom-2 right-2 flex max-w-[72%] flex-wrap justify-end gap-1"
-              >
-                {traits.slice(0, 3).map((t) => (
-                  <span
-                    key={t}
-                    className="rounded-full border border-secondary/50 bg-background/85 px-2 py-0.5 font-fredoka text-[10px] font-semibold text-secondary backdrop-blur-sm"
-                  >
-                    {traitLabel(t)}
-                  </span>
-                ))}
-              </div>
-            )}
           </div>
-          <div className="flex flex-1 items-start justify-between p-3">
+          <div className="flex flex-1 items-stretch justify-between gap-2 p-3">
             <div className="flex flex-col gap-1">
               <p className="font-fredoka text-base font-semibold text-foreground">
                 {item.make} <span className="text-primary">{item.model}</span>
@@ -175,6 +160,21 @@ function FeedCard({ item, hint = false }) {
                 )}
               </p>
             </div>
+            {traits.length > 0 && (
+              <div
+                data-testid={`feed-traits-${item.id}`}
+                className="flex max-w-[45%] flex-wrap content-end justify-end gap-1 self-end"
+              >
+                {traits.slice(0, 3).map((t) => (
+                  <span
+                    key={t}
+                    className="rounded-full border-2 border-secondary/40 bg-secondary/10 px-2 py-0.5 font-fredoka text-[10px] font-semibold text-secondary"
+                  >
+                    {traitLabel(t)}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
@@ -219,7 +219,7 @@ function FeedCard({ item, hint = false }) {
               {formatWhen(item.created_at)}
             </span>
             {item.description && (
-              <p className="font-nunito text-sm leading-relaxed text-muted-foreground">
+              <p className="line-clamp-3 font-nunito text-sm leading-relaxed text-muted-foreground">
                 {item.description}
               </p>
             )}
@@ -288,6 +288,11 @@ export default function FeedPage() {
     setRouteTag(tag);
     setTimeout(() => catchesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
   };
+  const handleTraitClick = (trait) => {
+    setCategory("vehicles");
+    setFilterTrait(trait);
+    setTimeout(() => catchesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  };
   const [items, setItems] = useState(null);
   const [counts, setCounts] = useState({});
   const [total, setTotal] = useState(0);
@@ -302,6 +307,8 @@ export default function FeedPage() {
     }
   });
   const [filterType, setFilterType] = useState("all");
+  const [filterTrait, setFilterTrait] = useState(searchParams.get("trait") || "all");
+  const [traitCounts, setTraitCounts] = useState({});
   const [sortBy, setSortBy] = useState("newest");
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -331,15 +338,21 @@ export default function FeedPage() {
     } catch {
       /* ignore */
     }
+    try {
+      const { data } = await api.get(`/feed/trait-counts?q=${encodeURIComponent(searchTerm || "")}`);
+      setTraitCounts(data.counts || {});
+    } catch {
+      /* ignore */
+    }
   }, []);
 
   const load = useCallback(
-    async (skip, searchTerm, type, sort, reqId) => {
+    async (skip, searchTerm, type, sort, trait, reqId) => {
       try {
         const { data } = await api.get(
           `/feed?limit=${PAGE}&skip=${skip}&q=${encodeURIComponent(
             searchTerm || ""
-          )}&type=${encodeURIComponent(type)}&sort=${sort}`
+          )}&type=${encodeURIComponent(type)}&sort=${sort}&trait=${encodeURIComponent(trait || "all")}`
         );
         if (reqId != null && reqId !== reqRef.current) return; // stale response
         setHasMore(data.length === PAGE);
@@ -358,9 +371,9 @@ export default function FeedPage() {
 
   useEffect(() => {
     const id = ++reqRef.current;
-    load(0, debouncedSearch, filterType, sortBy, id);
+    load(0, debouncedSearch, filterType, sortBy, filterTrait, id);
     loadCounts(debouncedSearch);
-  }, [debouncedSearch, filterType, sortBy, load, loadCounts]);
+  }, [debouncedSearch, filterType, sortBy, filterTrait, load, loadCounts]);
 
   // Scroll to + highlight a card when arriving from the map ("view in feed").
   // If the card isn't on the loaded page, fetch it once and prepend it.
@@ -390,11 +403,13 @@ export default function FeedPage() {
 
   const loadMore = async () => {
     setLoadingMore(true);
-    await load(items.length, debouncedSearch, filterType, sortBy);
+    await load(items.length, debouncedSearch, filterType, sortBy, filterTrait);
     setLoadingMore(false);
   };
 
   const typeEntries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const traitEntries = Object.entries(traitCounts).sort((a, b) => b[1] - a[1]);
+  const traitTotal = traitEntries.reduce((n, [, c]) => n + c, 0);
   const searching = debouncedSearch.length > 0;
 
   return (
@@ -412,7 +427,7 @@ export default function FeedPage() {
         then scroll the feed for fresh sprites and routes rolling in from drivers all over.
       </p>
 
-      <CommunityPanel onVibeClick={handleVibeClick} />
+      <CommunityPanel onVibeClick={handleVibeClick} onTraitClick={handleTraitClick} />
 
       <h2 ref={catchesRef} className="mb-4 scroll-mt-24 font-fredoka text-xl font-bold text-foreground">Latest catches</h2>
 
@@ -447,7 +462,7 @@ export default function FeedPage() {
           {category === "vehicles" ? (
             <FilterSortMenu
               testid="feed-filter-sort"
-              activeCount={filterType !== "all" ? 1 : 0}
+              activeCount={(filterType !== "all" ? 1 : 0) + (filterTrait !== "all" ? 1 : 0)}
               sections={[
                 {
                   key: "type",
@@ -465,6 +480,20 @@ export default function FeedPage() {
                     })),
                   ],
                 },
+                ...(traitEntries.length > 0
+                  ? [{
+                      key: "trait",
+                      label: "Traits",
+                      value: filterTrait,
+                      onChange: setFilterTrait,
+                      defaultId: "all",
+                      options: [
+                        { id: "all", label: "All" },
+                        { id: "__any__", label: "Any trait", count: traitTotal },
+                        ...traitEntries.map(([tr, count]) => ({ id: tr, label: traitLabel(tr), count })),
+                      ],
+                    }]
+                  : []),
                 {
                   key: "sort",
                   label: "Sort by",

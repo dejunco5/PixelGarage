@@ -68,21 +68,29 @@ const LABELS = {
   electric: "Electric",
   "daily-use": "Daily Use",
   "eye-catching": "Eye-Catching",
+  shuttle: "Shuttle",
+  houseboat: "Houseboat",
+  seaplane: "Seaplane",
+  tour: "Tour",
+  "row-crop": "Row-Crop",
+  orchard: "Orchard",
+  rugged: "Rugged",
+  sporty: "Sporty",
 };
 
 const TYPES = {
   car: ["pristine", "modified", "classic", "slammed", "track-ready", "daily-driver", "barn-find", "luxury", "rare-spec", "weathered"],
   motorcycle: ["pristine", "custom", "cafe-racer", "cruiser", "track-ready", "vintage", "adventure", "chopper", "daily-rider", "weathered"],
-  truck: ["lifted", "work-worn", "pristine", "offroad", "hauling", "custom", "vintage", "heavy-duty", "daily-driver", "weathered"],
-  van: ["camper", "work-van", "pristine", "custom", "vintage", "daily-driver", "adventure-ready", "cargo", "weathered", "rare-spec"],
-  bus: ["vintage", "city-transit", "school-bus", "converted", "pristine", "double-decker", "tour-bus", "weathered", "retired", "custom"],
-  boat: ["pristine", "classic", "speedboat", "sailing", "fishing-rig", "yacht", "weathered", "restored", "docked", "rare"],
-  airplane: ["vintage", "commercial", "private-jet", "aerobatic", "military", "pristine", "prop-plane", "restored", "grounded", "rare"],
-  helicopter: ["civilian", "military", "rescue", "news-chopper", "vintage", "pristine", "utility", "private", "weathered", "rare"],
-  tractor: ["vintage", "work-worn", "restored", "heavy-duty", "pristine", "farm-ready", "compact", "classic", "rusty", "rare"],
+  truck: ["lifted", "offroad", "heavy-duty", "custom", "vintage", "daily-driver", "weathered", "pristine", "rare-spec", "luxury"],
+  van: ["camper", "work-van", "shuttle", "pristine", "custom", "vintage", "daily-driver", "weathered", "luxury", "rare-spec"],
+  bus: ["vintage", "city-transit", "school-bus", "converted", "pristine", "double-decker", "tour-bus", "weathered", "retired", "rare"],
+  boat: ["pristine", "classic", "speedboat", "sailing", "fishing-rig", "yacht", "weathered", "houseboat", "docked", "rare"],
+  airplane: ["vintage", "commercial", "private-jet", "aerobatic", "military", "pristine", "prop-plane", "seaplane", "grounded", "rare"],
+  helicopter: ["tour", "military", "rescue", "news-chopper", "vintage", "pristine", "utility", "private", "weathered", "rare"],
+  tractor: ["vintage", "rusty", "restored", "heavy-duty", "farm-ready", "compact", "utility", "row-crop", "rare", "orchard"],
   train: ["steam", "vintage", "modern", "freight", "passenger", "restored", "high-speed", "weathered", "retired", "rare"],
   bicycle: ["vintage", "custom", "road", "mountain", "bmx", "fixie", "electric", "pristine", "weathered", "rare"],
-  default: ["pristine", "modified", "vintage", "rare", "weathered", "custom", "classic", "restored", "daily-use", "eye-catching"],
+  default: ["pristine", "modified", "vintage", "rare", "weathered", "daily-use", "eye-catching", "luxury", "rugged", "sporty"],
 };
 
 export const MAX_VEHICLE_TRAITS = 5;

@@ -46,6 +46,7 @@ async def get_feed(
     q: str = "",
     type: str = "all",
     sort: str = "newest",
+    trait: str = "",
     _: dict = Depends(current_user),
 ):
     limit = max(1, min(limit, 50))
@@ -57,6 +58,9 @@ async def get_feed(
     tc = _feed_type_cond(type)
     if tc:
         query["$and"] = [tc]
+    tr = (trait or "").strip()
+    if tr and tr != "all":
+        query["traits"] = {"$exists": True, "$ne": []} if tr == "__any__" else tr
     field, direction = _FEED_SORTS.get(sort, _FEED_SORTS["newest"])
     cursor = db.car_records.find(query, {"_id": 0})
     if sort == "make":
@@ -96,6 +100,23 @@ async def feed_type_counts(q: str = "", _: dict = Depends(current_user)):
 @router.get("/feed/suggest")
 async def feed_suggest(q: str = "", _: dict = Depends(current_user)):
     return await suggest_terms(q, dict(KNOWN_FILTER))
+
+
+@router.get("/feed/trait-counts")
+async def feed_trait_counts(q: str = "", _: dict = Depends(current_user)):
+    """Per-trait counts across the public feed (respects search)."""
+    match = {**KNOWN_FILTER, "traits": {"$exists": True, "$ne": []}}
+    sf = _feed_search(q)
+    if sf:
+        match.update(sf)
+    rows = await db.car_records.aggregate([
+        {"$match": match},
+        {"$unwind": "$traits"},
+        {"$group": {"_id": "$traits", "count": {"$sum": 1}}},
+    ]).to_list(500)
+    counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
+    total = await db.car_records.count_documents(match)
+    return {"total": total, "counts": counts}
 
 
 @router.get("/map/points")
@@ -177,6 +198,19 @@ async def community_stats(_: dict = Depends(current_user)):
     if not vibes:
         vibes = await _vibes({})
 
+    # Trending vehicle traits — this week, falling back to all-time.
+    async def _traits(match):
+        return await db.car_records.aggregate([
+            {"$match": {**known, **match, "traits": {"$exists": True, "$ne": []}}},
+            {"$unwind": "$traits"},
+            {"$group": {"_id": "$traits", "count": {"$sum": 1}}},
+            {"$sort": {"count": -1}}, {"$limit": 5},
+        ]).to_list(5)
+
+    traits_trend = await _traits({"created_at": {"$gte": week}})
+    if not traits_trend:
+        traits_trend = await _traits({})
+
     return {
         "trending_brand": {"label": trend["_id"], "count": trend["count"]} if trend else None,
         "top_style": {"label": style["_id"], "count": style["count"]} if style else None,
@@ -193,6 +227,7 @@ async def community_stats(_: dict = Depends(current_user)):
         } if longest else None,
         "drivers": drivers,
         "trending_vibes": [{"tag": v["_id"], "count": v["count"]} for v in vibes],
+        "trending_traits": [{"trait": t["_id"], "count": t["count"]} for t in traits_trend],
     }
 
 

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import {
-  Warehouse, Loader2, ScanLine, Sticker,
+  Warehouse, Loader2, ScanLine, Sticker, Tag,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
   Radio, MousePointerClick, Upload,
 } from "lucide-react";
@@ -14,6 +14,7 @@ import CategoryToggle from "@/components/CategoryToggle";
 import RoutesGrid from "@/components/RoutesGrid";
 import AdSlot from "@/components/AdSlot";
 import { ROUTE_TAGS } from "@/lib/routeTags";
+import { traitLabel } from "@/lib/vehicleTraits";
 import VehicleInfoOverlay from "@/components/VehicleInfoOverlay";
 import { useAuth } from "@/context/AuthContext";
 
@@ -73,6 +74,8 @@ export default function GaragePage() {
   const [filterType, setFilterType] = useState("all");
   const [filterLivery, setFilterLivery] = useState("all");
   const [liveryCounts, setLiveryCounts] = useState({});
+  const [filterTrait, setFilterTrait] = useState("all");
+  const [traitCounts, setTraitCounts] = useState({});
   const [sortBy, setSortBy] = useState("newest");
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -127,17 +130,26 @@ export default function GaragePage() {
       } catch {
         /* ignore */
       }
+      try {
+        const { data } = await api.get(`/garage/trait-counts?q=${encodeURIComponent(searchTerm || "")}`);
+        if (reqId != null && reqId !== reqRef.current) return;
+        setTraitCounts(data.counts || {});
+      } catch {
+        /* ignore */
+      }
     },
     [handle401]
   );
 
   const load = useCallback(
-    async (skip, type, sort, searchTerm, livery, reqId) => {
+    async (skip, type, sort, searchTerm, livery, trait, reqId) => {
       try {
         const { data } = await api.get(
           `/garage?type=${encodeURIComponent(type)}&sort=${sort}&q=${encodeURIComponent(
             searchTerm || ""
-          )}&livery=${encodeURIComponent(livery || "all")}&skip=${skip}&limit=${PAGE}`
+          )}&livery=${encodeURIComponent(livery || "all")}&trait=${encodeURIComponent(
+            trait || "all"
+          )}&skip=${skip}&limit=${PAGE}`
         );
         if (reqId != null && reqId !== reqRef.current) return; // stale response
         setHasMore(data.length === PAGE);
@@ -153,9 +165,9 @@ export default function GaragePage() {
   // Reload list + counts whenever filter, sort, or search changes.
   useEffect(() => {
     const id = ++reqRef.current;
-    load(0, filterType, sortBy, debouncedSearch, filterLivery, id);
+    load(0, filterType, sortBy, debouncedSearch, filterLivery, filterTrait, id);
     loadCounts(debouncedSearch, id);
-  }, [filterType, sortBy, debouncedSearch, filterLivery, load, loadCounts]);
+  }, [filterType, sortBy, debouncedSearch, filterLivery, filterTrait, load, loadCounts]);
 
   // Scroll to + highlight a card when arriving from the map ("view in garage").
   // If the card isn't on the loaded page, fetch it once and prepend it.
@@ -185,7 +197,7 @@ export default function GaragePage() {
 
   const loadMore = async () => {
     setLoadingMore(true);
-    await load(items.length, filterType, sortBy, debouncedSearch, filterLivery);
+    await load(items.length, filterType, sortBy, debouncedSearch, filterLivery, filterTrait);
     setLoadingMore(false);
   };
 
@@ -203,6 +215,8 @@ export default function GaragePage() {
   const typeEntries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
   const liveryEntries = Object.entries(liveryCounts).sort((a, b) => b[1] - a[1]);
   const liveryTotal = liveryEntries.reduce((n, [, c]) => n + c, 0);
+  const traitEntries = Object.entries(traitCounts).sort((a, b) => b[1] - a[1]);
+  const traitTotal = traitEntries.reduce((n, [, c]) => n + c, 0);
   const searching = debouncedSearch.length > 0;
 
   return (
@@ -252,7 +266,7 @@ export default function GaragePage() {
         {category === "vehicles" ? (
           <FilterSortMenu
             testid="garage-filter-sort"
-            activeCount={(filterType !== "all" ? 1 : 0) + (filterLivery !== "all" ? 1 : 0)}
+            activeCount={(filterType !== "all" ? 1 : 0) + (filterLivery !== "all" ? 1 : 0) + (filterTrait !== "all" ? 1 : 0)}
             sections={[
               {
                 key: "type",
@@ -281,6 +295,20 @@ export default function GaragePage() {
                       { id: "all", label: "All" },
                       { id: "__any__", label: "Any livery", count: liveryTotal, Icon: Sticker },
                       ...liveryEntries.map(([lv, count]) => ({ id: lv, label: lv, count, Icon: Sticker })),
+                    ],
+                  }]
+                : []),
+              ...(traitEntries.length > 0
+                ? [{
+                    key: "trait",
+                    label: "Traits",
+                    value: filterTrait,
+                    onChange: setFilterTrait,
+                    defaultId: "all",
+                    options: [
+                      { id: "all", label: "All" },
+                      { id: "__any__", label: "Any trait", count: traitTotal, Icon: Tag },
+                      ...traitEntries.map(([tr, count]) => ({ id: tr, label: traitLabel(tr), count, Icon: Tag })),
                     ],
                   }]
                 : []),
