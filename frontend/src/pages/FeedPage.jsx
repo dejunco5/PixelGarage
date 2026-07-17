@@ -10,6 +10,7 @@ import api from "@/lib/api";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import SearchBox from "@/components/SearchBox";
 import FilterSortMenu from "@/components/FilterSortMenu";
+import ActiveFilterChips from "@/components/ActiveFilterChips";
 import CategoryToggle from "@/components/CategoryToggle";
 import CommunityPanel from "@/components/CommunityPanel";
 import RoutesGrid from "@/components/RoutesGrid";
@@ -569,6 +570,44 @@ export default function FeedPage() {
   const paintOpts = paintOptions({ liveryCounts, colorCounts, liveryTotal });
   const searching = debouncedSearch.length > 0;
 
+  const feedVehicleSections = [
+    {
+      key: "type",
+      label: "Vehicle type",
+      value: filterType,
+      onChange: setFilterType,
+      defaultId: "all",
+      options: [
+        { id: "all", label: "All", count: total },
+        ...typeEntries.map(([t, count]) => ({ id: t, label: t, count, Icon: TYPE_ICONS[t] || Car })),
+      ],
+    },
+    ...(traitEntries.length > 0
+      ? [{
+          key: "trait",
+          label: "Traits",
+          value: filterTrait,
+          onChange: setFilterTrait,
+          defaultId: "all",
+          options: [
+            { id: "all", label: "All" },
+            { id: "__any__", label: "Any trait", count: traitTotal },
+            ...traitEntries.map(([tr, count]) => ({ id: tr, label: traitLabel(tr), count })),
+          ],
+        }]
+      : []),
+    ...(paintOpts.length > 1
+      ? [{ key: "paint", label: "Livery / Color", value: filterPaint, onChange: setFilterPaint, defaultId: "all", options: paintOpts }]
+      : []),
+    { key: "sort", label: "Sort", value: sortBy, onChange: handleVehicleSort, defaultId: "newest", options: FEED_SORTS },
+  ];
+
+  const feedRouteSections = [
+    { key: "source", label: "Recorded via", value: routeSource, onChange: setRouteSource, defaultId: "all", options: ROUTE_SOURCES },
+    { key: "vibe", label: "Vibe", value: routeTag, onChange: setRouteTag, defaultId: "all", options: ROUTE_VIBES },
+    { key: "sort", label: "Sort", value: routeSort, onChange: handleRouteSort, defaultId: "newest", options: ROUTE_SORTS },
+  ];
+
   return (
     <div data-testid="feed-page">
       <div className="mb-3 flex items-center gap-3">
@@ -662,90 +701,21 @@ export default function FeedPage() {
             <FilterSortMenu
               testid="feed-filter-sort"
               activeCount={(filterType !== "all" ? 1 : 0) + (filterTrait !== "all" ? 1 : 0) + paintActive(filterPaint)}
-              sections={[
-                {
-                  key: "type",
-                  label: "Vehicle type",
-                  value: filterType,
-                  onChange: setFilterType,
-                  defaultId: "all",
-                  options: [
-                    { id: "all", label: "All", count: total },
-                    ...typeEntries.map(([t, count]) => ({
-                      id: t,
-                      label: t,
-                      count,
-                      Icon: TYPE_ICONS[t] || Car,
-                    })),
-                  ],
-                },
-                ...(traitEntries.length > 0
-                  ? [{
-                      key: "trait",
-                      label: "Traits",
-                      value: filterTrait,
-                      onChange: setFilterTrait,
-                      defaultId: "all",
-                      options: [
-                        { id: "all", label: "All" },
-                        { id: "__any__", label: "Any trait", count: traitTotal },
-                        ...traitEntries.map(([tr, count]) => ({ id: tr, label: traitLabel(tr), count })),
-                      ],
-                    }]
-                  : []),
-                ...(paintOpts.length > 1
-                  ? [{
-                      key: "paint",
-                      label: "Livery / Color",
-                      value: filterPaint,
-                      onChange: setFilterPaint,
-                      defaultId: "all",
-                      options: paintOpts,
-                    }]
-                  : []),
-                {
-                  key: "sort",
-                  label: "Sort by",
-                  value: sortBy,
-                  onChange: handleVehicleSort,
-                  defaultId: "newest",
-                  options: FEED_SORTS,
-                },
-              ]}
+              sections={feedVehicleSections}
             />
           ) : (
             <FilterSortMenu
               testid="feed-routes-filter-sort"
               activeCount={(routeSource !== "all" ? 1 : 0) + (routeTag !== "all" ? 1 : 0)}
-              sections={[
-                {
-                  key: "source",
-                  label: "Recorded via",
-                  value: routeSource,
-                  onChange: setRouteSource,
-                  defaultId: "all",
-                  options: ROUTE_SOURCES,
-                },
-                {
-                  key: "vibe",
-                  label: "Vibe",
-                  value: routeTag,
-                  onChange: setRouteTag,
-                  defaultId: "all",
-                  options: ROUTE_VIBES,
-                },
-                {
-                  key: "sort",
-                  label: "Sort by",
-                  value: routeSort,
-                  onChange: handleRouteSort,
-                  defaultId: "newest",
-                  options: ROUTE_SORTS,
-                },
-              ]}
+              sections={feedRouteSections}
             />
           )}
         </div>
+
+      <ActiveFilterChips
+        sections={category === "vehicles" ? feedVehicleSections : feedRouteSections}
+        testid="feed-active-filters"
+      />
 
       {category === "routes" ? (
         <RoutesGrid mine={false} search={routeSearch} sort={routeSort} source={routeSource} tag={routeTag} lat={routeSort === "nearest" ? me?.lat ?? null : null} lng={routeSort === "nearest" ? me?.lng ?? null : null} />

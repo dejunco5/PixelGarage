@@ -1,0 +1,107 @@
+{
+  "summary": "Frontend-only verification of two new PixelGarage UI features: (1) ActiveFilterChips + Reset all on /feed and /garage (both Vehicles + Routes tabs, desktop + mobile) and (2) RouteSaveDialog rendering as a bottom Drawer on mobile / centered modal on desktop. BOTH FEATURES PASS.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "detailed_results": {
+    "feature_1_active_filter_chips": {
+      "feed_vehicles_desktop": {
+        "chips_row_hidden_when_defaults": true,
+        "type_chip_after_car_filter": "VEHICLE TYPE: Car",
+        "sort_chip_after_oldest": "SORT: Oldest",
+        "reset_all_button_visible": true,
+        "remove_single_chip_works": true,
+        "reset_all_clears_row": true,
+        "verdict": "PASS"
+      },
+      "feed_routes_desktop": {
+        "source_chip": "RECORDED VIA: Live",
+        "sort_chip": "SORT: Oldest",
+        "remove_sort_chip_keeps_source": true,
+        "reset_all_clears_row": true,
+        "verdict": "PASS"
+      },
+      "garage_vehicles_desktop": {
+        "type_chip": "VEHICLE TYPE: Car",
+        "sort_chip": "SORT: Oldest",
+        "remove_type_keeps_sort": true,
+        "reset_all_clears_row": true,
+        "verdict": "PASS"
+      },
+      "garage_routes_desktop": {
+        "vibe_chip": "VIBE: Scenic",
+        "sort_chip": "SORT: Oldest",
+        "reset_all_clears_row": true,
+        "verdict": "PASS"
+      },
+      "feed_vehicles_mobile": {
+        "chips_row_below_filter_control_bar_on_page": true,
+        "type_chip": "VEHICLE TYPE: Car",
+        "sort_chip": "SORT: Oldest",
+        "remove_type_keeps_sort": true,
+        "reset_all_clears_row": true,
+        "verdict": "PASS"
+      },
+      "feed_routes_mobile": {
+        "source_chip_present": true,
+        "sort_chip_present": true,
+        "reset_all_clears_row": true,
+        "verdict": "PASS"
+      },
+      "garage_vehicles_mobile": {
+        "type_chip": "VEHICLE TYPE: Car",
+        "sort_chip": "SORT: Oldest",
+        "reset_all_clears_row": true,
+        "verdict": "PASS"
+      },
+      "testid_pattern_confirmed": "feed-active-filters / feed-active-filters-chip-{type|sort|source|vibe} / feed-active-filters-reset-all AND garage-active-filters / garage-active-filters-chip-{type|sort|vibe|source} / garage-active-filters-reset-all"
+    },
+    "feature_2_route_save_dialog": {
+      "mobile": {
+        "trigger_path": "/routes/new?mode=manual -> place 3 map points -> click route-save-btn",
+        "route_save_dialog_present": true,
+        "vaul_drawer_ancestor": "data-vaul-drawer",
+        "role": "dialog",
+        "spans_full_width_x_0": true,
+        "reaches_bottom_of_viewport": true,
+        "drag_handle_present": true,
+        "route_save_close_x_absent_on_mobile": true,
+        "all_field_testids_present": ["route-name-input","route-desc-input","route-date-input","route-vehicle-select","route-vis-unlisted","route-vis-public","route-save-cancel","route-save-submit"],
+        "empty_name_toast": "Give your route a name",
+        "save_flow": "PASS — filled name TEST_MobileDrawerRoute, submitted, navigated to /routes/43cc4c11-3065-4fa4-a51c-f97634908440 (seed data created)",
+        "body_scrollable_save_reachable": true,
+        "verdict": "PASS"
+      },
+      "desktop": {
+        "route_save_dialog_present": true,
+        "route_save_close_x_present": true,
+        "centered_modal": "rect x=736 width=448 in 1920 viewport",
+        "vaul_drawer_handle_absent": true,
+        "cancel_closes_dialog": true,
+        "verdict": "PASS"
+      }
+    }
+  },
+  "test_report_links": [
+    "/app/test_reports/feed_veh_desktop_final.png",
+    "/app/test_reports/feed_chips_mobile.png",
+    "/app/test_reports/garage_chips_mobile.png",
+    "/app/test_reports/route_save_mobile_v2.png",
+    "/app/test_reports/route_save_desktop_v2.png"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "ActiveFilterChips (46 LOC) is a clean, small, reusable component that reads the exact same `sections` array driving FilterSortMenu — keeps chips + menu perfectly in sync. Good separation of concerns.",
+    "The chip itself is a single <button> that both displays the label and resets the section on click (with X icon inside). Simple and predictable.",
+    "RouteSaveDialog useIsMobile hook uses matchMedia change listener correctly with cleanup — no memory leaks, SSR-safe with `typeof window !== undefined` guard.",
+    "Nice touch: desktop code path locks body overflow only when !isMobile (drawer handles its own scroll lock). Small but correct detail.",
+    "Minor observation: on FilterSortMenu popover (desktop), the panel can grow taller than the viewport (Vehicle Type + Traits + Livery + Sort all stacked), causing sort options to render off-screen at 1080p height. Not a chips bug, but the popover itself could benefit from max-height + internal scroll. Non-blocking; users can still scroll the popover with the wheel."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (skipped per request)", "frontend": "100% (2 of 2 features PASS across desktop + mobile)"},
+  "test_credentials": "demo@pixelgarage.app / Demo1234!",
+  "seed_data_creation": "One route created during mobile RouteSaveDialog save test: name='TEST_MobileDrawerRoute', id=43cc4c11-3065-4fa4-a51c-f97634908440. Visibility=unlisted so it won't pollute community. Main agent can delete via DELETE /api/routes/{id} if desired.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Login uses [data-testid='auth-submit'] (there are TWO 'Sign In' buttons — the login-tab and the submit — never rely on role name text). RouteRecordPage path is /routes/new NOT /routes/record (mode=live|manual|gpx query param). For chip testing, FilterSortMenu option testids follow pattern {menuTestid}-{sectionKey}-{optId}, e.g. feed-filter-sort-type-Car, feed-filter-sort-sort-oldest, feed-routes-filter-sort-source-live, garage-routes-filter-sort-vibe-scenic. Chips row testids: feed-active-filters / garage-active-filters + child chip-{sectionKey} + -reset-all. On desktop the FilterSortMenu popover can overflow the viewport height when many sections are present, causing later options (Sort at bottom) to be outside viewport — use JS click (document.querySelector(...).click()) or scroll_into_view_if_needed as a workaround. RouteSaveDialog on mobile is a vaul Drawer (has data-vaul-drawer ancestor) with a drag handle and no close X; on desktop it has route-save-close (X).",
+  "rca of the issue": "No issues found. Both new features work end-to-end. Chips render only when a section's value != defaultId, correctly show 'Section label: option label' with an X, clicking a chip resets only that section, and Reset all clears every section back to defaults (chips row then disappears). RouteSaveDialog correctly branches on useIsMobile(768) — mobile uses shadcn <Drawer> (bottom sheet with drag handle, full-width, reaches bottom of viewport, scrollable body so Save button remains reachable), desktop uses the createPortal centered modal with a close X. Name validation and full save→navigate flow both work on mobile."
+}

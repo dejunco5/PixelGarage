@@ -10,6 +10,7 @@ import api from "@/lib/api";
 import Gallery from "@/components/Gallery";
 import SearchBox from "@/components/SearchBox";
 import FilterSortMenu from "@/components/FilterSortMenu";
+import ActiveFilterChips from "@/components/ActiveFilterChips";
 import CategoryToggle from "@/components/CategoryToggle";
 import RoutesGrid from "@/components/RoutesGrid";
 import AdSlot from "@/components/AdSlot";
@@ -296,6 +297,51 @@ export default function GaragePage() {
   const searching = debouncedSearch.length > 0;
   const adsActive = Boolean(process.env.REACT_APP_ADSENSE_CLIENT) && !user?.is_pro;
 
+  const garageVehicleSections = [
+    {
+      key: "type",
+      label: "Vehicle type",
+      value: filterType,
+      onChange: setFilterType,
+      defaultId: "all",
+      options: [
+        { id: "all", label: "All", count: total },
+        ...typeEntries.map(([t, count]) => ({ id: t, label: t, count, Icon: TYPE_ICONS[t] || Car })),
+      ],
+    },
+    ...(paintOpts.length > 1
+      ? [{
+          key: "paint",
+          label: "Livery / Color",
+          value: filterPaint,
+          onChange: setFilterPaint,
+          defaultId: "all",
+          options: paintOpts.map((o) => ({ ...o, Icon: o.id.startsWith("c:") ? Palette : Sticker })),
+        }]
+      : []),
+    ...(traitEntries.length > 0
+      ? [{
+          key: "trait",
+          label: "Traits",
+          value: filterTrait,
+          onChange: setFilterTrait,
+          defaultId: "all",
+          options: [
+            { id: "all", label: "All" },
+            { id: "__any__", label: "Any trait", count: traitTotal, Icon: Tag },
+            ...traitEntries.map(([tr, count]) => ({ id: tr, label: traitLabel(tr), count, Icon: Tag })),
+          ],
+        }]
+      : []),
+    { key: "sort", label: "Sort", value: sortBy, onChange: setSortBy, defaultId: "newest", options: SORTS.map((s) => ({ id: s.id, label: s.label })) },
+  ];
+
+  const garageRouteSections = [
+    { key: "source", label: "Recorded via", value: routeSource, onChange: setRouteSource, defaultId: "all", options: ROUTE_SOURCES },
+    { key: "vibe", label: "Vibe", value: routeTag, onChange: setRouteTag, defaultId: "all", options: ROUTE_VIBES },
+    { key: "sort", label: "Sort", value: routeSort, onChange: setRouteSort, defaultId: "newest", options: ROUTE_SORTS },
+  ];
+
   return (
     <div data-testid="garage-page">
       <div className="mb-3 flex items-center gap-3">
@@ -344,90 +390,21 @@ export default function GaragePage() {
           <FilterSortMenu
             testid="garage-filter-sort"
             activeCount={(filterType !== "all" ? 1 : 0) + paintActive(filterPaint) + (filterTrait !== "all" ? 1 : 0)}
-            sections={[
-              {
-                key: "type",
-                label: "Vehicle type",
-                value: filterType,
-                onChange: setFilterType,
-                defaultId: "all",
-                options: [
-                  { id: "all", label: "All", count: total },
-                  ...typeEntries.map(([t, count]) => ({
-                    id: t,
-                    label: t,
-                    count,
-                    Icon: TYPE_ICONS[t] || Car,
-                  })),
-                ],
-              },
-              ...(paintOpts.length > 1
-                ? [{
-                    key: "paint",
-                    label: "Livery / Color",
-                    value: filterPaint,
-                    onChange: setFilterPaint,
-                    defaultId: "all",
-                    options: paintOpts.map((o) => ({ ...o, Icon: o.id.startsWith("c:") ? Palette : Sticker })),
-                  }]
-                : []),
-              ...(traitEntries.length > 0
-                ? [{
-                    key: "trait",
-                    label: "Traits",
-                    value: filterTrait,
-                    onChange: setFilterTrait,
-                    defaultId: "all",
-                    options: [
-                      { id: "all", label: "All" },
-                      { id: "__any__", label: "Any trait", count: traitTotal, Icon: Tag },
-                      ...traitEntries.map(([tr, count]) => ({ id: tr, label: traitLabel(tr), count, Icon: Tag })),
-                    ],
-                  }]
-                : []),
-              {
-                key: "sort",
-                label: "Sort by",
-                value: sortBy,
-                onChange: setSortBy,
-                defaultId: "newest",
-                options: SORTS.map((s) => ({ id: s.id, label: s.label })),
-              },
-            ]}
+            sections={garageVehicleSections}
           />
         ) : (
           <FilterSortMenu
             testid="garage-routes-filter-sort"
             activeCount={(routeSource !== "all" ? 1 : 0) + (routeTag !== "all" ? 1 : 0)}
-            sections={[
-              {
-                key: "source",
-                label: "Recorded via",
-                value: routeSource,
-                onChange: setRouteSource,
-                defaultId: "all",
-                options: ROUTE_SOURCES,
-              },
-              {
-                key: "vibe",
-                label: "Vibe",
-                value: routeTag,
-                onChange: setRouteTag,
-                defaultId: "all",
-                options: ROUTE_VIBES,
-              },
-              {
-                key: "sort",
-                label: "Sort by",
-                value: routeSort,
-                onChange: setRouteSort,
-                defaultId: "newest",
-                options: ROUTE_SORTS,
-              },
-            ]}
+            sections={garageRouteSections}
           />
         )}
       </div>
+
+      <ActiveFilterChips
+        sections={category === "vehicles" ? garageVehicleSections : garageRouteSections}
+        testid="garage-active-filters"
+      />
 
       {category === "routes" ? (
         <RoutesGrid mine={true} search={routeSearch} sort={routeSort} source={routeSource} tag={routeTag} />
