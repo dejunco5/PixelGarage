@@ -62,7 +62,7 @@ export default function RouteMap({
         attribution="&copy; OpenStreetMap"
       />
       {latlngs.length >= 2 && (
-        <Polyline positions={latlngs} pathOptions={{ color: "#f97316", weight: 5, opacity: 0.9 }} />
+        <Polyline positions={latlngs} pathOptions={{ className: "route-line", weight: 5, opacity: 0.9 }} />
       )}
       {points.length > 0 && <Marker position={latlngs[0]} icon={START_ICON} />}
       {points.length > 1 && <Marker position={latlngs[latlngs.length - 1]} icon={END_ICON} />}

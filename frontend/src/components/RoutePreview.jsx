@@ -97,7 +97,7 @@ export default function RoutePreview({ path = [], className = "", animate = true
         <Polyline
           ref={polyRef}
           positions={positions}
-          pathOptions={{ color: "#f97316", weight: 4, opacity: 0.9 }}
+          pathOptions={{ className: "route-line", weight: 4, opacity: 0.9 }}
         />
         <CircleMarker
           center={start}

@@ -366,4 +366,14 @@ Full UI audit (design_agent blueprint at /app/design_guidelines.json) implemente
 - **Community** (`FeedPage.jsx`): `community-view-toggle` (Feed default / Discover). Feed = catches grid + controls; Discover = CommunityPanel (Pulse, trending, Rarest, Most Loved, leaderboards). Vibe/trait clicks switch back to Feed with the filter applied.
 - **Fix**: ConsentBanner moved to `bottom-20 md:bottom-3` so it no longer overlaps the mobile bottom tab bar on first visit.
 - Verified: testing agent iter42 — all acceptance criteria met on desktop (1920) + mobile (390) + guest mode; ZERO ui/integration bugs. Only follow-up: admin dropdown items unverified (no admin password in test_credentials.md) — code mirrors existing admin logic.
+
+## Mobile Scan FAB + Consistency Audit fixes (2026-07-17)
+- **Bottom tab bar Scan FAB**: `BottomTabBar.jsx` reordered to [Routes, Garage, Scan(center), Community, Map]; Scan is a raised accent action button (the primary action) center of the mobile bar.
+- **Consistency audit** (2nd audit — element/color consistency, overlaps, spacing). Findings: app is highly token-driven & consistent. Fixes applied:
+  - **Route color** now theme-aware: route polylines (`RouteMap.jsx`, `RoutePreview.jsx`) switched from hardcoded orange `#f97316` to CSS class `.route-line { stroke: hsl(var(--route-pin)); }` (added in index.css) so the route line matches the route pins and adapts across all 10 themes.
+  - **ThemePicker labels** wrap to 2 lines (`line-clamp-2`, was `truncate`) so theme names like "Vintage Paper"/"Terminal Green" are fully readable (esp. mobile, no hover tooltip).
+  - **ConsentBanner** desktop position nudged `md:bottom-3` → `md:bottom-6` (and earlier `bottom-20` on mobile to clear the tab bar).
+  - Padding standardization (#5): determined NO change needed — standalone content cards already uniformly use p-5; the p-3/p-4 cards are intentional compact spec/stat/badge tiles. Forcing p-5 would have reduced consistency.
+  - Left as-is (universal conventions): map start/end markers (green/red), podium medal colors (gold/silver/bronze).
+- Verified via screenshots (route line renders teal on default theme; theme labels wrap). No functional/testing changes needed.
 - Verified: testing agent iter41 — backend 16/16 pass, frontend all pass, ZERO issues. Demo account notifications/quest data reset to clean afterward.

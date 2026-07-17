@@ -21,7 +21,7 @@ function Swatch({ theme, active, onSelect }) {
         <span className="h-3.5 w-3.5 rounded-full shadow-sm" style={{ background: swatch.primary }} />
         <span className="h-2 w-2 rounded-full shadow-sm" style={{ background: swatch.accent }} />
       </span>
-      <span className="min-w-0 flex-1 truncate font-fredoka text-xs font-semibold text-foreground">
+      <span className="min-w-0 flex-1 leading-tight line-clamp-2 font-fredoka text-xs font-semibold text-foreground">
         {theme.label}
       </span>
       {active && (

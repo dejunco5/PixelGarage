@@ -502,6 +502,10 @@ body::before {
     font-family: "Nunito", sans-serif;
     z-index: 0;
 }
+/* Route polylines use the per-theme route accent so they match route pins everywhere. */
+.route-line {
+    stroke: hsl(var(--route-pin));
+}
 .leaflet-tile {
     filter: sepia(0.22) saturate(1.25) brightness(1.02);
 }
