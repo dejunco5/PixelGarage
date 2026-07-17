@@ -5,11 +5,11 @@ import {
   Sparkles, Car, Gauge, Trophy, Crown, Warehouse, Heart, Flame, Cog, Zap, BatteryCharging, Compass,
 } from "lucide-react";
 import api from "@/lib/api";
+import { tierColor } from "@/lib/badges";
 
 const ICONS = {
   Sparkles, Car, Gauge, Trophy, Crown, Warehouse, Heart, Flame, Cog, Zap, BatteryCharging, Compass,
 };
-const TIER_COLOR = { bronze: "#c1793f", silver: "#9aa4ad", gold: "#e0a92b", platinum: "#3aa6a0", diamond: "#8b7fe8" };
 
 export default function PublicProfilePage() {
   const { userId } = useParams();
@@ -154,7 +154,7 @@ export default function PublicProfilePage() {
           >
             {data.badges.map((b) => {
               const Icon = ICONS[b.icon] || Sparkles;
-              const color = TIER_COLOR[b.tier] || "#c1793f";
+              const color = tierColor(b.tier);
               return (
                 <div
                   key={b.id}

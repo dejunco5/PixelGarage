@@ -7,6 +7,7 @@ import {
   CloudSun, MapPin, Map, CalendarCheck, Moon, Sunrise, KeyRound, CalendarDays,
   Gift,
 } from "lucide-react";
+import { tierColor } from "@/lib/badges";
 
 const ICONS = {
   Sparkles, Car, Gauge, Trophy, Crown, Warehouse, Heart, Flame, Cog, Zap,
@@ -17,18 +18,10 @@ const ICONS = {
   MapPin, Map, CalendarCheck, Moon, Sunrise, KeyRound, CalendarDays, Gift,
 };
 
-const TIER_COLOR = {
-  bronze: "#c1793f",
-  silver: "#9aa4ad",
-  gold: "#e0a92b",
-  platinum: "#3aa6a0",
-  diamond: "#8b7fe8",
-};
-
 export default function BadgeCard({ badge, mystery = false, isNew = false }) {
   const Icon = ICONS[badge.icon] || Sparkles;
   const earned = badge.earned;
-  const color = TIER_COLOR[badge.tier] || "#c1793f";
+  const color = tierColor(badge.tier);
 
   // Mystery mode: hide unearned badge identity to spark discovery.
   if (mystery && !earned) {

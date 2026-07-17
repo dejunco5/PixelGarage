@@ -3,6 +3,18 @@ import { toast } from "sonner";
 
 const KEY = "pg-new-badges";
 
+// Canonical badge tier colors — single source of truth (used by BadgeCard,
+// public profile, and anywhere badges render).
+export const TIER_COLOR = {
+  bronze: "#c1793f",
+  silver: "#9aa4ad",
+  gold: "#e0a92b",
+  platinum: "#3aa6a0",
+  diamond: "#8b7fe8",
+};
+
+export const tierColor = (tier) => TIER_COLOR[tier] || TIER_COLOR.bronze;
+
 export function getNewBadgeIds() {
   try {
     const raw = localStorage.getItem(KEY);
