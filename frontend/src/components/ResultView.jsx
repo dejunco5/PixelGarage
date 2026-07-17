@@ -140,10 +140,11 @@ export default function ResultView({
           >
             {owned && <Check className="h-4 w-4" />}
           </span>
-          <span className="flex items-center gap-2 font-fredoka text-sm font-semibold text-foreground">
-            <Key className="h-4 w-4 text-primary" /> I own this vehicle
+          <span className="font-fredoka text-sm font-semibold text-foreground">
+            <Key className="mr-1.5 inline h-4 w-4 align-[-2px] text-primary" />
+            I own this vehicle
             <span className="font-nunito font-normal text-muted-foreground">
-              — show it on your public profile
+              {" "}— show it on your public profile
             </span>
           </span>
         </button>
