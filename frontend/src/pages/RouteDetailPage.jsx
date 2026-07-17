@@ -216,21 +216,27 @@ ${trkpts}
           <button
             data-testid="route-navigate-btn"
             onClick={navigateToStart}
-            className="flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2.5 font-fredoka text-sm font-semibold text-foreground transition-transform hover:bg-muted active:translate-y-1 active:border-b-2"
+            disabled={isGuest}
+            title={isGuest ? "Available after signing up" : undefined}
+            className="flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2.5 font-fredoka text-sm font-semibold text-foreground transition-transform hover:bg-muted active:translate-y-1 active:border-b-2 disabled:pointer-events-none disabled:opacity-50"
           >
             <Navigation className="h-4 w-4" /> Navigate
           </button>
           <button
             data-testid="route-gpx-btn"
             onClick={exportGpx}
-            className="flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2.5 font-fredoka text-sm font-semibold text-foreground transition-transform hover:bg-muted active:translate-y-1 active:border-b-2"
+            disabled={isGuest}
+            title={isGuest ? "Available after signing up" : undefined}
+            className="flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2.5 font-fredoka text-sm font-semibold text-foreground transition-transform hover:bg-muted active:translate-y-1 active:border-b-2 disabled:pointer-events-none disabled:opacity-50"
           >
             <Download className="h-4 w-4" /> GPX
           </button>
           <button
             data-testid="route-share-btn"
             onClick={share}
-            className="flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2.5 font-fredoka text-sm font-semibold text-foreground transition-transform hover:bg-muted active:translate-y-1 active:border-b-2"
+            disabled={isGuest}
+            title={isGuest ? "Available after signing up" : undefined}
+            className="flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2.5 font-fredoka text-sm font-semibold text-foreground transition-transform hover:bg-muted active:translate-y-1 active:border-b-2 disabled:pointer-events-none disabled:opacity-50"
           >
             <Share2 className="h-4 w-4" /> Share
           </button>

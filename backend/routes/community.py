@@ -191,7 +191,16 @@ async def _rarest_rows(limit: int = 6, user=None):
 
 @router.get("/map/points")
 async def map_points(user: dict = Depends(current_user)):
-    query = {**known_filter(user), "lat": {"$ne": None}, "lng": {"$ne": None}}
+    if user.get("is_guest"):
+        # Guests see demo personas PLUS their own located scans (so opening the
+        # map from a garage item always lands on a visible pin).
+        query = {
+            "sprite_image": {"$ne": None}, "collected": {"$ne": False},
+            "lat": {"$ne": None}, "lng": {"$ne": None},
+            "$or": [{"persona": True}, {"user_id": user["user_id"]}],
+        }
+    else:
+        query = {**known_filter(user), "lat": {"$ne": None}, "lng": {"$ne": None}}
     docs = await db.car_records.find(
         query, {"_id": 0, "original_image": 0, "sprite_image": 0}
     ).sort("created_at", -1).limit(1000).to_list(1000)

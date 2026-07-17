@@ -46,6 +46,25 @@ ROUTE_TAGS_POOL = [
     ["offroad", "epic"],
 ]
 
+# Well-separated world cities so scan + route pins never overlap when zoomed out.
+CITY_POOL = [
+    (34.0522, -118.2437),   # Los Angeles
+    (40.7128, -74.0060),    # New York
+    (51.5074, -0.1278),     # London
+    (48.8566, 2.3522),      # Paris
+    (35.6762, 139.6503),    # Tokyo
+    (-33.8688, 151.2093),   # Sydney
+    (52.5200, 13.4050),     # Berlin
+    (41.3874, 2.1686),      # Barcelona
+    (25.2048, 55.2708),     # Dubai
+    (43.6532, -79.3832),    # Toronto
+    (37.7749, -122.4194),   # San Francisco
+    (-23.5505, -46.6333),   # Sao Paulo
+    (1.3521, 103.8198),     # Singapore
+    (55.7558, 37.6173),     # Moscow
+    (19.4326, -99.1332),    # Mexico City
+]
+
 
 def _jitter(base, seed):
     # deterministic small offset so pins don't stack exactly
@@ -87,6 +106,7 @@ async def main():
     now = datetime.now(timezone.utc)
     persona_ids = []
     all_vehicle_ids = []
+    veh_i = 0  # global index into CITY_POOL for vehicles (distinct city each)
 
     for pi, p in enumerate(PERSONAS):
         pid = f"persona_{uuid.uuid4().hex[:10]}"
@@ -106,14 +126,14 @@ async def main():
             "created_at": (now - timedelta(days=40 + pi)).isoformat(),
         })
 
-        # assign 2 vehicles per persona (round-robin over source)
+        # assign 2 vehicles per persona — each in its OWN distinct city
         for k in range(2):
             si = (pi * 2 + k) % len(src_cars)
             src = dict(src_cars[si])
             vid = str(uuid.uuid4())
             all_vehicle_ids.append((vid, pid))
-            lat = _jitter(p["city"][0], pi * 3 + k)
-            lng = _jitter(p["city"][1], pi * 5 + k)
+            lat, lng = CITY_POOL[veh_i % len(CITY_POOL)]
+            veh_i += 1
             rec = {
                 "id": vid,
                 "user_id": pid,
@@ -131,6 +151,7 @@ async def main():
                 "confidence": src.get("confidence") or "High",
                 "sprite_image": src.get("sprite_image"),
                 "original_image": src.get("original_image"),
+                "description": src.get("description"),
                 "traits": src.get("traits") or [],
                 "lat": lat,
                 "lng": lng,
@@ -139,8 +160,8 @@ async def main():
             }
             await db.car_records.insert_one(rec)
 
-        # one public route per persona around their city
-        cx, cy = p["city"]
+        # one public route per persona — in a distinct city (offset from vehicles)
+        cx, cy = CITY_POOL[(10 + pi) % len(CITY_POOL)]
         pts = [{"lat": cx + i * 0.004, "lng": cy + i * 0.006} for i in range(6)]
         route_names = ["Coastal Cruise", "Downtown Loop", "Mountain Pass Run",
                        "Sunset Boulevard", "Old Town Wander"]

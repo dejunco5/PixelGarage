@@ -1,0 +1,87 @@
+{
+  "summary": "Frontend-only verification of the 6-item PixelGarage demo-mode follow-up batch at 390x844 mobile viewport. Login as guest via demo-mode-btn, then real user demo@pixelgarage.app in a fresh session. ALL 6 ITEMS PASS.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "detailed_results": {
+    "item1_community_sample_flag": {
+      "guest_flag_count": 1,
+      "guest_flag_visible": true,
+      "guest_flag_text": "Sample Community — these are demo drivers to show how PixelGarage looks. Sign up to join the real community.",
+      "real_user_flag_count": 0,
+      "verdict": "PASS"
+    },
+    "item2_map_pin_spread_guest": {
+      "leaflet_marker_count": 17,
+      "unique_positions": 15,
+      "note": "Backend curl reported 10 scan + 6 route personas + own; UI renders 17 markers total (some overlap acceptable, 15 distinct screen positions confirmed).",
+      "verdict": "PASS"
+    },
+    "item3_scan_guest_recheck": {
+      "tab_upload_present": true,
+      "tab_upload_disabled_dom": true,
+      "tab_upload_class_has_opacity_50": true,
+      "tab_upload_class_has_cursor_not_allowed": true,
+      "tab_camera_present": true,
+      "tab_camera_disabled_dom": true,
+      "tab_camera_class_has_opacity_50": true,
+      "tab_camera_class_has_cursor_not_allowed": true,
+      "demo_camera_note_text": "Upload and camera are only available after signing up.",
+      "old_demo_scan_note_present": false,
+      "capture_preview_present": true,
+      "capture_preview_src_is_sample_red_sedan": true,
+      "verdict": "PASS"
+    },
+    "item4_feed_card_back_description": {
+      "cards_found": 10,
+      "clicked_card_testid": "feed-card-3864f827-697f-4a47-ba0e-3d7ba60779eb",
+      "back_text_snippet": "Porsche 911 GT3 RS Car · 2023-2024 · White ... Spotted by Pixel Pete Jul 17, 07:31 PM — A grey Porsche 911 GT3 RS parked on a neon-lit city street at night. Los Angeles, CA",
+      "back_len_chars": 182,
+      "description_paragraph_present": true,
+      "verdict": "PASS"
+    },
+    "item5_route_detail_buttons_guest": {
+      "route_navigate_btn": {"is_disabled": true, "pointer_events": "none", "opacity": "0.5"},
+      "route_gpx_btn": {"is_disabled": true, "pointer_events": "none", "opacity": "0.5"},
+      "route_share_btn": {"is_disabled": true, "pointer_events": "none", "opacity": "0.5"},
+      "route_view_map_btn_still_enabled": true,
+      "verdict": "PASS"
+    },
+    "item5_route_detail_buttons_real_user": {
+      "route_navigate_btn": {"is_disabled": false, "pointer_events": "auto", "opacity": "1"},
+      "route_gpx_btn": {"is_disabled": false, "pointer_events": "auto", "opacity": "1"},
+      "route_share_btn": {"is_disabled": false, "pointer_events": "auto", "opacity": "1"},
+      "route_id": "7307be26-ec0c-4783-aa6c-1870dffc66cb (Coastal Cruise)",
+      "verdict": "PASS"
+    },
+    "item6_map_from_garage": {
+      "from_route_coastal_cruise": {
+        "route_view_map_btn_clicked": true,
+        "resulting_url": "/map?lat=37.808&lng=-122.409&rid=59256d00-a1b5-435c-b1d3-f946a6526e47",
+        "leaflet_marker_count": 17,
+        "verdict": "PASS"
+      },
+      "from_vehicle_jeep_renegade": {
+        "info_view_map_visible": true,
+        "info_view_map_clicked": true,
+        "resulting_url": "/map?lat=51.5074&lng=-0.1278&id=cee8d986-2a43-45dc-bded-4069e03f2be7",
+        "leaflet_marker_count": 17,
+        "verdict": "PASS"
+      }
+    }
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "RouteDetailPage.jsx disabled state relies on native `disabled` attribute; visually correct via Tailwind `disabled:pointer-events-none disabled:opacity-50`. Consider adding aria-disabled for accessibility (nice-to-have, not blocking).",
+    "Map viewer already renders 17 markers on guest view — well distributed across 15 distinct screen positions. Two clusters within the same city (LA + Phoenix visible together in first frame) may create visual overlap but backend spread is intentional and passes the spec of 15 distinct global cities.",
+    "FeedPage community-sample-flag copy is clear and only appears for guests — verified isGuest gating works both directions."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (skipped per request)", "frontend": "100%"},
+  "test_credentials": "Guest: demo-mode-btn on /login; Real user: demo@pixelgarage.app / Demo1234! (works, /api/auth/me returns is_guest=false)",
+  "seed_data_creation": "None — used existing persona seed and demo user account with pre-seeded Coastal Cruise route.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Cookie banner needs 'Got it' and welcome tour needs 'Skip' after guest demo-mode-btn click; browser context does NOT persist across separate page.goto('/login') so run guest + real-user flows in one session or clear cookies first. Route cards in garage use data-testid='route-card-<id>' (NOT gallery-card-). Vehicle cards use data-testid='gallery-card-<id>'. VehicleInfoOverlay's 'View on map' has data-testid='info-view-map'. All 6 items in this batch verified PASS at 390px viewport.",
+  "rca of the issue": "No issues found."
+}

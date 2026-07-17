@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, useMap } from "react-leaflet";
 import {
-  Rss, Loader2, User, MapPin, Compass,
+  Rss, Loader2, User, MapPin, Compass, Sparkles,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
   Radio, MousePointerClick, Upload,
 } from "lucide-react";
@@ -399,7 +399,7 @@ export default function FeedPage() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const reqRef = useRef(0);
-  const { setUser } = useAuth();
+  const { setUser, user } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -528,6 +528,19 @@ export default function FeedPage() {
         See what the community is spotting right now — fresh sprites and routes in the <b>Feed</b>, plus
         the live pulse, trending vibes and leaderboards under <b>Discover</b>.
       </p>
+
+      {user?.is_guest && (
+        <div
+          data-testid="community-sample-flag"
+          className="mb-6 flex items-center gap-2 rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 px-4 py-2.5"
+        >
+          <Sparkles className="h-4 w-4 shrink-0 text-primary" />
+          <p className="font-nunito text-sm text-foreground">
+            <strong>Sample Community</strong> — these are demo drivers to show how PixelGarage looks.
+            Sign up to join the real community.
+          </p>
+        </div>
+      )}
 
       <div
         data-testid="community-view-toggle"

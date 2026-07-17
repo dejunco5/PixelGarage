@@ -60,15 +60,22 @@ export default function CapturePanel({ onImage, demo = false }) {
       <div className="mb-5 flex gap-3">
         <button
           data-testid="tab-upload"
+          disabled={demo}
+          title={demo ? "Upload is only available after signing up" : undefined}
           className={`flex items-center gap-2 px-5 py-2.5 ${
-            mode === "upload" ? "btn-primary-cozy" : "btn-ghost-cozy"
+            demo
+              ? "btn-ghost-cozy cursor-not-allowed opacity-50"
+              : mode === "upload"
+              ? "btn-primary-cozy"
+              : "btn-ghost-cozy"
           }`}
           onClick={() => {
+            if (demo) return;
             setMode("upload");
-            if (!demo) setPreview(null);
+            setPreview(null);
           }}
         >
-          <Upload className="h-4 w-4" /> Upload
+          {demo ? <Lock className="h-4 w-4" /> : <Upload className="h-4 w-4" />} Upload
         </button>
         <button
           data-testid="tab-camera"
@@ -94,7 +101,7 @@ export default function CapturePanel({ onImage, demo = false }) {
       {demo && (
         <p data-testid="demo-camera-note" className="-mt-3 mb-4 flex items-center gap-1.5 font-nunito text-xs text-muted-foreground">
           <Lock className="h-3.5 w-3.5 text-primary" />
-          Camera is only available after signing up. Try the demo with the sample photo below.
+          Upload and camera are only available after signing up.
         </p>
       )}
 
