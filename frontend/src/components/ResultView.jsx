@@ -1,4 +1,5 @@
-import { RotateCcw, Download, Car, Check, Repeat, Loader2, Key } from "lucide-react";
+import { RotateCcw, Download, Car, Check, Repeat, Loader2, Key, Share2 } from "lucide-react";
+import { shareSprite } from "@/lib/share";
 
 const Stat = ({ label, value }) => (
   <div className="card-cozy p-3">
@@ -179,13 +180,24 @@ export default function ResultView({
             )}
           </div>
           {result.sprite_image && (
-            <button
-              data-testid="download-sprite-btn"
-              onClick={download}
-              className="mt-3 flex items-center gap-2 font-fredoka text-sm font-semibold text-secondary transition-opacity hover:opacity-70"
-            >
-              <Download className="h-4 w-4" /> Download Sprite
-            </button>
+            <div className="mt-3 flex flex-wrap items-center gap-5">
+              <button
+                data-testid="download-sprite-btn"
+                onClick={download}
+                className="flex items-center gap-2 font-fredoka text-sm font-semibold text-secondary transition-opacity hover:opacity-70"
+              >
+                <Download className="h-4 w-4" /> Download Sprite
+              </button>
+              {!demo && result.id && (
+                <button
+                  data-testid="share-sprite-btn"
+                  onClick={() => shareSprite(result.id, { make: result.make, model: result.model })}
+                  className="flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70"
+                >
+                  <Share2 className="h-4 w-4" /> Share Sprite
+                </button>
+              )}
+            </div>
           )}
         </div>
       </div>

@@ -17,6 +17,7 @@ from routes.vehicle import router as vehicle_router
 from routes.community import router as community_router
 from routes.payments import router as payments_router
 from routes.trips import router as trips_router
+from routes.share import router as share_router
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -31,7 +32,8 @@ async def root():
 
 
 for r in (auth_router, scan_router, garage_router, profile_router,
-          vehicle_router, community_router, payments_router, trips_router):
+          vehicle_router, community_router, payments_router, trips_router,
+          share_router):
     api_router.include_router(r)
 
 app.include_router(api_router)

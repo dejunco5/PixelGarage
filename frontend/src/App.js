@@ -21,6 +21,7 @@ import RouteDetailPage from "@/pages/RouteDetailPage";
 import ProPage from "@/pages/ProPage";
 import SettingsPage from "@/pages/SettingsPage";
 import PrivacyPage from "@/pages/PrivacyPage";
+import SharePage from "@/pages/SharePage";
 import ConsentBanner from "@/components/ConsentBanner";
 import { SettingsProvider } from "@/context/SettingsContext";
 
@@ -34,6 +35,7 @@ function AppRouter() {
     <Routes>
       <Route path="/login" element={<AuthPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/s/:shareId" element={<SharePage />} />
       <Route
         element={
           <ProtectedRoute>

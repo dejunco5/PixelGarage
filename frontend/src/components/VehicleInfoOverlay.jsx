@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Key, MapPin, Route as RouteIcon, Clock } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Key, MapPin, Route as RouteIcon, Clock, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import api from "@/lib/api";
+import { shareSprite } from "@/lib/share";
 import { formatDistance, formatDuration, formatDrivenDate } from "@/lib/routeUtils";
 import { useAuth } from "@/context/AuthContext";
 
@@ -239,6 +240,15 @@ export default function VehicleInfoOverlay({ records, startId, onClose, onNotesS
               className="flex items-center gap-2 rounded-full border-2 border-b-4 border-border bg-card px-4 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
             >
               <MapPin className="h-4 w-4 text-primary" /> View on map
+            </button>
+          )}
+          {hasSprite && !isGuest && (
+            <button
+              data-testid="info-share-btn"
+              onClick={() => shareSprite(item.id, { make: item.make, model: item.model })}
+              className="flex items-center gap-2 rounded-full border-2 border-b-4 border-border bg-card px-4 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+            >
+              <Share2 className="h-4 w-4 text-primary" /> Share sprite
             </button>
           )}
         </div>
