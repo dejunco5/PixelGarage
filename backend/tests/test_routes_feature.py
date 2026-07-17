@@ -25,7 +25,7 @@ class TestRegression:
         assert r.status_code == 200
         data = r.json()
         assert isinstance(data, list)
-        assert len(data) == 12
+        assert len(data) >= 12
 
     def test_auth_me(self, demo_client):
         r = demo_client.get(f"{BASE_URL}/api/auth/me")

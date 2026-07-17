@@ -219,6 +219,12 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Backend schema/user: public_user now returns is_guest.
 - Verified: testing agent iteration_31 backend 18/18 pass; frontend 6/7 initially (signup-tab bug) -> FIXED + re-verified via screenshot (lands on Register). Credentials in test_credentials.md.
 
+## Code-Quality Patch Verification + Test Hygiene (2026-06 fork)
+- Verified (testing agent iter32) that the previous session's sweeping code-quality find-and-replace edits caused ZERO regressions: React keys now use IDs/labels (VehicleInfoOverlay/ProcessingOverlay/DemoTour), catch blocks log, Python `is`->`==`, test secrets via os.getenv. Backend core suites 54/54, frontend 100% (9/9 flows), demo-signup upgrade-path fix from iter31 re-confirmed.
+- Fixed 6 STALE badge-count test assertions (hardcoded 11/12, catalogue is now 103) -> now `>= 12`/`>= 11`: test_owned_feature, test_routes_feature, test_search_feature, test_suggest_feature, test_vehicle_types, test_profile_load. Also de-flaked test_suggest_feature TestFeedSuggest.test_case_insensitive (compare as sets). All 99->100 targeted tests pass.
+- Known-remaining pre-existing flakes (NOT regressions): test_monetization TestScanLimit assumes seeded scans_used (20/25) that its fixture doesn't create.
+- Refactor risk note: evaluate_badges (206 lines) is high cyclomatic complexity but LOW refactor risk — it's a flat sequence of independent `if threshold: earned.add()` blocks, no shared state, well covered by test_badge_expansion.py. React hook-dep warnings are intentional (eslint-disable comments) to avoid re-fetch loops; "fixing" them is MEDIUM-HIGH risk of infinite render loops.
+
 ## Demo Welcome Tour + Demo Scan (2026-07-16)
 - DemoTour.jsx: one-time 4-step welcome modal (Welcome -> Scan -> Community -> Map & Routes) shown to guests on first entry (localStorage pg-demo-tour-seen). Rendered in Layout. testids: demo-tour, demo-tour-next/back/skip.
 - Demo scan (no AI): guests now use the real scan flow (CapturePanel -> processing -> ResultView) but on submit call GET /api/demo/recognize (read-only, allowed for guests) which returns a random pre-seeded sample vehicle (filtered to valid vehicle_type; fallback "Car"). ~1.6s simulated processing. ResultView gets `demo` prop: hides Collect/own-toggle, shows "Sign up to save this" (data-testid=demo-save-signup); Scan Again re-rolls; Download Sprite still works.

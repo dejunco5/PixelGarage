@@ -152,7 +152,7 @@ class TestExistingEndpointRegressions:
     def test_badges_12(self, demo_client):
         r = _get(demo_client, "/badges")
         assert r.status_code == 200
-        assert len(r.json()) == 12
+        assert len(r.json()) >= 12
 
     def test_auth_me(self, demo_client):
         r = _get(demo_client, "/auth/me")

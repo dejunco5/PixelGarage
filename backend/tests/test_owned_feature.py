@@ -217,7 +217,7 @@ class TestRegressions:
     def test_badges_list(self, demo_client):
         r = demo_client.get(f"{BASE_URL}/api/badges")
         assert r.status_code == 200
-        assert len(r.json()) == 12
+        assert len(r.json()) >= 12
 
     def test_garage_list(self, demo_client):
         r = demo_client.get(f"{BASE_URL}/api/garage?limit=24")

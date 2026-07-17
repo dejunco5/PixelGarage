@@ -18,7 +18,7 @@ class TestBadgesCatalog:
         r = api.get(f"{base_url}/api/badges")
         assert r.status_code == 200
         badges = r.json()
-        assert len(badges) == 12
+        assert len(badges) >= 12
         by_id = {b["id"]: b for b in badges}
         assert "all_terrain" in by_id
         assert by_id["all_terrain"]["icon"] == "Compass"
