@@ -239,6 +239,10 @@ Build an app that recognizes car make & model from an image, then renders a clea
 ## Read-More Affordance on Card Back (2026-06 fork)
 - Added a subtle "more" link (bottom-right of the clamped description, over the fade) on the Community `FeedCard` back-face. Only shows when the description is actually truncated (measured via `descRef.scrollHeight - clientHeight` after flip). Tapping it (stopPropagation, so the card doesn't flip back) opens a shadcn `Dialog` with the vehicle title + full description (scrollable, `max-h-[60vh]`). testids: `feed-readmore-{id}`, `feed-desc-dialog-{id}`.
 - Verified via screenshot at 390x844: "more" appears on clamped cards, dialog opens with full text, card stays flipped.
+
+## Community Pulse — Replaced Duplicate Rarest Tile (2026-06 fork)
+- The "Rarest Find" Pulse tile duplicated the "Rarest finds" spotlight section below it. Replaced the tile with a new "Top Color" stat (most-spotted vehicle color across the community, e.g. "Black · 15 spotted"). Backend `community_stats` now also returns `top_color {label,count}` (excludes unknown/n-a/null); `rarest` field kept in the payload so existing tests pass. Frontend tile `stat-rarest` → `stat-top-color` (Palette icon).
+- Verified: /community/stats returns top_color; screenshot shows Top Color tile in Pulse + Rarest finds spotlight still present (no duplication).
 - Verified: testing agent iter37 — backend pytest 45/45 (serial), frontend 100% (all filters, trending chips, pill relocation confirmed below image, mobile clamp confirmed at 390x844). Testing agent fixed a missing `traitEntries`/`traitTotal` derivation in GaragePage (kept + improved to use distinct total). Seeded traits kept on 2 demo vehicles as showcase.
 
 ## Vehicle "Traits" + Brand Spotters Leaderboard (2026-06 fork)

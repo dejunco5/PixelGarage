@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   TrendingUp, Shapes, Trophy, Zap, Gauge, Gem, MapPin, CalendarPlus,
-  Route as RouteIcon, Users, Layers, Compass, Award, User, Loader2, Flame, Sticker,
+  Route as RouteIcon, Users, Layers, Compass, Award, User, Loader2, Flame, Sticker, Palette,
 } from "lucide-react";
 import api from "@/lib/api";
 import { formatDistance } from "@/lib/routeUtils";
@@ -73,8 +73,8 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
     { testid: "stat-total-scans", Icon: Zap, label: "Sprites Minted", value: v(s.total_scans) },
     { testid: "stat-distance", Icon: Gauge, label: "Distance Driven",
       value: s.total_distance_km != null ? formatDistance(s.total_distance_km) : "—" },
-    { testid: "stat-rarest", Icon: Gem, label: "Rarest Find",
-      value: v(s.rarest?.label), sub: s.rarest ? "1 of a kind" : null },
+    { testid: "stat-top-color", Icon: Palette, label: "Top Color",
+      value: v(s.top_color?.label), sub: s.top_color ? `${s.top_color.count} spotted` : null },
     { testid: "stat-places", Icon: MapPin, label: "Places", value: v(s.places) },
     { testid: "stat-new-week", Icon: CalendarPlus, label: "New This Week", value: v(s.new_this_week) },
     { testid: "stat-longest", Icon: RouteIcon, label: "Longest Route",

@@ -234,6 +234,11 @@ async def community_stats(_: dict = Depends(current_user)):
         {"$match": {"count": 1}},
         {"$sample": {"size": 1}},
     ])
+    top_color = await one([
+        {"$match": {**known, "color": {"$nin": _UNKNOWN + ["N/A", "n/a", "None", "none", "null"]}}},
+        {"$group": {"_id": "$color", "count": {"$sum": 1}}},
+        {"$sort": {"count": -1}}, {"$limit": 1},
+    ])
     places = await one([
         {"$match": {**known, "lat": {"$ne": None}, "lng": {"$ne": None}}},
         {"$group": {"_id": {"lat": {"$round": ["$lat", 1]}, "lng": {"$round": ["$lng", 1]}}}},
@@ -280,6 +285,7 @@ async def community_stats(_: dict = Depends(current_user)):
         "total_scans": total_scans,
         "total_distance_km": round(dist[0]["km"], 1) if dist and dist[0].get("km") else 0,
         "rarest": {"label": f'{rare["_id"]["make"]} {rare["_id"]["model"]}'} if rare else None,
+        "top_color": {"label": top_color["_id"], "count": top_color["count"]} if top_color else None,
         "places": places["n"] if places else 0,
         "new_this_week": new_week,
         "longest_route": {
