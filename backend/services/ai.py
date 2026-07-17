@@ -147,8 +147,7 @@ async def generate_sprite(image_b64: str, car: dict) -> Optional[str]:
             f"This vehicle wears a distinctive {livery} livery: reproduce that livery's recognizable "
             f"color scheme and graphic style — its signature colors, stripes, panels and color blocking "
             f"as seen in the reference photo — so the sprite is instantly recognizable as a {livery} "
-            f"vehicle. Represent the livery ONLY through its signature colors, stripes and panel layout; "
-            f"do NOT render brand logos, wordmarks, emblems or trademarked text. "
+            f"vehicle. Capture the look and colors, not exact logos or fine text. "
         )
         text_rule = "No watermark, single vehicle."
     else:
