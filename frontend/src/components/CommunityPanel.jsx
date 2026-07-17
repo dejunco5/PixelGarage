@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect, useRef } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   TrendingUp, Shapes, Trophy, Zap, Gauge, Gem, MapPin, CalendarPlus,
   Route as RouteIcon, Users, Layers, Compass, Award, User, Loader2, Flame, Sticker, Palette, Heart,
@@ -56,6 +56,11 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
   const [rarest, setRarest] = useState([]);
   const [topHearts, setTopHearts] = useState([]);
   const [tab, setTab] = useState("collectors");
+  const [searchParams] = useSearchParams();
+  const rarestRef = useRef(null);
+  const lovedRef = useRef(null);
+  const scrolledRef = useRef(false);
+  const [flash, setFlash] = useState(null);
 
   useEffect(() => {
     api.get("/community/stats").then(({ data }) => setStats(data)).catch(() => setStats({}));
@@ -63,6 +68,21 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
     api.get("/community/rarest?limit=6").then(({ data }) => setRarest(data || [])).catch(() => setRarest([]));
     api.get("/community/top-hearts?limit=6").then(({ data }) => setTopHearts(data || [])).catch(() => setTopHearts([]));
   }, []);
+
+  // Jump to a spotlight section when arriving via a spotlight pill (?panel=rarest|loved).
+  useEffect(() => {
+    const panel = searchParams.get("panel");
+    if (!panel || scrolledRef.current) return;
+    const ready = (panel === "rarest" && rarest.length) || (panel === "loved" && topHearts.length);
+    if (!ready) return;
+    const el = panel === "rarest" ? rarestRef.current : lovedRef.current;
+    if (!el) return;
+    scrolledRef.current = true;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    setFlash(panel);
+    const t = setTimeout(() => setFlash(null), 2400);
+    return () => clearTimeout(t);
+  }, [searchParams, rarest, topHearts]);
 
   const s = stats || {};
   const v = (x) => (x == null ? "—" : x);
@@ -172,7 +192,11 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
 
       {/* Rarest finds spotlight */}
       {rarest.length > 0 && (
-        <div className="mt-6" data-testid="rarest-finds">
+        <div
+          ref={rarestRef}
+          className={`mt-6 scroll-mt-24 rounded-2xl transition-shadow duration-500 ${flash === "rarest" ? "ring-4 ring-primary/50 ring-offset-2 ring-offset-background" : ""}`}
+          data-testid="rarest-finds"
+        >
           <div className="mb-2 flex items-center gap-1.5">
             <Gem className="h-4 w-4 text-primary" />
             <span className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
@@ -203,7 +227,11 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
 
       {/* Most loved — top hearted vehicles & routes across the community */}
       {topHearts.length > 0 && (
-        <div className="mt-6" data-testid="top-hearts">
+        <div
+          ref={lovedRef}
+          className={`mt-6 scroll-mt-24 rounded-2xl transition-shadow duration-500 ${flash === "loved" ? "ring-4 ring-primary/50 ring-offset-2 ring-offset-background" : ""}`}
+          data-testid="top-hearts"
+        >
           <div className="mb-2 flex items-center gap-1.5">
             <Heart className="h-4 w-4 fill-primary text-primary" />
             <span className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
