@@ -423,3 +423,17 @@ Verified by testing agent iter43 (desktop 1920 + mobile 390), all 14 PASS, zero 
   1. Fresh browser session (cold open / PWA relaunch, detected via `sessionStorage['pg-session-started']`) always redirects to `/home`, EXCEPT deep/public links (`/s/`, `/u/`, `/privacy`, `/login`, OAuth `session_id=` hash) which are preserved.
   2. Scroll-to-top on every route change (pathname dep), iOS-safe: resets window + document.scrollingElement + documentElement + body scrollTop, and re-runs on next animation frame after paint.
 - Verified via screenshot tool (390px): opening /garage on a fresh session → /home; scroll y=1200 on garage → y=0 after navigating to /routes.
+
+
+## Demo Mode overhaul — static personas + demo UX (2026-07-17)
+Verified by testing agent iter44: 12/12 backend pytest + 100% frontend, all 8 items PASS, zero bugs.
+- **Static demo personas (item 8):** Guests now see ONLY a curated set of 5 static personas (Pixel Pete, Turbo Tanya, Cruise Carlos, Neon Nadia, Drift Dan) in Community feed/map/leaderboards/stats — never the real live community. Real signed-up users never see personas or guest clones.
+  - New `backend/core/feeds.py` (`known_filter`/`route_filter`/`user_filter`) branch by `user.is_guest`: guest → `persona:True`; real → exclude `guest` + `persona`. Applied across `routes/community.py` and `routes/trips.py` (all feed/map/leaderboard/stats/react/top-hearts/spotlight queries are now viewer-aware).
+  - Seeded via `backend/seed_personas.py` (idempotent): 5 persona users (avatars `/avatars/av1..5.png`, `persona:True`, earned_badges + total_quests_completed), 10 vehicles (copied sprites from demo account, given lat/lng), 5 public routes, 10 heart reactions. Re-run: `python backend/seed_personas.py`.
+- **Item 4:** deleted both "ZZ Test Route Delete" routes (seed script also purges them).
+- **Item 5 (vehicle info blank in demo):** root cause = `/api/vehicle-info` (POST) blocked by demo read-only middleware → 403. Added it to `_GUEST_WRITE_ALLOW` in `server.py` (read-only lookup that only upserts a shared cache). Overlay now populates specs/summary/lore for guests.
+- **Item 2/3 (scan demo):** `CapturePanel` accepts `demo` prop → pre-fills the upload box with a fixed generic cherry-red sedan photo (AI-generated, hosted URL), disables the Live Camera tab (greyed + lock + `demo-camera-note`), hides rights checkbox/clear button. `GET /api/demo/recognize` now returns a FIXED demo car (`backend/demo_assets.py DEMO_SCAN_CAR` = "Sunset Cruiser") whose sprite is a cel-shaded pixel-art render of that exact photo.
+- **Item 3 (routes demo):** `RoutesPage` for guests shows a single `routes-demo-tile` ("recording is a sign-up feature") + `routes-demo-signup-btn` instead of the 3 option cards.
+- **Item 7 (settings demo):** Export ZIP + Delete account buttons visible but disabled/greyed for guests (+ helper note).
+- **Item 1 (banner):** `DemoBanner` rewritten to a responsive stacked layout (text block + CTA), wraps cleanly on mobile portrait.
+- **Item 6 (diamond badge):** confirmed diamond `#8b7fe8` is a single source (`lib/badges.js TIER_COLOR` via `tierColor()`), used identically by BadgeCard/BadgeVault/ProfilePage and PublicProfilePage — no discrepancy, renders same everywhere. No change made (per user request to keep as-is).
