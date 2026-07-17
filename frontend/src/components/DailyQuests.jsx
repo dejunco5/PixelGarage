@@ -14,20 +14,20 @@ const ICONS = {
   Sparkles, Radio, MousePointerClick, Upload, Key, Target,
 };
 
-function QuestRow({ quest }) {
+function QuestRow({ quest, interactive }) {
   const navigate = useNavigate();
   const Icon = ICONS[quest.icon] || Target;
   const done = quest.done;
   const to = quest.cat === "scan" ? "/scan" : "/routes";
+  const Wrapper = interactive ? "button" : "div";
   return (
-    <button
-      type="button"
-      onClick={() => navigate(to)}
+    <Wrapper
+      {...(interactive ? { type: "button", onClick: () => navigate(to) } : {})}
       data-testid={`quest-row-${quest.cat}`}
       data-done={done ? "true" : "false"}
-      className={`flex w-full items-center gap-3 rounded-xl border-2 px-3 py-2.5 text-left transition-all duration-150 hover:-translate-y-0.5 ${
-        done ? "border-primary/60 bg-primary/10" : "border-border bg-card hover:bg-muted"
-      }`}
+      className={`flex w-full items-center gap-3 rounded-xl border-2 px-3 py-2.5 text-left transition-all duration-150 ${
+        done ? "border-primary/60 bg-primary/10" : "border-border bg-card"
+      } ${interactive ? "hover:-translate-y-0.5" + (done ? "" : " hover:bg-muted") : ""}`}
     >
       <span
         className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
@@ -48,8 +48,8 @@ function QuestRow({ quest }) {
           {quest.text}
         </span>
       </span>
-      {!done && <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />}
-    </button>
+      {interactive && !done && <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />}
+    </Wrapper>
   );
 }
 
@@ -115,7 +115,7 @@ export default function DailyQuests({ className = "", only }) {
       ) : (
         <div className="flex flex-col gap-2.5">
           {quests.map((q) => (
-            <QuestRow key={q.cat} quest={q} />
+            <QuestRow key={q.cat} quest={q} interactive={!only} />
           ))}
           <p data-testid="quest-footer" className="mt-1 font-nunito text-xs text-muted-foreground">
             {footer}
