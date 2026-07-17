@@ -32,7 +32,7 @@ api_router = APIRouter(prefix="/api")
 
 @api_router.get("/")
 async def root():
-    return {"message": "Pixel Garage API"}
+    return {"message": "PixelGarage API"}
 
 
 for r in (auth_router, scan_router, garage_router, profile_router,

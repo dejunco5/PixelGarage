@@ -93,6 +93,6 @@ async def notify_spotlight(user_id, kind, make, model, vehicle_id):
         f"Spotlight: {label}!",
         f"Your {make} {model} just entered the community's {label}.",
         "Gem" if kind == "rarest" else "Heart",
-        link=f"/feed?panel={'rarest' if kind == 'rarest' else 'loved'}",
+        link="/feed?view=discover",
         dedupe_key=f"spotlight:{kind}:{vehicle_id}",
     )

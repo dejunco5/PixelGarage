@@ -385,4 +385,11 @@ Full copy audit (titles, intros, CTAs, toasts, placeholders, empty states). App 
 - **Emoji**: removed 🎉 from the Pro success toast and the "You're Pro!" ProPage heading (app avoids emoji per prior user pref).
 - Deferred items (now DONE 2026-07-17): unified vehicle-notes placeholder ("Where you spotted it, a memory, mods, why it caught your eye…") across ResultView + VehicleInfoOverlay; unified route-notes placeholder ("What made this drive special? Add notes about the scenery, the stops, the company…") across RouteSaveDialog + RouteDetail; warmed the badges empty state on public profiles ("No badges earned yet — plenty of road ahead.").
 - Verified: frontend compiles; Routes H1 confirmed via screenshot. Copy-only, no functional change.
+
+## Backend↔Frontend Label/URL Alignment (2026-07-17)
+Frontend labels take precedence. Fixes:
+- **App name**: API root (`server.py`) message "Pixel Garage API" → "PixelGarage API" (frontend uses "PixelGarage", no space). share.py meta/og already used "PixelGarage" correctly.
+- **Deep-link URL**: spotlight notification link `/feed?panel={rarest|loved}` → `/feed?view=discover`. The Feed page reads `?view` (feed|discover), not `panel`; Rarest Finds/Most Loved live under Discover, so the old link was a dead deep-link. Now it opens Discover correctly.
+- Verified consistent (no change needed): all other notification links (`/scan`, `/routes`, `/profile`) match real frontend routes; quest/badge titles+bodies are single-source (backend-defined, shown identically in UI); backend "Record" strings are correct verbs for the live-GPS action (matches the "Record live" tab), not the renamed nav destination.
+- Verified: backend imports OK; `GET /api/` returns {"message":"PixelGarage API"}.
 - Verified: testing agent iter41 — backend 16/16 pass, frontend all pass, ZERO issues. Demo account notifications/quest data reset to clean afterward.
