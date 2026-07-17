@@ -483,4 +483,4 @@ Verified by testing agent iter46: 100% frontend, all PASS, zero bugs (incl. real
 - NOTE: inner fallback helpers must NOT be named `useHome` (eslint react-hooks treats `use*` as a Hook) — renamed to `fallbackHome`.
 
 ## Filter & Sort popover mobile overflow fix (2026-07-17)
-- `components/FilterSortMenu.jsx` PopoverContent was fixed `w-72` with `align="end"`, causing right-edge clipping on narrow iOS viewports. Now `w-[calc(100vw-1.5rem)] max-w-sm sm:w-80` + `collisionPadding={12}` + `max-h-[70vh] overflow-y-auto`. Fits within viewport on mobile (verified 390px), scrolls if tall. Applies to both Garage and Community (shared component).
+- `components/FilterSortMenu.jsx`: popover clipped on narrow iOS viewports (right edge, then top when trigger sits low on the page). Converted to **responsive**: mobile (<640px) uses a **bottom sheet** (`Drawer`/vaul, slides up with grab handle, `max-h-[85vh]`, internal scroll — never clips); desktop keeps the `Popover` (`w-80 max-w-[calc(100vw-1.5rem)] collisionPadding max-h-[70vh]`). Shared body content. Verified at 390px (full menu visible incl. "Nearest me"). Applies to Garage + Community.
