@@ -138,6 +138,22 @@ async def generate_sprite(image_b64: str, car: dict) -> Optional[str]:
 
     vtype = car.get("vehicle_type", "") or "vehicle"
     descriptor = f"{car.get('year','')} {car.get('color','')} {car.get('make','')} {car.get('model','')}".strip()
+
+    livery = (car.get("livery") or "").strip()
+    has_livery = bool(livery) and livery.lower() not in ("none", "unknown", "n/a", "null")
+    if has_livery:
+        descriptor = f"{descriptor} in {livery} livery colors"
+        livery_clause = (
+            f"This vehicle wears a distinctive {livery} livery: reproduce that livery's recognizable "
+            f"color scheme and graphic style — its signature colors, stripes, panels and color blocking "
+            f"as seen in the reference photo — so the sprite is instantly recognizable as a {livery} "
+            f"vehicle. Capture the look and colors, not exact logos or fine text. "
+        )
+        text_rule = "No watermark, single vehicle."
+    else:
+        livery_clause = ""
+        text_rule = "No text, no watermark, single vehicle."
+
     prompt = (
         f"Create a clean, high-definition retro pixel art sprite of this exact {vtype.lower()} "
         f"(a {descriptor}). Render it from a three-quarter (3/4) FRONT angle viewed slightly from "
@@ -145,7 +161,8 @@ async def generate_sprite(image_b64: str, car: dict) -> Optional[str]:
         f"Strong cel-shaded video-game style: bold outlines, flat cel-shaded color bands with only a few "
         f"distinct shades, hard-edged specular highlights, crisp aliased pixel edges (not photorealistic, "
         f"no smooth gradients), vibrant colors matching the real vehicle. "
-        f"Center the {vtype.lower()} on a flat solid dark background. No text, no watermark, single vehicle."
+        f"{livery_clause}"
+        f"Center the {vtype.lower()} on a flat solid dark background. {text_rule}"
     )
     msg = UserMessage(text=prompt, file_contents=[ImageContent(image_b64)])
     try:
@@ -156,6 +173,7 @@ async def generate_sprite(image_b64: str, car: dict) -> Optional[str]:
     if images:
         img = images[0]
         return f"data:{img['mime_type']};base64,{img['data']}"
+    logger.error(f"Sprite gen returned no image. Response head: {str(_)[:300]}")
     return None
 
 
