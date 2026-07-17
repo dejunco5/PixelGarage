@@ -13,7 +13,7 @@ const LB_TABS = [
   { id: "collectors", label: "Collectors", Icon: Layers, unit: "cars" },
   { id: "explorers", label: "Explorers", Icon: Compass, distance: true },
   { id: "diverse", label: "Most Diverse", Icon: Shapes, unit: "makes" },
-  { id: "spotters", label: "Brand Spotters", Icon: Sticker, unit: "liveries" },
+  { id: "spotters", label: "Brand Spotters", Icon: Sticker, unit: "liveries", singular: "livery" },
   { id: "badges", label: "Badges", Icon: Award, unit: "badges" },
 ];
 
@@ -84,10 +84,14 @@ export default function CommunityPanel({ onVibeClick }) {
   const activeTab = LB_TABS.find((t) => t.id === tab);
   const me = boards?.me?.[tab];
   const meInTop = rows.some((r) => r.user_id === myId);
-  const unitLabel = (val) =>
-    activeTab?.distance
-      ? formatDistance(val)
-      : `${val} ${val === 1 && activeTab?.unit ? activeTab.unit.replace(/s$/, "") : activeTab?.unit || ""}`;
+  const unitLabel = (val) => {
+    if (activeTab?.distance) return formatDistance(val);
+    const unit =
+      val === 1
+        ? activeTab?.singular || (activeTab?.unit ? activeTab.unit.replace(/s$/, "") : "")
+        : activeTab?.unit || "";
+    return `${val} ${unit}`;
+  };
 
   return (
     <section data-testid="community-panel" className="mb-10 card-cozy p-5 sm:p-6">

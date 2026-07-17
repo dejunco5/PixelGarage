@@ -17,17 +17,17 @@ class TestSpottersLeaderboard:
         # me.spotters key present
         assert "spotters" in data.get("me", {}), "me.spotters missing"
 
-    def test_demo_user_in_spotters_with_livery(self, demo_client):
-        """Demo user has >=1 FedEx-liveried seeded vehicle -> should appear in spotters (value>=1)."""
+    def test_spotters_value_matches_liveried_count(self, demo_client):
+        """Demo user's spotters value must equal their number of liveried garage vehicles."""
         me = demo_client.get(f"{BASE_URL}/api/auth/me").json()
         uid = me.get("user_id")
+        liveried = demo_client.get(f"{BASE_URL}/api/garage?livery=__any__&limit=50").json()
+        expected = len(liveried)
         boards = demo_client.get(f"{BASE_URL}/api/community/leaderboards").json()
-        spotters = boards["spotters"]
-        my_row = next((r for r in spotters if r["user_id"] == uid), None)
+        row = next((r for r in boards["spotters"] if r["user_id"] == uid), None)
         me_field = boards["me"]["spotters"]
-        # Either in the top rows or in the "me" field
-        val = (my_row and my_row["value"]) or (me_field and me_field["value"]) or 0
-        assert val >= 1, f"demo user should have >=1 livery, got {val}. spotters={spotters}, me={me_field}"
+        val = (row and row["value"]) or (me_field and me_field["value"]) or 0
+        assert val == expected, f"spotters value {val} != liveried garage count {expected}"
 
 
 # ---------- Traits on notes endpoint ---------- #
