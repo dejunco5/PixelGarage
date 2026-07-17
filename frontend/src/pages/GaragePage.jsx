@@ -88,7 +88,7 @@ export default function GaragePage() {
   const [spotlight, setSpotlight] = useState({});
   const fetchedFlagsRef = useRef(new Set());
   const reqRef = useRef(0);
-  const { setUser } = useAuth();
+  const { setUser, user } = useAuth();
   const navigate = useNavigate();
 
   const handle401 = useCallback(
@@ -220,6 +220,53 @@ export default function GaragePage() {
       .then(({ data }) => setSpotlight((prev) => ({ ...prev, ...data })))
       .catch(() => {});
   }, [items]);
+
+  // Delightful heads-up when one of your cars first enters a community spotlight.
+  useEffect(() => {
+    const userId = user?.user_id;
+    if (!userId || user?.is_guest) return;
+    const ids = Object.keys(spotlight);
+    if (ids.length === 0 || !items) return;
+
+    const seenKey = `pg-spotlight-seen:${userId}`;
+    const knownKey = `pg-spotlight-known:${userId}`;
+    let seen, known;
+    try {
+      seen = new Set(JSON.parse(localStorage.getItem(seenKey) || "[]"));
+      known = new Set(JSON.parse(localStorage.getItem(knownKey) || "[]"));
+    } catch {
+      seen = new Set();
+      known = new Set();
+    }
+
+    const byId = Object.fromEntries(items.map((i) => [i.id, i]));
+    const fresh = [];
+    for (const id of ids) {
+      const v = byId[id];
+      if (!v) continue; // wait until the vehicle's data is loaded
+      const firstEncounter = !known.has(id);
+      for (const [type, label] of [["rarest", "Rarest Finds"], ["top_liked", "Most Loved"]]) {
+        const key = `${id}:${type}`;
+        if (spotlight[id]?.[type]) {
+          if (!seen.has(key)) {
+            seen.add(key);
+            if (!firstEncounter) fresh.push({ v, label });
+          }
+        } else {
+          seen.delete(key);
+        }
+      }
+      known.add(id);
+    }
+    try {
+      localStorage.setItem(seenKey, JSON.stringify([...seen]));
+      localStorage.setItem(knownKey, JSON.stringify([...known]));
+    } catch { /* ignore */ }
+
+    fresh.slice(0, 3).forEach(({ v, label }) => {
+      toast.success(`Your ${v.make} ${v.model} just entered the community's ${label}!`);
+    });
+  }, [spotlight, items, user?.user_id, user?.is_guest]);
 
   const loadMore = async () => {
     setLoadingMore(true);

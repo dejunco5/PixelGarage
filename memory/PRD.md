@@ -329,3 +329,7 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Backend: `GET /community/spotlight-flags?ids=a,b,c` -> {id:{rarest,top_liked}}, computed from the same top-6 Rarest Finds + top-6 Most Loved sets (helpers `_rarest_rows`, `_top_hearts_items` extracted). GaragePage batch-fetches flags for loaded vehicle ids (deduped via ref) and passes a `spotlight` map to Gallery + overlay.
 - Verified: flags endpoint via curl (Audi=rarest+liked, Boeing=rarest, Panamera=none); pills render in both locations via screenshot.
 - Pills are now TAPPABLE: clicking "Rarest"/"Most loved" navigates to `/feed?panel=rarest|loved`; CommunityPanel reads the param, smooth-scrolls to that section and flashes a primary ring (~2.4s). Verified via screenshot (garage pill -> feed Most Loved highlighted).
+
+## Spotlight Entry Toast (2026-06 fork)
+- When one of the user's OWN vehicles first enters community Rarest Finds or Most Loved, GaragePage shows a celebratory toast ("Your {make} {model} just entered the community's {Rarest Finds|Most Loved}!").
+- Robust/pagination-safe via two localStorage sets per user: `pg-spotlight-known:{uid}` (vehicles ever seen — seeds silently on a vehicle's first encounter so no first-load spam) and `pg-spotlight-seen:{uid}` (currently-spotlighted id:type keys — removed when a car leaves so re-entry re-toasts). Only fires for loaded vehicles with data; capped at 3 toasts; skipped for guests/demo. Verified via screenshot.
