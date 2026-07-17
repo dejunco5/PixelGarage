@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { useConfirm } from "@/context/ConfirmContext";
 import { NOTIF_REFRESH_EVENT } from "@/lib/notifications";
 import {
   Popover, PopoverTrigger, PopoverContent,
@@ -33,6 +34,7 @@ function timeAgo(iso) {
 
 export default function NotificationBell() {
   const { user } = useAuth();
+  const confirm = useConfirm();
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
@@ -94,6 +96,12 @@ export default function NotificationBell() {
   };
 
   const clearAll = async () => {
+    const ok = await confirm({
+      title: "Clear all notifications?",
+      description: "This will permanently remove all of your notifications. This can't be undone.",
+      confirmText: "Clear all",
+    });
+    if (!ok) return;
     setItems([]);
     setUnread(0);
     await api.delete("/notifications").catch(() => {});

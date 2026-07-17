@@ -511,3 +511,8 @@ Verified by testing agent iter46: 100% frontend, all PASS, zero bugs (incl. real
 - Wired into ALL four content-delete call sites (at the button click, so cancelling never closes overlays or deletes): Gallery vehicle card, VehicleInfoOverlay "Remove", RouteCard (garage) trash, RouteDetailPage delete. Messages are contextual ("Remove this vehicle?" with make/model; "Delete this route?" with name) but the dialog/UX is unified.
 - `useConfirm` returns a no-op `() => true` fallback if used outside the provider (never silently breaks a delete).
 - Verified via screenshot: confirm renders above the vehicle-info overlay; Cancel dismisses without deleting and keeps the overlay open. Compiles clean.
+
+## Unified confirm extended to notifications + account deletion (2026-07-17)
+- **Clear all notifications** (`NotificationBell.jsx clearAll`): previously wiped notifications with NO confirm. Now routes through the app-wide `useConfirm()` ("Clear all notifications?" / "Clear all").
+- **Delete account** (`SettingsPage.jsx`): replaced the bespoke shadcn Dialog (confirmOpen state) with the unified `useConfirm()` ("Delete your account?" / "Yes, delete everything"). Removed now-unused Dialog imports; the danger-zone "Delete account" button now shows an inline spinner + "Deleting…" while the request runs. Every irreversible action in the app now uses ONE confirm implementation (context/ConfirmContext.jsx).
+- Verified via screenshot: both confirms render + cancel cleanly (no deletion).

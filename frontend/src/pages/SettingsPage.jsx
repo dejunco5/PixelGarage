@@ -8,12 +8,10 @@ import {
 } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 import { useAuth } from "@/context/AuthContext";
+import { useConfirm } from "@/context/ConfirmContext";
 import { Switch } from "@/components/ui/switch";
 import ThemePicker from "@/components/ThemePicker";
 import { themeMode } from "@/lib/themes";
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
-} from "@/components/ui/dialog";
 import api from "@/lib/api";
 
 function Segmented({ value, onChange, options, testid }) {
@@ -62,9 +60,9 @@ function Row({ Icon, title, desc, children }) {
 export default function SettingsPage() {
   const { settings, updateSetting, theme, auto, lightTheme, darkTheme, setTheme, setAuto } = useSettings();
   const { setUser, user } = useAuth();
+  const confirm = useConfirm();
   const isGuest = user?.is_guest;
   const navigate = useNavigate();
-  const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [exporting, setExporting] = useState(false);
 
@@ -89,10 +87,16 @@ export default function SettingsPage() {
   };
 
   const handleDelete = async () => {
+    const ok = await confirm({
+      title: "Delete your account?",
+      description:
+        "This will immediately and permanently delete your account and all of your data — every scan, route, photo, and sprite. There's no going back.",
+      confirmText: "Yes, delete everything",
+    });
+    if (!ok) return;
     setDeleting(true);
     try {
       await api.delete("/account");
-      setConfirmOpen(false);
       setUser(false);
       toast.success("Your account and all data have been deleted");
       navigate("/login", { replace: true });
@@ -324,49 +328,17 @@ export default function SettingsPage() {
             </div>
             <button
               data-testid="delete-account-btn"
-              onClick={() => setConfirmOpen(true)}
-              disabled={isGuest}
+              onClick={handleDelete}
+              disabled={isGuest || deleting}
               title={isGuest ? "Available after signing up" : undefined}
               className="flex shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-b-4 border-destructive bg-destructive px-4 py-2 font-fredoka text-sm font-semibold text-destructive-foreground transition-transform duration-150 hover:opacity-90 active:translate-y-1 active:border-b-2 disabled:pointer-events-none disabled:opacity-70"
             >
-              <Trash2 className="h-4 w-4" /> Delete account
+              {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+              {deleting ? "Deleting…" : "Delete account"}
             </button>
           </div>
         </div>
       </div>
-
-      <Dialog open={confirmOpen} onOpenChange={(o) => !deleting && setConfirmOpen(o)}>
-        <DialogContent data-testid="delete-account-dialog" className="rounded-2xl border-2 border-border">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 font-fredoka text-xl">
-              <AlertTriangle className="h-5 w-5 text-destructive" /> Delete your account?
-            </DialogTitle>
-            <DialogDescription className="font-nunito text-sm">
-              This will immediately and permanently delete your account and <b>all</b> of your data —
-              every scan, route, photo, and sprite. There's no going back.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-2">
-            <button
-              data-testid="delete-cancel-btn"
-              onClick={() => setConfirmOpen(false)}
-              disabled={deleting}
-              className="rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2 disabled:opacity-50"
-            >
-              Cancel
-            </button>
-            <button
-              data-testid="delete-confirm-btn"
-              onClick={handleDelete}
-              disabled={deleting}
-              className="flex items-center justify-center gap-2 rounded-xl border-2 border-b-4 border-destructive bg-destructive px-4 py-2 font-fredoka text-sm font-semibold text-destructive-foreground transition-transform duration-150 hover:opacity-90 active:translate-y-1 active:border-b-2 disabled:opacity-60"
-            >
-              {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-              {deleting ? "Deleting…" : "Yes, delete everything"}
-            </button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
