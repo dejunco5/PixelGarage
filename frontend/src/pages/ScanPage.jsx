@@ -11,6 +11,8 @@ import AdSlot from "@/components/AdSlot";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
 import { announceBadges } from "@/lib/badges";
+import { announceQuests } from "@/lib/quests";
+import DailyQuests from "@/components/DailyQuests";
 
 export default function ScanPage() {
   const [status, setStatus] = useState("idle"); // idle | processing | done
@@ -119,6 +121,7 @@ export default function ScanPage() {
       const { data } = await api.post(`/garage/${result.id}/collect`, { owned, notes: notes.trim() || null, traits });
       toast.success(`COLLECTED: ${result.make} ${result.model}`);
       announceBadges(data.new_badges);
+      announceQuests(data.completed_quests);
       if (thenScan) {
         setResult(null);
         setOwned(false);
@@ -188,6 +191,7 @@ export default function ScanPage() {
         <ProcessingOverlay />
       ) : (
         <>
+          <DailyQuests className="mb-6" />
           {user?.is_guest && (
             <div
               data-testid="demo-scan-note"

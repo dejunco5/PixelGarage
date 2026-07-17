@@ -159,6 +159,13 @@ _add("weekend_warrior", "Weekend Warrior", "Scan a vehicle on a weekend.", "Cale
 _add("holiday_spirit", "Holiday Spirit", "Scan a vehicle in December.", "Gift", "silver")
 _add("new_year_rides", "New Year, New Rides", "Scan a vehicle in January.", "Sparkles", "silver")
 
+# Daily quests
+_add("quest_1", "Quest Novice", "Complete your first daily quest.", "Target", "bronze")
+_add("quest_10", "Quest Adept", "Complete 10 daily quests.", "Target", "silver")
+_add("quest_25", "Quest Master", "Complete 25 daily quests.", "Crosshair", "gold")
+_add("quest_50", "Quest Champion", "Complete 50 daily quests.", "Trophy", "platinum")
+_add("quest_100", "Quest Legend", "Complete 100 daily quests.", "Crown", "diamond")
+
 
 # ---- Evaluation --------------------------------------------------------------
 def _norm(v):
@@ -420,6 +427,15 @@ def _route_badges(routes):
     return earned, wcats
 
 
+def _quest_badges(quests_completed):
+    earned = set()
+    for threshold, bid in ((1, "quest_1"), (10, "quest_10"), (25, "quest_25"),
+                           (50, "quest_50"), (100, "quest_100")):
+        if quests_completed >= threshold:
+            earned.add(bid)
+    return earned
+
+
 def _secret_badges(makes, distinct_types, wcats):
     earned = set()
     if (makes & EV) and (makes & EXOTIC):
@@ -433,8 +449,8 @@ def _secret_badges(makes, distinct_types, wcats):
     return earned
 
 
-def evaluate_badges(records, routes=None):
-    """records + routes (list of dicts) -> set of earned badge ids."""
+def evaluate_badges(records, routes=None, quests_completed=0):
+    """records + routes (list of dicts) + quests_completed -> set of earned badge ids."""
     routes = routes or []
     known = _known_records(records)
 
@@ -459,5 +475,6 @@ def evaluate_badges(records, routes=None):
     earned |= _ownership_badges(known)
     earned |= _time_badges(known)
     earned |= route_earned
+    earned |= _quest_badges(quests_completed)
     earned |= _secret_badges(makes, distinct_types, wcats)
     return earned

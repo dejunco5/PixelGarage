@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Loader2, User, ScanLine, Layers, Car, Award, RotateCcw, Pencil, MapPin, Star, Shapes, Route as RouteIcon, Gauge } from "lucide-react";
+import { Loader2, User, ScanLine, Layers, Car, Award, RotateCcw, Pencil, MapPin, Star, Shapes, Route as RouteIcon, Gauge, Target, Flame } from "lucide-react";
 import api from "@/lib/api";
 import BadgeVault from "@/components/BadgeVault";
 import ProfileEditor from "@/components/ProfileEditor";
@@ -174,6 +174,8 @@ export default function ProfilePage() {
         <StatTile testid="vehicle-types-tile" icon={Shapes} label="Vehicle Types" value={stats.vehicle_types ?? 0} />
         <StatTile testid="routes-logged-tile" icon={RouteIcon} label="Routes Logged" value={stats.routes_logged ?? 0} />
         <StatTile testid="distance-tile" icon={Gauge} label="Distance Driven" value={formatDistance(stats.distance_km || 0)} />
+        <StatTile testid="quests-done-tile" icon={Target} label="Quests Done" value={stats.quests_completed ?? 0} />
+        <StatTile testid="quest-streak-tile" icon={Flame} label="Quest Streak" value={`${stats.quest_streak ?? 0}d`} />
         <StatTile
           testid="badges-stat-tile"
           icon={Award}

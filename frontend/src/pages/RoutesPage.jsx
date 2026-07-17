@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Route as RouteIcon, Radio, MousePointerClick, Upload, ArrowRight } from "lucide-react";
 import AdSlot from "@/components/AdSlot";
+import DailyQuests from "@/components/DailyQuests";
 import { parseGpx } from "@/lib/routeUtils";
 
 function OptionCard({ Icon, title, desc, onClick, testid }) {
@@ -96,6 +97,8 @@ export default function RoutesPage() {
         data-testid="gpx-file-input"
         onChange={onGpx}
       />
+
+      <DailyQuests className="mt-10" />
 
       <AdSlot slot="" testid="ad-routes-bottom" className="mt-10" />
     </div>

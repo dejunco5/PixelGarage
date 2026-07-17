@@ -341,11 +341,17 @@ async def community_leaderboards(user: dict = Depends(current_user)):
     ]).to_list(5000)
 
     users = await db.users.find(
-        {"is_guest": {"$ne": True}}, {"_id": 0, "user_id": 1, "name": 1, "picture": 1, "earned_badges": 1}
+        {"is_guest": {"$ne": True}}, {"_id": 0, "user_id": 1, "name": 1, "picture": 1,
+                                       "earned_badges": 1, "total_quests_completed": 1}
     ).to_list(2000)
     champs = sorted(
         ({"_id": u.get("user_id"), "name": u.get("name"), "picture": u.get("picture"),
           "value": len(u.get("earned_badges") or [])} for u in users),
+        key=lambda x: x["value"], reverse=True,
+    )
+    questers = sorted(
+        ({"_id": u.get("user_id"), "name": u.get("name"), "picture": u.get("picture"),
+          "value": int(u.get("total_quests_completed") or 0)} for u in users),
         key=lambda x: x["value"], reverse=True,
     )
 
@@ -373,6 +379,7 @@ async def community_leaderboards(user: dict = Depends(current_user)):
     d_top, d_me = board(diverse)
     b_top, b_me = board(champs)
     s_top, s_me = board(spotters)
+    q_top, q_me = board(questers)
 
     return {
         "collectors": c_top,
@@ -380,7 +387,9 @@ async def community_leaderboards(user: dict = Depends(current_user)):
         "diverse": d_top,
         "badges": b_top,
         "spotters": s_top,
-        "me": {"collectors": c_me, "explorers": e_me, "diverse": d_me, "badges": b_me, "spotters": s_me},
+        "quests": q_top,
+        "me": {"collectors": c_me, "explorers": e_me, "diverse": d_me,
+               "badges": b_me, "spotters": s_me, "quests": q_me},
     }
 
 

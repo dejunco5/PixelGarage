@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { ScanLine, Route as RouteIcon, ArrowRight, Sparkles } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import DailyQuests from "@/components/DailyQuests";
 
 function ChoiceCard({ to, testid, Icon, tag, title, prompt, cta }) {
   return (
@@ -63,6 +64,10 @@ export default function HomePage() {
           prompt="Record your drive live, plot it on the map, or import a GPX — then relive every mile with weather and stats baked in."
           cta="Plan a drive"
         />
+      </div>
+
+      <div className="mt-6">
+        <DailyQuests />
       </div>
     </div>
   );

@@ -40,6 +40,7 @@ async def get_profile(user: dict = Depends(current_user)):
     total_distance_km = sum((r.get("distance_km") or 0) for r in routes)
     earned = set(user.get("earned_badges", []))
     badges = [{**b, "earned": b["id"] in earned} for b in BADGES]
+    streak = user.get("quest_streak") or {"count": 0, "last_date": None}
     return {
         "user": public_user(user),
         "stats": {
@@ -51,6 +52,8 @@ async def get_profile(user: dict = Depends(current_user)):
             "distance_km": total_distance_km,
             "badges_earned": len(earned),
             "badges_total": len(BADGES),
+            "quests_completed": int(user.get("total_quests_completed") or 0),
+            "quest_streak": int(streak.get("count") or 0),
         },
         "badges": badges,
     }

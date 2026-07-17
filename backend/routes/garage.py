@@ -7,6 +7,7 @@ from core.db import db
 from core.deps import current_user
 from models.schemas import CarRecord, NotesUpdate, CollectRequest, OwnedUpdate
 from services.gamification import apply_badges
+from services.quests import evaluate_quests
 from services.search import suggest_terms
 
 router = APIRouter()
@@ -78,9 +79,10 @@ async def collect_record(
         doc["traits"] = traits_val
 
     # Recompute badges over the user's collected records + routes.
+    completed_quests = await evaluate_quests(user, "scan", doc)
     _, new_badges = await apply_badges(user)
 
-    return {"record": doc, "new_badges": new_badges}
+    return {"record": doc, "new_badges": new_badges, "completed_quests": completed_quests}
 
 
 @router.put("/garage/{record_id}/notes")

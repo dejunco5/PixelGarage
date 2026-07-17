@@ -1,0 +1,189 @@
+"""Daily quest generation, evaluation, and streak tracking."""
+import random
+from datetime import datetime, timezone, timedelta
+
+from core.db import db
+from badges import EXOTIC, GERMAN, JDM, ITALIAN, AMERICAN
+
+# ---- Quest catalogue ---------------------------------------------------------
+_SCAN_TYPES = [
+    ("car", "a car"), ("motorcycle", "a motorcycle"), ("truck", "a truck"),
+    ("boat", "a boat"), ("van", "a van"), ("bus", "a bus"), ("airplane", "an airplane"),
+]
+_SCAN_COLORS = ["red", "blue", "black", "white", "silver", "green"]
+_SCAN_MARQUES = [
+    ("german", "a German marque"), ("jdm", "a Japanese marque"),
+    ("italian", "an Italian marque"), ("american", "an American marque"),
+    ("exotic", "an exotic supercar"),
+]
+_MARQUE_SETS = {
+    "german": GERMAN, "jdm": JDM, "italian": ITALIAN,
+    "american": AMERICAN, "exotic": EXOTIC,
+}
+
+_ROUTE_DISTANCES = [5, 10, 25]
+_ROUTE_TAGS = [
+    ("scenic", "Scenic"), ("coastal", "Coastal"), ("city", "City"),
+    ("twisty", "Twisty"), ("highway", "Highway"), ("chill", "Chill"), ("epic", "Epic"),
+]
+_ROUTE_SOURCES = [
+    ("live", "Record a route live with GPS", "Radio"),
+    ("manual", "Draw a route by hand on the map", "MousePointerClick"),
+    ("gpx", "Import a route from a GPX file", "Upload"),
+]
+
+
+def _build_scan_quests():
+    q = [{"id": "scan_any", "text": "Scan & collect any vehicle", "icon": "ScanLine"}]
+    for key, label in _SCAN_TYPES:
+        q.append({"id": f"scan_type:{key}", "text": f"Collect {label}", "icon": "Car"})
+    for c in _SCAN_COLORS:
+        q.append({"id": f"scan_color:{c}", "text": f"Collect a {c} vehicle", "icon": "Palette"})
+    for key, label in _SCAN_MARQUES:
+        q.append({"id": f"scan_marque:{key}", "text": f"Collect {label}", "icon": "Flame"})
+    q.append({"id": "scan_owned", "text": "Mark a vehicle as owned", "icon": "KeyRound"})
+    return q
+
+
+def _build_route_quests():
+    q = [{"id": "route_any", "text": "Log any route", "icon": "Route"}]
+    for d in _ROUTE_DISTANCES:
+        q.append({"id": f"route_distance:{d}", "text": f"Log a route of {d} km or more", "icon": "Milestone"})
+    for key, label in _ROUTE_TAGS:
+        q.append({"id": f"route_tag:{key}", "text": f"Log a route with the {label} vibe", "icon": "Sparkles"})
+    for key, text, icon in _ROUTE_SOURCES:
+        q.append({"id": f"route_source:{key}", "text": text, "icon": icon})
+    q.append({"id": "route_vehicle", "text": "Attach a vehicle to a route", "icon": "Key"})
+    return q
+
+
+SCAN_QUESTS = _build_scan_quests()
+ROUTE_QUESTS = _build_route_quests()
+
+
+# ---- Helpers -----------------------------------------------------------------
+def _norm(v):
+    return (v or "").strip().lower()
+
+
+def _today():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%d")
+
+
+def _yesterday(date_str):
+    try:
+        d = datetime.strptime(date_str, "%Y-%m-%d")
+        return (d - timedelta(days=1)).strftime("%Y-%m-%d")
+    except Exception:
+        return None
+
+
+def _pick(pool, seed, avoid_id):
+    rng = random.Random(seed)
+    order = pool[:]
+    rng.shuffle(order)
+    for q in order:
+        if q["id"] != avoid_id:
+            return q
+    return order[0]
+
+
+def _generate(user_id, date, prev):
+    scan = _pick(SCAN_QUESTS, f"{user_id}:{date}:scan", prev.get("scan"))
+    route = _pick(ROUTE_QUESTS, f"{user_id}:{date}:route", prev.get("route"))
+    return [
+        {**scan, "cat": "scan", "done": False},
+        {**route, "cat": "route", "done": False},
+    ]
+
+
+async def ensure_today(user):
+    """Return (fresh_user_fields, today's quest state), regenerating on a new day."""
+    uid = user["user_id"]
+    fresh = await db.users.find_one(
+        {"user_id": uid},
+        {"_id": 0, "quest_state": 1, "total_quests_completed": 1, "quest_streak": 1},
+    ) or {}
+    state = fresh.get("quest_state") or {}
+    today = _today()
+    if state.get("date") == today and state.get("quests"):
+        return fresh, state
+    prev = {q["cat"]: q["id"] for q in (state.get("quests") or [])}
+    state = {"date": today, "quests": _generate(uid, today, prev)}
+    await db.users.update_one({"user_id": uid}, {"$set": {"quest_state": state}})
+    fresh["quest_state"] = state
+    return fresh, state
+
+
+# ---- Completion checks -------------------------------------------------------
+def _check_scan(qid, rec):
+    kind, _, param = qid.partition(":")
+    vt = _norm(rec.get("vehicle_type"))
+    is_vehicle = vt not in ("", "none", "unknown", "n/a", "null")
+    if kind == "scan_any":
+        return is_vehicle
+    if kind == "scan_type":
+        return vt == param
+    if kind == "scan_color":
+        return bool(param) and param in _norm(rec.get("color"))
+    if kind == "scan_marque":
+        return _norm(rec.get("make")) in _MARQUE_SETS.get(param, set())
+    if kind == "scan_owned":
+        return bool(rec.get("owned"))
+    return False
+
+
+def _check_route(qid, route):
+    kind, _, param = qid.partition(":")
+    if kind == "route_any":
+        return True
+    if kind == "route_distance":
+        try:
+            return (route.get("distance_km") or 0) >= float(param)
+        except ValueError:
+            return False
+    if kind == "route_tag":
+        return param in (route.get("tags") or [])
+    if kind == "route_source":
+        return _norm(route.get("source")) == param
+    if kind == "route_vehicle":
+        v = route.get("vehicle")
+        return bool(v and v.get("id"))
+    return False
+
+
+async def evaluate_quests(user, cat, obj):
+    """Mark matching daily quests complete for an action; return newly completed quests.
+
+    Also updates total_quests_completed and the (private) daily-completion streak.
+    """
+    if user.get("is_guest"):
+        return []
+    fresh, state = await ensure_today(user)
+    quests = state["quests"]
+    completed = []
+    for q in quests:
+        if q["cat"] != cat or q.get("done"):
+            continue
+        ok = _check_scan(q["id"], obj) if cat == "scan" else _check_route(q["id"], obj)
+        if ok:
+            q["done"] = True
+            completed.append(q)
+    if not completed:
+        return []
+
+    uid = user["user_id"]
+    set_updates = {"quest_state": state}
+
+    both_done = all(x.get("done") for x in quests)
+    streak = fresh.get("quest_streak") or {"count": 0, "last_date": None}
+    if both_done and streak.get("last_date") != state["date"]:
+        prev_count = int(streak.get("count") or 0)
+        new_count = prev_count + 1 if streak.get("last_date") == _yesterday(state["date"]) else 1
+        set_updates["quest_streak"] = {"count": new_count, "last_date": state["date"]}
+
+    await db.users.update_one(
+        {"user_id": uid},
+        {"$set": set_updates, "$inc": {"total_quests_completed": len(completed)}},
+    )
+    return completed

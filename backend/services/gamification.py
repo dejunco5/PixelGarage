@@ -14,13 +14,16 @@ _ROUTE_FIELDS = {
 async def apply_badges(user: dict):
     """Recompute badges for a user, persist, and return (earned_set, new_badges)."""
     user_id = user["user_id"]
+    fresh = await db.users.find_one(
+        {"user_id": user_id}, {"_id": 0, "earned_badges": 1, "total_quests_completed": 1}
+    ) or {}
     records = await db.car_records.find(
         {"user_id": user_id, "collected": {"$ne": False}}, _REC_FIELDS
     ).to_list(2000)
     routes = await db.routes.find({"user_id": user_id}, _ROUTE_FIELDS).to_list(2000)
 
-    earned = evaluate_badges(records, routes)
-    previous = set(user.get("earned_badges", []))
+    earned = evaluate_badges(records, routes, int(fresh.get("total_quests_completed") or 0))
+    previous = set(fresh.get("earned_badges", []))
     new_ids = earned - previous
     if earned != previous:
         await db.users.update_one(

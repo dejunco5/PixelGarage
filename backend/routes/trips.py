@@ -9,6 +9,7 @@ from core.deps import current_user
 from models.schemas import RouteCreate, RouteNotesUpdate
 from services.geo import path_distance_km, fetch_weather
 from services.gamification import apply_badges
+from services.quests import evaluate_quests
 from services.reactions import attach
 
 router = APIRouter()
@@ -102,8 +103,10 @@ async def create_route(req: RouteCreate, user: dict = Depends(current_user)):
     }
     await db.routes.insert_one(doc)
     result = _public(doc)
+    completed_quests = await evaluate_quests(user, "route", doc)
     _, new_badges = await apply_badges(user)
     result["new_badges"] = new_badges
+    result["completed_quests"] = completed_quests
     return result
 
 

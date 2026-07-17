@@ -5,6 +5,7 @@ import { Loader2, Globe, Lock, Save } from "lucide-react";
 import api, { formatApiError } from "@/lib/api";
 import { pathDistanceKm, formatDistance, formatDuration } from "@/lib/routeUtils";
 import { announceBadges } from "@/lib/badges";
+import { announceQuests } from "@/lib/quests";
 import { RouteTagSelector } from "@/components/RouteTags";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
@@ -56,6 +57,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
       const { data } = await api.post("/routes", payload);
       toast.success("Route saved to your log");
       announceBadges(data.new_badges);
+      announceQuests(data.completed_quests);
       onOpenChange(false);
       navigate(`/routes/${data.id}`);
     } catch (e) {
