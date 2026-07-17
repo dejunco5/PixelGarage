@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { ScanLine, Route as RouteIcon, ArrowRight, Sparkles } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import DailyQuests from "@/components/DailyQuests";
+import StreakRiskBanner from "@/components/StreakRiskBanner";
 
 function ChoiceCard({ to, testid, Icon, tag, title, prompt, cta }) {
   return (
@@ -32,6 +33,7 @@ export default function HomePage() {
 
   return (
     <div data-testid="home-page" className="mx-auto max-w-4xl">
+      <StreakRiskBanner />
       <div className="mb-10 text-center">
         <span className="mb-3 inline-flex items-center gap-2 rounded-full border-2 border-border bg-card px-4 py-1.5 font-vt323 text-sm uppercase tracking-widest text-muted-foreground">
           <Sparkles className="h-4 w-4 text-primary" /> Welcome back

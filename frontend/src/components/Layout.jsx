@@ -5,6 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 import api from "@/lib/api";
 import DemoBanner from "@/components/DemoBanner";
 import DemoTour from "@/components/DemoTour";
+import NotificationBell from "@/components/NotificationBell";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -136,6 +137,7 @@ export default function Layout() {
           </nav>
 
           <div className="flex items-center gap-2">
+            <NotificationBell />
             <Link
               to="/pro"
               data-testid="nav-pro"

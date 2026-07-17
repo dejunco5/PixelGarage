@@ -1,6 +1,7 @@
 """Shared badge recomputation over a user's collected records and routes."""
 from core.db import db
 from badges import BADGES, evaluate_badges
+from services.notifications import notify_badges
 
 _REC_FIELDS = {
     "_id": 0, "make": 1, "model": 1, "vehicle_type": 1,
@@ -30,4 +31,6 @@ async def apply_badges(user: dict):
             {"user_id": user_id}, {"$set": {"earned_badges": sorted(earned)}}
         )
     new_badges = [b for b in BADGES if b["id"] in new_ids]
+    if new_badges:
+        await notify_badges(user_id, new_badges)
     return earned, new_badges

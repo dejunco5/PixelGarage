@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 import { celebrate } from "@/lib/badges";
+import { refreshNotifications } from "@/lib/notifications";
 
 export const QUESTS_REFRESH_EVENT = "quests:refresh";
 
@@ -21,4 +22,5 @@ export function announceQuests(completed) {
   } catch {
     /* ignore */
   }
+  refreshNotifications();
 }

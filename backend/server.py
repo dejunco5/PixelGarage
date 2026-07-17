@@ -21,6 +21,7 @@ from routes.share import router as share_router
 from routes.support import router as support_router
 from routes.admin import router as admin_router
 from routes.quests import router as quests_router
+from routes.notifications import router as notifications_router
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -36,7 +37,8 @@ async def root():
 
 for r in (auth_router, scan_router, garage_router, profile_router,
           vehicle_router, community_router, payments_router, trips_router,
-          share_router, support_router, admin_router, quests_router):
+          share_router, support_router, admin_router, quests_router,
+          notifications_router):
     api_router.include_router(r)
 
 app.include_router(api_router)
@@ -100,6 +102,8 @@ async def startup():
     await db.login_attempts.create_index("identifier")
     await db.routes.create_index("user_id")
     await db.routes.create_index("created_at")
+    await db.notifications.create_index("user_id")
+    await db.notifications.create_index([("user_id", 1), ("created_at", -1)])
     # Seed a demo email/password account for testing.
     if ADMIN_EMAIL and ADMIN_PASSWORD:
         existing = await db.users.find_one({"email": ADMIN_EMAIL.lower()})

@@ -4,6 +4,7 @@ from datetime import datetime, timezone, timedelta
 
 from core.db import db
 from badges import EXOTIC, GERMAN, JDM, ITALIAN, AMERICAN
+from services.notifications import notify_quests, notify_streak
 
 # ---- Quest catalogue ---------------------------------------------------------
 _SCAN_TYPES = [
@@ -186,4 +187,7 @@ async def evaluate_quests(user, cat, obj):
         {"user_id": uid},
         {"$set": set_updates, "$inc": {"total_quests_completed": len(completed)}},
     )
+    await notify_quests(uid, completed, state["date"])
+    if "quest_streak" in set_updates:
+        await notify_streak(uid, set_updates["quest_streak"]["count"])
     return completed

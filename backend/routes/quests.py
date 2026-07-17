@@ -1,8 +1,10 @@
 from fastapi import APIRouter, Depends
+from datetime import datetime, timezone
 
 from core.db import db
 from core.deps import current_user
 from services.quests import ensure_today
+from services.notifications import notify_streak_risk
 
 router = APIRouter()
 
@@ -10,11 +12,16 @@ router = APIRouter()
 @router.get("/quests/today")
 async def quests_today(user: dict = Depends(current_user)):
     fresh, state = await ensure_today(user)
+    all_done = all(q.get("done") for q in state["quests"])
+    streak = fresh.get("quest_streak") or {"count": 0, "last_date": None}
+    # Late-in-the-day nudge (stored so it lands in the Notification Center too).
+    if not user.get("is_guest") and not all_done and datetime.now(timezone.utc).hour >= 18:
+        await notify_streak_risk(user["user_id"], state["date"], int(streak.get("count") or 0))
     return {
         "date": state["date"],
         "quests": state["quests"],
         "total_completed": int(fresh.get("total_quests_completed") or 0),
-        "streak": fresh.get("quest_streak") or {"count": 0, "last_date": None},
+        "streak": streak,
     }
 
 

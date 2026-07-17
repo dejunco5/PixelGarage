@@ -18,6 +18,7 @@ import { traitLabel } from "@/lib/vehicleTraits";
 import { paintParams, paintOptions, paintActive } from "@/lib/paintFilter";
 import VehicleInfoOverlay from "@/components/VehicleInfoOverlay";
 import { useAuth } from "@/context/AuthContext";
+import { refreshNotifications } from "@/lib/notifications";
 
 const PAGE = 24;
 
@@ -245,12 +246,12 @@ export default function GaragePage() {
       const v = byId[id];
       if (!v) continue; // wait until the vehicle's data is loaded
       const firstEncounter = !known.has(id);
-      for (const [type, label] of [["rarest", "Rarest Finds"], ["top_liked", "Most Loved"]]) {
+      for (const [type, label, kind] of [["rarest", "Rarest Finds", "rarest"], ["top_liked", "Most Loved", "loved"]]) {
         const key = `${id}:${type}`;
         if (spotlight[id]?.[type]) {
           if (!seen.has(key)) {
             seen.add(key);
-            if (!firstEncounter) fresh.push({ v, label });
+            if (!firstEncounter) fresh.push({ v, label, kind });
           }
         } else {
           seen.delete(key);
@@ -263,9 +264,11 @@ export default function GaragePage() {
       localStorage.setItem(knownKey, JSON.stringify([...known]));
     } catch { /* ignore */ }
 
-    fresh.slice(0, 3).forEach(({ v, label }) => {
+    fresh.slice(0, 3).forEach(({ v, label, kind }) => {
       toast.success(`Your ${v.make} ${v.model} just entered the community's ${label}!`);
+      api.post("/notifications/spotlight", { id: v.id, kind }).catch(() => {});
     });
+    if (fresh.length) refreshNotifications();
   }, [spotlight, items, user?.user_id, user?.is_guest]);
 
   const loadMore = async () => {

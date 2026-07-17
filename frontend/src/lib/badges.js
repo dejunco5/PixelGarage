@@ -1,5 +1,6 @@
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
+import { refreshNotifications } from "@/lib/notifications";
 
 const KEY = "pg-new-badges";
 
@@ -65,4 +66,5 @@ export function announceBadges(badges) {
     description: badges.length === 1 ? badges[0].description : names.join(" · "),
     duration: 6000,
   });
+  refreshNotifications();
 }
