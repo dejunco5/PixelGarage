@@ -376,4 +376,13 @@ Full UI audit (design_agent blueprint at /app/design_guidelines.json) implemente
   - Padding standardization (#5): determined NO change needed — standalone content cards already uniformly use p-5; the p-3/p-4 cards are intentional compact spec/stat/badge tiles. Forcing p-5 would have reduced consistency.
   - Left as-is (universal conventions): map start/end markers (green/red), podium medal colors (gold/silver/bronze).
 - Verified via screenshots (route line renders teal on default theme; theme labels wrap). No functional/testing changes needed.
+
+## Text & Language Consistency Audit (2026-07-17)
+Full copy audit (titles, intros, CTAs, toasts, placeholders, empty states). App voice was already strong/consistent; applied these fixes:
+- **Terminology**: `/routes` page H1 "Route" → "Routes" (matches nav). Dropped the "log" home metaphor — toast "Route saved to your log" → "Route saved to your Garage" (routes live in Garage/Community/Map).
+- **Casing**: "Load More" → "Load more" (FeedPage, RoutesGrid); "Save your route" dialog title → "Save route" (matches its button).
+- **Toasts**: normalized ALL-CAPS "COLLECTED:/IDENTIFIED:" → sentence case "Collected:/Identified:" (ScanPage); unified "Could not" → "Couldn't" across errors (Admin, Support, ScanPage, RouteDetail, ReactionBar, ProfileEditor); removed trailing periods from short single-clause confirmations ("Action failed", "Marked all as read", "…has downloaded", "…have been deleted", "…was received"); kept periods on multi-sentence messages.
+- **Emoji**: removed 🎉 from the Pro success toast and the "You're Pro!" ProPage heading (app avoids emoji per prior user pref).
+- Deferred (low priority, not requested): unifying the two vehicle/route notes-placeholder phrasings and adding friendlier tails to a few terse empty states.
+- Verified: frontend compiles; Routes H1 confirmed via screenshot. Copy-only, no functional change.
 - Verified: testing agent iter41 — backend 16/16 pass, frontend all pass, ZERO issues. Demo account notifications/quest data reset to clean afterward.

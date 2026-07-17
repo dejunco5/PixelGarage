@@ -134,7 +134,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
       onOpenChange(false);
     } catch (e) {
       const d = e.response?.data?.detail;
-      toast.error(typeof d === "string" ? d : "Could not save profile. Please try again.");
+      toast.error(typeof d === "string" ? d : "Couldn't save profile. Please try again.");
     } finally {
       setSaving(false);
     }

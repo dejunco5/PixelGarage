@@ -55,7 +55,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
       };
       if (vehicleId !== "none") payload.vehicle_id = vehicleId;
       const { data } = await api.post("/routes", payload);
-      toast.success("Route saved to your log");
+      toast.success("Route saved to your Garage");
       announceBadges(data.new_badges);
       announceQuests(data.completed_quests);
       onOpenChange(false);
@@ -74,7 +74,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
         className="max-w-md rounded-2xl border-2 border-border font-nunito"
       >
         <DialogHeader>
-          <DialogTitle className="font-fredoka text-2xl">Save your route</DialogTitle>
+          <DialogTitle className="font-fredoka text-2xl">Save route</DialogTitle>
           <DialogDescription>
             {formatDistance(distance)}
             {durationSec != null && ` · ${formatDuration(durationSec)}`}

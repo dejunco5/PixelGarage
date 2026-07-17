@@ -109,7 +109,7 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
             className="btn-ghost-cozy flex items-center gap-2 px-6 py-3 disabled:opacity-50"
           >
             {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
-            Load More
+            Load more
           </button>
         </div>
       )}

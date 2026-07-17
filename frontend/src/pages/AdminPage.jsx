@@ -45,7 +45,7 @@ function ItemActions({ item, kind, onChanged }) {
       onChanged(data);
       pokeBadge();
     } catch {
-      toast.error("Action failed.");
+      toast.error("Action failed");
     } finally {
       setBusy(false);
     }
@@ -92,7 +92,7 @@ export default function AdminPage() {
       const { data } = await api.get(`/admin/users?search=${encodeURIComponent(q)}`);
       setUsers(data.users || []);
     } catch {
-      toast.error("Could not load users.");
+      toast.error("Couldn't load users.");
     } finally {
       setLoading(false);
     }
@@ -105,7 +105,7 @@ export default function AdminPage() {
       if (kind === "dmca") setDmca(data.requests || []);
       else setContact(data.messages || []);
     } catch {
-      toast.error(`Could not load ${kind === "dmca" ? "DMCA requests" : "messages"}.`);
+      toast.error(`Couldn't load ${kind === "dmca" ? "DMCA requests" : "messages"}`);
     } finally {
       setLoading(false);
     }
@@ -129,7 +129,7 @@ export default function AdminPage() {
       toast.success(`${grant ? "Granted" : "Revoked"} admin for ${email}`);
     } catch (err) {
       const detail = err.response?.data?.detail;
-      toast.error(typeof detail === "string" ? detail : "Action failed.");
+      toast.error(typeof detail === "string" ? detail : "Action failed");
     } finally {
       setBusyEmail(null);
     }
@@ -150,9 +150,9 @@ export default function AdminPage() {
       const setter = kind === "dmca" ? setDmca : setContact;
       setter((list) => list.map((x) => ({ ...x, read: true })));
       pokeBadge();
-      toast.success("Marked all as read.");
+      toast.success("Marked all as read");
     } catch {
-      toast.error("Action failed.");
+      toast.error("Action failed");
     }
   };
 

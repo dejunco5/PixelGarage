@@ -70,7 +70,7 @@ export default function RouteDetailPage() {
           (user?.user_id === route?.user_id ? "/garage?tab=routes" : "/feed?tab=routes")
       );
     } catch {
-      toast.error("Could not delete this route");
+      toast.error("Couldn't delete this route");
       setDeleting(false);
     }
   };

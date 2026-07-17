@@ -57,7 +57,7 @@ export default function RoutesPage() {
           <RouteIcon className="h-5 w-5" />
         </span>
         <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-          Route
+          Routes
         </h1>
       </div>
       <p className="mb-8 max-w-2xl font-nunito text-base text-muted-foreground">

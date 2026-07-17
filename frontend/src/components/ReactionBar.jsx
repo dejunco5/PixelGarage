@@ -37,7 +37,7 @@ export default function ReactionBar({ targetType, targetId, counts, myReaction, 
         setTimeout(() => setPop(null), 420);
       }
     } catch {
-      toast.error("Could not save your reaction. Please try again.");
+      toast.error("Couldn't save your reaction. Please try again.");
     } finally {
       setBusy(false);
     }

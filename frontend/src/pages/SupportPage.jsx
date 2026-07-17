@@ -55,7 +55,7 @@ export default function SupportPage() {
       setContact(EMPTY_CONTACT);
     } catch (err) {
       const detail = err.response?.data?.detail;
-      toast.error(typeof detail === "string" ? detail : "Could not send your message. Please try again.");
+      toast.error(typeof detail === "string" ? detail : "Couldn't send your message. Please try again.");
     } finally {
       setContactBusy(false);
     }
@@ -77,11 +77,11 @@ export default function SupportPage() {
     try {
       const { data } = await api.post("/support/dmca", dmca);
       setDmcaRef(data.reference_id);
-      toast.success("Your takedown request was received.");
+      toast.success("Your takedown request was received");
       setDmca(EMPTY_DMCA);
     } catch (err) {
       const detail = err.response?.data?.detail;
-      toast.error(typeof detail === "string" ? detail : "Could not submit your request. Please try again.");
+      toast.error(typeof detail === "string" ? detail : "Couldn't submit your request. Please try again.");
     } finally {
       setDmcaBusy(false);
     }

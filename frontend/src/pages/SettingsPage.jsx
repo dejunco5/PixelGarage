@@ -79,7 +79,7 @@ export default function SettingsPage() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      toast.success("Your data export (ZIP) has downloaded.");
+      toast.success("Your data export (ZIP) has downloaded");
     } catch {
       toast.error("Couldn't export your data. Please try again.");
     } finally {
@@ -93,7 +93,7 @@ export default function SettingsPage() {
       await api.delete("/account");
       setConfirmOpen(false);
       setUser(false);
-      toast.success("Your account and all data have been deleted.");
+      toast.success("Your account and all data have been deleted");
       navigate("/login", { replace: true });
     } catch {
       toast.error("Couldn't delete your account. Please try again.");

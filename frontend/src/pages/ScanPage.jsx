@@ -49,7 +49,7 @@ export default function ScanPage() {
         const { data } = await api.get("/demo/recognize");
         setResult(data);
         setStatus("done");
-        toast.success(`IDENTIFIED: ${data.make} ${data.model}`, {
+        toast.success(`Identified: ${data.make} ${data.model}`, {
           description: "Demo sprite — sign up to scan your own vehicles.",
         });
       } catch {
@@ -79,7 +79,7 @@ export default function ScanPage() {
             "Try a car, bike, boat, plane, or other vehicle with moving parts.",
         });
       } else {
-        toast.success(`IDENTIFIED: ${data.record.make} ${data.record.model}`);
+        toast.success(`Identified: ${data.record.make} ${data.record.model}`);
       }
     } catch (e) {
       const detail = e.response?.data?.detail;
@@ -119,7 +119,7 @@ export default function ScanPage() {
     setCollecting(true);
     try {
       const { data } = await api.post(`/garage/${result.id}/collect`, { owned, notes: notes.trim() || null, traits });
-      toast.success(`COLLECTED: ${result.make} ${result.model}`);
+      toast.success(`Collected: ${result.make} ${result.model}`);
       announceBadges(data.new_badges);
       announceQuests(data.completed_quests);
       if (thenScan) {
@@ -133,7 +133,7 @@ export default function ScanPage() {
         navigate("/garage");
       }
     } catch (e) {
-      toast.error("Could not collect this scan. Please try again.");
+      toast.error("Couldn't collect this scan. Please try again.");
     } finally {
       setCollecting(false);
     }

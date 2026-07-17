@@ -33,7 +33,7 @@ export default function ProPage() {
         if (data.payment_status === "paid") {
           setPolling(false);
           await checkAuth();
-          toast.success("Welcome to PixelGarage Pro! 🎉 Ads removed, scans unlimited.");
+          toast.success("Welcome to PixelGarage Pro! Ads removed, scans unlimited.");
           setParams({}, { replace: true });
           return;
         }
@@ -101,7 +101,7 @@ export default function ProPage() {
           <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/15 text-primary">
             <Sparkles className="h-8 w-8" />
           </span>
-          <p className="font-fredoka text-2xl font-bold text-foreground">You're Pro! 🎉</p>
+          <p className="font-fredoka text-2xl font-bold text-foreground">You're Pro!</p>
           <p className="font-nunito text-sm text-muted-foreground">
             Ads are off and your scans are unlimited.
             {user.pro_until && (
