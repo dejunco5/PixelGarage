@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 from core.db import db
 from core.deps import current_user
+from core.feeds import known_filter, route_filter, user_filter
 from services.search import suggest_terms
 from services.reactions import REACTIONS, TARGET_TYPES, toggle, attach
 
@@ -55,7 +56,7 @@ async def get_feed(
 ):
     limit = max(1, min(limit, 50))
     skip = max(0, skip)
-    query = dict(KNOWN_FILTER)
+    query = known_filter(user)
     sf = _feed_search(q)
     if sf:
         query.update(sf)  # $text at top level (uses the record_text index)
@@ -88,9 +89,9 @@ async def get_feed(
 
 
 @router.get("/feed/type-counts")
-async def feed_type_counts(q: str = "", _: dict = Depends(current_user)):
+async def feed_type_counts(q: str = "", user: dict = Depends(current_user)):
     """Per-vehicle-type counts across the public feed (respects search)."""
-    match = dict(KNOWN_FILTER)
+    match = known_filter(user)
     sf = _feed_search(q)
     if sf:
         match.update(sf)
@@ -109,14 +110,14 @@ async def feed_type_counts(q: str = "", _: dict = Depends(current_user)):
 
 
 @router.get("/feed/suggest")
-async def feed_suggest(q: str = "", _: dict = Depends(current_user)):
-    return await suggest_terms(q, dict(KNOWN_FILTER))
+async def feed_suggest(q: str = "", user: dict = Depends(current_user)):
+    return await suggest_terms(q, known_filter(user))
 
 
 @router.get("/feed/trait-counts")
-async def feed_trait_counts(q: str = "", _: dict = Depends(current_user)):
+async def feed_trait_counts(q: str = "", user: dict = Depends(current_user)):
     """Per-trait counts across the public feed (respects search)."""
-    match = {**KNOWN_FILTER, "traits": {"$exists": True, "$ne": []}}
+    match = {**known_filter(user), "traits": {"$exists": True, "$ne": []}}
     sf = _feed_search(q)
     if sf:
         match.update(sf)
@@ -131,8 +132,8 @@ async def feed_trait_counts(q: str = "", _: dict = Depends(current_user)):
 
 
 @router.get("/feed/livery-counts")
-async def feed_livery_counts(q: str = "", _: dict = Depends(current_user)):
-    match = {**KNOWN_FILTER, "livery": {"$nin": [None, ""]}}
+async def feed_livery_counts(q: str = "", user: dict = Depends(current_user)):
+    match = {**known_filter(user), "livery": {"$nin": [None, ""]}}
     sf = _feed_search(q)
     if sf:
         match.update(sf)
@@ -145,8 +146,8 @@ async def feed_livery_counts(q: str = "", _: dict = Depends(current_user)):
 
 
 @router.get("/feed/color-counts")
-async def feed_color_counts(q: str = "", _: dict = Depends(current_user)):
-    match = {**KNOWN_FILTER, "color": {"$nin": [None, "", "Unknown", "unknown", "N/A", "n/a"]}}
+async def feed_color_counts(q: str = "", user: dict = Depends(current_user)):
+    match = {**known_filter(user), "color": {"$nin": [None, "", "Unknown", "unknown", "N/A", "n/a"]}}
     sf = _feed_search(q)
     if sf:
         match.update(sf)
@@ -159,15 +160,15 @@ async def feed_color_counts(q: str = "", _: dict = Depends(current_user)):
 
 
 @router.get("/community/rarest")
-async def community_rarest(limit: int = 6, _: dict = Depends(current_user)):
+async def community_rarest(limit: int = 6, user: dict = Depends(current_user)):
     """Spotlight the rarest finds: vehicles whose make+model is least common across the feed."""
-    return await _rarest_rows(limit)
+    return await _rarest_rows(limit, user)
 
 
-async def _rarest_rows(limit: int = 6):
+async def _rarest_rows(limit: int = 6, user=None):
     limit = max(1, min(limit, 12))
     rows = await db.car_records.aggregate([
-        {"$match": {**KNOWN_FILTER, "sprite_image": {"$nin": [None, ""]}}},
+        {"$match": {**known_filter(user), "sprite_image": {"$nin": [None, ""]}}},
         {"$sort": {"created_at": -1}},
         {"$group": {
             "_id": {"mk": "$make", "md": "$model"},
@@ -189,8 +190,8 @@ async def _rarest_rows(limit: int = 6):
 
 
 @router.get("/map/points")
-async def map_points(_: dict = Depends(current_user)):
-    query = {**KNOWN_FILTER, "lat": {"$ne": None}, "lng": {"$ne": None}}
+async def map_points(user: dict = Depends(current_user)):
+    query = {**known_filter(user), "lat": {"$ne": None}, "lng": {"$ne": None}}
     docs = await db.car_records.find(
         query, {"_id": 0, "original_image": 0, "sprite_image": 0}
     ).sort("created_at", -1).limit(1000).to_list(1000)
@@ -212,9 +213,10 @@ _UNKNOWN = ["", "Unknown", "unknown", None]
 
 
 @router.get("/community/stats")
-async def community_stats(_: dict = Depends(current_user)):
+async def community_stats(user: dict = Depends(current_user)):
     week = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
-    known = dict(KNOWN_FILTER)
+    known = known_filter(user)
+    rfilter = route_filter(user)
 
     async def one(pipeline):
         rows = await db.car_records.aggregate(pipeline).to_list(1)
@@ -253,16 +255,16 @@ async def community_stats(_: dict = Depends(current_user)):
     ])
     total_scans = await db.car_records.count_documents(known)
     new_week = await db.car_records.count_documents({**known, "created_at": {"$gte": week}})
-    dist = await db.routes.aggregate([{"$match": {"guest": {"$ne": True}}}, {"$group": {"_id": None, "km": {"$sum": "$distance_km"}}}]).to_list(1)
+    dist = await db.routes.aggregate([{"$match": rfilter}, {"$group": {"_id": None, "km": {"$sum": "$distance_km"}}}]).to_list(1)
     longest = await db.routes.find(
-        {"guest": {"$ne": True}}, {"_id": 0, "name": 1, "distance_km": 1, "user_name": 1}
+        rfilter, {"_id": 0, "name": 1, "distance_km": 1, "user_name": 1}
     ).sort("distance_km", -1).limit(1).to_list(1)
-    drivers = await db.users.count_documents({"is_guest": {"$ne": True}})
+    drivers = await db.users.count_documents(user_filter(user))
 
     # Trending vibe tags on routes — this week, falling back to all-time.
     async def _vibes(match):
         return await db.routes.aggregate([
-            {"$match": {**match, "guest": {"$ne": True}, "tags": {"$exists": True, "$ne": []}}},
+            {"$match": {**match, **rfilter, "tags": {"$exists": True, "$ne": []}}},
             {"$unwind": "$tags"},
             {"$group": {"_id": "$tags", "count": {"$sum": 1}}},
             {"$sort": {"count": -1}}, {"$limit": 5},
@@ -308,7 +310,7 @@ async def community_stats(_: dict = Depends(current_user)):
 
 @router.get("/community/leaderboards")
 async def community_leaderboards(user: dict = Depends(current_user)):
-    known = dict(KNOWN_FILTER)
+    known = known_filter(user)
     uid = user.get("user_id")
 
     collectors = await db.car_records.aggregate([
@@ -319,7 +321,7 @@ async def community_leaderboards(user: dict = Depends(current_user)):
     ]).to_list(5000)
 
     explorers = await db.routes.aggregate([
-        {"$match": {"user_id": {"$ne": None}, "guest": {"$ne": True}}},
+        {"$match": {**route_filter(user), "user_id": {"$ne": None}}},
         {"$group": {"_id": "$user_id", "value": {"$sum": "$distance_km"},
                     "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}}},
         {"$sort": {"value": -1}},
@@ -341,8 +343,8 @@ async def community_leaderboards(user: dict = Depends(current_user)):
     ]).to_list(5000)
 
     users = await db.users.find(
-        {"is_guest": {"$ne": True}}, {"_id": 0, "user_id": 1, "name": 1, "picture": 1,
-                                       "earned_badges": 1, "total_quests_completed": 1}
+        user_filter(user), {"_id": 0, "user_id": 1, "name": 1, "picture": 1,
+                            "earned_badges": 1, "total_quests_completed": 1}
     ).to_list(2000)
     champs = sorted(
         ({"_id": u.get("user_id"), "name": u.get("name"), "picture": u.get("picture"),
@@ -410,10 +412,10 @@ async def react(req: ReactRequest, user: dict = Depends(current_user)):
         raise HTTPException(status_code=403, detail="Sign in to react.")
     # Confirm the target exists and is public.
     if req.target_type == "vehicle":
-        exists = await db.car_records.find_one({**KNOWN_FILTER, "id": req.target_id}, {"_id": 1})
+        exists = await db.car_records.find_one({**known_filter(user), "id": req.target_id}, {"_id": 1})
     else:
         exists = await db.routes.find_one(
-            {"id": req.target_id, "visibility": "public", "guest": {"$ne": True}}, {"_id": 1}
+            {**route_filter(user, {"visibility": "public"}), "id": req.target_id}, {"_id": 1}
         )
     if not exists:
         raise HTTPException(status_code=404, detail="Not found.")
@@ -428,11 +430,11 @@ def _downsample(points, n=40):
 
 
 @router.get("/community/top-hearts")
-async def top_hearts(limit: int = 6, _: dict = Depends(current_user)):
-    return await _top_hearts_items(limit)
+async def top_hearts(limit: int = 6, user: dict = Depends(current_user)):
+    return await _top_hearts_items(limit, user)
 
 
-async def _top_hearts_items(limit: int = 6):
+async def _top_hearts_items(limit: int = 6, user=None):
     limit = max(1, min(limit, 12))
     rows = await db.reactions.aggregate([
         {"$match": {"reaction": "heart"}},
@@ -446,7 +448,7 @@ async def _top_hearts_items(limit: int = 6):
         tt, tid, hearts = r["_id"]["t"], r["_id"]["id"], r["c"]
         if tt == "vehicle":
             doc = await db.car_records.find_one(
-                {**KNOWN_FILTER, "id": tid},
+                {**known_filter(user), "id": tid},
                 {"_id": 0, "id": 1, "make": 1, "model": 1, "sprite_image": 1},
             )
             if doc:
@@ -457,7 +459,7 @@ async def _top_hearts_items(limit: int = 6):
                 })
         elif tt == "route":
             doc = await db.routes.find_one(
-                {"id": tid, "visibility": "public", "guest": {"$ne": True}},
+                {**route_filter(user, {"visibility": "public"}), "id": tid},
                 {"_id": 0, "id": 1, "name": 1, "points": 1},
             )
             if doc:
@@ -472,14 +474,14 @@ async def _top_hearts_items(limit: int = 6):
 
 
 @router.get("/community/spotlight-flags")
-async def spotlight_flags(ids: str = "", _: dict = Depends(current_user)):
+async def spotlight_flags(ids: str = "", user: dict = Depends(current_user)):
     """For a batch of vehicle ids, report if each is in the current Rarest Finds
     or Most Loved (top hearts) spotlights."""
     id_list = [i for i in (ids or "").split(",") if i][:100]
     if not id_list:
         return {}
-    rare_ids = {r["id"] for r in await _rarest_rows(6)}
-    liked_ids = {it["id"] for it in await _top_hearts_items(6) if it["kind"] == "vehicle"}
+    rare_ids = {r["id"] for r in await _rarest_rows(6, user)}
+    liked_ids = {it["id"] for it in await _top_hearts_items(6, user) if it["kind"] == "vehicle"}
     return {
         i: {"rarest": i in rare_ids, "top_liked": i in liked_ids}
         for i in id_list

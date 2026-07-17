@@ -1,0 +1,99 @@
+{
+  "summary": "Full end-to-end verification of the 8-item Demo Mode batch on backend (12 pytest tests, all pass) and mobile 390x844 UI. All items PASS: (1) mobile Demo banner wraps cleanly with visible Create-free-account CTA; (2/3) scan page shows capture-preview pre-filled sample photo, tab-camera disabled (opacity-50, cursor-not-allowed), demo-camera-note present, and Scan&Analyze produces Sunset Cruiser sprite (Cherry Red / Sedan); (3) routes page guest shows single routes-demo-tile + signup CTA (no live/manual/gpx cards), real user still sees all 3 option cards; (4) no ZZ Test Route in any feed; (5) guest vehicle-info overlay populates specs/summary/lore (POST /api/vehicle-info now 200 for guests); (7) guest settings shows Export ZIP + Delete account as visually greyed disabled=true buttons (pointer-events:none), real user sees them enabled; (8) DEMO ISOLATION verified: guest /feed shows ONLY the 5 personas (Pixel Pete, Turbo Tanya, Cruise Carlos, Neon Nadia, Drift Dan), and real-user /feed, /map and /community/leaderboards contain zero persona names. Backend curl and pytest confirm map/points, feed, routes/feed, leaderboards are all viewer-aware.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "detailed_results": {
+    "backend_pytest": {
+      "file": "/app/backend/tests/test_demo_personas.py",
+      "junit": "/app/test_reports/pytest/pytest_demo_personas.xml",
+      "result": "12 passed / 0 failed / 0 skipped in 7.87s",
+      "coverage": [
+        "TestGuestSeesOnlyPersonas: feed/routes-feed/map/leaderboards -> only 5 personas",
+        "TestRealUserExcludesPersonas: feed/routes-feed/map/leaderboards -> no persona leak",
+        "TestDemoScan: GET /api/demo/recognize -> {make:'Sunset', model:'Cruiser'}",
+        "TestGuestVehicleInfo: POST /api/vehicle-info for guest -> 200 with specs+summary+fun_facts",
+        "TestNoZZTestRoute: ZZ Test Route absent from real & guest route feeds"
+      ]
+    },
+    "item1_banner_mobile_390": {
+      "banner_box": {"x": 0, "y": 0, "w": 390, "h": 102.5},
+      "text": "You're exploring in Demo Mode — sign up to scan cars, save routes & earn badges.",
+      "signup_btn_visible": true,
+      "signup_btn_box": {"x": 119.1, "y": 56.5, "w": 151.7, "h": 34},
+      "verdict": "wraps cleanly, no overflow, CTA visible — PASS"
+    },
+    "item2_scan_guest": {
+      "capture_preview_present": true,
+      "tab_camera_disabled": "class contains 'cursor-not-allowed opacity-50', clicking has no effect",
+      "demo_camera_note": "Camera is only available after signing up. Try the demo with the sample photo below.",
+      "analyze_btn_present": true,
+      "scan_result_contains_Sunset": true,
+      "scan_result_contains_Cruiser": true,
+      "sprite_visible_in_result": "Sedan sprite shown with Cherry Red color, Confidence=Demo"
+    },
+    "item3_routes_guest": {
+      "routes-demo-tile": true,
+      "routes-demo-signup-btn": true,
+      "new-route-live": false,
+      "new-route-manual": false,
+      "new-route-gpx": false,
+      "verdict": "PASS"
+    },
+    "item3_routes_real_user": {
+      "new-route-live": true,
+      "new-route-manual": true,
+      "new-route-gpx": true,
+      "routes-demo-tile": false,
+      "verdict": "PASS"
+    },
+    "item5_vehicle_info_overlay_guest": {
+      "overlay_visible": true,
+      "specs_len": 223,
+      "summary_len": 690,
+      "fun_facts_len": 388,
+      "specs_preview": "ENGINE 2.5L Turbocharged Inline-5 / HORSEPOWER 400 hp / 0-60 3.6s / TOP SPEED 155 mph / DRIVETRAIN AWD (quattro) ...",
+      "verdict": "PASS - previous 403 fixed"
+    },
+    "item7_settings_guest": {
+      "export-data-btn": {"disabled": true, "opacity": 0.5, "pointer_events": "none"},
+      "delete-account-btn": {"disabled": true, "opacity": 0.7, "pointer_events": "none"},
+      "helper_text": "Exporting data and deleting your account are available once you create a free account."
+    },
+    "item7_settings_real_user": {
+      "export-data-btn": {"disabled": false, "opacity": 1, "pointer_events": "auto"},
+      "delete-account-btn": {"disabled": false, "opacity": 1, "pointer_events": "auto"},
+      "verdict": "PASS"
+    },
+    "item8_demo_isolation_guest": {
+      "feed_personas_in_visible_text": ["Pixel Pete", "Turbo Tanya", "Cruise Carlos", "Neon Nadia", "Drift Dan"],
+      "feed_contains_real_users": false,
+      "backend_map_points_verified_via_api": "only personas",
+      "backend_leaderboards_verified_via_api": "only personas"
+    },
+    "item8_demo_isolation_real_user": {
+      "feed_persona_leak": [],
+      "map_persona_leak": [],
+      "leaderboards_persona_leak_backend": []
+    },
+    "item4_zz_route": {"present_in_guest_feed": false, "present_in_real_feed": false}
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_demo_personas.py",
+    "/app/test_reports/pytest/pytest_demo_personas.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "conftest.py hard-fails with KeyError if REACT_APP_BACKEND_URL is not exported into shell env (only in frontend/.env); consider loading dotenv in conftest or falling back to reading /app/frontend/.env for a smoother pytest invocation.",
+    "SettingsPage disabled state relies only on the native `disabled` prop; visually distinct but no aria-disabled attribute — consider adding aria-disabled + a tooltip explaining the demo restriction for accessibility.",
+    "Community/feed page in guest mode has no visible header text distinguishing it from real user feed; consider a subtle 'Sample Community' tag so testers/users understand the feed is curated (nice-to-have)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_demo_personas.py (new)"
+  ],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "demo@pixelgarage.app / Demo1234! (real); demo-mode-btn (guest)",
+  "seed_data_creation": "No new seed data created; relied on existing persona seed from backend/seed_personas.py and demo account clone.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "test_demo_personas.py covers ITEM 4/5/8 and demo scan endpoint. test_demo_mode.py covers earlier guest READONLY + auth flow. To run: `REACT_APP_BACKEND_URL=<url> pytest backend/tests/test_demo_personas.py`. On UI the Community bottom-tab link routes to /feed (there is no /community route). Dismissing the 'Welcome to PixelGarage' 4-step tour requires clicking 'Skip' button by role; cookie banner needs 'Got it'."
+}

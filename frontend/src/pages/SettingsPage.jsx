@@ -61,7 +61,8 @@ function Row({ Icon, title, desc, children }) {
 
 export default function SettingsPage() {
   const { settings, updateSetting, theme, auto, lightTheme, darkTheme, setTheme, setAuto } = useSettings();
-  const { setUser } = useAuth();
+  const { setUser, user } = useAuth();
+  const isGuest = user?.is_guest;
   const navigate = useNavigate();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -249,16 +250,22 @@ export default function SettingsPage() {
           <button
             data-testid="export-data-btn"
             onClick={handleExport}
-            disabled={exporting}
-            className="flex shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2 disabled:opacity-60"
+            disabled={exporting || isGuest}
+            title={isGuest ? "Available after signing up" : undefined}
+            className="flex shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2 disabled:pointer-events-none disabled:opacity-50"
           >
             {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
             {exporting ? "Preparing…" : "Export ZIP"}
           </button>
         </Row>
+        {isGuest && (
+          <p data-testid="settings-guest-note" className="-mt-2 px-1 font-nunito text-xs text-muted-foreground">
+            Exporting data and deleting your account are available once you create a free account.
+          </p>
+        )}
 
         {/* Danger zone */}
-        <div className="card-cozy border-destructive/40 p-5">
+        <div className={`card-cozy border-destructive/40 p-5 ${isGuest ? "opacity-50" : ""}`}>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
               <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-destructive/15 text-destructive">
@@ -275,7 +282,9 @@ export default function SettingsPage() {
             <button
               data-testid="delete-account-btn"
               onClick={() => setConfirmOpen(true)}
-              className="flex shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-b-4 border-destructive bg-destructive px-4 py-2 font-fredoka text-sm font-semibold text-destructive-foreground transition-transform duration-150 hover:opacity-90 active:translate-y-1 active:border-b-2"
+              disabled={isGuest}
+              title={isGuest ? "Available after signing up" : undefined}
+              className="flex shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-b-4 border-destructive bg-destructive px-4 py-2 font-fredoka text-sm font-semibold text-destructive-foreground transition-transform duration-150 hover:opacity-90 active:translate-y-1 active:border-b-2 disabled:pointer-events-none disabled:opacity-70"
             >
               <Trash2 className="h-4 w-4" /> Delete account
             </button>

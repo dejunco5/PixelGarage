@@ -1,9 +1,10 @@
 import { useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Route as RouteIcon, Radio, MousePointerClick, Upload, ArrowRight } from "lucide-react";
+import { Route as RouteIcon, Radio, MousePointerClick, Upload, ArrowRight, Lock, UserPlus } from "lucide-react";
 import AdSlot from "@/components/AdSlot";
 import DailyQuests from "@/components/DailyQuests";
+import { useAuth } from "@/context/AuthContext";
 import { parseGpx } from "@/lib/routeUtils";
 
 function OptionCard({ Icon, title, desc, onClick, testid }) {
@@ -31,6 +32,13 @@ function OptionCard({ Icon, title, desc, onClick, testid }) {
 export default function RoutesPage() {
   const navigate = useNavigate();
   const fileRef = useRef(null);
+  const { user, logout } = useAuth();
+  const isGuest = user?.is_guest;
+
+  const goSignup = async () => {
+    localStorage.setItem("pg-signup-intent", "1");
+    await logout();
+  };
 
   const onGpx = async (e) => {
     const file = e.target.files?.[0];
@@ -68,29 +76,56 @@ export default function RoutesPage() {
 
       <DailyQuests className="mb-8" only="route" />
 
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
-        <OptionCard
-          testid="new-route-live"
-          Icon={Radio}
-          title="Record live"
-          desc="Auto-track your GPS position while the app is open — perfect for a fresh drive."
-          onClick={() => navigate("/routes/new?mode=live")}
-        />
-        <OptionCard
-          testid="new-route-manual"
-          Icon={MousePointerClick}
-          title="Draw on map"
-          desc="Tap points on the map to sketch out a route by hand."
-          onClick={() => navigate("/routes/new?mode=manual")}
-        />
-        <OptionCard
-          testid="new-route-gpx"
-          Icon={Upload}
-          title="Import GPX"
-          desc="Upload a recorded track exported from another app or device."
-          onClick={() => fileRef.current?.click()}
-        />
-      </div>
+      {isGuest ? (
+        <div
+          data-testid="routes-demo-tile"
+          className="card-cozy flex flex-col items-center gap-4 p-10 text-center"
+        >
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-b-4 border-primary/40 bg-primary/10 text-primary">
+            <Lock className="h-7 w-7" />
+          </span>
+          <div>
+            <h2 className="font-fredoka text-xl font-bold text-foreground">
+              Recording routes is a sign-up feature
+            </h2>
+            <p className="mx-auto mt-2 max-w-md font-nunito text-sm text-muted-foreground">
+              Create a free account to record live drives, sketch routes on the map, and import GPX
+              tracks — each one saved to your Garage with distance, time, and weather.
+            </p>
+          </div>
+          <button
+            data-testid="routes-demo-signup-btn"
+            onClick={goSignup}
+            className="btn-primary-cozy mt-1 flex items-center gap-2 px-6 py-3"
+          >
+            <UserPlus className="h-4 w-4" /> Create free account
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+          <OptionCard
+            testid="new-route-live"
+            Icon={Radio}
+            title="Record live"
+            desc="Auto-track your GPS position while the app is open — perfect for a fresh drive."
+            onClick={() => navigate("/routes/new?mode=live")}
+          />
+          <OptionCard
+            testid="new-route-manual"
+            Icon={MousePointerClick}
+            title="Draw on map"
+            desc="Tap points on the map to sketch out a route by hand."
+            onClick={() => navigate("/routes/new?mode=manual")}
+          />
+          <OptionCard
+            testid="new-route-gpx"
+            Icon={Upload}
+            title="Import GPX"
+            desc="Upload a recorded track exported from another app or device."
+            onClick={() => fileRef.current?.click()}
+          />
+        </div>
+      )}
       <input
         ref={fileRef}
         type="file"

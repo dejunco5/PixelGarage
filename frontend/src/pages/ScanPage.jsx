@@ -199,8 +199,8 @@ export default function ScanPage() {
             >
               <Lock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <p className="font-nunito text-sm text-foreground">
-                <strong>Demo scan:</strong> upload or snap any photo and we'll forge a sample
-                pixel sprite instantly — no AI is used in demo mode.{" "}
+                <strong>Demo scan:</strong> we've loaded a sample photo for you — hit
+                Scan &amp; Analyze to watch it become a pixel sprite (no AI is used in demo mode).{" "}
                 <button
                   data-testid="demo-scan-signup-inline"
                   onClick={goSignup}
@@ -212,7 +212,7 @@ export default function ScanPage() {
               </p>
             </div>
           )}
-          <CapturePanel onImage={handleImage} />
+          <CapturePanel onImage={handleImage} demo={user?.is_guest} />
           {!user?.is_guest && (
             <LocationPicker
               location={location}

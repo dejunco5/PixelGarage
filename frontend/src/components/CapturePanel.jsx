@@ -1,14 +1,18 @@
 import { useState, useRef, useCallback } from "react";
 import Webcam from "react-webcam";
-import { Upload, Camera, Aperture, X, ImageUp } from "lucide-react";
+import { Upload, Camera, Aperture, X, ImageUp, Lock } from "lucide-react";
 
 const stripPrefix = (dataUrl) => dataUrl.split(",")[1] || dataUrl;
 
 const RIGHTS_KEY = "pg-upload-rights";
 
-export default function CapturePanel({ onImage }) {
+// Generic, license-free demo car shown pre-loaded for demo-mode visitors.
+const DEMO_PHOTO =
+  "https://static.prod-images.emergentagent.com/jobs/2a839995-1bc2-4028-83b8-caa0eddbde65/images/3e151905e1efe0e3cc7cac5bd2d60272468d2877e92db917f9d19bad9e1623c9.png";
+
+export default function CapturePanel({ onImage, demo = false }) {
   const [mode, setMode] = useState("upload");
-  const [preview, setPreview] = useState(null);
+  const [preview, setPreview] = useState(demo ? DEMO_PHOTO : null);
   const [camReady, setCamReady] = useState(false);
   const [rightsAccepted, setRightsAccepted] = useState(() => {
     try {
@@ -48,7 +52,7 @@ export default function CapturePanel({ onImage }) {
   }, []);
 
   const confirm = () => {
-    if (preview && rightsAccepted) onImage(stripPrefix(preview));
+    if (preview && (rightsAccepted || demo)) onImage(stripPrefix(preview));
   };
 
   return (
@@ -61,24 +65,38 @@ export default function CapturePanel({ onImage }) {
           }`}
           onClick={() => {
             setMode("upload");
-            setPreview(null);
+            if (!demo) setPreview(null);
           }}
         >
           <Upload className="h-4 w-4" /> Upload
         </button>
         <button
           data-testid="tab-camera"
+          disabled={demo}
+          title={demo ? "Camera is only available after signing up" : undefined}
           className={`flex items-center gap-2 px-5 py-2.5 ${
-            mode === "camera" ? "btn-primary-cozy" : "btn-ghost-cozy"
+            demo
+              ? "btn-ghost-cozy cursor-not-allowed opacity-50"
+              : mode === "camera"
+              ? "btn-primary-cozy"
+              : "btn-ghost-cozy"
           }`}
           onClick={() => {
+            if (demo) return;
             setMode("camera");
             setPreview(null);
           }}
         >
-          <Camera className="h-4 w-4" /> Live Camera
+          {demo ? <Lock className="h-4 w-4" /> : <Camera className="h-4 w-4" />} Live Camera
         </button>
       </div>
+
+      {demo && (
+        <p data-testid="demo-camera-note" className="-mt-3 mb-4 flex items-center gap-1.5 font-nunito text-xs text-muted-foreground">
+          <Lock className="h-3.5 w-3.5 text-primary" />
+          Camera is only available after signing up. Try the demo with the sample photo below.
+        </p>
+      )}
 
       <div className="card-cozy overflow-hidden p-0">
         {preview ? (
@@ -89,13 +107,15 @@ export default function CapturePanel({ onImage }) {
               data-testid="capture-preview"
               className="max-h-[460px] w-full bg-muted object-contain"
             />
-            <button
-              data-testid="clear-preview"
-              onClick={() => setPreview(null)}
-              className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-xl border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-destructive hover:text-destructive-foreground active:translate-y-1 active:border-b-2"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            {!demo && (
+              <button
+                data-testid="clear-preview"
+                onClick={() => setPreview(null)}
+                className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-xl border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-destructive hover:text-destructive-foreground active:translate-y-1 active:border-b-2"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
           </div>
         ) : mode === "upload" ? (
           <div
@@ -141,30 +161,32 @@ export default function CapturePanel({ onImage }) {
       </div>
 
       <div className="mt-5 flex flex-col gap-4">
-        <label
-          data-testid="upload-rights-label"
-          className="flex cursor-pointer items-start gap-3 rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground"
-        >
-          <input
-            data-testid="upload-rights-checkbox"
-            type="checkbox"
-            checked={rightsAccepted}
-            onChange={(e) => toggleRights(e.target.checked)}
-            className="mt-0.5 h-4 w-4 shrink-0 accent-[hsl(var(--primary))]"
-          />
-          <span>
-            I confirm I own or have the right to use this image, and I grant PixelGarage a
-            license to generate, store, and display the resulting pixel-art sprite.
-          </span>
-        </label>
+        {!demo && (
+          <label
+            data-testid="upload-rights-label"
+            className="flex cursor-pointer items-start gap-3 rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground"
+          >
+            <input
+              data-testid="upload-rights-checkbox"
+              type="checkbox"
+              checked={rightsAccepted}
+              onChange={(e) => toggleRights(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-[hsl(var(--primary))]"
+            />
+            <span>
+              I confirm I own or have the right to use this image, and I grant PixelGarage a
+              license to generate, store, and display the resulting pixel-art sprite.
+            </span>
+          </label>
+        )}
 
         <div className="flex flex-wrap gap-3">
           {preview ? (
             <button
               data-testid="analyze-btn"
               onClick={confirm}
-              disabled={!rightsAccepted}
-              title={!rightsAccepted ? "Please confirm image rights to continue" : undefined}
+              disabled={!rightsAccepted && !demo}
+              title={!rightsAccepted && !demo ? "Please confirm image rights to continue" : undefined}
               className="btn-primary-cozy flex items-center gap-2 px-6 py-3 text-base disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Aperture className="h-4 w-4" /> Scan &amp; Analyze

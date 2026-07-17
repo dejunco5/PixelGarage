@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, Depends
 
 from core.db import db
 from core.deps import current_user
+from core.feeds import route_filter
 from models.schemas import RouteCreate, RouteNotesUpdate
 from services.geo import path_distance_km, fetch_weather
 from services.gamification import apply_badges
@@ -187,7 +188,7 @@ async def routes_feed(
 ):
     limit = max(1, min(limit, 50))
     skip = max(0, skip)
-    query = _route_name_q(_route_source_cond({"visibility": "public", "guest": {"$ne": True}}, source), q)
+    query = _route_name_q(_route_source_cond(route_filter(user, {"visibility": "public"}), source), q)
     if tag and tag != "all":
         query["tags"] = tag
     field, direction = _ROUTE_SORTS.get(sort, _ROUTE_SORTS["newest"])
@@ -200,8 +201,8 @@ async def routes_feed(
 
 
 @router.get("/routes/feed/suggest")
-async def routes_feed_suggest(q: str = "", _: dict = Depends(current_user)):
-    return await _route_suggest({"visibility": "public"}, q)
+async def routes_feed_suggest(q: str = "", user: dict = Depends(current_user)):
+    return await _route_suggest(route_filter(user, {"visibility": "public"}), q)
 
 
 @router.get("/routes/count")
@@ -211,8 +212,8 @@ async def routes_count(user: dict = Depends(current_user)):
 
 
 @router.get("/routes/feed/count")
-async def routes_feed_count(_: dict = Depends(current_user)):
-    n = await db.routes.count_documents({"visibility": "public", "guest": {"$ne": True}})
+async def routes_feed_count(user: dict = Depends(current_user)):
+    n = await db.routes.count_documents(route_filter(user, {"visibility": "public"}))
     return {"count": n}
 
 
@@ -226,10 +227,10 @@ async def routes_for_vehicle(vehicle_id: str, user: dict = Depends(current_user)
 
 
 @router.get("/map/routes")
-async def map_routes(_: dict = Depends(current_user)):
+async def map_routes(user: dict = Depends(current_user)):
     """Public routes for the map: a start-point pin + a downsampled path preview."""
     docs = await db.routes.find(
-        {"visibility": "public", "guest": {"$ne": True}}, {"_id": 0}
+        route_filter(user, {"visibility": "public"}), {"_id": 0}
     ).sort("created_at", -1).limit(500).to_list(500)
     out = []
     for d in docs:
