@@ -1,6 +1,7 @@
-import { RotateCcw, Download, Car, Check, Repeat, Loader2, Key, Share2, PenLine } from "lucide-react";
+import { RotateCcw, Download, Car, Check, Repeat, Loader2, Key, Share2, PenLine, Tag } from "lucide-react";
 import { shareSprite } from "@/lib/share";
 import { formatColorLivery } from "@/lib/mapUtils";
+import { VehicleTraitSelector } from "@/components/VehicleTraits";
 
 const Stat = ({ label, value }) => (
   <div className="card-cozy p-3">
@@ -23,6 +24,8 @@ export default function ResultView({
   onCollectAndScan,
   notes = "",
   setNotes,
+  traits = [],
+  setTraits,
   demo = false,
   onSignup,
 }) {
@@ -144,6 +147,18 @@ export default function ResultView({
             </span>
           </span>
         </button>
+      )}
+
+      {!unknown && !demo && (
+        <div className="mb-6">
+          <div className="mb-2 flex items-center gap-2">
+            <Tag className="h-4 w-4 text-secondary" />
+            <span className="font-fredoka text-sm font-semibold text-foreground">
+              Traits <span className="font-nunito font-normal text-muted-foreground">— add some character (optional)</span>
+            </span>
+          </div>
+          <VehicleTraitSelector value={traits} onChange={setTraits} vehicleType={result.vehicle_type} />
+        </div>
       )}
 
       {!unknown && !demo && (

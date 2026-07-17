@@ -18,6 +18,7 @@ export default function ScanPage() {
   const [collecting, setCollecting] = useState(false);
   const [owned, setOwned] = useState(false);
   const [notes, setNotes] = useState("");
+  const [traits, setTraits] = useState([]);
   const { user, checkAuth, logout } = useAuth();
   const { settings } = useSettings();
   const navigate = useNavigate();
@@ -36,6 +37,7 @@ export default function ScanPage() {
     setResult(null);
     setOwned(false);
     setNotes("");
+    setTraits([]);
     setStatus("processing");
 
     // Demo/guest: mimic the scan flow with a pre-made sample sprite — no AI call.
@@ -100,6 +102,7 @@ export default function ScanPage() {
     setResult(null);
     setOwned(false);
     setNotes("");
+    setTraits([]);
     setStatus("idle");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -113,13 +116,14 @@ export default function ScanPage() {
     }
     setCollecting(true);
     try {
-      const { data } = await api.post(`/garage/${result.id}/collect`, { owned, notes: notes.trim() || null });
+      const { data } = await api.post(`/garage/${result.id}/collect`, { owned, notes: notes.trim() || null, traits });
       toast.success(`COLLECTED: ${result.make} ${result.model}`);
       announceBadges(data.new_badges);
       if (thenScan) {
         setResult(null);
         setOwned(false);
         setNotes("");
+        setTraits([]);
         setStatus("idle");
         window.scrollTo({ top: 0, behavior: "smooth" });
       } else {
@@ -175,6 +179,8 @@ export default function ScanPage() {
           onCollectAndScan={() => handleCollect(true)}
           notes={notes}
           setNotes={setNotes}
+          traits={traits}
+          setTraits={setTraits}
           demo={user?.is_guest}
           onSignup={goSignup}
         />

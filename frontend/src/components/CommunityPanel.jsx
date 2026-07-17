@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   TrendingUp, Shapes, Trophy, Zap, Gauge, Gem, MapPin, CalendarPlus,
-  Route as RouteIcon, Users, Layers, Compass, Award, User, Loader2, Flame,
+  Route as RouteIcon, Users, Layers, Compass, Award, User, Loader2, Flame, Sticker,
 } from "lucide-react";
 import api from "@/lib/api";
 import { formatDistance } from "@/lib/routeUtils";
@@ -13,6 +13,7 @@ const LB_TABS = [
   { id: "collectors", label: "Collectors", Icon: Layers, unit: "cars" },
   { id: "explorers", label: "Explorers", Icon: Compass, distance: true },
   { id: "diverse", label: "Most Diverse", Icon: Shapes, unit: "makes" },
+  { id: "spotters", label: "Brand Spotters", Icon: Sticker, unit: "liveries" },
   { id: "badges", label: "Badges", Icon: Award, unit: "badges" },
 ];
 

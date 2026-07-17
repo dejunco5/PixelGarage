@@ -223,6 +223,13 @@ async def community_leaderboards(user: dict = Depends(current_user)):
         {"$sort": {"value": -1}},
     ]).to_list(5000)
 
+    spotters = await db.car_records.aggregate([
+        {"$match": {**known, "user_id": {"$ne": None}, "livery": {"$nin": [None, ""]}}},
+        {"$group": {"_id": "$user_id", "value": {"$sum": 1},
+                    "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}}},
+        {"$sort": {"value": -1}},
+    ]).to_list(5000)
+
     users = await db.users.find(
         {"is_guest": {"$ne": True}}, {"_id": 0, "user_id": 1, "name": 1, "picture": 1, "earned_badges": 1}
     ).to_list(2000)
@@ -255,11 +262,13 @@ async def community_leaderboards(user: dict = Depends(current_user)):
     e_top, e_me = board(explorers, rounding=True)
     d_top, d_me = board(diverse)
     b_top, b_me = board(champs)
+    s_top, s_me = board(spotters)
 
     return {
         "collectors": c_top,
         "explorers": e_top,
         "diverse": d_top,
         "badges": b_top,
-        "me": {"collectors": c_me, "explorers": e_me, "diverse": d_me, "badges": b_me},
+        "spotters": s_top,
+        "me": {"collectors": c_me, "explorers": e_me, "diverse": d_me, "badges": b_me, "spotters": s_me},
     }

@@ -23,6 +23,7 @@ class CarRecord(BaseModel):
     year: Optional[str] = None
     color: Optional[str] = None
     livery: Optional[str] = None  # distinct branded livery/wrap (e.g. "U-Haul", "FedEx")
+    traits: Optional[List[str]] = None  # user-selected vehicle "Traits" (character tags)
     body_type: Optional[str] = None
     confidence: Optional[str] = None
     description: Optional[str] = None
@@ -104,6 +105,7 @@ class SettingsUpdate(BaseModel):
 
 class NotesUpdate(BaseModel):
     notes: Optional[str] = Field(default=None, max_length=1000)
+    traits: Optional[List[str]] = None
 
 
 class RouteNotesUpdate(BaseModel):
@@ -114,6 +116,7 @@ class RouteNotesUpdate(BaseModel):
 class CollectRequest(BaseModel):
     owned: bool = False
     notes: Optional[str] = Field(default=None, max_length=1000)
+    traits: Optional[List[str]] = None
 
 
 class OwnedUpdate(BaseModel):

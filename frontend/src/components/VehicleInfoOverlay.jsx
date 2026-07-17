@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Key, MapPin, Route as RouteIcon, Clock, Share2 } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Key, MapPin, Route as RouteIcon, Clock, Share2, Tag } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import api from "@/lib/api";
 import { shareSprite } from "@/lib/share";
+import { VehicleTraitChips, VehicleTraitSelector } from "@/components/VehicleTraits";
 import { formatDistance, formatDuration, formatDrivenDate } from "@/lib/routeUtils";
 import { formatColorLivery } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
@@ -19,7 +20,7 @@ function Spec({ label, value }) {
   );
 }
 
-export default function VehicleInfoOverlay({ records, startId, onClose, onNotesSaved, onOwnedSaved }) {
+export default function VehicleInfoOverlay({ records, startId, onClose, onNotesSaved, onOwnedSaved, onTraitsSaved }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const isGuest = user?.is_guest;
@@ -34,6 +35,8 @@ export default function VehicleInfoOverlay({ records, startId, onClose, onNotesS
   const [noteText, setNoteText] = useState(item?.notes || "");
   const [savingNote, setSavingNote] = useState(false);
   const [savingOwned, setSavingOwned] = useState(false);
+  const [traitDraft, setTraitDraft] = useState(item?.traits || []);
+  const [savingTraits, setSavingTraits] = useState(false);
   const cache = useRef({});
   const touchX = useRef(null);
 
@@ -44,6 +47,7 @@ export default function VehicleInfoOverlay({ records, startId, onClose, onNotesS
   useEffect(() => {
     setMode(item?.sprite_image ? "sprite" : "photo");
     setNoteText(item?.notes || "");
+    setTraitDraft(item?.traits || []);
   }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Fetch (and cache) AI vehicle info for the current make/model.
@@ -131,6 +135,22 @@ export default function VehicleInfoOverlay({ records, startId, onClose, onNotesS
       toast.error("Couldn't save your notes");
     } finally {
       setSavingNote(false);
+    }
+  };
+
+  const savedTraits = item.traits || [];
+  const traitDirty =
+    JSON.stringify([...traitDraft].sort()) !== JSON.stringify([...savedTraits].sort());
+  const saveTraits = async () => {
+    setSavingTraits(true);
+    try {
+      const { data } = await api.put(`/garage/${item.id}/notes`, { traits: traitDraft });
+      onTraitsSaved?.(item.id, data.traits);
+      toast.success("Traits saved");
+    } catch {
+      toast.error("Couldn't save traits");
+    } finally {
+      setSavingTraits(false);
     }
   };
 
@@ -275,6 +295,41 @@ export default function VehicleInfoOverlay({ records, startId, onClose, onNotesS
             </div>
           ) : null}
         </div>
+
+        {/* Traits — vehicle character tags (owner-editable), below tiles / above description */}
+        {isGuest ? (
+          savedTraits.length ? (
+            <div className="mt-6" data-testid="info-traits">
+              <div className="mb-3 flex items-center gap-2">
+                <Tag className="h-4 w-4 text-secondary" />
+                <span className="font-vt323 text-base uppercase tracking-widest text-secondary">Traits</span>
+              </div>
+              <VehicleTraitChips traits={savedTraits} />
+            </div>
+          ) : null
+        ) : (
+          <div className="mt-6" data-testid="info-traits">
+            <div className="mb-3 flex items-center gap-2">
+              <Tag className="h-4 w-4 text-secondary" />
+              <span className="font-vt323 text-base uppercase tracking-widest text-secondary">Traits</span>
+            </div>
+            <VehicleTraitSelector
+              value={traitDraft}
+              onChange={setTraitDraft}
+              vehicleType={item.vehicle_type}
+            />
+            {traitDirty && (
+              <button
+                data-testid="info-traits-save"
+                onClick={saveTraits}
+                disabled={savingTraits}
+                className="btn-primary-cozy mt-3 inline-flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-50"
+              >
+                {savingTraits && <Loader2 className="h-4 w-4 animate-spin" />} Save traits
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Summary */}
         {info && info.summary && (

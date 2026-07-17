@@ -1,4 +1,5 @@
 from typing import List, Optional
+import re
 
 from fastapi import APIRouter, HTTPException, Depends, Query
 
@@ -9,6 +10,21 @@ from services.gamification import apply_badges
 from services.search import suggest_terms
 
 router = APIRouter()
+
+_TRAIT_RE = re.compile(r"^[a-z0-9-]{1,30}$")
+MAX_TRAITS = 5
+
+
+def _clean_traits(traits):
+    """Normalize/validate user-selected trait ids (kebab-case, capped)."""
+    out = []
+    for t in (traits or []):
+        t = (t or "").strip().lower()
+        if _TRAIT_RE.match(t) and t not in out:
+            out.append(t)
+        if len(out) >= MAX_TRAITS:
+            break
+    return out
 
 _SORTS = {
     "newest": ("created_at", -1),
@@ -47,13 +63,19 @@ async def collect_record(
         doc["collected"] = True
         doc["owned"] = owned
 
-    # Notes entered on the scan-results page carry through to the garage record.
+    # Notes + traits entered on the scan-results page carry through to the garage record.
     if req and req.notes is not None:
         notes_val = (req.notes or "").strip() or None
         await db.car_records.update_one(
             {"id": record_id, "user_id": user["user_id"]}, {"$set": {"notes": notes_val}}
         )
         doc["notes"] = notes_val
+    if req and req.traits is not None:
+        traits_val = _clean_traits(req.traits)
+        await db.car_records.update_one(
+            {"id": record_id, "user_id": user["user_id"]}, {"$set": {"traits": traits_val}}
+        )
+        doc["traits"] = traits_val
 
     # Recompute badges over the user's collected records + routes.
     _, new_badges = await apply_badges(user)
@@ -63,13 +85,19 @@ async def collect_record(
 
 @router.put("/garage/{record_id}/notes")
 async def update_notes(record_id: str, req: NotesUpdate, user: dict = Depends(current_user)):
-    notes = (req.notes or "").strip() or None
+    update = {}
+    if req.notes is not None:
+        update["notes"] = (req.notes or "").strip() or None
+    if req.traits is not None:
+        update["traits"] = _clean_traits(req.traits)
+    if not update:
+        raise HTTPException(status_code=400, detail="Nothing to update")
     res = await db.car_records.update_one(
-        {"id": record_id, "user_id": user["user_id"]}, {"$set": {"notes": notes}}
+        {"id": record_id, "user_id": user["user_id"]}, {"$set": update}
     )
     if res.matched_count == 0:
         raise HTTPException(status_code=404, detail="Record not found")
-    return {"id": record_id, "notes": notes}
+    return {"id": record_id, "notes": update.get("notes"), "traits": update.get("traits")}
 
 
 @router.put("/garage/{record_id}/owned")

@@ -16,6 +16,7 @@ import RoutesGrid from "@/components/RoutesGrid";
 import AdSlot from "@/components/AdSlot";
 import { ROUTE_TAGS } from "@/lib/routeTags";
 import { formatWhen, carIcon, formatColorLivery } from "@/lib/mapUtils";
+import { traitLabel } from "@/lib/vehicleTraits";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
 
@@ -80,6 +81,7 @@ function FeedCard({ item, hint = false }) {
   const hasLoc = item.lat != null && item.lng != null;
   const obscured = item.location_precision === "obscured";
   const colorLivery = formatColorLivery(item);
+  const traits = item.traits || [];
 
   // Reverse-geocode to a friendly city/area name (lazy: only once flipped).
   useEffect(() => {
@@ -144,6 +146,21 @@ function FeedCard({ item, hint = false }) {
                 <MapPin className="h-3 w-3" />
                 {obscured ? "approx" : "located"}
               </span>
+            )}
+            {traits.length > 0 && overlayVisible && (
+              <div
+                data-testid={`feed-traits-${item.id}`}
+                className="absolute bottom-2 right-2 flex max-w-[72%] flex-wrap justify-end gap-1"
+              >
+                {traits.slice(0, 3).map((t) => (
+                  <span
+                    key={t}
+                    className="rounded-full border border-secondary/50 bg-background/85 px-2 py-0.5 font-fredoka text-[10px] font-semibold text-secondary backdrop-blur-sm"
+                  >
+                    {traitLabel(t)}
+                  </span>
+                ))}
+              </div>
             )}
           </div>
           <div className="flex flex-1 items-start justify-between p-3">
