@@ -447,3 +447,15 @@ Verified by testing agent iter45: 100% frontend, all 6 PASS, zero bugs.
 4. **Feed card back text:** seed now copies the `description` field to persona vehicles → flip-card backs show descriptive text.
 5. **Route detail (demo):** Navigate / GPX / Share buttons disabled for guests (enabled for real users); Map button stays active.
 6. **Map pins from garage:** guest `/map/points` + `/map/routes` now include the guest's OWN located scans/routes (`{$or:[{persona},{user_id}]}`) so opening the map from a garage card/detail always lands on visible pins.
+
+## Demo Mode — sign-up conversion nudges (2026-07-17)
+Verified by testing agent iter46: 100% frontend, all PASS, zero bugs (incl. real-user regression).
+- New reusable `components/SignUpNudge.jsx` — subtle dashed-border card with a "Create free account" CTA; self-gates on `user.is_guest` (renders nothing for real users), uses the `pg-signup-intent` + logout pattern so /login opens on the Register tab.
+- Placed nudges wherever a feature is live-only:
+  - **Scan result** (`ResultView` `scan-result-nudge`, after sprite reveal): "save this sprite to your Garage, share it, earn badges".
+  - **Vehicle detail overlay** (`VehicleInfoOverlay` `vehicle-info-nudge`) + "Mark as owned" toggle now disabled for guests.
+  - **Route detail** (`RouteDetailPage` `route-detail-nudge`) near the already-disabled Navigate/GPX/Share buttons.
+  - **Profile** (`ProfilePage` `profile-nudge`) + Edit button disabled for guests.
+  - **Community reactions** (`ReactionBar`): friendlier guest toast "Create a free account to react to community posts."
+- Existing nudges retained: demo banner, scan camera/upload note, routes sign-up tile, settings export/delete note, community sample flag.
+
