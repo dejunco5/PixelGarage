@@ -25,6 +25,7 @@ import SharePage from "@/pages/SharePage";
 import SupportPage from "@/pages/SupportPage";
 import AdminPage from "@/pages/AdminPage";
 import ConsentBanner from "@/components/ConsentBanner";
+import NavigationManager from "@/components/NavigationManager";
 import { SettingsProvider } from "@/context/SettingsContext";
 
 function AppRouter() {
@@ -103,6 +104,7 @@ function App() {
         <ThemeProvider>
           <AuthProvider>
             <SettingsProvider>
+              <NavigationManager />
               <AppRouter />
               <ConsentBanner />
             </SettingsProvider>

@@ -416,3 +416,10 @@ Verified by testing agent iter43 (desktop 1920 + mobile 390), all 14 PASS, zero 
 - Root cause: dialog rendered inside `<main className="relative z-10">` which creates a stacking context — its `fixed z-[100]` was trapped under that z-10 context, so the `z-50` sticky header and `z-50` fixed BottomTabBar painted on top.
 - Fix: `RouteSaveDialog` now uses `createPortal(..., document.body)` to escape the `main` stacking context. Full-screen overlay (h-[100dvh] flex col: sticky header + `flex-1 overflow-y-auto` body + sticky footer) now sits above all app chrome.
 - Verified via screenshot tool (390px viewport, incl. short 620px height): sticky header/footer always visible, body scrolls fully (maxScroll==scrolledTo), Save button reachable. USER VERIFICATION PENDING.
+
+
+## Navigation UX — session home landing + scroll-to-top (2026-07-17)
+- New `components/NavigationManager.jsx` (mounted once inside BrowserRouter):
+  1. Fresh browser session (cold open / PWA relaunch, detected via `sessionStorage['pg-session-started']`) always redirects to `/home`, EXCEPT deep/public links (`/s/`, `/u/`, `/privacy`, `/login`, OAuth `session_id=` hash) which are preserved.
+  2. Scroll-to-top on every route change (pathname dep), iOS-safe: resets window + document.scrollingElement + documentElement + body scrollTop, and re-runs on next animation frame after paint.
+- Verified via screenshot tool (390px): opening /garage on a fresh session → /home; scroll y=1200 on garage → y=0 after navigating to /routes.
