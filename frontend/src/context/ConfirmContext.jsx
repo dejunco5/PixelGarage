@@ -77,6 +77,10 @@ export function ConfirmProvider({ children }) {
   const holding = holdProgress > 0;
   const destructiveBtn =
     "rounded-xl border-2 border-b-4 border-destructive bg-destructive px-5 py-2.5 font-fredoka font-semibold text-destructive-foreground transition-transform duration-150 hover:opacity-90 active:translate-y-1 active:border-b-2";
+  // Hold-to-confirm button keeps a fixed size/position (no press animation) so
+  // it visually just fills as the user holds.
+  const holdBtn =
+    "rounded-xl border-2 border-b-4 border-destructive bg-destructive px-5 py-2.5 font-fredoka font-semibold text-destructive-foreground";
 
   return (
     <ConfirmContext.Provider value={confirm}>
@@ -140,7 +144,7 @@ export function ConfirmProvider({ children }) {
                   onPointerLeave={stopHold}
                   onPointerCancel={stopHold}
                   aria-label={confirmText}
-                  className={`relative select-none overflow-hidden ${destructiveBtn}`}
+                  className={`relative select-none overflow-hidden ${holdBtn}`}
                   style={{ touchAction: "none" }}
                 >
                   {/* Fill overlay that grows left→right as the user holds. */}
@@ -152,9 +156,7 @@ export function ConfirmProvider({ children }) {
                       transition: holding ? "none" : "width 200ms ease-out",
                     }}
                   />
-                  <span className="relative z-10">
-                    {holding ? "Keep holding…" : confirmText}
-                  </span>
+                  <span className="relative z-10">{confirmText}</span>
                 </button>
               ) : (
                 <button
