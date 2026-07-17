@@ -1,99 +1,92 @@
 {
-  "theme_direction": "Cozy Retro Game",
-  "philosophy": "Transition from cold cyberpunk to a warm, inviting, playful '16-bit cozy handheld' aesthetic. Think Stardew Valley meets modern UI. Soft rounded corners, chunky interactive elements, warm earthy and pastel colors, and pixel-art accents. The design must feel tactile and nostalgic without sacrificing modern usability.",
-  "file_extensions": "This project uses React with `.js`/`.jsx` files (NOT TypeScript/`.tsx`). Ensure all components, hooks, and shadcn overrides are written in standard JavaScript.",
+  "project_type": "UI/UX Audit Blueprint",
+  "theme": "cozy-retro (Preserved)",
   "typography": {
-    "display_font": "Fredoka",
-    "display_font_url": "https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap",
-    "body_font": "Nunito",
-    "body_font_url": "https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap",
-    "accent_font": "VT323",
-    "accent_font_url": "https://fonts.googleapis.com/css2?family=VT323&display=swap",
-    "rules": {
-      "h1": "font-fredoka text-4xl sm:text-5xl lg:text-6xl tracking-tight font-bold text-foreground",
-      "h2": "font-fredoka text-2xl sm:text-3xl lg:text-4xl tracking-tight font-semibold text-foreground",
-      "body": "font-nunito text-base leading-relaxed text-foreground",
-      "badges_and_stats": "font-vt323 text-xl tracking-widest uppercase text-primary",
-      "buttons": "font-fredoka font-semibold tracking-wide"
-    }
+    "headings": "Fredoka",
+    "body": "Nunito",
+    "monospace_stats": "VT323",
+    "notes": "Preserve existing typography. Improve readability by reducing density."
   },
-  "color_tokens": {
-    "instructions": "Place these exact tokens into your src/index.css or App.css file within :root and .dark selectors.",
-    "light_mode_root": {
-      "--background": "42 45% 98%",
-      "--foreground": "11 14% 15%",
-      "--card": "0 0% 100%",
-      "--card-foreground": "11 14% 15%",
-      "--popover": "0 0% 100%",
-      "--popover-foreground": "11 14% 15%",
-      "--primary": "13 68% 63%",
-      "--primary-foreground": "42 45% 98%",
-      "--secondary": "151 28% 60%",
-      "--secondary-foreground": "11 14% 15%",
-      "--muted": "36 33% 94%",
-      "--muted-foreground": "11 10% 45%",
-      "--accent": "37 83% 75%",
-      "--accent-foreground": "11 14% 15%",
-      "--border": "25 20% 85%",
-      "--input": "25 20% 85%",
-      "--ring": "13 68% 63%",
-      "--radius": "1rem",
-      "--sprite-bg": "82 44% 67%"
-    },
-    "dark_mode_class": {
-      "--background": "270 16% 12%",
-      "--foreground": "42 45% 98%",
-      "--card": "283 17% 16%",
-      "--card-foreground": "42 45% 98%",
-      "--popover": "283 17% 16%",
-      "--popover-foreground": "42 45% 98%",
-      "--primary": "27 87% 67%",
-      "--primary-foreground": "270 16% 12%",
-      "--secondary": "173 58% 39%",
-      "--secondary-foreground": "42 45% 98%",
-      "--muted": "270 10% 25%",
-      "--muted-foreground": "42 20% 70%",
-      "--accent": "43 74% 66%",
-      "--accent-foreground": "270 16% 12%",
-      "--border": "280 15% 25%",
-      "--input": "280 15% 25%",
-      "--ring": "27 87% 67%",
-      "--radius": "1rem",
-      "--sprite-bg": "120 58% 14%"
-    }
+  "colors": {
+    "palette": "Warm retro palette (Preserved)",
+    "rules": [
+      "CRITICAL: NO transparent backgrounds in headers, overlays, or dropdowns.",
+      "Use solid cozy-retro colors (e.g., warm cream or paper-white) for dropdown backgrounds with chunky borders."
+    ]
   },
-  "surfaces_and_borders": {
-    "cards": "bg-card text-card-foreground rounded-2xl border-2 border-border shadow-[0_4px_0_0_hsl(var(--border))] transition-transform hover:-translate-y-1 hover:shadow-[0_6px_0_0_hsl(var(--border))]",
-    "buttons": "rounded-xl border-2 border-transparent border-b-4 bg-primary text-primary-foreground shadow-sm active:border-b-0 active:translate-y-1 transition-all",
-    "inputs": "rounded-xl border-2 border-border bg-background px-4 py-2 font-nunito focus:border-primary focus:ring-4 focus:ring-primary/20 transition-all outline-none",
-    "sprite_frame": "bg-[hsl(var(--sprite-bg))] border-4 border-foreground rounded-lg p-2 shadow-inner drop-shadow-md pixelated-render"
+  "visual enhancers": {
+    "borders": "Chunky borders (e.g., 2px-4px solid black/dark brown)",
+    "corners": "Rounded corners (e.g., rounded-xl, rounded-2xl)",
+    "shadows": "Hard offset shadows to maintain the pixel/retro feel"
   },
-  "layout_and_grids": {
-    "bento_grid": "grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6",
-    "garage_grid": "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8",
-    "container_spacing": "px-6 py-8 md:px-12 md:py-16 mx-auto max-w-7xl",
-    "header": "sticky top-0 z-50 w-full backdrop-blur-xl bg-background/80 border-b-2 border-border shadow-sm",
-    "alignment": "Prioritize optical alignment. Left-align dense content. Use generous padding (p-6, p-8) to give elements breathing room."
+  "IA_recommendations": {
+    "top_nav_desktop": [
+      "REDUCE cognitive load by cutting top row from 11-13 items to 4-5 core items.",
+      "CORE LINKS: Scan, Routes (formerly Record), Feed (formerly Community), Map, Garage.",
+      "GROUPING: Move Profile, Settings, Admin, Support, Go Pro, and Logout into a 'UserAvatarDropdown' menu.",
+      "STANDALONE: Keep Notification Bell visible next to User Avatar.",
+      "RESOLVE AMBIGUITY: Keep labels visible for the 5 core links even at md-lg breakpoints. Do not hide behind icon-only views since space is freed up."
+    ],
+    "mobile_nav": [
+      "REPLACE massive hamburger menu with a persistent Bottom Tab Bar for core actions.",
+      "BOTTOM TABS: Scan (Center prominent), Routes, Feed, Map, Garage.",
+      "TOP BAR: Logo (left), Bell + UserAvatarDropdown (right)."
+    ],
+    "naming_consistency": [
+      "Change 'Record' nav label to 'Routes' to match page content (/routes).",
+      "Change 'Community' nav label to 'Feed' to match user mental model and route (/feed)."
+    ]
   },
-  "components_instructions": {
-    "scan_upload": "Design this area like an interactive 'cartridge slot' or classic polaroid camera. Use dashed thick borders (border-4 border-dashed border-muted-foreground/50), soft background colors, and a bouncy hover effect. The dropzone should feel inviting.",
-    "sprite_display": "When showing the AI-generated pixel sprite, wrap it in a 'Gameboy screen' style container (use the var(--sprite-bg) token, which is classic green in light mode and dark green in dark mode). Add `.pixelated { image-rendering: pixelated; }` to your CSS and apply it to the sprite images.",
-    "badge_vault": "Display badges inside small bento-box grid items. Use the accent font (VT323) for badge titles to reinforce the retro game feel. Add a subtle rotation or scale 'pop' animation when hovering over badges.",
-    "theme_toggle": "Use a playful Sun/Moon or 'Day/Night' switch. The interaction should have a tactile 'click' feeling (translate-y and shadow reduction).",
-    "leaflet_map": "Since the map is Leaflet/OSM, apply CSS filters to the map tiles to match the theme. Light mode: `filter: sepia(0.2) saturate(1.5)`. Dark mode: `filter: invert(0.9) hue-rotate(180deg) brightness(0.8)`. Use custom pixel-art styled SVG markers for the car scans."
+  "page_level_simplicity": {
+    "community_feed": [
+      "PROBLEM: Heavy discovery stats push the feed far below the fold.",
+      "SOLUTION: Implement Shadcn Tabs to split the view into 'Feed' (default, immediate content) and 'Discover' (Pulse, Leaderboards, Trending).",
+      "DESKTOP ALTERNATIVE: Move 'Discover' widgets into a right-hand sticky sidebar, leaving the main left column for the Feed."
+    ],
+    "profile": [
+      "PROBLEM: 9 stat tiles cause visual clutter and lack hierarchy.",
+      "SOLUTION: Create a 'Hero Stats' row (Top 3: Scans, Routes, Badges).",
+      "Group the remaining 6 stats inside an accordion or a visually subdued secondary grid."
+    ],
+    "settings": [
+      "PROBLEM: Unstructured vertical stack.",
+      "SOLUTION: Categorize into sections with distinct subheaders: 'Account', 'Preferences' (Appearance, Reduced Motion, Default View), 'Data & Privacy'."
+    ]
   },
-  "motion_and_interactions": {
-    "hover_states": "Elements should lift up (`-translate-y-1`) and increase shadow to feel tactile.",
-    "active_states": "Buttons and clickable cards should press down (`translate-y-1` or `translate-y-2`) and lose their bottom border/shadow to simulate physical button presses.",
-    "transitions": "Use `transition-transform duration-200 ease-in-out` or `transition-all duration-200` for physical movements (buttons, cards). Do not use `transition: all` indiscriminately.",
-    "entrance_animations": "Stagger grid items in the Garage and Feed using framer-motion or simple CSS keyframes so they 'pop' into place."
+  "prioritized_blueprint": {
+    "P0": [
+      "High Impact / Low Effort.",
+      "Rename nav items (Record -> Routes, Community -> Feed) to fix mental model mismatch.",
+      "Implement `UserAvatarDropdown` to clean up desktop header and move Settings, Profile, Admin, Support, Logout inside it.",
+      "Group Settings page cards into 3 logical sections."
+    ],
+    "P1": [
+      "Medium Impact / Medium Effort.",
+      "Profile page: Restructure stat tiles into Hero (Top 3) and Secondary (Bottom 6) groups.",
+      "Community page: Implement 'Feed' / 'Discover' Tabs to bring the main feed above the fold."
+    ],
+    "P2": [
+      "High Impact / High Effort (Structural).",
+      "Mobile: Build and deploy the persistent `BottomTabBar` for the 5 core routes.",
+      "Ensure bottom tab bar accounts for mobile safe areas (pb-safe)."
+    ]
   },
-  "universal_guidelines": {
-    "no_ai_slop": "Do not use generic centered layouts or simplistic linear gradients. Create depth with solid drop shadows, chunky borders, and layered elements.",
-    "accessibility": "Ensure contrast ratios are high. Do NOT use complete transparent background in header, overlays, or any surface that has content under it.",
-    "test_ids": "All interactive and key informational elements MUST include a `data-testid` attribute (e.g., `data-testid='scan-upload-button'`).",
-    "icons": "Use Phosphor Icons (`@phosphor-icons/react`) with the 'duotone' or 'fill' weight for a chunkier, softer look that fits the cozy vibe.",
-    "shadcn_overrides": "Heavily override Shadcn's default borders and radii. Change `radius` to `1rem` or `0.75rem`. Remove the default Vercel look by ensuring buttons have the bottom border 'tactile' style.",
-    "css_utilities": "Add `.pixelated { image-rendering: pixelated; }` to global CSS for rendering the sprites perfectly crisp."
-  }
+  "component_instructions": {
+    "UserAvatarDropdown": "Use Shadcn DropdownMenu. MUST have a solid background (e.g. bg-white or bg-amber-50). Add chunky border (border-2 border-black) to match retro theme.",
+    "BottomTabBar": "Fixed bottom div for mobile. Flex row, space-around. Use existing retro icons. Add pb-[env(safe-area-inset-bottom)] padding.",
+    "Tabs": "Use Shadcn Tabs for Community page. Style the TabList with retro pill shapes or chunky borders."
+  },
+  "instructions_to_main_agent": [
+    "This is an AUDIT implementation. DO NOT reskin the app or change the existing cozy-retro colors/fonts.",
+    "Focus purely on restructuring the layouts and navigation to match the Prioritized Blueprint.",
+    "Ensure all new structural components (like Dropdown items and Tabs) have proper `data-testid` attributes (e.g., `data-testid=\"nav-user-dropdown\"`).",
+    "Use standard React .js syntax, no TypeScript."
+  ],
+  "UNIVERSAL GUIDELINES FOR MAIN AGENT": [
+    "NEVER use transparent backgrounds for floating elements like dropdowns, modals, or sticky headers.",
+    "Preserve the 'AI slop' avoidance by maintaining the hard-edged, deliberate retro look.",
+    "Ensure every interactive element has a clear hover/focus state with sufficient contrast.",
+    "Maintain the generous spacing philosophy (p-4 to p-8 on cards).",
+    "All components must be accessible and include `data-testid` attributes."
+  ]
 }
