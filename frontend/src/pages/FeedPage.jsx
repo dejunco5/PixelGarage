@@ -146,7 +146,7 @@ function FeedCard({ item, hint = false }) {
       onClick={handleFlip}
     >
       <div
-        className={`relative h-72 w-full cursor-pointer transition-transform duration-500 [transform-style:preserve-3d] ${
+        className={`relative h-80 w-full cursor-pointer transition-transform duration-500 [transform-style:preserve-3d] ${
           tilt && !flipped ? "animate-hint-tilt" : ""
         }`}
         style={{ transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)" }}
@@ -176,33 +176,47 @@ function FeedCard({ item, hint = false }) {
               </span>
             )}
           </div>
-          <div className="flex flex-1 items-stretch justify-between gap-2 p-3">
-            <div className="flex flex-col gap-1">
-              <p className="font-fredoka text-base font-semibold text-foreground">
-                {item.make} <span className="text-primary">{item.model}</span>
-              </p>
-              <p className="font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
-                {[item.vehicle_type, item.year].filter(Boolean).join(" · ") || "—"}
-                {colorLivery && (
-                  <span data-testid={`feed-color-${item.id}`} className="text-secondary"> · {colorLivery}</span>
-                )}
-              </p>
-            </div>
-            {traits.length > 0 && (
-              <div
-                data-testid={`feed-traits-${item.id}`}
-                className="flex max-w-[45%] flex-wrap content-end justify-end gap-1 self-end"
-              >
-                {traits.slice(0, 3).map((t) => (
-                  <span
-                    key={t}
-                    className="rounded-full border-2 border-secondary/40 bg-secondary/10 px-2 py-0.5 font-fredoka text-[10px] font-semibold text-secondary"
-                  >
-                    {traitLabel(t)}
-                  </span>
-                ))}
+          <div className="flex flex-1 flex-col gap-2 p-3">
+            <div className="flex items-stretch justify-between gap-2">
+              <div className="flex flex-col gap-1">
+                <p className="font-fredoka text-base font-semibold text-foreground">
+                  {item.make} <span className="text-primary">{item.model}</span>
+                </p>
+                <p className="font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
+                  {[item.vehicle_type, item.year].filter(Boolean).join(" · ") || "—"}
+                  {colorLivery && (
+                    <span data-testid={`feed-color-${item.id}`} className="text-secondary"> · {colorLivery}</span>
+                  )}
+                </p>
               </div>
-            )}
+              {traits.length > 0 && (
+                <div
+                  data-testid={`feed-traits-${item.id}`}
+                  className="flex max-w-[45%] flex-wrap content-start justify-end gap-1"
+                >
+                  {traits.slice(0, 3).map((t) => (
+                    <span
+                      key={t}
+                      className="rounded-full border-2 border-secondary/40 bg-secondary/10 px-2 py-0.5 font-fredoka text-[10px] font-semibold text-secondary"
+                    >
+                      {traitLabel(t)}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="mt-auto flex justify-center border-t-2 border-dashed border-border pt-2"
+            >
+              <ReactionBar
+                targetType="vehicle"
+                targetId={item.id}
+                counts={item.reactions}
+                myReaction={item.my_reaction}
+                testidPrefix={`feed-${item.id}`}
+              />
+            </div>
           </div>
         </div>
 
@@ -313,19 +327,6 @@ function FeedCard({ item, hint = false }) {
             </span>
           </div>
         </div>
-      </div>
-
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="mt-2 flex justify-center"
-      >
-        <ReactionBar
-          targetType="vehicle"
-          targetId={item.id}
-          counts={item.reactions}
-          myReaction={item.my_reaction}
-          testidPrefix={`feed-${item.id}`}
-        />
       </div>
 
       <Dialog open={showFullDesc} onOpenChange={setShowFullDesc}>

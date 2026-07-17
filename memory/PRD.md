@@ -317,3 +317,8 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - **Most loved** Community Pulse section (`data-testid=top-hearts`, `GET /community/top-hearts?limit=6`): top 6 hearted items across BOTH vehicles (sprite) and routes (RoutePreview minimap), styled like Rarest Finds.
 - **Leaderboards** trimmed to max 5 per board (server-side `ranked[:5]`).
 - Verified: backend via curl (toggle/replace, top-hearts combines both, feeds attach); frontend via testing_agent iter39 — ALL acceptance criteria pass, zero issues (reactions on both card types, no overlap, no flip/nav, Most loved renders both kinds, boards capped at 5). Icons swapped from emoji to lucide line art per user request.
+
+## Reactions polish (2026-06 fork)
+- Reaction icons swapped emoji -> lucide line art (Heart / HandMetal / Eye) per user.
+- Moved VEHICLE reactions ONTO the card (front-face footer, below a dashed divider), matching route cards. Bumped feed flip-card height h-72 -> h-80 to fit without clipping (verified desktop + mobile 390). Removed the old below-card bar.
+- Added a "reaction burst" micro-animation: icon pops/rotates (`@keyframes react-pop`, `.animate-react-pop`) when a reaction toggles ON. Applied in ReactionBar via transient `pop` state.

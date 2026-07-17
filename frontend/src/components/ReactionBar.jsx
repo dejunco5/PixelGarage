@@ -15,6 +15,7 @@ export default function ReactionBar({ targetType, targetId, counts, myReaction, 
     mine: myReaction || null,
   });
   const [busy, setBusy] = useState(false);
+  const [pop, setPop] = useState(null);
 
   const react = async (e, key) => {
     e.stopPropagation();
@@ -31,6 +32,10 @@ export default function ReactionBar({ targetType, targetId, counts, myReaction, 
         reaction: key,
       });
       setState({ counts: data.counts, mine: data.my_reaction });
+      if (data.my_reaction === key) {
+        setPop(key);
+        setTimeout(() => setPop(null), 420);
+      }
     } catch {
       toast.error("Could not save your reaction. Please try again.");
     } finally {
@@ -61,7 +66,7 @@ export default function ReactionBar({ targetType, targetId, counts, myReaction, 
                 : "border-border bg-card text-muted-foreground hover:text-foreground"
             }`}
           >
-            <r.Icon className={`h-3.5 w-3.5 ${active ? "fill-primary/20" : ""}`} />
+            <r.Icon className={`h-3.5 w-3.5 ${active ? "fill-primary/20" : ""} ${pop === r.key ? "animate-react-pop" : ""}`} />
             {n > 0 && <span className="font-vt323 leading-none">{n}</span>}
           </button>
         );
