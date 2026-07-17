@@ -392,4 +392,21 @@ Frontend labels take precedence. Fixes:
 - **Deep-link URL**: spotlight notification link `/feed?panel={rarest|loved}` → `/feed?view=discover`. The Feed page reads `?view` (feed|discover), not `panel`; Rarest Finds/Most Loved live under Discover, so the old link was a dead deep-link. Now it opens Discover correctly.
 - Verified consistent (no change needed): all other notification links (`/scan`, `/routes`, `/profile`) match real frontend routes; quest/badge titles+bodies are single-source (backend-defined, shown identically in UI); backend "Record" strings are correct verbs for the live-GPS action (matches the "Record live" tab), not the renamed nav destination.
 - Verified: backend imports OK; `GET /api/` returns {"message":"PixelGarage API"}.
+
+## UI Polish Batch — 14 items (2026-07-17)
+Verified by testing agent iter43 (desktop 1920 + mobile 390), all 14 PASS, zero UI bugs.
+1. RouteSaveDialog date/vehicle: added `w-full min-w-0` + `min-w-0` grid cells (fixes mobile overflow to edge + landscape overlap).
+2. Pro/Admin status pills on Profile (profile-pro-badge/profile-admin-badge via authUser flags) and Public profile (public-pro-badge/public-admin-badge); backend `/users/{id}/public` now returns is_pro/is_admin.
+3. Garage mid-grid ad spacing: grid only splits for a mid-ad when `adsActive` (AdSense client set AND not pro) — no empty band for pro/no-ad users.
+4. VehicleInfoOverlay: shrunk "Share sprite" moved onto the spotlight-pills row below the sprite (removed from the owned-button row).
+5. VehicleInfoOverlay: Traits relocated to below Garage Lore, above Notes.
+6. Gallery cards: Rarest/Most-loved pills moved into the footer line with date/time + location.
+7. Community routes count fixed: `/api/routes/feed/count` added `guest: {$ne: True}` to match the feed list query.
+8. DailyQuests on /routes moved below header+intro, above the option cards.
+9. Per-page quest filtering via `only` prop: /scan shows only the scan quest, /routes only the route quest; heading singular "Daily Quest" when one shown, plural on Home.
+10. Home quest rows are clickable buttons → navigate to /scan or /routes.
+11. Swapped Admin (now ShieldCheck) and DMCA takedown (now ShieldAlert) icons across Layout nav, AdminPage, SupportPage.
+12. Nav reordered [Routes, Map, Scan(center), Community, Garage] in `lib/nav.js` (drives both desktop top nav and mobile bottom bar; Scan is the raised center FAB).
+13. Footer mobile bottom padding pb-24→pb-32 so the raised Scan FAB clears the support/copyright text.
+14. ConsentBanner is now auth-aware: bottom-4 when logged out (login screen, no tab bar) vs bottom-20 when logged in; AuthPage got pb-40 (mobile) so the Google button never sits under the banner.
 - Verified: testing agent iter41 — backend 16/16 pass, frontend all pass, ZERO issues. Demo account notifications/quest data reset to clean afterward.
