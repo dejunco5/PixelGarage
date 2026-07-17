@@ -19,7 +19,7 @@ export default function ConsentBanner() {
   return (
     <div
       data-testid="consent-banner"
-      className="fixed inset-x-3 bottom-3 z-[1000] mx-auto max-w-3xl"
+      className="fixed inset-x-3 bottom-20 z-[1000] mx-auto max-w-3xl md:bottom-3"
     >
       <div className="card-cozy flex flex-col items-center gap-3 p-4 sm:flex-row sm:justify-between">
         <div className="flex items-start gap-3">
