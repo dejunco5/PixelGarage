@@ -84,13 +84,19 @@ async def recognize_car(image_b64: str) -> dict:
 
     prompt = (
         "Identify the vehicle in this image. Respond ONLY with a JSON object using exactly these keys: "
-        '"vehicle_type", "make", "model", "year", "color", "body_type", "confidence", "description", "hint". '
+        '"vehicle_type", "make", "model", "year", "color", "livery", "body_type", "confidence", "description", "hint". '
         '"vehicle_type" MUST be one of exactly: '
         '"Car", "Motorcycle", "Truck", "Bus", "Van", "Airplane", "Helicopter", "Train", "Boat", "Tractor", "Other". '
         "Use \"Other\" for eligible rideables that don't fit a specific type above "
         "(e.g. bicycle, scooter, surrey, skateboard, golf cart, snowmobile, forklift). "
         "'make' is the manufacturer/brand (use \"Unknown\" if unclear), 'model' the model name. "
         "'year' is a best-guess year or range. 'confidence' is one of Low/Medium/High. "
+        "'color' is the vehicle's primary paint color (one or two words). "
+        "'livery' is a DISTINCT branded paint scheme, wrap, or service livery when one is clearly "
+        "present — e.g. 'U-Haul', 'FedEx', 'DHL', 'Amazon', 'Police', 'Taxi', 'Fire Dept', 'Ambulance', "
+        "'School Bus', or a recognizable racing team/sponsor livery. Keep it short (the brand or scheme "
+        "name only). Use an empty string \"\" when the vehicle has ordinary factory paint with no "
+        "distinctive livery. "
         "'description' is one short, general sentence about the make and model overall (its typical "
         "characteristics, reputation, or category) — NOT a description of this specific pictured vehicle "
         "(do not mention its color, livery, angle, background or condition). "

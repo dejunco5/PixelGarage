@@ -7,6 +7,7 @@ import CardMediaToggle from "@/components/CardMediaToggle";
 import api from "@/lib/api";
 import { shareSprite } from "@/lib/share";
 import { formatDistance, formatDuration, formatDrivenDate } from "@/lib/routeUtils";
+import { formatColorLivery } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
 
 function Spec({ label, value }) {
@@ -108,6 +109,7 @@ export default function VehicleInfoOverlay({ records, startId, onClose, onNotesS
   if (!item) return null;
 
   const src = mode === "sprite" && hasSprite ? item.sprite_image : item.original_image;
+  const colorLivery = formatColorLivery(item);
 
   const onTouchStart = (e) => (touchX.current = e.touches[0].clientX);
   const onTouchEnd = (e) => {
@@ -213,6 +215,9 @@ export default function VehicleInfoOverlay({ records, startId, onClose, onNotesS
         {/* Year */}
         <p data-testid="info-year" className="mt-1 font-vt323 text-xl uppercase tracking-widest text-secondary">
           {item.year || "Year unknown"}
+          {colorLivery && (
+            <span data-testid="info-color" className="text-muted-foreground"> · {colorLivery}</span>
+          )}
         </p>
 
         {/* Owned toggle + View on map */}

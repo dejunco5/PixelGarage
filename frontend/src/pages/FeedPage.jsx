@@ -15,7 +15,7 @@ import CommunityPanel from "@/components/CommunityPanel";
 import RoutesGrid from "@/components/RoutesGrid";
 import AdSlot from "@/components/AdSlot";
 import { ROUTE_TAGS } from "@/lib/routeTags";
-import { formatWhen, carIcon } from "@/lib/mapUtils";
+import { formatWhen, carIcon, formatColorLivery } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
 
@@ -79,6 +79,7 @@ function FeedCard({ item, hint = false }) {
 
   const hasLoc = item.lat != null && item.lng != null;
   const obscured = item.location_precision === "obscured";
+  const colorLivery = formatColorLivery(item);
 
   // Reverse-geocode to a friendly city/area name (lazy: only once flipped).
   useEffect(() => {
@@ -194,8 +195,18 @@ function FeedCard({ item, hint = false }) {
                 </p>
               </div>
             </button>
-            <span className="font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
-              {formatWhen(item.created_at)}
+            <span className="flex flex-wrap items-center gap-1.5">
+              <span className="font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
+                {formatWhen(item.created_at)}
+              </span>
+              {colorLivery && (
+                <span
+                  data-testid={`feed-color-${item.id}`}
+                  className="font-vt323 text-sm uppercase tracking-wider text-secondary"
+                >
+                  · {colorLivery}
+                </span>
+              )}
             </span>
             {item.description && (
               <p className="font-nunito text-sm leading-relaxed text-muted-foreground">

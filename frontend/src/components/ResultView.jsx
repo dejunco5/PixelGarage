@@ -1,5 +1,6 @@
 import { RotateCcw, Download, Car, Check, Repeat, Loader2, Key, Share2 } from "lucide-react";
 import { shareSprite } from "@/lib/share";
+import { formatColorLivery } from "@/lib/mapUtils";
 
 const Stat = ({ label, value }) => (
   <div className="card-cozy p-3">
@@ -207,7 +208,7 @@ export default function ResultView({
         <Stat label="Make" value={result.make} />
         <Stat label="Model" value={result.model} />
         <Stat label="Year" value={result.year} />
-        <Stat label="Color" value={result.color} />
+        <Stat label="Color" value={formatColorLivery(result) || result.color} />
         <Stat label="Body Type" value={result.body_type} />
         <Stat label="Confidence" value={result.confidence} />
       </div>

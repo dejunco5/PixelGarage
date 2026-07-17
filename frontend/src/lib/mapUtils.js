@@ -31,3 +31,13 @@ export function formatWhen(iso) {
     return "";
   }
 }
+
+// "White/U-Haul" (color + distinct livery), "White" (color only), or "" (neither).
+export function formatColorLivery(item) {
+  const clean = (s) => {
+    const v = (s == null ? "" : String(s)).trim();
+    return v && !["unknown", "n/a", "none"].includes(v.toLowerCase()) ? v : "";
+  };
+  return [clean(item?.color), clean(item?.livery)].filter(Boolean).join("/");
+}
+

@@ -22,6 +22,7 @@ class CarRecord(BaseModel):
     model: str
     year: Optional[str] = None
     color: Optional[str] = None
+    livery: Optional[str] = None  # distinct branded livery/wrap (e.g. "U-Haul", "FedEx")
     body_type: Optional[str] = None
     confidence: Optional[str] = None
     description: Optional[str] = None

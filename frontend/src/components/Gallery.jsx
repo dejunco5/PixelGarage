@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Trash2, MapPin, Key } from "lucide-react";
 import CardMediaToggle from "@/components/CardMediaToggle";
-import { formatWhen } from "@/lib/mapUtils";
+import { formatWhen, formatColorLivery } from "@/lib/mapUtils";
 import { useSettings } from "@/context/SettingsContext";
 import { useAuth } from "@/context/AuthContext";
 
@@ -15,6 +15,7 @@ function GalleryCard({ item, onDelete, onOpen, hint = false }) {
   const [tilt, setTilt] = useState(hint);
   const src = mode === "sprite" && hasSprite ? item.sprite_image : item.original_image;
   const hasLoc = item.lat != null && item.lng != null;
+  const colorLivery = formatColorLivery(item);
   const obscured = item.location_precision === "obscured";
   const [place, setPlace] = useState(null);
 
@@ -91,8 +92,18 @@ function GalleryCard({ item, onDelete, onOpen, hint = false }) {
         data-testid={`gallery-date-${item.id}`}
         className="absolute bottom-2 right-3 flex flex-col items-end gap-0.5 text-right"
       >
-        <span className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
-          {formatWhen(item.created_at)}
+        <span className="flex items-center gap-1.5">
+          <span className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
+            {formatWhen(item.created_at)}
+          </span>
+          {colorLivery && (
+            <span
+              data-testid={`gallery-color-${item.id}`}
+              className="font-vt323 text-xs uppercase tracking-wider text-secondary"
+            >
+              · {colorLivery}
+            </span>
+          )}
         </span>
         {hasLoc && (
           <span className="flex items-center gap-1 font-vt323 text-xs uppercase tracking-wider text-secondary">
