@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Target, ScanLine, Car, Palette, Flame, KeyRound, Route as RouteIcon,
+  Target, ScanLine, Camera, Palette, Flame, KeyRound, Route as RouteIcon,
   Milestone, Sparkles, Radio, MousePointerClick, Upload, Key, Check, Loader2,
   ChevronRight,
 } from "lucide-react";
@@ -10,7 +10,7 @@ import { useAuth } from "@/context/AuthContext";
 import { QUESTS_REFRESH_EVENT } from "@/lib/quests";
 
 const ICONS = {
-  ScanLine, Car, Palette, Flame, KeyRound, Route: RouteIcon, Milestone,
+  ScanLine, Camera, Palette, Flame, KeyRound, Route: RouteIcon, Milestone,
   Sparkles, Radio, MousePointerClick, Upload, Key, Target,
 };
 

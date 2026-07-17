@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, useMap } from "react-leaflet";
 import {
-  Rss, Loader2, User, MapPin, Compass, Sparkles,
+  Rss, Loader2, User, Users, MapPin, Compass, Sparkles,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
   Radio, MousePointerClick, Upload,
 } from "lucide-react";
@@ -518,7 +518,7 @@ export default function FeedPage() {
     <div data-testid="feed-page">
       <div className="mb-3 flex items-center gap-3">
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
-          <Rss className="h-5 w-5" />
+          <Users className="h-5 w-5" />
         </span>
         <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
           Community

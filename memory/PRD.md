@@ -459,3 +459,8 @@ Verified by testing agent iter46: 100% frontend, all PASS, zero bugs (incl. real
   - **Community reactions** (`ReactionBar`): friendlier guest toast "Create a free account to react to community posts."
 - Existing nudges retained: demo banner, scan camera/upload note, routes sign-up tile, settings export/delete note, community sample flag.
 
+
+## Icon changes (2026-07-17)
+- **Scan quests:** scan-type quest icon changed from Car → Camera. Backend `services/quests.py` `_build_scan_quests` now emits `"icon": "Camera"`; frontend `components/DailyQuests.jsx` ICONS map now includes `Camera` (removed `Car`). Applies to live + demo (quests served fresh from definition).
+- **Community icon:** switched from `Rss` to `Users` (double-figure) everywhere Community appears — `lib/nav.js` ("/feed" nav item, drives desktop header + BottomTabBar) and `pages/FeedPage.jsx` page header. The DemoTour Community step already used `Users`. The **Feed** sub-tab toggle in FeedPage keeps `Rss` (unchanged). Applies to live + demo.
+
