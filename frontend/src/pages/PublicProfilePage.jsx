@@ -9,7 +9,7 @@ import api from "@/lib/api";
 const ICONS = {
   Sparkles, Car, Gauge, Trophy, Crown, Warehouse, Heart, Flame, Cog, Zap, BatteryCharging, Compass,
 };
-const TIER_COLOR = { bronze: "#c1793f", silver: "#9aa4ad", gold: "#e0a92b", platinum: "#3aa6a0" };
+const TIER_COLOR = { bronze: "#c1793f", silver: "#9aa4ad", gold: "#e0a92b", platinum: "#3aa6a0", diamond: "#8b7fe8" };
 
 export default function PublicProfilePage() {
   const { userId } = useParams();
