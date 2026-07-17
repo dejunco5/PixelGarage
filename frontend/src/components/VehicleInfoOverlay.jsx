@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Key, MapPin, Route as RouteIcon, Clock, Share2, Tag } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
+import SpotlightPills from "@/components/SpotlightPills";
 import api from "@/lib/api";
 import { shareSprite } from "@/lib/share";
 import { VehicleTraitChips, VehicleTraitSelector } from "@/components/VehicleTraits";
@@ -20,7 +21,7 @@ function Spec({ label, value }) {
   );
 }
 
-export default function VehicleInfoOverlay({ records, startId, onClose, onNotesSaved, onOwnedSaved, onTraitsSaved }) {
+export default function VehicleInfoOverlay({ records, startId, spotlight = {}, onClose, onNotesSaved, onOwnedSaved, onTraitsSaved }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const isGuest = user?.is_guest;
@@ -28,6 +29,7 @@ export default function VehicleInfoOverlay({ records, startId, onClose, onNotesS
   const startIdx = Math.max(0, records.findIndex((r) => r.id === startId));
   const [index, setIndex] = useState(startIdx);
   const item = records[index];
+  const flags = item ? spotlight[item.id] : null;
 
   const hasSprite = Boolean(item?.sprite_image);
   const [mode, setMode] = useState(hasSprite ? "sprite" : "photo");
@@ -223,6 +225,15 @@ export default function VehicleInfoOverlay({ records, startId, onClose, onNotesS
             </div>
           )}
         </div>
+
+        {flags && (flags.rarest || flags.top_liked) && (
+          <SpotlightPills
+            rarest={flags.rarest}
+            topLiked={flags.top_liked}
+            testidPrefix="info"
+            className="mt-3 justify-end"
+          />
+        )}
 
         {/* Make / model */}
         <h1

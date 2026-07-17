@@ -85,6 +85,8 @@ export default function GaragePage() {
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [openId, setOpenId] = useState(null);
+  const [spotlight, setSpotlight] = useState({});
+  const fetchedFlagsRef = useRef(new Set());
   const reqRef = useRef(0);
   const { setUser } = useAuth();
   const navigate = useNavigate();
@@ -206,6 +208,18 @@ export default function GaragePage() {
       .catch(() => {});
   }, [focusId, category, items]);
 
+
+  // Fetch community spotlight flags (rarest / most-loved) for loaded vehicles.
+  useEffect(() => {
+    if (!items || items.length === 0) return;
+    const missing = items.map((i) => i.id).filter((id) => !fetchedFlagsRef.current.has(id));
+    if (missing.length === 0) return;
+    missing.forEach((id) => fetchedFlagsRef.current.add(id));
+    api
+      .get(`/community/spotlight-flags?ids=${missing.join(",")}`)
+      .then(({ data }) => setSpotlight((prev) => ({ ...prev, ...data })))
+      .catch(() => {});
+  }, [items]);
 
   const loadMore = async () => {
     setLoadingMore(true);
@@ -411,12 +425,14 @@ export default function GaragePage() {
                     onDelete={handleDelete}
                     onOpen={(item) => setOpenId(item.id)}
                     hintFirst={showHint}
+                    spotlight={spotlight}
                   />
                   <AdSlot slot="" testid="ad-garage-mid" nudge className="my-6" />
                   <Gallery
                     items={items.slice(Math.ceil(items.length / 2))}
                     onDelete={handleDelete}
                     onOpen={(item) => setOpenId(item.id)}
+                    spotlight={spotlight}
                   />
                 </>
               ) : (
@@ -425,6 +441,7 @@ export default function GaragePage() {
                   onDelete={handleDelete}
                   onOpen={(item) => setOpenId(item.id)}
                   hintFirst={showHint}
+                  spotlight={spotlight}
                 />
               )}
               {hasMore && (
@@ -451,6 +468,7 @@ export default function GaragePage() {
         <VehicleInfoOverlay
           records={items}
           startId={openId}
+          spotlight={spotlight}
           onClose={() => setOpenId(null)}
           onNotesSaved={(id, notes) =>
             setItems((prev) => prev.map((r) => (r.id === id ? { ...r, notes } : r)))

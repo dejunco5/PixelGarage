@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
 import { Trash2, MapPin, Key } from "lucide-react";
 import CardMediaToggle from "@/components/CardMediaToggle";
+import SpotlightPills from "@/components/SpotlightPills";
 import { formatWhen, formatColorLivery } from "@/lib/mapUtils";
 import { useSettings } from "@/context/SettingsContext";
 import { useAuth } from "@/context/AuthContext";
 
-function GalleryCard({ item, onDelete, onOpen, hint = false }) {
+function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
   const { settings } = useSettings();
   const { user } = useAuth();
   const hasSprite = Boolean(item.sprite_image);
@@ -81,6 +82,14 @@ function GalleryCard({ item, onDelete, onOpen, hint = false }) {
               <span data-testid={`gallery-color-${item.id}`} className="text-secondary"> · {colorLivery}</span>
             )}
           </p>
+          {spotlight && (spotlight.rarest || spotlight.top_liked) && (
+            <SpotlightPills
+              rarest={spotlight.rarest}
+              topLiked={spotlight.top_liked}
+              testidPrefix={`gallery-${item.id}`}
+              className="mt-1.5"
+            />
+          )}
         </div>
         {item.owned && (
           <span
@@ -122,7 +131,7 @@ function GalleryCard({ item, onDelete, onOpen, hint = false }) {
   );
 }
 
-export default function Gallery({ items, onDelete, onOpen, hintFirst = false }) {
+export default function Gallery({ items, onDelete, onOpen, hintFirst = false, spotlight = {} }) {
   return (
     <div
       data-testid="gallery-grid"
@@ -135,6 +144,7 @@ export default function Gallery({ items, onDelete, onOpen, hintFirst = false }) 
           onDelete={onDelete}
           onOpen={onOpen}
           hint={hintFirst && i === 0}
+          spotlight={spotlight[item.id]}
         />
       ))}
     </div>

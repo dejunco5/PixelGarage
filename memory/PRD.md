@@ -322,3 +322,9 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Reaction icons swapped emoji -> lucide line art (Heart / HandMetal / Eye) per user.
 - Moved VEHICLE reactions ONTO the card (front-face footer, below a dashed divider), matching route cards. Bumped feed flip-card height h-72 -> h-80 to fit without clipping (verified desktop + mobile 390). Removed the old below-card bar.
 - Added a "reaction burst" micro-animation: icon pops/rotates (`@keyframes react-pop`, `.animate-react-pop`) when a reaction toggles ON. Applied in ReactionBar via transient `pop` state.
+
+## Spotlight Pills on Garage Cards + Vehicle Info (2026-06 fork)
+- Vehicles that currently appear in community Rarest Finds get a "Rarest" (Gem) pill; those in Most Loved / Top Likes get a "Most loved" (Heart) pill. Both pills mimic a SELECTED reaction pill (border-primary, bg-primary/15, text-primary, filled icon). Component: `SpotlightPills.jsx`.
+- Placement: Garage card footer lower-left, below vehicle type/year (Gallery.jsx). Vehicle info overlay immediately below the image, right-aligned (VehicleInfoOverlay.jsx).
+- Backend: `GET /community/spotlight-flags?ids=a,b,c` -> {id:{rarest,top_liked}}, computed from the same top-6 Rarest Finds + top-6 Most Loved sets (helpers `_rarest_rows`, `_top_hearts_items` extracted). GaragePage batch-fetches flags for loaded vehicle ids (deduped via ref) and passes a `spotlight` map to Gallery + overlay.
+- Verified: flags endpoint via curl (Audi=rarest+liked, Boeing=rarest, Panamera=none); pills render in both locations via screenshot.

@@ -161,6 +161,10 @@ async def feed_color_counts(q: str = "", _: dict = Depends(current_user)):
 @router.get("/community/rarest")
 async def community_rarest(limit: int = 6, _: dict = Depends(current_user)):
     """Spotlight the rarest finds: vehicles whose make+model is least common across the feed."""
+    return await _rarest_rows(limit)
+
+
+async def _rarest_rows(limit: int = 6):
     limit = max(1, min(limit, 12))
     rows = await db.car_records.aggregate([
         {"$match": {**KNOWN_FILTER, "sprite_image": {"$nin": [None, ""]}}},
@@ -416,6 +420,10 @@ def _downsample(points, n=40):
 
 @router.get("/community/top-hearts")
 async def top_hearts(limit: int = 6, _: dict = Depends(current_user)):
+    return await _top_hearts_items(limit)
+
+
+async def _top_hearts_items(limit: int = 6):
     limit = max(1, min(limit, 12))
     rows = await db.reactions.aggregate([
         {"$match": {"reaction": "heart"}},
@@ -452,3 +460,18 @@ async def top_hearts(limit: int = 6, _: dict = Depends(current_user)):
         if len(items) >= limit:
             break
     return items
+
+
+@router.get("/community/spotlight-flags")
+async def spotlight_flags(ids: str = "", _: dict = Depends(current_user)):
+    """For a batch of vehicle ids, report if each is in the current Rarest Finds
+    or Most Loved (top hearts) spotlights."""
+    id_list = [i for i in (ids or "").split(",") if i][:100]
+    if not id_list:
+        return {}
+    rare_ids = {r["id"] for r in await _rarest_rows(6)}
+    liked_ids = {it["id"] for it in await _top_hearts_items(6) if it["kind"] == "vehicle"}
+    return {
+        i: {"rarest": i in rare_ids, "top_liked": i in liked_ids}
+        for i in id_list
+    }
