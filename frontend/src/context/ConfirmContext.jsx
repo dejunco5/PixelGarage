@@ -1,4 +1,4 @@
-import { createContext, useContext, useCallback, useRef, useState } from "react";
+import { createContext, useContext, useCallback, useEffect, useRef, useState } from "react";
 import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog";
 import { AlertTriangle } from "lucide-react";
 
@@ -7,9 +7,21 @@ const ConfirmContext = createContext(null);
 // App-wide, promise-based confirmation dialog. Call `confirm({...})` from any
 // component (via useConfirm) and await the boolean result. Rendered at a very
 // high z-index so it sits above full-screen overlays (e.g. the vehicle-info page).
+// Pass `holdToConfirm: true` (optionally `holdMs`) to require a press-and-hold
+// on the confirm button — used for the most destructive action (delete account).
 export function ConfirmProvider({ children }) {
   const [state, setState] = useState({ open: false, opts: {} });
   const resolver = useRef(null);
+
+  const [holdProgress, setHoldProgress] = useState(0);
+  const holdRAF = useRef(null);
+  const holdStart = useRef(0);
+
+  const stopHold = useCallback(() => {
+    if (holdRAF.current) cancelAnimationFrame(holdRAF.current);
+    holdRAF.current = null;
+    setHoldProgress(0);
+  }, []);
 
   const confirm = useCallback(
     (opts = {}) =>
@@ -20,13 +32,20 @@ export function ConfirmProvider({ children }) {
     []
   );
 
-  const settle = (result) => {
-    setState((s) => ({ ...s, open: false }));
-    if (resolver.current) {
-      resolver.current(result);
-      resolver.current = null;
-    }
-  };
+  const settle = useCallback(
+    (result) => {
+      stopHold();
+      setState((s) => ({ ...s, open: false }));
+      if (resolver.current) {
+        resolver.current(result);
+        resolver.current = null;
+      }
+    },
+    [stopHold]
+  );
+
+  // Cleanup any in-flight hold animation on unmount.
+  useEffect(() => stopHold, [stopHold]);
 
   const { open, opts } = state;
   const {
@@ -35,7 +54,29 @@ export function ConfirmProvider({ children }) {
     confirmText = "Confirm",
     cancelText = "Cancel",
     destructive = true,
+    holdToConfirm = false,
+    holdMs = 5000,
   } = opts;
+
+  const startHold = () => {
+    holdStart.current = performance.now();
+    const tick = (now) => {
+      const p = Math.min((now - holdStart.current) / holdMs, 1);
+      setHoldProgress(p);
+      if (p >= 1) {
+        holdRAF.current = null;
+        setHoldProgress(0);
+        settle(true);
+        return;
+      }
+      holdRAF.current = requestAnimationFrame(tick);
+    };
+    holdRAF.current = requestAnimationFrame(tick);
+  };
+
+  const holding = holdProgress > 0;
+  const destructiveBtn =
+    "rounded-xl border-2 border-b-4 border-destructive bg-destructive px-5 py-2.5 font-fredoka font-semibold text-destructive-foreground transition-transform duration-150 hover:opacity-90 active:translate-y-1 active:border-b-2";
 
   return (
     <ConfirmContext.Provider value={confirm}>
@@ -47,9 +88,7 @@ export function ConfirmProvider({ children }) {
         }}
       >
         <AlertDialogPrimitive.Portal>
-          <AlertDialogPrimitive.Overlay
-            className="fixed inset-0 z-[3000] bg-black/60 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
-          />
+          <AlertDialogPrimitive.Overlay className="fixed inset-0 z-[3000] bg-black/60 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
           <AlertDialogPrimitive.Content
             data-testid="confirm-dialog"
             className="fixed left-1/2 top-1/2 z-[3001] w-full max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl border-2 border-border bg-card p-6 font-nunito shadow-xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95"
@@ -72,6 +111,15 @@ export function ConfirmProvider({ children }) {
               </div>
             </div>
 
+            {holdToConfirm && (
+              <p
+                data-testid="confirm-hold-hint"
+                className="mt-4 font-vt323 text-sm uppercase tracking-wider text-destructive"
+              >
+                Press &amp; hold the button for {Math.round(holdMs / 1000)} seconds to confirm
+              </p>
+            )}
+
             <div className="mt-6 flex justify-end gap-2">
               <button
                 data-testid="confirm-cancel"
@@ -80,17 +128,43 @@ export function ConfirmProvider({ children }) {
               >
                 {cancelText}
               </button>
-              <button
-                data-testid="confirm-accept"
-                onClick={() => settle(true)}
-                className={
-                  destructive
-                    ? "rounded-xl border-2 border-b-4 border-destructive bg-destructive px-5 py-2.5 font-fredoka font-semibold text-destructive-foreground transition-transform duration-150 hover:opacity-90 active:translate-y-1 active:border-b-2"
-                    : "btn-primary-cozy px-5 py-2.5"
-                }
-              >
-                {confirmText}
-              </button>
+
+              {holdToConfirm ? (
+                <button
+                  data-testid="confirm-accept"
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    startHold();
+                  }}
+                  onPointerUp={stopHold}
+                  onPointerLeave={stopHold}
+                  onPointerCancel={stopHold}
+                  aria-label={confirmText}
+                  className={`relative select-none overflow-hidden ${destructiveBtn}`}
+                  style={{ touchAction: "none" }}
+                >
+                  {/* Fill overlay that grows left→right as the user holds. */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 left-0 bg-white/35"
+                    style={{
+                      width: `${holdProgress * 100}%`,
+                      transition: holding ? "none" : "width 200ms ease-out",
+                    }}
+                  />
+                  <span className="relative z-10">
+                    {holding ? "Keep holding…" : confirmText}
+                  </span>
+                </button>
+              ) : (
+                <button
+                  data-testid="confirm-accept"
+                  onClick={() => settle(true)}
+                  className={destructive ? destructiveBtn : "btn-primary-cozy px-5 py-2.5"}
+                >
+                  {confirmText}
+                </button>
+              )}
             </div>
           </AlertDialogPrimitive.Content>
         </AlertDialogPrimitive.Portal>

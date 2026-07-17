@@ -92,6 +92,8 @@ export default function SettingsPage() {
       description:
         "This will immediately and permanently delete your account and all of your data — every scan, route, photo, and sprite. There's no going back.",
       confirmText: "Yes, delete everything",
+      holdToConfirm: true,
+      holdMs: 5000,
     });
     if (!ok) return;
     setDeleting(true);

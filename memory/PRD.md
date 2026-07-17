@@ -516,3 +516,9 @@ Verified by testing agent iter46: 100% frontend, all PASS, zero bugs (incl. real
 - **Clear all notifications** (`NotificationBell.jsx clearAll`): previously wiped notifications with NO confirm. Now routes through the app-wide `useConfirm()` ("Clear all notifications?" / "Clear all").
 - **Delete account** (`SettingsPage.jsx`): replaced the bespoke shadcn Dialog (confirmOpen state) with the unified `useConfirm()` ("Delete your account?" / "Yes, delete everything"). Removed now-unused Dialog imports; the danger-zone "Delete account" button now shows an inline spinner + "Deleting…" while the request runs. Every irreversible action in the app now uses ONE confirm implementation (context/ConfirmContext.jsx).
 - Verified via screenshot: both confirms render + cancel cleanly (no deletion).
+
+## Account delete hold-to-confirm (2026-07-17)
+- Only the ACCOUNT DELETE confirm now requires a 5s press-and-hold on the confirm button (all other delete confirms unchanged — simple click).
+- `ConfirmContext.jsx` gained optional `holdToConfirm` + `holdMs` (default 5000). When set, the confirm button becomes a press-and-hold: pointerdown starts a requestAnimationFrame progress loop, a white/35 fill overlay grows left→right proportional to elapsed/holdMs, label switches to "Keep holding…", and only on reaching 100% does it resolve true (delete proceeds). Releasing early (pointerup/leave/cancel) resets the fill to 0 and keeps the dialog open. A hint line ("Press & hold the button for 5 seconds to confirm", testid confirm-hold-hint) shows above the buttons. touchAction:none so mobile hold isn't hijacked by scroll.
+- SettingsPage delete passes `holdToConfirm:true, holdMs:5000`.
+- Verified via screenshot: hint renders; 2s hold ~38.6% fill + "Keep holding…"; early release => 0% + no delete + dialog stays open (demo account NOT deleted).
