@@ -61,7 +61,14 @@ export default function NotificationBell() {
   useEffect(() => {
     fetchCount();
     window.addEventListener(NOTIF_REFRESH_EVENT, fetchCount);
-    return () => window.removeEventListener(NOTIF_REFRESH_EVENT, fetchCount);
+    // Lightweight background poll so the bell lights up while the user is idle.
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") fetchCount();
+    }, 60000);
+    return () => {
+      window.removeEventListener(NOTIF_REFRESH_EVENT, fetchCount);
+      clearInterval(id);
+    };
   }, [fetchCount, location.pathname]);
 
   useEffect(() => {

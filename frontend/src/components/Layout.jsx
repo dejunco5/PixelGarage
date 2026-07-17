@@ -6,6 +6,7 @@ import api from "@/lib/api";
 import DemoBanner from "@/components/DemoBanner";
 import DemoTour from "@/components/DemoTour";
 import NotificationBell from "@/components/NotificationBell";
+import PullToRefresh from "@/components/PullToRefresh";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -60,6 +61,7 @@ export default function Layout() {
 
   return (
     <div className="relative min-h-screen">
+      <PullToRefresh />
       <DemoTour />
       <header
         data-testid="app-header"
