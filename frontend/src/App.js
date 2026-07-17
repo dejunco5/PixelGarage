@@ -22,6 +22,7 @@ import ProPage from "@/pages/ProPage";
 import SettingsPage from "@/pages/SettingsPage";
 import PrivacyPage from "@/pages/PrivacyPage";
 import SharePage from "@/pages/SharePage";
+import SupportPage from "@/pages/SupportPage";
 import ConsentBanner from "@/components/ConsentBanner";
 import { SettingsProvider } from "@/context/SettingsContext";
 
@@ -55,6 +56,7 @@ function AppRouter() {
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/u/:userId" element={<PublicProfilePage />} />
+        <Route path="/support" element={<SupportPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/home" replace />} />
     </Routes>

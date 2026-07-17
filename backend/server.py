@@ -18,6 +18,7 @@ from routes.community import router as community_router
 from routes.payments import router as payments_router
 from routes.trips import router as trips_router
 from routes.share import router as share_router
+from routes.support import router as support_router
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -33,7 +34,7 @@ async def root():
 
 for r in (auth_router, scan_router, garage_router, profile_router,
           vehicle_router, community_router, payments_router, trips_router,
-          share_router):
+          share_router, support_router):
     api_router.include_router(r)
 
 app.include_router(api_router)
@@ -50,7 +51,7 @@ app.add_middleware(
 # demo or upgrading to a real account) so demo visitors can't mutate data.
 _GUEST_WRITE_ALLOW = {
     "/api/auth/logout", "/api/auth/register", "/api/auth/login",
-    "/api/auth/google-session", "/api/auth/demo",
+    "/api/auth/google-session", "/api/auth/demo", "/api/support/dmca",
 }
 
 

@@ -1,5 +1,5 @@
 import { NavLink, useNavigate, Outlet, Link } from "react-router-dom";
-import { ScanLine, Warehouse, User, LogOut, Map, Rss, Crown, Menu, Route, Settings } from "lucide-react";
+import { ScanLine, Warehouse, User, LogOut, Map, Rss, Crown, Menu, Route, Settings, LifeBuoy } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import DemoBanner from "@/components/DemoBanner";
 import DemoTour from "@/components/DemoTour";
@@ -20,6 +20,8 @@ const links = [
   { to: "/profile", label: "Profile", icon: User, testid: "nav-profile" },
   { to: "/settings", label: "Settings", icon: Settings, testid: "nav-settings" },
 ];
+
+const supportLink = { to: "/support", label: "Support", icon: LifeBuoy, testid: "nav-support" };
 
 // Profile shows the driver's avatar (falls back to the generic icon).
 function LinkIcon({ to, Icon, picture, size = "h-4 w-4" }) {
@@ -76,6 +78,20 @@ export default function Layout() {
                 <span className="hidden md:inline">{label}</span>
               </NavLink>
             ))}
+            <NavLink
+              to={supportLink.to}
+              data-testid={supportLink.testid}
+              className={({ isActive }) =>
+                `flex items-center gap-2 rounded-xl px-3 py-2 font-fredoka text-sm font-medium transition-colors duration-150 ${
+                  isActive
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                }`
+              }
+            >
+              <supportLink.icon className="h-5 w-5" />
+              <span className="hidden md:inline">{supportLink.label}</span>
+            </NavLink>
           </nav>
 
           <div className="flex items-center gap-2">
@@ -148,6 +164,16 @@ export default function Layout() {
                 >
                   <LogOut className="h-4 w-4" /> Log out
                 </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <NavLink
+                    to={supportLink.to}
+                    data-testid={`m-${supportLink.testid}`}
+                    className="flex cursor-pointer items-center gap-2.5 font-medium"
+                  >
+                    <supportLink.icon className="h-4 w-4" /> {supportLink.label}
+                  </NavLink>
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -160,6 +186,13 @@ export default function Layout() {
 
       <footer className="relative z-10 border-t-2 border-border py-6 text-center font-vt323 text-base uppercase tracking-widest text-muted-foreground">
         Recognition and sprite generation powered by Gemini Vision + Nano Banana
+        <span className="mt-2 block px-4 text-xs normal-case tracking-normal">
+          Sprites are original, transformative pixel-art fan art for personal collections — not official
+          merchandise, and not affiliated with any manufacturer or brand.{" "}
+          <Link to="/support" className="font-semibold text-primary hover:underline">
+            Support &amp; copyright
+          </Link>
+        </span>
       </footer>
     </div>
   );

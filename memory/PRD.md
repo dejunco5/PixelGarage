@@ -282,3 +282,10 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Demo scan note (data-testid=demo-scan-note) above CapturePanel; LocationPicker hidden for guests.
 - Signup nudges use localStorage pg-signup-intent + logout so AuthPage reliably opens Register mode.
 - Verified via screenshots: tour appears + steps/closes; demo scan produces a full recognized result (Boeing 787 sprite) with no AI call; write controls hidden.
+
+## Copyright Mitigations — Rights Consent + DMCA + Fan-Art Positioning (2026-06 fork)
+- **Upload-rights consent** (`CapturePanel.jsx`): required checkbox — "I confirm I own or have the right to use this image, and I grant PixelGarage a license to generate, store, and display the resulting sprite." Gates the "Scan & Analyze" button (disabled until checked); acceptance remembered via localStorage `pg-upload-rights`. testids: `upload-rights-checkbox`, `upload-rights-label`.
+- **Support page** (`pages/SupportPage.jsx`, route `/support`): contact email (dmca@pixelgarage.net), fan-art positioning note, and a full **DMCA takedown form** (name, email, copyrighted work, infringing URL, description, good-faith + accuracy checkboxes, electronic signature). Nav: rightmost in horizontal menu (`nav-support`) + bottom of mobile menu after Log out (`m-nav-support`).
+- **Backend** (`routes/support.py`): `POST /api/support/dmca` — validates both agreements (400 if missing), stores in `dmca_requests`, emails submission to DMCA_CONTACT_EMAIL via **Resend** (async, non-blocking, graceful failure -> still stored). Added to `_GUEST_WRITE_ALLOW`. Config: RESEND_API_KEY, SENDER_EMAIL, DMCA_CONTACT_EMAIL. Dep: `resend`.
+- **Fan-art positioning copy** on: scan-results sprite (`sprite-fanart-note`), Share page (`share-fanart-note`), Support page (`support-fanart-note`), global footer.
+- Verified: DMCA stores + returns reference_id; 400 without agreements; Support page + nav render; upload checkbox gates scan button. WARNING EMAIL DELIVERY PENDING: Resend rejected sends because `pixelgarage.net` is not yet verified in Resend -> submissions stored but not emailed until domain verified at resend.com/domains.

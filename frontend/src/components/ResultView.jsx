@@ -239,6 +239,15 @@ export default function ResultView({
               )}
             </div>
           )}
+          {result.sprite_image && !unknown && (
+            <p
+              data-testid="sprite-fanart-note"
+              className="mt-3 font-nunito text-xs leading-relaxed text-muted-foreground"
+            >
+              A personal, transformative pixel-art rendering created for your collection — original
+              fan art, not official merchandise, and not affiliated with any manufacturer or brand.
+            </p>
+          )}
         </div>
       </div>
 

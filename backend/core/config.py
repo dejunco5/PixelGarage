@@ -15,6 +15,11 @@ CORS_ORIGINS = os.environ.get('CORS_ORIGINS', 'http://localhost:3000').split(','
 ADMIN_EMAIL = os.environ.get('ADMIN_EMAIL')
 ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD')
 
+# Email (Resend) — DMCA / support notifications
+RESEND_API_KEY = os.environ.get('RESEND_API_KEY')
+SENDER_EMAIL = os.environ.get('SENDER_EMAIL')
+DMCA_CONTACT_EMAIL = os.environ.get('DMCA_CONTACT_EMAIL')
+
 # Pro / monetization config (server-defined; never trust client for amounts)
 FREE_SCAN_LIMIT = 20            # scans per calendar month for free users
 PRO_DAYS = 30                   # days of Pro granted per payment

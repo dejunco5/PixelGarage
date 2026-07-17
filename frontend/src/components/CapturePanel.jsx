@@ -4,12 +4,31 @@ import { Upload, Camera, Aperture, X, ImageUp } from "lucide-react";
 
 const stripPrefix = (dataUrl) => dataUrl.split(",")[1] || dataUrl;
 
+const RIGHTS_KEY = "pg-upload-rights";
+
 export default function CapturePanel({ onImage }) {
   const [mode, setMode] = useState("upload");
   const [preview, setPreview] = useState(null);
   const [camReady, setCamReady] = useState(false);
+  const [rightsAccepted, setRightsAccepted] = useState(() => {
+    try {
+      return localStorage.getItem(RIGHTS_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
   const webcamRef = useRef(null);
   const fileRef = useRef(null);
+
+  const toggleRights = (checked) => {
+    setRightsAccepted(checked);
+    try {
+      if (checked) localStorage.setItem(RIGHTS_KEY, "1");
+      else localStorage.removeItem(RIGHTS_KEY);
+    } catch {
+      /* ignore */
+    }
+  };
 
   const readFile = (file) => {
     if (!file || !file.type.startsWith("image/")) return;
@@ -29,7 +48,7 @@ export default function CapturePanel({ onImage }) {
   }, []);
 
   const confirm = () => {
-    if (preview) onImage(stripPrefix(preview));
+    if (preview && rightsAccepted) onImage(stripPrefix(preview));
   };
 
   return (
@@ -121,25 +140,46 @@ export default function CapturePanel({ onImage }) {
         )}
       </div>
 
-      <div className="mt-5 flex flex-wrap gap-3">
-        {preview ? (
-          <button
-            data-testid="analyze-btn"
-            onClick={confirm}
-            className="btn-primary-cozy flex items-center gap-2 px-6 py-3 text-base"
-          >
-            <Aperture className="h-4 w-4" /> Scan &amp; Analyze
-          </button>
-        ) : mode === "camera" ? (
-          <button
-            data-testid="capture-btn"
-            disabled={!camReady}
-            onClick={capture}
-            className="btn-ghost-cozy flex items-center gap-2 px-6 py-3 text-base disabled:opacity-50"
-          >
-            <Camera className="h-4 w-4" /> Capture Frame
-          </button>
-        ) : null}
+      <div className="mt-5 flex flex-col gap-4">
+        <label
+          data-testid="upload-rights-label"
+          className="flex cursor-pointer items-start gap-3 rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground"
+        >
+          <input
+            data-testid="upload-rights-checkbox"
+            type="checkbox"
+            checked={rightsAccepted}
+            onChange={(e) => toggleRights(e.target.checked)}
+            className="mt-0.5 h-4 w-4 shrink-0 accent-[hsl(var(--primary))]"
+          />
+          <span>
+            I confirm I own or have the right to use this image, and I grant PixelGarage a
+            license to generate, store, and display the resulting pixel-art sprite.
+          </span>
+        </label>
+
+        <div className="flex flex-wrap gap-3">
+          {preview ? (
+            <button
+              data-testid="analyze-btn"
+              onClick={confirm}
+              disabled={!rightsAccepted}
+              title={!rightsAccepted ? "Please confirm image rights to continue" : undefined}
+              className="btn-primary-cozy flex items-center gap-2 px-6 py-3 text-base disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Aperture className="h-4 w-4" /> Scan &amp; Analyze
+            </button>
+          ) : mode === "camera" ? (
+            <button
+              data-testid="capture-btn"
+              disabled={!camReady}
+              onClick={capture}
+              className="btn-ghost-cozy flex items-center gap-2 px-6 py-3 text-base disabled:opacity-50"
+            >
+              <Camera className="h-4 w-4" /> Capture Frame
+            </button>
+          ) : null}
+        </div>
       </div>
     </section>
   );

@@ -92,6 +92,14 @@ export default function SharePage() {
             >
               <Download className="h-4 w-4" /> Download this sprite
             </button>
+            <p
+              data-testid="share-fanart-note"
+              className="mt-4 font-nunito text-xs leading-relaxed text-muted-foreground"
+            >
+              An original, transformative pixel-art rendering — personal fan art, not official
+              merchandise, and not affiliated with, endorsed by, or sponsored by any vehicle
+              manufacturer or brand.
+            </p>
           </div>
         </div>
 
