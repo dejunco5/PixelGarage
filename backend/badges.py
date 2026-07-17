@@ -132,6 +132,12 @@ _add("early_bird", "Early Bird", "Scan a vehicle at dawn.", "Sunrise", "silver")
 _add("rainbow_5", "Color Splash", "Collect vehicles in 5 different colors.", "Palette", "silver")
 _add("rainbow_10", "Full Spectrum", "Collect vehicles in 10 different colors.", "Palette", "diamond")
 
+# Liveries (branded/service paint schemes — U-Haul, FedEx, Police, etc.)
+_add("livery_1", "Spotter's Eye", "Collect a vehicle with a distinct livery.", "Sparkles", "bronze")
+_add("livery_5", "Brand Spotter", "Collect 5 liveried vehicles.", "Shapes", "silver")
+_add("livery_10", "Livery Hunter", "Collect 10 liveried vehicles.", "Flame", "gold")
+_add("livery_distinct_5", "Brand Bonanza", "Collect 5 different liveries.", "Palette", "diamond")
+
 # Ownership
 _add("owner_1", "It's Mine!", "Mark a vehicle as owned.", "KeyRound", "bronze")
 _add("fleet_5", "Fleet Owner", "Own 5 vehicles.", "Warehouse", "gold")
@@ -299,6 +305,20 @@ def _color_badges(known):
     return earned
 
 
+def _livery_badges(known):
+    earned = set()
+    liveries = [
+        _norm(r.get("livery")) for r in known
+        if _norm(r.get("livery")) not in ("", "unknown", "n/a", "none", "null")
+    ]
+    for threshold, bid in ((1, "livery_1"), (5, "livery_5"), (10, "livery_10")):
+        if len(liveries) >= threshold:
+            earned.add(bid)
+    if len(set(liveries)) >= 5:
+        earned.add("livery_distinct_5")
+    return earned
+
+
 def _ownership_badges(known):
     earned = set()
     owned_n = sum(1 for r in known if r.get("owned"))
@@ -408,6 +428,7 @@ def evaluate_badges(records, routes=None):
     earned |= _make_badges(make_counts, makes)
     earned |= _location_badges(known)
     earned |= _color_badges(known)
+    earned |= _livery_badges(known)
     earned |= _ownership_badges(known)
     earned |= _time_badges(known)
     earned |= route_earned

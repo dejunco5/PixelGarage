@@ -1,4 +1,4 @@
-import { RotateCcw, Download, Car, Check, Repeat, Loader2, Key, Share2 } from "lucide-react";
+import { RotateCcw, Download, Car, Check, Repeat, Loader2, Key, Share2, PenLine } from "lucide-react";
 import { shareSprite } from "@/lib/share";
 import { formatColorLivery } from "@/lib/mapUtils";
 
@@ -21,6 +21,8 @@ export default function ResultView({
   onScanAgain,
   onCollect,
   onCollectAndScan,
+  notes = "",
+  setNotes,
   demo = false,
   onSignup,
 }) {
@@ -142,6 +144,27 @@ export default function ResultView({
             </span>
           </span>
         </button>
+      )}
+
+      {!unknown && !demo && (
+        <div className="mb-6">
+          <label
+            htmlFor="scan-notes"
+            className="mb-2 flex items-center gap-2 font-fredoka text-sm font-semibold text-foreground"
+          >
+            <PenLine className="h-4 w-4 text-primary" /> Notes (optional)
+          </label>
+          <textarea
+            id="scan-notes"
+            data-testid="scan-notes-input"
+            value={notes}
+            onChange={(e) => setNotes?.(e.target.value)}
+            maxLength={1000}
+            rows={3}
+            placeholder="Where you spotted it, a memory, mods, why it caught your eye… (saved to this vehicle's notes)"
+            className="w-full resize-y rounded-xl border-2 border-border bg-card p-3 font-nunito text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
+          />
+        </div>
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">

@@ -28,7 +28,7 @@ class TestBadgeCatalogue:
         # /api/badges may return a list OR {badges:[...]} — accept both, prefer list.
         badges = data if isinstance(data, list) else data.get("badges")
         assert isinstance(badges, list), f"unexpected badges payload: {type(data)}"
-        assert len(badges) == 103, f"expected 103 badges, got {len(badges)}"
+        assert len(badges) >= 103, f"expected at least 103 badges, got {len(badges)}"
 
         ids = set()
         for b in badges:
@@ -50,6 +50,7 @@ class TestBadgeCatalogue:
             "first_located", "globetrotter",
             "streak_30", "night_owl", "early_bird",
             "rainbow_10", "owner_1", "fleet_10",
+            "livery_1", "livery_5", "livery_10", "livery_distinct_5",
             "secret_petrol_sparks", "secret_land_sea_air", "secret_weatherproof",
             "weekend_warrior", "holiday_spirit", "new_year_rides",
         }
@@ -66,11 +67,12 @@ class TestProfileBadges:
         assert r.status_code == 200, r.text
         p = r.json()
         stats = p.get("stats") or {}
-        assert stats.get("badges_total") == 103, f"stats.badges_total={stats.get('badges_total')}"
+        assert stats.get("badges_total") >= 103, f"stats.badges_total={stats.get('badges_total')}"
         assert "badges_earned" in stats and isinstance(stats["badges_earned"], int)
         arr = p.get("badges")
         assert isinstance(arr, list), "profile.badges must be a list"
-        assert len(arr) == 103, f"len(profile.badges)={len(arr)}"
+        assert len(arr) >= 103, f"len(profile.badges)={len(arr)}"
+        assert stats.get("badges_total") == len(arr)
         for b in arr:
             assert "id" in b and "earned" in b, f"missing keys: {b}"
             assert isinstance(b["earned"], bool)

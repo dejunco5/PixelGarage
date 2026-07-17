@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import {
-  Warehouse, Loader2, ScanLine,
+  Warehouse, Loader2, ScanLine, Sticker,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
   Radio, MousePointerClick, Upload,
 } from "lucide-react";
@@ -71,6 +71,8 @@ export default function GaragePage() {
     }
   });
   const [filterType, setFilterType] = useState("all");
+  const [filterLivery, setFilterLivery] = useState("all");
+  const [liveryCounts, setLiveryCounts] = useState({});
   const [sortBy, setSortBy] = useState("newest");
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -118,17 +120,24 @@ export default function GaragePage() {
       } catch (err) {
         if (!handle401(err)) setGrandTotal(0);
       }
+      try {
+        const { data } = await api.get(`/garage/livery-counts?q=${encodeURIComponent(searchTerm || "")}`);
+        if (reqId != null && reqId !== reqRef.current) return;
+        setLiveryCounts(data.counts || {});
+      } catch {
+        /* ignore */
+      }
     },
     [handle401]
   );
 
   const load = useCallback(
-    async (skip, type, sort, searchTerm, reqId) => {
+    async (skip, type, sort, searchTerm, livery, reqId) => {
       try {
         const { data } = await api.get(
           `/garage?type=${encodeURIComponent(type)}&sort=${sort}&q=${encodeURIComponent(
             searchTerm || ""
-          )}&skip=${skip}&limit=${PAGE}`
+          )}&livery=${encodeURIComponent(livery || "all")}&skip=${skip}&limit=${PAGE}`
         );
         if (reqId != null && reqId !== reqRef.current) return; // stale response
         setHasMore(data.length === PAGE);
@@ -144,9 +153,9 @@ export default function GaragePage() {
   // Reload list + counts whenever filter, sort, or search changes.
   useEffect(() => {
     const id = ++reqRef.current;
-    load(0, filterType, sortBy, debouncedSearch, id);
+    load(0, filterType, sortBy, debouncedSearch, filterLivery, id);
     loadCounts(debouncedSearch, id);
-  }, [filterType, sortBy, debouncedSearch, load, loadCounts]);
+  }, [filterType, sortBy, debouncedSearch, filterLivery, load, loadCounts]);
 
   // Scroll to + highlight a card when arriving from the map ("view in garage").
   // If the card isn't on the loaded page, fetch it once and prepend it.
@@ -176,7 +185,7 @@ export default function GaragePage() {
 
   const loadMore = async () => {
     setLoadingMore(true);
-    await load(items.length, filterType, sortBy, debouncedSearch);
+    await load(items.length, filterType, sortBy, debouncedSearch, filterLivery);
     setLoadingMore(false);
   };
 
@@ -192,6 +201,8 @@ export default function GaragePage() {
   };
 
   const typeEntries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const liveryEntries = Object.entries(liveryCounts).sort((a, b) => b[1] - a[1]);
+  const liveryTotal = liveryEntries.reduce((n, [, c]) => n + c, 0);
   const searching = debouncedSearch.length > 0;
 
   return (
@@ -241,7 +252,7 @@ export default function GaragePage() {
         {category === "vehicles" ? (
           <FilterSortMenu
             testid="garage-filter-sort"
-            activeCount={filterType !== "all" ? 1 : 0}
+            activeCount={(filterType !== "all" ? 1 : 0) + (filterLivery !== "all" ? 1 : 0)}
             sections={[
               {
                 key: "type",
@@ -259,6 +270,20 @@ export default function GaragePage() {
                   })),
                 ],
               },
+              ...(liveryEntries.length > 0
+                ? [{
+                    key: "livery",
+                    label: "Livery",
+                    value: filterLivery,
+                    onChange: setFilterLivery,
+                    defaultId: "all",
+                    options: [
+                      { id: "all", label: "All" },
+                      { id: "__any__", label: "Any livery", count: liveryTotal, Icon: Sticker },
+                      ...liveryEntries.map(([lv, count]) => ({ id: lv, label: lv, count, Icon: Sticker })),
+                    ],
+                  }]
+                : []),
               {
                 key: "sort",
                 label: "Sort by",

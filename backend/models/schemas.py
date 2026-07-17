@@ -113,6 +113,7 @@ class RouteNotesUpdate(BaseModel):
 
 class CollectRequest(BaseModel):
     owned: bool = False
+    notes: Optional[str] = Field(default=None, max_length=1000)
 
 
 class OwnedUpdate(BaseModel):

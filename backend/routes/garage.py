@@ -47,6 +47,14 @@ async def collect_record(
         doc["collected"] = True
         doc["owned"] = owned
 
+    # Notes entered on the scan-results page carry through to the garage record.
+    if req and req.notes is not None:
+        notes_val = (req.notes or "").strip() or None
+        await db.car_records.update_one(
+            {"id": record_id, "user_id": user["user_id"]}, {"$set": {"notes": notes_val}}
+        )
+        doc["notes"] = notes_val
+
     # Recompute badges over the user's collected records + routes.
     _, new_badges = await apply_badges(user)
 
@@ -79,6 +87,7 @@ async def get_garage(
     type: str = Query("all", alias="type"),
     sort: str = "newest",
     q: str = "",
+    livery: str = "",
     skip: int = 0,
     limit: int = 24,
     user: dict = Depends(current_user),
@@ -86,6 +95,9 @@ async def get_garage(
     limit = max(1, min(limit, 50))
     skip = max(0, skip)
     query = {"user_id": user["user_id"], "collected": {"$ne": False}}
+    lv = (livery or "").strip()
+    if lv and lv != "all":
+        query["livery"] = {"$nin": [None, ""]} if lv == "__any__" else lv
     and_conds = []
     if type and type != "all":
         if type == "Car":
@@ -126,6 +138,27 @@ async def garage_type_counts(q: str = "", user: dict = Depends(current_user)):
     total = 0
     for r in rows:
         key = r["_id"] or "Car"
+        counts[key] = counts.get(key, 0) + r["count"]
+        total += r["count"]
+    return {"total": total, "counts": counts}
+
+
+@router.get("/garage/livery-counts")
+async def garage_livery_counts(q: str = "", user: dict = Depends(current_user)):
+    """Per-livery counts across the user's collected liveried vehicles (respects search)."""
+    match = {"user_id": user["user_id"], "collected": {"$ne": False}, "livery": {"$nin": [None, ""]}}
+    sf = _search_filter(q)
+    if sf:
+        match.update(sf)
+    rows = await db.car_records.aggregate([
+        {"$match": match},
+        {"$group": {"_id": "$livery", "count": {"$sum": 1}}},
+    ]).to_list(200)
+    counts, total = {}, 0
+    for r in rows:
+        key = r["_id"]
+        if not key:
+            continue
         counts[key] = counts.get(key, 0) + r["count"]
         total += r["count"]
     return {"total": total, "counts": counts}
