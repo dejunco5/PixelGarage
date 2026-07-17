@@ -550,3 +550,24 @@ body::before {
     background: hsl(var(--route-pin));
     border-radius: 4px;
 }
+
+/* iOS Safari native date inputs ignore width:100% and size to intrinsic
+   content (centering the value + overflowing the container). Reset the
+   native appearance and shadow-DOM pseudo elements so the box respects
+   its 100% width and left-aligns the value like our other inputs. */
+input[type="date"] {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+}
+input[type="date"]::-webkit-date-and-time-value {
+    text-align: left;
+    min-width: 0;
+    margin: 0;
+}
+input[type="date"]::-webkit-datetime-edit {
+    padding: 0;
+}
