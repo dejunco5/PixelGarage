@@ -189,64 +189,61 @@ def _longest_streak(dates):
     return best
 
 
-def evaluate_badges(records, routes=None):
-    """records + routes (list of dicts) -> set of earned badge ids."""
-    routes = routes or []
-    known = [
+def _known_records(records):
+    return [
         r for r in records
         if _norm(r.get("make")) not in ("", "unknown")
         or _norm(r.get("vehicle_type")) not in ("", "none", "unknown", "n/a")
     ]
-    n = len(known)
-    earned = set()
 
-    for t, bid, *_ in _SCAN:
-        if n >= t:
-            earned.add(bid)
 
-    # Vehicle types
-    type_counts = Counter()
+def _scan_badges(n):
+    return {bid for t, bid, *_ in _SCAN if n >= t}
+
+
+def _type_counts(known):
+    counts = Counter()
     for r in known:
         vt = _norm(r.get("vehicle_type"))
         if vt in ("", "none", "unknown", "n/a"):
             vt = "car" if _norm(r.get("make")) not in ("", "unknown") else ""
         if vt:
-            type_counts[vt] += 1
+            counts[vt] += 1
+    return counts
+
+
+def _type_badges(type_counts):
+    earned = set()
     for key, _b, _s, _p, _i, thresholds in _TYPES:
         for t in thresholds:
             if type_counts.get(key, 0) >= t:
                 earned.add(f"type_{key}_{t}")
 
     distinct_types = set(type_counts.keys())
-    non_other = distinct_types - {"other"}
-    if len(non_other) >= 4:
+    if len(distinct_types - {"other"}) >= 4:
         earned.add("all_terrain")
     if len(distinct_types) >= 8:
         earned.add("types_8")
     if len(distinct_types) >= 11:
         earned.add("types_all")
+    return earned
 
-    # Diversity
+
+def _diversity_badges(known):
+    earned = set()
     unique_models = {(_norm(r.get("make")), _norm(r.get("model"))) for r in known}
-    if len(unique_models) >= 5:
-        earned.add("unique_5")
-    if len(unique_models) >= 10:
-        earned.add("unique_10")
-    if len(unique_models) >= 25:
-        earned.add("unique_25")
-    if len(unique_models) >= 50:
-        earned.add("unique_50")
+    for threshold, bid in ((5, "unique_5"), (10, "unique_10"), (25, "unique_25"), (50, "unique_50")):
+        if len(unique_models) >= threshold:
+            earned.add(bid)
+    return earned
 
-    make_counts = Counter(_norm(r.get("make")) for r in known if _norm(r.get("make")) not in ("", "unknown"))
-    makes = set(make_counts.keys())
-    if len(makes) >= 5:
-        earned.add("makes_5")
-    if len(makes) >= 10:
-        earned.add("makes_10")
-    if len(makes) >= 25:
-        earned.add("makes_25")
 
-    # Brands
+def _make_badges(make_counts, makes):
+    earned = set()
+    for threshold, bid in ((5, "makes_5"), (10, "makes_10"), (25, "makes_25")):
+        if len(makes) >= threshold:
+            earned.add(bid)
+
     if makes & EXOTIC:
         earned.add("exotic_hunter")
     if sum(make_counts[m] for m in makes & EXOTIC) >= 5:
@@ -269,44 +266,50 @@ def evaluate_badges(records, routes=None):
         earned.add("korean_value")
     if makes & SWEDISH:
         earned.add("swedish_safety")
-    if make_counts and max(make_counts.values()) >= 3:
-        earned.add("brand_loyalist")
-    if make_counts and max(make_counts.values()) >= 5:
-        earned.add("brand_devotee")
-    if make_counts and max(make_counts.values()) >= 10:
-        earned.add("brand_superfan")
 
-    # Location
+    top = max(make_counts.values()) if make_counts else 0
+    if top >= 3:
+        earned.add("brand_loyalist")
+    if top >= 5:
+        earned.add("brand_devotee")
+    if top >= 10:
+        earned.add("brand_superfan")
+    return earned
+
+
+def _location_badges(known):
+    earned = set()
     located = [r for r in known if r.get("lat") is not None and r.get("lng") is not None]
     if located:
         earned.add("first_located")
     places = {(round(r["lat"], 1), round(r["lng"], 1)) for r in located}
-    if len(places) >= 3:
-        earned.add("places_3")
-    if len(places) >= 5:
-        earned.add("places_5")
-    if len(places) >= 10:
-        earned.add("places_10")
-    if len(places) >= 20:
-        earned.add("globetrotter")
+    for threshold, bid in ((3, "places_3"), (5, "places_5"), (10, "places_10"), (20, "globetrotter")):
+        if len(places) >= threshold:
+            earned.add(bid)
+    return earned
 
-    # Colors
+
+def _color_badges(known):
+    earned = set()
     colors = {_norm(r.get("color")) for r in known if _norm(r.get("color")) not in ("", "unknown", "n/a", "none")}
     if len(colors) >= 5:
         earned.add("rainbow_5")
     if len(colors) >= 10:
         earned.add("rainbow_10")
+    return earned
 
-    # Ownership
+
+def _ownership_badges(known):
+    earned = set()
     owned_n = sum(1 for r in known if r.get("owned"))
-    if owned_n >= 1:
-        earned.add("owner_1")
-    if owned_n >= 5:
-        earned.add("fleet_5")
-    if owned_n >= 10:
-        earned.add("fleet_10")
+    for threshold, bid in ((1, "owner_1"), (5, "fleet_5"), (10, "fleet_10")):
+        if owned_n >= threshold:
+            earned.add(bid)
+    return earned
 
-    # Time-of-day / streaks / seasonal (from scan timestamps)
+
+def _time_badges(known):
+    earned = set()
     dts = [d for d in (_parse_dt(r.get("created_at")) for r in known) if d]
     for d in dts:
         if d.hour < 5:
@@ -320,35 +323,23 @@ def evaluate_badges(records, routes=None):
         if d.month == 1:
             earned.add("new_year_rides")
     streak = _longest_streak([d.date() for d in dts])
-    if streak >= 3:
-        earned.add("streak_3")
-    if streak >= 7:
-        earned.add("streak_7")
-    if streak >= 30:
-        earned.add("streak_30")
+    for threshold, bid in ((3, "streak_3"), (7, "streak_7"), (30, "streak_30")):
+        if streak >= threshold:
+            earned.add(bid)
+    return earned
 
-    # Routes
-    rn = len(routes)
-    if rn >= 1:
-        earned.add("first_route")
-    if rn >= 5:
-        earned.add("routes_5")
-    if rn >= 10:
-        earned.add("routes_10")
-    if rn >= 25:
-        earned.add("routes_25")
+
+def _route_badges(routes):
+    """Returns (earned set, weather-category set)."""
+    earned = set()
+    for threshold, bid in ((1, "first_route"), (5, "routes_5"), (10, "routes_10"), (25, "routes_25")):
+        if len(routes) >= threshold:
+            earned.add(bid)
 
     total_km = sum((r.get("distance_km") or 0) for r in routes)
-    if total_km >= 10:
-        earned.add("dist_10")
-    if total_km >= 50:
-        earned.add("dist_50")
-    if total_km >= 100:
-        earned.add("dist_100")
-    if total_km >= 500:
-        earned.add("dist_500")
-    if total_km >= 1000:
-        earned.add("dist_1000")
+    for threshold, bid in ((10, "dist_10"), (50, "dist_50"), (100, "dist_100"), (500, "dist_500"), (1000, "dist_1000")):
+        if total_km >= threshold:
+            earned.add(bid)
 
     max_km = max((r.get("distance_km") or 0) for r in routes) if routes else 0
     if max_km >= 100:
@@ -373,19 +364,18 @@ def evaluate_badges(records, routes=None):
     if veh_counts and max(veh_counts.values()) >= 3:
         earned.add("same_car_3")
 
-    wcats = set()
-    for r in routes:
-        c = _weather_cat(r.get("weather"))
-        if c:
-            wcats.add(c)
+    wcats = {c for c in (_weather_cat(r.get("weather")) for r in routes) if c}
     if "rain" in wcats:
         earned.add("weather_rain")
     if "snow" in wcats:
         earned.add("weather_snow")
     if "clear" in wcats:
         earned.add("weather_clear")
+    return earned, wcats
 
-    # Secrets
+
+def _secret_badges(makes, distinct_types, wcats):
+    earned = set()
     if (makes & EV) and (makes & EXOTIC):
         earned.add("secret_petrol_sparks")
     land = {"car", "truck", "bus", "van", "motorcycle", "tractor", "other"}
@@ -394,5 +384,32 @@ def evaluate_badges(records, routes=None):
         earned.add("secret_land_sea_air")
     if len(wcats) >= 3:
         earned.add("secret_weatherproof")
+    return earned
 
+
+def evaluate_badges(records, routes=None):
+    """records + routes (list of dicts) -> set of earned badge ids."""
+    routes = routes or []
+    known = _known_records(records)
+
+    type_counts = _type_counts(known)
+    distinct_types = set(type_counts.keys())
+    make_counts = Counter(
+        _norm(r.get("make")) for r in known if _norm(r.get("make")) not in ("", "unknown")
+    )
+    makes = set(make_counts.keys())
+
+    route_earned, wcats = _route_badges(routes)
+
+    earned = set()
+    earned |= _scan_badges(len(known))
+    earned |= _type_badges(type_counts)
+    earned |= _diversity_badges(known)
+    earned |= _make_badges(make_counts, makes)
+    earned |= _location_badges(known)
+    earned |= _color_badges(known)
+    earned |= _ownership_badges(known)
+    earned |= _time_badges(known)
+    earned |= route_earned
+    earned |= _secret_badges(makes, distinct_types, wcats)
     return earned

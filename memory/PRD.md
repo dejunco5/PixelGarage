@@ -225,6 +225,10 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Known-remaining pre-existing flakes (NOT regressions): test_monetization TestScanLimit assumes seeded scans_used (20/25) that its fixture doesn't create.
 - Refactor risk note: evaluate_badges (206 lines) is high cyclomatic complexity but LOW refactor risk — it's a flat sequence of independent `if threshold: earned.add()` blocks, no shared state, well covered by test_badge_expansion.py. React hook-dep warnings are intentional (eslint-disable comments) to avoid re-fetch loops; "fixing" them is MEDIUM-HIGH risk of infinite render loops.
 
+## evaluate_badges Refactor (2026-06 fork)
+- Split the 206-line monolithic `evaluate_badges` into 11 focused, testable helpers in badges.py: `_known_records`, `_scan_badges`, `_type_counts`, `_type_badges`, `_diversity_badges`, `_make_badges`, `_location_badges`, `_color_badges`, `_ownership_badges`, `_time_badges`, `_route_badges` (returns earned + weather cats), `_secret_badges`. Orchestrator `evaluate_badges` computes shared intermediates (type_counts, makes, wcats) once and composes helper results via set-union. Behavior 100% preserved.
+- Verified: test_badge_expansion.py + test_vehicle_types.py 23/23 pass; demo profile still earns 18/103 badges end-to-end.
+
 ## Demo Welcome Tour + Demo Scan (2026-07-16)
 - DemoTour.jsx: one-time 4-step welcome modal (Welcome -> Scan -> Community -> Map & Routes) shown to guests on first entry (localStorage pg-demo-tour-seen). Rendered in Layout. testids: demo-tour, demo-tour-next/back/skip.
 - Demo scan (no AI): guests now use the real scan flow (CapturePanel -> processing -> ResultView) but on submit call GET /api/demo/recognize (read-only, allowed for guests) which returns a random pre-seeded sample vehicle (filtered to valid vehicle_type; fallback "Car"). ~1.6s simulated processing. ResultView gets `demo` prop: hides Collect/own-toggle, shows "Sign up to save this" (data-testid=demo-save-signup); Scan Again re-rolls; Download Sprite still works.
