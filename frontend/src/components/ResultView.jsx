@@ -2,6 +2,7 @@ import { RotateCcw, Download, Car, Check, Repeat, Loader2, Key, Share2, PenLine,
 import { shareSprite } from "@/lib/share";
 import { formatColorLivery } from "@/lib/mapUtils";
 import { VehicleTraitSelector } from "@/components/VehicleTraits";
+import SignUpNudge from "@/components/SignUpNudge";
 
 const Stat = ({ label, value }) => (
   <div className="card-cozy p-3">
@@ -250,6 +251,15 @@ export default function ResultView({
           )}
         </div>
       </div>
+
+      {demo && !unknown && (
+        <SignUpNudge
+          testid="scan-result-nudge"
+          className="mt-6"
+          message="Love it? Create a free account to save this sprite to your Garage, share it, and start earning badges."
+          cta="Sign up to save & share"
+        />
+      )}
 
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Type" value={result.vehicle_type} />

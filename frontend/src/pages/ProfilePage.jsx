@@ -4,6 +4,7 @@ import { Loader2, User, ScanLine, Layers, Car, Award, RotateCcw, Pencil, MapPin,
 import api from "@/lib/api";
 import BadgeVault from "@/components/BadgeVault";
 import ProfileEditor from "@/components/ProfileEditor";
+import SignUpNudge from "@/components/SignUpNudge";
 import { useAuth } from "@/context/AuthContext";
 import { getNewBadgeIds, clearNewBadgeIds } from "@/lib/badges";
 import { formatDistance } from "@/lib/routeUtils";
@@ -168,11 +169,21 @@ export default function ProfilePage() {
         <button
           data-testid="edit-profile-btn"
           onClick={() => setEditing(true)}
-          className="btn-ghost-cozy flex items-center gap-2 px-4 py-2.5"
+          disabled={authUser?.is_guest}
+          title={authUser?.is_guest ? "Available after signing up" : undefined}
+          className="btn-ghost-cozy flex items-center gap-2 px-4 py-2.5 disabled:pointer-events-none disabled:opacity-50"
         >
           <Pencil className="h-4 w-4" /> Edit
         </button>
       </div>
+
+      {authUser?.is_guest && (
+        <SignUpNudge
+          testid="profile-nudge"
+          className="mb-6"
+          message="This is a sample demo profile. Create a free account to build your own — customize your name, avatar, dream car, and show off the vehicles you've collected."
+        />
+      )}
 
       <ProfileEditor
         open={editing}

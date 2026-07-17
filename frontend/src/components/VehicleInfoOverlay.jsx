@@ -5,6 +5,7 @@ import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Key, MapPin, 
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import SpotlightPills from "@/components/SpotlightPills";
+import SignUpNudge from "@/components/SignUpNudge";
 import api from "@/lib/api";
 import { shareSprite } from "@/lib/share";
 import { VehicleTraitChips, VehicleTraitSelector } from "@/components/VehicleTraits";
@@ -268,8 +269,9 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
           <button
             data-testid="info-owned-toggle"
             onClick={toggleOwned}
-            disabled={savingOwned}
-            className={`flex items-center gap-2 rounded-full border-2 border-b-4 px-4 py-2 font-fredoka text-sm font-semibold transition-transform duration-150 active:translate-y-1 active:border-b-2 disabled:opacity-60 ${
+            disabled={savingOwned || isGuest}
+            title={isGuest ? "Available after signing up" : undefined}
+            className={`flex items-center gap-2 rounded-full border-2 border-b-4 px-4 py-2 font-fredoka text-sm font-semibold transition-transform duration-150 active:translate-y-1 active:border-b-2 disabled:pointer-events-none disabled:opacity-50 ${
               item.owned
                 ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-card text-foreground hover:bg-muted"
@@ -291,6 +293,14 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
             </button>
           )}
         </div>
+
+        {isGuest && (
+          <SignUpNudge
+            testid="vehicle-info-nudge"
+            className="mt-4"
+            message="Sign up to collect your own vehicles, mark them as owned, add notes & traits, and share your sprites."
+          />
+        )}
 
         {/* Spec chips */}
         <div className="mt-6">

@@ -9,6 +9,7 @@ import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import RouteMap from "@/components/RouteMap";
 import { RouteTagSelector, RouteTagChips } from "@/components/RouteTags";
+import SignUpNudge from "@/components/SignUpNudge";
 
 const SOURCE_META = {
   live: { label: "Recorded", Icon: Radio },
@@ -252,6 +253,12 @@ ${trkpts}
           )}
         </div>
       </div>
+
+      <SignUpNudge
+        testid="route-detail-nudge"
+        className="mb-5"
+        message="Turn-by-turn navigation, GPX export and sharing are unlocked with a free account — plus you can record your own routes."
+      />
 
       <div className="card-cozy mb-5 overflow-hidden p-0">
         <RouteMap points={route.points || []} height="56vh" />

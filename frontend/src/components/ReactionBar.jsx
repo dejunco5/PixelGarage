@@ -20,7 +20,7 @@ export default function ReactionBar({ targetType, targetId, counts, myReaction, 
   const react = async (e, key) => {
     e.stopPropagation();
     if (isGuest) {
-      toast.info("Sign in to react to community posts.");
+      toast.info("Create a free account to react to community posts.");
       return;
     }
     if (busy) return;
