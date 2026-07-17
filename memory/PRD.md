@@ -311,3 +311,9 @@ Build an app that recognizes car make & model from an image, then renders a clea
 ## Current Backlog (2026-06 fork — AUTHORITATIVE, supersedes older backlog notes)
 - P2: Deployment readiness check.
 - Note: User reviewed and DECLINED all optional polish suggestions (clickable Top Color tile, Garage read-more affordance, scan-results label consistency audit, admin "reply via email"). Do NOT re-suggest these. Vehicle wishlist/trading also declined earlier. Only the deployment check remains open.
+
+## Community Reactions + Most Loved + LB Trim (2026-06 fork)
+- **Reactions** on community vehicle & route cards: 3 line-art lucide icons — Heart (like), HandMetal (rock-on), Eye (eyes). SINGLE reaction per user per card (replace on switch, toggle off on same). Backend: `services/reactions.py` (summarize/toggle/attach), `POST /community/react {target_type,target_id,reaction}`, guests blocked (403). Feed (`/feed`) + routes feed (`/routes/feed`) now attach `reactions{heart,rock,eyes}` + `my_reaction`. Reactions in a footer pill bar (ReactionBar.jsx) — never over the vehicle image or route minimap; stops click propagation (no flip/nav). Route reactions only in community (showReactions=!mine). Demo mode users see a "Sign in to react" toast.
+- **Most loved** Community Pulse section (`data-testid=top-hearts`, `GET /community/top-hearts?limit=6`): top 6 hearted items across BOTH vehicles (sprite) and routes (RoutePreview minimap), styled like Rarest Finds.
+- **Leaderboards** trimmed to max 5 per board (server-side `ranked[:5]`).
+- Verified: backend via curl (toggle/replace, top-hearts combines both, feeds attach); frontend via testing_agent iter39 — ALL acceptance criteria pass, zero issues (reactions on both card types, no overlap, no flip/nav, Most loved renders both kinds, boards capped at 5). Icons swapped from emoji to lucide line art per user request.

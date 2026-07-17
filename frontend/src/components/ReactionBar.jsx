@@ -61,7 +61,7 @@ export default function ReactionBar({ targetType, targetId, counts, myReaction, 
                 : "border-border bg-card text-muted-foreground hover:text-foreground"
             }`}
           >
-            <span className="text-sm leading-none">{r.glyph}</span>
+            <r.Icon className={`h-3.5 w-3.5 ${active ? "fill-primary/20" : ""}`} />
             {n > 0 && <span className="font-vt323 leading-none">{n}</span>}
           </button>
         );
