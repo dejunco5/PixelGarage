@@ -9,6 +9,7 @@ from core.deps import current_user
 from models.schemas import RouteCreate, RouteNotesUpdate
 from services.geo import path_distance_km, fetch_weather
 from services.gamification import apply_badges
+from services.reactions import attach
 
 router = APIRouter()
 
@@ -179,7 +180,7 @@ async def routes_feed(
     source: str = "all",
     tag: str = "all",
     q: str = "",
-    _: dict = Depends(current_user),
+    user: dict = Depends(current_user),
 ):
     limit = max(1, min(limit, 50))
     skip = max(0, skip)
@@ -190,7 +191,9 @@ async def routes_feed(
     docs = await db.routes.find(
         query, {"_id": 0}
     ).sort(field, direction).skip(skip).limit(limit).to_list(limit)
-    return [_with_path(d) for d in docs]
+    docs = [_with_path(d) for d in docs]
+    await attach("route", docs, user.get("user_id"))
+    return docs
 
 
 @router.get("/routes/feed/suggest")

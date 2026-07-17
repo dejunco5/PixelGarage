@@ -1,9 +1,11 @@
 from fastapi import APIRouter, HTTPException, Depends
+from pydantic import BaseModel
 from datetime import datetime, timedelta, timezone
 
 from core.db import db
 from core.deps import current_user
 from services.search import suggest_terms
+from services.reactions import REACTIONS, TARGET_TYPES, toggle, attach
 
 router = APIRouter()
 
@@ -49,7 +51,7 @@ async def get_feed(
     trait: str = "",
     livery: str = "",
     color: str = "",
-    _: dict = Depends(current_user),
+    user: dict = Depends(current_user),
 ):
     limit = max(1, min(limit, 50))
     skip = max(0, skip)
@@ -81,6 +83,7 @@ async def get_feed(
         d.setdefault("lat", None)
         d.setdefault("lng", None)
         d.setdefault("location_precision", None)
+    await attach("vehicle", docs, user.get("user_id"))
     return docs
 
 
@@ -353,7 +356,7 @@ async def community_leaderboards(user: dict = Depends(current_user)):
     def board(rows, rounding=False):
         # rows already sorted desc; drop zero values.
         ranked = [r for r in rows if (r.get("value") or 0) > 0]
-        top = [fmt(r, rounding) for r in ranked[:10]]
+        top = [fmt(r, rounding) for r in ranked[:5]]
         me = None
         for i, r in enumerate(ranked):
             if r["_id"] == uid:
@@ -375,3 +378,77 @@ async def community_leaderboards(user: dict = Depends(current_user)):
         "spotters": s_top,
         "me": {"collectors": c_me, "explorers": e_me, "diverse": d_me, "badges": b_me, "spotters": s_me},
     }
+
+
+
+class ReactRequest(BaseModel):
+    target_type: str
+    target_id: str
+    reaction: str
+
+
+@router.post("/community/react")
+async def react(req: ReactRequest, user: dict = Depends(current_user)):
+    if req.target_type not in TARGET_TYPES:
+        raise HTTPException(status_code=400, detail="Invalid target type.")
+    if req.reaction not in REACTIONS:
+        raise HTTPException(status_code=400, detail="Invalid reaction.")
+    if user.get("is_guest"):
+        raise HTTPException(status_code=403, detail="Sign in to react.")
+    # Confirm the target exists and is public.
+    if req.target_type == "vehicle":
+        exists = await db.car_records.find_one({**KNOWN_FILTER, "id": req.target_id}, {"_id": 1})
+    else:
+        exists = await db.routes.find_one(
+            {"id": req.target_id, "visibility": "public", "guest": {"$ne": True}}, {"_id": 1}
+        )
+    if not exists:
+        raise HTTPException(status_code=404, detail="Not found.")
+    return await toggle(req.target_type, req.target_id, user.get("user_id"), req.reaction)
+
+
+def _downsample(points, n=40):
+    if not points or len(points) <= n:
+        return points or []
+    step = (len(points) - 1) / (n - 1)
+    return [points[round(i * step)] for i in range(n)]
+
+
+@router.get("/community/top-hearts")
+async def top_hearts(limit: int = 6, _: dict = Depends(current_user)):
+    limit = max(1, min(limit, 12))
+    rows = await db.reactions.aggregate([
+        {"$match": {"reaction": "heart"}},
+        {"$group": {"_id": {"t": "$target_type", "id": "$target_id"}, "c": {"$sum": 1}}},
+        {"$sort": {"c": -1}},
+        {"$limit": limit * 4},
+    ]).to_list(limit * 4)
+
+    items = []
+    for r in rows:
+        tt, tid, hearts = r["_id"]["t"], r["_id"]["id"], r["c"]
+        if tt == "vehicle":
+            doc = await db.car_records.find_one(
+                {**KNOWN_FILTER, "id": tid},
+                {"_id": 0, "id": 1, "make": 1, "model": 1, "sprite_image": 1},
+            )
+            if doc:
+                items.append({
+                    "kind": "vehicle", "id": tid, "hearts": hearts,
+                    "label": doc.get("model") or doc.get("make") or "Vehicle",
+                    "sprite_image": doc.get("sprite_image"),
+                })
+        elif tt == "route":
+            doc = await db.routes.find_one(
+                {"id": tid, "visibility": "public", "guest": {"$ne": True}},
+                {"_id": 0, "id": 1, "name": 1, "points": 1},
+            )
+            if doc:
+                items.append({
+                    "kind": "route", "id": tid, "hearts": hearts,
+                    "label": doc.get("name") or "Route",
+                    "path": _downsample(doc.get("points") or []),
+                })
+        if len(items) >= limit:
+            break
+    return items

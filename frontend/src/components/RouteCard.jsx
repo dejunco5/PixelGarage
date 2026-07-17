@@ -4,6 +4,7 @@ import {
   Route as RouteIcon, Clock, CalendarDays, User, Car, Globe, Lock, MapPinned,
 } from "lucide-react";
 import RoutePreview from "@/components/RoutePreview";
+import ReactionBar from "@/components/ReactionBar";
 import { RouteTagChips } from "@/components/RouteTags";
 import {
   formatDistance, formatDuration, formatDrivenDate, formatTemp, weatherIcon,
@@ -12,7 +13,7 @@ import {
 // Non-flipping route card. The whole card navigates to the route detail page.
 // The front shows the OSM minimap plus route stats, date and weather. In the
 // Global Feed (showDriver) it also shows the driver.
-export default function RouteCard({ r, showDriver = false, origin, hint = false }) {
+export default function RouteCard({ r, showDriver = false, showReactions = false, origin, hint = false }) {
   const navigate = useNavigate();
   const [tilt, setTilt] = useState(hint);
   const WeatherIcon = weatherIcon(r.weather?.icon);
@@ -116,6 +117,21 @@ export default function RouteCard({ r, showDriver = false, origin, hint = false 
               </span>
             </span>
           </button>
+        )}
+
+        {showReactions && (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="mt-2 flex justify-center border-t-2 border-dashed border-border pt-2.5"
+          >
+            <ReactionBar
+              targetType="route"
+              targetId={r.id}
+              counts={r.reactions}
+              myReaction={r.my_reaction}
+              testidPrefix={`route-${r.id}`}
+            />
+          </div>
         )}
       </div>
     </div>

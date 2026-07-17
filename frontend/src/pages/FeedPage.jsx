@@ -13,6 +13,7 @@ import FilterSortMenu from "@/components/FilterSortMenu";
 import CategoryToggle from "@/components/CategoryToggle";
 import CommunityPanel from "@/components/CommunityPanel";
 import RoutesGrid from "@/components/RoutesGrid";
+import ReactionBar from "@/components/ReactionBar";
 import AdSlot from "@/components/AdSlot";
 import { ROUTE_TAGS } from "@/lib/routeTags";
 import { formatWhen, carIcon, formatColorLivery } from "@/lib/mapUtils";
@@ -312,6 +313,19 @@ function FeedCard({ item, hint = false }) {
             </span>
           </div>
         </div>
+      </div>
+
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="mt-2 flex justify-center"
+      >
+        <ReactionBar
+          targetType="vehicle"
+          targetId={item.id}
+          counts={item.reactions}
+          myReaction={item.my_reaction}
+          testidPrefix={`feed-${item.id}`}
+        />
       </div>
 
       <Dialog open={showFullDesc} onOpenChange={setShowFullDesc}>

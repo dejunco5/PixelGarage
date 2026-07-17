@@ -97,7 +97,7 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
         className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
       >
         {items.map((r, i) => (
-          <RouteCard key={r.id} r={r} showDriver={!mine} origin={origin} hint={showHint && i === 0} />
+          <RouteCard key={r.id} r={r} showDriver={!mine} showReactions={!mine} origin={origin} hint={showHint && i === 0} />
         ))}
       </div>
       {hasMore && (

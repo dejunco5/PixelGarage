@@ -1,0 +1,63 @@
+{
+  "summary": "Frontend-only testing of new community 'reactions' feature (heart / rock / eyes) on vehicle & route cards, 'Most loved' section in Community Pulse, and leaderboard trimming to 5. Logged in as demo@pixelgarage.app on /feed. All acceptance criteria pass.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "detailed_results": {
+    "auth": {"login_via_data_testids": true, "landed_on": "/home", "manual_nav_to_feed_ok": true},
+    "feed_vehicle_cards": {
+      "count": 24,
+      "reaction_bars": 24,
+      "all_three_buttons_present": true,
+      "reaction_bar_below_vehicle_image_no_overlap": true,
+      "click_heart_turns_on_aria_pressed_true": true,
+      "click_same_reaction_toggles_off_aria_pressed_false": true,
+      "clicking_different_reaction_replaces_previous_single_active": true,
+      "reaction_click_does_not_flip_card": true
+    },
+    "routes_tab_cards": {
+      "route_cards": 1,
+      "reaction_bars": 1,
+      "all_three_buttons_present": true,
+      "reaction_bar_below_minimap_no_overlap": true,
+      "click_reaction_does_not_navigate_to_route_detail": true,
+      "toggle_on_off_works": true,
+      "replace_reaction_works_single_active": true
+    },
+    "community_pulse_most_loved": {
+      "section_data_testid_top_hearts_present": true,
+      "tile_count": 2,
+      "max_6": true,
+      "includes_vehicle_sprite_tile": true,
+      "includes_route_minimap_tile": true,
+      "tile_testids_top_heart_id_present": true
+    },
+    "leaderboards_trimmed_to_5": {
+      "collectors": {"rows": 5, "has_row_5": false},
+      "explorers": {"rows": 4, "has_row_5": false},
+      "diverse": {"rows": 5, "has_row_5": false},
+      "spotters": {"rows": 1, "has_row_5": false},
+      "badges": {"rows": 5, "has_row_5": false}
+    }
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "ReactionBar correctly stops propagation on the wrapper AND per-button onClick, and FeedPage additionally wraps ReactionBar in another stopPropagation div - defensive and correct.",
+    "RouteCard wraps ReactionBar in another stopPropagation div in footer -- no risk of navigation on reaction click.",
+    "CommunityPanel Most loved section fetches /community/top-hearts?limit=6 and renders vehicle (img) vs route (RoutePreview minimap) branches correctly. Navigation targets are /feed?focus={id} for vehicles and /routes/{id} for routes, matching spec.",
+    "Leaderboards render rows.map(r,i) without slicing; server is expected to return <=5 (spec says 'trimmed server-side to 5'). Verified from UI: no board exceeded 5 rows, no lb-row-{tab}-5 exists in DOM.",
+    "Minor UX note (not blocking): On login, form submit navigates to /home rather than the requested /feed; users must click Community to reach /feed. This is pre-existing behavior and not part of this feature."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (skipped per request)", "frontend": "100%"},
+  "test_credentials": "demo@pixelgarage.app / Demo1234! (real non-guest account, from /app/memory/test_credentials.md)",
+  "seed_data_creation": "None. Verified with existing seeded data (24 feed vehicles, 1 public route, 2 most-loved items).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "All reaction-feature UI acceptance criteria verified. Note only 1 public community route was available in the seeded data; the route-card reaction flow was still fully exercised on that one card (buttons, no-nav, toggle, replace, no overlap with minimap). Login redirects to /home after signin; navigate explicitly to /feed to see community feed and Community Pulse.",
+  "rca of the issue": "N/A - no bugs found."
+}

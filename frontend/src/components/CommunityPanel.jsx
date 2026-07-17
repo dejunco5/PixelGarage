@@ -2,9 +2,10 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   TrendingUp, Shapes, Trophy, Zap, Gauge, Gem, MapPin, CalendarPlus,
-  Route as RouteIcon, Users, Layers, Compass, Award, User, Loader2, Flame, Sticker, Palette,
+  Route as RouteIcon, Users, Layers, Compass, Award, User, Loader2, Flame, Sticker, Palette, Heart,
 } from "lucide-react";
 import api from "@/lib/api";
+import RoutePreview from "@/components/RoutePreview";
 import { formatDistance } from "@/lib/routeUtils";
 import { ROUTE_TAG_MAP } from "@/lib/routeTags";
 import { traitLabel } from "@/lib/vehicleTraits";
@@ -53,12 +54,14 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
   const [stats, setStats] = useState(null);
   const [boards, setBoards] = useState(null);
   const [rarest, setRarest] = useState([]);
+  const [topHearts, setTopHearts] = useState([]);
   const [tab, setTab] = useState("collectors");
 
   useEffect(() => {
     api.get("/community/stats").then(({ data }) => setStats(data)).catch(() => setStats({}));
     api.get("/community/leaderboards").then(({ data }) => setBoards(data)).catch(() => setBoards({}));
     api.get("/community/rarest?limit=6").then(({ data }) => setRarest(data || [])).catch(() => setRarest([]));
+    api.get("/community/top-hearts?limit=6").then(({ data }) => setTopHearts(data || [])).catch(() => setTopHearts([]));
   }, []);
 
   const s = stats || {};
@@ -191,6 +194,45 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
                 </span>
                 <span className="rounded-full bg-primary/15 px-1.5 font-vt323 text-[10px] text-primary">
                   {r.count === 1 ? "1 of a kind" : `${r.count} spotted`}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Most loved — top hearted vehicles & routes across the community */}
+      {topHearts.length > 0 && (
+        <div className="mt-6" data-testid="top-hearts">
+          <div className="mb-2 flex items-center gap-1.5">
+            <Heart className="h-4 w-4 fill-primary text-primary" />
+            <span className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
+              Most loved
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+            {topHearts.map((t) => (
+              <button
+                key={`${t.kind}-${t.id}`}
+                data-testid={`top-heart-${t.id}`}
+                onClick={() =>
+                  navigate(t.kind === "route" ? `/routes/${t.id}` : `/feed?focus=${t.id}`)
+                }
+                title={t.label}
+                className="group flex flex-col items-center gap-1 rounded-xl border-2 border-border bg-card p-2 transition-transform hover:-translate-y-0.5"
+              >
+                {t.kind === "route" ? (
+                  <div className="h-12 w-full overflow-hidden rounded-md bg-muted">
+                    <RoutePreview path={t.path} className="h-full w-full" />
+                  </div>
+                ) : (
+                  <img src={t.sprite_image} alt={t.label} className="h-12 w-full object-contain" />
+                )}
+                <span className="line-clamp-1 w-full text-center font-fredoka text-[10px] font-semibold text-foreground">
+                  {t.label}
+                </span>
+                <span className="flex items-center gap-1 rounded-full bg-primary/15 px-1.5 font-vt323 text-[10px] text-primary">
+                  <Heart className="h-2.5 w-2.5 fill-primary" /> {t.hearts}
                 </span>
               </button>
             ))}
