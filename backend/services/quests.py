@@ -35,31 +35,45 @@ _ROUTE_SOURCES = [
 
 
 def _build_scan_quests():
-    q = [{"id": "scan_any", "text": "Scan & collect any vehicle", "icon": "ScanLine"}]
+    q = [{"id": "scan_any", "text": "Scan & collect any vehicle", "icon": "ImagePlus"}]
     for key, label in _SCAN_TYPES:
         q.append({"id": f"scan_type:{key}", "text": f"Collect {label}", "icon": "ImagePlus"})
     for c in _SCAN_COLORS:
-        q.append({"id": f"scan_color:{c}", "text": f"Collect a {c} vehicle", "icon": "Palette"})
+        q.append({"id": f"scan_color:{c}", "text": f"Collect a {c} vehicle", "icon": "ImagePlus"})
     for key, label in _SCAN_MARQUES:
-        q.append({"id": f"scan_marque:{key}", "text": f"Collect {label}", "icon": "Flame"})
-    q.append({"id": "scan_owned", "text": "Mark a vehicle as owned", "icon": "KeyRound"})
+        q.append({"id": f"scan_marque:{key}", "text": f"Collect {label}", "icon": "ImagePlus"})
+    q.append({"id": "scan_owned", "text": "Mark a vehicle as owned", "icon": "ImagePlus"})
     return q
 
 
 def _build_route_quests():
-    q = [{"id": "route_any", "text": "Log any route", "icon": "Route"}]
+    q = [{"id": "route_any", "text": "Log any route", "icon": "Milestone"}]
     for d in _ROUTE_DISTANCES:
         q.append({"id": f"route_distance:{d}", "text": f"Log a route of {d} km or more", "icon": "Milestone"})
     for key, label in _ROUTE_TAGS:
-        q.append({"id": f"route_tag:{key}", "text": f"Log a route with the {label} vibe", "icon": "Sparkles"})
-    for key, text, icon in _ROUTE_SOURCES:
-        q.append({"id": f"route_source:{key}", "text": text, "icon": icon})
-    q.append({"id": "route_vehicle", "text": "Attach a vehicle to a route", "icon": "Key"})
+        q.append({"id": f"route_tag:{key}", "text": f"Log a route with the {label} vibe", "icon": "Milestone"})
+    for key, text, _icon in _ROUTE_SOURCES:
+        q.append({"id": f"route_source:{key}", "text": text, "icon": "Milestone"})
+    q.append({"id": "route_vehicle", "text": "Attach a vehicle to a route", "icon": "Milestone"})
     return q
 
 
 SCAN_QUESTS = _build_scan_quests()
 ROUTE_QUESTS = _build_route_quests()
+
+# id -> definition, so display fields (icon/text) are always read fresh from the
+# source of truth rather than whatever was persisted in the user's quest_state.
+QUEST_BY_ID = {q["id"]: q for q in SCAN_QUESTS + ROUTE_QUESTS}
+
+
+def _hydrate(quests):
+    """Merge live definition (icon/text) over the stored per-user quest state so
+    icon/text edits take effect immediately, without waiting for a new day."""
+    out = []
+    for q in quests or []:
+        defn = QUEST_BY_ID.get(q.get("id"), {})
+        out.append({**q, **defn, "cat": q.get("cat"), "done": bool(q.get("done"))})
+    return out
 
 
 # ---- Helpers -----------------------------------------------------------------
@@ -108,12 +122,12 @@ async def ensure_today(user):
     state = fresh.get("quest_state") or {}
     today = _today()
     if state.get("date") == today and state.get("quests"):
-        return fresh, state
+        return fresh, {**state, "quests": _hydrate(state["quests"])}
     prev = {q["cat"]: q["id"] for q in (state.get("quests") or [])}
     state = {"date": today, "quests": _generate(uid, today, prev)}
     await db.users.update_one({"user_id": uid}, {"$set": {"quest_state": state}})
     fresh["quest_state"] = state
-    return fresh, state
+    return fresh, {**state, "quests": _hydrate(state["quests"])}
 
 
 # ---- Completion checks -------------------------------------------------------
