@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Route as RouteIcon, Clock, CalendarDays, User, Car, Globe, Lock, MapPinned,
+  Route as RouteIcon, Clock, CalendarDays, User, Car, Globe, Lock, MapPinned, Trash2,
 } from "lucide-react";
 import RoutePreview from "@/components/RoutePreview";
 import ReactionBar from "@/components/ReactionBar";
@@ -13,7 +13,7 @@ import {
 // Non-flipping route card. The whole card navigates to the route detail page.
 // The front shows the OSM minimap plus route stats, date and weather. In the
 // Global Feed (showDriver) it also shows the driver.
-export default function RouteCard({ r, showDriver = false, showReactions = false, origin, hint = false }) {
+export default function RouteCard({ r, showDriver = false, showReactions = false, origin, hint = false, onDelete }) {
   const navigate = useNavigate();
   const [tilt, setTilt] = useState(hint);
   const WeatherIcon = weatherIcon(r.weather?.icon);
@@ -60,7 +60,22 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
 
       {/* Details */}
       <div className="flex flex-1 flex-col gap-2 p-3">
-        <p className="truncate font-fredoka text-base font-semibold text-foreground">{r.name}</p>
+        <div className="flex items-start gap-2">
+          <p className="min-w-0 flex-1 truncate font-fredoka text-base font-semibold text-foreground">{r.name}</p>
+          {onDelete && (
+            <button
+              data-testid={`route-delete-${r.id}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete(r.id);
+              }}
+              title="Delete route"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 border-b-4 border-border bg-card text-foreground transition-all duration-150 hover:bg-destructive hover:text-destructive-foreground active:translate-y-1 active:border-b-2"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
 
         <div className="flex flex-col gap-1.5 font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
           <span className="flex items-center gap-2">

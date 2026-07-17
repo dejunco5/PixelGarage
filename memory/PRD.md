@@ -492,3 +492,15 @@ Verified by testing agent iter46: 100% frontend, all PASS, zero bugs (incl. real
 - Verified: testing agent iter47 — frontend 100% (both features PASS on desktop 1920 + mobile 390, both tabs, chip-remove + Reset all + save→navigate flow). Zero issues. Cleaned up the one test route created during testing.
 - Non-blocking note (from review): the desktop FilterSortMenu Popover can overflow viewport height when many sections stack (Type+Traits+Livery+Sort) — sort options render off-screen at ~1080p; could add max-height+internal scroll later. Not a chips bug.
 
+
+
+## Filter popover scroll + drawer PTR fix + delete buttons everywhere (2026-07-17)
+- **Desktop FilterSortMenu popover max-height/scroll** (`components/FilterSortMenu.jsx`): when many sections stacked (Type+Traits+Livery+Sort) the popover could grow past the viewport and push the Sort options off-screen. Now uses `style={{maxHeight: "min(70vh, var(--radix-popover-content-available-height))"}}` + `overflow-y-auto overscroll-contain`, so it's always capped to the real space between the trigger and the viewport edge and scrolls internally.
+- **Pull-to-refresh bug through the bottom Drawer** (reported): scrolling inside the mobile Filter & Sort bottom sheet passed the gesture to the window and triggered global pull-to-refresh (page reload). Fixed by adding `data-no-ptr` to the `DrawerContent` AND its scrollable body in `FilterSortMenu.jsx` (and to `RouteSaveDialog.jsx`'s drawer as a precaution). `PullToRefresh.jsx` already bails when `e.target.closest('.leaflet-container, [data-no-ptr]')` matches — same proven mechanism used for Leaflet maps. (Env note: the screenshot tool renders FilterSortMenu as the desktop popover because matchMedia doesn't switch to mobile there, so the mobile-drawer PTR path was verified by code, not screenshot.)
+- **Delete buttons in all 4 vehicle/route locations** (user request):
+  - Garage vehicle CARD (front): already existed (`Gallery.jsx`, `delete-{id}`).
+  - Garage vehicle INFO overlay: NEW "Remove" button (`VehicleInfoOverlay.jsx`, `info-delete-btn`) in the owned-toggle action row; owner-only (hidden for guests); calls `onDelete(item.id)` then closes. GaragePage now passes `onDelete={handleDelete}` to the overlay.
+  - Route DETAIL page: already existed (`RouteDetailPage.jsx`, `route-delete-btn`).
+  - Garage route CARD: NEW trash button (`RouteCard.jsx`, `route-delete-{id}`) top-right of the details row next to the name; only shown when `onDelete` is passed. `RoutesGrid.jsx` passes `onDelete={removeRoute}` ONLY when `mine && !user.is_guest` (community route cards have no delete); `removeRoute` DELETEs `/routes/{id}`, drops it from the list, toasts.
+  - No confirm dialog (matches existing gallery + route-detail delete behavior).
+- Verified via screenshots: overlay "Remove" + garage route-card trash render correctly; compiles clean.

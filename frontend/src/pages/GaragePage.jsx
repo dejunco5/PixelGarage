@@ -498,6 +498,7 @@ export default function GaragePage() {
           startId={openId}
           spotlight={spotlight}
           onClose={() => setOpenId(null)}
+          onDelete={handleDelete}
           onNotesSaved={(id, notes) =>
             setItems((prev) => prev.map((r) => (r.id === id ? { ...r, notes } : r)))
           }

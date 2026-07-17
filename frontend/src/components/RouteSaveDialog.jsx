@@ -226,7 +226,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
   if (isMobile) {
     return (
       <Drawer open={open} onOpenChange={(o) => !saving && onOpenChange(o)}>
-        <DrawerContent data-testid="route-save-dialog" className="max-h-[92dvh] font-nunito">
+        <DrawerContent data-no-ptr data-testid="route-save-dialog" className="max-h-[92dvh] font-nunito">
           <DrawerHeader className="px-4 pb-2 pt-0 text-left">
             <DrawerTitle className="font-fredoka text-2xl font-bold text-foreground">
               Save route
@@ -235,7 +235,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
               {subtitle}
             </DrawerDescription>
           </DrawerHeader>
-          <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-4">{formFields}</div>
+          <div data-no-ptr className="flex-1 overflow-y-auto overscroll-contain px-4 pb-4">{formFields}</div>
           {footer}
         </DrawerContent>
       </Drawer>

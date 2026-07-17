@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Key, MapPin, Route as RouteIcon, Clock, Share2, Tag } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Key, MapPin, Route as RouteIcon, Clock, Share2, Tag, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import SpotlightPills from "@/components/SpotlightPills";
@@ -22,7 +22,7 @@ function Spec({ label, value }) {
   );
 }
 
-export default function VehicleInfoOverlay({ records, startId, spotlight = {}, onClose, onNotesSaved, onOwnedSaved, onTraitsSaved }) {
+export default function VehicleInfoOverlay({ records, startId, spotlight = {}, onClose, onNotesSaved, onOwnedSaved, onTraitsSaved, onDelete }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const isGuest = user?.is_guest;
@@ -290,6 +290,20 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
               className="flex items-center gap-2 rounded-full border-2 border-b-4 border-border bg-card px-4 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
             >
               <MapPin className="h-4 w-4 text-primary" /> View on map
+            </button>
+          )}
+          {!isGuest && onDelete && (
+            <button
+              data-testid="info-delete-btn"
+              onClick={() => {
+                onDelete(item.id);
+                onClose();
+              }}
+              title="Remove from garage"
+              aria-label="Remove from garage"
+              className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-destructive hover:text-destructive-foreground active:translate-y-1 active:border-b-2"
+            >
+              <Trash2 className="h-4 w-4" />
             </button>
           )}
         </div>

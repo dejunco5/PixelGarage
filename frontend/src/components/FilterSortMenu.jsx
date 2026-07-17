@@ -97,14 +97,14 @@ export default function FilterSortMenu({ sections, activeCount = 0, testid = "fi
     return (
       <Drawer>
         <DrawerTrigger asChild>{trigger}</DrawerTrigger>
-        <DrawerContent data-testid={`${testid}-panel`} className="max-h-[85vh]">
+        <DrawerContent data-no-ptr data-testid={`${testid}-panel`} className="max-h-[85vh]">
           <DrawerHeader className="flex flex-row items-center justify-between px-4 pb-2 pt-0">
             <DrawerTitle className="font-fredoka text-lg font-bold text-foreground">
               Filter &amp; Sort
             </DrawerTitle>
             {resetBtn}
           </DrawerHeader>
-          <div className="overflow-y-auto px-4 pb-8">{body}</div>
+          <div data-no-ptr className="overflow-y-auto overscroll-contain px-4 pb-8">{body}</div>
         </DrawerContent>
       </Drawer>
     );
@@ -117,7 +117,8 @@ export default function FilterSortMenu({ sections, activeCount = 0, testid = "fi
         align="end"
         collisionPadding={12}
         data-testid={`${testid}-panel`}
-        className="max-h-[70vh] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-2xl border-2 border-border p-4"
+        style={{ maxHeight: "min(70vh, var(--radix-popover-content-available-height))" }}
+        className="w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl border-2 border-border p-4"
       >
         {dirty && <div className="mb-3 flex justify-end">{resetBtn}</div>}
         {body}

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import api from "@/lib/api";
 import RouteCard from "@/components/RouteCard";
 import { useAuth } from "@/context/AuthContext";
@@ -25,7 +26,7 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
   const [items, setItems] = useState(null);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const { setUser } = useAuth();
+  const { user, setUser } = useAuth();
   const navigate = useNavigate();
 
   const handle401 = useCallback(
@@ -72,6 +73,17 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
     }
   };
 
+  const canDelete = mine && !user?.is_guest;
+  const removeRoute = async (rid) => {
+    try {
+      await api.delete(`/routes/${rid}`);
+      setItems((prev) => prev.filter((x) => x.id !== rid));
+      toast.success("Route deleted");
+    } catch (e) {
+      if (!handle401(e)) toast.error("Couldn't delete this route");
+    }
+  };
+
   if (items === null) {
     return (
       <div className="flex justify-center py-20">
@@ -98,7 +110,7 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
         className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
       >
         {items.map((r, i) => (
-          <RouteCard key={r.id} r={r} showDriver={!mine} showReactions={!mine} origin={origin} hint={showHint && i === 0} />
+          <RouteCard key={r.id} r={r} showDriver={!mine} showReactions={!mine} origin={origin} hint={showHint && i === 0} onDelete={canDelete ? removeRoute : undefined} />
         ))}
       </div>
       {hasMore && (
