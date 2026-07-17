@@ -20,6 +20,7 @@ import { traitLabel } from "@/lib/vehicleTraits";
 import { paintParams, paintOptions, paintActive } from "@/lib/paintFilter";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const PAGE = 24;
 
@@ -88,6 +89,14 @@ function FeedCard({ item, hint = false }) {
   const [overlayVisible, setOverlayVisible] = useState(true);
   const [place, setPlace] = useState(null);
   const [tilt, setTilt] = useState(hint);
+  const descRef = useRef(null);
+  const [descTruncated, setDescTruncated] = useState(false);
+  const [showFullDesc, setShowFullDesc] = useState(false);
+
+  useEffect(() => {
+    const el = descRef.current;
+    if (el) setDescTruncated(el.scrollHeight - el.clientHeight > 2);
+  }, [flipped, item.description]);
 
   const handleFlip = () => {
     setTilt(false); // stop the hint once the user interacts
@@ -238,10 +247,25 @@ function FeedCard({ item, hint = false }) {
             </span>
             {item.description && (
               <div className="relative min-h-0 flex-1 overflow-hidden">
-                <p className="font-nunito text-sm leading-relaxed text-muted-foreground [-webkit-box-orient:vertical] [-webkit-line-clamp:6] [display:-webkit-box] overflow-hidden">
+                <p
+                  ref={descRef}
+                  className="font-nunito text-sm leading-relaxed text-muted-foreground [-webkit-box-orient:vertical] [-webkit-line-clamp:6] [display:-webkit-box] overflow-hidden"
+                >
                   {shortenToSentences(item.description)}
                 </p>
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-gradient-to-t from-card to-transparent" />
+                {descTruncated && (
+                  <button
+                    data-testid={`feed-readmore-${item.id}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowFullDesc(true);
+                    }}
+                    className="absolute bottom-0 right-0 z-10 rounded-tl-md bg-card pl-2 font-vt323 text-xs uppercase tracking-wider text-primary transition-colors hover:text-primary/70"
+                  >
+                    more
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -289,6 +313,23 @@ function FeedCard({ item, hint = false }) {
           </div>
         </div>
       </div>
+
+      <Dialog open={showFullDesc} onOpenChange={setShowFullDesc}>
+        <DialogContent
+          onClick={(e) => e.stopPropagation()}
+          data-testid={`feed-desc-dialog-${item.id}`}
+          className="max-w-md"
+        >
+          <DialogHeader>
+            <DialogTitle className="font-fredoka">
+              {item.make} <span className="text-primary">{item.model}</span>
+            </DialogTitle>
+          </DialogHeader>
+          <p className="max-h-[60vh] overflow-y-auto whitespace-pre-line font-nunito text-sm leading-relaxed text-muted-foreground">
+            {item.description}
+          </p>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

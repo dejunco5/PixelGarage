@@ -235,6 +235,10 @@ Build an app that recognizes car make & model from an image, then renders a clea
 ## Community Card Back Overflow — Hard Fix (2026-06 fork)
 - The FeedPage `FeedCard` back-face description (narrow `w-2/5` column of a fixed-height `h-72` card) still bled ~41px past the card on 390x844 because it relied purely on char-count shortening. Fixed with three layers: (1) lowered `shortenToSentences` budget 170→150 chars keeping whole-sentence cuts; (2) left column now `min-h-0`; (3) description wrapped in a `relative min-h-0 flex-1 overflow-hidden` box with the `<p>` hard-clamped via `[display:-webkit-box] [-webkit-line-clamp:6] [-webkit-box-orient:vertical] overflow-hidden` plus a bottom `from-card` fade gradient. Strict fit wins (user chose option a): clips with fade/ellipsis even mid-sentence if one sentence alone can't fit.
 - Verified via screenshot at 390x844 (demo@pixelgarage.app): description ends ~y505, card bottom y566 → ~60px clearance, no overflow.
+
+## Read-More Affordance on Card Back (2026-06 fork)
+- Added a subtle "more" link (bottom-right of the clamped description, over the fade) on the Community `FeedCard` back-face. Only shows when the description is actually truncated (measured via `descRef.scrollHeight - clientHeight` after flip). Tapping it (stopPropagation, so the card doesn't flip back) opens a shadcn `Dialog` with the vehicle title + full description (scrollable, `max-h-[60vh]`). testids: `feed-readmore-{id}`, `feed-desc-dialog-{id}`.
+- Verified via screenshot at 390x844: "more" appears on clamped cards, dialog opens with full text, card stays flipped.
 - Verified: testing agent iter37 — backend pytest 45/45 (serial), frontend 100% (all filters, trending chips, pill relocation confirmed below image, mobile clamp confirmed at 390x844). Testing agent fixed a missing `traitEntries`/`traitTotal` derivation in GaragePage (kept + improved to use distinct total). Seeded traits kept on 2 demo vehicles as showcase.
 
 ## Vehicle "Traits" + Brand Spotters Leaderboard (2026-06 fork)
