@@ -62,7 +62,7 @@ function InvalidateSize() {
 
 // Trim a description to whole sentences that fit within maxChars (keeps full
 // sentences instead of clamping mid-word). Falls back to a word-boundary cut.
-function shortenToSentences(text, maxChars = 170) {
+function shortenToSentences(text, maxChars = 150) {
   if (!text) return text;
   const t = String(text).trim();
   if (t.length <= maxChars) return t;
@@ -198,7 +198,7 @@ function FeedCard({ item, hint = false }) {
 
         {/* BACK */}
         <div className="card-cozy absolute inset-0 flex gap-3 p-4 [backface-visibility:hidden] [transform:rotateY(180deg)]">
-          <div className="flex w-2/5 flex-col gap-2.5">
+          <div className="flex w-2/5 min-h-0 flex-col gap-2.5">
             <button
               data-testid={`feed-driver-${item.id}`}
               onClick={(e) => {
@@ -237,9 +237,12 @@ function FeedCard({ item, hint = false }) {
               {formatWhen(item.created_at)}
             </span>
             {item.description && (
-              <p className="font-nunito text-sm leading-relaxed text-muted-foreground">
-                {shortenToSentences(item.description)}
-              </p>
+              <div className="relative min-h-0 flex-1 overflow-hidden">
+                <p className="font-nunito text-sm leading-relaxed text-muted-foreground [-webkit-box-orient:vertical] [-webkit-line-clamp:6] [display:-webkit-box] overflow-hidden">
+                  {shortenToSentences(item.description)}
+                </p>
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-gradient-to-t from-card to-transparent" />
+              </div>
             )}
           </div>
           <div className="flex min-h-0 flex-1 flex-col gap-1.5">

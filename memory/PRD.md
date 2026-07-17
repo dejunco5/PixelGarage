@@ -231,6 +231,10 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - **Fix 1 — de-duplicated trait lists** (vehicleTraits.js): removed near-duplicate pairs (truck no longer had work-worn+weathered; tractor no longer had vintage+classic / work-worn+rusty / restored+pristine; van/bus/boat/airplane/helicopter/default tidied). Every type still has exactly 10 unique options; added labels shuttle/houseboat/seaplane/tour/row-crop/orchard/rugged/sporty.
 - **Fix 2 — Community card trait pills** moved off the image into the card FRAME's bottom-right content area (`feed-traits-{id}`, up to 3, `self-end justify-end`).
 - **Fix 3 — back-of-card description** clamped with `line-clamp-3` so long descriptions no longer overflow the card on mobile vertical.
+
+## Community Card Back Overflow — Hard Fix (2026-06 fork)
+- The FeedPage `FeedCard` back-face description (narrow `w-2/5` column of a fixed-height `h-72` card) still bled ~41px past the card on 390x844 because it relied purely on char-count shortening. Fixed with three layers: (1) lowered `shortenToSentences` budget 170→150 chars keeping whole-sentence cuts; (2) left column now `min-h-0`; (3) description wrapped in a `relative min-h-0 flex-1 overflow-hidden` box with the `<p>` hard-clamped via `[display:-webkit-box] [-webkit-line-clamp:6] [-webkit-box-orient:vertical] overflow-hidden` plus a bottom `from-card` fade gradient. Strict fit wins (user chose option a): clips with fade/ellipsis even mid-sentence if one sentence alone can't fit.
+- Verified via screenshot at 390x844 (demo@pixelgarage.app): description ends ~y505, card bottom y566 → ~60px clearance, no overflow.
 - Verified: testing agent iter37 — backend pytest 45/45 (serial), frontend 100% (all filters, trending chips, pill relocation confirmed below image, mobile clamp confirmed at 390x844). Testing agent fixed a missing `traitEntries`/`traitTotal` derivation in GaragePage (kept + improved to use distinct total). Seeded traits kept on 2 demo vehicles as showcase.
 
 ## Vehicle "Traits" + Brand Spotters Leaderboard (2026-06 fork)
