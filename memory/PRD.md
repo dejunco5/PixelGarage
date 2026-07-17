@@ -295,3 +295,9 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - **Nav spacing fix** (item 2): horizontal nav labels now appear at `lg` (was `md`) → icon-only between md–lg so items no longer overflow/overlap the logo/app name on mid-width screens. Reduced item padding at md.
 - **Support page split** (item 3): top = general **contact form** (name, email, category [Bug report/Feature request/General question/Other], subject, message) → POST `/api/support/contact` (stores `support_requests` + Resend email, graceful). Bottom = existing **DMCA** form. Backend `_deliver` helper shared by both. `/api/support/contact` added to guest allow-list. Verified: contact submit success + admin Messages tab lists it.
 - NOTE: Resend email still pending domain verification (pixelgarage.net) — both DMCA + contact submissions stored, emails send once domain verified.
+
+## Removed Resend + Admin Unread Badge (2026-06 fork)
+- **Removed Resend integration entirely**: uninstalled `resend`, dropped RESEND_API_KEY/SENDER_EMAIL/DMCA_CONTACT_EMAIL from .env + config. `routes/support.py` now store-only (no email). DMCA + contact submissions feed the Admin panel inboxes only.
+- **Email addresses listed on Support page** for people who prefer email: general contact = **info@pixelgarage.net** (intro + "Get in touch" section), DMCA = **dmca@pixelgarage.net** (DMCA section). testids: support-contact-email, contact-email-link, dmca-email-link.
+- **Admin unread badge**: dmca/contact records get `read:false`; `GET /api/admin/counts` returns `{dmca,contact,total}` unread; the list endpoints mark items read on fetch. Layout shows a red count badge on the Admin nav item (horizontal `nav-admin-badge` + mobile `m-nav-admin-badge`), refetched on route change. Removed the old "emailed/stored only" badges from AdminPage.
+- Verified: submissions store (no email errors in logs); counts 2→0 after viewing lists; nav badge shows "2".

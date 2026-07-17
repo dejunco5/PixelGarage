@@ -70,13 +70,22 @@ async def revoke_admin(req: AdminEmailRequest, _: dict = Depends(require_admin))
     return _user_row(fresh)
 
 
+@router.get("/admin/counts")
+async def admin_counts(_: dict = Depends(require_admin)):
+    dmca = await db.dmca_requests.count_documents({"read": False})
+    contact = await db.support_requests.count_documents({"read": False})
+    return {"dmca": dmca, "contact": contact, "total": dmca + contact}
+
+
 @router.get("/admin/dmca")
 async def list_dmca(_: dict = Depends(require_admin)):
     docs = await db.dmca_requests.find({}, {"_id": 0}).sort("created_at", -1).limit(200).to_list(200)
+    await db.dmca_requests.update_many({"read": False}, {"$set": {"read": True}})
     return {"requests": docs}
 
 
 @router.get("/admin/contact")
 async def list_contact(_: dict = Depends(require_admin)):
     docs = await db.support_requests.find({}, {"_id": 0}).sort("created_at", -1).limit(200).to_list(200)
+    await db.support_requests.update_many({"read": False}, {"$set": {"read": True}})
     return {"messages": docs}

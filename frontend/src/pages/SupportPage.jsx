@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { LifeBuoy, ShieldCheck, MessageSquare, Sparkles, CheckCircle2, Loader2 } from "lucide-react";
 import api from "@/lib/api";
 
+const CONTACT_EMAIL = "info@pixelgarage.net";
 const DMCA_EMAIL = "dmca@pixelgarage.net";
 
 const CATEGORIES = [
@@ -97,14 +98,14 @@ export default function SupportPage() {
         </h1>
       </div>
       <p className="mb-8 max-w-2xl font-nunito text-base text-muted-foreground">
-        We'd love to hear from you. Report a bug, request a feature, or ask a question below — or
-        email us any time at{" "}
+        We'd love to hear from you. Report a bug, request a feature, or ask a question using the
+        form below — or email us any time at{" "}
         <a
           data-testid="support-contact-email"
-          href={`mailto:${DMCA_EMAIL}`}
+          href={`mailto:${CONTACT_EMAIL}`}
           className="font-semibold text-primary underline-offset-2 hover:underline"
         >
-          {DMCA_EMAIL}
+          {CONTACT_EMAIL}
         </a>
         .
       </p>
@@ -116,7 +117,15 @@ export default function SupportPage() {
       </div>
       <p className="mb-6 max-w-2xl font-nunito text-sm text-muted-foreground">
         Found something broken? Have an idea that would make PixelGarage better? Tell us — every
-        message is read.
+        message is read. You can also email us directly at{" "}
+        <a
+          data-testid="contact-email-link"
+          href={`mailto:${CONTACT_EMAIL}`}
+          className="font-semibold text-primary underline-offset-2 hover:underline"
+        >
+          {CONTACT_EMAIL}
+        </a>
+        .
       </p>
 
       {contactRef ? (
@@ -238,7 +247,15 @@ export default function SupportPage() {
       <p className="mb-6 max-w-2xl font-nunito text-sm text-muted-foreground">
         If you are the rights holder (or authorized to act on their behalf) and believe your
         copyrighted work has been used without authorization, submit this form. We review every
-        request and respond promptly.
+        request and respond promptly. You can also email your notice directly to{" "}
+        <a
+          data-testid="dmca-email-link"
+          href={`mailto:${DMCA_EMAIL}`}
+          className="font-semibold text-primary underline-offset-2 hover:underline"
+        >
+          {DMCA_EMAIL}
+        </a>
+        .
       </p>
 
       {dmcaRef ? (

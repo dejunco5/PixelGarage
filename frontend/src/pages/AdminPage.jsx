@@ -209,7 +209,6 @@ export default function AdminPage() {
               <div key={r.id} className="rounded-xl border-2 border-border bg-card p-4">
                 <div className="mb-2 flex flex-wrap items-center gap-2">
                   <span className="font-mono text-xs text-muted-foreground">{r.id}</span>
-                  <Badge tone={r.email_sent ? "secondary" : "muted"}>{r.email_sent ? "emailed" : "stored only"}</Badge>
                   <span className="font-nunito text-xs text-muted-foreground">{r.created_at?.slice(0, 16).replace("T", " ")}</span>
                 </div>
                 <p className="font-fredoka text-sm font-semibold text-foreground">
@@ -231,7 +230,6 @@ export default function AdminPage() {
               <div key={m.id} className="rounded-xl border-2 border-border bg-card p-4">
                 <div className="mb-2 flex flex-wrap items-center gap-2">
                   <Badge tone="primary">{CATEGORY_LABELS[m.category] || m.category}</Badge>
-                  <Badge tone={m.email_sent ? "secondary" : "muted"}>{m.email_sent ? "emailed" : "stored only"}</Badge>
                   <span className="font-nunito text-xs text-muted-foreground">{m.created_at?.slice(0, 16).replace("T", " ")}</span>
                 </div>
                 <p className="font-fredoka text-sm font-semibold text-foreground">

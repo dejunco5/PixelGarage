@@ -1,6 +1,8 @@
-import { NavLink, useNavigate, Outlet, Link } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { NavLink, useNavigate, useLocation, Outlet, Link } from "react-router-dom";
 import { ScanLine, Warehouse, User, LogOut, Map, Rss, Crown, Menu, Route, Settings, LifeBuoy, ShieldAlert } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import api from "@/lib/api";
 import DemoBanner from "@/components/DemoBanner";
 import DemoTour from "@/components/DemoTour";
 import {
@@ -35,6 +37,16 @@ function LinkIcon({ to, Icon, picture, size = "h-4 w-4" }) {
 export default function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [adminUnread, setAdminUnread] = useState(0);
+
+  useEffect(() => {
+    if (!user?.is_admin) return;
+    api
+      .get("/admin/counts")
+      .then(({ data }) => setAdminUnread(data.total || 0))
+      .catch(() => {});
+  }, [user?.is_admin, location.pathname]);
 
   const handleLogout = async () => {
     await logout();
@@ -93,6 +105,14 @@ export default function Layout() {
               >
                 <adminLink.icon className="h-5 w-5" />
                 <span className="hidden lg:inline">{adminLink.label}</span>
+                {adminUnread > 0 && (
+                  <span
+                    data-testid="nav-admin-badge"
+                    className="flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-destructive px-1 font-fredoka text-xs font-bold text-destructive-foreground"
+                  >
+                    {adminUnread > 99 ? "99+" : adminUnread}
+                  </span>
+                )}
               </NavLink>
             )}
             <NavLink
@@ -190,6 +210,14 @@ export default function Layout() {
                       className="flex cursor-pointer items-center gap-2.5 font-medium"
                     >
                       <adminLink.icon className="h-4 w-4" /> {adminLink.label}
+                      {adminUnread > 0 && (
+                        <span
+                          data-testid="m-nav-admin-badge"
+                          className="ml-auto flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-destructive px-1 font-fredoka text-xs font-bold text-destructive-foreground"
+                        >
+                          {adminUnread > 99 ? "99+" : adminUnread}
+                        </span>
+                      )}
                     </NavLink>
                   </DropdownMenuItem>
                 )}
