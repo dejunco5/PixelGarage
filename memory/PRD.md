@@ -61,7 +61,7 @@ Build an app that recognizes car make & model from an image, then renders a clea
 
 ## Next Tasks (as of 2026-07-16)
 - P1 (awaiting user go-ahead): Route gamification badges (e.g. "Road Tripper — log a 100km+ route"). User previously deferred.
-- Future: Leaderboards; vehicle wishlist/trading; social sprite sharing (public share card w/ OG-image); deployment readiness check.
+- Future: Leaderboards; social sprite sharing (public share card w/ OG-image); deployment readiness check.
 - Refactor note (non-blocking): extract shared <CatalogControlBar /> — Feed & Garage duplicate ~80 lines that must stay in sync.
 
 ## Implemented — Card Behavior Overhaul (2026-07-16)
