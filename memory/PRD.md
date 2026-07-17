@@ -307,3 +307,7 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Backend `routes/admin.py`: `/admin/counts` now counts unread AND not-archived. `/admin/dmca` + `/admin/contact` accept `?archived=bool` (default false). New: `POST /admin/{dmca|contact}/update` {id, read?, archived?} (archiving auto-marks read), `POST /admin/{dmca|contact}/read-all`.
 - Frontend AdminPage: per-item "Mark read/unread" + "Archive/Restore" buttons, Active/Archived filter toggle, "Mark all as read" button; unread items show a "New" badge + primary left border. Actions dispatch a `admin:refresh-counts` window event; Layout listens and live-updates the nav badge (verified 2→1 on archive).
 - Verified end-to-end via curl (archive→count drop, read-all→0, re-flag unread→+1, restore) and UI screenshot.
+
+## Current Backlog (2026-06 fork — AUTHORITATIVE, supersedes older backlog notes)
+- P2: Deployment readiness check.
+- Note: User reviewed and DECLINED all optional polish suggestions (clickable Top Color tile, Garage read-more affordance, scan-results label consistency audit, admin "reply via email"). Do NOT re-suggest these. Vehicle wishlist/trading also declined earlier. Only the deployment check remains open.
