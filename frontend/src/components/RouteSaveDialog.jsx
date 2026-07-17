@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Loader2, Globe, Lock, Save, X } from "lucide-react";
@@ -76,7 +77,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
 
   if (!open) return null;
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-[100] flex items-stretch justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4"
       onMouseDown={() => !saving && onOpenChange(false)}
@@ -228,6 +229,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

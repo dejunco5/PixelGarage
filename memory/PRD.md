@@ -410,3 +410,9 @@ Verified by testing agent iter43 (desktop 1920 + mobile 390), all 14 PASS, zero 
 13. Footer mobile bottom padding pb-24→pb-32 so the raised Scan FAB clears the support/copyright text.
 14. ConsentBanner is now auth-aware: bottom-4 when logged out (login screen, no tab bar) vs bottom-20 when logged in; AuthPage got pb-40 (mobile) so the Google button never sits under the banner.
 - Verified: testing agent iter41 — backend 16/16 pass, frontend all pass, ZERO issues. Demo account notifications/quest data reset to clean afterward.
+
+## RouteSaveDialog mobile layering/scroll fix (2026-07-17)
+- Bug: On mobile (portrait + landscape) the dialog's own header ("Save route") and footer (Cancel/Save route buttons) were hidden behind the app's top header and bottom tab bar; scroll appeared broken because inaccessible parts were behind app chrome, not below in the scroll region.
+- Root cause: dialog rendered inside `<main className="relative z-10">` which creates a stacking context — its `fixed z-[100]` was trapped under that z-10 context, so the `z-50` sticky header and `z-50` fixed BottomTabBar painted on top.
+- Fix: `RouteSaveDialog` now uses `createPortal(..., document.body)` to escape the `main` stacking context. Full-screen overlay (h-[100dvh] flex col: sticky header + `flex-1 overflow-y-auto` body + sticky footer) now sits above all app chrome.
+- Verified via screenshot tool (390px viewport, incl. short 620px height): sticky header/footer always visible, body scrolls fully (maxScroll==scrolledTo), Save button reachable. USER VERIFICATION PENDING.
