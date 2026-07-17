@@ -42,10 +42,14 @@ export default function Layout() {
 
   useEffect(() => {
     if (!user?.is_admin) return;
-    api
-      .get("/admin/counts")
-      .then(({ data }) => setAdminUnread(data.total || 0))
-      .catch(() => {});
+    const fetchCounts = () =>
+      api
+        .get("/admin/counts")
+        .then(({ data }) => setAdminUnread(data.total || 0))
+        .catch(() => {});
+    fetchCounts();
+    window.addEventListener("admin:refresh-counts", fetchCounts);
+    return () => window.removeEventListener("admin:refresh-counts", fetchCounts);
   }, [user?.is_admin, location.pathname]);
 
   const handleLogout = async () => {

@@ -70,22 +70,78 @@ async def revoke_admin(req: AdminEmailRequest, _: dict = Depends(require_admin))
     return _user_row(fresh)
 
 
+class ItemUpdate(BaseModel):
+    id: str
+    read: bool | None = None
+    archived: bool | None = None
+
+
+_COLLECTIONS = {
+    "dmca": lambda: db.dmca_requests,
+    "contact": lambda: db.support_requests,
+}
+
+
 @router.get("/admin/counts")
 async def admin_counts(_: dict = Depends(require_admin)):
-    dmca = await db.dmca_requests.count_documents({"read": False})
-    contact = await db.support_requests.count_documents({"read": False})
+    unread = {"read": False, "archived": {"$ne": True}}
+    dmca = await db.dmca_requests.count_documents(unread)
+    contact = await db.support_requests.count_documents(unread)
     return {"dmca": dmca, "contact": contact, "total": dmca + contact}
 
 
 @router.get("/admin/dmca")
-async def list_dmca(_: dict = Depends(require_admin)):
-    docs = await db.dmca_requests.find({}, {"_id": 0}).sort("created_at", -1).limit(200).to_list(200)
-    await db.dmca_requests.update_many({"read": False}, {"$set": {"read": True}})
+async def list_dmca(archived: bool = False, _: dict = Depends(require_admin)):
+    q = {"archived": True} if archived else {"archived": {"$ne": True}}
+    docs = await db.dmca_requests.find(q, {"_id": 0}).sort("created_at", -1).limit(200).to_list(200)
     return {"requests": docs}
 
 
 @router.get("/admin/contact")
-async def list_contact(_: dict = Depends(require_admin)):
-    docs = await db.support_requests.find({}, {"_id": 0}).sort("created_at", -1).limit(200).to_list(200)
-    await db.support_requests.update_many({"read": False}, {"$set": {"read": True}})
+async def list_contact(archived: bool = False, _: dict = Depends(require_admin)):
+    q = {"archived": True} if archived else {"archived": {"$ne": True}}
+    docs = await db.support_requests.find(q, {"_id": 0}).sort("created_at", -1).limit(200).to_list(200)
     return {"messages": docs}
+
+
+async def _update_item(kind: str, req: ItemUpdate):
+    coll = _COLLECTIONS.get(kind)
+    if not coll:
+        raise HTTPException(status_code=404, detail="Unknown item type.")
+    changes = {}
+    if req.read is not None:
+        changes["read"] = req.read
+    if req.archived is not None:
+        changes["archived"] = req.archived
+        # Archiving an item also marks it read so it leaves the unread count.
+        if req.archived:
+            changes["read"] = True
+    if not changes:
+        raise HTTPException(status_code=400, detail="Nothing to update.")
+    r = await coll().update_one({"id": req.id}, {"$set": changes})
+    if r.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Item not found.")
+    doc = await coll().find_one({"id": req.id}, {"_id": 0})
+    return doc
+
+
+@router.post("/admin/dmca/update")
+async def update_dmca(req: ItemUpdate, _: dict = Depends(require_admin)):
+    return await _update_item("dmca", req)
+
+
+@router.post("/admin/contact/update")
+async def update_contact(req: ItemUpdate, _: dict = Depends(require_admin)):
+    return await _update_item("contact", req)
+
+
+@router.post("/admin/dmca/read-all")
+async def read_all_dmca(_: dict = Depends(require_admin)):
+    r = await db.dmca_requests.update_many({"read": False, "archived": {"$ne": True}}, {"$set": {"read": True}})
+    return {"updated": r.modified_count}
+
+
+@router.post("/admin/contact/read-all")
+async def read_all_contact(_: dict = Depends(require_admin)):
+    r = await db.support_requests.update_many({"read": False, "archived": {"$ne": True}}, {"$set": {"read": True}})
+    return {"updated": r.modified_count}

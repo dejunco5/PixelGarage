@@ -301,3 +301,9 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - **Email addresses listed on Support page** for people who prefer email: general contact = **info@pixelgarage.net** (intro + "Get in touch" section), DMCA = **dmca@pixelgarage.net** (DMCA section). testids: support-contact-email, contact-email-link, dmca-email-link.
 - **Admin unread badge**: dmca/contact records get `read:false`; `GET /api/admin/counts` returns `{dmca,contact,total}` unread; the list endpoints mark items read on fetch. Layout shows a red count badge on the Admin nav item (horizontal `nav-admin-badge` + mobile `m-nav-admin-badge`), refetched on route change. Removed the old "emailed/stored only" badges from AdminPage.
 - Verified: submissions store (no email errors in logs); counts 2→0 after viewing lists; nav badge shows "2".
+
+## Admin Inbox Triage (2026-06 fork)
+- DMCA + contact records now carry `read` and `archived` flags. Removed auto-mark-read-on-list-fetch (was clobbering re-flags).
+- Backend `routes/admin.py`: `/admin/counts` now counts unread AND not-archived. `/admin/dmca` + `/admin/contact` accept `?archived=bool` (default false). New: `POST /admin/{dmca|contact}/update` {id, read?, archived?} (archiving auto-marks read), `POST /admin/{dmca|contact}/read-all`.
+- Frontend AdminPage: per-item "Mark read/unread" + "Archive/Restore" buttons, Active/Archived filter toggle, "Mark all as read" button; unread items show a "New" badge + primary left border. Actions dispatch a `admin:refresh-counts` window event; Layout listens and live-updates the nav badge (verified 2→1 on archive).
+- Verified end-to-end via curl (archive→count drop, read-all→0, re-flag unread→+1, restore) and UI screenshot.

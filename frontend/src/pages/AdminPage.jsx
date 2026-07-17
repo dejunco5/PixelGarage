@@ -1,7 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
 import { Navigate } from "react-router-dom";
 import { toast } from "sonner";
-import { ShieldAlert, Users, ShieldCheck, MessageSquare, Search, Loader2, Crown, UserCog, Trash2 } from "lucide-react";
+import {
+  ShieldAlert, Users, ShieldCheck, MessageSquare, Search, Loader2, Crown, UserCog,
+  Trash2, Check, Circle, Archive, ArchiveRestore, CheckCheck, Inbox,
+} from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 
@@ -18,6 +21,8 @@ const CATEGORY_LABELS = {
   other: "Other",
 };
 
+const pokeBadge = () => window.dispatchEvent(new Event("admin:refresh-counts"));
+
 function Badge({ children, tone = "muted" }) {
   const tones = {
     primary: "border-primary/40 bg-primary/10 text-primary",
@@ -31,6 +36,45 @@ function Badge({ children, tone = "muted" }) {
   );
 }
 
+function ItemActions({ item, kind, onChanged }) {
+  const [busy, setBusy] = useState(false);
+  const act = async (patch) => {
+    setBusy(true);
+    try {
+      const { data } = await api.post(`/admin/${kind}/update`, { id: item.id, ...patch });
+      onChanged(data);
+      pokeBadge();
+    } catch {
+      toast.error("Action failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const btn = "flex items-center gap-1.5 rounded-lg border-2 px-2.5 py-1.5 font-fredoka text-xs font-semibold transition-colors disabled:opacity-50";
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <button
+        data-testid={`admin-${kind}-read-${item.id}`}
+        disabled={busy}
+        onClick={() => act({ read: !item.read })}
+        className={`${btn} border-border bg-card text-muted-foreground hover:bg-muted`}
+      >
+        {item.read ? <Circle className="h-3.5 w-3.5" /> : <Check className="h-3.5 w-3.5" />}
+        {item.read ? "Mark unread" : "Mark read"}
+      </button>
+      <button
+        data-testid={`admin-${kind}-archive-${item.id}`}
+        disabled={busy}
+        onClick={() => act({ archived: !item.archived })}
+        className={`${btn} border-border bg-card text-muted-foreground hover:bg-muted`}
+      >
+        {item.archived ? <ArchiveRestore className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
+        {item.archived ? "Restore" : "Archive"}
+      </button>
+    </div>
+  );
+}
+
 export default function AdminPage() {
   const { user } = useAuth();
   const [tab, setTab] = useState("users");
@@ -38,6 +82,7 @@ export default function AdminPage() {
   const [users, setUsers] = useState([]);
   const [dmca, setDmca] = useState([]);
   const [contact, setContact] = useState([]);
+  const [archived, setArchived] = useState(false);
   const [loading, setLoading] = useState(false);
   const [busyEmail, setBusyEmail] = useState(null);
 
@@ -53,19 +98,26 @@ export default function AdminPage() {
     }
   }, []);
 
+  const loadInbox = useCallback(async (kind, arch) => {
+    setLoading(true);
+    try {
+      const { data } = await api.get(`/admin/${kind}?archived=${arch}`);
+      if (kind === "dmca") setDmca(data.requests || []);
+      else setContact(data.messages || []);
+    } catch {
+      toast.error(`Could not load ${kind === "dmca" ? "DMCA requests" : "messages"}.`);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (!user?.is_admin) return;
     if (tab === "users") loadUsers(search);
-    if (tab === "dmca") {
-      setLoading(true);
-      api.get("/admin/dmca").then(({ data }) => setDmca(data.requests || [])).catch(() => toast.error("Could not load DMCA requests.")).finally(() => setLoading(false));
-    }
-    if (tab === "contact") {
-      setLoading(true);
-      api.get("/admin/contact").then(({ data }) => setContact(data.messages || [])).catch(() => toast.error("Could not load messages.")).finally(() => setLoading(false));
-    }
+    if (tab === "dmca") loadInbox("dmca", archived);
+    if (tab === "contact") loadInbox("contact", archived);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, user?.is_admin]);
+  }, [tab, archived, user?.is_admin]);
 
   if (user && !user.is_admin) return <Navigate to="/home" replace />;
 
@@ -81,6 +133,60 @@ export default function AdminPage() {
     } finally {
       setBusyEmail(null);
     }
+  };
+
+  const patchItem = (kind, updated) => {
+    const setter = kind === "dmca" ? setDmca : setContact;
+    setter((list) => {
+      // If the item's archived state no longer matches the current view, drop it.
+      if (Boolean(updated.archived) !== archived) return list.filter((x) => x.id !== updated.id);
+      return list.map((x) => (x.id === updated.id ? updated : x));
+    });
+  };
+
+  const markAllRead = async (kind) => {
+    try {
+      await api.post(`/admin/${kind}/read-all`);
+      const setter = kind === "dmca" ? setDmca : setContact;
+      setter((list) => list.map((x) => ({ ...x, read: true })));
+      pokeBadge();
+      toast.success("Marked all as read.");
+    } catch {
+      toast.error("Action failed.");
+    }
+  };
+
+  const inboxToolbar = (kind, items) => {
+    const unread = items.filter((x) => !x.read).length;
+    return (
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex rounded-xl border-2 border-border bg-card p-1">
+          <button
+            data-testid={`admin-${kind}-filter-active`}
+            onClick={() => setArchived(false)}
+            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors ${!archived ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+          >
+            <Inbox className="h-3.5 w-3.5" /> Active
+          </button>
+          <button
+            data-testid={`admin-${kind}-filter-archived`}
+            onClick={() => setArchived(true)}
+            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors ${archived ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+          >
+            <Archive className="h-3.5 w-3.5" /> Archived
+          </button>
+        </div>
+        {!archived && unread > 0 && (
+          <button
+            data-testid={`admin-${kind}-readall`}
+            onClick={() => markAllRead(kind)}
+            className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-xs"
+          >
+            <CheckCheck className="h-4 w-4" /> Mark all as read
+          </button>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -103,7 +209,10 @@ export default function AdminPage() {
           <button
             key={id}
             data-testid={`admin-tab-${id}`}
-            onClick={() => setTab(id)}
+            onClick={() => {
+              setArchived(false);
+              setTab(id);
+            }}
             className={`flex items-center gap-2 rounded-xl border-2 px-4 py-2 font-fredoka text-sm font-semibold transition-colors ${
               tab === id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"
             }`}
@@ -201,45 +310,69 @@ export default function AdminPage() {
           </div>
         </div>
       ) : tab === "dmca" ? (
-        <div data-testid="admin-dmca-list" className="flex flex-col gap-3">
-          {dmca.length === 0 ? (
-            <p className="font-nunito text-sm text-muted-foreground">No DMCA requests yet.</p>
-          ) : (
-            dmca.map((r) => (
-              <div key={r.id} className="rounded-xl border-2 border-border bg-card p-4">
-                <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs text-muted-foreground">{r.id}</span>
-                  <span className="font-nunito text-xs text-muted-foreground">{r.created_at?.slice(0, 16).replace("T", " ")}</span>
+        <div>
+          {inboxToolbar("dmca", dmca)}
+          <div data-testid="admin-dmca-list" className="flex flex-col gap-3">
+            {dmca.length === 0 ? (
+              <p className="font-nunito text-sm text-muted-foreground">
+                {archived ? "No archived requests." : "No DMCA requests yet."}
+              </p>
+            ) : (
+              dmca.map((r) => (
+                <div
+                  key={r.id}
+                  data-testid={`admin-dmca-item-${r.id}`}
+                  className={`rounded-xl border-2 bg-card p-4 ${!r.read ? "border-l-4 border-l-primary border-border" : "border-border"}`}
+                >
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                    {!r.read && <Badge tone="primary">New</Badge>}
+                    <span className="font-mono text-xs text-muted-foreground">{r.id}</span>
+                    <span className="font-nunito text-xs text-muted-foreground">{r.created_at?.slice(0, 16).replace("T", " ")}</span>
+                  </div>
+                  <p className="font-fredoka text-sm font-semibold text-foreground">
+                    {r.name} <span className="font-normal text-muted-foreground">· {r.email}</span>
+                  </p>
+                  <p className="mt-2 font-nunito text-sm text-foreground"><strong>Work:</strong> {r.copyrighted_work}</p>
+                  <p className="mt-1 break-all font-nunito text-sm text-foreground"><strong>URL:</strong> {r.infringing_url}</p>
+                  {r.description && <p className="mt-1 font-nunito text-sm text-muted-foreground">{r.description}</p>}
+                  <div className="mt-3 border-t-2 border-dashed border-border pt-3">
+                    <ItemActions item={r} kind="dmca" onChanged={(u) => patchItem("dmca", u)} />
+                  </div>
                 </div>
-                <p className="font-fredoka text-sm font-semibold text-foreground">
-                  {r.name} <span className="font-normal text-muted-foreground">· {r.email}</span>
-                </p>
-                <p className="mt-2 font-nunito text-sm text-foreground"><strong>Work:</strong> {r.copyrighted_work}</p>
-                <p className="mt-1 font-nunito text-sm text-foreground break-all"><strong>URL:</strong> {r.infringing_url}</p>
-                {r.description && <p className="mt-1 font-nunito text-sm text-muted-foreground">{r.description}</p>}
-              </div>
-            ))
-          )}
+              ))
+            )}
+          </div>
         </div>
       ) : (
-        <div data-testid="admin-contact-list" className="flex flex-col gap-3">
-          {contact.length === 0 ? (
-            <p className="font-nunito text-sm text-muted-foreground">No messages yet.</p>
-          ) : (
-            contact.map((m) => (
-              <div key={m.id} className="rounded-xl border-2 border-border bg-card p-4">
-                <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <Badge tone="primary">{CATEGORY_LABELS[m.category] || m.category}</Badge>
-                  <span className="font-nunito text-xs text-muted-foreground">{m.created_at?.slice(0, 16).replace("T", " ")}</span>
+        <div>
+          {inboxToolbar("contact", contact)}
+          <div data-testid="admin-contact-list" className="flex flex-col gap-3">
+            {contact.length === 0 ? (
+              <p className="font-nunito text-sm text-muted-foreground">
+                {archived ? "No archived messages." : "No messages yet."}
+              </p>
+            ) : (
+              contact.map((m) => (
+                <div
+                  key={m.id}
+                  data-testid={`admin-contact-item-${m.id}`}
+                  className={`rounded-xl border-2 bg-card p-4 ${!m.read ? "border-l-4 border-l-primary border-border" : "border-border"}`}
+                >
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                    {!m.read && <Badge tone="primary">New</Badge>}
+                    <Badge tone="secondary">{CATEGORY_LABELS[m.category] || m.category}</Badge>
+                    <span className="font-nunito text-xs text-muted-foreground">{m.created_at?.slice(0, 16).replace("T", " ")}</span>
+                  </div>
+                  <p className="font-fredoka text-sm font-semibold text-foreground">{m.subject}</p>
+                  <p className="font-nunito text-xs text-muted-foreground">{m.name} · {m.email}</p>
+                  <p className="mt-2 whitespace-pre-line font-nunito text-sm text-foreground">{m.message}</p>
+                  <div className="mt-3 border-t-2 border-dashed border-border pt-3">
+                    <ItemActions item={m} kind="contact" onChanged={(u) => patchItem("contact", u)} />
+                  </div>
                 </div>
-                <p className="font-fredoka text-sm font-semibold text-foreground">
-                  {m.subject}
-                </p>
-                <p className="font-nunito text-xs text-muted-foreground">{m.name} · {m.email}</p>
-                <p className="mt-2 whitespace-pre-line font-nunito text-sm text-foreground">{m.message}</p>
-              </div>
-            ))
-          )}
+              ))
+            )}
+          </div>
         </div>
       )}
     </div>
