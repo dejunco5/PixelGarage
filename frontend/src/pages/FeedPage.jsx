@@ -309,6 +309,7 @@ export default function FeedPage() {
   const [filterType, setFilterType] = useState("all");
   const [filterTrait, setFilterTrait] = useState(searchParams.get("trait") || "all");
   const [traitCounts, setTraitCounts] = useState({});
+  const [traitTotal, setTraitTotal] = useState(0);
   const [sortBy, setSortBy] = useState("newest");
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -341,6 +342,7 @@ export default function FeedPage() {
     try {
       const { data } = await api.get(`/feed/trait-counts?q=${encodeURIComponent(searchTerm || "")}`);
       setTraitCounts(data.counts || {});
+      setTraitTotal(data.total || 0);
     } catch {
       /* ignore */
     }
@@ -409,7 +411,6 @@ export default function FeedPage() {
 
   const typeEntries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
   const traitEntries = Object.entries(traitCounts).sort((a, b) => b[1] - a[1]);
-  const traitTotal = traitEntries.reduce((n, [, c]) => n + c, 0);
   const searching = debouncedSearch.length > 0;
 
   return (

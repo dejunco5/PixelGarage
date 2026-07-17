@@ -76,6 +76,7 @@ export default function GaragePage() {
   const [liveryCounts, setLiveryCounts] = useState({});
   const [filterTrait, setFilterTrait] = useState("all");
   const [traitCounts, setTraitCounts] = useState({});
+  const [traitTotal, setTraitTotal] = useState(0);
   const [sortBy, setSortBy] = useState("newest");
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -134,6 +135,7 @@ export default function GaragePage() {
         const { data } = await api.get(`/garage/trait-counts?q=${encodeURIComponent(searchTerm || "")}`);
         if (reqId != null && reqId !== reqRef.current) return;
         setTraitCounts(data.counts || {});
+        setTraitTotal(data.total || 0);
       } catch {
         /* ignore */
       }
@@ -216,7 +218,6 @@ export default function GaragePage() {
   const liveryEntries = Object.entries(liveryCounts).sort((a, b) => b[1] - a[1]);
   const liveryTotal = liveryEntries.reduce((n, [, c]) => n + c, 0);
   const traitEntries = Object.entries(traitCounts).sort((a, b) => b[1] - a[1]);
-  const traitTotal = traitEntries.reduce((n, [, c]) => n + c, 0);
   const searching = debouncedSearch.length > 0;
 
   return (
