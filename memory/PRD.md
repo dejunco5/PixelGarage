@@ -471,3 +471,6 @@ Verified by testing agent iter46: 100% frontend, all PASS, zero bugs (incl. real
 ## Uniform quest icons + stale-icon fix (2026-07-17)
 - All scan quests now use `ImagePlus`; all route quests use `Milestone` (signpost) — regardless of subcategory. Set in `services/quests.py` `_build_scan_quests`/`_build_route_quests`.
 - Root-cause fix for icons appearing stale: the daily quest icon/text were persisted into the user's `quest_state` at generation time, so definition changes only took effect the next day. Added `QUEST_BY_ID` + `_hydrate()` in `services/quests.py`; `ensure_today` now re-merges live definition (icon/text) over stored state on every read, so icon/text edits reflect immediately. Completion logic (id-based) unaffected. Verified via /quests/today: scan→ImagePlus, route→Milestone.
+
+## Map filter pills (2026-07-17)
+- `pages/MapPage.jsx` legend converted into two toggle pills (`map-filter-scans`, `map-filter-routes`) that show/hide scan and route markers independently. Active = filled color dot + tinted pill; deselected = hollow dot + muted. Default both on. Same component drives live + demo (identical). Verified via toggle marker counts (both=17, routes-only=6, scans-only=11, none=0).

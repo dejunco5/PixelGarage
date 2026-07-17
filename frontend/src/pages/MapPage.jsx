@@ -160,6 +160,8 @@ export default function MapPage() {
   const [points, setPoints] = useState(null);
   const [routes, setRoutes] = useState([]);
   const [details, setDetails] = useState({});
+  const [showScans, setShowScans] = useState(true);
+  const [showRoutes, setShowRoutes] = useState(true);
   const { setUser } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -246,13 +248,45 @@ export default function MapPage() {
         Every located scan and shared route, pinned across the globe. Round dots are spotted vehicles;
         square pins are driven routes — tap any pin to take a closer look.
       </p>
-      <div className="mb-8 flex items-center gap-5 font-nunito text-xs text-muted-foreground">
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block h-3 w-3 rounded-full" style={{ background: "hsl(var(--primary))" }} /> Scan
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block h-3 w-3 rounded-sm" style={{ background: "hsl(var(--route-pin))" }} /> Route
-        </span>
+      <div className="mb-8 flex items-center gap-3 font-nunito text-xs">
+        <button
+          data-testid="map-filter-scans"
+          onClick={() => setShowScans((v) => !v)}
+          aria-pressed={showScans}
+          className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 font-semibold transition-all duration-150 active:scale-95 ${
+            showScans
+              ? "border-primary/60 bg-primary/10 text-foreground"
+              : "border-border bg-card text-muted-foreground opacity-70 hover:opacity-100"
+          }`}
+        >
+          <span
+            className="inline-block h-3 w-3 rounded-full border"
+            style={{
+              background: showScans ? "hsl(var(--primary))" : "transparent",
+              borderColor: "hsl(var(--primary))",
+            }}
+          />
+          Scans
+        </button>
+        <button
+          data-testid="map-filter-routes"
+          onClick={() => setShowRoutes((v) => !v)}
+          aria-pressed={showRoutes}
+          className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 font-semibold transition-all duration-150 active:scale-95 ${
+            showRoutes
+              ? "border-primary/60 bg-primary/10 text-foreground"
+              : "border-border bg-card text-muted-foreground opacity-70 hover:opacity-100"
+          }`}
+        >
+          <span
+            className="inline-block h-3 w-3 rounded-sm border"
+            style={{
+              background: showRoutes ? "hsl(var(--route-pin))" : "transparent",
+              borderColor: "hsl(var(--route-pin))",
+            }}
+          />
+          Routes
+        </button>
       </div>
 
       {points === null ? (
@@ -272,7 +306,7 @@ export default function MapPage() {
               attribution="&copy; OpenStreetMap"
             />
             {hasFocus && <FlyToFocus lat={focusLat} lng={focusLng} zoom={flyZoom} />}
-            {points.map((p) => (
+            {showScans && points.map((p) => (
               <Marker
                 key={p.id}
                 position={[p.lat, p.lng]}
@@ -287,7 +321,7 @@ export default function MapPage() {
                 </Popup>
               </Marker>
             ))}
-            {routes.map((r) => (
+            {showRoutes && routes.map((r) => (
               <Marker
                 key={`route-${r.id}`}
                 position={[r.lat, r.lng]}
