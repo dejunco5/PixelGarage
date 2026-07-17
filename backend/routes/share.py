@@ -13,13 +13,11 @@ router = APIRouter()
 
 def _base_url(request: Request) -> str:
     """Absolute external origin (honors proxy forwarded proto/host)."""
-    base = str(request.base_url).rstrip("/")
-    proto = request.headers.get("x-forwarded-proto")
-    if proto:
-        scheme = proto.split(",")[0].strip()
-        if base.startswith("http://") and scheme == "https":
-            base = "https://" + base[len("http://"):]
-    return base
+    fwd_proto = request.headers.get("x-forwarded-proto")
+    fwd_host = request.headers.get("x-forwarded-host")
+    scheme = (fwd_proto.split(",")[0].strip() if fwd_proto else request.url.scheme)
+    host = (fwd_host.split(",")[0].strip() if fwd_host else request.url.netloc)
+    return f"{scheme}://{host}"
 
 
 def _decode_data_url(data_url: str):
@@ -78,7 +76,6 @@ async def get_shared_sprite(share_id: str):
         "body_type": doc.get("body_type"),
         "vehicle_type": doc.get("vehicle_type") or "Car",
         "sprite_image": doc.get("sprite_image"),
-        "owner_id": doc.get("user_id"),
         "owner_name": doc.get("user_name"),
     }
 
