@@ -153,6 +153,9 @@ function FeedCard({ item, hint = false }) {
               </p>
               <p className="font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
                 {[item.vehicle_type, item.year].filter(Boolean).join(" · ") || "—"}
+                {colorLivery && (
+                  <span data-testid={`feed-color-${item.id}`} className="text-secondary"> · {colorLivery}</span>
+                )}
               </p>
             </div>
           </div>
@@ -195,18 +198,8 @@ function FeedCard({ item, hint = false }) {
                 </p>
               </div>
             </button>
-            <span className="flex flex-wrap items-center gap-1.5">
-              <span className="font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
-                {formatWhen(item.created_at)}
-              </span>
-              {colorLivery && (
-                <span
-                  data-testid={`feed-color-${item.id}`}
-                  className="font-vt323 text-sm uppercase tracking-wider text-secondary"
-                >
-                  · {colorLivery}
-                </span>
-              )}
+            <span className="font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
+              {formatWhen(item.created_at)}
             </span>
             {item.description && (
               <p className="font-nunito text-sm leading-relaxed text-muted-foreground">

@@ -77,6 +77,9 @@ function GalleryCard({ item, onDelete, onOpen, hint = false }) {
           </p>
           <p className="font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
             {[item.vehicle_type, item.year].filter(Boolean).join(" · ") || "—"}
+            {colorLivery && (
+              <span data-testid={`gallery-color-${item.id}`} className="text-secondary"> · {colorLivery}</span>
+            )}
           </p>
         </div>
         {item.owned && (
@@ -92,18 +95,8 @@ function GalleryCard({ item, onDelete, onOpen, hint = false }) {
         data-testid={`gallery-date-${item.id}`}
         className="absolute bottom-2 right-3 flex flex-col items-end gap-0.5 text-right"
       >
-        <span className="flex items-center gap-1.5">
-          <span className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
-            {formatWhen(item.created_at)}
-          </span>
-          {colorLivery && (
-            <span
-              data-testid={`gallery-color-${item.id}`}
-              className="font-vt323 text-xs uppercase tracking-wider text-secondary"
-            >
-              · {colorLivery}
-            </span>
-          )}
+        <span className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
+          {formatWhen(item.created_at)}
         </span>
         {hasLoc && (
           <span className="flex items-center gap-1 font-vt323 text-xs uppercase tracking-wider text-secondary">
