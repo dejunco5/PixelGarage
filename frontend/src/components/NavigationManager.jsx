@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { consumeScrollTop } from "@/lib/scrollIntent";
 
 // Routes that are legitimate deep/public links — never yank these to /home
 // on a fresh session (shared routes, public profiles, privacy, login, OAuth).
@@ -11,7 +12,7 @@ function isDeepLink(pathname, hash) {
 }
 
 export default function NavigationManager() {
-  const { pathname, hash, search } = useLocation();
+  const { pathname, hash, key } = useLocation();
   const navigate = useNavigate();
   const didSessionRedirect = useRef(false);
 
@@ -27,15 +28,15 @@ export default function NavigationManager() {
     }
   }, [pathname, hash, navigate]);
 
-  // 2) Scroll to the very top on every route change. iOS Safari is unreliable
-  //    with a single window.scrollTo, and map/async pages can shift layout a few
-  //    frames later, so reset every scrollable root and re-assert over the first
-  //    ~350ms after the new page paints. EXCEPTION: when the destination carries
-  //    an intentional in-page target (?panel= spotlight deep-link), skip it so
-  //    CommunityPanel can center that section instead of us yanking to top.
+  // 2) Scroll to top ONLY when the navigation came from the nav menu (top nav,
+  //    bottom tab bar, logo, user menu, Go Pro — they call markScrollTop() on
+  //    click). Every other navigation — spotlight pills, tiles, notifications,
+  //    deep links, back/forward — is left alone so the destination page can
+  //    center its own target or keep the current scroll position. Keyed on
+  //    location.key so it also fires on same-path nav clicks. iOS Safari is
+  //    unreliable with a single scrollTo, so we re-assert over the first ~350ms.
   useEffect(() => {
-    const params = new URLSearchParams(search);
-    if (params.get("panel") || params.get("focusTile")) return;
+    if (!consumeScrollTop()) return;
     const toTop = () => {
       window.scrollTo(0, 0);
       if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
@@ -49,7 +50,7 @@ export default function NavigationManager() {
       cancelAnimationFrame(raf);
       timers.forEach(clearTimeout);
     };
-  }, [pathname, search]);
+  }, [key]);
 
   return null;
 }

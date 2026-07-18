@@ -4,6 +4,7 @@ import { User, LogOut, Crown, Settings, LifeBuoy, ShieldCheck, ChevronDown } fro
 import { useAuth } from "@/context/AuthContext";
 import api from "@/lib/api";
 import { CORE_LINKS } from "@/lib/nav";
+import { markScrollTop } from "@/lib/scrollIntent";
 import DemoBanner from "@/components/DemoBanner";
 import DemoTour from "@/components/DemoTour";
 import NotificationBell from "@/components/NotificationBell";
@@ -57,7 +58,7 @@ export default function Layout() {
       >
         <DemoBanner />
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-8">
-          <Link to="/home" data-testid="header-logo-link" className="flex items-center gap-2">
+          <Link to="/home" data-testid="header-logo-link" onClick={markScrollTop} className="flex items-center gap-2">
             <img
               src="/logo-header.png"
               alt="PixelGarage"
@@ -75,6 +76,7 @@ export default function Layout() {
                 key={to}
                 to={to}
                 data-testid={testid}
+                onClick={markScrollTop}
                 className={({ isActive }) =>
                   `flex items-center gap-2 rounded-xl px-3 py-2 font-fredoka text-sm font-medium transition-colors duration-150 ${
                     isActive
@@ -94,6 +96,7 @@ export default function Layout() {
             <Link
               to="/pro"
               data-testid="nav-pro"
+              onClick={markScrollTop}
               title={user?.is_pro ? "Pro active" : "Upgrade to Pro"}
               className={`hidden items-center gap-1.5 rounded-xl border-2 border-b-4 px-3 py-2 font-fredoka text-sm font-semibold transition-transform duration-150 active:translate-y-1 active:border-b-2 lg:flex ${
                 user?.is_pro
@@ -157,6 +160,7 @@ export default function Layout() {
                         data-testid={it.testid}
                         onClick={() => {
                           setMenuOpen(false);
+                          markScrollTop();
                           navigate(it.to);
                         }}
                         className={`flex items-center gap-3 rounded-xl px-3 py-3 text-left text-base font-semibold transition-colors hover:bg-muted ${
@@ -232,6 +236,7 @@ export default function Layout() {
                   <NavLink
                     to="/profile"
                     data-testid="nav-profile"
+                    onClick={markScrollTop}
                     className="flex cursor-pointer items-center gap-2.5 font-medium"
                   >
                     <User className="h-4 w-4" /> Profile
@@ -241,6 +246,7 @@ export default function Layout() {
                   <NavLink
                     to="/settings"
                     data-testid="nav-settings"
+                    onClick={markScrollTop}
                     className="flex cursor-pointer items-center gap-2.5 font-medium"
                   >
                     <Settings className="h-4 w-4" /> Settings
@@ -250,6 +256,7 @@ export default function Layout() {
                   <Link
                     to="/pro"
                     data-testid="m-nav-pro"
+                    onClick={markScrollTop}
                     className="flex cursor-pointer items-center gap-2.5 font-semibold text-primary"
                   >
                     <Crown className="h-4 w-4" /> {user?.is_pro ? "Pro active" : "Go Pro"}
@@ -260,6 +267,7 @@ export default function Layout() {
                     <NavLink
                       to="/admin"
                       data-testid="nav-admin"
+                      onClick={markScrollTop}
                       className="flex cursor-pointer items-center gap-2.5 font-medium"
                     >
                       <ShieldCheck className="h-4 w-4" /> Admin
@@ -278,6 +286,7 @@ export default function Layout() {
                   <NavLink
                     to="/support"
                     data-testid="nav-support"
+                    onClick={markScrollTop}
                     className="flex cursor-pointer items-center gap-2.5 font-medium"
                   >
                     <LifeBuoy className="h-4 w-4" /> Support
@@ -307,7 +316,7 @@ export default function Layout() {
         <span className="mt-2 block px-4 text-xs normal-case tracking-normal">
           Sprites are original, transformative pixel-art fan art for personal collections — not official
           merchandise, and not affiliated with any manufacturer or brand.{" "}
-          <Link to="/support" className="font-semibold text-primary hover:underline">
+          <Link to="/support" onClick={markScrollTop} className="font-semibold text-primary hover:underline">
             Support &amp; copyright
           </Link>
         </span>
