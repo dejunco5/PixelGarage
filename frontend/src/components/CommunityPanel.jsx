@@ -91,16 +91,21 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
   // sections (rarest, topHearts, leaderboards, ads) growing the page. Polls for the
   // tile, then keeps re-centering until it's within 120px of viewport center.
   const focusTile = searchParams.get("focusTile");
+  const focusKind = searchParams.get("focusKind");
   useEffect(() => {
     if (!focusTile) return;
     const tile = focusTile;
+    // Prefer the section the notification points at (a vehicle can be in BOTH
+    // Rarest Finds and Most Loved; querySelector alone would always hit rarest).
+    const selectors =
+      focusKind === "loved"
+        ? [`[data-testid="top-heart-${tile}"]`, `[data-testid="rarest-${tile}"]`]
+        : [`[data-testid="rarest-${tile}"]`, `[data-testid="top-heart-${tile}"]`];
     let ticks = 0;
     let highlighted = false;
     const iv = setInterval(() => {
       ticks += 1;
-      const el = document.querySelector(
-        `[data-testid="rarest-${tile}"], [data-testid="top-heart-${tile}"]`
-      );
+      const el = document.querySelector(selectors[0]) || document.querySelector(selectors[1]);
       if (el && el.offsetParent !== null) {
         if (!highlighted) {
           highlighted = true;
@@ -118,7 +123,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
       if (ticks >= 24) clearInterval(iv); // give up after ~6s
     }, 250);
     return () => clearInterval(iv);
-  }, [focusTile]);
+  }, [focusTile, focusKind]);
 
   const s = stats || {};
   const v = (x) => (x == null ? "—" : x);
