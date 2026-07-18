@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime, timezone
+from typing import Optional, Dict
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, EmailStr, Field
@@ -38,6 +39,19 @@ class BugRequest(BaseModel):
     steps: str = Field(min_length=1, max_length=5000)
     where: str = Field(default="", max_length=1000)
     environment: str = Field(default="", max_length=300)
+    context: Optional[Dict[str, str]] = None
+
+
+def _clean_context(ctx):
+    """Keep a small map of short string values (auto-captured client context)."""
+    if not isinstance(ctx, dict):
+        return {}
+    out = {}
+    for k, v in list(ctx.items())[:12]:
+        if v is None:
+            continue
+        out[str(k)[:40]] = str(v)[:1000]
+    return out
 
 
 @router.post("/support/bug")
@@ -51,6 +65,7 @@ async def submit_bug(req: BugRequest):
         "steps": req.steps.strip(),
         "where": (req.where or "").strip(),
         "environment": (req.environment or "").strip(),
+        "context": _clean_context(req.context),
         "read": False,
     }
     await db.bug_reports.insert_one(dict(record))

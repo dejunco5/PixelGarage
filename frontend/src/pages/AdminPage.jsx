@@ -405,6 +405,19 @@ export default function AdminPage() {
                   <p className="mt-2 whitespace-pre-line font-nunito text-sm text-foreground"><strong>Steps:</strong> {b.steps}</p>
                   {b.where && <p className="mt-1 break-all font-nunito text-sm text-muted-foreground"><strong>Where:</strong> {b.where}</p>}
                   {b.environment && <p className="mt-1 font-nunito text-sm text-muted-foreground"><strong>Environment:</strong> {b.environment}</p>}
+                  {b.context && Object.keys(b.context).length > 0 && (
+                    <div data-testid={`admin-bug-context-${b.id}`} className="mt-2 rounded-lg border-2 border-dashed border-border bg-muted/40 p-2.5">
+                      <p className="mb-1 font-vt323 text-xs uppercase tracking-wider text-muted-foreground">Auto-captured</p>
+                      <dl className="grid gap-0.5 font-mono text-xs text-muted-foreground">
+                        {Object.entries(b.context).map(([k, v]) => (
+                          <div key={k} className="flex gap-2">
+                            <dt className="shrink-0 text-foreground">{k}:</dt>
+                            <dd className="break-all">{v}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  )}
                   <div className="mt-3 border-t-2 border-dashed border-border pt-3">
                     <ItemActions item={b} kind="bug" onChanged={(u) => patchItem("bug", u)} />
                   </div>
