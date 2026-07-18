@@ -42,7 +42,10 @@ export default function AdSlot({ slot = "", className = "", label = true, nudge 
     };
     if (check()) return;
     const ro = new ResizeObserver(() => {
-      if (check()) ro.disconnect();
+      // Defer out of the observer callback to avoid "ResizeObserver loop" errors.
+      window.requestAnimationFrame(() => {
+        if (check()) ro.disconnect();
+      });
     });
     ro.observe(wrap);
     return () => ro.disconnect();

@@ -86,6 +86,9 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
   }, [searchParams, rarest, topHearts]);
 
   // Deep-link from a "Spotlight" notification: center + flash the exact vehicle tile.
+  // Content loads across several API calls (rarest, topHearts, leaderboards, ads)
+  // so the page keeps growing; re-scroll on a short interval until the tile is
+  // actually centered, then lock.
   const focusedTileRef = useRef(false);
   useEffect(() => {
     const tile = searchParams.get("focusTile");
@@ -96,10 +99,34 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
     );
     if (!el) return;
     focusedTileRef.current = true;
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
-    el.classList.add("card-focus-highlight");
-    const t = setTimeout(() => el.classList.remove("card-focus-highlight"), 2600);
-    return () => clearTimeout(t);
+
+    let done = false;
+    let highlighted = false;
+    const centerNow = () => {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (!highlighted) {
+        highlighted = true;
+        el.classList.add("card-focus-highlight");
+      }
+    };
+    centerNow();
+    // Re-center a few times to absorb late-loading content pushing the tile down.
+    let ticks = 0;
+    const iv = setInterval(() => {
+      ticks += 1;
+      const r = el.getBoundingClientRect();
+      const centered = Math.abs(r.top + r.height / 2 - window.innerHeight / 2) < 120;
+      if (!centered) centerNow();
+      if (centered || ticks >= 12) {
+        done = true;
+        clearInterval(iv);
+      }
+    }, 250);
+    const hl = setTimeout(() => el.classList.remove("card-focus-highlight"), 3200);
+    return () => {
+      if (!done) clearInterval(iv);
+      clearTimeout(hl);
+    };
   }, [searchParams, rarest, topHearts]);
 
   const s = stats || {};
