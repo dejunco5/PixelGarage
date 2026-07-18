@@ -94,7 +94,9 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
 
   // Jump to a spotlight section when arriving via a spotlight pill
   // (?panel=rarest|loved). A per-click nonce (?t=) lets it re-center even when
-  // you're already on this page or click the same pill again.
+  // you're already on this page or click the same pill again. When coming from
+  // the Feed view the Discover panel is momentarily hidden (display:none), so
+  // we retry until the target element is actually visible before scrolling.
   useEffect(() => {
     const panel = searchParams.get("panel");
     if (!panel) return;
@@ -102,13 +104,27 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
     if (lastPanelKey.current === key) return;
     const ready = (panel === "rarest" && rarest.length) || (panel === "loved" && topHearts.length);
     if (!ready) return;
-    const el = panel === "rarest" ? rarestRef.current : lovedRef.current;
-    if (!el) return;
     lastPanelKey.current = key;
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
-    setFlash(panel);
-    const t = setTimeout(() => setFlash(null), 2400);
-    return () => clearTimeout(t);
+
+    let tries = 0;
+    let raf = 0;
+    let flashTimer = 0;
+    const attempt = () => {
+      const el = panel === "rarest" ? rarestRef.current : lovedRef.current;
+      // offsetParent is null while the panel is display:none (Feed view).
+      if (el && el.offsetParent !== null) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        setFlash(panel);
+        flashTimer = setTimeout(() => setFlash(null), 2400);
+        return;
+      }
+      if (tries++ < 30) raf = requestAnimationFrame(attempt);
+    };
+    attempt();
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(flashTimer);
+    };
   }, [searchParams, rarest, topHearts]);
 
   // Deep-link from a "Spotlight" notification: center + flash the exact vehicle tile.
