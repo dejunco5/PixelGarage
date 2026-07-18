@@ -10,13 +10,16 @@ import {
   formatDistance, formatDuration, formatDrivenDate, formatTemp, weatherIcon,
 } from "@/lib/routeUtils";
 import { useConfirm } from "@/context/ConfirmContext";
+import { useRouteDrawer } from "@/context/RouteDrawerContext";
 
-// Non-flipping route card. The whole card navigates to the route detail page.
-// The front shows the OSM minimap plus route stats, date and weather. In the
-// Global Feed (showDriver) it also shows the driver.
+// Non-flipping route card. The whole card opens the route detail (bottom drawer
+// on mobile, full page on larger viewports). The front shows the OSM minimap
+// plus route stats, date and weather. In the Global Feed (showDriver) it also
+// shows the driver.
 export default function RouteCard({ r, showDriver = false, showReactions = false, origin, hint = false, onDelete }) {
   const navigate = useNavigate();
   const confirm = useConfirm();
+  const { openRoute } = useRouteDrawer();
   const [tilt, setTilt] = useState(hint);
   const WeatherIcon = weatherIcon(r.weather?.icon);
   const isPublic = r.visibility === "public";
@@ -26,7 +29,7 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
       data-testid={`route-card-${r.id}`}
       onClick={() => {
         setTilt(false);
-        navigate(`/routes/${r.id}`, origin ? { state: { from: origin } } : undefined);
+        openRoute(r.id, { from: origin });
       }}
       className={`card-cozy group flex cursor-pointer flex-col overflow-hidden p-0 transition-transform duration-200 hover:-translate-y-1 ${
         tilt ? "animate-hint-tilt-flat" : ""

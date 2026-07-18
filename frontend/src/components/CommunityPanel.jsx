@@ -6,10 +6,13 @@ import {
 } from "lucide-react";
 import api from "@/lib/api";
 import RoutePreview from "@/components/RoutePreview";
+import FeedCard from "@/components/FeedCard";
 import { formatDistance } from "@/lib/routeUtils";
 import { ROUTE_TAG_MAP } from "@/lib/routeTags";
 import { traitLabel } from "@/lib/vehicleTraits";
 import { useAuth } from "@/context/AuthContext";
+import { useRouteDrawer } from "@/context/RouteDrawerContext";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 const LB_TABS = [
   { id: "collectors", label: "Collectors", Icon: Layers, unit: "cars" },
@@ -51,6 +54,7 @@ function StatCard({ Icon, label, value, sub, testid }) {
 export default function CommunityPanel({ onVibeClick, onTraitClick }) {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { openRoute } = useRouteDrawer();
   const myId = user?.user_id;
   const [stats, setStats] = useState(null);
   const [boards, setBoards] = useState(null);
@@ -62,6 +66,18 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
   const lovedRef = useRef(null);
   const scrolledRef = useRef(false);
   const [flash, setFlash] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+
+  // Open the community flip card for a spotlight vehicle in a centered popup.
+  const openVehicle = (id) => {
+    setPreview(null);
+    setPreviewOpen(true);
+    api
+      .get(`/public/scan/${id}`)
+      .then(({ data }) => setPreview(data))
+      .catch(() => setPreviewOpen(false));
+  };
 
   useEffect(() => {
     api.get("/community/stats").then(({ data }) => setStats(data)).catch(() => setStats({}));
@@ -249,7 +265,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
               <button
                 key={r.id}
                 data-testid={`rarest-${r.id}`}
-                onClick={() => navigate(`/feed?focus=${r.id}`)}
+                onClick={() => openVehicle(r.id)}
                 title={`${r.make} ${r.model}`}
                 className="group flex flex-col items-center gap-1 rounded-xl border-2 border-border bg-card p-2 transition-transform hover:-translate-y-0.5"
               >
@@ -285,7 +301,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
                 key={`${t.kind}-${t.id}`}
                 data-testid={`top-heart-${t.id}`}
                 onClick={() =>
-                  navigate(t.kind === "route" ? `/routes/${t.id}` : `/feed?focus=${t.id}`)
+                  t.kind === "route" ? openRoute(t.id, { from: "/feed?view=discover" }) : openVehicle(t.id)
                 }
                 title={t.label}
                 className="group flex flex-col items-center gap-1 rounded-xl border-2 border-border bg-card p-2 transition-transform hover:-translate-y-0.5"
@@ -404,6 +420,23 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
           </ol>
         )}
       </div>
+
+      {/* Spotlight vehicle preview — the community flip card in a popup */}
+      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+        <DialogContent
+          data-testid="spotlight-vehicle-dialog"
+          className="max-w-sm border-0 bg-transparent p-0 shadow-none"
+        >
+          <DialogTitle className="sr-only">Vehicle preview</DialogTitle>
+          {preview ? (
+            <FeedCard item={preview} />
+          ) : (
+            <div className="flex h-80 items-center justify-center rounded-2xl border-2 border-border bg-card">
+              <Loader2 className="h-6 w-6 animate-spin text-primary" />
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

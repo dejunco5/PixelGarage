@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Loader2, Globe, Lock, Save, X } from "lucide-react";
 import api, { formatApiError } from "@/lib/api";
@@ -8,6 +7,7 @@ import { pathDistanceKm, formatDistance, formatDuration } from "@/lib/routeUtils
 import { announceBadges } from "@/lib/badges";
 import { announceQuests } from "@/lib/quests";
 import { RouteTagSelector } from "@/components/RouteTags";
+import { useRouteDrawer } from "@/context/RouteDrawerContext";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -34,7 +34,7 @@ function useIsMobile(breakpoint = 768) {
 }
 
 export default function RouteSaveDialog({ open, onOpenChange, points, durationSec, source }) {
-  const navigate = useNavigate();
+  const { openRoute } = useRouteDrawer();
   const isMobile = useIsMobile();
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
@@ -86,7 +86,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
       announceBadges(data.new_badges);
       announceQuests(data.completed_quests);
       onOpenChange(false);
-      navigate(`/routes/${data.id}`);
+      openRoute(data.id);
     } catch (e) {
       toast.error(formatApiError(e.response?.data?.detail));
     } finally {
