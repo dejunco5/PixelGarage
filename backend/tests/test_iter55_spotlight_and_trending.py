@@ -32,7 +32,8 @@ class TestSpotlightFlags:
         for i in ids:
             assert i in data, f"missing {i} in response"
             row = data[i]
-            assert set(row.keys()) == {"rarest", "top_liked"}
+            # iter56 added rarest_count, loved_rank, hearts to the row
+            assert {"rarest", "top_liked"}.issubset(set(row.keys()))
             assert isinstance(row["rarest"], bool)
             assert isinstance(row["top_liked"], bool)
 

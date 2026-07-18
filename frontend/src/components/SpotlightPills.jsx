@@ -2,18 +2,33 @@ import { useNavigate } from "react-router-dom";
 import { Gem, Heart } from "lucide-react";
 
 // Spotlight pills shown when a vehicle currently appears in the community
-// Rarest Finds (diamond) or Most Loved / Top Likes (heart) sections.
-// Styled to mimic a *selected* reaction pill. Tapping jumps to that section
-// in the Community panel so owners can see their car being celebrated.
-export default function SpotlightPills({ rarest, topLiked, testidPrefix = "spotlight", className = "" }) {
+// Rarest Finds (diamond) or Most Loved / Top Likes (heart) sections. Each pill
+// shows a static count/rank and, when tapped, jumps to that section in the
+// Community Discover panel (and closes any popup via onNavigate).
+export default function SpotlightPills({
+  rarest,
+  topLiked,
+  rarestCount,
+  lovedRank,
+  testidPrefix = "spotlight",
+  className = "",
+  onNavigate,
+}) {
   const navigate = useNavigate();
   if (!rarest && !topLiked) return null;
   const pill =
     "flex items-center gap-1 rounded-full border-2 border-primary bg-primary/15 px-2 py-0.5 font-fredoka text-[10px] font-semibold text-primary transition-transform hover:-translate-y-0.5 active:scale-95";
   const go = (e, panel) => {
     e.stopPropagation();
-    navigate(`/feed?view=discover&panel=${panel}`);
+    onNavigate?.();
+    navigate(`/feed?view=discover&panel=${panel}&t=${Date.now()}`);
   };
+  const rareLabel =
+    rarestCount == null
+      ? "Rarest"
+      : rarestCount <= 1
+      ? "Rarest · only 1 spotted"
+      : `Rarest · ${rarestCount} spotted`;
   return (
     <div
       data-testid={`${testidPrefix}-spotlight`}
@@ -27,7 +42,7 @@ export default function SpotlightPills({ rarest, topLiked, testidPrefix = "spotl
           className={pill}
           title="See it in the community's Rarest Finds"
         >
-          <Gem className="h-3 w-3 fill-primary/20" /> Rarest
+          <Gem className="h-3 w-3 fill-primary/20" /> {rareLabel}
         </button>
       )}
       {topLiked && (
@@ -38,7 +53,7 @@ export default function SpotlightPills({ rarest, topLiked, testidPrefix = "spotl
           className={pill}
           title="See it in the community's Most Loved"
         >
-          <Heart className="h-3 w-3 fill-primary/20" /> Most loved
+          <Heart className="h-3 w-3 fill-primary/20" /> Most loved{lovedRank ? ` · #${lovedRank}` : ""}
         </button>
       )}
     </div>

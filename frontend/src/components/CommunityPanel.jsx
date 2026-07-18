@@ -64,7 +64,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
   const [searchParams] = useSearchParams();
   const rarestRef = useRef(null);
   const lovedRef = useRef(null);
-  const scrolledRef = useRef(false);
+  const lastPanelKey = useRef(null);
   const [flash, setFlash] = useState(null);
   const [preview, setPreview] = useState(null);
   const [previewSpotlight, setPreviewSpotlight] = useState(null);
@@ -92,15 +92,19 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
     api.get("/community/top-hearts?limit=6").then(({ data }) => setTopHearts(data || [])).catch(() => setTopHearts([]));
   }, []);
 
-  // Jump to a spotlight section when arriving via a spotlight pill (?panel=rarest|loved).
+  // Jump to a spotlight section when arriving via a spotlight pill
+  // (?panel=rarest|loved). A per-click nonce (?t=) lets it re-center even when
+  // you're already on this page or click the same pill again.
   useEffect(() => {
     const panel = searchParams.get("panel");
-    if (!panel || scrolledRef.current) return;
+    if (!panel) return;
+    const key = `${panel}:${searchParams.get("t") || ""}`;
+    if (lastPanelKey.current === key) return;
     const ready = (panel === "rarest" && rarest.length) || (panel === "loved" && topHearts.length);
     if (!ready) return;
     const el = panel === "rarest" ? rarestRef.current : lovedRef.current;
     if (!el) return;
-    scrolledRef.current = true;
+    lastPanelKey.current = key;
     el.scrollIntoView({ behavior: "smooth", block: "center" });
     setFlash(panel);
     const t = setTimeout(() => setFlash(null), 2400);
@@ -447,7 +451,11 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
               <X className="h-4 w-4" />
             </button>
             {preview ? (
-              <FeedCard item={preview} spotlight={previewSpotlight} />
+              <FeedCard
+                item={preview}
+                spotlight={previewSpotlight}
+                onSpotlightNavigate={() => setPreviewOpen(false)}
+              />
             ) : (
               <div className="flex h-80 items-center justify-center rounded-2xl border-2 border-border bg-card">
                 <Loader2 className="h-6 w-6 animate-spin text-primary" />
