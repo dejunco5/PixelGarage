@@ -280,7 +280,7 @@ async def trending_route(user: dict = Depends(current_user)):
     owner_id = d.get("user_id")
     if owner_id and not d.get("persona"):
         owner = await db.users.find_one({"user_id": owner_id}, {"_id": 0, "is_guest": 1})
-        if owner and not owner.get("is_guest"):
+        if owner is not None and not owner.get("is_guest"):
             week = datetime.now(timezone.utc).strftime("%G-W%V")
             await notify_trending_route(
                 owner_id, d.get("name") or "route", d["id"],
