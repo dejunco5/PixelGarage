@@ -5,6 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 import api from "@/lib/api";
 import { CORE_LINKS } from "@/lib/nav";
 import { markScrollTop } from "@/lib/scrollIntent";
+import BackToTop from "@/components/BackToTop";
 import DemoBanner from "@/components/DemoBanner";
 import DemoTour from "@/components/DemoTour";
 import NotificationBell from "@/components/NotificationBell";
@@ -322,6 +323,7 @@ export default function Layout() {
         </span>
       </footer>
 
+      <BackToTop />
       <BottomTabBar />
     </div>
   );

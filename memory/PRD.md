@@ -638,3 +638,7 @@ Verified by testing agent iter46: 100% frontend, all PASS, zero bugs (incl. real
 - Key bug fixed during impl: originally also saved scroll in the effect cleanup, but React passive-effect cleanup runs AFTER paint (outgoing page unmounted, scroll clamped to 0), which wiped the good live-captured value → restoration landed at 0/418. Fix: save ONLY from the live scroll listener (never in cleanup); `restoring` ref suppresses saves during the restore poll so clamped intermediate offsets don't overwrite the target. App scroller is documentElement/window.
 - Behavior matrix now: POP → restore remembered offset (fallback top if none); nav-menu PUSH (markScrollTop) → top; any other PUSH (pills/tiles/notifications/deep links) → no forced scroll, page centers its own target.
 - Verified live (demo): BACK feed→1400 exact, FORWARD garage→900 exact, nav-menu→0, spotlight pill focusTile centering focusDist=0 (no regression). No debug logs; compiles clean.
+
+## "Back to top" floating button (2026-07-18)
+- New BackToTop.jsx mounted globally in Layout (shows on any long page — feed/discover/garage/routes). Appears once window.scrollY > 1.5 viewports; smooth-scrolls to top on click. Pure in-page scroll (no navigation) so it never triggers nav-menu scroll-to-top logic. Cozy circular button (ArrowUp), fixed bottom-right, positioned above the mobile bottom bar (bottom-24 md:bottom-6, z-40), fade/slide entrance. data-testid=back-to-top-btn.
+- Verified live: opacity 0 near top, opacity 1 after scrolling past 1.5 viewports, click → scrollY 0.
