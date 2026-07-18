@@ -569,3 +569,8 @@ Verified by testing agent iter46: 100% frontend, all PASS, zero bugs (incl. real
 - Added the 3 community reactions (Heart / HandMetal / Eye) to the TOP-RIGHT of the route bottom drawer (`route-drawer-reactions`, buttons `route-drawer-react-{heart|rock|eyes}`), so viewers can react to a route without leaving the current page — feeding straight back into the trending leaderboard.
 - Backend `GET /api/routes/{id}` now attaches viewer-aware `reactions` + `my_reaction` (via `services.reactions.attach`) so the bar shows correct counts on open. Guests get the "sign in to react" toast. Wrapped in `data-vaul-no-drag` + pointerdown-stop so tapping reactions never drags the drawer.
 - Verified via mobile screenshot: bar renders top-right with live counts (Coastal Cruise ♥6).
+
+## Route Drawer Trending Badge (2026-07-18)
+- Added a Flame "#N trending" pill inside the route detail (shown in the pills row next to Public/Drawn) when the route is currently on the community trending leaderboard (rank 1-3). Gives reactors instant feedback that their reaction affects ranking.
+- Backend: extracted side-effect-free `_trending_ranked(user)` helper (shared by `/routes/trending`); `GET /api/routes/{id}` now returns `trending_rank` (1-3 or null) + `trending_this_week` for public routes WITHOUT re-firing owner notifications. testid `route-trending-badge`.
+- Verified via mobile screenshot: opening the rank-2 route shows "#2 trending".

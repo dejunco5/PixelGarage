@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  Route as RouteIcon, Loader2, Share2, Trash2,
+  Route as RouteIcon, Loader2, Share2, Trash2, Flame,
   Globe, Lock, User, Radio, MousePointerClick, Upload, Navigation, Download, MapPinned, PenLine,
 } from "lucide-react";
 import api from "@/lib/api";
@@ -271,6 +271,15 @@ ${trkpts}
               <span className="flex items-center gap-1 rounded-full border-2 border-border bg-muted px-2 py-0.5 font-fredoka text-[11px] font-semibold text-muted-foreground">
                 <src.Icon className="h-3 w-3" /> {src.label}
               </span>
+              {route.trending_rank && (
+                <span
+                  data-testid="route-trending-badge"
+                  title={`Currently #${route.trending_rank} on the community trending routes`}
+                  className="flex items-center gap-1 rounded-full border-2 border-[hsl(var(--route-pin))]/50 bg-[hsl(var(--route-pin))]/10 px-2 py-0.5 font-fredoka text-[11px] font-semibold text-[hsl(var(--route-pin))]"
+                >
+                  <Flame className="h-3 w-3" /> #{route.trending_rank} trending
+                </span>
+              )}
             </div>
           </div>
         </div>
