@@ -1,4 +1,3 @@
-import React from "react";
 import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "leaflet/dist/leaflet.css";
@@ -52,10 +51,14 @@ const queryClient = new QueryClient({
 });
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
+// NOTE: React.StrictMode is intentionally NOT used. react-leaflet mounts a
+// Leaflet map imperatively, and StrictMode's dev-only double-invoke (mount →
+// unmount → remount) leaves the map container in a half-torn-down state,
+// throwing "Map container is being reused" / "appendChild of undefined" and
+// leaving blank maps. StrictMode is a no-op in production, so this only affects
+// the dev preview; dropping it makes preview behave like production.
 root.render(
-  <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <App />
-    </QueryClientProvider>
-  </React.StrictMode>,
+  <QueryClientProvider client={queryClient}>
+    <App />
+  </QueryClientProvider>,
 );

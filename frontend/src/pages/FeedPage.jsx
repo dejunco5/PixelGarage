@@ -454,24 +454,32 @@ export default function FeedPage() {
         </div>
       ) : (
         <>
-          <div
-            data-testid="feed-grid"
-            className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
-          >
-            {items.slice(0, items.length > 6 ? Math.ceil(items.length / 2) : items.length).map((item, i) => (
-              <FeedCard key={item.id} item={item} spotlight={spotlight[item.id]} hint={showHint && i === 0} />
-            ))}
-          </div>
-          {items.length > 6 && (
-            <>
-              <AdSlot slot="" testid="ad-feed-mid" nudge className="my-6" />
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {items.slice(Math.ceil(items.length / 2)).map((item) => (
-                  <FeedCard key={item.id} item={item} spotlight={spotlight[item.id]} />
-                ))}
-              </div>
-            </>
-          )}
+          {(() => {
+            const showMidAd = !user?.is_pro && items.length > 6;
+            const splitAt = showMidAd ? Math.ceil(items.length / 2) : items.length;
+            return (
+              <>
+                <div
+                  data-testid="feed-grid"
+                  className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
+                >
+                  {items.slice(0, splitAt).map((item, i) => (
+                    <FeedCard key={item.id} item={item} spotlight={spotlight[item.id]} hint={showHint && i === 0} />
+                  ))}
+                </div>
+                {showMidAd && (
+                  <>
+                    <AdSlot slot="" testid="ad-feed-mid" nudge className="my-6" />
+                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                      {items.slice(splitAt).map((item) => (
+                        <FeedCard key={item.id} item={item} spotlight={spotlight[item.id]} />
+                      ))}
+                    </div>
+                  </>
+                )}
+              </>
+            );
+          })()}
           {hasMore && (
             <div className="mt-8 flex justify-center">
               <button

@@ -67,16 +67,22 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
   const scrolledRef = useRef(false);
   const [flash, setFlash] = useState(null);
   const [preview, setPreview] = useState(null);
+  const [previewSpotlight, setPreviewSpotlight] = useState(null);
   const [previewOpen, setPreviewOpen] = useState(false);
 
   // Open the community flip card for a spotlight vehicle in a centered popup.
   const openVehicle = (id) => {
     setPreview(null);
+    setPreviewSpotlight(null);
     setPreviewOpen(true);
     api
       .get(`/public/scan/${id}`)
       .then(({ data }) => setPreview(data))
       .catch(() => setPreviewOpen(false));
+    api
+      .get(`/community/spotlight-flags?ids=${id}`)
+      .then(({ data }) => setPreviewSpotlight(data[id] || null))
+      .catch(() => {});
   };
 
   useEffect(() => {
@@ -441,7 +447,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
               <X className="h-4 w-4" />
             </button>
             {preview ? (
-              <FeedCard item={preview} />
+              <FeedCard item={preview} spotlight={previewSpotlight} />
             ) : (
               <div className="flex h-80 items-center justify-center rounded-2xl border-2 border-border bg-card">
                 <Loader2 className="h-6 w-6 animate-spin text-primary" />

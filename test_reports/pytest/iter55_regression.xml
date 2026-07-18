@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="1" tests="13" time="3.034" timestamp="2026-07-18T14:45:28.994190+00:00" hostname="agent-env-2380cc61-432f-4964-a7db-5b478346c6bf"><testcase classname="tests.test_trending_route.TestNotificationsRegression" name="test_list_notifications" time="0.400" /><testcase classname="tests.test_get_route_trending_rank.TestGetRouteTrendingRank" name="test_top_trending_route_has_rank" time="0.642" /><testcase classname="tests.test_trending_route.TestNotificationsRegression" name="test_count" time="0.060" /><testcase classname="tests.test_trending_route.TestNotificationsRegression" name="test_mark_all_read_and_verify" time="0.111" /><testcase classname="tests.test_trending_route.TestNotificationsRegression" name="test_notification_type_filter_trending" time="0.058" /><testcase classname="tests.test_trending_route.TestNotificationsRegression" name="test_clear_all_isolated_user" time="0.605" /><testcase classname="tests.test_get_route_trending_rank.TestGetRouteTrendingRank" name="test_non_trending_route_has_null_rank" time="0.699"><skipped type="pytest.skip" message="All demo routes are trending">/app/backend/tests/test_get_route_trending_rank.py:84: All demo routes are trending</skipped></testcase><testcase classname="tests.test_get_route_trending_rank.TestGetRouteTrendingRank" name="test_unknown_route_404" time="0.098" /><testcase classname="tests.test_trending_route.TestTrendingRouteTop3" name="test_guest_receives_only_persona_routes" time="0.195" /><testcase classname="tests.test_trending_route.TestTrendingRouteTop3" name="test_real_user_never_receives_persona_route" time="0.072" /><testcase classname="tests.test_get_route_trending_rank.TestGetRouteDoesNotNotify" name="test_get_route_no_notification_side_effect" time="0.618"><failure message="KeyError: 'MONGO_URL'">backend/tests/test_get_route_trending_rank.py:119: in test_get_route_no_notification_side_effect
+    db = _get_mongo()
+         ^^^^^^^^^^^^
+backend/tests/test_get_route_trending_rank.py:40: in _get_mongo
+    return AsyncIOMotorClient(os.environ["MONGO_URL"])[os.environ["DB_NAME"]]
+                              ^^^^^^^^^^^^^^^^^^^^^^^
+&lt;frozen os&gt;:679: in __getitem__
+    ???
+E   KeyError: 'MONGO_URL'</failure></testcase><testcase classname="tests.test_trending_route.TestOwnerNotificationTop3" name="test_notification_fires_for_each_top_owner" time="0.636"><failure message="KeyError: 'MONGO_URL'">backend/tests/test_trending_route.py:133: in test_notification_fires_for_each_top_owner
+    db = self._get_mongo()
+         ^^^^^^^^^^^^^^^^^
+backend/tests/test_trending_route.py:124: in _get_mongo
+    mongo_url = os.environ["MONGO_URL"]
+                ^^^^^^^^^^^^^^^^^^^^^^^
+&lt;frozen os&gt;:679: in __getitem__
+    ???
+E   KeyError: 'MONGO_URL'</failure></testcase><testcase classname="tests.test_get_route_trending_rank.TestTrendingEndpointRegression" name="test_shape_and_viewer_isolation" time="0.573" /></testsuite></testsuites>
