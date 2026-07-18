@@ -65,6 +65,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
   const rarestRef = useRef(null);
   const lovedRef = useRef(null);
   const leaderboardRef = useRef(null);
+  const sectionNavRef = useRef(null);
   const lastPanelKey = useRef(null);
   const spyLock = useRef(0);
   const [flash, setFlash] = useState(null);
@@ -109,7 +110,10 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
       if (Date.now() - spyLock.current < 700) return;
       const shown = refs.filter(([, ref]) => ref.current);
       if (!shown.length) return;
-      const line = 160; // just below the sticky header (68) + section-nav (~52)
+      // Line sits just below the sticky section-nav (which itself pins under the
+      // app header), so it tracks the live header height (incl. demo banner).
+      const navBottom = sectionNavRef.current?.getBoundingClientRect().bottom;
+      const line = (navBottom && navBottom > 0 ? navBottom : 160) + 12;
       let current = shown[0][0];
       for (const [id, ref] of shown) {
         if (ref.current.getBoundingClientRect().top - line <= 0) current = id;
@@ -250,6 +254,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
     <section data-testid="community-panel" className="mb-10 card-cozy p-5 sm:p-6">
       {stats && (rarest.length > 0 || topHearts.length > 0 || boards) && (
         <div
+          ref={sectionNavRef}
           data-testid="discover-section-nav"
           className="sticky top-[var(--app-header-h)] z-30 -mx-5 mb-5 border-b-2 border-border/60 bg-card/95 px-5 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6"
         >
@@ -352,7 +357,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
       {rarest.length > 0 && (
         <div
           ref={rarestRef}
-          className={`mt-6 scroll-mt-[128px] rounded-2xl transition-shadow duration-500 ${flash === "rarest" ? "ring-4 ring-primary/50 ring-offset-2 ring-offset-background" : ""}`}
+          className={`mt-6 scroll-mt-[calc(var(--app-header-h)_+_60px)] rounded-2xl transition-shadow duration-500 ${flash === "rarest" ? "ring-4 ring-primary/50 ring-offset-2 ring-offset-background" : ""}`}
           data-testid="rarest-finds"
         >
           <div className="mb-2 flex items-center gap-1.5">
@@ -387,7 +392,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
       {topHearts.length > 0 && (
         <div
           ref={lovedRef}
-          className={`mt-6 scroll-mt-[128px] rounded-2xl transition-shadow duration-500 ${flash === "loved" ? "ring-4 ring-primary/50 ring-offset-2 ring-offset-background" : ""}`}
+          className={`mt-6 scroll-mt-[calc(var(--app-header-h)_+_60px)] rounded-2xl transition-shadow duration-500 ${flash === "loved" ? "ring-4 ring-primary/50 ring-offset-2 ring-offset-background" : ""}`}
           data-testid="top-hearts"
         >
           <div className="mb-2 flex items-center gap-1.5">
@@ -429,7 +434,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
       {/* Leaderboards */}
       <div
         ref={leaderboardRef}
-        className={`mt-7 scroll-mt-[128px] rounded-2xl transition-shadow duration-500 ${flash === "leaderboards" ? "ring-4 ring-primary/50 ring-offset-2 ring-offset-background" : ""}`}
+        className={`mt-7 scroll-mt-[calc(var(--app-header-h)_+_60px)] rounded-2xl transition-shadow duration-500 ${flash === "leaderboards" ? "ring-4 ring-primary/50 ring-offset-2 ring-offset-background" : ""}`}
       >
         <h3 className="mb-3 font-fredoka text-lg font-bold text-foreground">Leaderboards</h3>
         <div className="mb-4 flex flex-wrap gap-2">
