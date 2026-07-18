@@ -1,0 +1,59 @@
+{
+  "summary": "Iter52 tests the new 'Trending routes' feature on the Map page + owner notification, plus notification-center regressions. Backend pytest (7/7 PASS): viewer-aware /api/routes/trending returns persona-owned routes to guests and real (non-persona) routes to real users, response schema {id,name,distance_km,user_name,lat,lng,path,reactions,this_week} verified, notifications regression (list/count/mark-all-read/type-filter/clear-all) all pass. Frontend Playwright (5/5 PASS): (1) Guest sees banner 'Coastal Cruise by Pixel Pete · 8.2 km · 6' -> click navigates to /routes/ef4d6400-... loads with no error elements; (2) Real user demo@pixelgarage.app sees banner 'Pacific Coast Cruise by Demo Driver · 20.1 km · 5' (NO persona leak) -> click navigates to /routes/dee61d59-...; (3) NotificationBell in header shows unread badge=True; opening panel shows the seeded 'Trending route!' item with body 'Your route \"Pacific Coast Cruise\" is the community's trending route this week.'; clicking the item deep-links to /routes/dee61d59-a442-45ee-8dce-ecc311ee33d9 (deep-link works); (4) After click, unread badge disappears (mark-as-read reflected); (5) notif-mark-all-read and notif-clear-all buttons present.\n\n**BUG FOUND (owner-notification does not fire from real /api/routes/trending call)** — Detailed RCA below. Admin's manually-seeded trending notification (dedupe='trending:manual-test:seed1', link=/routes/a042c5cc-3f81-4656-803c-bd7a99012d71) is intact and functional; but the auto-firing owner notification path is silently skipped for users whose Mongo user document has no explicit `is_guest` field (which is the case for both the seeded demo user user_0b68678eafe9 AND the bootstrap admin user_f8004ab93c98).",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "GET /api/routes/trending", "issue": "Owner-notification (notify_trending_route) is NEVER fired for real users. In backend/routes/trips.py line 282-283 the projection {'_id':0,'is_guest':1} returns an empty dict {} for users that have no is_guest field, and `if owner and not owner.get('is_guest')` treats {} as falsy so notify is skipped. Root cause: python-truthy check on projection result. The only reason admin currently has a 'Trending route!' notification is that it was manually seeded with dedupe_key='trending:manual-test:seed1' — the endpoint path itself does NOT produce it. Direct call to notify_trending_route works fine.", "priority": "HIGH"}
+    ],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "detailed_results": {
+    "backend_pytest": {
+      "file": "/app/backend/tests/test_trending_route.py",
+      "junit": "/app/test_reports/pytest/iter52_trending.xml",
+      "results": "7 passed in 1.67s (TestTrendingRoute::test_guest_receives_persona_route, TestTrendingRoute::test_real_user_never_receives_persona_route, TestNotificationsRegression::test_list_notifications, ::test_count, ::test_mark_all_read_and_verify, ::test_notification_type_filter_trending, ::test_clear_all_isolated_user)"
+    },
+    "curl_trending": {
+      "guest": {"user_id": "persona_6b28737d7b", "name": "Coastal Cruise", "reactions": 6, "this_week": true, "distance_km": 8.2},
+      "real_demo": {"user_id": "user_0b68678eafe9", "name": "Pacific Coast Cruise", "reactions": 5, "this_week": true, "distance_km": 20.1}
+    },
+    "frontend_playwright": {
+      "guest_banner_click": "PASS - banner shows persona route Coastal Cruise by Pixel Pete, click -> /routes/ef4d6400-7f30-4322-a9e1-939ddbcf1868, no error elements",
+      "real_banner_click": "PASS - banner shows Pacific Coast Cruise by Demo Driver, click -> /routes/dee61d59-a442-45ee-8dce-ecc311ee33d9",
+      "notif_deeplink": "PASS - seeded 'Trending route!' item present in bell panel, click deep-links to /routes/dee61d59-a442-45ee-8dce-ecc311ee33d9",
+      "unread_badge": "PASS - visible=true before click, visible=false after click (mark-as-read works)",
+      "regression_buttons": "PASS - notif-mark-all-read and notif-clear-all present"
+    }
+  },
+  "rca of the issue": "File: /app/backend/routes/trips.py lines 281-288 (trending_route endpoint). Code path:\n    owner = await db.users.find_one({'user_id': owner_id}, {'_id': 0, 'is_guest': 1})\n    if owner and not owner.get('is_guest'):\n        ... notify_trending_route(...)\nBecause the projection restricts the response to only the `is_guest` field, and neither the seeded demo user nor the bootstrap admin has that field persisted on their user document, MongoDB returns an EMPTY DICT `{}`. In Python `bool({}) == False`, so the `if owner and ...` guard evaluates False and notify_trending_route is silently skipped. Reproduction: (a) `await db.notifications.delete_many({'user_id':'user_0b68678eafe9','type':'trending'})`; (b) hit GET /api/routes/trending as demo — endpoint returns Pacific Coast Cruise owned by demo; (c) query notifications: 0 trending docs (expected: 1). Direct-calling `notify_trending_route` with the same args creates the doc successfully, confirming the bug is in the guard check, not in notifications.py.\n\nRECOMMENDED FIX (one-line): change `if owner and not owner.get('is_guest'):` to `if owner is not None and not owner.get('is_guest'):` in trips.py (or fetch a field that always exists, e.g. include 'user_id' in the projection). This will make the feature self-sustaining without relying on hand-seeded notifications.",
+  "test_report_links": [
+    "/app/backend/tests/test_trending_route.py",
+    "/app/test_reports/pytest/iter52_trending.xml"
+  ],
+  "action_items": [
+    "Fix backend/routes/trips.py line 282: replace `if owner and not owner.get(\"is_guest\"):` with `if owner is not None and not owner.get(\"is_guest\"):` so users without an explicit is_guest field also receive their trending-route notification.",
+    "(Optional) Backfill is_guest=false on non-guest user documents to make truthy checks safer overall.",
+    "(Nice-to-have) Add a backend integration test that hits GET /api/routes/trending as the owner and asserts a `trending` notification is created."
+  ],
+  "critical_code_review_comments": [
+    "trips.py L281-288: guard `if owner and ...` is a subtle Python bug when combined with a restrictive projection — Mongo returns {} which is falsy. Prefer `if owner is not None and ...`.",
+    "services/notifications.py L32-37 (_allowed): default `prefs.get(key, True)` is correct — verified `_allowed('user_0b68678eafe9','trending')` returns True even when notifPrefs is missing 'spotlight'.",
+    "trips.py L268: `week_ago` is computed as an ISO string but reactions.updated_at is compared with a string $gte — works only if stored as ISO strings. Confirmed reactions have string ISO dates in this dataset; document this assumption in a comment.",
+    "trips.py L253 comprehension iterates docs twice (`docs = [d for d in docs if d.get('points')]` after fetching up to 1000) — fine for now but consider `db.routes.find(query, {'points': {'$ne': []}})` server-side if this grows.",
+    "MapPage.jsx L215-217: /routes/trending failure is silently swallowed (`.catch(() => setTrending(null))`) — banner just won't render, which is fine but you may want to log to console for debuggability."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_trending_route.py (new pytest, 7 tests)"
+  ],
+  "success_rate": {"backend": "100% (7/7 pytest)", "frontend": "100% (5/5 playwright scenarios)"},
+  "test_credentials": "demo@pixelgarage.app / Demo1234! (real, non-guest, non-admin — used for both real-user backend + frontend flows). Admin password for darkeyedjunco510@icloud.com is NOT in test_credentials.md, so admin-side UI login was not executed; admin's seeded notification was verified directly via MongoDB read (link=/routes/a042c5cc-3f81-4656-803c-bd7a99012d71, intact, still 'read'=True from prior run).",
+  "seed_data_creation": "Temporarily inserted one notification for user_0b68678eafe9 with dedupe_key='iter52-frontend-test' to exercise the notif-item click deep-link; DELETED after test (verified). Also deleted any 'trending' notifications created on demo user during debugging. Admin's seed:1 trending notification is UNTOUCHED (verified).",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Trending banner + notif-item click behavior is fully wired on the frontend and correctly isolates guests (persona routes only) from real users (real routes only). The only open issue is the backend `if owner and ...` truthy bug that prevents the auto-notification from ever firing on the real trending endpoint call. After the one-line fix, the next agent should: (1) delete any pre-existing 'trending' notification for the owner of the top-reacted route, (2) hit GET /api/routes/trending as that owner, (3) assert a new notification of type='trending' appears with link=/routes/{id} and dedupe_key='trending:{id}:{ISO-week}'. Real (non-persona) trending route today: id=dee61d59-a442-45ee-8dce-ecc311ee33d9 owned by demo (user_0b68678eafe9). Persona trending for guests: id=ef4d6400-7f30-4322-a9e1-939ddbcf1868 owned by persona_6b28737d7b (Pixel Pete)."
+}
