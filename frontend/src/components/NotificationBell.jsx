@@ -79,13 +79,26 @@ export default function NotificationBell() {
   const [total, setTotal] = useState(0);
   const [filter, setFilter] = useState("all");
   const [loadingMore, setLoadingMore] = useState(false);
+  const [byType, setByType] = useState({});
 
   const isReal = user && !user.is_guest;
 
   const fetchCount = useCallback(() => {
     if (!isReal) return;
-    api.get("/notifications/count").then(({ data }) => setUnread(data.unread || 0)).catch(() => {});
+    api
+      .get("/notifications/count")
+      .then(({ data }) => {
+        setUnread(data.unread || 0);
+        setByType(data.by_type || {});
+      })
+      .catch(() => {});
   }, [isReal]);
+
+  // Unread count for a given filter chip (sum of its underlying types).
+  const unreadForFilter = (f) => {
+    if (f.key === "all") return unread;
+    return f.type.split(",").reduce((sum, t) => sum + (byType[t.trim()] || 0), 0);
+  };
 
   const load = useCallback(
     async (offset) => {
@@ -132,6 +145,7 @@ export default function NotificationBell() {
     if (!n.read) {
       setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
       setUnread((u) => Math.max(0, u - 1));
+      setByType((prev) => ({ ...prev, [n.type]: Math.max(0, (prev[n.type] || 0) - 1) }));
       api.post(`/notifications/${n.id}/read`).catch(() => {});
     }
     if (n.link) {
@@ -143,6 +157,7 @@ export default function NotificationBell() {
   const markAllRead = async () => {
     setItems((prev) => (prev || []).map((x) => ({ ...x, read: true })));
     setUnread(0);
+    setByType({});
     await api.post("/notifications/read-all").catch(() => {});
   };
 
@@ -156,6 +171,7 @@ export default function NotificationBell() {
     setItems([]);
     setTotal(0);
     setUnread(0);
+    setByType({});
     await api.delete("/notifications").catch(() => {});
   };
 
@@ -212,18 +228,29 @@ export default function NotificationBell() {
     >
       {FILTERS.map((f) => {
         const active = filter === f.key;
+        const n = unreadForFilter(f);
         return (
           <button
             key={f.key}
             data-testid={`notif-filter-${f.key}`}
             onClick={() => setFilter(f.key)}
-            className={`shrink-0 rounded-full border-2 px-3 py-1 font-fredoka text-xs font-semibold transition-colors ${
+            className={`flex shrink-0 items-center gap-1.5 rounded-full border-2 px-3 py-1 font-fredoka text-xs font-semibold transition-colors ${
               active
                 ? "border-primary bg-primary/15 text-primary"
                 : "border-border bg-card text-muted-foreground hover:bg-muted"
             }`}
           >
             {f.label}
+            {n > 0 && (
+              <span
+                data-testid={`notif-filter-count-${f.key}`}
+                className={`flex h-4 min-w-[1rem] items-center justify-center rounded-full px-1 font-fredoka text-[10px] font-bold ${
+                  active ? "bg-primary text-primary-foreground" : "bg-destructive text-destructive-foreground"
+                }`}
+              >
+                {n > 99 ? "99+" : n}
+              </span>
+            )}
           </button>
         );
       })}
