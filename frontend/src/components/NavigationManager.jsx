@@ -34,7 +34,8 @@ export default function NavigationManager() {
   //    an intentional in-page target (?panel= spotlight deep-link), skip it so
   //    CommunityPanel can center that section instead of us yanking to top.
   useEffect(() => {
-    if (new URLSearchParams(search).get("panel")) return;
+    const params = new URLSearchParams(search);
+    if (params.get("panel") || params.get("focusTile")) return;
     const toTop = () => {
       window.scrollTo(0, 0);
       if (document.scrollingElement) document.scrollingElement.scrollTop = 0;

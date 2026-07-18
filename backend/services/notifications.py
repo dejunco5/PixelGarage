@@ -232,6 +232,45 @@ async def notify_most_loved_top(user_id, vehicle_label, vehicle_id, dedupe_key=N
     )
 
 
+async def notify_rarest_dropped(user_id, vehicle_label, vehicle_id, dedupe_key=None):
+    await notify(
+        user_id, "spotlight",
+        "Slipped out of Rarest Finds",
+        f"Your {vehicle_label} just dropped out of the community's Rarest Finds — scan a rarer ride to climb back up!",
+        "Gem",
+        link="/feed?view=discover&panel=rarest",
+        dedupe_key=dedupe_key,
+    )
+
+
+async def notify_most_loved_overtaken(user_id, vehicle_label, vehicle_id, dedupe_key=None):
+    await notify(
+        user_id, "spotlight",
+        "You lost the Most Loved crown",
+        f"Your {vehicle_label} is no longer #1 Most Loved — someone edged ahead. Time to win back the crown!",
+        "Trophy",
+        link="/feed?view=discover&panel=loved",
+        dedupe_key=dedupe_key,
+    )
+
+
+async def notify_most_loved_closecall(user_id, vehicle_label, vehicle_id, gap, dedupe_key=None):
+    if gap <= 0:
+        tail = "tied for the top spot — one more heart takes the crown"
+    elif gap == 1:
+        tail = "just one heart away from #1"
+    else:
+        tail = f"only {gap} hearts away from #1"
+    await notify(
+        user_id, "spotlight",
+        "So close to #1!",
+        f"Your {vehicle_label} is {tail} in Most Loved. A little push could put it on top!",
+        "Heart",
+        link="/feed?view=discover&panel=loved",
+        dedupe_key=dedupe_key,
+    )
+
+
 async def notify_leaderboard(user_id, rank, dedupe_key=None):
     await notify(
         user_id, "leaderboard",
