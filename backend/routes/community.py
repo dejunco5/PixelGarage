@@ -7,7 +7,7 @@ from core.deps import current_user
 from core.feeds import known_filter, route_filter, user_filter, distance_km
 from services.search import suggest_terms
 from services.reactions import REACTIONS, TARGET_TYPES, toggle, attach
-from services.notifications import notify_reaction, notify_most_loved_top
+from services.notifications import notify_reaction, notify_most_loved_top, notify_rarest_find
 
 router = APIRouter()
 
@@ -466,6 +466,27 @@ async def _maybe_notify_most_loved(vehicle_id):
     if items and items[0]["kind"] == "vehicle" and items[0]["id"] == vehicle_id:
         label = (f"{doc.get('make', '')} {doc.get('model', '')}".strip()) or "ride"
         await notify_most_loved_top(owner_id, label, vehicle_id, dedupe_key=f"mostloved1:{vehicle_id}")
+
+
+async def maybe_notify_rarest(vehicle_id):
+    """If this vehicle is currently in the community's Rarest Finds, tell its
+    owner (once per vehicle). Skips persona/guest-owned vehicles."""
+    doc = await db.car_records.find_one(
+        {"id": vehicle_id},
+        {"_id": 0, "user_id": 1, "make": 1, "model": 1, "persona": 1, "guest": 1},
+    )
+    if not doc or doc.get("persona") or doc.get("guest"):
+        return
+    owner_id = doc.get("user_id")
+    if not owner_id:
+        return
+    owner = await db.users.find_one({"user_id": owner_id}, {"_id": 0, "is_guest": 1})
+    if owner is None or owner.get("is_guest"):
+        return
+    rare = await _rarest_rows(6, {"is_guest": False})
+    if any(r["id"] == vehicle_id for r in rare):
+        label = (f"{doc.get('make', '')} {doc.get('model', '')}".strip()) or "ride"
+        await notify_rarest_find(owner_id, label, vehicle_id, dedupe_key=f"rarest1:{vehicle_id}")
 
 
 def _downsample(points, n=40):

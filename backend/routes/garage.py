@@ -82,6 +82,11 @@ async def collect_record(
     completed_quests = await evaluate_quests(user, "scan", doc)
     _, new_badges = await apply_badges(user)
 
+    # Celebrate if this collected vehicle is one of the community's Rarest Finds.
+    if doc.get("collected"):
+        from routes.community import maybe_notify_rarest
+        await maybe_notify_rarest(record_id)
+
     return {"record": doc, "new_badges": new_badges, "completed_quests": completed_quests}
 
 

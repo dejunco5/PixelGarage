@@ -210,6 +210,17 @@ async def notify_trending_route(user_id, route_name, route_id, dedupe_key=None):
     )
 
 
+async def notify_rarest_find(user_id, vehicle_label, vehicle_id, dedupe_key=None):
+    await notify(
+        user_id, "spotlight",
+        "New rarest find! 🥇",
+        f"Your {vehicle_label} just landed in the community's Rarest Finds.",
+        "Gem",
+        link="/feed?view=discover&panel=rarest",
+        dedupe_key=dedupe_key,
+    )
+
+
 async def notify_most_loved_top(user_id, vehicle_label, vehicle_id, dedupe_key=None):
     await notify(
         user_id, "spotlight",

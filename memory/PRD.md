@@ -592,3 +592,8 @@ Verified by testing agent iter46: 100% frontend, all PASS, zero bugs (incl. real
 - FIXED admin garage empty: the seeded DeLorean had year as int(1982) but CarRecord.year is Optional[str], so GET /garage 500'd on response validation. Reseeded year="1982"; /garage now 200 with 2 cars. (Admin also has an unread "#1 Most Loved" notification to test.)
 - FIXED spotlight-pill centering FROM FEED VIEW: the scroll fired while the Discover panel was still display:none (parent view-switch effect runs after child scroll effect). CommunityPanel now retries via rAF until the target section is visible (offsetParent!==null) before scrolling. Works from Feed view, Discover, and repeated clicks.
 - Map scroll-to-top: NavigationManager now re-asserts scrollTop at rAF + 80/200/350ms after route change (catches iOS async layout / late map-init shifts).
+
+## Rarest Find notification (2026-07-18)
+- NEW notification mirroring Most-Loved: when a collected vehicle is in the community Rarest Finds, its owner gets "New rarest find! 🥇" (type=spotlight, icon=Gem, link=/feed?view=discover&panel=rarest, dedupe rarest1:{id}). Triggered on POST /garage/{id}/collect via community.maybe_notify_rarest (same `owner is None` guard, skips persona/guest).
+- Added Trophy + Gem to NotificationBell ICONS map (Trophy was missing → most-loved fell back to Bell).
+- Admin (user_f8004ab93c98) now has unread "#1 Most Loved 🏆" AND "New rarest find 🥇" notifications for testing.
