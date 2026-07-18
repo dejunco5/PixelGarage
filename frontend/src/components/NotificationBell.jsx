@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
-  Bell, Award, Target, Flame, Gem, Heart, Trophy, AlarmClock, CheckCheck, Trash2,
+  Bell, Award, Target, Flame, Gem, Heart, Trophy, Crown, AlarmClock, CheckCheck, Trash2,
   Loader2, ScanLine, Route as RouteIcon, KeyRound, Palette, Sparkles, Radio,
   MousePointerClick, Upload, Key, Car, Milestone, Circle, CircleDot,
 } from "lucide-react";
@@ -19,7 +19,7 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
 
 const ICONS = {
-  Award, Target, Flame, Gem, Heart, Trophy, AlarmClock, ScanLine, Route: RouteIcon,
+  Award, Target, Flame, Gem, Heart, Trophy, Crown, AlarmClock, ScanLine, Route: RouteIcon,
   KeyRound, Palette, Sparkles, Radio, MousePointerClick, Upload, Key, Car,
   Milestone, Bell,
 };

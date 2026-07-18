@@ -271,6 +271,17 @@ async def notify_most_loved_closecall(user_id, vehicle_label, vehicle_id, gap, d
     )
 
 
+async def notify_most_loved_reclaimed(user_id, vehicle_label, vehicle_id, dedupe_key=None):
+    await notify(
+        user_id, "spotlight",
+        "You reclaimed the Most Loved crown! 👑",
+        f"Your {vehicle_label} is back on top as the community's most-loved ride. Welcome back to #1!",
+        "Crown",
+        link="/feed?view=discover&panel=loved",
+        dedupe_key=dedupe_key,
+    )
+
+
 async def notify_leaderboard(user_id, rank, dedupe_key=None):
     await notify(
         user_id, "leaderboard",

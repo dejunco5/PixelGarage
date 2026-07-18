@@ -7,7 +7,10 @@ from core.deps import current_user
 from core.feeds import known_filter, route_filter, user_filter, distance_km
 from services.search import suggest_terms
 from services.reactions import REACTIONS, TARGET_TYPES, toggle, attach
-from services.notifications import notify_reaction, notify_most_loved_top, notify_rarest_find
+from services.notifications import (
+    notify_reaction, notify_most_loved_top, notify_rarest_find,
+    notify_most_loved_overtaken, notify_most_loved_reclaimed,
+)
 
 router = APIRouter()
 
@@ -448,25 +451,52 @@ async def react(req: ReactRequest, user: dict = Depends(current_user)):
 
 
 async def _maybe_notify_most_loved(vehicle_id):
-    """If this vehicle just became the community's #1 Most Loved item, tell its
-    owner (once per vehicle). Skips persona/guest-owned vehicles."""
-    doc = await db.car_records.find_one(
-        {"id": vehicle_id},
-        {"_id": 0, "user_id": 1, "make": 1, "model": 1, "persona": 1, "guest": 1},
-    )
-    if not doc or doc.get("persona") or doc.get("guest"):
-        return
-    owner_id = doc.get("user_id")
-    if not owner_id:
-        return
-    owner = await db.users.find_one({"user_id": owner_id}, {"_id": 0, "is_guest": 1})
-    if owner is None or owner.get("is_guest"):
-        return
+    """Authority for Most Loved crown transitions. When `vehicle_id` is the
+    current #1: re-celebrates a stable #1 weekly, or — if the crown just changed
+    hands — nudges the new holder ("reclaimed" if it held the crown before, else
+    first-time #1) and the overtaken previous holder. Crown state (loved_top_id +
+    crown history) lives in `spotlight_state`. Persona/guest owners get no
+    notification but still update the state so a later real reclaim is detected."""
     items = await _top_hearts_items(6, {"is_guest": False})
-    if items and items[0]["kind"] == "vehicle" and items[0]["id"] == vehicle_id:
-        label = (f"{doc.get('make', '')} {doc.get('model', '')}".strip()) or "ride"
-        week = datetime.now(timezone.utc).strftime("%G-W%V")
-        await notify_most_loved_top(owner_id, label, vehicle_id, dedupe_key=f"mostloved1:{vehicle_id}:{week}")
+    top = items[0] if items and items[0]["kind"] == "vehicle" else None
+    if not top or top["id"] != vehicle_id:
+        return
+    week = datetime.now(timezone.utc).strftime("%G-W%V")
+    state = await db.spotlight_state.find_one({"_id": "current"}) or {}
+    prev_top = state.get("loved_top_id")
+    history = set(state.get("loved_crown_history") or [])
+    owner_id, label = await _resolve_spotlight_owner(vehicle_id)
+
+    if prev_top == vehicle_id:
+        # Still #1 — weekly re-celebration only, no state change.
+        if owner_id:
+            await notify_most_loved_top(
+                owner_id, label, vehicle_id, dedupe_key=f"mostloved1:{vehicle_id}:{week}"
+            )
+        return
+
+    # Crown just changed hands to this vehicle.
+    if owner_id:
+        if vehicle_id in history:
+            await notify_most_loved_reclaimed(
+                owner_id, label, vehicle_id, dedupe_key=f"loved_back:{vehicle_id}:{week}"
+            )
+        else:
+            await notify_most_loved_top(
+                owner_id, label, vehicle_id, dedupe_key=f"mostloved1:{vehicle_id}:{week}"
+            )
+    if prev_top and prev_top != vehicle_id:
+        prev_owner, prev_label = await _resolve_spotlight_owner(prev_top)
+        if prev_owner:
+            await notify_most_loved_overtaken(
+                prev_owner, prev_label, prev_top, dedupe_key=f"loved_out:{prev_top}:{week}"
+            )
+    history.add(vehicle_id)
+    await db.spotlight_state.update_one(
+        {"_id": "current"},
+        {"$set": {"loved_top_id": vehicle_id, "loved_crown_history": list(history)[-100:]}},
+        upsert=True,
+    )
 
 
 async def maybe_notify_rarest(vehicle_id):
