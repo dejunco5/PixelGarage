@@ -4,6 +4,7 @@ import { Loader2, User, ScanLine, Layers, Car, Award, RotateCcw, Pencil, MapPin,
 import api from "@/lib/api";
 import BadgeVault from "@/components/BadgeVault";
 import ProfileEditor from "@/components/ProfileEditor";
+import ProfileStandings from "@/components/ProfileStandings";
 import SignUpNudge from "@/components/SignUpNudge";
 import { useAuth } from "@/context/AuthContext";
 import { getNewBadgeIds, clearNewBadgeIds } from "@/lib/badges";
@@ -235,6 +236,10 @@ export default function ProfilePage() {
         <StatTile testid="quests-done-tile" icon={Target} label="Quests Done" value={stats.quests_completed ?? 0} />
         <StatTile testid="quest-streak-tile" icon={Flame} label="Quest Streak" value={`${stats.quest_streak ?? 0}d`} />
       </div>
+
+      {!authUser?.is_guest && authUser?.user_id && (
+        <ProfileStandings userId={authUser.user_id} isSelf />
+      )}
 
       <BadgeVault open={vaultOpen} onOpenChange={setVaultOpen} badges={badges} recentIds={recentIds} focusId={focusBadge} />
     </div>

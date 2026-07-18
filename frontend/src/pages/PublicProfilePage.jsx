@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import api from "@/lib/api";
 import { tierColor } from "@/lib/badges";
+import ProfileStandings from "@/components/ProfileStandings";
 
 const ICONS = {
   Sparkles, Car, Gauge, Trophy, Crown, Warehouse, Heart, Flame, Cog, Zap, BatteryCharging, Compass,
@@ -117,6 +118,10 @@ export default function PublicProfilePage() {
             </span>
           )}
         </div>
+      </div>
+
+      <div className="mt-10">
+        <ProfileStandings userId={userId} isSelf={false} />
       </div>
 
       {/* Owned rides (small sprites) */}
