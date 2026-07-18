@@ -648,3 +648,7 @@ Verified by testing agent iter46: 100% frontend, all PASS, zero bugs (incl. real
 - Click smooth-scrolls to the section (scrollIntoView block:start; section wrappers bumped scroll-mt-24 -> scroll-mt-[128px] to clear header 68 + nav ~52). Clicking sets the active pill immediately.
 - Scroll-spy highlights the active pill as you scroll (line at 160px below the header; last section past the line wins; bottom-of-page activates the last section). A 700ms spyLock after a click prevents short pages from flipping the highlight off the chosen section.
 - Verified live (demo): pills present, sticks at top 68, Most Loved/Leaderboards/Rarest jumps + active highlight all correct.
+
+## Garage sticky controls bar (2026-07-18)
+- Extended the sticky-nav pattern to GaragePage: the controls row (Vehicles/Routes CategoryToggle + SearchBox + Filter & Sort) is now sticky (sticky top-[68px] z-30, full-width via -mx-4/-mx-8, blurred bg, bottom border) so tabs/search/filters stay reachable while scrolling the long grid. ActiveFilterChips remain just below (non-sticky). data-testid=garage-sticky-controls.
+- Verified live (demo): bar pins at top 68 while scrolled (scrollY 1460), Vehicles/Routes tab switch works mid-scroll, and the Filter & Sort popover opens correctly above the grid (portal — no backdrop-blur stacking issue).
