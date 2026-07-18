@@ -24,6 +24,7 @@ from routes.quests import router as quests_router
 from routes.notifications import router as notifications_router
 from routes.geo import router as geo_router
 from core.backup import start_backup_scheduler
+from core.digest import start_engagement_scheduler
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -136,6 +137,8 @@ async def startup():
         )
     # Kick off the nightly MongoDB snapshot scheduler.
     start_backup_scheduler()
+    # Kick off engagement notifications (Pro expiry, weekly recap, leaderboard).
+    start_engagement_scheduler()
 
 
 @app.on_event("shutdown")

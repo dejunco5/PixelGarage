@@ -5,6 +5,7 @@ import {
   Settings as SettingsIcon, Sun, Moon, Zap, Image, Camera,
   MapPin, EyeOff, Ruler, Thermometer, Trash2, AlertTriangle, Loader2, Download,
   MonitorSmartphone, LocateFixed, Navigation,
+  Bell, Heart, Gem, Milestone, Award, Target, Flame, Sparkles, KeyRound,
 } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 import { useAuth } from "@/context/AuthContext";
@@ -57,6 +58,17 @@ function Row({ Icon, title, desc, children }) {
   );
 }
 
+const NOTIF_CATEGORIES = [
+  { key: "reactions", Icon: Heart, title: "Reactions", desc: "When someone reacts to your rides or routes." },
+  { key: "spotlight", Icon: Gem, title: "Community spotlights", desc: "When your ride enters Rarest Finds or Most Loved." },
+  { key: "leaderboard", Icon: Milestone, title: "Leaderboard standings", desc: "Your weekly rank on the quest leaderboard." },
+  { key: "badges", Icon: Award, title: "Badge unlocks", desc: "When you earn a new badge." },
+  { key: "quests", Icon: Target, title: "Daily quests", desc: "When you complete a daily quest." },
+  { key: "streaks", Icon: Flame, title: "Streaks", desc: "Streak milestones and end-of-day reminders." },
+  { key: "digest", Icon: Sparkles, title: "Weekly recap", desc: "A short summary of your week in PixelGarage." },
+  { key: "pro", Icon: KeyRound, title: "Pro membership", desc: "Pro welcome, renewal and expiry reminders." },
+];
+
 export default function SettingsPage() {
   const { settings, updateSetting, theme, auto, lightTheme, darkTheme, setTheme, setAuto } = useSettings();
   const { setUser, user } = useAuth();
@@ -65,6 +77,15 @@ export default function SettingsPage() {
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [notifPrefs, setNotifPrefs] = useState(() => user?.preferences?.notifPrefs || {});
+
+  const toggleNotif = (key, v) => {
+    const next = { ...notifPrefs, [key]: v };
+    setNotifPrefs(next);
+    api.put("/settings", { notifPrefs: next })
+      .then(() => setUser((u) => (u ? { ...u, preferences: { ...(u.preferences || {}), notifPrefs: next } } : u)))
+      .catch(() => toast.error("Couldn't save that preference. Please try again."));
+  };
 
   const handleExport = async () => {
     setExporting(true);
@@ -289,6 +310,27 @@ export default function SettingsPage() {
             </div>
           </div>
         </div>
+
+        {/* Notifications */}
+        {!isGuest && (
+          <>
+            <p data-testid="settings-section-notifications" className="px-1 pt-4 font-vt323 text-lg uppercase tracking-widest text-secondary">
+              Notifications
+            </p>
+            <p className="-mt-2 px-1 font-nunito text-xs text-muted-foreground">
+              Choose which alerts land in your notification center. These sync to your account.
+            </p>
+            {NOTIF_CATEGORIES.map((c) => (
+              <Row key={c.key} Icon={c.Icon} title={c.title} desc={c.desc}>
+                <Switch
+                  data-testid={`setting-notif-${c.key}`}
+                  checked={notifPrefs[c.key] !== false}
+                  onCheckedChange={(v) => toggleNotif(c.key, v)}
+                />
+              </Row>
+            ))}
+          </>
+        )}
 
         {/* Data & Privacy */}
         <p data-testid="settings-section-data" className="px-1 pt-4 font-vt323 text-lg uppercase tracking-widest text-secondary">

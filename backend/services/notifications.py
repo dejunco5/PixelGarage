@@ -8,10 +8,40 @@ from core.db import db
 
 STREAK_MILESTONES = (3, 7, 14, 30, 50, 100)
 
+# Maps a notification `type` to the user preference key that gates it.
+# Missing types are always allowed.
+PREF_KEY = {
+    "badge": "badges",
+    "quest": "quests",
+    "streak": "streaks",
+    "streak_risk": "streaks",
+    "spotlight": "spotlight",
+    "reaction": "reactions",
+    "leaderboard": "leaderboard",
+    "pro": "pro",
+    "digest": "digest",
+}
+
+
+async def _prefs(user_id):
+    u = await db.users.find_one({"user_id": user_id}, {"_id": 0, "preferences": 1})
+    return ((u or {}).get("preferences") or {}).get("notifPrefs") or {}
+
+
+async def _allowed(user_id, notif_type):
+    key = PREF_KEY.get(notif_type)
+    if not key:
+        return True
+    prefs = await _prefs(user_id)
+    return prefs.get(key, True)
+
 
 async def notify(user_id, type, title, body, icon, link=None, dedupe_key=None):
-    """Insert a notification for a user, skipping if dedupe_key already exists."""
+    """Insert a notification for a user, skipping if dedupe_key already exists
+    or if the user has muted this notification type."""
     if not user_id:
+        return
+    if not await _allowed(user_id, type):
         return
     if dedupe_key:
         existing = await db.notifications.find_one(
@@ -96,4 +126,101 @@ async def notify_spotlight(user_id, kind, make, model, vehicle_id):
         "Gem" if kind == "rarest" else "Heart",
         link=f"/feed?view=discover&focusTile={vehicle_id}&focusKind={focus_kind}",
         dedupe_key=f"spotlight:{kind}:{vehicle_id}",
+    )
+
+
+async def notify_reaction(target_type, target_id, reactor_id):
+    """Notify a vehicle/route owner that someone reacted, batched into a single
+    rolling notification per item ('N people reacted to your X')."""
+    coll = db.car_records if target_type == "vehicle" else db.routes
+    doc = await coll.find_one(
+        {"id": target_id}, {"_id": 0, "user_id": 1, "make": 1, "model": 1, "name": 1}
+    )
+    if not doc:
+        return
+    owner_id = doc.get("user_id")
+    if not owner_id or owner_id == reactor_id:
+        return
+    owner = await db.users.find_one(
+        {"user_id": owner_id}, {"_id": 0, "is_guest": 1, "persona": 1, "preferences": 1}
+    )
+    if not owner or owner.get("is_guest") or owner.get("persona"):
+        return
+    prefs = (owner.get("preferences") or {}).get("notifPrefs") or {}
+    if not prefs.get("reactions", True):
+        return
+    reactors = await db.reactions.distinct(
+        "user_id", {"target_type": target_type, "target_id": target_id}
+    )
+    others = [r for r in reactors if r and r != owner_id]
+    total = len(others)
+    if total == 0:
+        return
+    if target_type == "vehicle":
+        label = (f"{doc.get('make', '')} {doc.get('model', '')}".strip()) or "ride"
+        link = "/garage"
+    else:
+        label = doc.get("name") or "route"
+        link = f"/routes/{target_id}"
+    body = (
+        f"Someone reacted to your {label}."
+        if total == 1
+        else f"{total} people reacted to your {label}."
+    )
+    dedupe = f"reaction:{target_type}:{target_id}"
+    fields = {
+        "type": "reaction", "title": "New reaction!", "body": body,
+        "icon": "Heart", "link": link, "read": False,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    existing = await db.notifications.find_one(
+        {"user_id": owner_id, "dedupe_key": dedupe}, {"_id": 1}
+    )
+    if existing:
+        await db.notifications.update_one({"_id": existing["_id"]}, {"$set": fields})
+    else:
+        await db.notifications.insert_one(
+            {"id": str(uuid.uuid4()), "user_id": owner_id, "dedupe_key": dedupe, **fields}
+        )
+
+
+_PRO_COPY = {
+    "welcome": ("Welcome to Pro! 🎉", "Unlimited scans and an ad-free garage are unlocked. Enjoy the ride!", "Sparkles"),
+    "expiring": ("Your Pro is expiring soon", "Renew to keep unlimited scans and an ad-free garage.", "AlarmClock"),
+    "expired": ("Your Pro has expired", "Your Pro perks have ended — renew anytime to unlock them again.", "KeyRound"),
+}
+
+
+async def notify_pro(user_id, kind, dedupe_key=None):
+    copy = _PRO_COPY.get(kind)
+    if not copy:
+        return
+    await notify(user_id, "pro", copy[0], copy[1], copy[2], link="/pro", dedupe_key=dedupe_key)
+
+
+async def notify_leaderboard(user_id, rank, dedupe_key=None):
+    await notify(
+        user_id, "leaderboard",
+        f"You're #{rank} on the leaderboard!",
+        f"You're ranked #{rank} on the quest leaderboard this week. Keep it up!",
+        "Milestone",
+        link="/feed?view=discover",
+        dedupe_key=dedupe_key,
+    )
+
+
+async def notify_digest(user_id, stats, dedupe_key=None):
+    parts = []
+    if stats.get("rides"):
+        parts.append(f"{stats['rides']} new ride{'s' if stats['rides'] != 1 else ''}")
+    if stats.get("routes"):
+        parts.append(f"{stats['routes']} route{'s' if stats['routes'] != 1 else ''}")
+    if stats.get("km"):
+        parts.append(f"{stats['km']} km on the road")
+    if not parts:
+        return
+    body = "This week: " + ", ".join(parts) + ". Keep exploring!"
+    await notify(
+        user_id, "digest", "Your week in PixelGarage", body, "Sparkles",
+        link="/profile", dedupe_key=dedupe_key,
     )
