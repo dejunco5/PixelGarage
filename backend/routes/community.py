@@ -499,13 +499,25 @@ async def _top_hearts_items(limit: int = 6, user=None):
 @router.get("/community/spotlight-flags")
 async def spotlight_flags(ids: str = "", user: dict = Depends(current_user)):
     """For a batch of vehicle ids, report if each is in the current Rarest Finds
-    or Most Loved (top hearts) spotlights."""
+    or Most Loved (top hearts) spotlights, plus the rarity count and loved rank."""
     id_list = [i for i in (ids or "").split(",") if i][:100]
     if not id_list:
         return {}
-    rare_ids = {r["id"] for r in await _rarest_rows(6, user)}
-    liked_ids = {it["id"] for it in await _top_hearts_items(6, user) if it["kind"] == "vehicle"}
+    rare_rows = await _rarest_rows(6, user)
+    rare_map = {r["id"]: r.get("count") for r in rare_rows}
+    hearts_items = await _top_hearts_items(6, user)
+    loved_map = {
+        it["id"]: {"rank": idx + 1, "hearts": it.get("hearts")}
+        for idx, it in enumerate(hearts_items)
+        if it["kind"] == "vehicle"
+    }
     return {
-        i: {"rarest": i in rare_ids, "top_liked": i in liked_ids}
+        i: {
+            "rarest": i in rare_map,
+            "rarest_count": rare_map.get(i),
+            "top_liked": i in loved_map,
+            "loved_rank": loved_map.get(i, {}).get("rank"),
+            "hearts": loved_map.get(i, {}).get("hearts"),
+        }
         for i in id_list
     }

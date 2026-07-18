@@ -93,6 +93,8 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
           <SpotlightPills
             rarest={spotlight.rarest}
             topLiked={spotlight.top_liked}
+            rarestCount={spotlight.rarest_count}
+            lovedRank={spotlight.loved_rank}
             testidPrefix={`gallery-${item.id}`}
           />
         ) : (

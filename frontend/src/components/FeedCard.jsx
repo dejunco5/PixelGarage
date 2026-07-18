@@ -41,7 +41,7 @@ function shortenToSentences(text, maxChars = 150) {
 // Community grid flip card. Front = photo/sprite + reactions; back = driver,
 // notes, and a minimap. Used in the Community feed grid and in the Community
 // spotlight preview popup (Most Loved / Rarest Finds).
-export default function FeedCard({ item, hint = false, spotlight }) {
+export default function FeedCard({ item, hint = false, spotlight, onSpotlightNavigate }) {
   const navigate = useNavigate();
   const { settings } = useSettings();
   const hasSprite = Boolean(item.sprite_image);
@@ -160,24 +160,26 @@ export default function FeedCard({ item, hint = false, spotlight }) {
             </div>
             <div
               onClick={(e) => e.stopPropagation()}
-              className="mt-auto flex items-center gap-2 border-t-2 border-dashed border-border pt-2"
+              className="mt-auto flex flex-col items-center gap-1.5 border-t-2 border-dashed border-border pt-2"
             >
               {(spotlight?.rarest || spotlight?.top_liked) && (
                 <SpotlightPills
                   rarest={spotlight?.rarest}
                   topLiked={spotlight?.top_liked}
+                  rarestCount={spotlight?.rarest_count}
+                  lovedRank={spotlight?.loved_rank}
                   testidPrefix={`feed-${item.id}`}
+                  onNavigate={onSpotlightNavigate}
+                  className="justify-center"
                 />
               )}
-              <div className={spotlight?.rarest || spotlight?.top_liked ? "ml-auto" : "mx-auto"}>
-                <ReactionBar
-                  targetType="vehicle"
-                  targetId={item.id}
-                  counts={item.reactions}
-                  myReaction={item.my_reaction}
-                  testidPrefix={`feed-${item.id}`}
-                />
-              </div>
+              <ReactionBar
+                targetType="vehicle"
+                targetId={item.id}
+                counts={item.reactions}
+                myReaction={item.my_reaction}
+                testidPrefix={`feed-${item.id}`}
+              />
             </div>
           </div>
         </div>
