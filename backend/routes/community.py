@@ -330,11 +330,10 @@ async def community_stats(user: dict = Depends(current_user)):
     }
 
 
-@router.get("/community/leaderboards")
-async def community_leaderboards(user: dict = Depends(current_user)):
+async def _leaderboard_rows(user):
+    """The 6 community leaderboard aggregations as sorted (rows, rounding) pairs.
+    Shared by the leaderboards endpoint and per-user standings."""
     known = known_filter(user)
-    uid = user.get("user_id")
-
     collectors = await db.car_records.aggregate([
         {"$match": {**known, "user_id": {"$ne": None}}},
         {"$group": {"_id": "$user_id", "value": {"$sum": 1},
@@ -378,43 +377,86 @@ async def community_leaderboards(user: dict = Depends(current_user)):
           "value": int(u.get("total_quests_completed") or 0)} for u in users),
         key=lambda x: x["value"], reverse=True,
     )
-
-    def fmt(row, rounding=False):
-        return {
-            "user_id": row["_id"],
-            "name": row.get("name") or "Anon",
-            "picture": row.get("picture"),
-            "value": round(row.get("value") or 0, 1) if rounding else (row.get("value") or 0),
-        }
-
-    def board(rows, rounding=False):
-        # rows already sorted desc; drop zero values.
-        ranked = [r for r in rows if (r.get("value") or 0) > 0]
-        top = [fmt(r, rounding) for r in ranked[:5]]
-        me = None
-        for i, r in enumerate(ranked):
-            if r["_id"] == uid:
-                me = {"rank": i + 1, "value": fmt(r, rounding)["value"]}
-                break
-        return top, me
-
-    c_top, c_me = board(collectors)
-    e_top, e_me = board(explorers, rounding=True)
-    d_top, d_me = board(diverse)
-    b_top, b_me = board(champs)
-    s_top, s_me = board(spotters)
-    q_top, q_me = board(questers)
-
     return {
-        "collectors": c_top,
-        "explorers": e_top,
-        "diverse": d_top,
-        "badges": b_top,
-        "spotters": s_top,
-        "quests": q_top,
-        "me": {"collectors": c_me, "explorers": e_me, "diverse": d_me,
-               "badges": b_me, "spotters": s_me, "quests": q_me},
+        "collectors": (collectors, False), "explorers": (explorers, True),
+        "diverse": (diverse, False), "spotters": (spotters, False),
+        "badges": (champs, False), "quests": (questers, False),
     }
+
+
+def _fmt_lb(row, rounding=False):
+    return {
+        "user_id": row["_id"],
+        "name": row.get("name") or "Anon",
+        "picture": row.get("picture"),
+        "value": round(row.get("value") or 0, 1) if rounding else (row.get("value") or 0),
+    }
+
+
+def _rank_in(pair, uid):
+    """The target user's {rank, value} in a (rows, rounding) board, or None."""
+    rows, rounding = pair
+    ranked = [r for r in rows if (r.get("value") or 0) > 0]
+    for i, r in enumerate(ranked):
+        if r["_id"] == uid:
+            return {"rank": i + 1, "value": _fmt_lb(r, rounding)["value"]}
+    return None
+
+
+_LB_KEYS = ("collectors", "explorers", "diverse", "spotters", "badges", "quests")
+
+
+@router.get("/community/leaderboards")
+async def community_leaderboards(user: dict = Depends(current_user)):
+    uid = user.get("user_id")
+    rows = await _leaderboard_rows(user)
+
+    def board(pair):
+        rows_, rounding = pair
+        ranked = [r for r in rows_ if (r.get("value") or 0) > 0]
+        return [_fmt_lb(r, rounding) for r in ranked[:5]], _rank_in(pair, uid)
+
+    tops, mes = {}, {}
+    for k in _LB_KEYS:
+        tops[k], mes[k] = board(rows[k])
+    return {**tops, "me": mes}
+
+
+async def _spotlights_for(target_id, viewer):
+    """The target user's own vehicles currently in Rarest Finds / Most Loved,
+    computed within `viewer`'s community scope."""
+    mine = set(await db.car_records.distinct(
+        "id", {"user_id": target_id, "collected": {"$ne": False}}
+    ))
+    if not mine:
+        return {"rarest": [], "loved": []}
+    rare = await _rarest_rows(6, viewer)
+    rarest = [
+        {"id": r["id"],
+         "label": (f"{r.get('make', '')} {r.get('model', '')}".strip()) or "Vehicle",
+         "sprite_image": r.get("sprite_image"), "count": r.get("count")}
+        for r in rare if r["id"] in mine
+    ]
+    items = await _top_hearts_items(6, viewer)
+    loved = [
+        {"id": it["id"], "label": it.get("label") or "Vehicle",
+         "sprite_image": it.get("sprite_image"), "hearts": it.get("hearts"), "rank": idx + 1}
+        for idx, it in enumerate(items)
+        if it["kind"] == "vehicle" and it["id"] in mine
+    ]
+    return {"rarest": rarest, "loved": loved}
+
+
+@router.get("/community/standings/{target_id}")
+async def user_standings(target_id: str, user: dict = Depends(current_user)):
+    """Spotlights + leaderboard ranks for a given user (own or public profile)."""
+    if user.get("is_guest"):
+        return {"spotlights": {"rarest": [], "loved": []},
+                "ranks": {k: None for k in _LB_KEYS}}
+    spotlights = await _spotlights_for(target_id, user)
+    rows = await _leaderboard_rows(user)
+    ranks = {k: _rank_in(rows[k], target_id) for k in _LB_KEYS}
+    return {"spotlights": spotlights, "ranks": ranks}
 
 
 
