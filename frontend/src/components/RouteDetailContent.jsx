@@ -272,13 +272,15 @@ ${trkpts}
                 <src.Icon className="h-3 w-3" /> {src.label}
               </span>
               {route.trending_rank && (
-                <span
+                <button
+                  type="button"
                   data-testid="route-trending-badge"
-                  title={`Currently #${route.trending_rank} on the community trending routes`}
-                  className="flex items-center gap-1 rounded-full border-2 border-[hsl(var(--route-pin))]/50 bg-[hsl(var(--route-pin))]/10 px-2 py-0.5 font-fredoka text-[11px] font-semibold text-[hsl(var(--route-pin))]"
+                  onClick={() => go(`/map?trending=${route.id}`)}
+                  title={`See it on the community trending routes (currently #${route.trending_rank})`}
+                  className="flex items-center gap-1 rounded-full border-2 border-[hsl(var(--route-pin))]/50 bg-[hsl(var(--route-pin))]/10 px-2 py-0.5 font-fredoka text-[11px] font-semibold text-[hsl(var(--route-pin))] transition-transform hover:-translate-y-0.5 active:scale-95"
                 >
                   <Flame className="h-3 w-3" /> #{route.trending_rank} trending
-                </span>
+                </button>
               )}
             </div>
           </div>

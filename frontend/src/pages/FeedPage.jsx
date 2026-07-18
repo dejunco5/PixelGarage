@@ -110,6 +110,8 @@ export default function FeedPage() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const reqRef = useRef(0);
+  const [spotlight, setSpotlight] = useState({});
+  const fetchedFlagsRef = useRef(new Set());
   const { setUser, user } = useAuth();
   const { settings } = useSettings();
   const [me, setMe] = useState(null);
@@ -262,6 +264,18 @@ export default function FeedPage() {
       )
       .catch(() => {});
   }, [focusId, category, items]);
+
+  // Fetch community spotlight flags (rarest / most-loved) for loaded vehicles.
+  useEffect(() => {
+    if (category !== "vehicles" || !items || items.length === 0) return;
+    const missing = items.map((i) => i.id).filter((id) => id && !fetchedFlagsRef.current.has(id));
+    if (missing.length === 0) return;
+    missing.forEach((id) => fetchedFlagsRef.current.add(id));
+    api
+      .get(`/community/spotlight-flags?ids=${missing.join(",")}`)
+      .then(({ data }) => setSpotlight((prev) => ({ ...prev, ...data })))
+      .catch(() => {});
+  }, [items, category]);
 
 
   const loadMore = async () => {
@@ -445,7 +459,7 @@ export default function FeedPage() {
             className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
           >
             {items.slice(0, items.length > 6 ? Math.ceil(items.length / 2) : items.length).map((item, i) => (
-              <FeedCard key={item.id} item={item} hint={showHint && i === 0} />
+              <FeedCard key={item.id} item={item} spotlight={spotlight[item.id]} hint={showHint && i === 0} />
             ))}
           </div>
           {items.length > 6 && (
@@ -453,7 +467,7 @@ export default function FeedPage() {
               <AdSlot slot="" testid="ad-feed-mid" nudge className="my-6" />
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {items.slice(Math.ceil(items.length / 2)).map((item) => (
-                  <FeedCard key={item.id} item={item} />
+                  <FeedCard key={item.id} item={item} spotlight={spotlight[item.id]} />
                 ))}
               </div>
             </>
