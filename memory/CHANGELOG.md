@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-06-18 — Demo garage sprites re-rendered to match user-sprite style
+- Regenerated all 10 demo-account garage sprites (Porsche 911 GT3, Toyota Supra, Ford F-150, Jeep Wrangler, Ducati Panigale V4, VW Beetle, Tesla Model S, Land Rover Defender, Piaggio Vespa, Nissan Skyline R34).
+- Old sprites were SIDE-PROFILE with gradient/two-tone backgrounds + text (e.g. "SUPRA", tire branding) — did NOT match how real user sprites render.
+- New sprites mirror the exact `services/ai.py generate_sprite` prompt: 3/4 FRONT angle viewed slightly from ABOVE, flat solid dark background, cel-shaded, NO text/watermark. Generated via Gemini Nano Banana (image_generation_tool).
+- Updated demo cars' `sprite_image` + `original_image` in DB, then re-ran `backend/seed_personas.py` to propagate the new sprites onto the 5 personas' vehicles.
+- Note: demo SCAN car ("Sunset Cruiser" Honda Civic, `demo_assets.py`) was already correct-style — left unchanged.
+- Verified via screenshot (demo-mode garage renders new front-angle sprites).
+
+
 ## 2026-06 — UI polish
 - Replaced app branding icon with a new cute pixel-art retro garage icon.
   - Regenerated icon (previous session URL expired).
