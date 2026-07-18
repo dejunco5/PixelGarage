@@ -22,6 +22,8 @@ from routes.support import router as support_router
 from routes.admin import router as admin_router
 from routes.quests import router as quests_router
 from routes.notifications import router as notifications_router
+from routes.geo import router as geo_router
+from core.backup import start_backup_scheduler
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -38,7 +40,7 @@ async def root():
 for r in (auth_router, scan_router, garage_router, profile_router,
           vehicle_router, community_router, payments_router, trips_router,
           share_router, support_router, admin_router, quests_router,
-          notifications_router):
+          notifications_router, geo_router):
     api_router.include_router(r)
 
 app.include_router(api_router)
@@ -132,6 +134,8 @@ async def startup():
         await db.users.update_one(
             {"email": BOOTSTRAP_ADMIN_EMAIL}, {"$set": {"is_admin": True}}
         )
+    # Kick off the nightly MongoDB snapshot scheduler.
+    start_backup_scheduler()
 
 
 @app.on_event("shutdown")

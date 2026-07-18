@@ -20,7 +20,7 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
-import api from "@/lib/api";
+import api, { API } from "@/lib/api";
 import { CAR_MAKES } from "@/lib/carData";
 import { useAuth } from "@/context/AuthContext";
 
@@ -52,10 +52,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
     let cancelled = false;
     setSearching(true);
     const t = setTimeout(() => {
-      fetch(
-        `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&q=${encodeURIComponent(q)}`,
-        { headers: { Accept: "application/json" } }
-      )
+      fetch(`${API}/api/geo/search?q=${encodeURIComponent(q)}`)
         .then((r) => r.json())
         .then((d) => {
           if (cancelled) return;

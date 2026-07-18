@@ -1,0 +1,75 @@
+"""Server-side proxy for Nominatim (OpenStreetMap) geocoding.
+
+The preview/prod host is not an allowed origin for direct browser calls to
+nominatim.openstreetmap.org (CORS + usage policy), so we proxy here with a
+proper User-Agent and a small in-memory TTL cache to stay within OSM limits.
+"""
+import time
+
+import httpx
+from fastapi import APIRouter, Query
+
+router = APIRouter(prefix="/geo", tags=["geo"])
+
+NOMINATIM = "https://nominatim.openstreetmap.org"
+HEADERS = {
+    "User-Agent": "PixelGarage/1.0 (https://pixelgarage.app)",
+    "Accept": "application/json",
+}
+_TTL = 24 * 60 * 60  # 24h
+_cache: dict[str, tuple[float, object]] = {}
+
+
+def _get_cached(key):
+    hit = _cache.get(key)
+    if hit and time.time() - hit[0] < _TTL:
+        return hit[1]
+    return None
+
+
+def _set_cached(key, value):
+    _cache[key] = (time.time(), value)
+    # keep the cache from growing unbounded
+    if len(_cache) > 5000:
+        for k in list(_cache)[:1000]:
+            _cache.pop(k, None)
+
+
+@router.get("/reverse")
+async def reverse(lat: float = Query(...), lng: float = Query(...)):
+    key = f"r:{round(lat, 3)},{round(lng, 3)}"
+    cached = _get_cached(key)
+    if cached is not None:
+        return cached
+    params = {
+        "format": "jsonv2",
+        "lat": lat,
+        "lon": lng,
+        "zoom": 10,
+        "addressdetails": 1,
+    }
+    try:
+        async with httpx.AsyncClient(timeout=8) as c:
+            r = await c.get(f"{NOMINATIM}/reverse", params=params, headers=HEADERS)
+            data = r.json()
+    except Exception:
+        return {}
+    _set_cached(key, data)
+    return data
+
+
+@router.get("/search")
+async def search(q: str = Query(..., min_length=2)):
+    key = f"s:{q.strip().lower()}"
+    cached = _get_cached(key)
+    if cached is not None:
+        return cached
+    params = {"format": "jsonv2", "addressdetails": 1, "limit": 6, "q": q}
+    try:
+        async with httpx.AsyncClient(timeout=8) as c:
+            r = await c.get(f"{NOMINATIM}/search", params=params, headers=HEADERS)
+            data = r.json()
+    except Exception:
+        return []
+    _set_cached(key, data)
+    return data
