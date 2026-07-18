@@ -66,7 +66,9 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
   const lovedRef = useRef(null);
   const leaderboardRef = useRef(null);
   const lastPanelKey = useRef(null);
+  const spyLock = useRef(0);
   const [flash, setFlash] = useState(null);
+  const [activeSection, setActiveSection] = useState("rarest");
   const [preview, setPreview] = useState(null);
   const [previewSpotlight, setPreviewSpotlight] = useState(null);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -92,6 +94,40 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
     api.get("/community/rarest?limit=6").then(({ data }) => setRarest(data || [])).catch(() => setRarest([]));
     api.get("/community/top-hearts?limit=6").then(({ data }) => setTopHearts(data || [])).catch(() => setTopHearts([]));
   }, []);
+
+  // Scroll-spy: highlight the section-nav pill for whichever spotlight section
+  // is currently under the sticky header. Skips briefly after a pill click so a
+  // short page (where the target lands near the bottom) doesn't flip the
+  // highlight off the section the user just chose.
+  useEffect(() => {
+    const refs = [
+      ["rarest", rarestRef],
+      ["loved", lovedRef],
+      ["leaderboards", leaderboardRef],
+    ];
+    const onScroll = () => {
+      if (Date.now() - spyLock.current < 700) return;
+      const shown = refs.filter(([, ref]) => ref.current);
+      if (!shown.length) return;
+      const line = 160; // just below the sticky header (68) + section-nav (~52)
+      let current = shown[0][0];
+      for (const [id, ref] of shown) {
+        if (ref.current.getBoundingClientRect().top - line <= 0) current = id;
+      }
+      const atBottom = window.innerHeight + window.scrollY >= document.body.scrollHeight - 4;
+      if (atBottom) current = shown[shown.length - 1][0];
+      setActiveSection(current);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [rarest, topHearts, boards]);
+
+  const scrollToSection = (id, ref) => {
+    setActiveSection(id);
+    spyLock.current = Date.now();
+    ref.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   // Jump to a spotlight section when arriving via a spotlight pill
   // (?panel=rarest|loved). A per-click nonce (?t=) lets it re-center even when
@@ -212,6 +248,37 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
 
   return (
     <section data-testid="community-panel" className="mb-10 card-cozy p-5 sm:p-6">
+      {stats && (rarest.length > 0 || topHearts.length > 0 || boards) && (
+        <div
+          data-testid="discover-section-nav"
+          className="sticky top-[68px] z-30 -mx-5 mb-5 border-b-2 border-border/60 bg-card/95 px-5 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6"
+        >
+          <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {[
+              { id: "rarest", label: "Rarest Finds", Icon: Gem, ref: rarestRef, show: rarest.length > 0 },
+              { id: "loved", label: "Most Loved", Icon: Heart, ref: lovedRef, show: topHearts.length > 0 },
+              { id: "leaderboards", label: "Leaderboards", Icon: Award, ref: leaderboardRef, show: !!boards },
+            ]
+              .filter((s) => s.show)
+              .map((s) => (
+                <button
+                  key={s.id}
+                  data-testid={`section-nav-${s.id}`}
+                  onClick={() => scrollToSection(s.id, s.ref)}
+                  className={`flex shrink-0 items-center gap-1.5 rounded-full border-2 px-3 py-1 font-fredoka text-xs font-semibold transition-all duration-200 ${
+                    activeSection === s.id
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card text-muted-foreground hover:-translate-y-0.5 hover:border-primary/50 hover:text-primary"
+                  }`}
+                >
+                  <s.Icon className="h-3.5 w-3.5" />
+                  {s.label}
+                </button>
+              ))}
+          </div>
+        </div>
+      )}
+
       <div className="mb-4 flex items-center gap-2">
         <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/15 text-primary">
           <TrendingUp className="h-4 w-4" />
@@ -285,7 +352,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
       {rarest.length > 0 && (
         <div
           ref={rarestRef}
-          className={`mt-6 scroll-mt-24 rounded-2xl transition-shadow duration-500 ${flash === "rarest" ? "ring-4 ring-primary/50 ring-offset-2 ring-offset-background" : ""}`}
+          className={`mt-6 scroll-mt-[128px] rounded-2xl transition-shadow duration-500 ${flash === "rarest" ? "ring-4 ring-primary/50 ring-offset-2 ring-offset-background" : ""}`}
           data-testid="rarest-finds"
         >
           <div className="mb-2 flex items-center gap-1.5">
@@ -320,7 +387,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
       {topHearts.length > 0 && (
         <div
           ref={lovedRef}
-          className={`mt-6 scroll-mt-24 rounded-2xl transition-shadow duration-500 ${flash === "loved" ? "ring-4 ring-primary/50 ring-offset-2 ring-offset-background" : ""}`}
+          className={`mt-6 scroll-mt-[128px] rounded-2xl transition-shadow duration-500 ${flash === "loved" ? "ring-4 ring-primary/50 ring-offset-2 ring-offset-background" : ""}`}
           data-testid="top-hearts"
         >
           <div className="mb-2 flex items-center gap-1.5">
@@ -362,7 +429,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
       {/* Leaderboards */}
       <div
         ref={leaderboardRef}
-        className={`mt-7 scroll-mt-24 rounded-2xl transition-shadow duration-500 ${flash === "leaderboards" ? "ring-4 ring-primary/50 ring-offset-2 ring-offset-background" : ""}`}
+        className={`mt-7 scroll-mt-[128px] rounded-2xl transition-shadow duration-500 ${flash === "leaderboards" ? "ring-4 ring-primary/50 ring-offset-2 ring-offset-background" : ""}`}
       >
         <h3 className="mb-3 font-fredoka text-lg font-bold text-foreground">Leaderboards</h3>
         <div className="mb-4 flex flex-wrap gap-2">
