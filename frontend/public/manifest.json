@@ -1,5 +1,5 @@
 {
-  "name": "PixelGarage — Car Sprite Forge",
+  "name": "PixelGarage — Scan cars, forge pixel sprites",
   "short_name": "PixelGarage",
   "description": "Scan cars, forge cell-shaded pixel sprites, collect them in your garage and earn badges.",
   "start_url": "/scan",
