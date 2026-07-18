@@ -28,8 +28,9 @@ export default function NavigationManager() {
   }, [pathname, hash, navigate]);
 
   // 2) Scroll to the very top on every route change. iOS Safari is unreliable
-  //    with a single window.scrollTo, so reset every scrollable root and defer
-  //    to the next frame after the new page has painted.
+  //    with a single window.scrollTo, and map/async pages can shift layout a few
+  //    frames later, so reset every scrollable root and re-assert over the first
+  //    ~350ms after the new page paints.
   useEffect(() => {
     const toTop = () => {
       window.scrollTo(0, 0);
@@ -38,8 +39,12 @@ export default function NavigationManager() {
       document.body.scrollTop = 0;
     };
     toTop();
-    const id = requestAnimationFrame(toTop);
-    return () => cancelAnimationFrame(id);
+    const raf = requestAnimationFrame(toTop);
+    const timers = [setTimeout(toTop, 80), setTimeout(toTop, 200), setTimeout(toTop, 350)];
+    return () => {
+      cancelAnimationFrame(raf);
+      timers.forEach(clearTimeout);
+    };
   }, [pathname]);
 
   return null;

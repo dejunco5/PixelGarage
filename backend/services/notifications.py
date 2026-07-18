@@ -210,6 +210,17 @@ async def notify_trending_route(user_id, route_name, route_id, dedupe_key=None):
     )
 
 
+async def notify_most_loved_top(user_id, vehicle_label, vehicle_id, dedupe_key=None):
+    await notify(
+        user_id, "spotlight",
+        "You're #1 in Most Loved! 🏆",
+        f"Your {vehicle_label} is the community's most-loved ride right now.",
+        "Trophy",
+        link="/feed?view=discover&panel=loved",
+        dedupe_key=dedupe_key,
+    )
+
+
 async def notify_leaderboard(user_id, rank, dedupe_key=None):
     await notify(
         user_id, "leaderboard",
