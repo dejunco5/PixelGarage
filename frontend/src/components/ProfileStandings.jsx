@@ -126,7 +126,7 @@ export default function ProfileStandings({ userId, isSelf = true }) {
                   <button
                     key={meta.id}
                     data-testid={`profile-lb-${meta.id}`}
-                    onClick={() => navigate("/feed?view=discover")}
+                    onClick={() => navigate(`/feed?view=discover&panel=leaderboards&lb=${meta.id}&t=${Date.now()}`)}
                     className="flex flex-col gap-1 rounded-xl border-2 border-border bg-card p-3 text-left transition-transform duration-150 hover:-translate-y-0.5"
                   >
                     <span className="flex items-center gap-1.5 font-vt323 text-xs uppercase tracking-widest text-muted-foreground">

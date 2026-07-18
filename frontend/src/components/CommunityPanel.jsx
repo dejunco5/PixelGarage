@@ -64,6 +64,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
   const [searchParams] = useSearchParams();
   const rarestRef = useRef(null);
   const lovedRef = useRef(null);
+  const leaderboardRef = useRef(null);
   const lastPanelKey = useRef(null);
   const [flash, setFlash] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -100,20 +101,27 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
   useEffect(() => {
     const panel = searchParams.get("panel");
     if (!panel) return;
-    const key = `${panel}:${searchParams.get("t") || ""}`;
+    // Optionally activate a specific leaderboard tab.
+    const lb = searchParams.get("lb");
+    if (panel === "leaderboards" && lb && LB_TABS.some((t) => t.id === lb)) setTab(lb);
+    const key = `${panel}:${lb || ""}:${searchParams.get("t") || ""}`;
     if (lastPanelKey.current === key) return;
-    const ready = (panel === "rarest" && rarest.length) || (panel === "loved" && topHearts.length);
+    const ready =
+      (panel === "rarest" && rarest.length) ||
+      (panel === "loved" && topHearts.length) ||
+      (panel === "leaderboards" && !!boards);
     if (!ready) return;
     lastPanelKey.current = key;
 
     let tries = 0;
     let raf = 0;
     let flashTimer = 0;
+    const refFor = { rarest: rarestRef, loved: lovedRef, leaderboards: leaderboardRef };
     const attempt = () => {
-      const el = panel === "rarest" ? rarestRef.current : lovedRef.current;
+      const el = (refFor[panel] || rarestRef).current;
       // offsetParent is null while the panel is display:none (Feed view).
       if (el && el.offsetParent !== null) {
-        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        el.scrollIntoView({ behavior: "smooth", block: panel === "leaderboards" ? "start" : "center" });
         setFlash(panel);
         flashTimer = setTimeout(() => setFlash(null), 2400);
         return;
@@ -125,7 +133,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
       cancelAnimationFrame(raf);
       clearTimeout(flashTimer);
     };
-  }, [searchParams, rarest, topHearts]);
+  }, [searchParams, rarest, topHearts, boards]);
 
   // Deep-link from a "Spotlight" notification: center + flash the exact vehicle tile.
   // Re-runs whenever the focusTile param changes (so it works even when already on
@@ -352,7 +360,10 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
       )}
 
       {/* Leaderboards */}
-      <div className="mt-7">
+      <div
+        ref={leaderboardRef}
+        className={`mt-7 scroll-mt-24 rounded-2xl transition-shadow duration-500 ${flash === "leaderboards" ? "ring-4 ring-primary/50 ring-offset-2 ring-offset-background" : ""}`}
+      >
         <h3 className="mb-3 font-fredoka text-lg font-bold text-foreground">Leaderboards</h3>
         <div className="mb-4 flex flex-wrap gap-2">
           {LB_TABS.map((t) => {
