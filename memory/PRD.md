@@ -597,3 +597,7 @@ Verified by testing agent iter46: 100% frontend, all PASS, zero bugs (incl. real
 - NEW notification mirroring Most-Loved: when a collected vehicle is in the community Rarest Finds, its owner gets "New rarest find! 🥇" (type=spotlight, icon=Gem, link=/feed?view=discover&panel=rarest, dedupe rarest1:{id}). Triggered on POST /garage/{id}/collect via community.maybe_notify_rarest (same `owner is None` guard, skips persona/guest).
 - Added Trophy + Gem to NotificationBell ICONS map (Trophy was missing → most-loved fell back to Bell).
 - Admin (user_f8004ab93c98) now has unread "#1 Most Loved 🏆" AND "New rarest find 🥇" notifications for testing.
+
+## Weekly re-fire for spotlight notifications (2026-07-18)
+- Most-Loved #1 and Rarest Find notifications now use WEEKLY dedupe keys (mostloved1:{id}:{ISO-week}, rarest1:{id}:{ISO-week}) so a car that re-enters a spotlight in a later week is re-celebrated.
+- Added a `_spotlights()` pass to the daily engagement scheduler (core/digest.py): each day it re-checks current Rarest Finds (top 6) + #1 Most Loved and fires the owner notifications (weekly dedupe = at most once/week/vehicle). This covers rarest re-entry (collect is one-time) and most-loved without needing a new reaction.

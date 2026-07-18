@@ -465,7 +465,8 @@ async def _maybe_notify_most_loved(vehicle_id):
     items = await _top_hearts_items(6, {"is_guest": False})
     if items and items[0]["kind"] == "vehicle" and items[0]["id"] == vehicle_id:
         label = (f"{doc.get('make', '')} {doc.get('model', '')}".strip()) or "ride"
-        await notify_most_loved_top(owner_id, label, vehicle_id, dedupe_key=f"mostloved1:{vehicle_id}")
+        week = datetime.now(timezone.utc).strftime("%G-W%V")
+        await notify_most_loved_top(owner_id, label, vehicle_id, dedupe_key=f"mostloved1:{vehicle_id}:{week}")
 
 
 async def maybe_notify_rarest(vehicle_id):
@@ -486,7 +487,8 @@ async def maybe_notify_rarest(vehicle_id):
     rare = await _rarest_rows(6, {"is_guest": False})
     if any(r["id"] == vehicle_id for r in rare):
         label = (f"{doc.get('make', '')} {doc.get('model', '')}".strip()) or "ride"
-        await notify_rarest_find(owner_id, label, vehicle_id, dedupe_key=f"rarest1:{vehicle_id}")
+        week = datetime.now(timezone.utc).strftime("%G-W%V")
+        await notify_rarest_find(owner_id, label, vehicle_id, dedupe_key=f"rarest1:{vehicle_id}:{week}")
 
 
 def _downsample(points, n=40):
