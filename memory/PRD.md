@@ -671,3 +671,9 @@ Verified by testing agent iter46: 100% frontend, all PASS, zero bugs (incl. real
 ## Discover section-nav offsets now header-driven (2026-07-18)
 - Made the Discover jump-nav offsets track the live header height: section wrappers use scroll-mt-[calc(var(--app-header-h)_+_60px)] (resolves to 128px at 68px header), and the scroll-spy active line is computed from the sticky section-nav's live getBoundingClientRect().bottom (+12) instead of a hardcoded 160. Added sectionNavRef. Now section jumps + active highlighting stay pixel-perfect in the taller demo-banner state too.
 - Verified: computed scroll-margin-top=128px, Leaderboards jump lands below the sticky nav (sectionTop 310 >= navBottom 118), active pill = leaderboards.
+
+## Live-mode welcome flow for new users (2026-07-18)
+- Added WelcomeTour.jsx (mirrors DemoTour style) shown ONCE to brand-new signed-up users: 4 cozy steps (Welcome / Scan any vehicle / Collect & level up / Community-Map-Routes); final CTA "Scan your first car" -> /scan (markScrollTop, lands at top). Skip/X also complete it.
+- New-user detection via backend `onboarded` flag (NOT localStorage, so it's cross-device and only true newcomers): users.public_user returns onboarded (default True for existing users); register + new Google signup set onboarded:false; new POST /api/auth/onboarded marks it true. Frontend gates on `!user.is_guest && user.onboarded === false`; on finish it optimistically setUser({onboarded:true}) + POSTs the flag.
+- Mounted in Layout beside DemoTour (guest→DemoTour, new live user→WelcomeTour, existing users→neither).
+- Verified: API register→onboarded:false→POST /auth/onboarded→true; UI signup shows tour, finish routes to /scan, reload does NOT re-show (PASS).

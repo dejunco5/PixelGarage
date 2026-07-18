@@ -8,6 +8,7 @@ import { markScrollTop } from "@/lib/scrollIntent";
 import BackToTop from "@/components/BackToTop";
 import DemoBanner from "@/components/DemoBanner";
 import DemoTour from "@/components/DemoTour";
+import WelcomeTour from "@/components/WelcomeTour";
 import NotificationBell from "@/components/NotificationBell";
 import PullToRefresh from "@/components/PullToRefresh";
 import BottomTabBar from "@/components/BottomTabBar";
@@ -72,6 +73,7 @@ export default function Layout() {
     <div className="relative min-h-screen">
       <PullToRefresh />
       <DemoTour />
+      <WelcomeTour />
       <header
         ref={headerRef}
         data-testid="app-header"
