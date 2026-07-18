@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-06-18 — New notification types (P0/P1/P2) + notification preferences
+- P0 REACTION notifications: when someone reacts (heart/rock/eyes) to your vehicle or route, the owner gets a rolling, batched notification ("N people reacted to your Porsche 911 GT3"). Triggered in `POST /api/community/react` (only on add/change, not removal). Excludes self, guest & persona owners. Upserts one notification per item (dedupe `reaction:{type}:{id}`). Icon Heart; links to /garage (vehicle) or /routes/{id} (route). Verified e2e.
+- P0 LEADERBOARD standings: weekly notification to top-10 users of the quest leaderboard ("You're #N on the leaderboard!"). Verified generates correctly.
+- P1 PRO lifecycle: welcome on paid session (`services/payments.process_paid_session`, dedupe per session), plus scheduled "expiring soon" (pro_until within 3 days) and "expired" reminders. (Pro is a time-limited pass, not a Stripe subscription — so reminders are time-based, not webhook-based.)
+- P2 WEEKLY RECAP digest: "This week: N new rides, N routes, N km on the road." Verified.
+- SCHEDULER `core/digest.py` (`start_engagement_scheduler` in server.py): daily tick; dedupe keys keep weekly items (digest/leaderboard by ISO week) and pro reminders (by date) to once each. Mirrors the backup scheduler pattern.
+- NOTIFICATION PREFERENCES: `SettingsUpdate.notifPrefs` (Dict[str,bool]) stored in `user.preferences.notifPrefs`; `notify()` gates every type via `PREF_KEY` + `_allowed()` (reaction has its own gate). Settings page has a "Notifications" section (8 toggles: reactions, spotlight, leaderboard, badges, quests, streaks, digest, pro; `setting-notif-{key}`), account-synced, hidden for guests. Verified: muting reactions blocks the notification; toggles persist to /auth/me.
+- Skipped collection-milestone notifications per user (already covered by badges).
+
 ## 2026-06-18 — Notification drawer: filters + date grouping + load-more
 - Enhanced the existing NotificationBell (drawer on mobile / popover on desktop) instead of building a separate activity page (would have duplicated the drawer).
 - FILTER CHIPS: All / Badges / Quests / Spotlights / Streaks (`notif-filter-{key}`). Streaks maps to types `streak,streak_risk`. Changing a filter reloads page 1.

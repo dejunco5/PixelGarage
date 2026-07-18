@@ -7,6 +7,7 @@ from core.deps import current_user
 from core.feeds import known_filter, route_filter, user_filter, distance_km
 from services.search import suggest_terms
 from services.reactions import REACTIONS, TARGET_TYPES, toggle, attach
+from services.notifications import notify_reaction
 
 router = APIRouter()
 
@@ -437,7 +438,11 @@ async def react(req: ReactRequest, user: dict = Depends(current_user)):
         )
     if not exists:
         raise HTTPException(status_code=404, detail="Not found.")
-    return await toggle(req.target_type, req.target_id, user.get("user_id"), req.reaction)
+    result = await toggle(req.target_type, req.target_id, user.get("user_id"), req.reaction)
+    # Notify the owner only when a reaction is added/changed (not on removal).
+    if result.get("my_reaction"):
+        await notify_reaction(req.target_type, req.target_id, user.get("user_id"))
+    return result
 
 
 def _downsample(points, n=40):

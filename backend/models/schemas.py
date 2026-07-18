@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime, timezone
-from typing import List, Optional, Literal
+from typing import List, Optional, Literal, Dict
 
 from pydantic import BaseModel, Field, EmailStr
 
@@ -100,6 +100,7 @@ class SettingsUpdate(BaseModel):
         "light", "dark",
     ]] = None
     lightTheme: Optional[Literal["sunny", "mint", "coastal", "blossom", "paper"]] = None
+    notifPrefs: Optional[Dict[str, bool]] = None
     darkTheme: Optional[Literal["midnight", "deepsea", "terminal", "campfire", "crimson"]] = None
     autoTheme: Optional[bool] = None
 

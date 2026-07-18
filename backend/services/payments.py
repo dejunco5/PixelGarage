@@ -2,6 +2,7 @@ from datetime import datetime, timezone, timedelta
 
 from core.db import db
 from core.config import PRO_DAYS
+from services.notifications import notify_pro
 
 
 async def grant_pro(user_id: str):
@@ -37,3 +38,4 @@ async def process_paid_session(session_id: str):
     )
     if txn.get("user_id"):
         await grant_pro(txn["user_id"])
+        await notify_pro(txn["user_id"], "welcome", dedupe_key=f"pro_welcome:{session_id}")
