@@ -358,7 +358,11 @@ export default function GaragePage() {
         tab to revisit every drive.
       </p>
 
-      <div className="mb-6 flex w-full flex-col gap-2 sm:flex-row sm:items-center">
+      <div
+        data-testid="garage-sticky-controls"
+        className="sticky top-[68px] z-30 -mx-4 mb-6 border-b-2 border-border/60 bg-background/95 px-4 py-3 backdrop-blur-md sm:-mx-8 sm:px-8"
+      >
+        <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
         <CategoryToggle
           value={category}
           onChange={setCategory}
@@ -399,6 +403,7 @@ export default function GaragePage() {
             sections={garageRouteSections}
           />
         )}
+        </div>
       </div>
 
       <ActiveFilterChips
