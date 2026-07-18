@@ -16,6 +16,7 @@ import {
   Drawer, DrawerTrigger, DrawerContent, DrawerHeader, DrawerTitle,
 } from "@/components/ui/drawer";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { useRouteDrawer } from "@/context/RouteDrawerContext";
 
 const ICONS = {
   Award, Target, Flame, Gem, Heart, AlarmClock, ScanLine, Route: RouteIcon,
@@ -235,6 +236,7 @@ export default function NotificationBell() {
   const confirm = useConfirm();
   const isMobile = useIsMobile();
   const navigate = useNavigate();
+  const { openRoute } = useRouteDrawer();
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
@@ -321,7 +323,12 @@ export default function NotificationBell() {
     }
     if (n.link) {
       setOpen(false);
-      navigate(n.link);
+      const routeMatch = /^\/routes\/(?!new(?:$|\?|\/))([^/?#]+)/.exec(n.link);
+      if (routeMatch) {
+        openRoute(routeMatch[1]);
+      } else {
+        navigate(n.link);
+      }
     }
   };
 

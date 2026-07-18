@@ -10,14 +10,22 @@ import { formatDistance, formatDuration, formatTemp, weatherIcon } from "@/lib/r
 import AdSlot from "@/components/AdSlot";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
+import { useRouteDrawer } from "@/context/RouteDrawerContext";
+
+const RANK_STYLE = {
+  0: "bg-yellow-400 text-yellow-950 border-yellow-500",
+  1: "bg-slate-300 text-slate-800 border-slate-400",
+  2: "bg-amber-600 text-amber-50 border-amber-700",
+};
 
 function RoutePopup({ r }) {
   const navigate = useNavigate();
+  const { openRoute } = useRouteDrawer();
   const WeatherIcon = weatherIcon(r.weather?.icon);
   return (
     <div
       data-testid={`map-route-card-${r.id}`}
-      onClick={() => navigate(`/routes/${r.id}`, { state: { from: "/feed?tab=routes" } })}
+      onClick={() => openRoute(r.id, { from: "/feed?tab=routes" })}
       className="w-52 cursor-pointer"
     >
       <div className="mb-2 h-28 w-full overflow-hidden rounded-lg border-2 border-border bg-muted p-1">
@@ -175,7 +183,7 @@ function FlyTo({ target }) {
 export default function MapPage() {
   const [points, setPoints] = useState(null);
   const [routes, setRoutes] = useState([]);
-  const [trending, setTrending] = useState(null);
+  const [trending, setTrending] = useState([]);
   const [details, setDetails] = useState({});
   const [showScans, setShowScans] = useState(true);
   const [showRoutes, setShowRoutes] = useState(true);
@@ -184,6 +192,7 @@ export default function MapPage() {
   const [flyTarget, setFlyTarget] = useState(null);
   const { setUser, user } = useAuth();
   const { settings } = useSettings();
+  const { openRoute } = useRouteDrawer();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const markerRefs = useRef({});
@@ -213,9 +222,21 @@ export default function MapPage() {
       .catch(() => setRoutes([]));
     api
       .get("/routes/trending")
-      .then(({ data }) => setTrending(data?.route || null))
-      .catch(() => setTrending(null));
+      .then(({ data }) => setTrending(data?.routes || []))
+      .catch(() => setTrending([]));
   }, [navigate, setUser]);
+
+  // Reflect route deletions made from the drawer.
+  useEffect(() => {
+    const onDeleted = (e) => {
+      const rid = e.detail?.id;
+      if (!rid) return;
+      setRoutes((prev) => prev.filter((x) => x.id !== rid));
+      setTrending((prev) => prev.filter((x) => x.id !== rid));
+    };
+    window.addEventListener("pg:route-deleted", onDeleted);
+    return () => window.removeEventListener("pg:route-deleted", onDeleted);
+  }, []);
 
   const loadDetail = useCallback((id) => {
     setDetails((prev) => {
@@ -383,31 +404,51 @@ export default function MapPage() {
         </button>
       </div>
 
-      {trending && (
-        <button
-          data-testid="trending-route-banner"
-          onClick={() => navigate(`/routes/${trending.id}`)}
-          className="mb-6 flex w-full items-center gap-3 rounded-2xl border-2 border-[hsl(var(--route-pin))]/50 bg-[hsl(var(--route-pin))]/10 p-4 text-left transition-transform duration-150 hover:-translate-y-0.5"
+      {trending.length > 0 && (
+        <div
+          data-testid="trending-routes-board"
+          className="mb-6 rounded-2xl border-2 border-[hsl(var(--route-pin))]/50 bg-[hsl(var(--route-pin))]/10 p-4"
         >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[hsl(var(--route-pin))]/20 text-[hsl(var(--route-pin))]">
-            <Flame className="h-5 w-5" />
-          </span>
-          <div className="min-w-0 flex-1">
+          <div className="mb-3 flex items-center gap-2">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[hsl(var(--route-pin))]/20 text-[hsl(var(--route-pin))]">
+              <Flame className="h-4 w-4" />
+            </span>
             <p className="font-vt323 text-xs uppercase tracking-widest text-[hsl(var(--route-pin))]">
-              Trending route{trending.this_week ? " · this week" : ""}
-            </p>
-            <p className="truncate font-fredoka text-base font-bold text-foreground">
-              {trending.name || "Untitled route"}
-            </p>
-            <p className="truncate font-nunito text-xs text-muted-foreground">
-              by {trending.user_name || "Anon"}
-              {trending.distance_km ? ` · ${trending.distance_km} km` : ""}
+              Trending routes{trending[0]?.this_week ? " · this week" : ""}
             </p>
           </div>
-          <span className="flex shrink-0 items-center gap-1 rounded-full bg-card px-2.5 py-1 font-fredoka text-sm font-bold text-foreground">
-            <Heart className="h-4 w-4 text-destructive" /> {trending.reactions}
-          </span>
-        </button>
+          <ol className="flex flex-col gap-2">
+            {trending.map((t, i) => (
+              <li key={t.id}>
+                <button
+                  data-testid={`trending-route-${i}`}
+                  onClick={() => openRoute(t.id, { from: "/map" })}
+                  className="flex w-full items-center gap-3 rounded-xl border-2 border-border bg-card p-2.5 text-left transition-transform duration-150 hover:-translate-y-0.5"
+                >
+                  <span
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 font-fredoka text-xs font-bold ${
+                      RANK_STYLE[i] || "border-border bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    {i + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-fredoka text-sm font-bold text-foreground">
+                      {t.name || "Untitled route"}
+                    </p>
+                    <p className="truncate font-nunito text-xs text-muted-foreground">
+                      by {t.user_name || "Anon"}
+                      {t.distance_km ? ` · ${t.distance_km} km` : ""}
+                    </p>
+                  </div>
+                  <span className="flex shrink-0 items-center gap-1 rounded-full bg-muted px-2.5 py-1 font-fredoka text-sm font-bold text-foreground">
+                    <Heart className="h-4 w-4 text-destructive" /> {t.reactions}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </div>
       )}
 
       {points === null ? (

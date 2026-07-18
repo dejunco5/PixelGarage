@@ -60,8 +60,17 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
     };
   }, [endpoint, qs, handle401]);
 
-  const loadMore = async () => {
-    setLoadingMore(true);
+  // Reflect deletes made from the route drawer (opened over this grid).
+  useEffect(() => {
+    const onDeleted = (e) => {
+      const rid = e.detail?.id;
+      if (rid) setItems((prev) => (prev ? prev.filter((x) => x.id !== rid) : prev));
+    };
+    window.addEventListener("pg:route-deleted", onDeleted);
+    return () => window.removeEventListener("pg:route-deleted", onDeleted);
+  }, []);
+
+  const loadMore = async () => {    setLoadingMore(true);
     try {
       const { data } = await api.get(`${endpoint}?skip=${items.length}&limit=${PAGE}&${qs}`);
       setItems((prev) => [...prev, ...data]);

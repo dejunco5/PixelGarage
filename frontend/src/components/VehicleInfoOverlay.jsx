@@ -13,6 +13,7 @@ import { formatDistance, formatDuration, formatDrivenDate } from "@/lib/routeUti
 import { formatColorLivery } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
+import { useRouteDrawer } from "@/context/RouteDrawerContext";
 
 function Spec({ label, value }) {
   return (
@@ -27,6 +28,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
   const navigate = useNavigate();
   const { user } = useAuth();
   const confirm = useConfirm();
+  const { openRoute } = useRouteDrawer();
   const isGuest = user?.is_guest;
   const n = records.length;
   const startIdx = Math.max(0, records.findIndex((r) => r.id === startId));
@@ -421,7 +423,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
                   data-testid={`vehicle-route-${r.id}`}
                   onClick={() => {
                     onClose();
-                    navigate(`/routes/${r.id}`, { state: { from: "/garage?tab=routes" } });
+                    openRoute(r.id, { from: "/garage?tab=routes" });
                   }}
                   className="flex items-center justify-between gap-3 rounded-xl border-2 border-border bg-card px-4 py-3 text-left transition-transform hover:-translate-y-0.5"
                 >

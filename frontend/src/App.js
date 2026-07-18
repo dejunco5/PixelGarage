@@ -28,6 +28,7 @@ import ConsentBanner from "@/components/ConsentBanner";
 import NavigationManager from "@/components/NavigationManager";
 import { SettingsProvider } from "@/context/SettingsContext";
 import { ConfirmProvider } from "@/context/ConfirmContext";
+import { RouteDrawerProvider } from "@/context/RouteDrawerContext";
 
 function AppRouter() {
   const location = useLocation();
@@ -106,9 +107,11 @@ function App() {
           <AuthProvider>
             <SettingsProvider>
               <ConfirmProvider>
-                <NavigationManager />
-                <AppRouter />
-                <ConsentBanner />
+                <RouteDrawerProvider>
+                  <NavigationManager />
+                  <AppRouter />
+                  <ConsentBanner />
+                </RouteDrawerProvider>
               </ConfirmProvider>
             </SettingsProvider>
           </AuthProvider>
