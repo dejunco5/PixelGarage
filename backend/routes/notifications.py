@@ -33,10 +33,14 @@ async def list_notifications(
 
 @router.get("/notifications/count")
 async def notifications_count(user: dict = Depends(current_user)):
-    unread = await db.notifications.count_documents(
-        {"user_id": user["user_id"], "read": False}
-    )
-    return {"unread": unread}
+    uid = user["user_id"]
+    unread = await db.notifications.count_documents({"user_id": uid, "read": False})
+    rows = await db.notifications.aggregate([
+        {"$match": {"user_id": uid, "read": False}},
+        {"$group": {"_id": "$type", "c": {"$sum": 1}}},
+    ]).to_list(50)
+    by_type = {r["_id"]: r["c"] for r in rows if r["_id"]}
+    return {"unread": unread, "by_type": by_type}
 
 
 @router.post("/notifications/{notif_id}/read")
