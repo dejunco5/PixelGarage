@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
-import { Map as MapIcon, Loader2, User, Route as RouteIcon, Clock, LocateFixed } from "lucide-react";
+import { Map as MapIcon, Loader2, User, Route as RouteIcon, Clock, LocateFixed, Flame, Heart } from "lucide-react";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import { carIcon, routeIcon, meIcon, haversineKm, formatWhen } from "@/lib/mapUtils";
@@ -175,6 +175,7 @@ function FlyTo({ target }) {
 export default function MapPage() {
   const [points, setPoints] = useState(null);
   const [routes, setRoutes] = useState([]);
+  const [trending, setTrending] = useState(null);
   const [details, setDetails] = useState({});
   const [showScans, setShowScans] = useState(true);
   const [showRoutes, setShowRoutes] = useState(true);
@@ -210,6 +211,10 @@ export default function MapPage() {
       .get("/map/routes")
       .then(({ data }) => setRoutes(data))
       .catch(() => setRoutes([]));
+    api
+      .get("/routes/trending")
+      .then(({ data }) => setTrending(data?.route || null))
+      .catch(() => setTrending(null));
   }, [navigate, setUser]);
 
   const loadDetail = useCallback((id) => {
@@ -377,6 +382,33 @@ export default function MapPage() {
           Near me
         </button>
       </div>
+
+      {trending && (
+        <button
+          data-testid="trending-route-banner"
+          onClick={() => navigate(`/routes/${trending.id}`)}
+          className="mb-6 flex w-full items-center gap-3 rounded-2xl border-2 border-[hsl(var(--route-pin))]/50 bg-[hsl(var(--route-pin))]/10 p-4 text-left transition-transform duration-150 hover:-translate-y-0.5"
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[hsl(var(--route-pin))]/20 text-[hsl(var(--route-pin))]">
+            <Flame className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-vt323 text-xs uppercase tracking-widest text-[hsl(var(--route-pin))]">
+              Trending route{trending.this_week ? " · this week" : ""}
+            </p>
+            <p className="truncate font-fredoka text-base font-bold text-foreground">
+              {trending.name || "Untitled route"}
+            </p>
+            <p className="truncate font-nunito text-xs text-muted-foreground">
+              by {trending.user_name || "Anon"}
+              {trending.distance_km ? ` · ${trending.distance_km} km` : ""}
+            </p>
+          </div>
+          <span className="flex shrink-0 items-center gap-1 rounded-full bg-card px-2.5 py-1 font-fredoka text-sm font-bold text-foreground">
+            <Heart className="h-4 w-4 text-destructive" /> {trending.reactions}
+          </span>
+        </button>
+      )}
 
       {points === null ? (
         <div className="flex justify-center py-20">

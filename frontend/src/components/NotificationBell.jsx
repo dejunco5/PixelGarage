@@ -27,7 +27,7 @@ const ICONS = {
 const FILTERS = [
   { key: "all", label: "All", type: "" },
   { key: "reaction", label: "Reactions", type: "reaction" },
-  { key: "spotlight", label: "Spotlights", type: "spotlight" },
+  { key: "spotlight", label: "Spotlights", type: "spotlight,trending" },
   { key: "leaderboard", label: "Leaderboard", type: "leaderboard" },
   { key: "badge", label: "Badges", type: "badge" },
   { key: "quest", label: "Quests", type: "quest" },
