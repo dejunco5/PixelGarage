@@ -248,6 +248,20 @@ async def garage_suggest(q: str = "", user: dict = Depends(current_user)):
     return await suggest_terms(q, {"user_id": user["user_id"], "collected": {"$ne": False}})
 
 
+@router.get("/garage/shareable")
+async def garage_shareable(user: dict = Depends(current_user)):
+    # NOTE: declared BEFORE /garage/{record_id}. Lightweight list (sprite thumbs,
+    # no source photos) for the "Share my garage" collage picker.
+    docs = await db.car_records.find(
+        {"user_id": user["user_id"], "collected": {"$ne": False},
+         "sprite_image": {"$nin": [None, ""]}},
+        {"_id": 0, "id": 1, "make": 1, "model": 1, "year": 1,
+         "vehicle_type": 1, "color": 1, "sprite_image": 1},
+    ).sort("created_at", -1).to_list(200)
+    return docs
+
+
+
 @router.get("/garage/{record_id}", response_model=CarRecord)
 async def get_record(record_id: str, user: dict = Depends(current_user)):
     doc = await db.car_records.find_one({"id": record_id, "user_id": user["user_id"]}, {"_id": 0})

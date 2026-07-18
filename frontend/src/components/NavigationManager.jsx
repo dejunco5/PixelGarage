@@ -4,7 +4,7 @@ import { consumeScrollTop } from "@/lib/scrollIntent";
 
 // Routes that are legitimate deep/public links — never yank these to /home
 // on a fresh session (shared routes, public profiles, privacy, login, OAuth).
-const DEEP_LINK_PREFIXES = ["/s/", "/u/", "/privacy", "/login"];
+const DEEP_LINK_PREFIXES = ["/s/", "/gs/", "/u/", "/privacy", "/login"];
 
 function isDeepLink(pathname, hash) {
   if (hash?.includes("session_id=")) return true;

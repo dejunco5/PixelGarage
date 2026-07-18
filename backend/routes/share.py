@@ -1,14 +1,21 @@
 import base64
 import html
 import secrets
+from io import BytesIO
+from typing import List
 
+import httpx
 from fastapi import APIRouter, HTTPException, Depends, Request
+from pydantic import BaseModel
 from starlette.responses import Response, HTMLResponse
+from PIL import Image, ImageDraw, ImageFont
 
 from core.db import db
 from core.deps import current_user
 
 router = APIRouter()
+
+MAX_COLLAGE = 6
 
 
 def _base_url(request: Request) -> str:
@@ -138,6 +145,265 @@ async def shared_sprite_page(share_id: str, request: Request):
 </head>
 <body style="font-family:system-ui,sans-serif;background:#fff;color:#333;text-align:center;padding:3rem">
 <p>Opening this sprite on <a href="{page_url}">PixelGarage</a>…</p>
+</body>
+</html>"""
+    return HTMLResponse(content=doc_html)
+
+
+
+# ---------------------------------------------------------------------------
+# "Share my garage" — a hand-picked collage of up to 6 sprites.
+# ---------------------------------------------------------------------------
+
+class GarageShareRequest(BaseModel):
+    record_ids: List[str]
+
+
+async def _user_by_garage_share(share_id: str):
+    return await db.users.find_one({"garage_share_id": share_id}, {"_id": 0})
+
+
+async def _collage_records(user: dict):
+    """Selected records that still exist and have a sprite, in the saved order."""
+    ids = user.get("garage_share_records") or []
+    if not ids:
+        return []
+    docs = await db.car_records.find(
+        {"id": {"$in": ids}, "user_id": user["user_id"], "sprite_image": {"$ne": None}},
+        {"_id": 0, "id": 1, "make": 1, "model": 1, "year": 1, "vehicle_type": 1,
+         "color": 1, "sprite_image": 1},
+    ).to_list(MAX_COLLAGE * 2)
+    by_id = {d["id"]: d for d in docs}
+    return [by_id[i] for i in ids if i in by_id][:MAX_COLLAGE]
+
+
+@router.post("/garage/share-collage")
+async def create_garage_share(req: GarageShareRequest, request: Request,
+                              user: dict = Depends(current_user)):
+    """Owner-only. Saves the hand-picked sprite selection and mints a public link."""
+    ids = list(dict.fromkeys([i for i in (req.record_ids or []) if i]))[:MAX_COLLAGE]
+    if not ids:
+        raise HTTPException(status_code=400, detail="Pick at least one sprite to share.")
+
+    valid = await db.car_records.find(
+        {"id": {"$in": ids}, "user_id": user["user_id"], "sprite_image": {"$ne": None}},
+        {"_id": 0, "id": 1},
+    ).to_list(len(ids))
+    valid_ids = {d["id"] for d in valid}
+    ordered = [i for i in ids if i in valid_ids]
+    if not ordered:
+        raise HTTPException(status_code=400, detail="None of the selected vehicles have a sprite.")
+
+    share_id = user.get("garage_share_id") or secrets.token_urlsafe(8)
+    await db.users.update_one(
+        {"user_id": user["user_id"]},
+        {"$set": {"garage_share_id": share_id, "garage_share_records": ordered}},
+    )
+
+    base = _base_url(request)
+    return {
+        "share_id": share_id,
+        "share_url": f"{base}/api/gs/{share_id}",   # OG-rich link (share this)
+        "page_url": f"{base}/gs/{share_id}",         # direct React page
+        "count": len(ordered),
+    }
+
+
+@router.get("/garage-share/{share_id}")
+async def get_garage_share(share_id: str):
+    """PUBLIC. Collage payload — sprites only, never the source photos."""
+    user = await _user_by_garage_share(share_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="Shared garage not found")
+    records = await _collage_records(user)
+    if not records:
+        raise HTTPException(status_code=404, detail="Shared garage not found")
+
+    total = await db.car_records.count_documents(
+        {"user_id": user["user_id"], "sprite_image": {"$ne": None}}
+    )
+    return {
+        "share_id": share_id,
+        "owner_name": user.get("name"),
+        "owner_picture": user.get("picture"),
+        "total_sprites": total,
+        "badges": len(user.get("earned_badges") or []),
+        "sprites": [
+            {
+                "id": r["id"],
+                "make": r.get("make"),
+                "model": r.get("model"),
+                "year": r.get("year"),
+                "vehicle_type": r.get("vehicle_type") or "Car",
+                "color": r.get("color"),
+                "sprite_image": r.get("sprite_image"),
+            }
+            for r in records
+        ],
+    }
+
+
+def _load_font(bold: bool, size: int):
+    path = (
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
+        if bold
+        else "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"
+    )
+    try:
+        return ImageFont.truetype(path, size)
+    except Exception:
+        return ImageFont.load_default(size)
+
+
+def _sprite_image(raw: bytes):
+    try:
+        return Image.open(BytesIO(raw)).convert("RGBA")
+    except Exception:
+        return None
+
+
+async def _resolve_sprite_bytes(sprite_image: str):
+    """Sprite may be a data URL (legacy) or an http(s) object-storage URL."""
+    if not sprite_image:
+        return None
+    if sprite_image.startswith("data:"):
+        try:
+            _, raw = _decode_data_url(sprite_image)
+            return raw
+        except Exception:
+            return None
+    if sprite_image.startswith("http"):
+        try:
+            async with httpx.AsyncClient(timeout=10) as cx:
+                resp = await cx.get(sprite_image)
+                if resp.status_code == 200:
+                    return resp.content
+        except Exception:
+            return None
+    return None
+
+
+def _render_collage(records: list, owner_name: str | None) -> bytes:
+    W, H = 1200, 630
+    bg = (24, 21, 37, 255)
+    accent = (255, 138, 76, 255)      # warm orange
+    card = (39, 34, 58, 255)
+    text_c = (245, 242, 250, 255)
+    muted = (168, 160, 190, 255)
+
+    img = Image.new("RGBA", (W, H), bg)
+    draw = ImageDraw.Draw(img)
+
+    # Header
+    title_font = _load_font(True, 46)
+    sub_font = _load_font(False, 26)
+    draw.text((48, 40), "PIXELGARAGE", font=title_font, fill=accent)
+    sub = f"{owner_name}'s garage" if owner_name else "A pixel garage"
+    draw.text((50, 96), sub, font=sub_font, fill=text_c)
+
+    # Grid area
+    top = 150
+    cols, rows = 3, 2
+    gx0, gx1 = 40, W - 40
+    gy0, gy1 = top, H - 40
+    gap = 20
+    cell_w = (gx1 - gx0 - gap * (cols - 1)) / cols
+    cell_h = (gy1 - gy0 - gap * (rows - 1)) / rows
+
+    for idx, rec in enumerate(records[:MAX_COLLAGE]):
+        r, c = divmod(idx, cols)
+        x = gx0 + c * (cell_w + gap)
+        y = gy0 + r * (cell_h + gap)
+        draw.rounded_rectangle(
+            [x, y, x + cell_w, y + cell_h], radius=18, fill=card
+        )
+        sprite = _sprite_image(rec.get("_sprite_bytes"))
+        if sprite is not None:
+            pad = 20
+            max_w, max_h = int(cell_w - pad * 2), int(cell_h - pad * 2 - 22)
+            sp = sprite.copy()
+            sp.thumbnail((max_w, max_h), Image.LANCZOS)
+            px = int(x + (cell_w - sp.width) / 2)
+            py = int(y + (cell_h - 22 - sp.height) / 2)
+            img.paste(sp, (px, py), sp)
+        # caption
+        cap_font = _load_font(True, 20)
+        name = " ".join([str(rec.get("make") or ""), str(rec.get("model") or "")]).strip()
+        if name:
+            tw = draw.textlength(name, font=cap_font)
+            while tw > cell_w - 24 and len(name) > 4:
+                name = name[:-2]
+                tw = draw.textlength(name + "…", font=cap_font)
+            if tw > cell_w - 24:
+                name += "…"
+            draw.text(
+                (x + (cell_w - draw.textlength(name, font=cap_font)) / 2, y + cell_h - 30),
+                name, font=cap_font, fill=muted,
+            )
+
+    out = BytesIO()
+    img.convert("RGB").save(out, format="PNG")
+    return out.getvalue()
+
+
+@router.get("/gs/{share_id}/collage.png")
+async def garage_collage_image(share_id: str):
+    """PUBLIC. Branded collage PNG for OG/Twitter previews."""
+    user = await _user_by_garage_share(share_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="Shared garage not found")
+    records = await _collage_records(user)
+    if not records:
+        raise HTTPException(status_code=404, detail="Shared garage not found")
+    for rec in records:
+        rec["_sprite_bytes"] = await _resolve_sprite_bytes(rec.get("sprite_image"))
+    png = _render_collage(records, user.get("name"))
+    return Response(content=png, media_type="image/png",
+                    headers={"Cache-Control": "public, max-age=3600"})
+
+
+@router.get("/gs/{share_id}", response_class=HTMLResponse)
+async def garage_share_page(share_id: str, request: Request):
+    """PUBLIC crawler HTML: OG/Twitter tags + redirect real browsers to the React page."""
+    user = await _user_by_garage_share(share_id)
+    records = await _collage_records(user) if user else []
+    if not user or not records:
+        raise HTTPException(status_code=404, detail="Shared garage not found")
+
+    base = _base_url(request)
+    owner = user.get("name") or "A driver"
+    title = f"{owner}'s pixel garage · PixelGarage"
+    desc = f"{owner} pixel-forged {len(records)} vehicle{'s' if len(records) != 1 else ''} on PixelGarage. Scan any vehicle to build your own pixel garage."
+    img = f"{base}/api/gs/{share_id}/collage.png"
+    page = f"{base}/gs/{share_id}"
+
+    t, d = html.escape(title), html.escape(desc)
+    page_url = html.escape(page)
+    doc_html = f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>{t}</title>
+<meta name="description" content="{d}"/>
+<meta property="og:type" content="website"/>
+<meta property="og:site_name" content="PixelGarage"/>
+<meta property="og:title" content="{t}"/>
+<meta property="og:description" content="{d}"/>
+<meta property="og:image" content="{img}"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta property="og:url" content="{page_url}"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="{t}"/>
+<meta name="twitter:description" content="{d}"/>
+<meta name="twitter:image" content="{img}"/>
+<link rel="canonical" href="{page_url}"/>
+<meta http-equiv="refresh" content="0; url={page_url}"/>
+<script>window.location.replace({page!r});</script>
+</head>
+<body style="font-family:system-ui,sans-serif;background:#fff;color:#333;text-align:center;padding:3rem">
+<p>Opening this garage on <a href="{page_url}">PixelGarage</a>…</p>
 </body>
 </html>"""
     return HTMLResponse(content=doc_html)

@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import {
   Warehouse, Loader2, ScanLine, Sticker, Tag, Palette,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
-  Radio, MousePointerClick, Upload,
+  Radio, MousePointerClick, Upload, Share2,
 } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "@/lib/api";
@@ -18,6 +18,7 @@ import { ROUTE_TAGS } from "@/lib/routeTags";
 import { traitLabel } from "@/lib/vehicleTraits";
 import { paintParams, paintOptions, paintActive } from "@/lib/paintFilter";
 import VehicleInfoOverlay from "@/components/VehicleInfoOverlay";
+import ShareGarageDialog from "@/components/ShareGarageDialog";
 import { useAuth } from "@/context/AuthContext";
 import { refreshNotifications } from "@/lib/notifications";
 
@@ -65,6 +66,7 @@ export default function GaragePage() {
   const [total, setTotal] = useState(0);
   const [grandTotal, setGrandTotal] = useState(null);
   const [routeCount, setRouteCount] = useState(null);
+  const [shareOpen, setShareOpen] = useState(false);
   const [showHint] = useState(() => {
     try {
       if (sessionStorage.getItem("pg-garage-hint")) return false;
@@ -351,6 +353,16 @@ export default function GaragePage() {
         <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
           My Garage
         </h1>
+        {!user?.is_guest && (
+          <button
+            type="button"
+            data-testid="share-garage-btn"
+            onClick={() => setShareOpen(true)}
+            className="btn-ghost-cozy ml-auto flex items-center gap-2 px-4 py-2 text-sm"
+          >
+            <Share2 className="h-4 w-4" /> <span className="hidden sm:inline">Share garage</span>
+          </button>
+        )}
       </div>
       <p className="mb-8 max-w-2xl font-nunito text-base text-muted-foreground">
         Your whole collection, parked in one place. Filter by type, search for that one special ride,
@@ -515,6 +527,7 @@ export default function GaragePage() {
           }
         />
       )}
+      <ShareGarageDialog open={shareOpen} onOpenChange={setShareOpen} />
     </div>
   );
 }
