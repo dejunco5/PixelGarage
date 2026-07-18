@@ -326,6 +326,11 @@ export default function NotificationBell() {
       const routeMatch = /^\/routes\/(?!new(?:$|\?|\/))([^/?#]+)/.exec(n.link);
       if (routeMatch) {
         openRoute(routeMatch[1]);
+      } else if (n.link.includes("panel=")) {
+        // Add a per-click nonce so the Discover section re-centers even if the
+        // user is already on that page / clicks the same notification again.
+        const sep = n.link.includes("?") ? "&" : "?";
+        navigate(`${n.link}${sep}t=${Date.now()}`);
       } else {
         navigate(n.link);
       }

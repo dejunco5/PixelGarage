@@ -11,7 +11,7 @@ function isDeepLink(pathname, hash) {
 }
 
 export default function NavigationManager() {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, search } = useLocation();
   const navigate = useNavigate();
   const didSessionRedirect = useRef(false);
 
@@ -30,8 +30,11 @@ export default function NavigationManager() {
   // 2) Scroll to the very top on every route change. iOS Safari is unreliable
   //    with a single window.scrollTo, and map/async pages can shift layout a few
   //    frames later, so reset every scrollable root and re-assert over the first
-  //    ~350ms after the new page paints.
+  //    ~350ms after the new page paints. EXCEPTION: when the destination carries
+  //    an intentional in-page target (?panel= spotlight deep-link), skip it so
+  //    CommunityPanel can center that section instead of us yanking to top.
   useEffect(() => {
+    if (new URLSearchParams(search).get("panel")) return;
     const toTop = () => {
       window.scrollTo(0, 0);
       if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
@@ -45,7 +48,7 @@ export default function NavigationManager() {
       cancelAnimationFrame(raf);
       timers.forEach(clearTimeout);
     };
-  }, [pathname]);
+  }, [pathname, search]);
 
   return null;
 }
