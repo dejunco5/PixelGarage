@@ -564,8 +564,8 @@ export default function FeedPage() {
     setLoadingMore(false);
   };
 
-  const typeEntries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-  const traitEntries = Object.entries(traitCounts).sort((a, b) => b[1] - a[1]);
+  const typeEntries = Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const traitEntries = Object.entries(traitCounts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const liveryTotal = Object.values(liveryCounts).reduce((n, c) => n + c, 0);
   const paintOpts = paintOptions({ liveryCounts, colorCounts, liveryTotal });
   const searching = debouncedSearch.length > 0;

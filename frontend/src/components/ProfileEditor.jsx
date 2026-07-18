@@ -10,6 +10,10 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import {
+  Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription,
+} from "@/components/ui/drawer";
+import { useIsMobile } from "@/hooks/useIsMobile";
+import {
   Select,
   SelectTrigger,
   SelectValue,
@@ -24,6 +28,7 @@ const PRESET_AVATARS = Array.from({ length: 10 }, (_, i) => `/avatars/av${i + 1}
 
 export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
   const { checkAuth } = useAuth();
+  const isMobile = useIsMobile();
   const [name, setName] = useState(user.name || "");
   const [email, setEmail] = useState(user.email || "");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -142,20 +147,8 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
 
   const label = "font-fredoka text-sm font-semibold text-foreground";
 
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        data-testid="profile-editor"
-        className="max-h-[88vh] max-w-lg overflow-y-auto rounded-2xl border-2 border-border"
-      >
-        <DialogHeader>
-          <DialogTitle className="font-fredoka text-2xl font-bold">Edit profile</DialogTitle>
-          <DialogDescription className="font-nunito">
-            Customize how you show up around the garage.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="flex flex-col gap-6 py-2">
+  const body = (
+    <div className="flex flex-col gap-6 py-2">
           {/* Avatar */}
           <div className="flex flex-col gap-2">
             <span className={label}>Avatar</span>
@@ -361,26 +354,66 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
             )}
           </div>
         </div>
+  );
 
-        <DialogFooter>
-          <button
-            type="button"
-            data-testid="edit-cancel"
-            onClick={() => onOpenChange(false)}
-            className="btn-ghost-cozy px-5 py-2.5"
+  const footerButtons = (
+    <>
+      <button
+        type="button"
+        data-testid="edit-cancel"
+        onClick={() => onOpenChange(false)}
+        className="btn-ghost-cozy px-5 py-2.5"
+      >
+        Cancel
+      </button>
+      <button
+        type="button"
+        data-testid="edit-save"
+        onClick={save}
+        disabled={saving}
+        className="btn-primary-cozy flex items-center gap-2 px-5 py-2.5 disabled:opacity-60"
+      >
+        {saving && <Loader2 className="h-4 w-4 animate-spin" />} Save changes
+      </button>
+    </>
+  );
+
+  if (isMobile) {
+    return (
+      <Drawer open={open} onOpenChange={(o) => !saving && onOpenChange(o)}>
+        <DrawerContent data-no-ptr data-testid="profile-editor" className="max-h-[92dvh] font-nunito">
+          <DrawerHeader className="px-4 pb-2 pt-0 text-left">
+            <DrawerTitle className="font-fredoka text-2xl font-bold text-foreground">Edit profile</DrawerTitle>
+            <DrawerDescription className="font-nunito text-sm text-muted-foreground">
+              Customize how you show up around the garage.
+            </DrawerDescription>
+          </DrawerHeader>
+          <div data-no-ptr className="flex-1 overflow-y-auto overscroll-contain px-4">{body}</div>
+          <div
+            className="flex justify-end gap-2 border-t-2 border-border p-4"
+            style={{ paddingBottom: "max(env(safe-area-inset-bottom), 1rem)" }}
           >
-            Cancel
-          </button>
-          <button
-            type="button"
-            data-testid="edit-save"
-            onClick={save}
-            disabled={saving}
-            className="btn-primary-cozy flex items-center gap-2 px-5 py-2.5 disabled:opacity-60"
-          >
-            {saving && <Loader2 className="h-4 w-4 animate-spin" />} Save changes
-          </button>
-        </DialogFooter>
+            {footerButtons}
+          </div>
+        </DrawerContent>
+      </Drawer>
+    );
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        data-testid="profile-editor"
+        className="max-h-[88vh] max-w-lg overflow-y-auto rounded-2xl border-2 border-border"
+      >
+        <DialogHeader>
+          <DialogTitle className="font-fredoka text-2xl font-bold">Edit profile</DialogTitle>
+          <DialogDescription className="font-nunito">
+            Customize how you show up around the garage.
+          </DialogDescription>
+        </DialogHeader>
+        {body}
+        <DialogFooter>{footerButtons}</DialogFooter>
       </DialogContent>
     </Dialog>
   );

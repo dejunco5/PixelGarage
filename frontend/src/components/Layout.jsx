@@ -10,6 +10,10 @@ import NotificationBell from "@/components/NotificationBell";
 import PullToRefresh from "@/components/PullToRefresh";
 import BottomTabBar from "@/components/BottomTabBar";
 import {
+  Drawer, DrawerTrigger, DrawerContent, DrawerHeader, DrawerTitle,
+} from "@/components/ui/drawer";
+import { useIsMobile } from "@/hooks/useIsMobile";
+import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
@@ -22,6 +26,8 @@ export default function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const isMobile = useIsMobile();
+  const [menuOpen, setMenuOpen] = useState(false);
   const [adminUnread, setAdminUnread] = useState(0);
 
   useEffect(() => {
@@ -101,6 +107,88 @@ export default function Layout() {
 
             <NotificationBell />
 
+            {isMobile ? (
+              <Drawer open={menuOpen} onOpenChange={setMenuOpen}>
+                <DrawerTrigger asChild>
+                  <button
+                    data-testid="user-menu-btn"
+                    title="Account menu"
+                    className="relative flex items-center gap-1 rounded-xl border-2 border-b-4 border-border bg-card py-1 pl-1 pr-1.5 text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+                  >
+                    {user?.picture ? (
+                      <img src={user.picture} alt="" className="h-7 w-7 rounded-lg object-cover" />
+                    ) : (
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/15 text-primary">
+                        <User className="h-4 w-4" />
+                      </span>
+                    )}
+                    <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                    {adminUnread > 0 && (
+                      <span
+                        data-testid="user-menu-admin-dot"
+                        className="absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-card bg-destructive"
+                      />
+                    )}
+                  </button>
+                </DrawerTrigger>
+                <DrawerContent data-no-ptr data-testid="user-menu" className="max-h-[85vh] font-fredoka">
+                  <DrawerHeader className="px-4 pb-2 pt-0 text-left">
+                    <DrawerTitle className="truncate text-base font-bold text-foreground">
+                      {user?.name || "Driver"}
+                    </DrawerTitle>
+                    {user?.email && (
+                      <span className="truncate font-nunito text-sm font-normal text-muted-foreground">
+                        {user.email}
+                      </span>
+                    )}
+                  </DrawerHeader>
+                  <div data-no-ptr className="flex flex-col gap-1 overflow-y-auto overscroll-contain px-3 pb-8">
+                    {[
+                      { to: "/profile", testid: "nav-profile", Icon: User, label: "Profile" },
+                      { to: "/settings", testid: "nav-settings", Icon: Settings, label: "Settings" },
+                      { to: "/pro", testid: "m-nav-pro", Icon: Crown, label: user?.is_pro ? "Pro active" : "Go Pro", accent: true },
+                      ...(user?.is_admin
+                        ? [{ to: "/admin", testid: "nav-admin", Icon: ShieldCheck, label: "Admin", badge: adminUnread }]
+                        : []),
+                      { to: "/support", testid: "nav-support", Icon: LifeBuoy, label: "Support" },
+                    ].map((it) => (
+                      <button
+                        key={it.to}
+                        data-testid={it.testid}
+                        onClick={() => {
+                          setMenuOpen(false);
+                          navigate(it.to);
+                        }}
+                        className={`flex items-center gap-3 rounded-xl px-3 py-3 text-left text-base font-semibold transition-colors hover:bg-muted ${
+                          it.accent ? "text-primary" : "text-foreground"
+                        }`}
+                      >
+                        <it.Icon className="h-5 w-5" /> {it.label}
+                        {it.badge > 0 && (
+                          <span
+                            data-testid="nav-admin-badge"
+                            className="ml-auto flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-destructive px-1 font-fredoka text-xs font-bold text-destructive-foreground"
+                          >
+                            {it.badge > 99 ? "99+" : it.badge}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                    <div className="my-1 border-t-2 border-border" />
+                    <button
+                      data-testid="logout-btn"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        handleLogout();
+                      }}
+                      className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-base font-semibold text-destructive transition-colors hover:bg-destructive/10"
+                    >
+                      <LogOut className="h-5 w-5" /> Log out
+                    </button>
+                  </div>
+                </DrawerContent>
+              </Drawer>
+            ) : (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
@@ -205,6 +293,7 @@ export default function Layout() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            )}
           </div>
         </div>
       </header>

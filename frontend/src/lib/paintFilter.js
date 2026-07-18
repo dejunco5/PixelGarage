@@ -11,8 +11,8 @@ export function paintParams(value) {
 // Flat option list for the FilterSortMenu: All, [Any livery + each livery], each color.
 export function paintOptions({ liveryCounts = {}, colorCounts = {}, liveryTotal = 0 }) {
   const opts = [{ id: "all", label: "All" }];
-  const lv = Object.entries(liveryCounts).sort((a, b) => b[1] - a[1]);
-  const cl = Object.entries(colorCounts).sort((a, b) => b[1] - a[1]);
+  const lv = Object.entries(liveryCounts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const cl = Object.entries(colorCounts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   if (lv.length) {
     opts.push({ id: "__any__", label: "Any livery", count: liveryTotal });
     lv.forEach(([name, count]) => opts.push({ id: `l:${name}`, label: name, count }));
