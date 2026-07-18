@@ -657,3 +657,8 @@ Verified by testing agent iter46: 100% frontend, all PASS, zero bugs (incl. real
 - Applied the Garage sticky-controls pattern to the Community Feed tab (FeedPage feed view): the controls row (Vehicles/Routes CategoryToggle + SearchBox + Filter & Sort) is now sticky (sticky top-[68px] z-30, full-width -mx-4/-mx-8, blurred bg, bottom border). "Latest catches" heading + ActiveFilterChips stay non-sticky. data-testid=feed-sticky-controls.
 - Correctly scoped: only shows in Feed view (parent hidden in Discover, where the discover-section-nav applies instead).
 - Verified live (demo): bar pins at top 68 while scrolled (scrollY 1600), Routes tab switch works mid-scroll, hidden in Discover while discover-section-nav shows. App-wide consistency now: Discover=section jump-nav; Feed & Garage=sticky controls bar.
+
+## Map sticky controls + Routes page assessment (2026-07-18)
+- RoutesPage: NO sticky bar added — it's a create-route page (Record live / Draw on map / Import GPX) with no list or filter controls. Saved routes are browsed in Garage (Routes tab) and Community Feed (Routes tab), both of which already have sticky controls.
+- MapPage: made the layer/controls row (Scans / Routes / Near me toggles) sticky (sticky top-[68px] z-30, full-width -mx-4/-mx-8, blurred bg, bottom border). data-testid=map-sticky-controls. Verified no Leaflet overlap — the map container's overflow-hidden clips map panes so the z-30 sticky bar stays on top (elementFromPoint at bar center resolves inside the bar while the map is scrolled under it).
+- App-wide sticky navigation now consistent: Discover=section jump-nav; Feed & Garage=sticky controls bar; Map=sticky layer controls; Routes=n/a (creation page).
