@@ -40,7 +40,7 @@ async def notify_badges(user_id, new_badges):
             f"Badge unlocked: {b['name']}",
             b.get("description") or "",
             b.get("icon") or "Award",
-            link="/profile",
+            link=f"/profile?badge={b['id']}",
             dedupe_key=f"badge:{b['id']}",
         )
 
@@ -93,6 +93,6 @@ async def notify_spotlight(user_id, kind, make, model, vehicle_id):
         f"Spotlight: {label}!",
         f"Your {make} {model} just entered the community's {label}.",
         "Gem" if kind == "rarest" else "Heart",
-        link="/feed?view=discover",
+        link=f"/feed?view=discover&focusTile={vehicle_id}",
         dedupe_key=f"spotlight:{kind}:{vehicle_id}",
     )

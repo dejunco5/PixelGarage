@@ -85,6 +85,23 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
     return () => clearTimeout(t);
   }, [searchParams, rarest, topHearts]);
 
+  // Deep-link from a "Spotlight" notification: center + flash the exact vehicle tile.
+  const focusedTileRef = useRef(false);
+  useEffect(() => {
+    const tile = searchParams.get("focusTile");
+    if (!tile || focusedTileRef.current) return;
+    if (!rarest.length && !topHearts.length) return;
+    const el = document.querySelector(
+      `[data-testid="rarest-${tile}"], [data-testid="top-heart-${tile}"]`
+    );
+    if (!el) return;
+    focusedTileRef.current = true;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.classList.add("card-focus-highlight");
+    const t = setTimeout(() => el.classList.remove("card-focus-highlight"), 2600);
+    return () => clearTimeout(t);
+  }, [searchParams, rarest, topHearts]);
+
   const s = stats || {};
   const v = (x) => (x == null ? "—" : x);
   const cards = [

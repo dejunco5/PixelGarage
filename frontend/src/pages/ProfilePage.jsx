@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Loader2, User, ScanLine, Layers, Car, Award, RotateCcw, Pencil, MapPin, Star, Shapes, Route as RouteIcon, Gauge, Target, Flame, Crown, ShieldCheck } from "lucide-react";
 import api from "@/lib/api";
 import BadgeVault from "@/components/BadgeVault";
@@ -47,8 +47,23 @@ export default function ProfilePage() {
   const [vaultOpen, setVaultOpen] = useState(false);
   const [newBadgeCount, setNewBadgeCount] = useState(getNewBadgeIds().length);
   const [recentIds, setRecentIds] = useState([]);
+  const [focusBadge, setFocusBadge] = useState(null);
   const { user: authUser, setUser } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Deep-link from a "Badge unlocked" notification: open the vault focused on
+  // that badge, then strip the param so re-opening doesn't re-focus.
+  useEffect(() => {
+    const b = searchParams.get("badge");
+    if (!b) return;
+    setFocusBadge(b);
+    setRecentIds(getNewBadgeIds());
+    setVaultOpen(true);
+    searchParams.delete("badge");
+    setSearchParams(searchParams, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const openVault = () => {
     setRecentIds(getNewBadgeIds());
@@ -220,7 +235,7 @@ export default function ProfilePage() {
         <StatTile testid="quest-streak-tile" icon={Flame} label="Quest Streak" value={`${stats.quest_streak ?? 0}d`} />
       </div>
 
-      <BadgeVault open={vaultOpen} onOpenChange={setVaultOpen} badges={badges} recentIds={recentIds} />
+      <BadgeVault open={vaultOpen} onOpenChange={setVaultOpen} badges={badges} recentIds={recentIds} focusId={focusBadge} />
     </div>
   );
 }

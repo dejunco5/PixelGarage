@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Award, Sparkles } from "lucide-react";
 import BadgeCard from "@/components/BadgeCard";
 import {
@@ -8,9 +9,22 @@ import {
 } from "@/components/ui/drawer";
 import { useIsMobile } from "@/hooks/useIsMobile";
 
-export default function BadgeVault({ open, onOpenChange, badges, recentIds = [] }) {
+export default function BadgeVault({ open, onOpenChange, badges, recentIds = [], focusId = null }) {
   const isMobile = useIsMobile();
   const recentSet = new Set(recentIds);
+
+  // Deep-link from a badge notification: scroll the badge into center + flash it.
+  useEffect(() => {
+    if (!open || !focusId) return;
+    const t = setTimeout(() => {
+      const el = document.querySelector(`[data-testid="badge-${focusId}"]`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("card-focus-highlight");
+      setTimeout(() => el.classList.remove("card-focus-highlight"), 2600);
+    }, 450);
+    return () => clearTimeout(t);
+  }, [open, focusId]);
   // Only surface recently-unlocked badges that are actually earned.
   const recent = badges.filter((b) => recentSet.has(b.id) && b.earned);
   // Earned badges first (order preserved within each group), unearned stay a mystery.
