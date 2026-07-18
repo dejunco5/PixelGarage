@@ -251,7 +251,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
       {stats && (rarest.length > 0 || topHearts.length > 0 || boards) && (
         <div
           data-testid="discover-section-nav"
-          className="sticky top-[68px] z-30 -mx-5 mb-5 border-b-2 border-border/60 bg-card/95 px-5 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6"
+          className="sticky top-[var(--app-header-h)] z-30 -mx-5 mb-5 border-b-2 border-border/60 bg-card/95 px-5 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6"
         >
           <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {[

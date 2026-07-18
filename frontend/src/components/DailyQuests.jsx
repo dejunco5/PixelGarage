@@ -8,6 +8,7 @@ import {
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { QUESTS_REFRESH_EVENT } from "@/lib/quests";
+import { markScrollTop } from "@/lib/scrollIntent";
 
 const ICONS = {
   ScanLine, ImagePlus, Palette, Flame, KeyRound, Route: RouteIcon, Milestone,
@@ -39,7 +40,7 @@ function QuestRow({ quest, interactive }) {
   const Wrapper = interactive ? "button" : "div";
   return (
     <Wrapper
-      {...(interactive ? { type: "button", onClick: () => navigate(to) } : {})}
+      {...(interactive ? { type: "button", onClick: () => { markScrollTop(); navigate(to); } } : {})}
       data-testid={`quest-row-${quest.cat}`}
       data-done={done ? "true" : "false"}
       className={`flex w-full items-center gap-3 rounded-xl border-2 px-3 py-2.5 text-left transition-all duration-150 ${

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { NavLink, useNavigate, useLocation, Outlet, Link } from "react-router-dom";
 import { User, LogOut, Crown, Settings, LifeBuoy, ShieldCheck, ChevronDown } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -31,6 +31,25 @@ export default function Layout() {
   const isMobile = useIsMobile();
   const [menuOpen, setMenuOpen] = useState(false);
   const [adminUnread, setAdminUnread] = useState(0);
+  const headerRef = useRef(null);
+
+  // Publish the live header height as --app-header-h so sticky sub-navs (Feed,
+  // Garage, Discover, Map) always pin flush below it — including the taller
+  // demo banner state — without hardcoding a pixel value.
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const setH = () =>
+      document.documentElement.style.setProperty("--app-header-h", `${el.offsetHeight}px`);
+    setH();
+    const ro = new ResizeObserver(setH);
+    ro.observe(el);
+    window.addEventListener("resize", setH);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", setH);
+    };
+  }, []);
 
   useEffect(() => {
     if (!user?.is_admin) return;
@@ -54,6 +73,7 @@ export default function Layout() {
       <PullToRefresh />
       <DemoTour />
       <header
+        ref={headerRef}
         data-testid="app-header"
         className="sticky top-0 z-50 w-full border-b-2 border-border bg-card/90 backdrop-blur-xl"
       >

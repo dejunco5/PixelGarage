@@ -4,6 +4,7 @@
 
 @layer base {
     :root {
+        --app-header-h: 68px;
         --background: 42 45% 98%;
         --foreground: 11 14% 15%;
         --card: 0 0% 100%;
