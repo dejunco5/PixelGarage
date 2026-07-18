@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import {
   Bell, Award, Target, Flame, Gem, Heart, AlarmClock, CheckCheck, Trash2,
   Loader2, ScanLine, Route as RouteIcon, KeyRound, Palette, Sparkles, Radio,
-  MousePointerClick, Upload, Key, Car, Milestone,
+  MousePointerClick, Upload, Key, Car, Milestone, Circle, CircleDot,
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -154,6 +154,16 @@ export default function NotificationBell() {
     }
   };
 
+  const toggleRead = async (n, e) => {
+    e.stopPropagation();
+    const newRead = !n.read;
+    const delta = newRead ? -1 : 1;
+    setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: newRead } : x)));
+    setUnread((u) => Math.max(0, u + delta));
+    setByType((prev) => ({ ...prev, [n.type]: Math.max(0, (prev[n.type] || 0) + delta) }));
+    api.post(`/notifications/${n.id}/${newRead ? "read" : "unread"}`).catch(() => {});
+  };
+
   const markAllRead = async () => {
     setItems((prev) => (prev || []).map((x) => ({ ...x, read: true })));
     setUnread(0);
@@ -261,11 +271,19 @@ export default function NotificationBell() {
     const Icon = ICONS[n.icon] || Bell;
     return (
       <li key={n.id}>
-        <button
+        <div
           data-testid={`notif-item-${n.id}`}
           data-read={n.read ? "true" : "false"}
+          role="button"
+          tabIndex={0}
           onClick={() => onItemClick(n)}
-          className={`flex w-full items-start gap-3 border-b border-border/60 px-4 py-3 text-left transition-colors hover:bg-muted/60 ${
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onItemClick(n);
+            }
+          }}
+          className={`flex w-full cursor-pointer items-start gap-3 border-b border-border/60 px-4 py-3 text-left transition-colors hover:bg-muted/60 ${
             n.read ? "" : "bg-primary/5"
           }`}
         >
@@ -281,9 +299,6 @@ export default function NotificationBell() {
               <span className="flex-1 truncate font-fredoka text-sm font-semibold text-foreground">
                 {n.title}
               </span>
-              {!n.read && (
-                <span className="h-2 w-2 shrink-0 rounded-full bg-primary" aria-label="unread" />
-              )}
             </span>
             {n.body && (
               <span className="mt-0.5 block font-nunito text-xs leading-snug text-muted-foreground">
@@ -294,7 +309,17 @@ export default function NotificationBell() {
               {timeAgo(n.created_at)}
             </span>
           </span>
-        </button>
+          <button
+            data-testid={`notif-toggle-${n.id}`}
+            data-read={n.read ? "true" : "false"}
+            onClick={(e) => toggleRead(n, e)}
+            title={n.read ? "Mark as unread" : "Mark as read"}
+            aria-label={n.read ? "Mark as unread" : "Mark as read"}
+            className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            {n.read ? <Circle className="h-3.5 w-3.5" /> : <CircleDot className="h-4 w-4 text-primary" />}
+          </button>
+        </div>
       </li>
     );
   };

@@ -53,6 +53,16 @@ async def mark_read(notif_id: str, user: dict = Depends(current_user)):
     return {"ok": True}
 
 
+@router.post("/notifications/{notif_id}/unread")
+async def mark_unread(notif_id: str, user: dict = Depends(current_user)):
+    res = await db.notifications.update_one(
+        {"id": notif_id, "user_id": user["user_id"]}, {"$set": {"read": False}}
+    )
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Notification not found")
+    return {"ok": True}
+
+
 @router.post("/notifications/read-all")
 async def mark_all_read(user: dict = Depends(current_user)):
     await db.notifications.update_many(
