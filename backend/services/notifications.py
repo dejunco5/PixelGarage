@@ -88,11 +88,12 @@ async def notify_streak_risk(user_id, date, streak_count):
 
 async def notify_spotlight(user_id, kind, make, model, vehicle_id):
     label = "Rarest Finds" if kind == "rarest" else "Most Loved"
+    focus_kind = "rarest" if kind == "rarest" else "loved"
     await notify(
         user_id, "spotlight",
         f"Spotlight: {label}!",
         f"Your {make} {model} just entered the community's {label}.",
         "Gem" if kind == "rarest" else "Heart",
-        link=f"/feed?view=discover&focusTile={vehicle_id}",
+        link=f"/feed?view=discover&focusTile={vehicle_id}&focusKind={focus_kind}",
         dedupe_key=f"spotlight:{kind}:{vehicle_id}",
     )

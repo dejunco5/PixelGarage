@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-06-18 — Notification deep-link edge cases (badge on profile + rarest/loved disambiguation)
+- BUG 1: Tapping a badge notification while ALREADY on /profile didn't open the vault/center the badge — ProfilePage deep-link effect had `[]` deps. Fixed: effect now keys off the `?badge=` param value so it re-runs on client-side navigation. (BadgeVault's own `[open, focusId]` centering already handled re-focus.)
+- BUG 2: A vehicle in BOTH Rarest Finds and Most Loved always centered on Rarest — `querySelector("rarest-X, top-heart-X")` returns the first DOM match (rarest renders first). Fixed: spotlight link now carries `focusKind` (rarest|loved); `services/notifications.py notify_spotlight` emits it, and CommunityPanel prefers that section's selector (falls back to the other if absent).
+- Verified on mobile (390x844): badge-notif-from-bell while on /profile opens vault + centers badge at 0px; focusKind=rarest centers Rarest Finds (0px, loved off 154px); focusKind=loved centers Most Loved (0px, rarest off -154px). User confirmed tested.
+
+
 ## 2026-06-18 — Spotlight notification centering fix + admin notification seed
 - Seeded admin account (darkeyedjunco510@icloud.com) with 9 notifications (7 unread / 2 read) across 5 types (badge, quest, streak, streak_risk, spotlight) incl. 2 long-body entries for wrapping/centering stress tests.
 - ROOT CAUSE of "spotlight doesn't center on Community": two issues —
