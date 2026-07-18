@@ -14,6 +14,8 @@ from datetime import datetime, timezone, timedelta
 from motor.motor_asyncio import AsyncIOMotorClient
 from dotenv import load_dotenv
 
+from demo_route_paths import DEMO_ROUTE_PATHS
+
 load_dotenv()
 
 DEMO_SOURCE_EMAIL = "demo@pixelgarage.app"
@@ -160,21 +162,22 @@ async def main():
             }
             await db.car_records.insert_one(rec)
 
-        # one public route per persona — in a distinct city (offset from vehicles)
-        cx, cy = CITY_POOL[(10 + pi) % len(CITY_POOL)]
-        pts = [{"lat": cx + i * 0.004, "lng": cy + i * 0.006} for i in range(6)]
+        # one public route per persona — real street-following path (distinct city)
         route_names = ["Coastal Cruise", "Downtown Loop", "Mountain Pass Run",
                        "Sunset Boulevard", "Old Town Wander"]
+        rname = route_names[pi % len(route_names)]
+        rpath = DEMO_ROUTE_PATHS.get(rname, {})
+        pts = rpath.get("points") or [{"lat": 34.0522, "lng": -118.2437}, {"lat": 34.056, "lng": -118.24}]
         await db.routes.insert_one({
             "id": str(uuid.uuid4()),
             "user_id": pid,
             "user_name": p["name"],
             "user_picture": p["av"],
             "persona": True,
-            "name": route_names[pi % len(route_names)],
+            "name": rname,
             "description": "A favorite drive worth remembering.",
             "points": pts,
-            "distance_km": round(3.5 + pi * 1.4, 2),
+            "distance_km": rpath.get("distance_km", round(3.5 + pi * 1.4, 2)),
             "duration_sec": 1200 + pi * 400,
             "source": "manual",
             "visibility": "public",

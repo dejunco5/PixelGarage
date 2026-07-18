@@ -115,6 +115,10 @@ class RouteNotesUpdate(BaseModel):
     tags: Optional[List[str]] = None
 
 
+class RouteVisibilityUpdate(BaseModel):
+    visibility: Literal["public", "unlisted"]
+
+
 class CollectRequest(BaseModel):
     owned: bool = False
     notes: Optional[str] = Field(default=None, max_length=1000)
