@@ -364,7 +364,7 @@ export default function MapPage() {
       </p>
       <div
         data-testid="map-sticky-controls"
-        className="sticky top-[68px] z-30 -mx-4 mb-8 border-b-2 border-border/60 bg-background/95 px-4 py-3 backdrop-blur-md sm:-mx-8 sm:px-8"
+        className="sticky top-[var(--app-header-h)] z-30 -mx-4 mb-8 border-b-2 border-border/60 bg-background/95 px-4 py-3 backdrop-blur-md sm:-mx-8 sm:px-8"
       >
         <div className="flex items-center gap-3 font-nunito text-xs">
         <button

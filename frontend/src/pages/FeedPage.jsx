@@ -392,7 +392,7 @@ export default function FeedPage() {
 
       <div
         data-testid="feed-sticky-controls"
-        className="sticky top-[68px] z-30 -mx-4 mb-6 border-b-2 border-border/60 bg-background/95 px-4 py-3 backdrop-blur-md sm:-mx-8 sm:px-8"
+        className="sticky top-[var(--app-header-h)] z-30 -mx-4 mb-6 border-b-2 border-border/60 bg-background/95 px-4 py-3 backdrop-blur-md sm:-mx-8 sm:px-8"
       >
         <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
         <CategoryToggle

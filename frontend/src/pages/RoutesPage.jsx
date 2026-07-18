@@ -6,6 +6,7 @@ import AdSlot from "@/components/AdSlot";
 import DailyQuests from "@/components/DailyQuests";
 import { useAuth } from "@/context/AuthContext";
 import { parseGpx } from "@/lib/routeUtils";
+import { markScrollTop } from "@/lib/scrollIntent";
 
 function OptionCard({ Icon, title, desc, onClick, testid }) {
   return (
@@ -50,6 +51,7 @@ export default function RoutesPage() {
         toast.error("Couldn't find a track in that GPX file.");
         return;
       }
+      markScrollTop();
       navigate("/routes/new?mode=gpx", { state: { points } });
     } catch {
       toast.error("Failed to read the GPX file.");
@@ -108,14 +110,14 @@ export default function RoutesPage() {
             Icon={Radio}
             title="Record live"
             desc="Auto-track your GPS position while the app is open — perfect for a fresh drive."
-            onClick={() => navigate("/routes/new?mode=live")}
+            onClick={() => { markScrollTop(); navigate("/routes/new?mode=live"); }}
           />
           <OptionCard
             testid="new-route-manual"
             Icon={MousePointerClick}
             title="Draw on map"
             desc="Tap points on the map to sketch out a route by hand."
-            onClick={() => navigate("/routes/new?mode=manual")}
+            onClick={() => { markScrollTop(); navigate("/routes/new?mode=manual"); }}
           />
           <OptionCard
             testid="new-route-gpx"
