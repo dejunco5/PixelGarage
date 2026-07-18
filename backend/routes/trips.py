@@ -1,6 +1,6 @@
 import re
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 from fastapi import APIRouter, HTTPException, Depends
 
@@ -12,6 +12,7 @@ from services.geo import path_distance_km, fetch_weather
 from services.gamification import apply_badges
 from services.quests import evaluate_quests
 from services.reactions import attach
+from services.notifications import notify_trending_route
 
 router = APIRouter()
 
@@ -238,6 +239,68 @@ async def routes_for_vehicle(vehicle_id: str, user: dict = Depends(current_user)
     ).sort("driven_at", -1).to_list(200)
     return [_with_path(_public(d)) for d in docs]
 
+
+
+@router.get("/routes/trending")
+async def trending_route(user: dict = Depends(current_user)):
+    """The community's most-reacted PUBLIC route this week (viewer-aware).
+    Falls back to the all-time most-reacted route. Notifies the owner once/week."""
+    if user.get("is_guest"):
+        query = {"persona": True, "visibility": "public"}
+    else:
+        query = route_filter(user, {"visibility": "public"})
+    docs = await db.routes.find(query, {"_id": 0}).limit(1000).to_list(1000)
+    docs = [d for d in docs if d.get("points")]
+    if not docs:
+        return {"route": None}
+    by_id = {d["id"]: d for d in docs}
+    ids = list(by_id.keys())
+
+    async def _top(match_extra):
+        rows = await db.reactions.aggregate([
+            {"$match": {"target_type": "route", "target_id": {"$in": ids}, **match_extra}},
+            {"$group": {"_id": "$target_id", "c": {"$sum": 1}}},
+            {"$sort": {"c": -1}},
+            {"$limit": 1},
+        ]).to_list(1)
+        return rows[0] if rows else None
+
+    week_ago = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+    top = await _top({"updated_at": {"$gte": week_ago}})
+    this_week = top is not None
+    if not top:
+        top = await _top({})
+    if not top:
+        return {"route": None}
+
+    d = by_id[top["_id"]]
+    pts = d["points"]
+
+    # Notify the owner (once per week), unless the owner is a guest/persona.
+    owner_id = d.get("user_id")
+    if owner_id and not d.get("persona"):
+        owner = await db.users.find_one({"user_id": owner_id}, {"_id": 0, "is_guest": 1})
+        if owner and not owner.get("is_guest"):
+            week = datetime.now(timezone.utc).strftime("%G-W%V")
+            await notify_trending_route(
+                owner_id, d.get("name") or "route", d["id"],
+                dedupe_key=f"trending:{d['id']}:{week}",
+            )
+
+    return {"route": {
+        "id": d["id"],
+        "name": d.get("name"),
+        "distance_km": d.get("distance_km"),
+        "duration_sec": d.get("duration_sec"),
+        "user_id": d.get("user_id"),
+        "user_name": d.get("user_name"),
+        "user_picture": d.get("user_picture"),
+        "lat": pts[0]["lat"],
+        "lng": pts[0]["lng"],
+        "path": _downsample(pts),
+        "reactions": top["c"],
+        "this_week": this_week,
+    }}
 
 
 @router.get("/map/routes")

@@ -16,6 +16,7 @@ PREF_KEY = {
     "streak": "streaks",
     "streak_risk": "streaks",
     "spotlight": "spotlight",
+    "trending": "spotlight",
     "reaction": "reactions",
     "leaderboard": "leaderboard",
     "pro": "pro",
@@ -196,6 +197,17 @@ async def notify_pro(user_id, kind, dedupe_key=None):
     if not copy:
         return
     await notify(user_id, "pro", copy[0], copy[1], copy[2], link="/pro", dedupe_key=dedupe_key)
+
+
+async def notify_trending_route(user_id, route_name, route_id, dedupe_key=None):
+    await notify(
+        user_id, "trending",
+        "Trending route! 🔥",
+        f'Your route "{route_name}" is the community\'s trending route this week.',
+        "Route",
+        link=f"/routes/{route_id}",
+        dedupe_key=dedupe_key,
+    )
 
 
 async def notify_leaderboard(user_id, rank, dedupe_key=None):
