@@ -79,6 +79,7 @@ class ItemUpdate(BaseModel):
 _COLLECTIONS = {
     "dmca": lambda: db.dmca_requests,
     "contact": lambda: db.support_requests,
+    "bug": lambda: db.bug_reports,
 }
 
 
@@ -87,7 +88,26 @@ async def admin_counts(_: dict = Depends(require_admin)):
     unread = {"read": False, "archived": {"$ne": True}}
     dmca = await db.dmca_requests.count_documents(unread)
     contact = await db.support_requests.count_documents(unread)
-    return {"dmca": dmca, "contact": contact, "total": dmca + contact}
+    bug = await db.bug_reports.count_documents(unread)
+    return {"dmca": dmca, "contact": contact, "bug": bug, "total": dmca + contact + bug}
+
+
+@router.get("/admin/bug")
+async def list_bug(archived: bool = False, _: dict = Depends(require_admin)):
+    q = {"archived": True} if archived else {"archived": {"$ne": True}}
+    docs = await db.bug_reports.find(q, {"_id": 0}).sort("created_at", -1).limit(200).to_list(200)
+    return {"reports": docs}
+
+
+@router.post("/admin/bug/update")
+async def update_bug(req: ItemUpdate, _: dict = Depends(require_admin)):
+    return await _update_item("bug", req)
+
+
+@router.post("/admin/bug/read-all")
+async def read_all_bug(_: dict = Depends(require_admin)):
+    r = await db.bug_reports.update_many({"read": False, "archived": {"$ne": True}}, {"$set": {"read": True}})
+    return {"updated": r.modified_count}
 
 
 @router.get("/admin/dmca")

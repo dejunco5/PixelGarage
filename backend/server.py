@@ -59,7 +59,7 @@ app.add_middleware(
 _GUEST_WRITE_ALLOW = {
     "/api/auth/logout", "/api/auth/register", "/api/auth/login",
     "/api/auth/google-session", "/api/auth/demo", "/api/support/dmca",
-    "/api/support/contact",
+    "/api/support/contact", "/api/support/bug",
     # Read-only info lookup (only upserts a shared cache) — needed so demo
     # visitors can view populated vehicle detail pages.
     "/api/vehicle-info",
