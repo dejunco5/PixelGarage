@@ -67,8 +67,29 @@ async def _leaderboard():
         await notify_leaderboard(u["user_id"], i + 1, dedupe_key=f"leaderboard:{week}")
 
 
+async def _spotlights():
+    """Weekly re-celebration: notify owners whose vehicles are currently in the
+    community Rarest Finds or are the #1 Most Loved. Weekly dedupe keys inside
+    the notify helpers make this fire at most once per ISO week per vehicle, so
+    a car that re-enters a spotlight in a later week gets celebrated again."""
+    from routes.community import (
+        _rarest_rows, _top_hearts_items, maybe_notify_rarest, _maybe_notify_most_loved,
+    )
+    viewer = {"is_guest": False}
+    for r in await _rarest_rows(6, viewer):
+        await maybe_notify_rarest(r["id"])
+    items = await _top_hearts_items(6, viewer)
+    if items and items[0]["kind"] == "vehicle":
+        await _maybe_notify_most_loved(items[0]["id"])
+
+
 async def _run():
-    for name, fn in (("pro_expiry", _pro_expiry), ("digest", _weekly_digest), ("leaderboard", _leaderboard)):
+    for name, fn in (
+        ("pro_expiry", _pro_expiry),
+        ("digest", _weekly_digest),
+        ("leaderboard", _leaderboard),
+        ("spotlights", _spotlights),
+    ):
         try:
             await fn()
         except Exception as e:
