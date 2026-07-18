@@ -6,6 +6,7 @@
 - DATE GROUPING: items bucketed into Today / This week / Earlier with sticky subheaders (`notif-group-{today|week|earlier}`).
 - LOAD MORE: paginated (`notif-load-more`, PAGE=20) with a "Load more (N)" button that appends the next page; disappears when exhausted.
 - UNREAD COUNT BADGES on chips (`notif-filter-count-{key}`): `GET /notifications/count` now returns `by_type` (unread grouped by type); each chip shows its unread count (Streaks = streak+streak_risk). Live-updates on read/mark-all/clear via optimistic byType + count refresh. Verified: All 11 / Badges 4 / Quests 2 / Spotlights 3 / Streaks 2.
+- PER-ROW READ/UNREAD TOGGLE (`notif-toggle-{id}`): a right-side circle button on each notification (filled CircleDot = unread, hollow Circle = read) flips read state IN PLACE without navigating (stopPropagation). New backend `POST /notifications/{id}/unread` mirrors `/read`. Row changed from `<button>` to `role=button` div so the toggle isn't a nested button. Badge + chip counts update live. Verified: read 3→2, unread 2→3, no navigation, panel stays open.
 - BACKEND `GET /notifications` now accepts `offset` + `type` (comma list → `$in`) and returns `total` alongside `items`/`unread`. Default limit 50→20.
 - Mark-all-read disabled keys off global `unread`; Clear-all off `total`.
 - Verified on demo (26 seeded notifs): Badges filter=13, Streaks=3, load-more 20→26 reveals Earlier group and hides the button. Seed data cleaned up after.
