@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Crown } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -19,30 +19,52 @@ function ensureScript() {
 
 // Renders a responsive AdSense unit. Hidden for Pro users and when no client id is set.
 export default function AdSlot({ slot = "", className = "", label = true, nudge = false, testid = "ad-slot" }) {
-  const ref = useRef(null);
+  const wrapRef = useRef(null);
+  const insRef = useRef(null);
   const pushed = useRef(false);
+  const [visible, setVisible] = useState(false);
   const { user } = useAuth();
   const isPro = user && user.is_pro;
 
+  // Only mount the <ins> once the wrapper actually has a width. Rendering /
+  // pushing an AdSense unit while it sits inside a hidden tab (width 0) throws
+  // "No slot size for availableWidth=0", so we wait until it becomes visible.
   useEffect(() => {
     if (!CLIENT || isPro) return;
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const check = () => {
+      if (wrap.offsetWidth > 0) {
+        setVisible(true);
+        return true;
+      }
+      return false;
+    };
+    if (check()) return;
+    const ro = new ResizeObserver(() => {
+      if (check()) ro.disconnect();
+    });
+    ro.observe(wrap);
+    return () => ro.disconnect();
+  }, [isPro]);
+
+  useEffect(() => {
+    if (!visible || pushed.current) return;
     ensureScript();
-    const ins = ref.current;
-    // Push once per <ins>; guards against StrictMode double-invoke / remounts
-    // which otherwise trigger an async adsbygoogle TagError.
-    if (!ins || pushed.current || ins.getAttribute("data-adsbygoogle-status")) return;
+    const ins = insRef.current;
+    if (!ins || ins.getAttribute("data-adsbygoogle-status")) return;
     pushed.current = true;
     try {
       (window.adsbygoogle = window.adsbygoogle || []).push({});
     } catch {
       /* ignore */
     }
-  }, [isPro]);
+  }, [visible]);
 
   if (!CLIENT || isPro) return null;
 
   return (
-    <div data-testid={testid} className={`card-cozy overflow-hidden p-2 ${className}`}>
+    <div ref={wrapRef} data-testid={testid} className={`card-cozy overflow-hidden p-2 ${className}`}>
       <div className="mb-1 flex items-center justify-between gap-2 px-1">
         {label ? (
           <p className="font-vt323 text-xs uppercase tracking-widest text-muted-foreground">
@@ -61,15 +83,17 @@ export default function AdSlot({ slot = "", className = "", label = true, nudge 
           </Link>
         )}
       </div>
-      <ins
-        ref={ref}
-        className="adsbygoogle"
-        style={{ display: "block", minHeight: 90 }}
-        data-ad-client={CLIENT}
-        data-ad-slot={slot}
-        data-ad-format="auto"
-        data-full-width-responsive="true"
-      />
+      {visible && (
+        <ins
+          ref={insRef}
+          className="adsbygoogle"
+          style={{ display: "block", minHeight: 90 }}
+          data-ad-client={CLIENT}
+          data-ad-slot={slot}
+          data-ad-format="auto"
+          data-full-width-responsive="true"
+        />
+      )}
     </div>
   );
 }

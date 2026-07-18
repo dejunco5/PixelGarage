@@ -235,7 +235,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
               {subtitle}
             </DrawerDescription>
           </DrawerHeader>
-          <div data-no-ptr className="flex-1 overflow-y-auto overscroll-contain px-4 pb-4">{formFields}</div>
+          <div data-no-ptr className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">{formFields}</div>
           {footer}
         </DrawerContent>
       </Drawer>

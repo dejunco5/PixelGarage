@@ -142,7 +142,7 @@ export default function Layout() {
                       </span>
                     )}
                   </DrawerHeader>
-                  <div data-no-ptr className="flex flex-col gap-1 overflow-y-auto overscroll-contain px-3 pb-8">
+                  <div data-no-ptr className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-3 pb-8">
                     {[
                       { to: "/profile", testid: "nav-profile", Icon: User, label: "Profile" },
                       { to: "/settings", testid: "nav-settings", Icon: Settings, label: "Settings" },

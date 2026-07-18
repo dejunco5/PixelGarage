@@ -74,7 +74,7 @@ export default function BadgeVault({ open, onOpenChange, badges, recentIds = [],
             </DrawerTitle>
             <DrawerDescription className="font-nunito text-sm">{subtitle}</DrawerDescription>
           </DrawerHeader>
-          <div data-no-ptr className="flex-1 overflow-y-auto overscroll-contain px-4 pb-8">{content}</div>
+          <div data-no-ptr className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-8">{content}</div>
         </DrawerContent>
       </Drawer>
     );

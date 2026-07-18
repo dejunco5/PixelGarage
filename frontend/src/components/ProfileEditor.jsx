@@ -388,7 +388,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
               Customize how you show up around the garage.
             </DrawerDescription>
           </DrawerHeader>
-          <div data-no-ptr className="flex-1 overflow-y-auto overscroll-contain px-4">{body}</div>
+          <div data-no-ptr className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">{body}</div>
           <div
             className="flex justify-end gap-2 border-t-2 border-border p-4"
             style={{ paddingBottom: "max(env(safe-area-inset-bottom), 1rem)" }}

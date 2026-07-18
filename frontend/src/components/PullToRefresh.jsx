@@ -19,6 +19,14 @@ export default function PullToRefresh() {
       if (busy.current) return;
       if (window.scrollY > 0) return;
       if (e.target.closest?.(".leaflet-container, [data-no-ptr]")) return;
+      // Never pull-to-refresh while a drawer/dialog is open (their own scroll
+      // areas must not chain to the page behind them).
+      if (
+        document.querySelector(
+          '[data-vaul-drawer],[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"]'
+        )
+      )
+        return;
       startY.current = e.touches[0].clientY;
       active.current = false;
       dist.current = 0;
