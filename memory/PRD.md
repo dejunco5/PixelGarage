@@ -642,3 +642,9 @@ Verified by testing agent iter46: 100% frontend, all PASS, zero bugs (incl. real
 ## "Back to top" floating button (2026-07-18)
 - New BackToTop.jsx mounted globally in Layout (shows on any long page — feed/discover/garage/routes). Appears once window.scrollY > 1.5 viewports; smooth-scrolls to top on click. Pure in-page scroll (no navigation) so it never triggers nav-menu scroll-to-top logic. Cozy circular button (ArrowUp), fixed bottom-right, positioned above the mobile bottom bar (bottom-24 md:bottom-6, z-40), fade/slide entrance. data-testid=back-to-top-btn.
 - Verified live: opacity 0 near top, opacity 1 after scrolling past 1.5 viewports, click → scrollY 0.
+
+## Discover sticky "jump to section" nav (2026-07-18)
+- Added a sticky section-nav to CommunityPanel (Discover): 3 pills (Rarest Finds / Most Loved / Leaderboards) that stick under the app header (sticky top-[68px], z-30, full-card-width via -mx-5/-mx-6, blurred bg). Only renders sections that exist. data-testid=discover-section-nav + section-nav-{rarest|loved|leaderboards}.
+- Click smooth-scrolls to the section (scrollIntoView block:start; section wrappers bumped scroll-mt-24 -> scroll-mt-[128px] to clear header 68 + nav ~52). Clicking sets the active pill immediately.
+- Scroll-spy highlights the active pill as you scroll (line at 160px below the header; last section past the line wins; bottom-of-page activates the last section). A 700ms spyLock after a click prevents short pages from flipping the highlight off the chosen section.
+- Verified live (demo): pills present, sticks at top 68, Most Loved/Leaderboards/Rarest jumps + active highlight all correct.
