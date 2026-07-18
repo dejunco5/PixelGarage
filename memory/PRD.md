@@ -652,3 +652,8 @@ Verified by testing agent iter46: 100% frontend, all PASS, zero bugs (incl. real
 ## Garage sticky controls bar (2026-07-18)
 - Extended the sticky-nav pattern to GaragePage: the controls row (Vehicles/Routes CategoryToggle + SearchBox + Filter & Sort) is now sticky (sticky top-[68px] z-30, full-width via -mx-4/-mx-8, blurred bg, bottom border) so tabs/search/filters stay reachable while scrolling the long grid. ActiveFilterChips remain just below (non-sticky). data-testid=garage-sticky-controls.
 - Verified live (demo): bar pins at top 68 while scrolled (scrollY 1460), Vehicles/Routes tab switch works mid-scroll, and the Filter & Sort popover opens correctly above the grid (portal — no backdrop-blur stacking issue).
+
+## Community Feed sticky controls bar (2026-07-18)
+- Applied the Garage sticky-controls pattern to the Community Feed tab (FeedPage feed view): the controls row (Vehicles/Routes CategoryToggle + SearchBox + Filter & Sort) is now sticky (sticky top-[68px] z-30, full-width -mx-4/-mx-8, blurred bg, bottom border). "Latest catches" heading + ActiveFilterChips stay non-sticky. data-testid=feed-sticky-controls.
+- Correctly scoped: only shows in Feed view (parent hidden in Discover, where the discover-section-nav applies instead).
+- Verified live (demo): bar pins at top 68 while scrolled (scrollY 1600), Routes tab switch works mid-scroll, hidden in Discover while discover-section-nav shows. App-wide consistency now: Discover=section jump-nav; Feed & Garage=sticky controls bar.
