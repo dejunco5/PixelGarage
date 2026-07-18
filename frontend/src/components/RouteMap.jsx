@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { MapContainer, TileLayer, Polyline, Marker, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 
@@ -48,6 +48,15 @@ export default function RouteMap({
   className = "",
 }) {
   const latlngs = points.map((p) => [p.lat, p.lng]);
+  // Defer mount one tick to avoid the react-leaflet StrictMode double-init crash.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setMounted(true), 0);
+    return () => clearTimeout(t);
+  }, []);
+  if (!mounted) {
+    return <div className={`w-full bg-muted ${className}`} style={{ height }} data-testid="route-map" />;
+  }
   return (
     <MapContainer
       center={center}

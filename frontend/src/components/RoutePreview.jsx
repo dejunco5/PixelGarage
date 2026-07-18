@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MapContainer, TileLayer, Polyline, CircleMarker, useMap } from "react-leaflet";
 import { Route as RouteIcon } from "lucide-react";
 
@@ -64,6 +64,15 @@ function DrawAnimator({ polyRef }) {
 export default function RoutePreview({ path = [], className = "", animate = true }) {
   const pts = (path || []).filter((p) => p && p.lat != null && p.lng != null);
   const polyRef = useRef(null);
+  // Defer the Leaflet MapContainer mount by one tick. Under React 18 StrictMode
+  // (dev) the first mount is discarded; clearing the timeout on that discarded
+  // mount ensures Leaflet only ever initializes on the real mount, avoiding the
+  // "_initContainer ... appendChild of undefined" double-init crash.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setMounted(true), 0);
+    return () => clearTimeout(t);
+  }, []);
 
   if (pts.length < 2) {
     return (
@@ -76,6 +85,10 @@ export default function RoutePreview({ path = [], className = "", animate = true
   const positions = pts.map((p) => [p.lat, p.lng]);
   const start = positions[0];
   const end = positions[positions.length - 1];
+
+  if (!mounted) {
+    return <div className={`bg-muted ${className}`} data-testid="route-preview" />;
+  }
 
   return (
     <div className={`overflow-hidden ${className}`} data-testid="route-preview">

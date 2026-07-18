@@ -12,7 +12,7 @@ export default function SpotlightPills({ rarest, topLiked, testidPrefix = "spotl
     "flex items-center gap-1 rounded-full border-2 border-primary bg-primary/15 px-2 py-0.5 font-fredoka text-[10px] font-semibold text-primary transition-transform hover:-translate-y-0.5 active:scale-95";
   const go = (e, panel) => {
     e.stopPropagation();
-    navigate(`/feed?panel=${panel}`);
+    navigate(`/feed?view=discover&panel=${panel}`);
   };
   return (
     <div

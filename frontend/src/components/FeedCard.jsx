@@ -5,6 +5,7 @@ import { MapPin, User } from "lucide-react";
 import { API } from "@/lib/api";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import ReactionBar from "@/components/ReactionBar";
+import SpotlightPills from "@/components/SpotlightPills";
 import { formatWhen, carIcon, formatColorLivery, placeLabelFromAddress } from "@/lib/mapUtils";
 import { traitLabel } from "@/lib/vehicleTraits";
 import { useSettings } from "@/context/SettingsContext";
@@ -40,7 +41,7 @@ function shortenToSentences(text, maxChars = 150) {
 // Community grid flip card. Front = photo/sprite + reactions; back = driver,
 // notes, and a minimap. Used in the Community feed grid and in the Community
 // spotlight preview popup (Most Loved / Rarest Finds).
-export default function FeedCard({ item, hint = false }) {
+export default function FeedCard({ item, hint = false, spotlight }) {
   const navigate = useNavigate();
   const { settings } = useSettings();
   const hasSprite = Boolean(item.sprite_image);
@@ -126,6 +127,15 @@ export default function FeedCard({ item, hint = false }) {
                 <MapPin className="h-3 w-3" />
                 {obscured ? "approx" : "located"}
               </span>
+            )}
+            {overlayVisible && (spotlight?.rarest || spotlight?.top_liked) && (
+              <div className="absolute bottom-2 left-2">
+                <SpotlightPills
+                  rarest={spotlight?.rarest}
+                  topLiked={spotlight?.top_liked}
+                  testidPrefix={`feed-${item.id}`}
+                />
+              </div>
             )}
           </div>
           <div className="flex flex-1 flex-col gap-2 p-3">

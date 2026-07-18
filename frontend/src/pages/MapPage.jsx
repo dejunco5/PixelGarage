@@ -197,6 +197,8 @@ export default function MapPage() {
   const [searchParams] = useSearchParams();
   const markerRefs = useRef({});
   const routeRefs = useRef({});
+  const boardRef = useRef(null);
+  const [flashTrendId, setFlashTrendId] = useState(null);
 
   const focusLat = parseFloat(searchParams.get("lat"));
   const focusLng = parseFloat(searchParams.get("lng"));
@@ -237,6 +239,16 @@ export default function MapPage() {
     window.addEventListener("pg:route-deleted", onDeleted);
     return () => window.removeEventListener("pg:route-deleted", onDeleted);
   }, []);
+
+  // Scroll to + flash a specific trending row when arriving via ?trending=<id>.
+  useEffect(() => {
+    const tid = searchParams.get("trending");
+    if (!tid || !trending.length || !trending.some((t) => t.id === tid)) return;
+    boardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setFlashTrendId(tid);
+    const t = setTimeout(() => setFlashTrendId(null), 2600);
+    return () => clearTimeout(t);
+  }, [searchParams, trending]);
 
   const loadDetail = useCallback((id) => {
     setDetails((prev) => {
@@ -406,8 +418,9 @@ export default function MapPage() {
 
       {trending.length > 0 && (
         <div
+          ref={boardRef}
           data-testid="trending-routes-board"
-          className="mb-6 rounded-2xl border-2 border-[hsl(var(--route-pin))]/50 bg-[hsl(var(--route-pin))]/10 p-4"
+          className="mb-6 scroll-mt-24 rounded-2xl border-2 border-[hsl(var(--route-pin))]/50 bg-[hsl(var(--route-pin))]/10 p-4"
         >
           <div className="mb-3 flex items-center gap-2">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[hsl(var(--route-pin))]/20 text-[hsl(var(--route-pin))]">
@@ -423,7 +436,11 @@ export default function MapPage() {
                 <button
                   data-testid={`trending-route-${i}`}
                   onClick={() => openRoute(t.id, { from: "/map" })}
-                  className="flex w-full items-center gap-3 rounded-xl border-2 border-border bg-card p-2.5 text-left transition-transform duration-150 hover:-translate-y-0.5"
+                  className={`flex w-full items-center gap-3 rounded-xl border-2 bg-card p-2.5 text-left transition-all duration-300 hover:-translate-y-0.5 ${
+                    flashTrendId === t.id
+                      ? "border-[hsl(var(--route-pin))] ring-4 ring-[hsl(var(--route-pin))]/40"
+                      : "border-border"
+                  }`}
                 >
                   <span
                     className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 font-fredoka text-xs font-bold ${
