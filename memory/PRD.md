@@ -574,3 +574,9 @@ Verified by testing agent iter46: 100% frontend, all PASS, zero bugs (incl. real
 - Added a Flame "#N trending" pill inside the route detail (shown in the pills row next to Public/Drawn) when the route is currently on the community trending leaderboard (rank 1-3). Gives reactors instant feedback that their reaction affects ranking.
 - Backend: extracted side-effect-free `_trending_ranked(user)` helper (shared by `/routes/trending`); `GET /api/routes/{id}` now returns `trending_rank` (1-3 or null) + `trending_this_week` for public routes WITHOUT re-firing owner notifications. testid `route-trending-badge`.
 - Verified via mobile screenshot: opening the rank-2 route shows "#2 trending".
+
+## Spotlight pills → footer, Pro feed spacing, StrictMode removal (2026-07-18)
+- Moved vehicle spotlight pills (Rarest / Most loved) OFF the card image into the FeedCard FOOTER next to the reaction bar (pills left, reactions right; reactions centered when no pills). Applied to community feed cards AND the Discover spotlight popup card (CommunityPanel.openVehicle now fetches /community/spotlight-flags and passes it to the popup FeedCard).
+- Fixed Pro-user feed spacing: feed no longer splits into two grids around a null AdSlot for Pro users — renders ONE continuous grid when `user.is_pro` (or <=6 items). Non-Pro still gets the mid-feed ad break.
+- REMOVED React.StrictMode (index.js): react-leaflet 5 + React 19 StrictMode dev double-mount was crashing maps ('Map container is being reused' / 'appendChild of undefined') and leaving blank maps on Discover/feed. StrictMode is a prod no-op, so preview now matches production. Reverted the earlier RoutePreview/RouteMap one-tick defer workarounds (no longer needed).
+- Verified: testing agent iter55 — 100% (backend 6/6 new, frontend desktop non-pro + desktop pro + mobile), ZERO uncaught leaflet errors app-wide.
