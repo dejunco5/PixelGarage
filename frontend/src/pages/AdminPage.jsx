@@ -3,7 +3,7 @@ import { Navigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   ShieldAlert, Users, ShieldCheck, MessageSquare, Search, Loader2, Crown, UserCog,
-  Trash2, Check, Circle, Archive, ArchiveRestore, CheckCheck, Inbox,
+  Trash2, Check, Circle, Archive, ArchiveRestore, CheckCheck, Inbox, Bug,
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -12,6 +12,7 @@ const TABS = [
   { id: "users", label: "Users", Icon: Users },
   { id: "dmca", label: "DMCA requests", Icon: ShieldAlert },
   { id: "contact", label: "Messages", Icon: MessageSquare },
+  { id: "bug", label: "Bug reports", Icon: Bug },
 ];
 
 const CATEGORY_LABELS = {
@@ -82,9 +83,12 @@ export default function AdminPage() {
   const [users, setUsers] = useState([]);
   const [dmca, setDmca] = useState([]);
   const [contact, setContact] = useState([]);
+  const [bugs, setBugs] = useState([]);
   const [archived, setArchived] = useState(false);
   const [loading, setLoading] = useState(false);
   const [busyEmail, setBusyEmail] = useState(null);
+
+  const setterFor = (kind) => (kind === "dmca" ? setDmca : kind === "bug" ? setBugs : setContact);
 
   const loadUsers = useCallback(async (q = "") => {
     setLoading(true);
@@ -103,9 +107,11 @@ export default function AdminPage() {
     try {
       const { data } = await api.get(`/admin/${kind}?archived=${arch}`);
       if (kind === "dmca") setDmca(data.requests || []);
+      else if (kind === "bug") setBugs(data.reports || []);
       else setContact(data.messages || []);
     } catch {
-      toast.error(`Couldn't load ${kind === "dmca" ? "DMCA requests" : "messages"}`);
+      const label = kind === "dmca" ? "DMCA requests" : kind === "bug" ? "bug reports" : "messages";
+      toast.error(`Couldn't load ${label}`);
     } finally {
       setLoading(false);
     }
@@ -116,6 +122,7 @@ export default function AdminPage() {
     if (tab === "users") loadUsers(search);
     if (tab === "dmca") loadInbox("dmca", archived);
     if (tab === "contact") loadInbox("contact", archived);
+    if (tab === "bug") loadInbox("bug", archived);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, archived, user?.is_admin]);
 
@@ -136,7 +143,7 @@ export default function AdminPage() {
   };
 
   const patchItem = (kind, updated) => {
-    const setter = kind === "dmca" ? setDmca : setContact;
+    const setter = setterFor(kind);
     setter((list) => {
       // If the item's archived state no longer matches the current view, drop it.
       if (Boolean(updated.archived) !== archived) return list.filter((x) => x.id !== updated.id);
@@ -147,8 +154,7 @@ export default function AdminPage() {
   const markAllRead = async (kind) => {
     try {
       await api.post(`/admin/${kind}/read-all`);
-      const setter = kind === "dmca" ? setDmca : setContact;
-      setter((list) => list.map((x) => ({ ...x, read: true })));
+      setterFor(kind)((list) => list.map((x) => ({ ...x, read: true })));
       pokeBadge();
       toast.success("Marked all as read");
     } catch {
@@ -200,8 +206,8 @@ export default function AdminPage() {
         </h1>
       </div>
       <p className="mb-8 max-w-2xl font-nunito text-base text-muted-foreground">
-        Manage admin roles, and review DMCA takedown requests and contact messages. Admins
-        automatically receive Pro privileges.
+        Manage admin roles, and review DMCA takedown requests, contact messages, and bug reports.
+        Admins automatically receive Pro privileges.
       </p>
 
       <div className="mb-6 flex flex-wrap gap-2">
@@ -343,7 +349,7 @@ export default function AdminPage() {
             )}
           </div>
         </div>
-      ) : (
+      ) : tab === "contact" ? (
         <div>
           {inboxToolbar("contact", contact)}
           <div data-testid="admin-contact-list" className="flex flex-col gap-3">
@@ -368,6 +374,39 @@ export default function AdminPage() {
                   <p className="mt-2 whitespace-pre-line font-nunito text-sm text-foreground">{m.message}</p>
                   <div className="mt-3 border-t-2 border-dashed border-border pt-3">
                     <ItemActions item={m} kind="contact" onChanged={(u) => patchItem("contact", u)} />
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      ) : (
+        <div>
+          {inboxToolbar("bug", bugs)}
+          <div data-testid="admin-bug-list" className="flex flex-col gap-3">
+            {bugs.length === 0 ? (
+              <p className="font-nunito text-sm text-muted-foreground">
+                {archived ? "No archived bug reports." : "No bug reports yet."}
+              </p>
+            ) : (
+              bugs.map((b) => (
+                <div
+                  key={b.id}
+                  data-testid={`admin-bug-item-${b.id}`}
+                  className={`rounded-xl border-2 bg-card p-4 ${!b.read ? "border-l-4 border-l-primary border-border" : "border-border"}`}
+                >
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                    {!b.read && <Badge tone="primary">New</Badge>}
+                    <span className="font-mono text-xs text-muted-foreground">{b.id}</span>
+                    <span className="font-nunito text-xs text-muted-foreground">{b.created_at?.slice(0, 16).replace("T", " ")}</span>
+                  </div>
+                  <p className="font-fredoka text-sm font-semibold text-foreground">{b.summary}</p>
+                  <p className="font-nunito text-xs text-muted-foreground">{b.name} · {b.email}</p>
+                  <p className="mt-2 whitespace-pre-line font-nunito text-sm text-foreground"><strong>Steps:</strong> {b.steps}</p>
+                  {b.where && <p className="mt-1 break-all font-nunito text-sm text-muted-foreground"><strong>Where:</strong> {b.where}</p>}
+                  {b.environment && <p className="mt-1 font-nunito text-sm text-muted-foreground"><strong>Environment:</strong> {b.environment}</p>}
+                  <div className="mt-3 border-t-2 border-dashed border-border pt-3">
+                    <ItemActions item={b} kind="bug" onChanged={(u) => patchItem("bug", u)} />
                   </div>
                 </div>
               ))

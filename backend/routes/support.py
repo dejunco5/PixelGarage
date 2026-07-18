@@ -31,6 +31,32 @@ class ContactRequest(BaseModel):
     message: str = Field(min_length=1, max_length=5000)
 
 
+class BugRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    email: EmailStr
+    summary: str = Field(min_length=1, max_length=200)
+    steps: str = Field(min_length=1, max_length=5000)
+    where: str = Field(default="", max_length=1000)
+    environment: str = Field(default="", max_length=300)
+
+
+@router.post("/support/bug")
+async def submit_bug(req: BugRequest):
+    record = {
+        "id": f"bug_{uuid.uuid4().hex[:12]}",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "name": req.name.strip(),
+        "email": str(req.email),
+        "summary": req.summary.strip(),
+        "steps": req.steps.strip(),
+        "where": (req.where or "").strip(),
+        "environment": (req.environment or "").strip(),
+        "read": False,
+    }
+    await db.bug_reports.insert_one(dict(record))
+    return {"status": "received", "reference_id": record["id"]}
+
+
 @router.post("/support/dmca")
 async def submit_dmca(req: DMCARequest):
     if not (req.good_faith and req.accuracy):

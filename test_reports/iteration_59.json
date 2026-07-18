@@ -1,0 +1,39 @@
+{
+  "summary": "Full end-to-end verification of the new Support page (button-triggered responsive modals: dialog on desktop, drawer on mobile), the new bug report form + POST /api/support/bug flow, mailto links for info/dev/dmca @pixelgarage.net, and the new Admin > 'Bug reports' tab (list, mark read, archive, filter, read-all, /admin/counts includes bug). All 28 tested behaviors PASS.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "SupportPage.jsx CATEGORIES no longer contains 'bug' — good. However backend routes/support.py still lists 'bug' in CONTACT_CATEGORIES (line 23). Harmless (defensive), but consider dropping 'bug' from that set now that the frontend never sends it, to keep intent explicit.",
+    "ResponsiveModal.jsx uses matchMedia only once on mount+change. Works well; verified drawer↔dialog switches correctly across viewport resizes (mobile drawer bottom-anchored at y=710, width=390; desktop dialog centered at x≈395, width≈489 on 1280w).",
+    "AdminPage.jsx: patchItem drops the item from view when archived state changes — verified. But there is no toast/undo when archiving from active view; minor UX polish.",
+    "admin.py /admin/bug list has NO pagination beyond limit(200). Fine for now; if bug volume grows a paged endpoint should be added.",
+    "SupportPage bug-email field placeholder is fine but there is no client-side email format hint. Backend validates via EmailStr, so this is acceptable."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (frontend-driven; all API calls returned 200 through UI)", "frontend": "28/28 (100%)"},
+  "test_credentials": "demo@pixelgarage.app / Demo1234! — temporarily granted is_admin=true in Mongo for admin-tab tests, then unset. Bootstrap admin darkeyedjunco510@icloud.com not touched.",
+  "seed_data_creation": "During tests: 1 bug_reports (bug_7f4fa34ac828), 1 support_requests (msg_b4584cfe14bb), 1 dmca_requests (dmca_f78d7e76511c) inserted through UI, then ALL DELETED at end. is_admin flag unset from demo user. DB left clean.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Login page testids on AuthPage.jsx are input-email / input-password / auth-submit (NOT login-email/login-password). Admin permission gate lives on user.is_admin in AuthContext — after DB update the frontend needs a fresh /api/auth/me call, which happens on any navigation/reload; simplest is to log in AFTER granting admin in DB (done here). Cookie banner 'Got it' can overlay first load; dismiss it. When testing responsive modal, on mobile the bug-modal bounding box sits at y≈710/w=390 (drawer bottom sheet) while on desktop it is centered horizontally around x≈395/w=489 (radix Dialog with role='dialog').",
+  "detailed_results": {
+    "desktop_3_buttons_no_inline_forms": "PASS — open-contact-btn / open-bug-btn / open-dmca-btn each count=1; contact-form/bug-form/dmca-form count=0 in DOM before any click (inline forms fully replaced by ActionCards).",
+    "mailto_links": "PASS — contact-email-link -> mailto:info@pixelgarage.net; bug-email-link -> mailto:dev@pixelgarage.net; dmca-email-link -> mailto:dmca@pixelgarage.net (all three present alongside support-contact-email at top).",
+    "desktop_bug_modal_is_dialog_centered": "PASS — role='dialog', bounding box x=395, w=489 on 1280w viewport → centered=true. bug-form present inside modal.",
+    "bug_submit_flow": "PASS — POST /api/support/bug returned 200 {status:'received', reference_id:'bug_7f4fa34ac828'}; bug-success panel appears with matching bug-reference; bug-another-btn resets form (bug-name value empty, form re-rendered).",
+    "contact_no_bug_category": "PASS — contact-category options exactly ['Feature request','General question','Other']. 'Bug report' correctly removed.",
+    "contact_submit_flow": "PASS — POST /api/support/contact -> 200, contact-success shown.",
+    "dmca_consent_required": "PASS — dmca-submit disabled without dmca-goodfaith AND dmca-accuracy checked; after checking both, POST /api/support/dmca -> 200 and dmca-success shown.",
+    "mobile_drawer_layout": "PASS — Viewport 390x844, opening open-bug-btn renders bug-modal as bottom drawer (bounding box y=710, x=0, width=390); bug-form still present inside.",
+    "admin_bug_tab_exists": "PASS — admin-tab-bug renders as 4th tab with Bug icon.",
+    "admin_bug_list_shows_submission": "PASS — after granting is_admin, /admin > Bug reports lists our submitted bug_7f4fa34ac828 with summary, name, email, steps, where='/garage', environment='Chrome/Playwright'.",
+    "admin_readall_visible_when_unread": "PASS — admin-bug-readall visible while unread items exist.",
+    "admin_filter_toggles": "PASS — admin-bug-filter-active + admin-bug-filter-archived both present; clicking archived tab shows our archived bug.",
+    "admin_mark_read": "PASS — POST /api/admin/bug/update with {read:true} returns 200 and doc.read=true.",
+    "admin_archive": "PASS — POST /api/admin/bug/update with {archived:true} returns 200; item removed from active view; reappears in Archived filter.",
+    "admin_counts_endpoint": "PASS — GET /api/admin/counts returns {dmca, contact, bug, total} with total = dmca+contact+bug. Before archiving: bug=1 total=3; after archiving bug: bug=0 total=2 — bug is correctly excluded from unread total after archive."
+  },
+  "rca of the issue": "No issues found — feature works end-to-end."
+}
