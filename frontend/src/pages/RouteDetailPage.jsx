@@ -30,6 +30,24 @@ export default function RouteDetailPage() {
   const [noteText, setNoteText] = useState("");
   const [tagsSel, setTagsSel] = useState([]);
   const [savingNote, setSavingNote] = useState(false);
+  const [togglingVis, setTogglingVis] = useState(false);
+
+  const toggleVisibility = async () => {
+    if (togglingVis) return;
+    const next = route.visibility === "public" ? "unlisted" : "public";
+    const prev = route.visibility;
+    setTogglingVis(true);
+    setRoute((r) => ({ ...r, visibility: next }));
+    try {
+      await api.put(`/routes/${id}/visibility`, { visibility: next });
+      toast.success(next === "public" ? "Route is now public" : "Route is now unlisted");
+    } catch {
+      setRoute((r) => ({ ...r, visibility: prev }));
+      toast.error("Couldn't update visibility. Please try again.");
+    } finally {
+      setTogglingVis(false);
+    }
+  };
 
   useEffect(() => {
     api
@@ -193,16 +211,43 @@ ${trkpts}
               {route.name}
             </h1>
             <div className="mt-1 flex flex-wrap items-center gap-2">
-              <span
-                className={`flex items-center gap-1 rounded-full border-2 px-2 py-0.5 font-fredoka text-[11px] font-semibold ${
-                  route.visibility === "public"
-                    ? "border-primary/40 bg-primary/10 text-primary"
-                    : "border-border bg-muted text-muted-foreground"
-                }`}
-              >
-                {route.visibility === "public" ? <Globe className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
-                {route.visibility === "public" ? "Public" : "Unlisted"}
-              </span>
+              {isOwner ? (
+                <button
+                  data-testid="route-visibility-toggle"
+                  onClick={toggleVisibility}
+                  disabled={togglingVis}
+                  title={
+                    route.visibility === "public"
+                      ? "Public — tap to make unlisted"
+                      : "Unlisted — tap to make public"
+                  }
+                  className={`flex items-center gap-1 rounded-full border-2 px-2 py-0.5 font-fredoka text-[11px] font-semibold transition-colors disabled:opacity-60 ${
+                    route.visibility === "public"
+                      ? "border-primary/40 bg-primary/10 text-primary hover:bg-primary/20"
+                      : "border-border bg-muted text-muted-foreground hover:bg-muted/70"
+                  }`}
+                >
+                  {togglingVis ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : route.visibility === "public" ? (
+                    <Globe className="h-3 w-3" />
+                  ) : (
+                    <Lock className="h-3 w-3" />
+                  )}
+                  {route.visibility === "public" ? "Public" : "Unlisted"}
+                </button>
+              ) : (
+                <span
+                  className={`flex items-center gap-1 rounded-full border-2 px-2 py-0.5 font-fredoka text-[11px] font-semibold ${
+                    route.visibility === "public"
+                      ? "border-primary/40 bg-primary/10 text-primary"
+                      : "border-border bg-muted text-muted-foreground"
+                  }`}
+                >
+                  {route.visibility === "public" ? <Globe className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
+                  {route.visibility === "public" ? "Public" : "Unlisted"}
+                </span>
+              )}
               <span className="flex items-center gap-1 rounded-full border-2 border-border bg-muted px-2 py-0.5 font-fredoka text-[11px] font-semibold text-muted-foreground">
                 <src.Icon className="h-3 w-3" /> {src.label}
               </span>

@@ -8,6 +8,8 @@ from datetime import datetime, timezone, timedelta
 from pymongo import MongoClient
 from dotenv import load_dotenv
 
+from demo_route_paths import DEMO_ROUTE_PATHS
+
 load_dotenv()
 
 DEMO_EMAIL = "demo@pixelgarage.app"
@@ -93,7 +95,8 @@ def main():
         ("Downtown Night Loop", (40.7128, -74.0060), ["city", "twisty"], 5),
     ]
     for i, (name, (lat, lng), tags, days) in enumerate(routes):
-        pts = [{"lat": lat + k * 0.004, "lng": lng + k * 0.006} for k in range(7)]
+        rpath = DEMO_ROUTE_PATHS.get(name, {})
+        pts = rpath.get("points") or [{"lat": lat + k * 0.004, "lng": lng + k * 0.006} for k in range(7)]
         db.routes.insert_one({
             "id": str(uuid.uuid4()),
             "user_id": uid,
@@ -102,7 +105,7 @@ def main():
             "name": name,
             "description": "A favorite drive worth remembering.",
             "points": pts,
-            "distance_km": round(4.2 + i * 2.1, 2),
+            "distance_km": rpath.get("distance_km", round(4.2 + i * 2.1, 2)),
             "duration_sec": 1500 + i * 600,
             "source": "manual",
             "visibility": "public",
