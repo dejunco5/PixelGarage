@@ -7,7 +7,8 @@
 - P2 WEEKLY RECAP digest: "This week: N new rides, N routes, N km on the road." Verified.
 - SCHEDULER `core/digest.py` (`start_engagement_scheduler` in server.py): daily tick; dedupe keys keep weekly items (digest/leaderboard by ISO week) and pro reminders (by date) to once each. Mirrors the backup scheduler pattern.
 - NOTIFICATION PREFERENCES: `SettingsUpdate.notifPrefs` (Dict[str,bool]) stored in `user.preferences.notifPrefs`; `notify()` gates every type via `PREF_KEY` + `_allowed()` (reaction has its own gate). Settings page has a "Notifications" section (8 toggles: reactions, spotlight, leaderboard, badges, quests, streaks, digest, pro; `setting-notif-{key}`), account-synced, hidden for guests. Verified: muting reactions blocks the notification; toggles persist to /auth/me.
-- Skipped collection-milestone notifications per user (already covered by badges).
+- SKIPPED collection-milestone notifications per user (already covered by badges).
+- FILTER PILLS updated to cover all types: All / Reactions / Spotlights / Leaderboard / Badges / Quests / Streaks / Recap / Pro (`notif-filter-{key}`), each with live unread counts; bar scrolls horizontally. Verified each pill filters correctly.
 
 ## 2026-06-18 — Notification drawer: filters + date grouping + load-more
 - Enhanced the existing NotificationBell (drawer on mobile / popover on desktop) instead of building a separate activity page (would have duplicated the drawer).

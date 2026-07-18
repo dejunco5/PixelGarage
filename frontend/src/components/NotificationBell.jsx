@@ -26,10 +26,14 @@ const ICONS = {
 // Filter chips -> backend `type` param (comma list). "all" sends nothing.
 const FILTERS = [
   { key: "all", label: "All", type: "" },
+  { key: "reaction", label: "Reactions", type: "reaction" },
+  { key: "spotlight", label: "Spotlights", type: "spotlight" },
+  { key: "leaderboard", label: "Leaderboard", type: "leaderboard" },
   { key: "badge", label: "Badges", type: "badge" },
   { key: "quest", label: "Quests", type: "quest" },
-  { key: "spotlight", label: "Spotlights", type: "spotlight" },
   { key: "streak", label: "Streaks", type: "streak,streak_risk" },
+  { key: "digest", label: "Recap", type: "digest" },
+  { key: "pro", label: "Pro", type: "pro" },
 ];
 
 const PAGE = 20;
