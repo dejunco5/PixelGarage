@@ -1,5 +1,6 @@
 import { NavLink } from "react-router-dom";
 import { CORE_LINKS } from "@/lib/nav";
+import { markScrollTop } from "@/lib/scrollIntent";
 
 // Mobile bottom tab bar. Scan is the center item, rendered as a raised, accent
 // action button (the app's primary action). Order comes from CORE_LINKS.
@@ -19,6 +20,7 @@ export default function BottomTabBar() {
               key={to}
               to={to}
               data-testid={`bottom-${testid}`}
+              onClick={markScrollTop}
               className={({ isActive }) =>
                 `flex flex-1 flex-col items-center gap-0.5 font-fredoka text-[11px] font-semibold transition-colors duration-150 ${
                   isScan ? "pb-1.5" : "py-2"
