@@ -15,6 +15,7 @@ NOMINATIM = "https://nominatim.openstreetmap.org"
 HEADERS = {
     "User-Agent": "PixelGarage/1.0 (https://pixelgarage.app)",
     "Accept": "application/json",
+    "Accept-Language": "en",
 }
 _TTL = 24 * 60 * 60  # 24h
 _cache: dict[str, tuple[float, object]] = {}

@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Trash2, MapPin, Key } from "lucide-react";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import SpotlightPills from "@/components/SpotlightPills";
-import { formatWhen, formatColorLivery } from "@/lib/mapUtils";
+import { formatWhen, formatColorLivery, placeLabelFromAddress } from "@/lib/mapUtils";
 import { useSettings } from "@/context/SettingsContext";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
@@ -26,15 +26,11 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
   useEffect(() => {
     if (!hasLoc || place) return;
     let cancelled = false;
-    fetch(`${API}/api/geo/reverse?lat=${item.lat}&lng=${item.lng}`)
+    fetch(`${API}/geo/reverse?lat=${item.lat}&lng=${item.lng}`)
       .then((r) => r.json())
       .then((d) => {
         if (cancelled) return;
-        const a = d.address || {};
-        const city = a.city || a.town || a.village || a.hamlet || a.suburb || a.county;
-        const iso = a["ISO3166-2-lvl4"];
-        const region = iso && iso.includes("-") ? iso.split("-")[1] : a.state || a.country;
-        const name = [city, region].filter(Boolean).join(", ");
+        const name = placeLabelFromAddress(d.address);
         if (name) setPlace(name);
       })
       .catch(() => {});
