@@ -362,7 +362,11 @@ export default function MapPage() {
         Every located scan and shared route, pinned across the globe. Round dots are spotted vehicles;
         square pins are driven routes — tap any pin to take a closer look.
       </p>
-      <div className="mb-8 flex items-center gap-3 font-nunito text-xs">
+      <div
+        data-testid="map-sticky-controls"
+        className="sticky top-[68px] z-30 -mx-4 mb-8 border-b-2 border-border/60 bg-background/95 px-4 py-3 backdrop-blur-md sm:-mx-8 sm:px-8"
+      >
+        <div className="flex items-center gap-3 font-nunito text-xs">
         <button
           data-testid="map-filter-scans"
           onClick={() => setShowScans((v) => !v)}
@@ -414,6 +418,7 @@ export default function MapPage() {
           {locating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LocateFixed className="h-3.5 w-3.5" />}
           Near me
         </button>
+        </div>
       </div>
 
       {trending.length > 0 && (
