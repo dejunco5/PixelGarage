@@ -496,6 +496,23 @@ body::before {
     }
 }
 
+/* Notification swipe hint: wiggle the first row to reveal both actions once. */
+@keyframes notif-swipe-hint {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(56px); }
+    52% { transform: translateX(-56px); }
+    76% { transform: translateX(0); }
+}
+.animate-swipe-hint {
+    animation: notif-swipe-hint 2s cubic-bezier(0.34, 1.56, 0.64, 1) 0.35s 1;
+}
+@media (prefers-reduced-motion: reduce) {
+    .animate-swipe-hint {
+        animation: none;
+    }
+}
+
+
 /* Leaflet cozy theme */
 .leaflet-container {
     background: hsl(var(--muted));

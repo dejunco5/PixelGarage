@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   Bell, Award, Target, Flame, Gem, Heart, AlarmClock, CheckCheck, Trash2,
@@ -33,6 +33,8 @@ const FILTERS = [
 ];
 
 const PAGE = 20;
+const SWIPE_THRESHOLD = 84;
+const HINT_KEY = "pg-notif-swipe-hint-seen";
 
 function timeAgo(iso) {
   const d = new Date(iso);
@@ -67,6 +69,163 @@ function groupByDate(items) {
   return buckets.filter((b) => b.items.length > 0);
 }
 
+// A single notification row. On mobile it supports swipe gestures:
+//   swipe RIGHT  -> dismiss (delete)
+//   swipe LEFT   -> toggle read/unread
+function NotificationRow({ n, isMobile, hint, onOpen, onToggle, onDismiss }) {
+  const Icon = ICONS[n.icon] || Bell;
+  const [dx, setDx] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const rowRef = useRef(null);
+  const state = useRef({ x: 0, y: 0, active: false, dir: null, dx: 0 });
+  const suppressClick = useRef(0);
+  const cb = useRef({});
+  cb.current = { n, onToggle, onDismiss };
+
+  useEffect(() => {
+    const el = rowRef.current;
+    if (!el) return undefined;
+
+    const start = (e) => {
+      const t = e.touches[0];
+      state.current = { x: t.clientX, y: t.clientY, active: true, dir: null, dx: 0 };
+    };
+    const move = (e) => {
+      const s = state.current;
+      if (!s.active) return;
+      const t = e.touches[0];
+      const dxr = t.clientX - s.x;
+      const dyr = t.clientY - s.y;
+      if (!s.dir && (Math.abs(dxr) > 8 || Math.abs(dyr) > 8)) {
+        s.dir = Math.abs(dxr) > Math.abs(dyr) ? "h" : "v";
+        if (s.dir === "h") setDragging(true);
+      }
+      if (s.dir === "h") {
+        e.preventDefault(); // block vertical scroll while swiping sideways
+        s.dx = dxr;
+        setDx(dxr);
+      }
+    };
+    const end = () => {
+      const s = state.current;
+      if (!s.active) return;
+      s.active = false;
+      setDragging(false);
+      const d = s.dx;
+      if (s.dir === "h" && Math.abs(d) > 8) {
+        suppressClick.current = Date.now();
+      }
+      if (s.dir === "h") {
+        if (d >= SWIPE_THRESHOLD) {
+          // swipe right -> dismiss
+          setRemoving(true);
+          setDx((el.offsetWidth || 400) + 40);
+          setTimeout(() => cb.current.onDismiss(cb.current.n), 180);
+          return;
+        }
+        if (d <= -SWIPE_THRESHOLD) {
+          // swipe left -> toggle read/unread
+          cb.current.onToggle(cb.current.n);
+        }
+      }
+      setDx(0);
+    };
+
+    el.addEventListener("touchstart", start, { passive: false });
+    el.addEventListener("touchmove", move, { passive: false });
+    el.addEventListener("touchend", end);
+    el.addEventListener("touchcancel", end);
+    return () => {
+      el.removeEventListener("touchstart", start);
+      el.removeEventListener("touchmove", move);
+      el.removeEventListener("touchend", end);
+      el.removeEventListener("touchcancel", end);
+    };
+  }, []);
+
+  const handleClick = () => {
+    if (Date.now() - suppressClick.current < 350) return;
+    onOpen(n);
+  };
+
+  const useInline = dragging || dx !== 0 || removing;
+  const showHint = hint && !useInline;
+
+  return (
+    <li className="relative overflow-hidden">
+      {/* Behind the row: revealed as it slides. Right-swipe reveals the LEFT (dismiss)
+          layer; left-swipe reveals the RIGHT (read/unread) layer. */}
+      <div className="pointer-events-none absolute inset-0 flex items-stretch justify-between">
+        <div className="flex items-center gap-1.5 bg-destructive px-4 font-fredoka text-xs font-bold text-destructive-foreground">
+          <Trash2 className="h-4 w-4" /> Dismiss
+        </div>
+        <div className="flex items-center gap-1.5 bg-primary px-4 font-fredoka text-xs font-bold text-primary-foreground">
+          {n.read ? <CircleDot className="h-4 w-4" /> : <Circle className="h-4 w-4" />}
+          {n.read ? "Unread" : "Read"}
+        </div>
+      </div>
+
+      <div
+        ref={rowRef}
+        data-testid={`notif-item-${n.id}`}
+        data-read={n.read ? "true" : "false"}
+        role="button"
+        tabIndex={0}
+        onClick={handleClick}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onOpen(n);
+          }
+        }}
+        style={{
+          transform: useInline ? `translateX(${dx}px)` : undefined,
+          transition: dragging ? "none" : undefined,
+          touchAction: "pan-y",
+        }}
+        className={`relative z-10 flex w-full cursor-pointer items-start gap-3 border-b border-l-4 border-border/60 bg-card px-4 py-3 text-left transition-transform duration-200 hover:bg-muted/60 ${
+          n.read ? "border-l-transparent" : "border-l-primary"
+        } ${showHint ? "animate-swipe-hint" : ""}`}
+      >
+        <span
+          className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+            n.read ? "bg-muted text-muted-foreground" : "bg-primary/15 text-primary"
+          }`}
+        >
+          <Icon className="h-4 w-4" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex-1 truncate font-fredoka text-sm font-semibold text-foreground">
+            {n.title}
+          </span>
+          {n.body && (
+            <span className="mt-0.5 block font-nunito text-xs leading-snug text-muted-foreground">
+              {n.body}
+            </span>
+          )}
+          <span className="mt-1 block font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground/70">
+            {timeAgo(n.created_at)}
+          </span>
+        </span>
+        <button
+          data-testid={`notif-toggle-${n.id}`}
+          data-read={n.read ? "true" : "false"}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggle(n);
+          }}
+          title={n.read ? "Mark as unread" : "Mark as read"}
+          aria-label={n.read ? "Mark as unread" : "Mark as read"}
+          className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          {n.read ? <Circle className="h-3.5 w-3.5" /> : <CircleDot className="h-4 w-4 text-primary" />}
+        </button>
+      </div>
+    </li>
+  );
+}
+
 export default function NotificationBell() {
   const { user } = useAuth();
   const confirm = useConfirm();
@@ -80,6 +239,7 @@ export default function NotificationBell() {
   const [filter, setFilter] = useState("all");
   const [loadingMore, setLoadingMore] = useState(false);
   const [byType, setByType] = useState({});
+  const [hint, setHint] = useState(false);
 
   const isReal = user && !user.is_guest;
 
@@ -94,7 +254,6 @@ export default function NotificationBell() {
       .catch(() => {});
   }, [isReal]);
 
-  // Unread count for a given filter chip (sum of its underlying types).
   const unreadForFilter = (f) => {
     if (f.key === "all") return unread;
     return f.type.split(",").reduce((sum, t) => sum + (byType[t.trim()] || 0), 0);
@@ -126,7 +285,6 @@ export default function NotificationBell() {
   useEffect(() => {
     fetchCount();
     window.addEventListener(NOTIF_REFRESH_EVENT, fetchCount);
-    // Lightweight background poll so the bell lights up while the user is idle.
     const id = setInterval(() => {
       if (document.visibilityState === "visible") fetchCount();
     }, 60000);
@@ -136,10 +294,19 @@ export default function NotificationBell() {
     };
   }, [fetchCount, location.pathname]);
 
-  // Reload the first page whenever the panel opens or the filter changes.
   useEffect(() => {
     if (open) load(0);
   }, [open, load]);
+
+  // First time the drawer opens on mobile, play a one-shot swipe hint.
+  useEffect(() => {
+    if (!open || !isMobile) return;
+    if (localStorage.getItem(HINT_KEY)) return;
+    setHint(true);
+    localStorage.setItem(HINT_KEY, "1");
+    const t = setTimeout(() => setHint(false), 2600);
+    return () => clearTimeout(t);
+  }, [open, isMobile]);
 
   const onItemClick = async (n) => {
     if (!n.read) {
@@ -154,14 +321,23 @@ export default function NotificationBell() {
     }
   };
 
-  const toggleRead = async (n, e) => {
-    e.stopPropagation();
+  const toggleRead = async (n) => {
     const newRead = !n.read;
     const delta = newRead ? -1 : 1;
     setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: newRead } : x)));
     setUnread((u) => Math.max(0, u + delta));
     setByType((prev) => ({ ...prev, [n.type]: Math.max(0, (prev[n.type] || 0) + delta) }));
     api.post(`/notifications/${n.id}/${newRead ? "read" : "unread"}`).catch(() => {});
+  };
+
+  const dismissOne = async (n) => {
+    setItems((prev) => (prev || []).filter((x) => x.id !== n.id));
+    setTotal((t) => Math.max(0, t - 1));
+    if (!n.read) {
+      setUnread((u) => Math.max(0, u - 1));
+      setByType((prev) => ({ ...prev, [n.type]: Math.max(0, (prev[n.type] || 0) - 1) }));
+    }
+    api.delete(`/notifications/${n.id}`).catch(() => {});
   };
 
   const markAllRead = async () => {
@@ -267,62 +443,7 @@ export default function NotificationBell() {
     </div>
   );
 
-  const renderItem = (n) => {
-    const Icon = ICONS[n.icon] || Bell;
-    return (
-      <li key={n.id}>
-        <div
-          data-testid={`notif-item-${n.id}`}
-          data-read={n.read ? "true" : "false"}
-          role="button"
-          tabIndex={0}
-          onClick={() => onItemClick(n)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              onItemClick(n);
-            }
-          }}
-          className={`flex w-full cursor-pointer items-start gap-3 border-b border-border/60 px-4 py-3 text-left transition-colors hover:bg-muted/60 ${
-            n.read ? "" : "bg-primary/5"
-          }`}
-        >
-          <span
-            className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-              n.read ? "bg-muted text-muted-foreground" : "bg-primary/15 text-primary"
-            }`}
-          >
-            <Icon className="h-4 w-4" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-2">
-              <span className="flex-1 truncate font-fredoka text-sm font-semibold text-foreground">
-                {n.title}
-              </span>
-            </span>
-            {n.body && (
-              <span className="mt-0.5 block font-nunito text-xs leading-snug text-muted-foreground">
-                {n.body}
-              </span>
-            )}
-            <span className="mt-1 block font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground/70">
-              {timeAgo(n.created_at)}
-            </span>
-          </span>
-          <button
-            data-testid={`notif-toggle-${n.id}`}
-            data-read={n.read ? "true" : "false"}
-            onClick={(e) => toggleRead(n, e)}
-            title={n.read ? "Mark as unread" : "Mark as read"}
-            aria-label={n.read ? "Mark as unread" : "Mark as read"}
-            className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            {n.read ? <Circle className="h-3.5 w-3.5" /> : <CircleDot className="h-4 w-4 text-primary" />}
-          </button>
-        </div>
-      </li>
-    );
-  };
+  const firstId = items && items[0] ? items[0].id : null;
 
   const listContent =
     items === null ? (
@@ -348,10 +469,22 @@ export default function NotificationBell() {
       <>
         {groupByDate(items).map((group) => (
           <div key={group.key} data-testid={`notif-group-${group.key}`}>
-            <div className="sticky top-0 z-10 bg-card/95 px-4 py-1.5 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground backdrop-blur">
+            <div className="sticky top-0 z-20 bg-card/95 px-4 py-1.5 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground backdrop-blur">
               {group.label}
             </div>
-            <ul className="flex flex-col">{group.items.map(renderItem)}</ul>
+            <ul className="flex flex-col">
+              {group.items.map((n) => (
+                <NotificationRow
+                  key={n.id}
+                  n={n}
+                  isMobile={isMobile}
+                  hint={hint && n.id === firstId}
+                  onOpen={onItemClick}
+                  onToggle={toggleRead}
+                  onDismiss={dismissOne}
+                />
+              ))}
+            </ul>
           </div>
         ))}
         {items.length < total && (

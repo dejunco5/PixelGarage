@@ -71,6 +71,14 @@ async def mark_all_read(user: dict = Depends(current_user)):
     return {"ok": True}
 
 
+@router.delete("/notifications/{notif_id}")
+async def delete_one(notif_id: str, user: dict = Depends(current_user)):
+    res = await db.notifications.delete_one({"id": notif_id, "user_id": user["user_id"]})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Notification not found")
+    return {"ok": True}
+
+
 @router.delete("/notifications")
 async def clear_all(user: dict = Depends(current_user)):
     await db.notifications.delete_many({"user_id": user["user_id"]})
