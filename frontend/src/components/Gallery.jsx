@@ -6,6 +6,7 @@ import { formatWhen, formatColorLivery } from "@/lib/mapUtils";
 import { useSettings } from "@/context/SettingsContext";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
+import { API } from "@/lib/api";
 
 function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
   const { settings } = useSettings();
@@ -25,10 +26,7 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
   useEffect(() => {
     if (!hasLoc || place) return;
     let cancelled = false;
-    fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${item.lat}&lon=${item.lng}&zoom=10&addressdetails=1`,
-      { headers: { Accept: "application/json" } }
-    )
+    fetch(`${API}/api/geo/reverse?lat=${item.lat}&lng=${item.lng}`)
       .then((r) => r.json())
       .then((d) => {
         if (cancelled) return;

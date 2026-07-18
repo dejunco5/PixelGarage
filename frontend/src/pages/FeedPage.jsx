@@ -6,7 +6,7 @@ import {
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
   Radio, MousePointerClick, Upload,
 } from "lucide-react";
-import api from "@/lib/api";
+import api, { API } from "@/lib/api";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import SearchBox from "@/components/SearchBox";
 import FilterSortMenu from "@/components/FilterSortMenu";
@@ -119,10 +119,7 @@ function FeedCard({ item, hint = false }) {
   useEffect(() => {
     if (!flipped || !hasLoc || place) return;
     let cancelled = false;
-    fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${item.lat}&lon=${item.lng}&zoom=10&addressdetails=1`,
-      { headers: { Accept: "application/json" } }
-    )
+    fetch(`${API}/api/geo/reverse?lat=${item.lat}&lng=${item.lng}`)
       .then((r) => r.json())
       .then((d) => {
         if (cancelled) return;
