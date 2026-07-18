@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-06-18 — Notification drawer: filters + date grouping + load-more
+- Enhanced the existing NotificationBell (drawer on mobile / popover on desktop) instead of building a separate activity page (would have duplicated the drawer).
+- FILTER CHIPS: All / Badges / Quests / Spotlights / Streaks (`notif-filter-{key}`). Streaks maps to types `streak,streak_risk`. Changing a filter reloads page 1.
+- DATE GROUPING: items bucketed into Today / This week / Earlier with sticky subheaders (`notif-group-{today|week|earlier}`).
+- LOAD MORE: paginated (`notif-load-more`, PAGE=20) with a "Load more (N)" button that appends the next page; disappears when exhausted.
+- BACKEND `GET /notifications` now accepts `offset` + `type` (comma list → `$in`) and returns `total` alongside `items`/`unread`. Default limit 50→20.
+- Mark-all-read disabled keys off global `unread`; Clear-all off `total`.
+- Verified on demo (26 seeded notifs): Badges filter=13, Streaks=3, load-more 20→26 reveals Earlier group and hides the button. Seed data cleaned up after.
+
+
 ## 2026-06-18 — Notification deep-link edge cases (badge on profile + rarest/loved disambiguation)
 - BUG 1: Tapping a badge notification while ALREADY on /profile didn't open the vault/center the badge — ProfilePage deep-link effect had `[]` deps. Fixed: effect now keys off the `?badge=` param value so it re-runs on client-side navigation. (BadgeVault's own `[open, focusId]` centering already handled re-focus.)
 - BUG 2: A vehicle in BOTH Rarest Finds and Most Loved always centered on Rarest — `querySelector("rarest-X, top-heart-X")` returns the first DOM match (rarest renders first). Fixed: spotlight link now carries `focusKind` (rarest|loved); `services/notifications.py notify_spotlight` emits it, and CommunityPanel prefers that section's selector (falls back to the other if absent).

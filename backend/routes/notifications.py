@@ -15,14 +15,20 @@ def _public(doc):
 
 
 @router.get("/notifications")
-async def list_notifications(limit: int = 50, user: dict = Depends(current_user)):
+async def list_notifications(
+    limit: int = 20, offset: int = 0, type: str = "", user: dict = Depends(current_user)
+):
     limit = max(1, min(limit, 100))
+    offset = max(0, offset)
     uid = user["user_id"]
-    docs = await db.notifications.find(
-        {"user_id": uid}
-    ).sort("created_at", -1).limit(limit).to_list(limit)
+    q = {"user_id": uid}
+    types = [t.strip() for t in (type or "").split(",") if t.strip()]
+    if types:
+        q["type"] = {"$in": types}
+    docs = await db.notifications.find(q).sort("created_at", -1).skip(offset).limit(limit).to_list(limit)
+    total = await db.notifications.count_documents(q)
     unread = await db.notifications.count_documents({"user_id": uid, "read": False})
-    return {"items": [_public(d) for d in docs], "unread": unread}
+    return {"items": [_public(d) for d in docs], "unread": unread, "total": total}
 
 
 @router.get("/notifications/count")
