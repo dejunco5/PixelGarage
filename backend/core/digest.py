@@ -68,19 +68,73 @@ async def _leaderboard():
 
 
 async def _spotlights():
-    """Weekly re-celebration: notify owners whose vehicles are currently in the
-    community Rarest Finds or are the #1 Most Loved. Weekly dedupe keys inside
-    the notify helpers make this fire at most once per ISO week per vehicle, so
-    a car that re-enters a spotlight in a later week gets celebrated again."""
+    """Weekly re-celebration + competition nudges. Celebrates owners whose
+    vehicles are currently in the community Rarest Finds or are #1 Most Loved,
+    and nudges owners who slipped out of Rarest Finds, lost the Most Loved crown,
+    or sit just behind #1. State is tracked week-over-week in `spotlight_state`;
+    weekly dedupe keys keep each nudge to at most once per ISO week per vehicle."""
     from routes.community import (
-        _rarest_rows, _top_hearts_items, maybe_notify_rarest, _maybe_notify_most_loved,
+        _rarest_rows, _top_hearts_items, maybe_notify_rarest,
+        _maybe_notify_most_loved, _resolve_spotlight_owner,
+    )
+    from services.notifications import (
+        notify_rarest_dropped, notify_most_loved_overtaken, notify_most_loved_closecall,
     )
     viewer = {"is_guest": False}
-    for r in await _rarest_rows(6, viewer):
+    week = datetime.now(timezone.utc).strftime("%G-W%V")
+
+    # Current standings.
+    rare = await _rarest_rows(6, viewer)
+    rare_ids = [r["id"] for r in rare]
+    for r in rare:
         await maybe_notify_rarest(r["id"])
+
     items = await _top_hearts_items(6, viewer)
-    if items and items[0]["kind"] == "vehicle":
-        await _maybe_notify_most_loved(items[0]["id"])
+    loved_vehicles = [it for it in items if it["kind"] == "vehicle"]
+    loved_top_id = loved_vehicles[0]["id"] if loved_vehicles else None
+    if loved_top_id:
+        await _maybe_notify_most_loved(loved_top_id)
+
+    # Previous standings (single rolling state doc).
+    prev = await db.spotlight_state.find_one({"_id": "current"}) or {}
+    prev_rare = set(prev.get("rarest_ids") or [])
+    prev_loved_top = prev.get("loved_top_id")
+
+    # Slipped out of Rarest Finds.
+    for vid in prev_rare - set(rare_ids):
+        owner_id, label = await _resolve_spotlight_owner(vid)
+        if owner_id:
+            await notify_rarest_dropped(owner_id, label, vid, dedupe_key=f"rarest_out:{vid}:{week}")
+
+    # Lost the Most Loved crown (previous #1 is no longer #1).
+    if prev_loved_top and prev_loved_top != loved_top_id:
+        owner_id, label = await _resolve_spotlight_owner(prev_loved_top)
+        if owner_id:
+            await notify_most_loved_overtaken(
+                owner_id, label, prev_loved_top, dedupe_key=f"loved_out:{prev_loved_top}:{week}"
+            )
+
+    # Close call: current #2 within 2 hearts of #1.
+    if len(loved_vehicles) >= 2:
+        gap = int(loved_vehicles[0].get("hearts") or 0) - int(loved_vehicles[1].get("hearts") or 0)
+        if gap <= 2:
+            runner = loved_vehicles[1]["id"]
+            owner_id, label = await _resolve_spotlight_owner(runner)
+            if owner_id:
+                await notify_most_loved_closecall(
+                    owner_id, label, runner, gap, dedupe_key=f"loved_close:{runner}:{week}"
+                )
+
+    # Persist current standings for next run's comparison.
+    await db.spotlight_state.update_one(
+        {"_id": "current"},
+        {"$set": {
+            "rarest_ids": rare_ids,
+            "loved_top_id": loved_top_id,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        }},
+        upsert=True,
+    )
 
 
 async def _run():

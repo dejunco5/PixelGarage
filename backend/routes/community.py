@@ -491,6 +491,25 @@ async def maybe_notify_rarest(vehicle_id):
         await notify_rarest_find(owner_id, label, vehicle_id, dedupe_key=f"rarest1:{vehicle_id}:{week}")
 
 
+async def _resolve_spotlight_owner(vehicle_id):
+    """Resolve a real (non-persona/guest) owner + display label for a vehicle,
+    or (None, None) if the vehicle shouldn't receive spotlight nudges."""
+    doc = await db.car_records.find_one(
+        {"id": vehicle_id},
+        {"_id": 0, "user_id": 1, "make": 1, "model": 1, "persona": 1, "guest": 1},
+    )
+    if not doc or doc.get("persona") or doc.get("guest"):
+        return None, None
+    owner_id = doc.get("user_id")
+    if not owner_id:
+        return None, None
+    owner = await db.users.find_one({"user_id": owner_id}, {"_id": 0, "is_guest": 1})
+    if owner is None or owner.get("is_guest"):
+        return None, None
+    label = (f"{doc.get('make', '')} {doc.get('model', '')}".strip()) or "ride"
+    return owner_id, label
+
+
 def _downsample(points, n=40):
     if not points or len(points) <= n:
         return points or []

@@ -95,6 +95,7 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
             topLiked={spotlight.top_liked}
             rarestCount={spotlight.rarest_count}
             lovedRank={spotlight.loved_rank}
+            vehicleId={item.id}
             testidPrefix={`gallery-${item.id}`}
           />
         ) : (

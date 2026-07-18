@@ -10,6 +10,7 @@ export default function SpotlightPills({
   topLiked,
   rarestCount,
   lovedRank,
+  vehicleId,
   testidPrefix = "spotlight",
   className = "",
   onNavigate,
@@ -21,7 +22,16 @@ export default function SpotlightPills({
   const go = (e, panel) => {
     e.stopPropagation();
     onNavigate?.();
-    navigate(`/feed?view=discover&panel=${panel}&t=${Date.now()}`);
+    const t = Date.now();
+    // When we know the vehicle, deep-link to its exact tile so the focusTile
+    // poller centers + flashes it and keeps re-centering as late content (ads)
+    // grows the page. Otherwise fall back to scrolling to the whole section.
+    if (vehicleId) {
+      const kind = panel === "rarest" ? "rarest" : "loved";
+      navigate(`/feed?view=discover&focusTile=${vehicleId}&focusKind=${kind}&t=${t}`);
+    } else {
+      navigate(`/feed?view=discover&panel=${panel}&t=${t}`);
+    }
   };
   const rareLabel =
     rarestCount == null
