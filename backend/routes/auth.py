@@ -115,6 +115,7 @@ async def register(req: RegisterRequest, response: Response):
         "password_hash": auth_mod.hash_password(req.password),
         "auth_provider": "email",
         "earned_badges": [],
+        "onboarded": False,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.users.insert_one(doc)
@@ -177,6 +178,7 @@ async def google_session(req: GoogleSessionRequest, response: Response):
             "password_hash": None,
             "auth_provider": "google",
             "earned_badges": [],
+            "onboarded": False,
             "created_at": datetime.now(timezone.utc).isoformat(),
         })
     token = await auth_mod.create_session(db, user_id, token=data.get("session_token"))
@@ -191,6 +193,13 @@ async def logout(request: Request, response: Response):
     if token:
         await db.user_sessions.delete_one({"session_token": token})
     auth_mod.clear_session_cookie(response)
+    return {"ok": True}
+
+
+@router.post("/auth/onboarded")
+async def mark_onboarded(user: dict = Depends(current_user)):
+    if not user.get("is_guest"):
+        await db.users.update_one({"user_id": user["user_id"]}, {"$set": {"onboarded": True}})
     return {"ok": True}
 
 
