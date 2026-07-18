@@ -241,11 +241,9 @@ async def routes_for_vehicle(vehicle_id: str, user: dict = Depends(current_user)
 
 
 
-@router.get("/routes/trending")
-async def trending_route(user: dict = Depends(current_user)):
-    """The community's top 3 most-reacted PUBLIC routes this week (viewer-aware).
-    Falls back to the all-time most-reacted routes. Notifies each owner once/week
-    that their route reached the trending leaderboard."""
+async def _trending_ranked(user: dict):
+    """Viewer-aware top-3 most-reacted PUBLIC routes (this week, else all-time).
+    Returns (rows, by_id, this_week). No side effects — safe to call anywhere."""
     if user.get("is_guest"):
         query = {"persona": True, "visibility": "public"}
     else:
@@ -253,7 +251,7 @@ async def trending_route(user: dict = Depends(current_user)):
     docs = await db.routes.find(query, {"_id": 0}).limit(1000).to_list(1000)
     docs = [d for d in docs if d.get("points")]
     if not docs:
-        return {"routes": [], "route": None}
+        return [], {}, False
     by_id = {d["id"]: d for d in docs}
     ids = list(by_id.keys())
 
@@ -270,6 +268,15 @@ async def trending_route(user: dict = Depends(current_user)):
     this_week = len(rows) > 0
     if not rows:
         rows = await _top({})
+    return rows, by_id, this_week
+
+
+@router.get("/routes/trending")
+async def trending_route(user: dict = Depends(current_user)):
+    """The community's top 3 most-reacted PUBLIC routes this week (viewer-aware).
+    Falls back to the all-time most-reacted routes. Notifies each owner once/week
+    that their route reached the trending leaderboard."""
+    rows, by_id, this_week = await _trending_ranked(user)
     if not rows:
         return {"routes": [], "route": None}
 
@@ -350,6 +357,16 @@ async def get_route(route_id: str, user: dict = Depends(current_user)):
     if not doc:
         raise HTTPException(status_code=404, detail="Route not found")
     await attach("route", [doc], user.get("user_id"))
+    # Surface the route's current trending-leaderboard rank (1-3) if it's on it.
+    doc["trending_rank"] = None
+    doc["trending_this_week"] = False
+    if doc.get("visibility") == "public":
+        rows, _by_id, this_week = await _trending_ranked(user)
+        for i, row in enumerate(rows):
+            if row["_id"] == route_id:
+                doc["trending_rank"] = i + 1
+                doc["trending_this_week"] = this_week
+                break
     return doc
 
 
