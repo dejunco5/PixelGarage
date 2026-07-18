@@ -27,6 +27,34 @@ SPRITES = {
     "skyline": "https://static.prod-images.emergentagent.com/jobs/2a839995-1bc2-4028-83b8-caa0eddbde65/images/83269a681526466e26f9de59902ffd7c963a43d32aada5885aea9bfe06801093.png",
 }
 
+# Real vehicle photos (the "photo" view, distinct from the pixel sprite).
+PHOTOS = {
+    "porsche": "https://images.unsplash.com/photo-1680553986778-e833de3ffd0b?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NzB8MHwxfHNlYXJjaHwxfHxyZWQlMjBQb3JzY2hlJTIwOTExJTIwR1QzJTIwc3BvcnRzJTIwY2FyfGVufDB8fHx8MTc4NDQxODYwOXww&ixlib=rb-4.1.0&q=85",
+    "supra": "https://images.pexels.com/photos/36417232/pexels-photo-36417232.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+    "f150": "https://images.unsplash.com/photo-1551830820-330a71b99659?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODF8MHwxfHNlYXJjaHwxfHxibHVlJTIwRm9yZCUyMEYtMTUwJTIwcGlja3VwJTIwdHJ1Y2t8ZW58MHx8fHwxNzg0NDE4NjA5fDA&ixlib=rb-4.1.0&q=85",
+    "wrangler": "https://images.unsplash.com/photo-1602250309868-9bf2fe138f11?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1MDZ8MHwxfHNlYXJjaHwyfHxncmVlbiUyMEplZXAlMjBXcmFuZ2xlciUyMG9mZi1yb2FkJTIwU1VWfGVufDB8fHx8MTc4NDQxODYyNHww&ixlib=rb-4.1.0&q=85",
+    "ducati": "https://images.pexels.com/photos/15083099/pexels-photo-15083099.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+    "beetle": "https://images.unsplash.com/photo-1565520651265-1148c3b277f4?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1ODh8MHwxfHNlYXJjaHwxfHxjbGFzc2ljJTIweWVsbG93JTIwVm9sa3N3YWdlbiUyMEJlZXRsZSUyMDE5Njh8ZW58MHx8fHwxNzg0NDE4NjI0fDA&ixlib=rb-4.1.0&q=85",
+    "tesla": "https://images.unsplash.com/photo-1453491945771-a1e904948959?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2Mzl8MHwxfHNlYXJjaHwxfHx3aGl0ZSUyMFRlc2xhJTIwTW9kZWwlMjBTJTIwc2VkYW58ZW58MHx8fHwxNzg0NDE4NjI0fDA&ixlib=rb-4.1.0&q=85",
+    "defender": "https://images.unsplash.com/photo-1659596513612-23f9db4984aa?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzh8MHwxfHNlYXJjaHwxfHxzaWx2ZXIlMjBMYW5kJTIwUm92ZXIlMjBEZWZlbmRlciUyMFNVVnxlbnwwfHx8fDE3ODQ0MTg2NDB8MA&ixlib=rb-4.1.0&q=85",
+    "vespa": "https://images.unsplash.com/photo-1666275898279-29e7b777bafb?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1ODF8MHwxfHNlYXJjaHwxfHx0ZWFsJTIwUGlhZ2dpbyUyMFZlc3BhJTIwc2Nvb3RlcnxlbnwwfHx8fDE3ODQ0MTg2NDF8MA&ixlib=rb-4.1.0&q=85",
+    "skyline": "https://images.unsplash.com/photo-1743308283954-f391790c418e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NzR8MHwxfHNlYXJjaHwyfHxibHVlJTIwTmlzc2FuJTIwU2t5bGluZSUyMEdULVIlMjBSMzR8ZW58MHx8fHwxNzg0NDE4NjQwfDA&ixlib=rb-4.1.0&q=85",
+}
+
+# Descriptions that describe the actual VEHICLE (not the sprite).
+DESCRIPTIONS = {
+    "porsche": "A track-bred icon — the 911 GT3 pairs a screaming naturally-aspirated flat-six with razor-sharp handling and that unmistakable fixed rear wing.",
+    "supra": "The legendary MK4 Supra, home of the bulletproof 2JZ inline-six — a '90s tuner hero adored for its huge power potential and timeless lines.",
+    "f150": "America's best-selling pickup — the F-150 blends everyday practicality with serious towing muscle and a go-anywhere attitude.",
+    "wrangler": "Built for the trail — the Wrangler's solid axles, removable roof and boxy silhouette make it the definitive off-road icon.",
+    "ducati": "Ducati's MotoGP-derived superbike — the Panigale V4 wraps a howling 1,100cc V4 engine in aggressive Italian bodywork.",
+    "beetle": "The people's car — this air-cooled classic Beetle charmed the world with its friendly curves and simple, rear-engined design.",
+    "tesla": "The EV that changed everything — the Model S delivers ludicrous acceleration, long range and a minimalist, tech-forward cabin.",
+    "defender": "Rugged luxury reborn — the modern Defender tackles the toughest terrain while keeping you pampered on the road.",
+    "vespa": "La dolce vita on two wheels — the Vespa's steel monocoque and retro styling have defined Italian scooter cool since 1946.",
+    "skyline": "Godzilla itself — the R34 GT-R's twin-turbo RB26 engine and ATTESA all-wheel drive made it a JDM legend on road, track and screen.",
+}
+
 # make, model, year, color, type, sprite, traits, (lat,lng), owned
 CARS = [
     ("Porsche", "911 GT3", "2022", "Red", "Car", "porsche", ["rare", "pristine"], (34.0522, -118.2437), True),
@@ -77,8 +105,8 @@ def main():
             "traits": traits,
             "body_type": vt,
             "confidence": "High",
-            "description": DESC,
-            "original_image": url,
+            "description": DESCRIPTIONS[sp],
+            "original_image": PHOTOS[sp],
             "sprite_image": url,
             "lat": lat,
             "lng": lng,
