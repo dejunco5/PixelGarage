@@ -86,48 +86,39 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
   }, [searchParams, rarest, topHearts]);
 
   // Deep-link from a "Spotlight" notification: center + flash the exact vehicle tile.
-  // Content loads across several API calls (rarest, topHearts, leaderboards, ads)
-  // so the page keeps growing; re-scroll on a short interval until the tile is
-  // actually centered, then lock.
-  const focusedTileRef = useRef(false);
+  // Runs ONCE on mount and owns its own poller (independent of re-renders) so
+  // that late-loading sections (rarest, topHearts, leaderboards, ads) growing the
+  // page can't kill the re-centering. Polls for the tile, then keeps re-centering
+  // until it's within 120px of viewport center, then stops.
   useEffect(() => {
-    const tile = searchParams.get("focusTile");
-    if (!tile || focusedTileRef.current) return;
-    if (!rarest.length && !topHearts.length) return;
-    const el = document.querySelector(
-      `[data-testid="rarest-${tile}"], [data-testid="top-heart-${tile}"]`
-    );
-    if (!el) return;
-    focusedTileRef.current = true;
-
-    let done = false;
-    let highlighted = false;
-    const centerNow = () => {
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
-      if (!highlighted) {
-        highlighted = true;
-        el.classList.add("card-focus-highlight");
-      }
-    };
-    centerNow();
-    // Re-center a few times to absorb late-loading content pushing the tile down.
+    const tile = new URLSearchParams(window.location.search).get("focusTile");
+    if (!tile) return;
     let ticks = 0;
+    let highlighted = false;
     const iv = setInterval(() => {
       ticks += 1;
-      const r = el.getBoundingClientRect();
-      const centered = Math.abs(r.top + r.height / 2 - window.innerHeight / 2) < 120;
-      if (!centered) centerNow();
-      if (centered || ticks >= 12) {
-        done = true;
-        clearInterval(iv);
+      const el = document.querySelector(
+        `[data-testid="rarest-${tile}"], [data-testid="top-heart-${tile}"]`
+      );
+      if (el) {
+        if (!highlighted) {
+          highlighted = true;
+          el.classList.add("card-focus-highlight");
+          setTimeout(() => el.classList.remove("card-focus-highlight"), 3200);
+        }
+        const r = el.getBoundingClientRect();
+        const centered = Math.abs(r.top + r.height / 2 - window.innerHeight / 2) < 120;
+        if (centered) {
+          clearInterval(iv);
+          return;
+        }
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
       }
+      if (ticks >= 24) clearInterval(iv); // give up after ~6s
     }, 250);
-    const hl = setTimeout(() => el.classList.remove("card-focus-highlight"), 3200);
-    return () => {
-      if (!done) clearInterval(iv);
-      clearTimeout(hl);
-    };
-  }, [searchParams, rarest, topHearts]);
+    return () => clearInterval(iv);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const s = stats || {};
   const v = (x) => (x == null ? "—" : x);
