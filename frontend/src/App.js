@@ -22,6 +22,7 @@ import ProPage from "@/pages/ProPage";
 import SettingsPage from "@/pages/SettingsPage";
 import PrivacyPage from "@/pages/PrivacyPage";
 import SharePage from "@/pages/SharePage";
+import GarageSharePage from "@/pages/GarageSharePage";
 import SupportPage from "@/pages/SupportPage";
 import AdminPage from "@/pages/AdminPage";
 import ConsentBanner from "@/components/ConsentBanner";
@@ -41,6 +42,7 @@ function AppRouter() {
       <Route path="/login" element={<AuthPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/s/:shareId" element={<SharePage />} />
+      <Route path="/gs/:shareId" element={<GarageSharePage />} />
       <Route
         element={
           <ProtectedRoute>
