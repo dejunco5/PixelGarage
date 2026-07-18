@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import api from "@/lib/api";
 import { ResponsiveModal } from "@/components/ResponsiveModal";
+import { collectBugContext } from "@/lib/bugContext";
 
 const CONTACT_EMAIL = "info@pixelgarage.net";
 const DEV_EMAIL = "dev@pixelgarage.net";
@@ -120,7 +121,7 @@ export default function SupportPage() {
     if (!bugValid || bugBusy) return;
     setBugBusy(true);
     try {
-      const { data } = await api.post("/support/bug", bug);
+      const { data } = await api.post("/support/bug", { ...bug, context: collectBugContext() });
       setBugRef(data.reference_id);
       setBug(EMPTY_BUG);
     } catch (err) {

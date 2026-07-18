@@ -22,6 +22,20 @@ export default function NavigationManager() {
   const { pathname, hash, key } = useLocation();
   const navigate = useNavigate();
   const didSessionRedirect = useRef(false);
+  const prevPath = useRef(pathname);
+
+  // Track the path the user is leaving, so a bug report can auto-capture the
+  // page they were on before navigating to Support.
+  useEffect(() => {
+    if (prevPath.current !== pathname) {
+      try {
+        sessionStorage.setItem("pg-prev-path", prevPath.current);
+      } catch {
+        // ignore storage failures
+      }
+      prevPath.current = pathname;
+    }
+  }, [pathname]);
 
   // 1) On a brand-new browser session (cold app open / PWA relaunch), always
   //    land on Home — unless the entry point is a genuine deep link.
