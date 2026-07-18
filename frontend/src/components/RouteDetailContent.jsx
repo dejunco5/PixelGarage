@@ -317,7 +317,12 @@ ${trkpts}
         message="Turn-by-turn navigation, GPX export and sharing are unlocked with a free account — plus you can record your own routes."
       />
 
-      <div className="card-cozy mb-5 overflow-hidden p-0">
+      <div
+        className="card-cozy mb-5 overflow-hidden p-0"
+        data-vaul-no-drag
+        onPointerDown={isDrawer ? (e) => e.stopPropagation() : undefined}
+        onTouchStart={isDrawer ? (e) => e.stopPropagation() : undefined}
+      >
         <RouteMap points={route.points || []} height={isDrawer ? "40vh" : "56vh"} />
       </div>
 
