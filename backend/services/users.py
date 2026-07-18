@@ -39,9 +39,10 @@ async def scans_this_month(user_id: str) -> int:
 
 
 def public_user(user: dict) -> dict:
+    is_guest = bool(user.get("is_guest"))
     return {
         "user_id": user.get("user_id"),
-        "email": user.get("email"),
+        "email": "demo@demo.pixelgarage.net" if is_guest else user.get("email"),
         "name": user.get("name"),
         "picture": user.get("picture"),
         "auth_provider": user.get("auth_provider"),
@@ -52,5 +53,5 @@ def public_user(user: dict) -> dict:
         "dream_car": user.get("dream_car"),
         "home_location": user.get("home_location"),
         "preferences": user.get("preferences") or {},
-        "is_guest": bool(user.get("is_guest")),
+        "is_guest": is_guest,
     }
