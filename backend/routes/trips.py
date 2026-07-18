@@ -345,10 +345,11 @@ async def map_routes(user: dict = Depends(current_user)):
 
 
 @router.get("/routes/{route_id}")
-async def get_route(route_id: str, _: dict = Depends(current_user)):
+async def get_route(route_id: str, user: dict = Depends(current_user)):
     doc = await db.routes.find_one({"id": route_id}, {"_id": 0})
     if not doc:
         raise HTTPException(status_code=404, detail="Route not found")
+    await attach("route", [doc], user.get("user_id"))
     return doc
 
 

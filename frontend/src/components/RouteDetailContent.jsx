@@ -9,6 +9,7 @@ import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
 import RouteMap from "@/components/RouteMap";
+import ReactionBar from "@/components/ReactionBar";
 import { RouteTagSelector, RouteTagChips } from "@/components/RouteTags";
 import SignUpNudge from "@/components/SignUpNudge";
 
@@ -205,6 +206,21 @@ ${trkpts}
 
   return (
     <div data-testid={isDrawer ? "route-detail-drawer-body" : "route-detail-page"}>
+      {isDrawer && (
+        <div
+          className="mb-3 flex justify-end"
+          data-vaul-no-drag
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <ReactionBar
+            targetType="route"
+            targetId={route.id}
+            counts={route.reactions}
+            myReaction={route.my_reaction}
+            testidPrefix="route-drawer"
+          />
+        </div>
+      )}
       <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">

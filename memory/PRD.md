@@ -564,3 +564,8 @@ Verified by testing agent iter46: 100% frontend, all PASS, zero bugs (incl. real
 - **Vehicle spotlight popup**: FeedCard extracted to `components/FeedCard.jsx`. In Community > Discover, clicking a Rarest Finds / Most Loved VEHICLE tile opens a centered dialog (`spotlight-vehicle-dialog`) with the exact community flip card (fetched via `/public/scan/{id}`); route tiles still open the route (drawer/page).
 - **Bug fixes (user-reported)**: (1) map drag inside the route drawer no longer drags/dismisses the drawer — map wrapper has `data-vaul-no-drag` + `onPointerDown/onTouchStart` stopPropagation (drawer variant). (2) spotlight popup default X (which obscured the card) hidden via `[&>button]:hidden`; replaced with a custom close button above the card. Added sr-only DialogDescription for a11y.
 - Verified: testing agent iter53 (backend 8/8 pytest, frontend 7/7, zero critical) + main-agent mobile screenshots for both bug fixes.
+
+## Route Drawer Reactions (2026-07-18)
+- Added the 3 community reactions (Heart / HandMetal / Eye) to the TOP-RIGHT of the route bottom drawer (`route-drawer-reactions`, buttons `route-drawer-react-{heart|rock|eyes}`), so viewers can react to a route without leaving the current page — feeding straight back into the trending leaderboard.
+- Backend `GET /api/routes/{id}` now attaches viewer-aware `reactions` + `my_reaction` (via `services.reactions.attach`) so the bar shows correct counts on open. Guests get the "sign in to react" toast. Wrapped in `data-vaul-no-drag` + pointerdown-stop so tapping reactions never drags the drawer.
+- Verified via mobile screenshot: bar renders top-right with live counts (Coastal Cruise ♥6).
