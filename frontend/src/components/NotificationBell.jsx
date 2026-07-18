@@ -184,7 +184,7 @@ function NotificationRow({ n, isMobile, hint, onOpen, onToggle, onDismiss }) {
           transition: dragging ? "none" : undefined,
           touchAction: "pan-y",
         }}
-        className={`relative z-10 flex w-full cursor-pointer items-start gap-3 border-b border-l-4 border-border/60 bg-card px-4 py-3 text-left transition-transform duration-200 hover:bg-muted/60 ${
+        className={`relative z-10 flex w-full cursor-pointer items-start gap-3 border-b border-l-4 border-border/60 bg-card px-4 py-3 text-left transition-transform duration-200 hover:bg-muted ${
           n.read ? "border-l-transparent" : "border-l-primary"
         } ${showHint ? "animate-swipe-hint" : ""}`}
       >
@@ -196,7 +196,7 @@ function NotificationRow({ n, isMobile, hint, onOpen, onToggle, onDismiss }) {
           <Icon className="h-4 w-4" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="flex-1 truncate font-fredoka text-sm font-semibold text-foreground">
+          <span className="block break-words font-fredoka text-sm font-semibold text-foreground">
             {n.title}
           </span>
           {n.body && (
@@ -469,7 +469,7 @@ export default function NotificationBell() {
       <>
         {groupByDate(items).map((group) => (
           <div key={group.key} data-testid={`notif-group-${group.key}`}>
-            <div className="sticky top-0 z-20 bg-card/95 px-4 py-1.5 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground backdrop-blur">
+            <div className="sticky top-0 z-20 bg-card px-4 py-1.5 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground backdrop-blur">
               {group.label}
             </div>
             <ul className="flex flex-col">
