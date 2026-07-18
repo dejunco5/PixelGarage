@@ -128,15 +128,6 @@ export default function FeedCard({ item, hint = false, spotlight }) {
                 {obscured ? "approx" : "located"}
               </span>
             )}
-            {overlayVisible && (spotlight?.rarest || spotlight?.top_liked) && (
-              <div className="absolute bottom-2 left-2">
-                <SpotlightPills
-                  rarest={spotlight?.rarest}
-                  topLiked={spotlight?.top_liked}
-                  testidPrefix={`feed-${item.id}`}
-                />
-              </div>
-            )}
           </div>
           <div className="flex flex-1 flex-col gap-2 p-3">
             <div className="flex items-stretch justify-between gap-2">
@@ -169,15 +160,24 @@ export default function FeedCard({ item, hint = false, spotlight }) {
             </div>
             <div
               onClick={(e) => e.stopPropagation()}
-              className="mt-auto flex justify-center border-t-2 border-dashed border-border pt-2"
+              className="mt-auto flex items-center gap-2 border-t-2 border-dashed border-border pt-2"
             >
-              <ReactionBar
-                targetType="vehicle"
-                targetId={item.id}
-                counts={item.reactions}
-                myReaction={item.my_reaction}
-                testidPrefix={`feed-${item.id}`}
-              />
+              {(spotlight?.rarest || spotlight?.top_liked) && (
+                <SpotlightPills
+                  rarest={spotlight?.rarest}
+                  topLiked={spotlight?.top_liked}
+                  testidPrefix={`feed-${item.id}`}
+                />
+              )}
+              <div className={spotlight?.rarest || spotlight?.top_liked ? "ml-auto" : "mx-auto"}>
+                <ReactionBar
+                  targetType="vehicle"
+                  targetId={item.id}
+                  counts={item.reactions}
+                  myReaction={item.my_reaction}
+                  testidPrefix={`feed-${item.id}`}
+                />
+              </div>
             </div>
           </div>
         </div>
