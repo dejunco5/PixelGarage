@@ -152,7 +152,7 @@ class TestCommunityIsolation:
         assert r.status_code == 200
         payload = r.json()
         entries = payload if isinstance(payload, list) else payload.get("items", [])
-        demo_explorer = [e for e in entries if (e.get("user_name") or "").lower() == "demo explorer"]
+        demo_explorer = [e for e in entries if (e.get("user_name") or "").lower() == "demodriver"]
         assert not demo_explorer, f"Feed leaked demo guest data: {len(demo_explorer)} entries"
 
     def test_no_guest_routes_in_public_routes_feed(self):

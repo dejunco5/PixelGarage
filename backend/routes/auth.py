@@ -52,7 +52,7 @@ async def _seed_guest(guest_id: str):
         r = dict(r)
         r["id"] = str(uuid.uuid4())
         r["user_id"] = guest_id
-        r["user_name"] = "Demo Explorer"
+        r["user_name"] = "DemoDriver"
         r["user_picture"] = None
         r["guest"] = True
         r.pop("notes", None)
@@ -68,7 +68,7 @@ async def _seed_guest(guest_id: str):
         rt = dict(rt)
         rt["id"] = str(uuid.uuid4())
         rt["user_id"] = guest_id
-        rt["user_name"] = "Demo Explorer"
+        rt["user_name"] = "DemoDriver"
         rt["user_picture"] = None
         rt["guest"] = True
         rt["created_at"] = (now - timedelta(days=i)).isoformat()
@@ -84,7 +84,7 @@ async def demo_login(response: Response):
     doc = {
         "user_id": guest_id,
         "email": f"{guest_id}@demo.pixelgarage.app",
-        "name": "Demo Explorer",
+        "name": "DemoDriver",
         "picture": None,
         "password_hash": None,
         "auth_provider": "demo",
