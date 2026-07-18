@@ -56,6 +56,17 @@ export function formatWhen(iso) {
   }
 }
 
+// Build a readable place label from a Nominatim address object.
+// US → "City, CA" (2-letter state code); elsewhere → "City, State" or "City, Country".
+export function placeLabelFromAddress(address) {
+  const a = address || {};
+  const city = a.city || a.town || a.village || a.hamlet || a.suburb || a.county;
+  const iso = a["ISO3166-2-lvl4"] || "";
+  const isUS = iso.startsWith("US-") || a.country_code === "us";
+  const region = isUS && iso.includes("-") ? iso.split("-")[1] : a.state || a.country;
+  return [city, region].filter(Boolean).join(", ");
+}
+
 // "White/U-Haul" (color + distinct livery), "White" (color only), or "" (neither).
 export function formatColorLivery(item) {
   const clean = (s) => {

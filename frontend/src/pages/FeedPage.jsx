@@ -17,7 +17,7 @@ import RoutesGrid from "@/components/RoutesGrid";
 import ReactionBar from "@/components/ReactionBar";
 import AdSlot from "@/components/AdSlot";
 import { ROUTE_TAGS } from "@/lib/routeTags";
-import { formatWhen, carIcon, formatColorLivery } from "@/lib/mapUtils";
+import { formatWhen, carIcon, formatColorLivery, placeLabelFromAddress } from "@/lib/mapUtils";
 import { traitLabel } from "@/lib/vehicleTraits";
 import { paintParams, paintOptions, paintActive } from "@/lib/paintFilter";
 import { useAuth } from "@/context/AuthContext";
@@ -119,15 +119,11 @@ function FeedCard({ item, hint = false }) {
   useEffect(() => {
     if (!flipped || !hasLoc || place) return;
     let cancelled = false;
-    fetch(`${API}/api/geo/reverse?lat=${item.lat}&lng=${item.lng}`)
+    fetch(`${API}/geo/reverse?lat=${item.lat}&lng=${item.lng}`)
       .then((r) => r.json())
       .then((d) => {
         if (cancelled) return;
-        const a = d.address || {};
-        const city = a.city || a.town || a.village || a.hamlet || a.suburb || a.county;
-        const iso = a["ISO3166-2-lvl4"];
-        const region = iso && iso.includes("-") ? iso.split("-")[1] : a.state || a.country;
-        const name = [city, region].filter(Boolean).join(", ");
+        const name = placeLabelFromAddress(d.address);
         if (name) setPlace(name);
       })
       .catch(() => {});

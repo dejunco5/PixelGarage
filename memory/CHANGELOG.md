@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-06-18 — Geo-proxy location labels fixed (was broken on frontend)
+- BUG: Gallery.jsx, FeedPage.jsx, ProfileEditor.jsx called `${API}/api/geo/...` but `API` already = `${BACKEND_URL}/api` → requests hit `/api/api/geo/...` → 404. Location labels NEVER resolved on cards/feed/profile search; they silently fell back to raw coordinates. Fixed to `${API}/geo/...`.
+- Forced English Nominatim responses (`Accept-Language: en` header in `backend/routes/geo.py`) so labels aren't localized (e.g. Tokyo was "杉並区, 13" → now "Suginami, Japan").
+- Centralized label formatting in `lib/mapUtils.js placeLabelFromAddress()` (used by all 3 call sites): US → "City, CA" (ISO state code); non-US → "City, State/Country" (no more meaningless numeric subdivision codes).
+- Verified in demo garage: cards show "Los Angeles, CA", "Suginami, Japan", "New York, NY".
+
+
 ## 2026-06-18 — Demo garage sprites re-rendered to match user-sprite style
 - Regenerated all 10 demo-account garage sprites (Porsche 911 GT3, Toyota Supra, Ford F-150, Jeep Wrangler, Ducati Panigale V4, VW Beetle, Tesla Model S, Land Rover Defender, Piaggio Vespa, Nissan Skyline R34).
 - Old sprites were SIDE-PROFILE with gradient/two-tone backgrounds + text (e.g. "SUPRA", tire branding) — did NOT match how real user sprites render.
