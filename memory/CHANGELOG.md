@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-06-18 — Spotlight notification centering fix + admin notification seed
+- Seeded admin account (darkeyedjunco510@icloud.com) with 9 notifications (7 unread / 2 read) across 5 types (badge, quest, streak, streak_risk, spotlight) incl. 2 long-body entries for wrapping/centering stress tests.
+- ROOT CAUSE of "spotlight doesn't center on Community": two issues —
+  1. CODE: tapping a spotlight notification while ALREADY on the Community page (Feed view) didn't switch to Discover — `view` was read from `?view=` only once on mount. Added a `useEffect` in FeedPage.jsx to sync `view` whenever the `?view=` param changes.
+  2. CODE: CommunityPanel focus effect had `[]` deps (ran once on mount) so a new `?focusTile=` after mount was ignored, and it tried to center while the panel could be `display:none`. Changed deps to `[focusTile]` (re-runs per param change) and added an `el.offsetParent !== null` visibility guard so it keeps polling until the tile is visible, then centers.
+- SEED DATA: added real heart reactions to demo cars (Porsche 5♥, Skyline 3♥, Tesla 2♥) so the "Most Loved" section populates for real viewers (previously only personas had hearts, which real users can't see) — otherwise a Most-Loved spotlight had no tile to center on. Re-seeded the admin's 3 spotlight notifications with valid `focusTile` ids matching their bodies.
+- Verified on mobile (390x844): fresh-load deep-link centers at 0px; tapping the spotlight notification from the bell while already on the Community page switches to Discover and centers the tile at 0px, visible + highlighted.
+
+
 ## 2026-06-18 — Geo-proxy location labels fixed (was broken on frontend)
 - BUG: Gallery.jsx, FeedPage.jsx, ProfileEditor.jsx called `${API}/api/geo/...` but `API` already = `${BACKEND_URL}/api` → requests hit `/api/api/geo/...` → 404. Location labels NEVER resolved on cards/feed/profile search; they silently fell back to raw coordinates. Fixed to `${API}/geo/...`.
 - Forced English Nominatim responses (`Accept-Language: en` header in `backend/routes/geo.py`) so labels aren't localized (e.g. Tokyo was "杉並区, 13" → now "Suginami, Japan").

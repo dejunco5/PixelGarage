@@ -86,13 +86,14 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
   }, [searchParams, rarest, topHearts]);
 
   // Deep-link from a "Spotlight" notification: center + flash the exact vehicle tile.
-  // Runs ONCE on mount and owns its own poller (independent of re-renders) so
-  // that late-loading sections (rarest, topHearts, leaderboards, ads) growing the
-  // page can't kill the re-centering. Polls for the tile, then keeps re-centering
-  // until it's within 120px of viewport center, then stops.
+  // Re-runs whenever the focusTile param changes (so it works even when already on
+  // this page), and owns its own poller that survives re-renders from late-loading
+  // sections (rarest, topHearts, leaderboards, ads) growing the page. Polls for the
+  // tile, then keeps re-centering until it's within 120px of viewport center.
+  const focusTile = searchParams.get("focusTile");
   useEffect(() => {
-    const tile = new URLSearchParams(window.location.search).get("focusTile");
-    if (!tile) return;
+    if (!focusTile) return;
+    const tile = focusTile;
     let ticks = 0;
     let highlighted = false;
     const iv = setInterval(() => {
@@ -100,7 +101,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
       const el = document.querySelector(
         `[data-testid="rarest-${tile}"], [data-testid="top-heart-${tile}"]`
       );
-      if (el) {
+      if (el && el.offsetParent !== null) {
         if (!highlighted) {
           highlighted = true;
           el.classList.add("card-focus-highlight");
@@ -117,8 +118,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
       if (ticks >= 24) clearInterval(iv); // give up after ~6s
     }, 250);
     return () => clearInterval(iv);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [focusTile]);
 
   const s = stats || {};
   const v = (x) => (x == null ? "—" : x);

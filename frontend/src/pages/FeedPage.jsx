@@ -352,6 +352,13 @@ export default function FeedPage() {
     searchParams.get("tab") === "routes" ? "routes" : "vehicles"
   );
   const [view, setView] = useState(searchParams.get("view") === "discover" ? "discover" : "feed");
+  // Keep the view in sync with the ?view= param so tapping a spotlight
+  // notification switches to Discover even when already on the Community page.
+  useEffect(() => {
+    const v = searchParams.get("view");
+    if (v === "discover") setView("discover");
+    else if (v === "feed") setView("feed");
+  }, [searchParams]);
   const [routeSearch, setRouteSearch] = useState("");
   const [routeSort, setRouteSort] = useState("newest");
   const [routeSource, setRouteSource] = useState("all");
