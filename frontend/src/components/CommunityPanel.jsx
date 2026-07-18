@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   TrendingUp, Shapes, Trophy, Zap, Gauge, Gem, MapPin, CalendarPlus,
-  Route as RouteIcon, Users, Layers, Compass, Award, User, Loader2, Flame, Sticker, Palette, Heart, Target,
+  Route as RouteIcon, Users, Layers, Compass, Award, User, Loader2, Flame, Sticker, Palette, Heart, Target, X,
 } from "lucide-react";
 import api from "@/lib/api";
 import RoutePreview from "@/components/RoutePreview";
@@ -12,7 +12,7 @@ import { ROUTE_TAG_MAP } from "@/lib/routeTags";
 import { traitLabel } from "@/lib/vehicleTraits";
 import { useAuth } from "@/context/AuthContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 const LB_TABS = [
   { id: "collectors", label: "Collectors", Icon: Layers, unit: "cars" },
@@ -425,16 +425,29 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
         <DialogContent
           data-testid="spotlight-vehicle-dialog"
-          className="max-w-sm border-0 bg-transparent p-0 shadow-none"
+          className="max-w-sm border-0 bg-transparent p-0 shadow-none [&>button]:hidden"
         >
           <DialogTitle className="sr-only">Vehicle preview</DialogTitle>
-          {preview ? (
-            <FeedCard item={preview} />
-          ) : (
-            <div className="flex h-80 items-center justify-center rounded-2xl border-2 border-border bg-card">
-              <Loader2 className="h-6 w-6 animate-spin text-primary" />
-            </div>
-          )}
+          <DialogDescription className="sr-only">
+            A community vehicle card. Tap to flip for details.
+          </DialogDescription>
+          <div className="flex flex-col items-stretch gap-2">
+            <button
+              data-testid="spotlight-vehicle-close"
+              onClick={() => setPreviewOpen(false)}
+              aria-label="Close"
+              className="flex h-9 w-9 shrink-0 items-center justify-center self-end rounded-full border-2 border-border bg-card text-foreground shadow-lg transition-transform hover:bg-muted active:scale-95"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            {preview ? (
+              <FeedCard item={preview} />
+            ) : (
+              <div className="flex h-80 items-center justify-center rounded-2xl border-2 border-border bg-card">
+                <Loader2 className="h-6 w-6 animate-spin text-primary" />
+              </div>
+            )}
+          </div>
         </DialogContent>
       </Dialog>
     </section>
