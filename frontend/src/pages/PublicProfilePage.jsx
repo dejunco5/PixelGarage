@@ -67,6 +67,8 @@ export default function PublicProfilePage() {
         dreamCar={data.dream_car}
         location={data.home_location?.name}
         userId={data.user_id}
+        issued={data.created_at}
+        expires={null}
         stats={[
           { label: "Vehicles", value: data.total_collected },
           { label: "Routes", value: data.routes_logged ?? 0 },

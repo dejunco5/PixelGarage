@@ -145,6 +145,7 @@ async def public_profile(user_id: str, _: dict = Depends(current_user)):
         "is_supporter": user_is_supporter(u),
         "dream_car": u.get("dream_car"),
         "home_location": {"name": home.get("name")} if home and home.get("name") else None,
+        "created_at": u.get("created_at"),
         "badges": badges,
         "total_collected": len(known),
         "routes_logged": routes_logged,

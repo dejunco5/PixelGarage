@@ -149,6 +149,8 @@ export default function ProfilePage() {
           dreamCar={user.dream_car}
           location={user.home_location?.name}
           userId={user.user_id}
+          issued={user.created_at}
+          expires={authUser?.is_supporter ? authUser?.supporter_until : (authUser?.pro_until || null)}
           stats={[
             { label: "Vehicles", value: stats.total_scans },
             { label: "Routes", value: stats.routes_logged },
