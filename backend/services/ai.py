@@ -84,7 +84,7 @@ async def recognize_car(image_b64: str) -> dict:
 
     prompt = (
         "Identify the vehicle in this image. Respond ONLY with a JSON object using exactly these keys: "
-        '"vehicle_type", "make", "model", "year", "color", "livery", "body_type", "confidence", "description", "photo_description", "year_range", "generation", "hint". '
+        '"vehicle_type", "make", "model", "trim", "year", "color", "livery", "body_type", "confidence", "description", "photo_description", "year_range", "generation", "hint". '
         '"vehicle_type" MUST be one of exactly: '
         '"Car", "Motorcycle", "Truck", "Bus", "Van", "Airplane", "Helicopter", "Train", "Boat", "Tractor", "Other". '
         "Use \"Other\" for eligible rideables that don't fit a specific type above "
