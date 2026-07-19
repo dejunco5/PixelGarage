@@ -79,7 +79,7 @@
         --radius: 1rem;
         --sprite-bg: 150 40% 75%;
         --route-pin: 28 82% 55%;
-        --event-pin: 168 82% 55%;
+        --event-pin: 322 68% 52%;
     }
     html[data-theme="coastal"] {
         --background: 205 55% 97%;
@@ -181,7 +181,7 @@
         --radius: 1rem;
         --sprite-bg: 200 60% 12%;
         --route-pin: 32 90% 58%;
-        --event-pin: 172 90% 58%;
+        --event-pin: 278 78% 68%;
     }
     html[data-theme="terminal"] {
         --background: 150 22% 8%;
