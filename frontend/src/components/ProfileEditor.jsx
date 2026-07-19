@@ -106,7 +106,8 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
   const specialAvatars = SPECIAL_AVATARS.filter((a) => {
     if (a.gate === "admin") return authUser?.is_admin;
     if (a.gate === "supporter") return authUser?.is_supporter || authUser?.is_admin;
-    return (unlockedAvatars || []).includes(a.id);
+    // Easter-egg unlocks: admins get them all automatically.
+    return authUser?.is_admin || (unlockedAvatars || []).includes(a.id);
   });
   const canEditEmail = user.auth_provider === "email";
   const emailChanged =
