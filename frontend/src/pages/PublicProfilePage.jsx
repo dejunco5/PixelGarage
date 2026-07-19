@@ -8,6 +8,7 @@ import api from "@/lib/api";
 import { tierColor } from "@/lib/badges";
 import ProfileStandings from "@/components/ProfileStandings";
 import TierPills from "@/components/TierPills";
+import LicenseCard from "@/components/LicenseCard";
 import { ringClass } from "@/lib/tier";
 
 const ICONS = {
@@ -57,59 +58,21 @@ export default function PublicProfilePage() {
         <ArrowLeft className="h-4 w-4" /> Back
       </button>
 
-      <div className="flex flex-col items-center gap-4 text-center">
-        {data.picture ? (
-          <img
-            data-testid="public-avatar"
-            src={data.picture}
-            alt="avatar"
-            className={`h-28 w-28 rounded-full object-cover ${ringClass(data)}`}
-          />
-        ) : (
-          <div className={`flex h-28 w-28 items-center justify-center rounded-full bg-primary/15 ${ringClass(data)}`}>
-            <User className="h-14 w-14 text-primary" />
-          </div>
-        )}
-        <div>
-          <p className="font-vt323 text-lg uppercase tracking-widest text-secondary">driver</p>
-          <h1
-            data-testid="public-name"
-            className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl"
-          >
-            {data.name || "Driver"}
-          </h1>
-          {(data.is_admin || data.is_pro || data.is_supporter || data.is_founder) && (
-            <TierPills user={data} testidPrefix="public" className="mt-2 justify-center" />
-          )}
-        </div>
-        {data.bio && (
-          <p
-            data-testid="public-bio"
-            className="max-w-xl font-nunito text-sm leading-relaxed text-foreground"
-          >
-            {data.bio}
-          </p>
-        )}
-        <div className="flex flex-wrap justify-center gap-2">
-          <span className="chip">
-            <Layers className="h-3 w-3" /> {data.total_collected} collected
-          </span>
-          <span data-testid="public-routes-logged" className="chip">
-            <RouteIcon className="h-3 w-3" /> {data.routes_logged ?? 0} logged
-          </span>
-          {data.dream_car?.make && (
-            <span data-testid="public-dream-car" className="chip">
-              <Star className="h-3 w-3" /> Dream car: {data.dream_car.make}
-              {data.dream_car.model ? ` ${data.dream_car.model}` : ""}
-            </span>
-          )}
-          {data.home_location?.name && (
-            <span data-testid="public-home" className="chip">
-              <MapPin className="h-3 w-3" /> Garage Location: {data.home_location.name}
-            </span>
-          )}
-        </div>
-      </div>
+      <LicenseCard
+        testidPrefix="public"
+        name={data.name}
+        picture={data.picture}
+        statusUser={data}
+        bio={data.bio}
+        dreamCar={data.dream_car}
+        location={data.home_location?.name}
+        userId={data.user_id}
+        stats={[
+          { label: "Vehicles", value: data.total_collected },
+          { label: "Routes", value: data.routes_logged ?? 0 },
+          { label: "Badges", value: data.badges?.length ?? 0 },
+        ]}
+      />
 
       <div className="mt-10">
         <ProfileStandings userId={userId} isSelf={false} />
