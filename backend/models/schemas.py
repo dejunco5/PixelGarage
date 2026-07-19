@@ -102,10 +102,17 @@ class SettingsUpdate(BaseModel):
         "sunny", "mint", "coastal", "blossom", "paper",
         "midnight", "deepsea", "terminal", "campfire", "crimson",
         "light", "dark",
+        "neon", "pitlane", "blueprint", "trailblazer", "noir", "gameboy",
     ]] = None
-    lightTheme: Optional[Literal["sunny", "mint", "coastal", "blossom", "paper"]] = None
+    lightTheme: Optional[Literal[
+        "sunny", "mint", "coastal", "blossom", "paper",
+        "pitlane", "trailblazer", "gameboy",
+    ]] = None
     notifPrefs: Optional[Dict[str, bool]] = None
-    darkTheme: Optional[Literal["midnight", "deepsea", "terminal", "campfire", "crimson"]] = None
+    darkTheme: Optional[Literal[
+        "midnight", "deepsea", "terminal", "campfire", "crimson",
+        "neon", "blueprint", "noir",
+    ]] = None
     autoTheme: Optional[bool] = None
 
 

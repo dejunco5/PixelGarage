@@ -459,7 +459,7 @@ html[data-theme="gameboy"] body::after {
         transparent 3px
     );
 }
-/* Trailblazer: faint topographic contour lines instead of the sprite texture. */
+/* Trailblazer: authentic topographic contour lines instead of the sprite texture. */
 html[data-theme="trailblazer"] body::before { display: none; }
 html[data-theme="trailblazer"] body::after {
     content: "";
@@ -467,9 +467,48 @@ html[data-theme="trailblazer"] body::after {
     inset: 0;
     z-index: -1;
     pointer-events: none;
+    opacity: 0.5;
+    background-image: url("https://static.prod-images.emergentagent.com/jobs/2a839995-1bc2-4028-83b8-caa0eddbde65/images/8fd061ecc03cd15f671b12afdb314534a480f9f91430e7ddffe924cff1906b84.png");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+/* Neon Cruise: synthwave perspective grid with a horizon glow. */
+html[data-theme="neon"] body::before { display: none; }
+html[data-theme="neon"] body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
     background-image:
-        repeating-radial-gradient(circle at 22% 28%, transparent 0 22px, hsla(24, 40%, 30%, 0.07) 22px 24px),
-        repeating-radial-gradient(circle at 80% 72%, transparent 0 26px, hsla(95, 25%, 30%, 0.06) 26px 28px);
+        radial-gradient(120% 85% at 50% 118%, hsla(322, 90%, 55%, 0.20), transparent 60%),
+        linear-gradient(hsla(190, 95%, 62%, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, hsla(322, 90%, 62%, 0.07) 1px, transparent 1px);
+    background-size: auto, 34px 34px, 34px 34px;
+}
+/* Pit Lane: subtle racing checkered-flag weave. */
+html[data-theme="pitlane"] body::before { display: none; }
+html[data-theme="pitlane"] body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+        repeating-conic-gradient(hsla(215, 30%, 16%, 0.05) 0% 25%, transparent 0% 50%);
+    background-size: 46px 46px;
+}
+/* Arcade Noir: amber arcade dot-matrix. */
+html[data-theme="noir"] body::before { display: none; }
+html[data-theme="noir"] body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: radial-gradient(hsla(45, 90%, 58%, 0.07) 1px, transparent 1.7px);
+    background-size: 18px 18px;
 }
 /* Blueprint: technical drafting grid instead of the sprite texture. */
 html[data-theme="blueprint"] body::before { display: none; }
