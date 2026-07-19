@@ -84,12 +84,16 @@ async def recognize_car(image_b64: str) -> dict:
 
     prompt = (
         "Identify the vehicle in this image. Respond ONLY with a JSON object using exactly these keys: "
-        '"vehicle_type", "make", "model", "year", "color", "livery", "body_type", "confidence", "description", "photo_description", "hint". '
+        '"vehicle_type", "make", "model", "year", "color", "livery", "body_type", "confidence", "description", "photo_description", "year_range", "generation", "hint". '
         '"vehicle_type" MUST be one of exactly: '
         '"Car", "Motorcycle", "Truck", "Bus", "Van", "Airplane", "Helicopter", "Train", "Boat", "Tractor", "Other". '
         "Use \"Other\" for eligible rideables that don't fit a specific type above "
         "(e.g. bicycle, scooter, surrey, skateboard, golf cart, snowmobile, forklift). "
         "'make' is the manufacturer/brand (use \"Unknown\" if unclear), 'model' the model name. "
+        "For 'model', give ONLY the core/base model name and NOT the trim, variant, engine, or special "
+        "edition (e.g. use 'Mustang' not 'Mustang GT' or 'Mustang Dark Horse'; '911' not '911 GT3'; "
+        "'F-150' not 'F-150 Raptor'; '3 Series' not '330i'). This keeps different generations of the "
+        "same model grouped together. "
         "'year' is a best-guess year or range. 'confidence' is one of Low/Medium/High. "
         "'color' is the vehicle's primary paint color (one or two words). "
         "'livery' is a DISTINCT branded paint scheme, wrap, or service livery when one is clearly "
@@ -111,6 +115,11 @@ async def recognize_car(image_b64: str) -> dict:
         "do NOT generalize across the model's other generations or its overall history. "
         "Keep 'description' (general) and "
         "'photo_description' (this specific vehicle) accurate and distinct from each other. "
+        "'year_range' is the production year range of the SPECIFIC generation this vehicle belongs to, "
+        "formatted 'START-END' (e.g. '1965-1973') or 'START-present' if still produced; a single year is "
+        "acceptable if that's all that applies. 'generation' is a SHORT generation label when the model "
+        "has well-known generations (e.g. '1st generation', 'Mk4', 'C8', 'S650', 'W205'); empty string "
+        "\"\" if not applicable. Set both 'year_range' and 'generation' to \"\" when the subject is REJECTED. "
         "Set 'photo_description' to an empty string \"\" when the subject is REJECTED (see below). "
         "REJECTION RULE: If the main subject is NOT an eligible vehicle — i.e. it is not something a "
         "person can ride/board, OR it has no multiple moving parts (e.g. push mower, skis, snowboard, "

@@ -4,7 +4,7 @@ from badges import BADGES, evaluate_badges
 from services.notifications import notify_badges
 
 _REC_FIELDS = {
-    "_id": 0, "make": 1, "model": 1, "vehicle_type": 1,
+    "_id": 0, "make": 1, "model": 1, "vehicle_type": 1, "year_range": 1,
     "color": 1, "livery": 1, "traits": 1, "owned": 1, "lat": 1, "lng": 1, "created_at": 1,
 }
 _ROUTE_FIELDS = {

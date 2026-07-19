@@ -28,6 +28,8 @@ class CarRecord(BaseModel):
     confidence: Optional[str] = None
     description: Optional[str] = None
     vehicle_blurb: Optional[str] = None  # AI paragraph about the specific scanned vehicle (info page only)
+    year_range: Optional[str] = None  # production range of this vehicle's generation (e.g. "1965-1973")
+    generation: Optional[str] = None  # short generation label (e.g. "1st generation", "S650")
     hint: Optional[str] = None  # friendly guidance shown when a scan is rejected
     original_image: str  # data URL
     sprite_image: Optional[str] = None  # data URL
