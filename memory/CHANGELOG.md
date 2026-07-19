@@ -383,7 +383,10 @@
 - Verified via curl: create + time validation (400), list/upcoming/near-me/map, get, update, interested on/off, report, admin list/hide/reports, hidden→404 for anon. Test data reverted.
 - PENDING (next): frontend UI — Events tab (list + create dialog reusing place picker), diamond map pin + legend entry, event detail, admin moderation panel. RSVP decided as "Interested"-only; event map marker = diamond.
 
-## Sprites: transparent cutout + random cozy background (2026-07-19)
+## Shuffle background button + new-flow demo scan (2026-07-19)
+- **Shuffle Background** button (`shuffle-bg-btn`) on the Scan RESULTS page re-rolls the sprite's background from the stored transparent cutout — no AI call. Real users: `POST /garage/:id/shuffle-bg` (updates the uncollected record; `exclude` avoids repeating the current bg; **409 once collected — backgrounds lock on collect**). Guests: `GET /demo/shuffle-bg`.
+- **Demo scan now uses the new flow**: pre-seeded transparent cutout (`backend/assets/demo/demo_cutout.png`, generated once offline) composited on a random cozy background at request time via `GET /demo/recognize` — still zero AI at runtime. `composite_demo()` + `composite_on_background(exclude=)` added to `services/sprites.py`.
+- Verified: curl (demo recognize/shuffle vary + exclude, real shuffle re-composite, collected→409) and testing agent iter72 (5/5 guest E2E PASS).
 - **Nano Banana (gemini-3.1-flash-image-preview) can't output true alpha** (returns JPEG); verified empirically. So `generate_sprite` now prompts for a solid chroma-GREEN background, and `services/sprites.py` chroma-keys it out (numpy greenness key + green-spill despill + autocrop) into a transparent PNG cutout.
 - The cutout is composited (centered, ~82% of a 1024² canvas) onto a **random 1-of-10 pre-made background**: 5 soft gradients (cream-peach, sage-cream, dusty-blue-lavender, sand-terracotta, grey-off-white) + 5 subtle patterns (sunburst, graph-grid, checkerboard, diagonal-stripes, polka-dots), stored in `/app/backend/assets/sprite_bgs/`. All neutral/low-contrast, cozy-retro, theme-safe.
 - `generate_sprite` now returns `{sprite (composited), sprite_transparent, sprite_bg}`; `CarRecord` gained `sprite_transparent` + `sprite_bg`. `scan.py`, `seed_admin_generations.py`, `seed_personas.py` updated accordingly.
