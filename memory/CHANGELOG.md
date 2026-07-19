@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-07-19 — Address disambiguation chooser
+- The event-form "Find" now shows a **match chooser** when the geocoder returns several results: each row shows a bold City/State/Country label (via `placeLabelFromAddress`) with the full address beneath, so users pick the exact place instead of an auto-chosen (possibly wrong) top hit. Single match auto-pins; zero shows the not-found toast. Selecting a match places the pin (WYSIWYG). Testids: `event-address-results`, `event-address-result-<i>`.
+
+
 ## 2026-07-19 — Event location entry: WYSIWYG map picker + robust address lookup
 - ROOT CAUSE of "exact location not persisting": `EventForm.submit()` silently re-ran `/geo/search` on the typed address and overwrote the chosen coords with `hits[0]` — for ambiguous addresses this landed the pin in the wrong city with no way to see/fix it.
 - FIX: submit now saves the exact pin coordinates shown on the map (WYSIWYG) — no re-geocode, no fallback. Verified: POST response coords == GET detail coords bit-exact across search-pick and address-find flows (iteration_76, 6/6 PASS).

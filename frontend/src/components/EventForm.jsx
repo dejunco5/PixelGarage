@@ -31,6 +31,7 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [addrResults, setAddrResults] = useState([]);
   const [showMap, setShowMap] = useState(false);
   const [flyToken, setFlyToken] = useState(0);
   const [startAt, setStartAt] = useState("");
@@ -60,6 +61,7 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
     setAddress(event?.location?.address || "");
     setLocQuery(event?.location?.name || "");
     setResults([]);
+    setAddrResults([]);
     setShowMap(!!event?.location);
     setFlyToken((t) => t + 1);
     setStartAt(isoToLocalInput(event?.start_at));
@@ -124,32 +126,40 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
     setFlyToken((t) => t + 1);
   };
 
-  // Geocode the typed exact address and drop the pin on it, with clear feedback.
+  // Geocode the typed exact address. One hit → pin it; several → show a chooser
+  // menu (with each match's city/state/country) so the user zeroes in.
   const findAddress = async () => {
     const q = address.trim();
     if (q.length < 3) return toast.error("Type an address first, then tap Find.");
     setLocating(true);
+    setAddrResults([]);
     try {
       const { data } = await api.get(`/geo/search?q=${encodeURIComponent(q)}`);
-      if (Array.isArray(data) && data.length) {
-        const h = data[0];
-        const label = placeLabelFromAddress(h.address) || loc?.name || "Event location";
-        setLoc({ name: label, lat: parseFloat(h.lat), lng: parseFloat(h.lon) });
-        setShowMap(true);
-        setFlyToken((t) => t + 1);
-        toast[data.length > 1 ? "info" : "success"](
-          data.length > 1
-            ? "Showing the closest match — drag the pin if it's not exact."
-            : "Pinned that address on the map."
-        );
-      } else {
+      const hits = Array.isArray(data) ? data : [];
+      if (hits.length === 0) {
         toast.error("Couldn't find that address. Add a city or ZIP, or drop the pin on the map.");
+      } else if (hits.length === 1) {
+        pickAddress(hits[0]);
+        toast.success("Pinned that address on the map.");
+      } else {
+        setAddrResults(hits.slice(0, 6));
+        toast.info("Multiple matches — pick the right one below.");
       }
     } catch {
       toast.error("Address lookup failed. Drop the pin on the map instead.");
     } finally {
       setLocating(false);
     }
+  };
+
+  // Select one geocoder match: place the pin and adopt its full display address.
+  const pickAddress = (h) => {
+    const label = placeLabelFromAddress(h.address) || loc?.name || "Event location";
+    setLoc({ name: label, lat: parseFloat(h.lat), lng: parseFloat(h.lon) });
+    setAddress(h.display_name || address);
+    setAddrResults([]);
+    setShowMap(true);
+    setFlyToken((t) => t + 1);
   };
 
   const submit = async () => {
@@ -268,7 +278,7 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
         <span className={labelCls}>Exact address (optional)</span>
         <div className="flex items-stretch gap-2">
           <input data-testid="event-address-input" className={inputCls} value={address} maxLength={250}
-            onChange={(e) => setAddress(e.target.value)}
+            onChange={(e) => { setAddress(e.target.value); if (addrResults.length) setAddrResults([]); }}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); findAddress(); } }}
             placeholder="123 Main St, Springfield…" />
           <button type="button" data-testid="event-address-find" onClick={findAddress} disabled={locating}
@@ -276,6 +286,23 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
             {locating ? <Loader2 className="h-4 w-4 animate-spin" /> : <MapPinned className="h-4 w-4" />} Find
           </button>
         </div>
+        {addrResults.length > 0 && (
+          <div data-testid="event-address-results" className="overflow-hidden rounded-xl border-2 border-border bg-card shadow-sm">
+            <p className="border-b border-border bg-muted/40 px-3 py-1.5 font-vt323 text-xs uppercase tracking-widest text-muted-foreground">
+              Pick the right match
+            </p>
+            {addrResults.map((r, i) => (
+              <button key={i} type="button" data-testid={`event-address-result-${i}`} onClick={() => pickAddress(r)}
+                className="flex w-full items-start gap-2 border-b border-border/60 px-3 py-2 text-left font-nunito text-sm last:border-0 hover:bg-muted">
+                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                <span className="min-w-0">
+                  <span className="block font-semibold text-foreground">{placeLabelFromAddress(r.address) || r.display_name}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{r.display_name}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
         <span className="font-nunito text-xs text-muted-foreground">Type an address and tap <b>Find</b> to place the pin, then drag it if needed.</span>
       </div>
 
