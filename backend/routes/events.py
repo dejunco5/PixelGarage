@@ -18,6 +18,7 @@ from core.deps import current_user, require_admin
 from services.users import user_is_admin
 from services.notifications import notify_event_interest
 from services.gamification import apply_badges
+from services.ai import fuzz_coord
 from models.schemas import EventCreate, EventUpdate, EventReport, EventStatusUpdate, EventCheckin
 
 router = APIRouter()
@@ -153,6 +154,19 @@ def _validate_times(start_at, end_at):
     return start.isoformat(), (end.isoformat() if end else None)
 
 
+def _apply_precision(loc: dict) -> dict:
+    """When a host chooses 'obscured', fuzz the coords (~500m) and drop the exact
+    street address so only an approximate area is published. 'exact' is stored
+    verbatim. Mirrors the scan location-precision behaviour."""
+    prec = (loc.get("precision") or "exact").lower()
+    if prec == "obscured":
+        flat, flng = fuzz_coord(loc["lat"], loc["lng"])
+        return {"name": loc.get("name"), "lat": flat, "lng": flng,
+                "address": None, "precision": "obscured"}
+    return {"name": loc.get("name"), "lat": loc["lat"], "lng": loc["lng"],
+            "address": loc.get("address"), "precision": "exact"}
+
+
 @router.post("/events")
 async def create_event(req: EventCreate, user: dict = Depends(current_user)):
     start_iso, end_iso = _validate_times(req.start_at, req.end_at)
@@ -169,7 +183,7 @@ async def create_event(req: EventCreate, user: dict = Depends(current_user)):
         "title": req.title.strip(),
         "description": (req.description or "").strip() or None,
         "type": req.type,
-        "location": req.location.model_dump(),
+        "location": _apply_precision(req.location.model_dump()),
         "start_at": start_iso,
         "end_at": end_iso,
         "url": (req.url or "").strip() or None,
@@ -289,7 +303,7 @@ async def update_event(event_id: str, req: EventUpdate, user: dict = Depends(cur
     updates = {}
     data = req.model_dump(exclude_unset=True)
     if "location" in data and data["location"] is not None:
-        updates["location"] = req.location.model_dump()
+        updates["location"] = _apply_precision(req.location.model_dump())
     for f in ("title", "description", "type", "url", "cover_image"):
         if f in data:
             v = data[f]
