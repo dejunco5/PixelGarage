@@ -383,7 +383,12 @@
 - Verified via curl: create + time validation (400), list/upcoming/near-me/map, get, update, interested on/off, report, admin list/hide/reports, hidden→404 for anon. Test data reverted.
 - PENDING (next): frontend UI — Events tab (list + create dialog reusing place picker), diamond map pin + legend entry, event detail, admin moderation panel. RSVP decided as "Interested"-only; event map marker = diamond.
 
-## Shuffle background button + new-flow demo scan (2026-07-19)
+## Vehicle-type-specific sprite backgrounds (2026-07-19)
+- Replaced the 10 generic backgrounds with **3 subtle, type-inspired patterns per vehicle type** (15 types × 3 = 45), generated deterministically with PIL (`scripts/make_type_backgrounds.py`) in 3 neutral cozy palettes (cream / sage-grey / blue-grey), low-contrast so they never compete with sprites or themes. Motifs are type-themed (car=tread/lanes/wheels, airplane=clouds/contrails/planes, boat=waves/portholes, train=tracks, etc.). Old `bg_grad_*`/`bg_pat_*` deleted.
+- `services/sprites.py`: `BACKGROUNDS_BY_TYPE` + `backgrounds_for_type(vtype)` (with synonym map incl. SUV→car); `composite_on_background(..., vtype=, exclude=)` and `finalize_sprite(green, vtype)` now pick from the recognized type's set. `generate_sprite` passes `car['vehicle_type']`.
+- **Shuffle now stays within the type's 3 backgrounds** — `POST /garage/:id/shuffle-bg` uses the record's `vehicle_type`; `GET /demo/shuffle-bg` uses Car. Verified via curl (truck→only bg_truck_*, demo→only bg_car_*).
+- Migrated all 17 demo vehicles (re-composited from stored cutouts, **no AI**) onto type-appropriate backgrounds and re-seeded the 5 personas; demo scan (`/demo/recognize`) composites the Car cutout on a Car background. Old baked backgrounds replaced.
+- Verified visually (airplane sprite on airplane pattern, clean keying) and via curl across live + demo.
 - **Shuffle Background** button (`shuffle-bg-btn`) on the Scan RESULTS page re-rolls the sprite's background from the stored transparent cutout — no AI call. Real users: `POST /garage/:id/shuffle-bg` (updates the uncollected record; `exclude` avoids repeating the current bg; **409 once collected — backgrounds lock on collect**). Guests: `GET /demo/shuffle-bg`.
 - **Demo scan now uses the new flow**: pre-seeded transparent cutout (`backend/assets/demo/demo_cutout.png`, generated once offline) composited on a random cozy background at request time via `GET /demo/recognize` — still zero AI at runtime. `composite_demo()` + `composite_on_background(exclude=)` added to `services/sprites.py`.
 - Verified: curl (demo recognize/shuffle vary + exclude, real shuffle re-composite, collected→409) and testing agent iter72 (5/5 guest E2E PASS).
