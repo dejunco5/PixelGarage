@@ -3,6 +3,7 @@ import { shareSprite } from "@/lib/share";
 import { formatColorLivery } from "@/lib/mapUtils";
 import { VehicleTraitSelector } from "@/components/VehicleTraits";
 import SignUpNudge from "@/components/SignUpNudge";
+import { BeforeAfterSlider } from "@/components/BeforeAfterSlider";
 
 const Stat = ({ label, value }) => (
   <div className="card-cozy p-3">
@@ -184,72 +185,84 @@ export default function ResultView({
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div>
-          <p className="mb-2 font-vt323 text-base uppercase tracking-widest text-muted-foreground">
-            source photo
-          </p>
-          <div className="card-cozy overflow-hidden p-0">
-            <img
-              src={result.original_image}
-              alt="original"
-              data-testid="result-original"
-              className="max-h-[380px] w-full bg-muted object-contain"
+      <div className="mx-auto max-w-3xl">
+        {result.sprite_image && result.original_image && !unknown ? (
+          <>
+            <p className="mb-2 font-vt323 text-base uppercase tracking-widest text-muted-foreground">
+              slide to reveal your sprite
+            </p>
+            <BeforeAfterSlider
+              before={result.original_image}
+              after={result.sprite_image}
+              beforeLabel="Photo"
+              afterLabel="Sprite"
+              beforeAlt="source photo"
+              afterAlt="pixel sprite"
+              beforeTestid="result-original"
+              afterTestid="result-sprite"
             />
-          </div>
-        </div>
-
-        <div>
-          <p className="mb-2 font-vt323 text-base uppercase tracking-widest text-muted-foreground">
-            forged pixel sprite
-          </p>
-          <div className="card-cozy overflow-hidden p-0">
-            {result.sprite_image ? (
-              <img
-                src={result.sprite_image}
-                alt="sprite"
-                data-testid="result-sprite"
-                className="max-h-[380px] w-full bg-muted object-contain"
-              />
-            ) : (
-              <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 p-8 text-center">
-                <Car className="h-10 w-10 text-muted-foreground" />
-                <p className="font-vt323 text-base uppercase tracking-widest text-muted-foreground">
-                  {unknown ? "Not a rideable vehicle — no sprite" : "Sprite unavailable"}
-                </p>
-              </div>
-            )}
-          </div>
-          {result.sprite_image && (
-            <div className="mt-3 flex flex-wrap items-center gap-5">
-              <button
-                data-testid="download-sprite-btn"
-                onClick={download}
-                className="flex items-center gap-2 font-fredoka text-sm font-semibold text-secondary transition-opacity hover:opacity-70"
-              >
-                <Download className="h-4 w-4" /> Download Sprite
-              </button>
-              {!demo && result.id && (
-                <button
-                  data-testid="share-sprite-btn"
-                  onClick={() => shareSprite(result.id, { make: result.make, model: result.model })}
-                  className="flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70"
-                >
-                  <Share2 className="h-4 w-4" /> Share Sprite
-                </button>
+          </>
+        ) : (
+          <div>
+            <p className="mb-2 font-vt323 text-base uppercase tracking-widest text-muted-foreground">
+              {result.sprite_image ? "forged pixel sprite" : "source photo"}
+            </p>
+            <div className="card-cozy overflow-hidden p-0">
+              {result.sprite_image ? (
+                <img
+                  src={result.sprite_image}
+                  alt="sprite"
+                  data-testid="result-sprite"
+                  className="max-h-[420px] w-full bg-muted object-contain"
+                />
+              ) : result.original_image ? (
+                <img
+                  src={result.original_image}
+                  alt="original"
+                  data-testid="result-original"
+                  className="max-h-[420px] w-full bg-muted object-contain"
+                />
+              ) : (
+                <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 p-8 text-center">
+                  <Car className="h-10 w-10 text-muted-foreground" />
+                  <p className="font-vt323 text-base uppercase tracking-widest text-muted-foreground">
+                    {unknown ? "Not a rideable vehicle — no sprite" : "Sprite unavailable"}
+                  </p>
+                </div>
               )}
             </div>
-          )}
-          {result.sprite_image && !unknown && (
-            <p
-              data-testid="sprite-fanart-note"
-              className="mt-3 font-nunito text-xs leading-relaxed text-muted-foreground"
+          </div>
+        )}
+
+        {result.sprite_image && (
+          <div className="mt-3 flex flex-wrap items-center gap-5">
+            <button
+              data-testid="download-sprite-btn"
+              onClick={download}
+              className="flex items-center gap-2 font-fredoka text-sm font-semibold text-secondary transition-opacity hover:opacity-70"
             >
-              A personal, transformative pixel-art rendering created for your collection — original
-              fan art, not official merchandise, and not affiliated with any manufacturer or brand.
-            </p>
-          )}
-        </div>
+              <Download className="h-4 w-4" /> Download Sprite
+            </button>
+            {!demo && result.id && (
+              <button
+                data-testid="share-sprite-btn"
+                onClick={() => shareSprite(result.id, { make: result.make, model: result.model })}
+                className="flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70"
+              >
+                <Share2 className="h-4 w-4" /> Share Sprite
+              </button>
+            )}
+          </div>
+        )}
+        {result.sprite_image && !unknown && (
+          <p
+            data-testid="sprite-fanart-note"
+            className="mt-3 font-nunito text-xs leading-relaxed text-muted-foreground"
+          >
+            A personal, transformative pixel-art rendering created for your collection — original
+            fan art, not official merchandise, and not affiliated with any manufacturer or brand.
+          </p>
+        )}
       </div>
 
       {demo && !unknown && (

@@ -1,0 +1,37 @@
+{
+  "summary": "Frontend verification of the new BeforeAfterSlider on ResultView (single-window reveal replacing side-by-side layout). All required behaviors PASS end-to-end in demo mode with real Gemini scan.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/test_reports/slider_result.png"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "BeforeAfterSlider.jsx: initial position (82) is applied via a 350ms setTimeout on mount; automated tests must wait ~500ms+ before asserting aria-valuenow, otherwise they can catch pos=100 during the entrance hint. Consider setting the initial useState to `initial` (and skipping the timeout when reduced motion) so the resting state is stable immediately; the peel animation could be driven via CSS transition from 100→82 instead of a timeout to keep the handle at 82 for SSR/no-JS-timers scenarios.",
+    "BeforeAfterSlider.jsx has no touchstart preventDefault beyond `touch-none`; on iOS Safari, dragging near the edges may still trigger a scroll — worth testing on real iOS device.",
+    "Slider handle `role=slider` uses aria-valuemin/max/now correctly, but the parent DIV also has cursor-ew-resize + pointer handlers with no aria role; consider role=group and describing via aria-label for the slider container.",
+    "ResultView.jsx demo branch: since demo hides `share-sprite-btn` and shows a `scan-result-nudge`, the request text still lists a rights checkbox / upload flow — but CapturePanel.jsx disables tab-upload and file-input in demo mode (uses pre-loaded DEMO_PHOTO). Behavior is correct; the request wording is slightly out of date. No bug.",
+    "BeforeAfterSlider label 'Sprite' sits on the right (over the base after-image) even when pos=100% and the photo covers the whole window — that's fine visually but the label position isn't tied to the divider; not a bug, just noting."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped as requested)", "frontend": "13/13 (100%)"},
+  "test_credentials": "None used — DEMO mode (guest).",
+  "seed_data_creation": "None — demo scan only; no persistence.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Demo mode auto-loads a fixed DEMO_PHOTO (emergent CDN) into capture-preview; tab-upload / file-input are intentionally DISABLED and hidden in demo. So the review-request's suggestion to `set file-input to /app/test_assets/sample_car.jpg` is not applicable in demo — just click analyze-btn directly on the pre-loaded demo car. The AI call took ~15-25s. The welcome tour modal on /scan is dismissed with a `Skip` link. Cookie consent 'Got it' overlay dismissed on /login. Handle animates from pos=100 to pos=82 over ~350ms — wait ~800ms+ before asserting aria-valuenow=82. Keyboard: ArrowLeft/Right step by 5.",
+  "detailed_results": {
+    "demo_entry": "PASS — 'Explore the demo' on /login lands on /home; navigating to /scan shows demo banner + pre-loaded car preview.",
+    "demo_upload_locked": "PASS — tab-upload disabled=true in demo mode; file-input not rendered; demo-camera-note shown. analyze-btn enabled with pre-loaded DEMO_PHOTO (rights checkbox not required in demo).",
+    "scan_completes": "PASS — Clicking analyze-btn triggered real Gemini scan; result-view rendered within ~20s; ProcessingOverlay observed.",
+    "before_after_slider_present": "PASS — data-testid=before-after-slider found in DOM.",
+    "single_window_layout": "PASS — result-original AND result-sprite are BOTH direct children of the slider element (not sibling grid columns). No ancestor uses grid-cols-2. Layout is single-window reveal.",
+    "slider_starts_on_photo_side": "PASS — After entrance animation, aria-valuenow=82 (in required 75-90 range). Photo covers most of window; sprite peeks on the right; handle is visible.",
+    "keyboard_arrow_left_reveals_sprite": "PASS — Focused handle, 4x ArrowLeft moved aria-valuenow 82 → 62 (photo clips away).",
+    "keyboard_arrow_right_moves_back": "PASS — 2x ArrowRight moved 62 → 72 (back toward photo).",
+    "pointer_drag_works": "PASS — Programmatic mouse drag to 20% X-position updated aria-valuenow to 20; photo clipped to leftmost 20%, sprite fully visible on the right.",
+    "no_js_errors": "PASS — 0 console errors and 0 page errors captured during full flow.",
+    "download_sprite_btn": "PASS — download-sprite-btn rendered below slider.",
+    "sprite_fanart_note": "PASS — sprite-fanart-note present.",
+    "demo_share_hidden_and_nudge_present": "PASS — share-sprite-btn absent (demo), scan-result-nudge (SignUpNudge) present."
+  },
+  "rca of the issue": "No issue — feature works as designed. The single-window before/after reveal slider fully replaces the previous side-by-side 2-column grid, starts at 82% on the photo side, and supports pointer drag + keyboard ArrowLeft/Right + focus."
+}
