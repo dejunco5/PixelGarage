@@ -1,14 +1,15 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import {
-  Warehouse, Loader2, ScanLine, Sticker, Tag, Palette, Award,
+  Warehouse, Loader2, ScanLine, Sticker, Tag, Palette, Award, Shapes,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
-  Zap, Forklift, Mountain,
+  Zap, Forklift, Mountain, Route as RouteIcon,
   Radio, MousePointerClick, Upload, Share2,
 } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "@/lib/api";
 import Gallery from "@/components/Gallery";
+import TypeExplorer from "@/components/TypeExplorer";
 import SearchBox from "@/components/SearchBox";
 import FilterSortMenu from "@/components/FilterSortMenu";
 import ActiveFilterChips from "@/components/ActiveFilterChips";
@@ -57,7 +58,7 @@ const ROUTE_VIBES = [{ id: "all", label: "Any vibe" }, ...ROUTE_TAGS];
 export default function GaragePage() {
   const [searchParams] = useSearchParams();
   const [category, setCategory] = useState(
-    searchParams.get("tab") === "routes" ? "routes" : "vehicles"
+    ["routes", "types"].includes(searchParams.get("tab")) ? searchParams.get("tab") : "vehicles"
   );
   const [routeSearch, setRouteSearch] = useState("");
   const [routeSort, setRouteSort] = useState("newest");
@@ -409,8 +410,14 @@ export default function GaragePage() {
           value={category}
           onChange={setCategory}
           testid="garage-category"
+          options={[
+            { id: "vehicles", label: "Vehicles", Icon: Car },
+            { id: "routes", label: "Routes", Icon: RouteIcon },
+            { id: "types", label: "Types", Icon: Shapes },
+          ]}
           counts={{ vehicles: grandTotal, routes: routeCount }}
         />
+        {category !== "types" && (
         <div className="w-full sm:w-64">
           {category === "vehicles" ? (
             <SearchBox
@@ -432,28 +439,37 @@ export default function GaragePage() {
             />
           )}
         </div>
+        )}
         {category === "vehicles" ? (
           <FilterSortMenu
             testid="garage-filter-sort"
             activeCount={(filterType !== "all" ? 1 : 0) + paintActive(filterPaint) + (filterTrait !== "all" ? 1 : 0) + (filterTrim !== "all" ? 1 : 0)}
             sections={garageVehicleSections}
           />
-        ) : (
+        ) : category === "routes" ? (
           <FilterSortMenu
             testid="garage-routes-filter-sort"
             activeCount={(routeSource !== "all" ? 1 : 0) + (routeTag !== "all" ? 1 : 0)}
             sections={garageRouteSections}
           />
-        )}
+        ) : null}
         </div>
       </div>
 
       <ActiveFilterChips
-        sections={category === "vehicles" ? garageVehicleSections : garageRouteSections}
+        sections={category === "types" ? [] : category === "vehicles" ? garageVehicleSections : garageRouteSections}
         testid="garage-active-filters"
       />
 
-      {category === "routes" ? (
+      {category === "types" ? (
+        <TypeExplorer
+          counts={counts}
+          onViewAll={(type) => {
+            setCategory("vehicles");
+            setFilterType(type);
+          }}
+        />
+      ) : category === "routes" ? (
         <RoutesGrid mine={true} search={routeSearch} sort={routeSort} source={routeSource} tag={routeTag} />
       ) : (
       <>

@@ -86,6 +86,12 @@ export default function FeedPage() {
     setFilterTrait(trait);
     setTimeout(() => catchesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
   };
+  const handleTypeClick = (type) => {
+    setView("feed");
+    setCategory("vehicles");
+    setFilterType(type);
+    setTimeout(() => catchesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  };
   const [items, setItems] = useState(null);
   const [counts, setCounts] = useState({});
   const [total, setTotal] = useState(0);
@@ -411,7 +417,7 @@ export default function FeedPage() {
       </div>
 
       <div className={view === "discover" ? "" : "hidden"}>
-        <CommunityPanel onVibeClick={handleVibeClick} onTraitClick={handleTraitClick} />
+        <CommunityPanel onVibeClick={handleVibeClick} onTraitClick={handleTraitClick} onTypeClick={handleTypeClick} />
       </div>
 
       <div className={view === "feed" ? "" : "hidden"}>

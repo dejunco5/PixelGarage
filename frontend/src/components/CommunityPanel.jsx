@@ -10,6 +10,7 @@ import FeedCard from "@/components/FeedCard";
 import { formatDistance } from "@/lib/routeUtils";
 import { ROUTE_TAG_MAP } from "@/lib/routeTags";
 import { traitLabel } from "@/lib/vehicleTraits";
+import { VEHICLE_TYPES } from "@/lib/vehicleTypes";
 import { useAuth } from "@/context/AuthContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -51,7 +52,7 @@ function StatCard({ Icon, label, value, sub, testid }) {
   );
 }
 
-export default function CommunityPanel({ onVibeClick, onTraitClick }) {
+export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { openRoute } = useRouteDrawer();
@@ -60,6 +61,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
   const [boards, setBoards] = useState(null);
   const [rarest, setRarest] = useState([]);
   const [topHearts, setTopHearts] = useState([]);
+  const [typeCounts, setTypeCounts] = useState(null);
   const [tab, setTab] = useState("collectors");
   const [searchParams] = useSearchParams();
   const rarestRef = useRef(null);
@@ -94,6 +96,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
     api.get("/community/leaderboards").then(({ data }) => setBoards(data)).catch(() => setBoards({}));
     api.get("/community/rarest?limit=6").then(({ data }) => setRarest(data || [])).catch(() => setRarest([]));
     api.get("/community/top-hearts?limit=6").then(({ data }) => setTopHearts(data || [])).catch(() => setTopHearts([]));
+    api.get("/feed/type-counts").then(({ data }) => setTypeCounts(data.counts || {})).catch(() => setTypeCounts({}));
   }, []);
 
   // Scroll-spy: highlight the section-nav pill for whichever spotlight section
@@ -238,6 +241,14 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
   ];
 
   const rows = (boards && boards[tab]) || [];
+  const communityTypes = typeCounts
+    ? VEHICLE_TYPES.map((t) => ({ ...t, count: typeCounts[t.id] || 0 })).filter((t) => t.count > 0)
+    : [];
+  const sortedTypes = [...communityTypes].sort((a, b) => b.count - a.count);
+  const rarestType = communityTypes.reduce(
+    (min, t) => (min == null || t.count < min.count ? t : min),
+    null
+  );
   const activeTab = LB_TABS.find((t) => t.id === tab);
   const me = boards?.me?.[tab];
   const meInTop = rows.some((r) => r.user_id === myId);
@@ -350,6 +361,52 @@ export default function CommunityPanel({ onVibeClick, onTraitClick }) {
               </button>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* Vehicle types breakdown — community-wide catch counts per type */}
+      {communityTypes.length > 0 && (
+        <div className="mt-6" data-testid="community-types">
+          <div className="mb-2 flex items-center gap-1.5">
+            <Shapes className="h-4 w-4 text-primary" />
+            <span className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
+              Vehicle types across the community
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {sortedTypes.map((t) => {
+              const isRarest = rarestType && t.id === rarestType.id && communityTypes.length > 1;
+              return (
+                <button
+                  key={t.id}
+                  data-testid={`community-type-${t.id}`}
+                  onClick={() => onTypeClick?.(t.id)}
+                  title={isRarest ? `Rarest type — only ${t.count} in the community` : `${t.count} in the community`}
+                  className={`group flex items-center gap-1.5 rounded-full border-2 px-3 py-1 font-fredoka text-xs font-semibold transition-transform hover:-translate-y-0.5 ${
+                    isRarest
+                      ? "border-secondary bg-secondary/15 text-secondary"
+                      : "border-primary/40 bg-primary/10 text-primary"
+                  }`}
+                >
+                  <t.Icon className="h-3.5 w-3.5" />
+                  {t.label}
+                  {isRarest && <Gem className="h-3 w-3" />}
+                  <span
+                    className={`rounded-full px-1.5 font-vt323 text-[11px] ${
+                      isRarest ? "bg-secondary/20" : "bg-primary/20"
+                    }`}
+                  >
+                    {t.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {rarestType && communityTypes.length > 1 && (
+            <p className="mt-2 font-vt323 text-xs uppercase tracking-wider text-secondary">
+              Rarest type: {rarestType.label} · only {rarestType.count} spotted
+            </p>
+          )}
         </div>
       )}
 

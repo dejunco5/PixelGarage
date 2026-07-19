@@ -1,8 +1,8 @@
 import { Car, Route as RouteIcon } from "lucide-react";
 
 // Segmented toggle to switch a page between vehicle and route views.
-export default function CategoryToggle({ value, onChange, counts, testid = "category-toggle" }) {
-  const opts = [
+export default function CategoryToggle({ value, onChange, counts, options, testid = "category-toggle" }) {
+  const opts = options || [
     { id: "vehicles", label: "Vehicles", Icon: Car },
     { id: "routes", label: "Routes", Icon: RouteIcon },
   ];
