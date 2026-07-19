@@ -308,7 +308,7 @@
         --radius: 1rem;
         --sprite-bg: 210 25% 82%;
         --route-pin: 22 90% 52%;
-        --event-pin: 162 90% 52%;
+        --event-pin: 22 90% 52%;
     }
     html[data-theme="blueprint"] {
         --background: 214 60% 12%;
@@ -333,7 +333,7 @@
         --radius: 1rem;
         --sprite-bg: 214 50% 20%;
         --route-pin: 196 90% 58%;
-        --event-pin: 336 90% 58%;
+        --event-pin: 196 90% 58%;
     }
     html[data-theme="trailblazer"] {
         --background: 34 42% 93%;
@@ -358,7 +358,7 @@
         --radius: 1rem;
         --sprite-bg: 34 35% 76%;
         --route-pin: 18 62% 48%;
-        --event-pin: 158 62% 48%;
+        --event-pin: 18 62% 48%;
     }
     html[data-theme="noir"] {
         --background: 0 0% 7%;
@@ -383,7 +383,7 @@
         --radius: 1rem;
         --sprite-bg: 0 0% 16%;
         --route-pin: 45 90% 58%;
-        --event-pin: 185 90% 58%;
+        --event-pin: 45 90% 58%;
     }
     html[data-theme="gameboy"] {
         --background: 74 38% 72%;
@@ -408,7 +408,7 @@
         --radius: 1rem;
         --sprite-bg: 74 42% 60%;
         --route-pin: 120 34% 26%;
-        --event-pin: 260 34% 26%;
+        --event-pin: 120 34% 26%;
     }
 }
 
