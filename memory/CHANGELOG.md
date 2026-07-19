@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-07-19 — Event location entry: WYSIWYG map picker + robust address lookup
+- ROOT CAUSE of "exact location not persisting": `EventForm.submit()` silently re-ran `/geo/search` on the typed address and overwrote the chosen coords with `hits[0]` — for ambiguous addresses this landed the pin in the wrong city with no way to see/fix it.
+- FIX: submit now saves the exact pin coordinates shown on the map (WYSIWYG) — no re-geocode, no fallback. Verified: POST response coords == GET detail coords bit-exact across search-pick and address-find flows (iteration_76, 6/6 PASS).
+- NEW: interactive Leaflet map in the event form (`EventLocationPicker.jsx`) — click to drop / drag to fine-tune the event pin; drag/click reverse-geocodes (zoom=18) to keep name+address in sync. "Or drop a pin on the map" reveals the map without searching.
+- ROBUST ADDRESS: exact-address field gets a "Find" button (or Enter) that geocodes with clear feedback — success on 1 hit, "closest match, drag the pin" on multiple, error on none. `/geo/reverse` now takes an optional `zoom` (3-18, default 10) so existing city-label callers are unaffected.
+- Added an sr-only DialogDescription to silence a pre-existing Radix a11y warning.
+
+
 ## 2026-07-19 — "Starting soon" check-in reminder
 - New fast (5-min) engagement loop `_checkin_reminders()` in `core/digest.py`: ~15 min before an event's next occurrence, everyone who marked Interested gets a "Starting soon — check in!" notification (type `event`, icon `MapPinCheck`, link to the event). Dedupe per event+occurrence-minute; recurrence-aware. Runs alongside the existing daily engagement scheduler via a second asyncio task.
 - Added `notify_event_starting()` in `services/notifications.py`; registered `MapPinCheck` icon in NotificationBell.
