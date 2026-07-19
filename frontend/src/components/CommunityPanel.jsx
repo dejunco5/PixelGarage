@@ -223,7 +223,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
   const cards = [
     { testid: "stat-trending-brand", Icon: TrendingUp, label: "Trending Brand",
       value: v(s.trending_brand?.label), sub: s.trending_brand ? `${s.trending_brand.count} this week` : null },
-    { testid: "stat-top-style", Icon: Shapes, label: "Top Style",
+    { testid: "stat-top-type", Icon: Shapes, label: "Top Type",
       value: v(s.top_style?.label), sub: s.top_style ? `${s.top_style.count} sprites` : null },
     { testid: "stat-top-model", Icon: Trophy, label: "Most Collected",
       value: v(s.top_model?.label), sub: s.top_model ? `${s.top_model.count} collected` : null },
