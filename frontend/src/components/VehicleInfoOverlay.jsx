@@ -59,10 +59,10 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
     setTraitDraft(item?.traits || []);
   }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Fetch (and cache) AI vehicle info for the current make/model.
+  // Fetch (and cache) AI vehicle info for the current make/model/year.
   useEffect(() => {
     if (!item) return;
-    const key = `${item.make}|${item.model}`.toLowerCase();
+    const key = `${item.make}|${item.model}|${item.year || ""}`.toLowerCase();
     if (cache.current[key]) {
       setInfo(cache.current[key]);
       return;
@@ -87,7 +87,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
     return () => {
       cancelled = true;
     };
-  }, [item?.make, item?.model]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [item?.make, item?.model, item?.year]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Routes driven in this specific vehicle.
   const [routes, setRoutes] = useState(null);
