@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-07-19 — Consolidated event Location box + Exact/Fuzzy precision
+- Merged the two location inputs into a SINGLE "Location" box. The one search field is a typeahead that doubles as the disambiguation chooser (rich rows: bold city/state label + full address, viewport-biased), places the map pin on select, shows the picked place + address line, and supports "drop a pin on the map" + drag (reverse-geocoded). Removed the old separate "Exact address" box + Find button.
+- NEW Exact/Fuzzy public-location toggle (like scans). Default seeded from Settings `defaultPrecision` (then event value on edit). Backend `_apply_precision()` in events.py: obscured → `fuzz_coord` (~500m offset, 3-dp round) + drops the street address; exact → verbatim. `EventLocation.precision` added to schema; create + update apply it.
+- Verified: backend via curl (exact verbatim, obscured fuzzed + address null); frontend 7/7 via testing_agent (iteration_77) incl. settings default, WYSIWYG persistence, and fuzzy hiding the address in UI + storage.
+
+
 ## 2026-07-19 — Viewport-biased geocoding
 - `/geo/search` now accepts optional `viewbox` ("west,north,east,south") + `bounded` (0=prefer, 1=restrict), forwarded to Nominatim. The event map reports its current bounds (`ViewportReporter` on moveend/zoomend) up to EventForm, which passes them as a soft viewbox on BOTH the place search and the address "Find". Result: matches near the visible map area / last-picked city float to the top of the chooser. Verified: "350 Fifth Avenue" top hit moves from Ottawa (unbiased) to a NY-area match when biased to an NYC viewport.
 
