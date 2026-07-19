@@ -208,3 +208,8 @@ class EventReport(BaseModel):
 class EventStatusUpdate(BaseModel):
     id: str
     status: Literal["active", "hidden", "cancelled"]
+
+
+class EventCheckin(BaseModel):
+    lat: Optional[float] = None
+    lng: Optional[float] = None

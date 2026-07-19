@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
-import { Loader2, CalendarPlus, LocateFixed, CalendarClock, History, User as UserIcon, Search, X } from "lucide-react";
+import { Loader2, CalendarPlus, LocateFixed, CalendarClock, History, User as UserIcon, Search, X, Radio } from "lucide-react";
 import api from "@/lib/api";
 import EventCard from "@/components/EventCard";
 import EventForm from "@/components/EventForm";
@@ -141,6 +141,10 @@ export default function EventsPanel() {
       .some((s) => String(s).toLowerCase().includes(q));
   });
 
+  const happening = scope === "upcoming" ? filtered.filter((e) => e.is_happening) : [];
+  const happeningIds = new Set(happening.map((e) => e.id));
+  const gridEvents = filtered.filter((e) => !happeningIds.has(e.id));
+
   return (
     <div data-testid="events-panel">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -240,18 +244,47 @@ export default function EventsPanel() {
             : "No upcoming events yet — be the first to host one!"}
         </div>
       ) : (
-        <div data-testid="events-grid" className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((ev) => (
-            <EventCard
-              key={ev.id}
-              event={ev}
-              distanceKm={distanceFor(ev)}
-              busy={busyId === ev.id}
-              onOpen={(e) => openEvent(e.id, { from: "/feed?view=events", onChanged: load })}
-              onToggleInterested={toggleInterested}
-            />
-          ))}
-        </div>
+        <>
+          {happening.length > 0 && (
+            <div data-testid="events-happening-now" className="mb-8 rounded-2xl border-2 border-primary/40 bg-primary/5 p-4 sm:p-5">
+              <div className="mb-4 flex items-center gap-2">
+                <span className="relative flex h-2.5 w-2.5">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-primary" />
+                </span>
+                <Radio className="h-4 w-4 text-primary" />
+                <h3 className="font-fredoka text-base font-bold text-foreground">Happening now</h3>
+                <span className="rounded-full bg-primary/15 px-2 py-0.5 font-vt323 text-xs uppercase tracking-widest text-primary">{happening.length} live</span>
+              </div>
+              <div data-testid="events-happening-grid" className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {happening.map((ev) => (
+                  <EventCard
+                    key={ev.id}
+                    event={ev}
+                    distanceKm={distanceFor(ev)}
+                    busy={busyId === ev.id}
+                    onOpen={(e) => openEvent(e.id, { from: "/feed?view=events", onChanged: load })}
+                    onToggleInterested={toggleInterested}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+          {gridEvents.length > 0 && (
+            <div data-testid="events-grid" className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {gridEvents.map((ev) => (
+                <EventCard
+                  key={ev.id}
+                  event={ev}
+                  distanceKm={distanceFor(ev)}
+                  busy={busyId === ev.id}
+                  onOpen={(e) => openEvent(e.id, { from: "/feed?view=events", onChanged: load })}
+                  onToggleInterested={toggleInterested}
+                />
+              ))}
+            </div>
+          )}
+        </>
       )}
 
       <EventForm open={formOpen} onOpenChange={setFormOpen} onSaved={() => { setScope("mine"); load(); }} />
