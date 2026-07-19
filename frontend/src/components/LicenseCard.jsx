@@ -18,6 +18,39 @@ function classLabel(u) {
   return "Driver";
 }
 
+function fmtDate(d) {
+  if (!d) return "—/—/—";
+  const dt = new Date(d);
+  if (isNaN(dt.getTime())) return "—/—/—";
+  const mm = String(dt.getMonth() + 1).padStart(2, "0");
+  const dd = String(dt.getDate()).padStart(2, "0");
+  const yy = String(dt.getFullYear()).slice(-2);
+  return `${mm}/${dd}/${yy}`;
+}
+
+// A tiny pixel-art "PixelGarage" state flag: horizontal stripes + emblem canton.
+function PixelFlag() {
+  return (
+    <div className="relative h-9 w-12 shrink-0 -rotate-1 overflow-hidden rounded-[3px] border-2 border-primary-foreground/50 shadow-sm">
+      <div
+        className="absolute inset-0"
+        style={{
+          backgroundImage:
+            "repeating-linear-gradient(to bottom, rgba(255,255,255,0.22) 0 4px, transparent 4px 8px)",
+        }}
+      />
+      <div className="absolute inset-0 flex items-center justify-center">
+        <img
+          src="/icon-192.png"
+          alt=""
+          aria-hidden="true"
+          className="h-5 w-5 rounded-[2px] border border-primary-foreground/50"
+        />
+      </div>
+    </div>
+  );
+}
+
 function Field({ label, value, icon: Icon, testid, mono = false }) {
   const empty = value === undefined || value === null || value === "";
   return (
@@ -45,6 +78,8 @@ export default function LicenseCard({
   dreamCar,
   location,
   userId,
+  issued,
+  expires,
   stats = [],
   onEdit,
   editDisabled = false,
@@ -81,11 +116,7 @@ export default function LicenseCard({
       {/* Banner */}
       <div className="relative flex items-center justify-between gap-3 border-b-[3px] border-foreground/15 bg-primary px-4 py-2.5 text-primary-foreground">
         <div className="flex items-center gap-2.5">
-          <img
-            src="/icon-192.png"
-            alt="PixelGarage seal"
-            className="h-8 w-8 rounded-md border-2 border-primary-foreground/40 bg-primary-foreground/10"
-          />
+          <PixelFlag />
           <div className="leading-tight">
             <p className="font-fredoka text-sm font-extrabold tracking-wide sm:text-base">
               PIXELGARAGE
@@ -159,6 +190,8 @@ export default function LicenseCard({
             <Field label="License No." value={licenseNumber(userId)} mono />
             <Field label="Dream Car" value={dream} icon={Star} testid={`${testidPrefix}-dream-car`} />
             <Field label="Garage" value={location} icon={MapPin} testid={`${testidPrefix}-home`} />
+            <Field label="Issued" value={fmtDate(issued)} testid={`${testidPrefix}-issued`} mono />
+            <Field label="Expires" value={fmtDate(expires)} testid={`${testidPrefix}-expires`} mono />
           </div>
 
           {bio && (
@@ -174,12 +207,12 @@ export default function LicenseCard({
           <div className="mt-auto max-w-[16rem] pt-1">
             <p
               data-testid={`${testidPrefix}-signature`}
-              className="-rotate-1 truncate text-[1.7rem] leading-none text-foreground/80"
-              style={{ fontFamily: '"Caveat", cursive' }}
+              className="-rotate-1 truncate font-vt323 text-3xl leading-none text-primary"
+              style={{ letterSpacing: "0.02em" }}
             >
               {name || "Driver"}
             </p>
-            <div className="mt-1 border-t-2 border-foreground/25" />
+            <div className="mt-0.5 border-t-2 border-foreground/25" />
             <p className="mt-1 font-vt323 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
               Signature
             </p>

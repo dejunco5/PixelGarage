@@ -75,6 +75,7 @@ def public_user(user: dict) -> dict:
         "pro_until": user.get("pro_until"),
         "supporter_until": user.get("supporter_until"),
         "supporter_renew": bool(user.get("supporter_renew", True)),
+        "created_at": user.get("created_at"),
         "bio": user.get("bio"),
         "dream_car": user.get("dream_car"),
         "home_location": user.get("home_location"),
