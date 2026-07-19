@@ -38,6 +38,7 @@ def _payload(doc, from_cache):
         "summary": doc.get("summary", ""),
         "fun_facts": doc.get("fun_facts", []),
         "year_range": doc.get("year_range", ""),
+        "generation": doc.get("generation", ""),
         "from_cache": from_cache,
     }
 
@@ -78,6 +79,7 @@ async def vehicle_info(req: VehicleInfoRequest, _: dict = Depends(current_user))
         "key": f"{mm_key}|{ys}-{ye}",
         "make_model_key": mm_key,
         "year_range": year_range,
+        "generation": info.get("generation", ""),
         "year_start": ys,
         "year_end": ye,
         "make": make,
