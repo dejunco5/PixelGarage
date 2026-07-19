@@ -84,7 +84,7 @@ async def recognize_car(image_b64: str) -> dict:
 
     prompt = (
         "Identify the vehicle in this image. Respond ONLY with a JSON object using exactly these keys: "
-        '"vehicle_type", "make", "model", "year", "color", "livery", "body_type", "confidence", "description", "hint". '
+        '"vehicle_type", "make", "model", "year", "color", "livery", "body_type", "confidence", "description", "photo_description", "hint". '
         '"vehicle_type" MUST be one of exactly: '
         '"Car", "Motorcycle", "Truck", "Bus", "Van", "Airplane", "Helicopter", "Train", "Boat", "Tractor", "Other". '
         "Use \"Other\" for eligible rideables that don't fit a specific type above "
@@ -100,6 +100,15 @@ async def recognize_car(image_b64: str) -> dict:
         "'description' is one short, general sentence about the make and model overall (its typical "
         "characteristics, reputation, or category) — NOT a description of this specific pictured vehicle "
         "(do not mention its color, livery, angle, background or condition). "
+        "'photo_description' is a SEPARATE short paragraph of 2-3 sentences describing THIS SPECIFIC "
+        "pictured vehicle exactly as it appears — its paint color and finish, body style and stance, "
+        "wheels, and any distinctive or notable visual features, trim, or visible modifications. Focus "
+        "ONLY on the vehicle itself; do NOT mention or describe the background, surroundings, location, "
+        "setting, weather, lighting, people, or the photograph itself. Do NOT describe the camera angle, "
+        "framing, crop, zoom, or that it is a photo/shot — write as if simply introducing the vehicle. "
+        "Keep 'description' (general) and "
+        "'photo_description' (this specific vehicle) accurate and distinct from each other. "
+        "Set 'photo_description' to an empty string \"\" when the subject is REJECTED (see below). "
         "REJECTION RULE: If the main subject is NOT an eligible vehicle — i.e. it is not something a "
         "person can ride/board, OR it has no multiple moving parts (e.g. push mower, skis, snowboard, "
         "sled, surfboard, hand tool, appliance), OR no vehicle is visible at all — set \"vehicle_type\" "
@@ -240,7 +249,8 @@ async def generate_vehicle_blurb(clean_b64: str, car: dict) -> str:
         "finish, body style and stance, wheels, and any distinctive or notable visual features, trim, "
         "or visible modifications. Focus ONLY on the vehicle itself. Do NOT mention or describe the "
         "background, surroundings, location, setting, weather, lighting, people, or the photograph "
-        "itself. Return only the plain paragraph text — no markdown, headings, labels, or quotes."
+        "itself, and do NOT describe the camera angle, framing, crop, zoom, or that it is a photo/shot. "
+        "Return only the plain paragraph text — no markdown, headings, labels, or quotes."
     )
     msg = UserMessage(text=prompt, file_contents=[ImageContent(downscale_for_llm(clean_b64))])
     try:

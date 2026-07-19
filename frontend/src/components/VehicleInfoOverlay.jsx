@@ -111,6 +111,12 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
       setBlurb("");
       return;
     }
+    // Combined at scan time — use the blurb already on the record (no extra call).
+    if (item.vehicle_blurb) {
+      setBlurb(item.vehicle_blurb);
+      return;
+    }
+    // Fallback for legacy records scanned before the blurb existed.
     if (blurbCache.current[item.id] !== undefined) {
       setBlurb(blurbCache.current[item.id]);
       return;

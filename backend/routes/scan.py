@@ -85,6 +85,7 @@ async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
         body_type=str(car.get("body_type")) if car.get("body_type") is not None else None,
         confidence=str(car.get("confidence")) if car.get("confidence") is not None else None,
         description=str(car.get("description")) if car.get("description") is not None else None,
+        vehicle_blurb=(str(car.get("photo_description")).strip() or None) if is_vehicle and car.get("photo_description") else None,
         hint=(str(car.get("hint")).strip() or None) if not is_vehicle and car.get("hint") else None,
         original_image=original_data_url,
         sprite_image=sprite,
