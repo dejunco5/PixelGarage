@@ -378,7 +378,7 @@ export default function MapPage() {
           }`}
         >
           <span
-            className="inline-block h-3 w-3 rounded-full border"
+            className="inline-block h-3.5 w-3.5 rounded-full border"
             style={{
               background: showScans ? "hsl(var(--primary))" : "transparent",
               borderColor: "hsl(var(--primary))",
@@ -397,7 +397,7 @@ export default function MapPage() {
           }`}
         >
           <span
-            className="inline-block h-3 w-3 rounded-sm border"
+            className="inline-block h-3.5 w-3.5 rounded-[3px] border"
             style={{
               background: showRoutes ? "hsl(var(--route-pin))" : "transparent",
               borderColor: "hsl(var(--route-pin))",
