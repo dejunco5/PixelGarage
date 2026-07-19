@@ -23,19 +23,15 @@ import {
 import api, { API } from "@/lib/api";
 import { placeLabelFromAddress } from "@/lib/mapUtils";
 import { CAR_MAKES } from "@/lib/carData";
+import { SPECIAL_AVATARS } from "@/lib/avatars";
 import { useAuth } from "@/context/AuthContext";
+import { useSettings } from "@/context/SettingsContext";
 
-const PRESET_AVATARS = Array.from({ length: 10 }, (_, i) => `/avatars/av${i + 1}.png`);
-
-// Unlockable special avatars — Supporter (and Admin) get the Golden Cruiser,
-// Admins get the exclusive Chrome Warden.
-const SPECIAL_AVATARS = [
-  { src: "/avatars/av_supporter.png", label: "Golden Cruiser", tier: "supporter" },
-  { src: "/avatars/av_admin.png", label: "Chrome Warden", tier: "admin" },
-];
+const PRESET_AVATARS = Array.from({ length: 11 }, (_, i) => `/avatars/av${i + 1}.png`);
 
 export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
   const { checkAuth, user: authUser } = useAuth();
+  const { unlockedAvatars } = useSettings();
   const isMobile = useIsMobile();
   const [name, setName] = useState(user.name || "");
   const [email, setEmail] = useState(user.email || "");
@@ -107,9 +103,11 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
   };
 
   const models = dcMake ? CAR_MAKES[dcMake] || [] : [];
-  const specialAvatars = SPECIAL_AVATARS.filter((a) =>
-    a.tier === "admin" ? authUser?.is_admin : authUser?.is_supporter || authUser?.is_admin
-  );
+  const specialAvatars = SPECIAL_AVATARS.filter((a) => {
+    if (a.gate === "admin") return authUser?.is_admin;
+    if (a.gate === "supporter") return authUser?.is_supporter || authUser?.is_admin;
+    return (unlockedAvatars || []).includes(a.id);
+  });
   const canEditEmail = user.auth_provider === "email";
   const emailChanged =
     canEditEmail && email.trim().toLowerCase() !== (user.email || "").toLowerCase();
@@ -209,9 +207,9 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
                 <div className="flex flex-wrap gap-2.5">
                   {specialAvatars.map((a) => (
                     <button
-                      key={a.src}
+                      key={a.id}
                       type="button"
-                      data-testid={`avatar-special-${a.tier}`}
+                      data-testid={`avatar-special-${a.id}`}
                       onClick={() => setPicture(a.src)}
                       title={a.label}
                       className={`relative h-14 w-14 overflow-hidden rounded-full transition-transform duration-150 hover:-translate-y-0.5 ${
