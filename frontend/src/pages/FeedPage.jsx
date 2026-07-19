@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
-  Rss, Loader2, User, Users, Compass, Sparkles, LocateFixed,
+  Rss, Loader2, User, Users, Compass, Sparkles, LocateFixed, Award,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
   Radio, MousePointerClick, Upload,
 } from "lucide-react";
@@ -104,6 +104,9 @@ export default function FeedPage() {
   const [filterPaint, setFilterPaint] = useState("all");
   const [liveryCounts, setLiveryCounts] = useState({});
   const [colorCounts, setColorCounts] = useState({});
+  const [filterTrim, setFilterTrim] = useState("all");
+  const [trimCounts, setTrimCounts] = useState({});
+  const [trimTotal, setTrimTotal] = useState(0);
   const [sortBy, setSortBy] = useState("newest");
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -205,10 +208,17 @@ export default function FeedPage() {
     } catch {
       /* ignore */
     }
+    try {
+      const { data } = await api.get(`/feed/trim-counts?q=${encodeURIComponent(searchTerm || "")}`);
+      setTrimCounts(data.counts || {});
+      setTrimTotal(data.total || 0);
+    } catch {
+      /* ignore */
+    }
   }, []);
 
   const load = useCallback(
-    async (skip, searchTerm, type, sort, trait, livery, color, reqId, meLoc) => {
+    async (skip, searchTerm, type, sort, trait, livery, color, trim, reqId, meLoc) => {
       try {
         const geo = sort === "nearest" && meLoc ? `&lat=${meLoc.lat}&lng=${meLoc.lng}` : "";
         const { data } = await api.get(
@@ -216,7 +226,7 @@ export default function FeedPage() {
             searchTerm || ""
           )}&type=${encodeURIComponent(type)}&sort=${sort}&trait=${encodeURIComponent(
             trait || "all"
-          )}&livery=${encodeURIComponent(livery || "all")}&color=${encodeURIComponent(color || "all")}${geo}`
+          )}&livery=${encodeURIComponent(livery || "all")}&color=${encodeURIComponent(color || "all")}&trim=${encodeURIComponent(trim || "all")}${geo}`
         );
         if (reqId != null && reqId !== reqRef.current) return; // stale response
         setHasMore(data.length === PAGE);
@@ -236,9 +246,9 @@ export default function FeedPage() {
   useEffect(() => {
     const id = ++reqRef.current;
     const p = paintParams(filterPaint);
-    load(0, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color, id, me);
+    load(0, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color, filterTrim, id, me);
     loadCounts(debouncedSearch);
-  }, [debouncedSearch, filterType, sortBy, filterTrait, filterPaint, load, loadCounts, me]);
+  }, [debouncedSearch, filterType, sortBy, filterTrait, filterPaint, filterTrim, load, loadCounts, me]);
 
   // Scroll to + highlight a card when arriving from the map ("view in feed").
   // If the card isn't on the loaded page, fetch it once and prepend it.
@@ -281,12 +291,13 @@ export default function FeedPage() {
   const loadMore = async () => {
     setLoadingMore(true);
     const p = paintParams(filterPaint);
-    await load(items.length, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color, ++reqRef.current, me);
+    await load(items.length, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color, filterTrim, ++reqRef.current, me);
     setLoadingMore(false);
   };
 
   const typeEntries = Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const traitEntries = Object.entries(traitCounts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const trimEntries = Object.entries(trimCounts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const liveryTotal = Object.values(liveryCounts).reduce((n, c) => n + c, 0);
   const paintOpts = paintOptions({ liveryCounts, colorCounts, liveryTotal });
   const searching = debouncedSearch.length > 0;
@@ -319,6 +330,20 @@ export default function FeedPage() {
       : []),
     ...(paintOpts.length > 1
       ? [{ key: "paint", label: "Livery / Color", value: filterPaint, onChange: setFilterPaint, defaultId: "all", options: paintOpts }]
+      : []),
+    ...(trimEntries.length > 0
+      ? [{
+          key: "trim",
+          label: "Trim",
+          value: filterTrim,
+          onChange: setFilterTrim,
+          defaultId: "all",
+          options: [
+            { id: "all", label: "All" },
+            { id: "__any__", label: "Any trim", count: trimTotal, Icon: Award },
+            ...trimEntries.map(([tm, count]) => ({ id: tm, label: tm, count, Icon: Award })),
+          ],
+        }]
       : []),
     { key: "sort", label: "Sort", value: sortBy, onChange: handleVehicleSort, defaultId: "newest", options: FEED_SORTS },
   ];
@@ -425,7 +450,7 @@ export default function FeedPage() {
           {category === "vehicles" ? (
             <FilterSortMenu
               testid="feed-filter-sort"
-              activeCount={(filterType !== "all" ? 1 : 0) + (filterTrait !== "all" ? 1 : 0) + paintActive(filterPaint)}
+              activeCount={(filterType !== "all" ? 1 : 0) + (filterTrait !== "all" ? 1 : 0) + paintActive(filterPaint) + (filterTrim !== "all" ? 1 : 0)}
               sections={feedVehicleSections}
             />
           ) : (

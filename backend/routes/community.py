@@ -56,6 +56,7 @@ async def get_feed(
     trait: str = "",
     livery: str = "",
     color: str = "",
+    trim: str = "",
     lat: float = None,
     lng: float = None,
     user: dict = Depends(current_user),
@@ -78,6 +79,9 @@ async def get_feed(
     cl = (color or "").strip()
     if cl and cl != "all":
         query["color"] = cl
+    tm = (trim or "").strip()
+    if tm and tm != "all":
+        query["trim"] = {"$nin": [None, ""]} if tm == "__any__" else tm
     if sort == "nearest" and lat is not None and lng is not None:
         # Distance sort needs the whole matching set (located pins first, then
         # unlocated), computed in Python for stable pagination across pages.
@@ -167,6 +171,21 @@ async def feed_color_counts(q: str = "", user: dict = Depends(current_user)):
     rows = await db.car_records.aggregate([
         {"$match": match},
         {"$group": {"_id": "$color", "count": {"$sum": 1}}},
+    ]).to_list(500)
+    counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
+    return {"total": sum(counts.values()), "counts": counts}
+
+
+@router.get("/feed/trim-counts")
+async def feed_trim_counts(q: str = "", user: dict = Depends(current_user)):
+    """Per-trim counts across the public feed (respects search)."""
+    match = {**known_filter(user), "trim": {"$nin": [None, "", "Unknown", "unknown", "N/A", "n/a"]}}
+    sf = _feed_search(q)
+    if sf:
+        match.update(sf)
+    rows = await db.car_records.aggregate([
+        {"$match": match},
+        {"$group": {"_id": "$trim", "count": {"$sum": 1}}},
     ]).to_list(500)
     counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
     return {"total": sum(counts.values()), "counts": counts}

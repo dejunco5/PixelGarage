@@ -128,6 +128,7 @@ async def get_garage(
     livery: str = "",
     color: str = "",
     trait: str = "",
+    trim: str = "",
     skip: int = 0,
     limit: int = 24,
     user: dict = Depends(current_user),
@@ -144,6 +145,9 @@ async def get_garage(
     tr = (trait or "").strip()
     if tr and tr != "all":
         query["traits"] = {"$exists": True, "$ne": []} if tr == "__any__" else tr
+    tm = (trim or "").strip()
+    if tm and tm != "all":
+        query["trim"] = {"$nin": [None, ""]} if tm == "__any__" else tm
     and_conds = []
     if type and type != "all":
         if type == "Car":
@@ -241,6 +245,23 @@ async def garage_trait_counts(q: str = "", user: dict = Depends(current_user)):
     ]).to_list(500)
     counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
     total = await db.car_records.count_documents(match)
+    return {"total": total, "counts": counts}
+
+
+@router.get("/garage/trim-counts")
+async def garage_trim_counts(q: str = "", user: dict = Depends(current_user)):
+    """Per-trim counts across the user's collected vehicles that have a trim (respects search)."""
+    match = {"user_id": user["user_id"], "collected": {"$ne": False},
+             "trim": {"$nin": [None, "", "Unknown", "unknown", "N/A", "n/a"]}}
+    sf = _search_filter(q)
+    if sf:
+        match.update(sf)
+    rows = await db.car_records.aggregate([
+        {"$match": match},
+        {"$group": {"_id": "$trim", "count": {"$sum": 1}}},
+    ]).to_list(500)
+    counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
+    total = sum(counts.values())
     return {"total": total, "counts": counts}
 
 
