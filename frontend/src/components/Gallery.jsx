@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Trash2, MapPin, Key } from "lucide-react";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import SpotlightPills from "@/components/SpotlightPills";
-import { formatWhen, formatColorLivery, placeLabelFromAddress } from "@/lib/mapUtils";
+import { formatWhen, formatColorLivery, formatTrim, placeLabelFromAddress } from "@/lib/mapUtils";
 import { useSettings } from "@/context/SettingsContext";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
@@ -20,6 +20,7 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
   const src = mode === "sprite" && hasSprite ? item.sprite_image : item.original_image;
   const hasLoc = item.lat != null && item.lng != null;
   const colorLivery = formatColorLivery(item);
+  const trimText = formatTrim(item);
   const obscured = item.location_precision === "obscured";
   const [place, setPlace] = useState(null);
 
@@ -76,6 +77,9 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
             {[item.vehicle_type, item.year].filter(Boolean).join(" · ") || "—"}
             {colorLivery && (
               <span data-testid={`gallery-color-${item.id}`} className="text-secondary"> · {colorLivery}</span>
+            )}
+            {trimText && (
+              <span data-testid={`gallery-trim-${item.id}`} className="text-secondary"> · {trimText}</span>
             )}
           </p>
         </div>

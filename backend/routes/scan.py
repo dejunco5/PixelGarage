@@ -79,6 +79,7 @@ async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
         vehicle_type=vtype if is_vehicle else "None",
         make=str(car.get("make", "Unknown")),
         model=str(car.get("model", "Unknown")),
+        trim=(str(car.get("trim")).strip() or None) if is_vehicle and car.get("trim") else None,
         year=str(car.get("year")) if car.get("year") is not None else None,
         color=str(car.get("color")) if car.get("color") is not None else None,
         livery=(str(car.get("livery")).strip() or None) if car.get("livery") else None,

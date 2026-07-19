@@ -20,6 +20,7 @@ class CarRecord(BaseModel):
     vehicle_type: Optional[str] = "Car"
     make: str
     model: str
+    trim: Optional[str] = None  # variant/trim level (e.g. "GT", "Dark Horse", "Raptor")
     year: Optional[str] = None
     color: Optional[str] = None
     livery: Optional[str] = None  # distinct branded livery/wrap (e.g. "U-Haul", "FedEx")

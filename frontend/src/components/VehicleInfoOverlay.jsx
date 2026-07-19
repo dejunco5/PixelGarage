@@ -10,7 +10,7 @@ import api from "@/lib/api";
 import { shareSprite } from "@/lib/share";
 import { VehicleTraitChips, VehicleTraitSelector } from "@/components/VehicleTraits";
 import { formatDistance, formatDuration, formatDrivenDate } from "@/lib/routeUtils";
-import { formatColorLivery } from "@/lib/mapUtils";
+import { formatColorLivery, formatTrim } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
@@ -177,6 +177,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
 
   const src = mode === "sprite" && hasSprite ? item.sprite_image : item.original_image;
   const colorLivery = formatColorLivery(item);
+  const trimText = formatTrim(item);
 
   const onTouchStart = (e) => (touchX.current = e.touches[0].clientX);
   const onTouchEnd = (e) => {
@@ -321,6 +322,9 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
           {item.year || "Year unknown"}
           {colorLivery && (
             <span data-testid="info-color" className="text-muted-foreground"> · {colorLivery}</span>
+          )}
+          {trimText && (
+            <span data-testid="info-trim" className="text-muted-foreground"> · {trimText}</span>
           )}
         </p>
 

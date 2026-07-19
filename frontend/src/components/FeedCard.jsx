@@ -6,7 +6,7 @@ import { API } from "@/lib/api";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import ReactionBar from "@/components/ReactionBar";
 import SpotlightPills from "@/components/SpotlightPills";
-import { formatWhen, carIcon, formatColorLivery, placeLabelFromAddress } from "@/lib/mapUtils";
+import { formatWhen, carIcon, formatColorLivery, formatTrim, placeLabelFromAddress } from "@/lib/mapUtils";
 import { traitLabel } from "@/lib/vehicleTraits";
 import { useSettings } from "@/context/SettingsContext";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -71,6 +71,7 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
   const hasLoc = item.lat != null && item.lng != null;
   const obscured = item.location_precision === "obscured";
   const colorLivery = formatColorLivery(item);
+  const trimText = formatTrim(item);
   const traits = item.traits || [];
 
   useEffect(() => {
@@ -139,6 +140,9 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
                   {[item.vehicle_type, item.year].filter(Boolean).join(" · ") || "—"}
                   {colorLivery && (
                     <span data-testid={`feed-color-${item.id}`} className="text-secondary"> · {colorLivery}</span>
+                  )}
+                  {trimText && (
+                    <span data-testid={`feed-trim-${item.id}`} className="text-secondary"> · {trimText}</span>
                   )}
                 </p>
               </div>

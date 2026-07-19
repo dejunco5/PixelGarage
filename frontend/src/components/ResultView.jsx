@@ -1,6 +1,6 @@
 import { RotateCcw, Download, Car, Check, Repeat, Loader2, Key, Share2, PenLine, Tag } from "lucide-react";
 import { shareSprite } from "@/lib/share";
-import { formatColorLivery } from "@/lib/mapUtils";
+import { formatColorLivery, formatTrim } from "@/lib/mapUtils";
 import { VehicleTraitSelector } from "@/components/VehicleTraits";
 import SignUpNudge from "@/components/SignUpNudge";
 import { BeforeAfterSlider } from "@/components/BeforeAfterSlider";
@@ -33,6 +33,7 @@ export default function ResultView({
 }) {
   const vt = (result.vehicle_type || "").toLowerCase();
   const unknown = !vt || ["none", "unknown", "n/a"].includes(vt);
+  const trim = formatTrim(result);
 
   const download = () => {
     if (!result.sprite_image) return;
@@ -278,11 +279,21 @@ export default function ResultView({
         <Stat label="Type" value={result.vehicle_type} />
         <Stat label="Make" value={result.make} />
         <Stat label="Model" value={result.model} />
+        {trim && <Stat label="Trim" value={trim} />}
         <Stat label="Year" value={result.year} />
         <Stat label="Color" value={formatColorLivery(result) || result.color} />
         <Stat label="Body Type" value={result.body_type} />
         <Stat label="Confidence" value={result.confidence} />
       </div>
+
+      {!unknown && result.vehicle_blurb && (
+        <p
+          data-testid="result-vehicle-blurb"
+          className="mt-6 border-l-4 border-primary/60 pl-4 font-nunito text-base italic leading-relaxed text-foreground"
+        >
+          {result.vehicle_blurb}
+        </p>
+      )}
     </section>
   );
 }

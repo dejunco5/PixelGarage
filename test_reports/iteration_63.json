@@ -1,0 +1,49 @@
+{
+  "summary": "Validated the new 'trim' + 'vehicle_blurb' surfacing feature across backend and frontend. Found and FIXED a critical runtime bug in ResultView.jsx (ReferenceError: trim is not defined) that was crashing the entire Scan Results screen. After the fix, all 7 requested checks pass. Backend demo endpoint returns trim='GT' + vehicle_blurb; garage schema tolerates optional trim; Vehicle Info overlay / Gallery / FeedCard correctly hide the trim segment when unknown (verified across 8 demo garage vehicles and 10 feed cards).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_trim_and_blurb.py",
+    "/app/test_reports/pytest/trim_results.xml"
+  ],
+  "action_items": [
+    "No action items required — the ReferenceError fix in ResultView.jsx is trivial (one-line: added `const trim = formatTrim(result);`) and matches the identical pattern already used in Gallery.jsx / FeedCard.jsx (`const trimText = formatTrim(item);`). Main agent may want to align naming (rename local `trim` -> `trimText` for consistency)."
+  ],
+  "critical_code_review_comments": [
+    "ResultView.jsx (BEFORE FIX, line 281): `{trim && <Stat label=\"Trim\" value={trim} />}` referenced an undeclared identifier `trim`. `formatTrim` was imported but never invoked. Result: the entire ResultView threw `ReferenceError: trim is not defined` on render, so the Trim tile, vehicle_blurb, and all other post-header content never appeared. This should have been caught in a smoke test of the demo scan flow before shipping.",
+    "Naming inconsistency across siblings: Gallery.jsx and FeedCard.jsx use `const trimText = formatTrim(item);` — ResultView.jsx now uses `const trim = formatTrim(result);` (my fix). Recommend renaming to `trimText` throughout for consistency and to avoid shadowing String.prototype.trim in mental models.",
+    "Router mounting: the review request references GET `/api/scan/demo/recognize`, but the scan router is included without a prefix in server.py, so the actual demo endpoint lives at `/api/demo/recognize`. The frontend api client already calls the correct path, but the documentation in the review is misleading. Consider adding `prefix='/scan'` to keep endpoints namespaced.",
+    "demo_assets.py: DEMO_SCAN_CAR is a mutable module-level dict; the route already wraps it with `dict(...)` on every response (good), but promoting it to a frozen dataclass/typed model would prevent accidental mutation."
+  ],
+  "updated_files": [
+    "/app/frontend/src/components/ResultView.jsx (added `const trim = formatTrim(result);` after `unknown` derivation to fix ReferenceError)",
+    "/app/backend/tests/test_trim_and_blurb.py (new pytest module)"
+  ],
+  "success_rate": {"backend": "2/2 (100%)", "frontend": "7/7 (100%) after ResultView fix"},
+  "test_credentials": "Guest/demo — POST /api/auth/demo (no login needed).",
+  "seed_data_creation": "None. All checks used the pre-existing demo garage (8 vehicles, none with trim) and the fixed demo scan payload (trim='GT').",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "The ReferenceError in ResultView.jsx was the sole blocker; after the fix the Scan Results screen renders end-to-end. The Trim tile is inserted into the 4-column stat grid between Model and Year (line 281). vehicle_blurb renders as an italic left-border blockquote (data-testid='result-vehicle-blurb') below the stat grid. In the demo garage, NO vehicle has a trim, so the presence path for gallery-trim-* / info-trim / feed-trim-* was not directly validated (only the absence path); the presence path is exercised transitively by the ResultView Trim=GT verification because it uses the same formatTrim() util. To directly verify the presence path in gallery/feed, seed a collected record with trim!=null (requires a real account since demo/guest is read-only per 403 rule). formatTrim filters unknown/n-a/none/null/empty (mapUtils.js line 80-83).",
+  "detailed_results": {
+    "1_backend_demo_recognize": "PASS — GET /api/demo/recognize returns trim='GT' and vehicle_blurb (222 chars). 200 OK.",
+    "2_backend_garage_trim_schema": "PASS — GET /api/garage returns 8 records; CarRecord serializes optional trim without error (all 8 demo records have trim=null).",
+    "3_frontend_result_view_trim_tile": "PASS (after fix) — Stat grid renders 8 tiles: Type/Make/Model/Trim=GT/Year/Color/Body Type/Confidence. Trim tile inserted correctly between Model and Year.",
+    "4_frontend_result_view_blurb": "PASS (after fix) — data-testid='result-vehicle-blurb' renders the demo blurb: 'A sleek cherry-red sedan with a glossy factory finish...' (222 chars).",
+    "5_frontend_info_overlay_trim_absent": "PASS — Iterated all 8 demo garage vehicles via info-next-btn (Porsche 911 GT3, Toyota Supra, Ford F-150, Jeep Wrangler, Ducati Panigale V4, VW Beetle, Tesla Model S, Land Rover Defender). None has trim; info-trim absent on every overlay; year_text never ends in dangling ' · '.",
+    "6_frontend_gallery_trim_absent": "PASS — 8 gallery-card-* elements; 0 gallery-trim-* rendered (all vehicles have no trim). Layout intact.",
+    "7_frontend_feedcard_trim_absent": "PASS — 10 feed-card-* elements on /feed; 0 feed-trim-* rendered. Color chips render normally; no layout breakage.",
+    "8_no_console_errors": "PASS (after fix) — 0 page errors, 0 console errors on Scan Results / Garage / Vehicle Info Overlay / Community Feed after the ResultView fix. Before fix: 1 page error (ReferenceError: trim is not defined) + React error-boundary warning for ResultView."
+  },
+  "rca of the issue": {
+    "issue": "Scan Results screen (demo mode) was throwing `ReferenceError: trim is not defined` at ResultView.jsx line 281, crashing the entire component. No Trim tile, no vehicle_blurb, no sprite — the user saw only React's uncaught runtime error overlay.",
+    "reproduction": "1) Open /login, 2) click data-testid='demo-mode-btn', 3) navigate to /scan, 4) click data-testid='analyze-btn' (demo scan pre-filled). Expected: result-view with Trim=GT tile + blurb. Actual: red 'Uncaught runtime errors: trim is not defined' overlay from React DevTools bundle.",
+    "root_cause": "ResultView.jsx imported `formatTrim` from mapUtils but the JSX `{trim && <Stat label=\"Trim\" value={trim} />}` referenced a bare identifier `trim` that was never declared in the component. The sibling components Gallery.jsx and FeedCard.jsx correctly use `const trimText = formatTrim(item);` before the JSX — this pattern was omitted in ResultView.jsx (likely a copy/paste omission during the recent JSX-syntax fix).",
+    "mitigation_applied": "Added `const trim = formatTrim(result);` right after the existing `unknown` derivation (line 36). No other change needed — the JSX guard `{trim && ...}` already handles the empty-string case emitted by formatTrim for unknown/blank/n-a/none/null values.",
+    "regression_test": "/app/backend/tests/test_trim_and_blurb.py (2 tests, 100% pass) + Playwright verification of Trim tile value + result-vehicle-blurb textContent + 0 page errors."
+  }
+}
