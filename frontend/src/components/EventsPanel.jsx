@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
-import { Loader2, CalendarPlus, LocateFixed, CalendarClock, History, User as UserIcon } from "lucide-react";
+import { Loader2, CalendarPlus, LocateFixed, CalendarClock, History, User as UserIcon, Search, X } from "lucide-react";
 import api from "@/lib/api";
 import EventCard from "@/components/EventCard";
 import EventForm from "@/components/EventForm";
@@ -29,6 +29,7 @@ export default function EventsPanel() {
   const [locating, setLocating] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const [formOpen, setFormOpen] = useState(false);
+  const [query, setQuery] = useState("");
 
   const acquireLocation = useCallback(() => {
     return new Promise((resolve) => {
@@ -132,6 +133,14 @@ export default function EventsPanel() {
     return 2 * R * Math.asin(Math.sqrt(a));
   };
 
+  const q = query.trim().toLowerCase();
+  const filtered = (events || []).filter((ev) => {
+    if (!q) return true;
+    return [ev.title, ev.location?.name, ev.location?.address, ev.type, ev.description]
+      .filter(Boolean)
+      .some((s) => String(s).toLowerCase().includes(q));
+  });
+
   return (
     <div data-testid="events-panel">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -177,6 +186,25 @@ export default function EventsPanel() {
           {locating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LocateFixed className="h-3.5 w-3.5" />}
           Near me
         </button>
+        <div className="relative flex-1 min-w-[180px]">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            data-testid="events-search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search events…"
+            className="w-full rounded-full border-2 border-border bg-card py-1.5 pl-9 pr-8 font-nunito text-sm text-foreground outline-none focus:border-primary"
+          />
+          {query && (
+            <button
+              data-testid="events-search-clear"
+              onClick={() => setQuery("")}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="mb-6 flex flex-wrap gap-2">
@@ -201,9 +229,11 @@ export default function EventsPanel() {
 
       {events === null ? (
         <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
-      ) : events.length === 0 ? (
+      ) : filtered.length === 0 ? (
         <div className="card-cozy p-16 text-center font-nunito text-sm text-muted-foreground">
-          {scope === "mine"
+          {query.trim()
+            ? `No events match “${query.trim()}”.`
+            : scope === "mine"
             ? "You haven't hosted any events yet — tap “Host an event” to add one."
             : scope === "past"
             ? "No past events to show."
@@ -211,7 +241,7 @@ export default function EventsPanel() {
         </div>
       ) : (
         <div data-testid="events-grid" className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {events.map((ev) => (
+          {filtered.map((ev) => (
             <EventCard
               key={ev.id}
               event={ev}

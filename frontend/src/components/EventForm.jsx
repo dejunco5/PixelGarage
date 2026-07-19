@@ -91,10 +91,33 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
     if (title.trim().length < 2) return toast.error("Please add an event title.");
     if (!loc) return toast.error("Please pick a location.");
     if (!startAt) return toast.error("Please set a start date & time.");
+    setSaving(true);
+
+    // When an exact address is given, geocode it so the map pin sits on that
+    // precise spot (falling back to the picked place if it can't be found).
+    let location = { ...loc, address: address.trim() || null };
+    if (address.trim()) {
+      try {
+        const { data: hits } = await api.get(`/geo/search?q=${encodeURIComponent(address.trim())}`);
+        if (Array.isArray(hits) && hits.length) {
+          location = {
+            name: loc.name,
+            lat: parseFloat(hits[0].lat),
+            lng: parseFloat(hits[0].lon),
+            address: address.trim(),
+          };
+        } else {
+          toast.info("Couldn't pinpoint that exact address — using the selected place for the map pin.");
+        }
+      } catch {
+        /* keep the picked-place coordinates */
+      }
+    }
+
     const payload = {
       title: title.trim(),
       type,
-      location: { ...loc, address: address.trim() || null },
+      location,
       start_at: new Date(startAt).toISOString(),
       end_at: endAt ? new Date(endAt).toISOString() : null,
       recurrence,
@@ -102,7 +125,6 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
       url: url.trim() || null,
       description: description.trim() || null,
     };
-    setSaving(true);
     try {
       const { data } = editing
         ? await api.put(`/events/${event.id}`, payload)
@@ -170,6 +192,7 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
         <span className={labelCls}>Exact address (optional)</span>
         <input data-testid="event-address-input" className={inputCls} value={address} maxLength={250}
           onChange={(e) => setAddress(e.target.value)} placeholder="123 Main St, Springfield…" />
+        <span className="font-nunito text-xs text-muted-foreground">If set, the map pin is placed on this exact address.</span>
       </div>
 
       <div className="flex flex-col gap-3">
