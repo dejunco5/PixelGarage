@@ -340,7 +340,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
             data-testid="info-generations-collected"
             className="mt-2 ml-2 inline-flex items-center gap-1.5 rounded-full border-2 border-primary/50 bg-primary/10 px-3 py-1 font-vt323 text-sm uppercase tracking-wider text-primary"
           >
-            <GitBranch className="h-3.5 w-3.5" /> {generationsCollected} generations collected
+            <GitBranch className="h-3.5 w-3.5" />{`${generationsCollected} generations collected`}
           </span>
         )}
 
