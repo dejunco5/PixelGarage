@@ -18,6 +18,7 @@ import MapPage from "@/pages/MapPage";
 import RoutesPage from "@/pages/RoutesPage";
 import RouteRecordPage from "@/pages/RouteRecordPage";
 import RouteDetailPage from "@/pages/RouteDetailPage";
+import EventDetailPage from "@/pages/EventDetailPage";
 import ProPage from "@/pages/ProPage";
 import SettingsPage from "@/pages/SettingsPage";
 import PrivacyPage from "@/pages/PrivacyPage";
@@ -30,6 +31,7 @@ import NavigationManager from "@/components/NavigationManager";
 import { SettingsProvider } from "@/context/SettingsContext";
 import { ConfirmProvider } from "@/context/ConfirmContext";
 import { RouteDrawerProvider } from "@/context/RouteDrawerContext";
+import { EventDrawerProvider } from "@/context/EventDrawerContext";
 
 function AppRouter() {
   const location = useLocation();
@@ -58,6 +60,7 @@ function AppRouter() {
         <Route path="/routes" element={<RoutesPage />} />
         <Route path="/routes/new" element={<RouteRecordPage />} />
         <Route path="/routes/:id" element={<RouteDetailPage />} />
+        <Route path="/events/:id" element={<EventDetailPage />} />
         <Route path="/pro" element={<ProPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/profile" element={<ProfilePage />} />
@@ -110,9 +113,11 @@ function App() {
             <SettingsProvider>
               <ConfirmProvider>
                 <RouteDrawerProvider>
-                  <NavigationManager />
-                  <AppRouter />
-                  <ConsentBanner />
+                  <EventDrawerProvider>
+                    <NavigationManager />
+                    <AppRouter />
+                    <ConsentBanner />
+                  </EventDrawerProvider>
                 </RouteDrawerProvider>
               </ConfirmProvider>
             </SettingsProvider>

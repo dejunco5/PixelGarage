@@ -1,16 +1,18 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
-import { Map as MapIcon, Loader2, User, Route as RouteIcon, Clock, LocateFixed, Flame, Heart } from "lucide-react";
+import { Map as MapIcon, Loader2, User, Route as RouteIcon, Clock, LocateFixed, Flame, Heart, CalendarDays, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import api from "@/lib/api";
-import { carIcon, routeIcon, meIcon, haversineKm, formatWhen } from "@/lib/mapUtils";
+import { carIcon, routeIcon, eventIcon, meIcon, haversineKm, formatWhen } from "@/lib/mapUtils";
 import RoutePreview from "@/components/RoutePreview";
 import { formatDistance, formatDuration, formatTemp, weatherIcon } from "@/lib/routeUtils";
+import { eventDateBadge, eventTime } from "@/lib/eventUtils";
 import AdSlot from "@/components/AdSlot";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
+import { useEventDrawer } from "@/context/EventDrawerContext";
 
 const RANK_STYLE = {
   0: "bg-yellow-400 text-yellow-950 border-yellow-500",
@@ -149,6 +151,28 @@ function ScanPopup({ point, detail }) {
   );
 }
 
+function EventPopup({ ev, onOpen }) {
+  return (
+    <div
+      data-testid={`map-event-card-${ev.id}`}
+      onClick={() => onOpen(ev.id)}
+      className="w-52 cursor-pointer"
+    >
+      <div className="flex items-center gap-1.5">
+        <span className="inline-block h-3 w-3 rotate-45 rounded-[2px]" style={{ background: "hsl(var(--event-pin))" }} />
+        <span className="font-vt323 text-[11px] uppercase tracking-[0.15em]" style={{ color: "hsl(var(--event-pin))" }}>{ev.type}</span>
+      </div>
+      <p className="mt-1 font-fredoka text-sm font-bold leading-tight text-foreground hover:text-primary">{ev.title}</p>
+      <p className="mt-1 flex items-center gap-1.5 font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
+        <CalendarDays className="h-3 w-3 text-primary" /> {eventDateBadge(ev.start_at)} · {eventTime(ev.start_at)}
+      </p>
+      <span className="mt-2 inline-flex items-center gap-1 font-fredoka text-xs font-semibold text-primary">
+        <MapPin className="h-3 w-3" /> View details
+      </span>
+    </div>
+  );
+}
+
 // Smoothly fly to the focused pin when arriving from a "View on map" link.
 function FlyToFocus({ lat, lng, zoom }) {
   const map = useMap();
@@ -183,20 +207,24 @@ function FlyTo({ target }) {
 export default function MapPage() {
   const [points, setPoints] = useState(null);
   const [routes, setRoutes] = useState([]);
+  const [events, setEvents] = useState([]);
   const [trending, setTrending] = useState([]);
   const [details, setDetails] = useState({});
   const [showScans, setShowScans] = useState(true);
   const [showRoutes, setShowRoutes] = useState(true);
+  const [showEvents, setShowEvents] = useState(true);
   const [me, setMe] = useState(null);
   const [locating, setLocating] = useState(false);
   const [flyTarget, setFlyTarget] = useState(null);
   const { setUser, user } = useAuth();
   const { settings } = useSettings();
   const { openRoute } = useRouteDrawer();
+  const { openEvent } = useEventDrawer();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const markerRefs = useRef({});
   const routeRefs = useRef({});
+  const eventRefs = useRef({});
   const boardRef = useRef(null);
   const [flashTrendId, setFlashTrendId] = useState(null);
 
@@ -204,6 +232,7 @@ export default function MapPage() {
   const focusLng = parseFloat(searchParams.get("lng"));
   const focusId = searchParams.get("id");
   const focusRid = searchParams.get("rid");
+  const focusEid = searchParams.get("eid");
   const hasFocus = !Number.isNaN(focusLat) && !Number.isNaN(focusLng);
 
   useEffect(() => {
@@ -222,6 +251,10 @@ export default function MapPage() {
       .get("/map/routes")
       .then(({ data }) => setRoutes(data))
       .catch(() => setRoutes([]));
+    api
+      .get("/events/map")
+      .then(({ data }) => setEvents(Array.isArray(data) ? data : []))
+      .catch(() => setEvents([]));
     api
       .get("/routes/trending")
       .then(({ data }) => setTrending(data?.routes || []))
@@ -290,6 +323,16 @@ export default function MapPage() {
     return () => clearTimeout(t);
   }, [focusRid, routes]);
 
+  // Auto-open the popup for the focused event when arriving from an event.
+  useEffect(() => {
+    if (!focusEid || !events.length) return;
+    const t = setTimeout(() => {
+      const m = eventRefs.current[focusEid];
+      if (m) m.openPopup();
+    }, 500);
+    return () => clearTimeout(t);
+  }, [focusEid, events]);
+
   const goNearMe = useCallback(() => {
     // Deselect: clear the "you are here" state, hide the nearest list, zoom out.
     if (me) {
@@ -332,6 +375,7 @@ export default function MapPage() {
     ? [
         ...(showScans ? (points || []).map((p) => ({ kind: "scan", id: p.id, lat: p.lat, lng: p.lng, label: `${p.make || ""} ${p.model || ""}`.trim() || "Vehicle" })) : []),
         ...(showRoutes ? routes.map((r) => ({ kind: "route", id: r.id, lat: r.lat, lng: r.lng, label: r.name || "Route" })) : []),
+        ...(showEvents ? events.map((e) => ({ kind: "event", id: e.id, lat: e.lat, lng: e.lng, label: e.title || "Event" })) : []),
       ]
         .map((it) => ({ ...it, dist: haversineKm(me, it) }))
         .sort((a, b) => a.dist - b.dist)
@@ -341,7 +385,7 @@ export default function MapPage() {
   const flyToItem = (it) => {
     setFlyTarget({ lat: it.lat, lng: it.lng, zoom: 14 });
     setTimeout(() => {
-      const m = it.kind === "scan" ? markerRefs.current[it.id] : routeRefs.current[it.id];
+      const m = it.kind === "scan" ? markerRefs.current[it.id] : it.kind === "route" ? routeRefs.current[it.id] : eventRefs.current[it.id];
       if (m) m.openPopup();
     }, 700);
   };
@@ -359,8 +403,9 @@ export default function MapPage() {
         </div>
       </div>
       <p className="mb-6 max-w-2xl font-nunito text-base text-muted-foreground">
-        Every located scan and shared route, pinned across the globe. Round dots are spotted vehicles;
-        square pins are driven routes — tap any pin to take a closer look.
+        Every located scan, shared route and real-world event, pinned across the globe. Round dots are
+        spotted vehicles, square pins are driven routes, and diamonds are upcoming events — tap any pin
+        to take a closer look.
       </p>
       <div
         data-testid="map-sticky-controls"
@@ -404,6 +449,25 @@ export default function MapPage() {
             }}
           />
           Routes
+        </button>
+        <button
+          data-testid="map-filter-events"
+          onClick={() => setShowEvents((v) => !v)}
+          aria-pressed={showEvents}
+          className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 font-semibold transition-all duration-150 active:scale-95 ${
+            showEvents
+              ? "border-primary/60 bg-primary/10 text-foreground"
+              : "border-border bg-card text-muted-foreground opacity-70 hover:opacity-100"
+          }`}
+        >
+          <span
+            className="inline-block h-3 w-3 rotate-45 rounded-[2px] border"
+            style={{
+              background: showEvents ? "hsl(var(--event-pin))" : "transparent",
+              borderColor: "hsl(var(--event-pin))",
+            }}
+          />
+          Events
         </button>
         <button
           data-testid="map-near-me"
@@ -534,6 +598,20 @@ export default function MapPage() {
                 </Popup>
               </Marker>
             ))}
+            {showEvents && events.map((e) => (
+              <Marker
+                key={`event-${e.id}`}
+                position={[e.lat, e.lng]}
+                icon={eventIcon()}
+                ref={(m) => {
+                  if (m) eventRefs.current[e.id] = m;
+                }}
+              >
+                <Popup>
+                  <EventPopup ev={e} onOpen={(id) => openEvent(id, { from: "/map" })} />
+                </Popup>
+              </Marker>
+            ))}
           </MapContainer>
           {points.length === 0 && (
             <div className="pointer-events-none absolute inset-0 z-[400] flex items-center justify-center">
@@ -567,15 +645,15 @@ export default function MapPage() {
                     <span
                       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
                       style={{
-                        background: it.kind === "scan" ? "hsl(var(--primary) / 0.15)" : "hsl(var(--route-pin) / 0.18)",
-                        color: it.kind === "scan" ? "hsl(var(--primary))" : "hsl(var(--route-pin))",
+                        background: it.kind === "scan" ? "hsl(var(--primary) / 0.15)" : it.kind === "route" ? "hsl(var(--route-pin) / 0.18)" : "hsl(var(--event-pin) / 0.18)",
+                        color: it.kind === "scan" ? "hsl(var(--primary))" : it.kind === "route" ? "hsl(var(--route-pin))" : "hsl(var(--event-pin))",
                       }}
                     >
-                      {it.kind === "scan" ? <MapIcon className="h-4 w-4" /> : <RouteIcon className="h-4 w-4" />}
+                      {it.kind === "scan" ? <MapIcon className="h-4 w-4" /> : it.kind === "route" ? <RouteIcon className="h-4 w-4" /> : <CalendarDays className="h-4 w-4" />}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block font-vt323 text-[10px] uppercase tracking-widest text-muted-foreground">
-                        {it.kind === "scan" ? "Scan" : "Route"}
+                        {it.kind === "scan" ? "Scan" : it.kind === "route" ? "Route" : "Event"}
                       </span>
                       <span className="block truncate font-fredoka text-sm font-semibold text-foreground">
                         {it.label}

@@ -10,7 +10,7 @@ import { useAuth } from "@/context/AuthContext";
 import { eventWhenLong } from "@/lib/eventUtils";
 import EventForm from "@/components/EventForm";
 
-export default function EventDetail({ eventId, onChanged }) {
+export default function EventDetail({ eventId, onChanged, onClose }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [ev, setEv] = useState(null);
@@ -18,6 +18,7 @@ export default function EventDetail({ eventId, onChanged }) {
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
   const isGuest = user?.is_guest;
+  const go = (to) => { onClose?.(); navigate(to); };
 
   const fetchEvent = useCallback(async () => {
     try {
@@ -70,7 +71,8 @@ export default function EventDetail({ eventId, onChanged }) {
       await api.delete(`/events/${ev.id}`);
       toast.success("Event deleted.");
       onChanged?.();
-      navigate("/feed?view=events");
+      if (onClose) onClose();
+      else navigate("/feed?view=events");
     } catch {
       toast.error("Couldn't delete the event.");
     }
@@ -93,7 +95,7 @@ export default function EventDetail({ eventId, onChanged }) {
         <div className="mt-3 space-y-2 font-nunito text-sm text-foreground/85">
           <p className="flex items-center gap-2"><Calendar className="h-4 w-4 text-primary" /> {eventWhenLong(ev.start_at, ev.end_at)}</p>
           <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-primary" /> {ev.location?.name}
-            <button onClick={() => navigate("/map")} className="text-primary underline-offset-2 hover:underline">View on map</button>
+            <button onClick={() => go(`/map?lat=${ev.location?.lat}&lng=${ev.location?.lng}&eid=${ev.id}`)} className="text-primary underline-offset-2 hover:underline" data-testid="event-detail-view-map">View on map</button>
           </p>
           <p className="flex items-center gap-2"><User className="h-4 w-4 text-primary" /> Hosted by {ev.creator_name}</p>
           <p className="flex items-center gap-2"><Users className="h-4 w-4 text-primary" /> {ev.interested_count} interested</p>

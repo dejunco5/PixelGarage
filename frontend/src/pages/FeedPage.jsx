@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Rss, Loader2, User, Users, Compass, Sparkles, LocateFixed, Award,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
-  Zap, Forklift, Mountain,
+  Zap, Forklift, Mountain, CalendarDays,
   Radio, MousePointerClick, Upload,
 } from "lucide-react";
 import api from "@/lib/api";
@@ -12,6 +12,7 @@ import FilterSortMenu from "@/components/FilterSortMenu";
 import ActiveFilterChips from "@/components/ActiveFilterChips";
 import CategoryToggle from "@/components/CategoryToggle";
 import CommunityPanel from "@/components/CommunityPanel";
+import EventsPanel from "@/components/EventsPanel";
 import FeedCard from "@/components/FeedCard";
 import RoutesGrid from "@/components/RoutesGrid";
 import AdSlot from "@/components/AdSlot";
@@ -60,12 +61,18 @@ export default function FeedPage() {
   const [category, setCategory] = useState(
     searchParams.get("tab") === "routes" ? "routes" : "vehicles"
   );
-  const [view, setView] = useState(searchParams.get("view") === "discover" ? "discover" : "feed");
+  const [view, setView] = useState(() => {
+    const v = searchParams.get("view");
+    if (v === "discover") return "discover";
+    if (v === "events") return "events";
+    return "feed";
+  });
   // Keep the view in sync with the ?view= param so tapping a spotlight
   // notification switches to Discover even when already on the Community page.
   useEffect(() => {
     const v = searchParams.get("view");
     if (v === "discover") setView("discover");
+    else if (v === "events") setView("events");
     else if (v === "feed") setView("feed");
   }, [searchParams]);
   const [routeSearch, setRouteSearch] = useState("");
@@ -397,6 +404,7 @@ export default function FeedPage() {
         {[
           { id: "feed", label: "Feed", Icon: Rss },
           { id: "discover", label: "Discover", Icon: Compass },
+          { id: "events", label: "Events", Icon: CalendarDays },
         ].map((t) => {
           const active = view === t.id;
           return (
@@ -419,6 +427,8 @@ export default function FeedPage() {
       <div className={view === "discover" ? "" : "hidden"}>
         <CommunityPanel onVibeClick={handleVibeClick} onTraitClick={handleTraitClick} onTypeClick={handleTypeClick} />
       </div>
+
+      {view === "events" && <EventsPanel />}
 
       <div className={view === "feed" ? "" : "hidden"}>
       <h2 ref={catchesRef} className="mb-4 scroll-mt-24 font-fredoka text-xl font-bold text-foreground">Latest catches</h2>

@@ -1,0 +1,230 @@
+import { useState, useEffect, useCallback } from "react";
+import { toast } from "sonner";
+import { Loader2, CalendarPlus, LocateFixed, CalendarClock, History, User as UserIcon } from "lucide-react";
+import api from "@/lib/api";
+import EventCard from "@/components/EventCard";
+import EventForm from "@/components/EventForm";
+import { EVENT_TYPES } from "@/lib/eventUtils";
+import { useAuth } from "@/context/AuthContext";
+import { useSettings } from "@/context/SettingsContext";
+import { useEventDrawer } from "@/context/EventDrawerContext";
+
+const SCOPES = [
+  { id: "upcoming", label: "Upcoming", Icon: CalendarClock },
+  { id: "past", label: "Past", Icon: History },
+  { id: "mine", label: "Mine", Icon: UserIcon },
+];
+
+export default function EventsPanel() {
+  const { user } = useAuth();
+  const { settings } = useSettings();
+  const { openEvent } = useEventDrawer();
+  const isGuest = user?.is_guest;
+
+  const [scope, setScope] = useState("upcoming");
+  const [type, setType] = useState("all");
+  const [events, setEvents] = useState(null);
+  const [me, setMe] = useState(null);
+  const [near, setNear] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [busyId, setBusyId] = useState(null);
+  const [formOpen, setFormOpen] = useState(false);
+
+  const acquireLocation = useCallback(() => {
+    return new Promise((resolve) => {
+      if (me) return resolve(me);
+      if (!settings.locationEnabled) {
+        toast.info("Turn on location features in Settings to sort by distance.");
+        return resolve(null);
+      }
+      const fallbackHome = () => {
+        const h = user?.home_location;
+        if (h && h.lat != null && h.lng != null) {
+          const m = { lat: h.lat, lng: h.lng };
+          setMe(m);
+          resolve(m);
+        } else {
+          toast.error("Location unavailable — allow location access, or set a home location on your profile.");
+          resolve(null);
+        }
+      };
+      if (!navigator.geolocation) return fallbackHome();
+      setLocating(true);
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setLocating(false);
+          const m = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          setMe(m);
+          resolve(m);
+        },
+        () => { setLocating(false); fallbackHome(); },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+      );
+    });
+  }, [me, settings.locationEnabled, user]);
+
+  // Default to "Near me" on first mount when location is available.
+  useEffect(() => {
+    if (!settings.locationEnabled || isGuest) return;
+    acquireLocation().then((m) => { if (m) setNear(true); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const load = useCallback(async () => {
+    setEvents(null);
+    try {
+      const params = new URLSearchParams({ scope });
+      if (type !== "all") params.set("type", type);
+      if (near && me) { params.set("lat", me.lat); params.set("lng", me.lng); }
+      const { data } = await api.get(`/events?${params.toString()}`);
+      const list = data.events || [];
+      if (near && me) {
+        // Backend already sorts by distance when lat/lng provided; attach distance for display.
+        setEvents(list);
+      } else {
+        setEvents(list);
+      }
+    } catch {
+      setEvents([]);
+    }
+  }, [scope, type, near, me]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const toggleNear = async () => {
+    if (near) { setNear(false); return; }
+    const m = await acquireLocation();
+    if (m) setNear(true);
+  };
+
+  const toggleInterested = async (ev) => {
+    if (isGuest) return toast.info("Sign up to save events you're interested in.");
+    setBusyId(ev.id);
+    try {
+      const { data } = await api.post(`/events/${ev.id}/interested`);
+      setEvents((prev) =>
+        (prev || []).map((e) =>
+          e.id === ev.id
+            ? { ...e, is_interested: data.is_interested, interested_count: data.interested_count }
+            : e
+        )
+      );
+    } catch {
+      toast.error("Couldn't update. Try again.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const hostEvent = () => {
+    if (isGuest) return toast.info("Sign up for a free account to host an event.");
+    setFormOpen(true);
+  };
+
+  const distanceFor = (ev) => {
+    if (!near || !me || !ev.location) return null;
+    const R = 6371;
+    const toRad = (d) => (d * Math.PI) / 180;
+    const dLat = toRad(ev.location.lat - me.lat);
+    const dLng = toRad(ev.location.lng - me.lng);
+    const a = Math.sin(dLat / 2) ** 2 +
+      Math.cos(toRad(me.lat)) * Math.cos(toRad(ev.location.lat)) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(a));
+  };
+
+  return (
+    <div data-testid="events-panel">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-fredoka text-xl font-bold text-foreground">Real-world meetups</h2>
+        <button
+          data-testid="events-host-btn"
+          onClick={hostEvent}
+          className="btn-primary-cozy flex items-center gap-2 px-4 py-2.5 text-sm"
+        >
+          <CalendarPlus className="h-4 w-4" /> Host an event
+        </button>
+      </div>
+
+      <div
+        data-testid="events-controls"
+        className="sticky top-[var(--app-header-h)] z-30 -mx-4 mb-6 flex flex-wrap items-center gap-3 border-b-2 border-border/60 bg-background/95 px-4 py-3 backdrop-blur-md sm:-mx-8 sm:px-8"
+      >
+        <div className="inline-flex gap-1 rounded-2xl border-2 border-border bg-card p-1">
+          {SCOPES.map((s) => {
+            const active = scope === s.id;
+            return (
+              <button
+                key={s.id}
+                data-testid={`events-scope-${s.id}`}
+                onClick={() => setScope(s.id)}
+                className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-fredoka text-sm font-semibold transition-colors duration-150 ${
+                  active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                }`}
+              >
+                <s.Icon className="h-4 w-4" /> {s.label}
+              </button>
+            );
+          })}
+        </div>
+        <button
+          data-testid="events-near-me"
+          onClick={toggleNear}
+          disabled={locating}
+          className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 font-nunito text-xs font-semibold transition-all duration-150 active:scale-95 disabled:opacity-60 ${
+            near ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-muted"
+          }`}
+        >
+          {locating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LocateFixed className="h-3.5 w-3.5" />}
+          Near me
+        </button>
+      </div>
+
+      <div className="mb-6 flex flex-wrap gap-2">
+        <button
+          data-testid="events-type-all"
+          onClick={() => setType("all")}
+          className={`rounded-full border-2 px-3 py-1 font-fredoka text-xs font-semibold transition-colors ${
+            type === "all" ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:bg-muted"
+          }`}
+        >All</button>
+        {EVENT_TYPES.map((t) => (
+          <button
+            key={t}
+            data-testid={`events-type-${t}`}
+            onClick={() => setType(t)}
+            className={`rounded-full border-2 px-3 py-1 font-fredoka text-xs font-semibold transition-colors ${
+              type === t ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:bg-muted"
+            }`}
+          >{t}</button>
+        ))}
+      </div>
+
+      {events === null ? (
+        <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
+      ) : events.length === 0 ? (
+        <div className="card-cozy p-16 text-center font-nunito text-sm text-muted-foreground">
+          {scope === "mine"
+            ? "You haven't hosted any events yet — tap “Host an event” to add one."
+            : scope === "past"
+            ? "No past events to show."
+            : "No upcoming events yet — be the first to host one!"}
+        </div>
+      ) : (
+        <div data-testid="events-grid" className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {events.map((ev) => (
+            <EventCard
+              key={ev.id}
+              event={ev}
+              distanceKm={distanceFor(ev)}
+              busy={busyId === ev.id}
+              onOpen={(e) => openEvent(e.id, { from: "/feed?view=events", onChanged: load })}
+              onToggleInterested={toggleInterested}
+            />
+          ))}
+        </div>
+      )}
+
+      <EventForm open={formOpen} onOpenChange={setFormOpen} onSaved={() => { setScope("mine"); load(); }} />
+    </div>
+  );
+}
