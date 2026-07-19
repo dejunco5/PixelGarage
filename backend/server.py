@@ -25,6 +25,7 @@ from routes.notifications import router as notifications_router
 from routes.geo import router as geo_router
 from routes.themes import router as themes_router
 from routes.avatars import router as avatars_router
+from routes.events import router as events_router
 from core.backup import start_backup_scheduler
 from core.digest import start_engagement_scheduler
 
@@ -43,7 +44,7 @@ async def root():
 for r in (auth_router, scan_router, garage_router, profile_router,
           vehicle_router, community_router, payments_router, trips_router,
           share_router, support_router, admin_router, quests_router,
-          notifications_router, geo_router, themes_router, avatars_router):
+          notifications_router, geo_router, themes_router, avatars_router, events_router):
     api_router.include_router(r)
 
 app.include_router(api_router)
@@ -112,6 +113,10 @@ async def startup():
     await db.routes.create_index("created_at")
     await db.notifications.create_index("user_id")
     await db.notifications.create_index([("user_id", 1), ("created_at", -1)])
+    await db.events.create_index("start_at")
+    await db.events.create_index("creator_id")
+    await db.events.create_index("status")
+    await db.event_interest.create_index([("event_id", 1), ("user_id", 1)], unique=True)
     # Seed a demo email/password account for testing.
     if ADMIN_EMAIL and ADMIN_PASSWORD:
         existing = await db.users.find_one({"email": ADMIN_EMAIL.lower()})
