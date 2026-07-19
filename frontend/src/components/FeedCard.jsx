@@ -55,6 +55,7 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
   const descRef = useRef(null);
   const [descTruncated, setDescTruncated] = useState(false);
   const [showFullDesc, setShowFullDesc] = useState(false);
+  const [showImage, setShowImage] = useState(false);
 
   useEffect(() => {
     const el = descRef.current;
@@ -116,7 +117,12 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
               key={mode}
               src={img}
               alt={`${item.make} ${item.model}`}
-              className="h-full w-full object-cover animate-in fade-in duration-300"
+              data-testid={`feed-image-${item.id}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowImage(true);
+              }}
+              className="h-full w-full cursor-zoom-in object-cover animate-in fade-in duration-300"
             />
             {hasSprite && overlayVisible && (
               <div className="absolute left-2 top-2">
@@ -296,6 +302,33 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
           </div>
         </div>
       </div>
+
+      <Dialog open={showImage} onOpenChange={setShowImage}>
+        <DialogContent
+          onClick={(e) => e.stopPropagation()}
+          data-testid={`feed-image-dialog-${item.id}`}
+          className="max-w-2xl p-3"
+        >
+          <DialogHeader>
+            <DialogTitle className="font-fredoka">
+              {item.make} <span className="text-primary">{item.model}</span>
+            </DialogTitle>
+          </DialogHeader>
+          <div className="relative overflow-hidden rounded-xl border-2 border-border bg-muted">
+            <img
+              src={img}
+              alt={`${item.make} ${item.model}`}
+              data-testid={`feed-image-full-${item.id}`}
+              className="max-h-[72vh] w-full object-contain"
+            />
+            {hasSprite && (
+              <div className="absolute left-3 top-3">
+                <CardMediaToggle mode={mode} setMode={setMode} testid={`feed-overlay-toggle-${item.id}`} />
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={showFullDesc} onOpenChange={setShowFullDesc}>
         <DialogContent
