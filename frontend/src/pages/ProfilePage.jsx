@@ -6,6 +6,7 @@ import BadgeVault from "@/components/BadgeVault";
 import ProfileEditor from "@/components/ProfileEditor";
 import ProfileStandings from "@/components/ProfileStandings";
 import SignUpNudge from "@/components/SignUpNudge";
+import LicenseCard from "@/components/LicenseCard";
 import { useAuth } from "@/context/AuthContext";
 import { getNewBadgeIds, clearNewBadgeIds } from "@/lib/badges";
 import { formatDistance } from "@/lib/routeUtils";
@@ -138,60 +139,25 @@ export default function ProfilePage() {
 
   return (
     <div data-testid="profile-page">
-      <div className="mb-10 flex items-start gap-5">
-        {user.picture ? (
-          <img
-            src={user.picture}
-            alt="avatar"
-            className={`h-16 w-16 rounded-full object-cover ${ringClass(authUser)}`}
-          />
-        ) : (
-          <div className={`flex h-16 w-16 items-center justify-center rounded-full bg-primary/15 ${ringClass(authUser)}`}>
-            <User className="h-8 w-8 text-primary" />
-          </div>
-        )}
-        <div className="flex-1">
-          <p className="mb-1 font-vt323 text-lg uppercase tracking-widest text-secondary">
-            driver profile
-          </p>
-          <h1
-            data-testid="profile-name"
-            className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl"
-          >
-            {user.name || "Driver"}
-          </h1>
-          {(authUser?.is_admin || authUser?.is_pro || authUser?.is_supporter || authUser?.is_founder) && (
-            <TierPills user={authUser} testidPrefix="profile" className="mt-1.5" />
-          )}
-          <p className="font-nunito text-sm text-muted-foreground">{user.email}</p>
-          {user.bio && (
-            <p data-testid="profile-bio" className="mt-2 max-w-xl font-nunito text-sm text-foreground">
-              {user.bio}
-            </p>
-          )}
-          <div className="mt-3 flex flex-wrap gap-2">
-            {user.dream_car?.make && (
-              <span data-testid="profile-dream-car" className="chip">
-                <Star className="h-3 w-3" /> Dream car: {user.dream_car.make}
-                {user.dream_car.model ? ` ${user.dream_car.model}` : ""}
-              </span>
-            )}
-            {user.home_location?.name && (
-              <span data-testid="profile-home" className="chip">
-                <MapPin className="h-3 w-3" /> Garage Location: {user.home_location.name}
-              </span>
-            )}
-          </div>
-        </div>
-        <button
-          data-testid="edit-profile-btn"
-          onClick={() => setEditing(true)}
-          disabled={authUser?.is_guest}
-          title={authUser?.is_guest ? "Available after signing up" : undefined}
-          className="btn-ghost-cozy flex items-center gap-2 px-4 py-2.5 disabled:pointer-events-none disabled:opacity-50"
-        >
-          <Pencil className="h-4 w-4" /> Edit
-        </button>
+      <div className="mb-8">
+        <LicenseCard
+          testidPrefix="profile"
+          name={user.name}
+          picture={user.picture}
+          statusUser={authUser}
+          bio={user.bio}
+          dreamCar={user.dream_car}
+          location={user.home_location?.name}
+          userId={user.user_id}
+          stats={[
+            { label: "Vehicles", value: stats.total_scans },
+            { label: "Routes", value: stats.routes_logged },
+            { label: "Badges", value: stats.badges_earned },
+          ]}
+          onEdit={() => setEditing(true)}
+          editDisabled={authUser?.is_guest}
+          editTitle={authUser?.is_guest ? "Available after signing up" : undefined}
+        />
       </div>
 
       {authUser?.is_guest && (

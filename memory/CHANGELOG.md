@@ -367,3 +367,9 @@
 - Pill: violet Founder pill (Gem icon) rendered FIRST, stacks with other pills (e.g. Founder + Admin). Added to TierPills; ProfilePage/PublicProfilePage guards + public-profile & admin `_user_row` now expose `is_founder`.
 - Admin Users list: violet Founder badge + Make/Revoke Founder buttons (testids `admin-{grant,revoke}-founder-{uid}`); "Owner" badge retained as the immutable-owner marker.
 - Verified: grant-founder endpoint (200, is_founder=true), profile shows violet ring + Founder pill first then Admin; temporary demo test data reverted. Bug caught & fixed during build: an admin.py edit had dropped the `class ItemUpdate` line (NameError) — restored.
+
+## Driver's License profile header redesign (2026-07-19)
+- Redesigned the top of BOTH own (`ProfilePage`) and public (`PublicProfilePage`) profiles into a cozy retro pixel-art "PixelGarage State Driver License" via a new shared `components/LicenseCard.jsx`.
+- Card: amber state banner ("PIXELGARAGE / STATE DRIVER LICENSE") with app-logo seal + Edit button (own only) or DL tag (public); framed license PHOTO (avatar keeps its tier ring); field grid — Driver name, Class (Founder/Admin/Supporter/Pro/Driver), License No. (stable hash of user_id → "PG XXXX XXXX"), Dream Car, Garage; quoted bio; footer "endorsements" (Vehicles/Routes/Badges) + faux barcode. App logo (`/icon-192.png`) used as a faint rotated watermark + diagonal line texture.
+- Preserved testids: `{profile,public}-name`, `-dream-car`, `-home`, `-avatar`, `-bio`, tier pill ids, `edit-profile-btn`; added `{profile,public}-license`. Removed the old `public-routes-logged` chip (route count now in footer).
+- Uses theme tokens so it adapts to light/dark + all secret themes. Verified on own profile (empty dream/garage → "—") and public Founder profile (pills + violet ring + populated fields).
