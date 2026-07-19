@@ -163,12 +163,14 @@ class RouteCreate(BaseModel):
 
 
 EventType = Literal["Cars & Coffee", "Show", "Meet", "Track Day", "Auction", "Cruise", "Other"]
+RecurrenceFreq = Literal["none", "daily", "weekly", "biweekly", "monthly"]
 
 
 class EventLocation(BaseModel):
     name: str = Field(min_length=1, max_length=140)
     lat: float
     lng: float
+    address: Optional[str] = Field(default=None, max_length=250)  # optional exact street address
 
 
 class EventCreate(BaseModel):
@@ -180,6 +182,8 @@ class EventCreate(BaseModel):
     end_at: Optional[str] = None
     url: Optional[str] = Field(default=None, max_length=300)
     cover_image: Optional[str] = None  # data URL or hosted path
+    recurrence: RecurrenceFreq = "none"
+    recurrence_until: Optional[str] = None  # ISO date/datetime the series stops repeating
 
 
 class EventUpdate(BaseModel):
@@ -191,6 +195,8 @@ class EventUpdate(BaseModel):
     end_at: Optional[str] = None
     url: Optional[str] = Field(default=None, max_length=300)
     cover_image: Optional[str] = None
+    recurrence: Optional[RecurrenceFreq] = None
+    recurrence_until: Optional[str] = None
 
 
 class EventReport(BaseModel):

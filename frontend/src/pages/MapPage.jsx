@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
-import { Map as MapIcon, Loader2, User, Route as RouteIcon, Clock, LocateFixed, Flame, Heart, CalendarDays, MapPin } from "lucide-react";
+import { Map as MapIcon, Loader2, User, Route as RouteIcon, Clock, LocateFixed, Flame, Heart, CalendarDays, MapPin, Repeat } from "lucide-react";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import { carIcon, routeIcon, eventIcon, meIcon, haversineKm, formatWhen } from "@/lib/mapUtils";
@@ -161,6 +161,9 @@ function EventPopup({ ev, onOpen }) {
       <div className="flex items-center gap-1.5">
         <span className="inline-block h-3 w-3 rotate-45 rounded-[2px]" style={{ background: "hsl(var(--event-pin))" }} />
         <span className="font-vt323 text-[11px] uppercase tracking-[0.15em]" style={{ color: "hsl(var(--event-pin))" }}>{ev.type}</span>
+        {ev.recurrence && ev.recurrence !== "none" && (
+          <Repeat className="h-3 w-3 text-primary" />
+        )}
       </div>
       <p className="mt-1 font-fredoka text-sm font-bold leading-tight text-foreground hover:text-primary">{ev.title}</p>
       <p className="mt-1 flex items-center gap-1.5 font-vt323 text-xs uppercase tracking-wider text-muted-foreground">

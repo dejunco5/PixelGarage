@@ -126,15 +126,24 @@ async def _spotlights():
 
 
 async def _event_reminders():
-    """Day-before reminder to everyone who marked Interested in an event that
-    starts within the next 24h. Dedupe per event+day keeps it to once."""
+    """Day-before reminder to everyone who marked Interested in an event whose
+    NEXT occurrence starts within the next 24h (recurrence-aware). Dedupe per
+    event+occurrence-day keeps it to once per occurrence."""
+    from routes.events import _occurrence
     now = datetime.now(timezone.utc)
     soon = now + timedelta(hours=24)
     async for ev in db.events.find(
-        {"status": "active", "start_at": {"$gt": now.isoformat(), "$lte": soon.isoformat()}},
-        {"_id": 0, "id": 1, "title": 1, "start_at": 1},
+        {"status": "active"},
+        {"_id": 0, "id": 1, "title": 1, "start_at": 1, "end_at": 1,
+         "recurrence": 1, "recurrence_until": 1},
     ):
-        day = ev["start_at"][:10]
+        next_start, _, is_past = _occurrence(ev, now)
+        if is_past or not next_start:
+            continue
+        ns = datetime.fromisoformat(next_start.replace("Z", "+00:00"))
+        if not (now < ns <= soon):
+            continue
+        day = next_start[:10]
         interested = await db.event_interest.distinct("user_id", {"event_id": ev["id"]})
         for uid in interested:
             await notify_event_reminder(

@@ -1,0 +1,33 @@
+{
+  "summary": "Frontend E2E of PixelGarage Events follow-up (recurrence, .ics export, admin moderation UI, mobile drawer form, exact address, mobile time-input stacking fix). Every one of the 9 requested test bullets verified as PASS on the deployed preview URL. 0 critical bugs, 0 minor bugs found.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "EventForm.jsx cleanly handles mobile vs desktop via matchMedia('(max-width: 767px)') → Drawer (data-vaul-drawer-direction='bottom') vs Dialog. Nice and simple.",
+    "EventForm.jsx sets Starts/Ends as grid-cols-1 sm:grid-cols-2 so they stack on <640px — verified at 390px (start.y=506, end.y=590, no overlap).",
+    "EventDetail.jsx addToCalendar uses window.open with process.env.REACT_APP_BACKEND_URL + /api/events/<id>/ics — correct env usage, opens a new tab.",
+    "EventCard next-occurrence rendering trusts backend-computed next_start_at (via eventStart()). Backend already stress-tested via curl; the UI badge/date pair matches the intent.",
+    "AdminPage.jsx events tab: report badge, filter buttons, hide/cancel/restore all wired to setEventStatusFor with proper busy state and toast. No obvious a11y or overlap issues.",
+    "One nit (not a bug): the login page still has two 'Sign In' texts (tab toggle + submit) which requires `.last` selector; iter68 already flagged this."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (per request — backend already curl-verified)", "frontend": "9/9 test bullets PASS"},
+  "test_credentials": "demo@pixelgarage.app / Demo1234!  (currently is_admin=true for this test run, per request; owns Saturday Cars & Coffee, Vintage JDM Show, Weekly Coffee Run, TEST_Meet_zshhfp).",
+  "seed_data_creation": "Created 1 live event via the demo account through the EventForm UI: title='TEST_Recur_mizamm', type=Meet, location='Portland, OR', address='500 SW Broadway, Portland, OR 97205', starts 3 days from now at 15:00 local, recurrence=weekly, until=30 days out. It appears under Mine + Upcoming with a 'Repeats weekly' badge. Safe to remove via db.events.delete_many({title:{$regex:'^TEST_'}}). Vintage JDM Show status was toggled Hide→Restore→Cancel→Restore during admin tests and is back to 'active'.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "All follow-up Events bullets pass. Pre-seeded 'Weekly Coffee Run' (evt_019cc5b7c2ef) correctly shows next occurrence (Fri Jul 24) and address; 'Vintage JDM Show' (evt_b849e6aea970) still carries its 1 report entry. Two test events remain in the DB (TEST_Meet_zshhfp from iter68, TEST_Recur_mizamm from this run) — safe to delete or leave.",
+  "verified_scenarios": [
+    "[PASS] RECURRING CREATE (desktop 1440x900): 'Host an event' opens as centered Dialog. event-recurrence-select has None/Daily/Weekly/Biweekly/Monthly. Selecting non-None reveals event-until-input. event-address-input is present. Created weekly recurring event 'TEST_Recur_mizamm' — sonner toast 'Event published! 🎉' fires and new card appears in Mine grid.",
+    "[PASS] RECURRING DISPLAY: 'Weekly Coffee Run' card shows data-testid=event-recurring-<id> with text 'Repeats weekly', and its badge date is 'FRI, JUL 24 · 3:31 PM' (future — next occurrence), not the past base date.",
+    "[PASS] EXACT ADDRESS: 'Weekly Coffee Run' card shows '123 Congress Ave, Austin, TX 78701' under the place name 'Austin, TX'. Same address visible on /events/evt_019cc5b7c2ef detail page beneath 'Austin, TX'.",
+    "[PASS] CALENDAR EXPORT: On /events/<id>, data-testid=event-detail-calendar button exists and is clickable; clicking opens a new tab pointing at {REACT_APP_BACKEND_URL}/api/events/<id>/ics.",
+    "[PASS] EVENT DETAIL recurrence + address: event-detail-recurrence line renders with 'Repeats weekly' for recurring events, and the exact address renders beneath the location name.",
+    "[PASS] MOBILE FORM DRAWER (390x844): Clicking events-host-btn opens data-testid=event-form as a bottom Drawer (data-vaul-drawer-direction='bottom', y=50→844 fills bottom of viewport). Form scrolls and event-submit ('Publish event') is reachable by scrolling.",
+    "[PASS] TIME INPUTS NO COLLISION (390 wide): event-start-input at y=506 and event-end-input at y=590 stack vertically (grid-cols-1) with no overlap; both fully visible and usable.",
+    "[PASS] ADMIN MODERATION UI (/admin as demo temp-admin): admin-tab-events renders. Status filters admin-events-filter-all/active/hidden/cancelled all render and switch the list correctly (Hidden:0, Active:5, All:5). admin-events-list contains 5 rows (admin-event-evt_*). 'Vintage JDM Show' shows admin-event-reports-evt_b849e6aea970 red badge '1 REPORT' with the report reason listed. Hide → 'Event hidden' toast + Restore btn appears; Cancel → 'Event cancelled' toast + Restore btn appears; Restore → 'Event restored' toast + Hide btn returns.",
+    "[PASS] REGRESSION — Events end-to-end: /feed?view=events loads events-panel with 4 cards. event-interested/host still wired. Detail page opens on desktop for /events/<id> with event-detail. /map renders map-filter-events + 18 leaflet-marker-icons including event diamond pins across US."
+  ]
+}

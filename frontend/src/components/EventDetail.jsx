@@ -3,11 +3,11 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Loader2, MapPin, Calendar, Users, Star, Link as LinkIcon, Share2, Flag,
-  Pencil, Trash2, User,
+  Pencil, Trash2, User, Repeat, CalendarPlus,
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import { eventWhenLong } from "@/lib/eventUtils";
+import { eventWhenLong, eventStart, eventEnd, recurrenceLabel } from "@/lib/eventUtils";
 import EventForm from "@/components/EventForm";
 
 export default function EventDetail({ eventId, onChanged, onClose }) {
@@ -55,6 +55,11 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
     } catch { /* dismissed */ }
   };
 
+  const addToCalendar = () => {
+    const base = process.env.REACT_APP_BACKEND_URL;
+    window.open(`${base}/api/events/${ev.id}/ics`, "_blank", "noopener,noreferrer");
+  };
+
   const report = async () => {
     if (isGuest) return toast.info("Sign up to report events.");
     try {
@@ -93,9 +98,18 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
         <h1 className="font-fredoka text-2xl font-bold text-foreground">{ev.title}</h1>
 
         <div className="mt-3 space-y-2 font-nunito text-sm text-foreground/85">
-          <p className="flex items-center gap-2"><Calendar className="h-4 w-4 text-primary" /> {eventWhenLong(ev.start_at, ev.end_at)}</p>
-          <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-primary" /> {ev.location?.name}
-            <button onClick={() => go(`/map?lat=${ev.location?.lat}&lng=${ev.location?.lng}&eid=${ev.id}`)} className="text-primary underline-offset-2 hover:underline" data-testid="event-detail-view-map">View on map</button>
+          <p className="flex items-center gap-2"><Calendar className="h-4 w-4 text-primary" /> {eventWhenLong(eventStart(ev), eventEnd(ev))}</p>
+          {ev.is_recurring && (
+            <p data-testid="event-detail-recurrence" className="flex items-center gap-2 text-primary">
+              <Repeat className="h-4 w-4" /> {recurrenceLabel(ev.recurrence)}
+            </p>
+          )}
+          <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <span>
+              {ev.location?.name}
+              {ev.location?.address && <span className="block text-foreground/70">{ev.location.address}</span>}
+              <button onClick={() => go(`/map?lat=${ev.location?.lat}&lng=${ev.location?.lng}&eid=${ev.id}`)} className="text-primary underline-offset-2 hover:underline" data-testid="event-detail-view-map">View on map</button>
+            </span>
           </p>
           <p className="flex items-center gap-2"><User className="h-4 w-4 text-primary" /> Hosted by {ev.creator_name}</p>
           <p className="flex items-center gap-2"><Users className="h-4 w-4 text-primary" /> {ev.interested_count} interested</p>
@@ -117,6 +131,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
             {ev.is_interested ? "Interested" : "I'm interested"}
           </button>
           <button data-testid="event-detail-share" onClick={share} className="btn-ghost-cozy flex items-center gap-1.5 px-4 py-2 text-sm"><Share2 className="h-4 w-4" /> Share</button>
+          <button data-testid="event-detail-calendar" onClick={addToCalendar} className="btn-ghost-cozy flex items-center gap-1.5 px-4 py-2 text-sm"><CalendarPlus className="h-4 w-4" /> Add to calendar</button>
           {ev.is_mine ? (
             <>
               <button data-testid="event-detail-edit" onClick={() => setEditing(true)} className="btn-ghost-cozy flex items-center gap-1.5 px-4 py-2 text-sm"><Pencil className="h-4 w-4" /> Edit</button>

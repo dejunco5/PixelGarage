@@ -6,9 +6,11 @@ Backend + data model only — the UI is designed separately. Public read
 endpoints use optional auth so demo/guests can browse but not create."""
 import math
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
+from dateutil.relativedelta import relativedelta
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import Response as FastAPIResponse
 
 import auth as auth_mod
 from core.db import db
@@ -18,6 +20,8 @@ from services.notifications import notify_event_interest
 from models.schemas import EventCreate, EventUpdate, EventReport, EventStatusUpdate
 
 router = APIRouter()
+
+_STEP = {"daily": timedelta(days=1), "weekly": timedelta(days=7), "biweekly": timedelta(days=14)}
 
 
 async def optional_user(request: Request):
@@ -46,6 +50,61 @@ def _haversine_km(lat1, lng1, lat2, lng2):
     return R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
+def _dt(s):
+    if not s:
+        return None
+    try:
+        d = datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+    except Exception:
+        return None
+    return d.replace(tzinfo=timezone.utc) if d.tzinfo is None else d.astimezone(timezone.utc)
+
+
+def _advance(dt, freq):
+    if freq == "monthly":
+        return dt + relativedelta(months=1)
+    return dt + _STEP.get(freq, timedelta(days=7))
+
+
+def _occurrence(doc, now=None):
+    """Return (start_iso, end_iso, is_past) for the NEXT occurrence.
+
+    Non-recurring events use their stored start/end. Recurring events roll
+    forward to the next occurrence whose end is >= now; when the series has
+    passed its recurrence_until, the event is considered fully past."""
+    now = now or datetime.now(timezone.utc)
+    start = _dt(doc.get("start_at"))
+    end = _dt(doc.get("end_at"))
+    freq = doc.get("recurrence") or "none"
+    if not start:
+        return doc.get("start_at"), doc.get("end_at"), True
+    if freq == "none":
+        eff_end = end or start
+        return start.isoformat(), (end.isoformat() if end else None), eff_end < now
+    until = _dt(doc.get("recurrence_until"))
+    duration = (end - start) if end else None
+    occ = start
+    guard = 0
+    while guard < 3000:
+        occ_end = (occ + duration) if duration else occ
+        if occ_end >= now:
+            break
+        occ = _advance(occ, freq)
+        guard += 1
+    if until and occ > until:
+        # No future occurrence remains — series has ended.
+        last = start
+        while True:
+            nxt = _advance(last, freq)
+            if nxt > until:
+                break
+            last = nxt
+        last_end = (last + duration) if duration else last
+        return last.isoformat(), (last_end.isoformat() if duration else None), True
+    occ_end = (occ + duration) if duration else None
+    return occ.isoformat(), (occ_end.isoformat() if occ_end else None), False
+
+
 async def _public(doc: dict, viewer_id):
     d = {k: v for k, v in doc.items() if k != "_id"}
     d["interested_count"] = await db.event_interest.count_documents({"event_id": doc["id"]})
@@ -56,8 +115,13 @@ async def _public(doc: dict, viewer_id):
         is not None
     )
     d["is_mine"] = bool(viewer_id) and doc.get("creator_id") == viewer_id
-    eff_end = doc.get("end_at") or doc.get("start_at")
-    d["is_past"] = bool(eff_end) and eff_end < datetime.now(timezone.utc).isoformat()
+    d["recurrence"] = doc.get("recurrence") or "none"
+    d["recurrence_until"] = doc.get("recurrence_until")
+    next_start, next_end, is_past = _occurrence(doc)
+    d["next_start_at"] = next_start
+    d["next_end_at"] = next_end
+    d["is_recurring"] = d["recurrence"] != "none"
+    d["is_past"] = is_past
     return d
 
 
@@ -73,6 +137,10 @@ def _validate_times(start_at, end_at):
 async def create_event(req: EventCreate, user: dict = Depends(current_user)):
     start_iso, end_iso = _validate_times(req.start_at, req.end_at)
     now = datetime.now(timezone.utc).isoformat()
+    until_iso = None
+    if req.recurrence and req.recurrence != "none" and req.recurrence_until:
+        d = _dt(req.recurrence_until)
+        until_iso = d.isoformat() if d else None
     doc = {
         "id": f"evt_{uuid.uuid4().hex[:12]}",
         "creator_id": user["user_id"],
@@ -86,6 +154,8 @@ async def create_event(req: EventCreate, user: dict = Depends(current_user)):
         "end_at": end_iso,
         "url": (req.url or "").strip() or None,
         "cover_image": req.cover_image,
+        "recurrence": req.recurrence or "none",
+        "recurrence_until": until_iso,
         "status": "active",
         "created_at": now,
         "updated_at": now,
@@ -105,59 +175,69 @@ async def list_events(
     user: dict = Depends(optional_user),
 ):
     viewer_id = user["user_id"] if user else None
-    now = datetime.now(timezone.utc).isoformat()
     q: dict = {"status": "active"}
     if scope == "mine":
         if not viewer_id:
             return {"events": []}
         q = {"creator_id": viewer_id, "status": {"$ne": "hidden"}}
-    elif scope == "upcoming":
-        q["$or"] = [{"end_at": {"$gte": now}}, {"end_at": None, "start_at": {"$gte": now}}]
-    elif scope == "past":
-        q["$and"] = [
-            {"$or": [{"end_at": {"$lt": now}}, {"end_at": None, "start_at": {"$lt": now}}]}
-        ]
     if type:
         q["type"] = {"$in": [t for t in type.split(",") if t]}
 
-    docs = await db.events.find(q).sort("start_at", 1 if scope != "past" else -1).limit(500).to_list(500)
+    docs = await db.events.find(q).limit(500).to_list(500)
+
+    # Compute the next occurrence for each event (recurrence-aware) and filter by scope.
+    now = datetime.now(timezone.utc)
+    enriched = []
+    for d in docs:
+        ns, ne, is_past = _occurrence(d, now)
+        d["_ns"] = ns
+        d["_past"] = is_past
+        if scope == "upcoming" and is_past:
+            continue
+        if scope == "past" and not is_past:
+            continue
+        enriched.append(d)
 
     if lat is not None and lng is not None:
-        for d in docs:
+        for d in enriched:
             loc = d.get("location") or {}
             d["_dist"] = _haversine_km(lat, lng, loc.get("lat", 0), loc.get("lng", 0))
         if radius_km:
-            docs = [d for d in docs if d.get("_dist", 1e9) <= radius_km]
-        docs.sort(key=lambda d: d.get("_dist", 1e9))
+            enriched = [d for d in enriched if d.get("_dist", 1e9) <= radius_km]
+        enriched.sort(key=lambda d: d.get("_dist", 1e9))
+    else:
+        enriched.sort(key=lambda d: d.get("_ns") or "", reverse=(scope == "past"))
 
-    docs = docs[:limit]
+    enriched = enriched[:limit]
     out = []
-    for d in docs:
-        d.pop("_dist", None)
-        item = await _public(d, viewer_id)
-        out.append(item)
+    for d in enriched:
+        for k in ("_dist", "_ns", "_past"):
+            d.pop(k, None)
+        out.append(await _public(d, viewer_id))
     return {"events": out}
 
 
 @router.get("/events/map")
 async def events_map(user: dict = Depends(optional_user)):
-    """Lightweight upcoming-event pins for the map."""
-    now = datetime.now(timezone.utc).isoformat()
-    q = {
-        "status": "active",
-        "$or": [{"end_at": {"$gte": now}}, {"end_at": None, "start_at": {"$gte": now}}],
-    }
+    """Lightweight upcoming-event pins for the map (recurrence-aware)."""
+    now = datetime.now(timezone.utc)
     docs = await db.events.find(
-        q, {"_id": 0, "id": 1, "title": 1, "type": 1, "location": 1, "start_at": 1}
+        {"status": "active"},
+        {"_id": 0, "id": 1, "title": 1, "type": 1, "location": 1,
+         "start_at": 1, "end_at": 1, "recurrence": 1, "recurrence_until": 1},
     ).limit(500).to_list(500)
     pins = []
     for d in docs:
         loc = d.get("location") or {}
         if loc.get("lat") is None or loc.get("lng") is None:
             continue
+        ns, _, is_past = _occurrence(d, now)
+        if is_past:
+            continue
         pins.append({
             "id": d["id"], "title": d.get("title"), "type": d.get("type"),
-            "lat": loc["lat"], "lng": loc["lng"], "start_at": d.get("start_at"),
+            "lat": loc["lat"], "lng": loc["lng"], "start_at": ns,
+            "recurrence": d.get("recurrence") or "none",
         })
     return pins
 
@@ -197,11 +277,76 @@ async def update_event(event_id: str, req: EventUpdate, user: dict = Depends(cur
         )
         updates["start_at"] = start_iso
         updates["end_at"] = end_iso
+    if "recurrence" in data and data["recurrence"] is not None:
+        updates["recurrence"] = data["recurrence"]
+    if "recurrence_until" in data:
+        d = _dt(data["recurrence_until"]) if data["recurrence_until"] else None
+        updates["recurrence_until"] = d.isoformat() if d else None
+    # A non-recurring event must not keep a stale until date.
+    if updates.get("recurrence") == "none":
+        updates["recurrence_until"] = None
     if updates:
         updates["updated_at"] = datetime.now(timezone.utc).isoformat()
         await db.events.update_one({"id": event_id}, {"$set": updates})
     fresh = await db.events.find_one({"id": event_id})
     return await _public(fresh, user["user_id"])
+
+
+def _ics_dt(iso):
+    d = _dt(iso)
+    return d.strftime("%Y%m%dT%H%M%SZ") if d else ""
+
+
+def _ics_escape(s):
+    return (str(s or "")
+            .replace("\\", "\\\\").replace(";", "\\;")
+            .replace(",", "\\,").replace("\n", "\\n"))
+
+
+@router.get("/events/{event_id}/ics")
+async def event_ics(event_id: str, user: dict = Depends(optional_user)):
+    doc = await db.events.find_one({"id": event_id})
+    if not doc or doc.get("status") == "hidden":
+        raise HTTPException(status_code=404, detail="Event not found.")
+    start = _dt(doc.get("start_at"))
+    end = _dt(doc.get("end_at")) or (start + timedelta(hours=2) if start else None)
+    loc = doc.get("location") or {}
+    loc_str = loc.get("address") or loc.get("name") or ""
+    lines = [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//PixelGarage//Events//EN",
+        "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+        f"UID:{doc['id']}@pixelgarage",
+        f"DTSTAMP:{_ics_dt(datetime.now(timezone.utc).isoformat())}",
+        f"DTSTART:{_ics_dt(doc.get('start_at'))}",
+    ]
+    if end:
+        lines.append(f"DTEND:{_ics_dt(end.isoformat())}")
+    freq = doc.get("recurrence") or "none"
+    if freq != "none":
+        rmap = {"daily": "DAILY", "weekly": "WEEKLY", "biweekly": "WEEKLY", "monthly": "MONTHLY"}
+        rule = f"FREQ={rmap[freq]}"
+        if freq == "biweekly":
+            rule += ";INTERVAL=2"
+        until = _dt(doc.get("recurrence_until"))
+        if until:
+            rule += f";UNTIL={until.strftime('%Y%m%dT%H%M%SZ')}"
+        lines.append(f"RRULE:{rule}")
+    lines += [
+        f"SUMMARY:{_ics_escape(doc.get('title'))}",
+        f"DESCRIPTION:{_ics_escape(doc.get('description'))}",
+        f"LOCATION:{_ics_escape(loc_str)}",
+    ]
+    if doc.get("url"):
+        lines.append(f"URL:{_ics_escape(doc['url'])}")
+    lines += ["END:VEVENT", "END:VCALENDAR"]
+    body = "\r\n".join(lines) + "\r\n"
+    fname = (doc.get("title") or "event").lower()
+    fname = "".join(c if c.isalnum() else "_" for c in fname)[:40] or "event"
+    return FastAPIResponse(
+        content=body,
+        media_type="text/calendar",
+        headers={"Content-Disposition": f'attachment; filename="{fname}.ics"'},
+    )
 
 
 @router.delete("/events/{event_id}")
