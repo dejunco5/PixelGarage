@@ -205,7 +205,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
                   }`}
                 >
                   {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : (ev.is_checked_in ? <CheckCircle2 className="h-4 w-4" /> : <MapPinCheck className="h-4 w-4" />)}
-                  {ev.is_checked_in ? "I'm here" : "I'm here"}
+                  {ev.is_checked_in ? "You're here" : "I'm here"}
                 </button>
               )}
             </div>
