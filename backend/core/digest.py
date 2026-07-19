@@ -7,7 +7,7 @@ import logging
 from datetime import datetime, timezone, timedelta
 
 from core.db import db
-from services.notifications import notify_pro, notify_digest, notify_leaderboard
+from services.notifications import notify_pro, notify_digest, notify_leaderboard, notify_event_reminder
 
 logger = logging.getLogger("engagement")
 
@@ -125,12 +125,31 @@ async def _spotlights():
     )
 
 
+async def _event_reminders():
+    """Day-before reminder to everyone who marked Interested in an event that
+    starts within the next 24h. Dedupe per event+day keeps it to once."""
+    now = datetime.now(timezone.utc)
+    soon = now + timedelta(hours=24)
+    async for ev in db.events.find(
+        {"status": "active", "start_at": {"$gt": now.isoformat(), "$lte": soon.isoformat()}},
+        {"_id": 0, "id": 1, "title": 1, "start_at": 1},
+    ):
+        day = ev["start_at"][:10]
+        interested = await db.event_interest.distinct("user_id", {"event_id": ev["id"]})
+        for uid in interested:
+            await notify_event_reminder(
+                uid, ev["id"], ev.get("title") or "An event",
+                dedupe_key=f"event_reminder:{ev['id']}:{day}",
+            )
+
+
 async def _run():
     for name, fn in (
         ("pro_expiry", _pro_expiry),
         ("digest", _weekly_digest),
         ("leaderboard", _leaderboard),
         ("spotlights", _spotlights),
+        ("event_reminders", _event_reminders),
     ):
         try:
             await fn()

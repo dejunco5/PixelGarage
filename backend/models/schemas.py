@@ -160,3 +160,43 @@ class RouteCreate(BaseModel):
     visibility: Literal["public", "unlisted"] = "unlisted"
     driven_at: Optional[str] = None
     tags: Optional[List[str]] = None
+
+
+EventType = Literal["Cars & Coffee", "Show", "Meet", "Track Day", "Auction", "Cruise", "Other"]
+
+
+class EventLocation(BaseModel):
+    name: str = Field(min_length=1, max_length=140)
+    lat: float
+    lng: float
+
+
+class EventCreate(BaseModel):
+    title: str = Field(min_length=2, max_length=100)
+    description: Optional[str] = Field(default=None, max_length=1500)
+    type: EventType = "Meet"
+    location: EventLocation
+    start_at: str  # ISO datetime
+    end_at: Optional[str] = None
+    url: Optional[str] = Field(default=None, max_length=300)
+    cover_image: Optional[str] = None  # data URL or hosted path
+
+
+class EventUpdate(BaseModel):
+    title: Optional[str] = Field(default=None, min_length=2, max_length=100)
+    description: Optional[str] = Field(default=None, max_length=1500)
+    type: Optional[EventType] = None
+    location: Optional[EventLocation] = None
+    start_at: Optional[str] = None
+    end_at: Optional[str] = None
+    url: Optional[str] = Field(default=None, max_length=300)
+    cover_image: Optional[str] = None
+
+
+class EventReport(BaseModel):
+    reason: Optional[str] = Field(default=None, max_length=500)
+
+
+class EventStatusUpdate(BaseModel):
+    id: str
+    status: Literal["active", "hidden", "cancelled"]

@@ -309,3 +309,55 @@ async def notify_digest(user_id, stats, dedupe_key=None):
         user_id, "digest", "Your week in PixelGarage", body, "Sparkles",
         link="/profile", dedupe_key=dedupe_key,
     )
+
+
+async def notify_event_interest(event_id, actor_id):
+    """Notify an event's creator that someone is interested, batched into a
+    single rolling notification per event ('N people are interested in X')."""
+    ev = await db.events.find_one(
+        {"id": event_id}, {"_id": 0, "creator_id": 1, "title": 1}
+    )
+    if not ev:
+        return
+    owner_id = ev.get("creator_id")
+    if not owner_id or owner_id == actor_id:
+        return
+    owner = await db.users.find_one(
+        {"user_id": owner_id}, {"_id": 0, "is_guest": 1, "persona": 1}
+    )
+    if not owner or owner.get("is_guest") or owner.get("persona"):
+        return
+    interested = await db.event_interest.distinct("user_id", {"event_id": event_id})
+    others = [u for u in interested if u and u != owner_id]
+    total = len(others)
+    if total == 0:
+        return
+    title_ev = ev.get("title") or "your event"
+    body = (
+        f"Someone's interested in \u201c{title_ev}\u201d."
+        if total == 1
+        else f"{total} people are interested in \u201c{title_ev}\u201d."
+    )
+    dedupe = f"event_interest:{event_id}"
+    fields = {
+        "type": "event", "title": "New interest in your event!", "body": body,
+        "icon": "Calendar", "link": f"/events/{event_id}", "read": False,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    existing = await db.notifications.find_one(
+        {"user_id": owner_id, "dedupe_key": dedupe}, {"_id": 1}
+    )
+    if existing:
+        await db.notifications.update_one({"_id": existing["_id"]}, {"$set": fields})
+    else:
+        await db.notifications.insert_one(
+            {"id": str(uuid.uuid4()), "user_id": owner_id, "dedupe_key": dedupe, **fields}
+        )
+
+
+async def notify_event_reminder(user_id, event_id, title, dedupe_key=None):
+    await notify(
+        user_id, "event", "Event coming up! \U0001F5D3\uFE0F",
+        f"\u201c{title}\u201d is happening within 24 hours. See you there!",
+        "Calendar", link=f"/events/{event_id}", dedupe_key=dedupe_key,
+    )
