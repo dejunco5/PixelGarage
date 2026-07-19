@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { Loader2, MapPin, X, Search, MapPinned, Crosshair } from "lucide-react";
+import { Loader2, MapPin, X, Search, MapPinned, Crosshair, EyeOff } from "lucide-react";
 import api from "@/lib/api";
 import { placeLabelFromAddress } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
+import { useSettings } from "@/context/SettingsContext";
 import EventLocationPicker from "@/components/EventLocationPicker";
 import { EVENT_TYPES, RECURRENCE_OPTIONS, isoToLocalInput } from "@/lib/eventUtils";
 import {
@@ -22,6 +23,7 @@ const MOBILE_QUERY = "(max-width: 767px)";
 
 export default function EventForm({ open, onOpenChange, event, onSaved }) {
   const { user } = useAuth();
+  const { settings } = useSettings();
   const editing = !!event;
   const [title, setTitle] = useState("");
   const [type, setType] = useState("Meet");
@@ -30,8 +32,7 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
   const [locQuery, setLocQuery] = useState("");
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
-  const [locating, setLocating] = useState(false);
-  const [addrResults, setAddrResults] = useState([]);
+  const [precision, setPrecision] = useState("exact");
   const [showMap, setShowMap] = useState(false);
   const [viewbox, setViewbox] = useState(null);
   const [flyToken, setFlyToken] = useState(0);
@@ -62,7 +63,7 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
     setAddress(event?.location?.address || "");
     setLocQuery(event?.location?.name || "");
     setResults([]);
-    setAddrResults([]);
+    setPrecision(event?.location?.precision || settings.defaultPrecision || "exact");
     setViewbox(null);
     setShowMap(!!event?.location);
     setFlyToken((t) => t + 1);
@@ -96,11 +97,10 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
     const name = placeLabelFromAddress(r.address) || r.display_name || locQuery;
     setLoc({ name, lat: parseFloat(r.lat), lng: parseFloat(r.lon) });
     setLocQuery(name);
+    setAddress(r.display_name || "");
     setResults([]);
     setShowMap(true);
     setFlyToken((t) => t + 1);
-    // Prefill the exact-address field with the full display name if empty.
-    if (!address && r.display_name) setAddress(r.display_name);
   };
 
   // Reverse-geocode a dragged/clicked pin to keep the address + place label in
@@ -112,7 +112,7 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
       setLoc((l) => ({ name: label || l?.name || "Dropped pin", lat, lng }));
       if (data?.display_name) {
         setAddress(data.display_name);
-        if (!locQuery) setLocQuery(label || data.display_name);
+        setLocQuery(label || data.display_name);
       }
     } catch {
       setLoc((l) => ({ name: l?.name || "Dropped pin", lat, lng }));
@@ -129,55 +129,20 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
     setFlyToken((t) => t + 1);
   };
 
-  // Geocode the typed exact address. One hit → pin it; several → show a chooser
-  // menu (with each match's city/state/country) so the user zeroes in.
-  const findAddress = async () => {
-    const q = address.trim();
-    if (q.length < 3) return toast.error("Type an address first, then tap Find.");
-    setLocating(true);
-    setAddrResults([]);
-    try {
-      const vb = viewbox ? `&viewbox=${encodeURIComponent(viewbox)}&bounded=0` : "";
-      const { data } = await api.get(`/geo/search?q=${encodeURIComponent(q)}${vb}`);
-      const hits = Array.isArray(data) ? data : [];
-      if (hits.length === 0) {
-        toast.error("Couldn't find that address. Add a city or ZIP, or drop the pin on the map.");
-      } else if (hits.length === 1) {
-        pickAddress(hits[0]);
-        toast.success("Pinned that address on the map.");
-      } else {
-        setAddrResults(hits.slice(0, 6));
-        toast.info("Multiple matches — pick the right one below.");
-      }
-    } catch {
-      toast.error("Address lookup failed. Drop the pin on the map instead.");
-    } finally {
-      setLocating(false);
-    }
-  };
-
-  // Select one geocoder match: place the pin and adopt its full display address.
-  const pickAddress = (h) => {
-    const label = placeLabelFromAddress(h.address) || loc?.name || "Event location";
-    setLoc({ name: label, lat: parseFloat(h.lat), lng: parseFloat(h.lon) });
-    setAddress(h.display_name || address);
-    setAddrResults([]);
-    setShowMap(true);
-    setFlyToken((t) => t + 1);
-  };
-
   const submit = async () => {
     if (title.trim().length < 2) return toast.error("Please add an event title.");
     if (!loc || loc.lat == null || loc.lng == null) return toast.error("Please set a location on the map.");
     if (!startAt) return toast.error("Please set a start date & time.");
     setSaving(true);
 
-    // WYSIWYG: save exactly the pin the user sees — no silent re-geocoding.
+    // WYSIWYG: save exactly the pin the user sees. The server fuzzes coords and
+    // drops the street address when precision is "obscured".
     const location = {
       name: loc.name || locQuery || "Event location",
       lat: loc.lat,
       lng: loc.lng,
       address: address.trim() || null,
+      precision,
     };
 
     const payload = {
@@ -235,12 +200,15 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
             {searching && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
           </div>
           {results.length > 0 && (
-            <div className="absolute z-50 mt-1 w-full overflow-hidden rounded-xl border-2 border-border bg-card shadow-lg">
+            <div data-testid="event-location-results" className="absolute z-50 mt-1 w-full overflow-hidden rounded-xl border-2 border-border bg-card shadow-lg">
               {results.map((r, i) => (
                 <button key={i} type="button" data-testid={`event-location-result-${i}`} onClick={() => pick(r)}
-                  className="flex w-full items-start gap-2 px-3 py-2 text-left font-nunito text-sm hover:bg-muted">
+                  className="flex w-full items-start gap-2 border-b border-border/60 px-3 py-2 text-left font-nunito text-sm last:border-0 hover:bg-muted">
                   <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                  <span className="truncate">{r.display_name}</span>
+                  <span className="min-w-0">
+                    <span className="block font-semibold text-foreground">{placeLabelFromAddress(r.address) || r.display_name}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{r.display_name}</span>
+                  </span>
                 </button>
               ))}
             </div>
@@ -266,49 +234,47 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
             />
             <span className="flex items-center gap-1.5 font-nunito text-xs text-muted-foreground">
               <Crosshair className="h-3 w-3 text-primary" />
-              {loc ? "Tap the map or drag the pin to fine-tune the exact spot." : "Tap the map to drop your event pin."}
+              {loc ? "Search above, or tap the map / drag the pin to fine-tune the exact spot." : "Tap the map to drop your event pin."}
             </span>
           </div>
         )}
 
         {loc && (
-          <span className="flex items-center gap-1.5 font-nunito text-xs text-foreground/70">
-            <MapPin className="h-3 w-3 text-primary" /> {loc.name}
-            <button type="button" data-testid="event-location-clear" onClick={() => { setLoc(null); setLocQuery(""); setAddress(""); }} className="text-muted-foreground hover:text-destructive"><X className="h-3 w-3" /></button>
-          </span>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <span className={labelCls}>Exact address (optional)</span>
-        <div className="flex items-stretch gap-2">
-          <input data-testid="event-address-input" className={inputCls} value={address} maxLength={250}
-            onChange={(e) => { setAddress(e.target.value); if (addrResults.length) setAddrResults([]); }}
-            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); findAddress(); } }}
-            placeholder="123 Main St, Springfield…" />
-          <button type="button" data-testid="event-address-find" onClick={findAddress} disabled={locating}
-            className="btn-ghost-cozy flex shrink-0 items-center gap-1.5 px-3 text-sm disabled:opacity-60">
-            {locating ? <Loader2 className="h-4 w-4 animate-spin" /> : <MapPinned className="h-4 w-4" />} Find
-          </button>
-        </div>
-        {addrResults.length > 0 && (
-          <div data-testid="event-address-results" className="overflow-hidden rounded-xl border-2 border-border bg-card shadow-sm">
-            <p className="border-b border-border bg-muted/40 px-3 py-1.5 font-vt323 text-xs uppercase tracking-widest text-muted-foreground">
-              Pick the right match
-            </p>
-            {addrResults.map((r, i) => (
-              <button key={i} type="button" data-testid={`event-address-result-${i}`} onClick={() => pickAddress(r)}
-                className="flex w-full items-start gap-2 border-b border-border/60 px-3 py-2 text-left font-nunito text-sm last:border-0 hover:bg-muted">
-                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                <span className="min-w-0">
-                  <span className="block font-semibold text-foreground">{placeLabelFromAddress(r.address) || r.display_name}</span>
-                  <span className="block truncate text-xs text-muted-foreground">{r.display_name}</span>
-                </span>
-              </button>
-            ))}
+          <div className="flex flex-col gap-0.5">
+            <span className="flex items-center gap-1.5 font-nunito text-xs text-foreground/80">
+              <MapPin className="h-3 w-3 text-primary" /> <b>{loc.name}</b>
+              <button type="button" data-testid="event-location-clear" onClick={() => { setLoc(null); setLocQuery(""); setAddress(""); }} className="text-muted-foreground hover:text-destructive"><X className="h-3 w-3" /></button>
+            </span>
+            {precision === "exact" && address && (
+              <span data-testid="event-location-address" className="pl-4 font-nunito text-xs text-muted-foreground">{address}</span>
+            )}
           </div>
         )}
-        <span className="font-nunito text-xs text-muted-foreground">Type an address and tap <b>Find</b> to place the pin, then drag it if needed.</span>
+
+        {loc && (
+          <div className="mt-1 flex flex-col gap-1.5">
+            <span className="font-nunito text-xs text-muted-foreground">How precise should the public location be?</span>
+            <div className="inline-flex w-fit gap-1 rounded-xl border-2 border-border bg-card p-1">
+              <button type="button" data-testid="event-precision-exact" onClick={() => setPrecision("exact")}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors ${
+                  precision === "exact" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+                }`}>
+                <MapPin className="h-3.5 w-3.5" /> Exact
+              </button>
+              <button type="button" data-testid="event-precision-obscured" onClick={() => setPrecision("obscured")}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors ${
+                  precision === "obscured" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+                }`}>
+                <EyeOff className="h-3.5 w-3.5" /> Fuzzy
+              </button>
+            </div>
+            <span className="font-nunito text-xs text-muted-foreground">
+              {precision === "obscured"
+                ? "Only an approximate area (~500 m) is shared — the exact address stays private."
+                : "The exact pin and address are shown to everyone."}
+            </span>
+          </div>
+        )}
       </div>
 
       <div className="flex flex-col gap-3">

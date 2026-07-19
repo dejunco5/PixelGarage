@@ -173,6 +173,7 @@ class EventLocation(BaseModel):
     lat: float
     lng: float
     address: Optional[str] = Field(default=None, max_length=250)  # optional exact street address
+    precision: Optional[Literal["exact", "obscured"]] = "exact"
 
 
 class EventCreate(BaseModel):
