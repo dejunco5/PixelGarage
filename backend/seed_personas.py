@@ -152,6 +152,8 @@ async def main():
                 "vehicle_type": src.get("vehicle_type") or "Car",
                 "confidence": src.get("confidence") or "High",
                 "sprite_image": src.get("sprite_image"),
+                "sprite_transparent": src.get("sprite_transparent"),
+                "sprite_bg": src.get("sprite_bg"),
                 "original_image": src.get("original_image"),
                 "description": src.get("description"),
                 "traits": src.get("traits") or [],
