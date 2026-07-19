@@ -297,3 +297,13 @@
 - Frontend GaragePage.jsx & FeedPage.jsx: filterTrim/trimCounts/trimTotal state, trim-counts fetch, trim param threaded through load()/loadMore, Trim section in the filter-sort menu, activeCount includes trim.
 - Seed: set trims on 5 demo@pixelgarage.app vehicles (911 GT3=GT3, Supra=GT, F-150=Raptor, Wrangler=Rubicon, Model S=Plaid) so the facet is visible in garage, demo clones, and community feed.
 - Verified: testing agent iter64 — backend 4/4 + frontend 6/6 PASS (section renders on both pages, filtering narrows to correct vehicle, chip shows/clears, 0 console errors). Absence path is code-guarded by `trimEntries.length > 0`.
+
+## 4 new vehicle types: Bicycle, Scooter, Utility, Recreation (2026-07-19)
+- Promoted 4 categories out of "Other" into first-class vehicle types with full support (existing "Other" records left as-is, no migration).
+  - Bicycle (pedal cycles), Scooter (kick/electric scooters + mopeds/Vespa), Utility (forklifts, excavators, bulldozers, loaders, skid-steers/Toro, cranes), Recreation (golf carts, side-by-sides/UTVs, ATVs, snowmobiles, jet skis, go-karts).
+- Recognition (`services/ai.py`): `vehicle_type` enum expanded to 15 values + explicit classification rules per new type; farm Tractor stays distinct from Utility.
+- Badges (`badges.py`): added tiered per-type badges (bicycle/scooter/utility/recreation → Spotter/Collector/Fanatic at 1/5/15). `types_all` now requires all 15 types; `_secret_badges` land set updated. Total badges 131.
+- Traits (`vehicleTraits.js`): distinct trait sets for scooter (Electric/Moped/Kick/Commuter/Retro…), utility (Industrial/Heavy-Duty/Construction…), recreation (Off-Road/Snow/Water/Sporty…); bicycle set already existed. `normalizeType()` maps new type strings + keyword synonyms (forklift/excavator→utility, golf cart/UTV/snowmobile/jet ski→recreation, scooter/moped/vespa→scooter, chopper→motorcycle).
+- Icons: TYPE_ICONS on GaragePage + FeedPage → Bicycle:Bike, Scooter:Zap, Utility:Forklift, Recreation:Mountain; BadgeCard ICONS gained Forklift + Mountain. Type filters on Garage & Community feed pick up new types automatically (generic vehicle_type filter).
+- Seed: 4 on-brand pixel sprites generated + 4 sample vehicles seeded on demo@pixelgarage.app (Pinarello Dogma, Segway Ninebot, Toyota Forklift 8-Series, Club Car Onward) so the types/badges/traits/filters are visible in garage, demo clones, and community feed.
+- Verified: testing agent iter65 — backend 7/7 + frontend 9/9 PASS (labels, sprites, filter menus on both pages, profile badges earned/locked, scooter/utility trait sets, trim-facet regression, 0 console errors).
