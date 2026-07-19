@@ -27,6 +27,7 @@
         --radius: 1rem;
         --sprite-bg: 82 44% 67%;
         --route-pin: 190 65% 42%;
+        --event-pin: 330 65% 42%;
     }
     .dark {
         --background: 270 16% 12%;
@@ -51,6 +52,7 @@
         --radius: 1rem;
         --sprite-bg: 120 58% 14%;
         --route-pin: 173 58% 45%;
+        --event-pin: 313 58% 45%;
     }
 
     /* ---- Light themes ---- */
@@ -77,6 +79,7 @@
         --radius: 1rem;
         --sprite-bg: 150 40% 75%;
         --route-pin: 28 82% 55%;
+        --event-pin: 168 82% 55%;
     }
     html[data-theme="coastal"] {
         --background: 205 55% 97%;
@@ -101,6 +104,7 @@
         --radius: 1rem;
         --sprite-bg: 200 55% 78%;
         --route-pin: 32 88% 55%;
+        --event-pin: 172 88% 55%;
     }
     html[data-theme="blossom"] {
         --background: 340 50% 98%;
@@ -125,6 +129,7 @@
         --radius: 1rem;
         --sprite-bg: 320 45% 85%;
         --route-pin: 158 52% 45%;
+        --event-pin: 298 52% 45%;
     }
     html[data-theme="paper"] {
         --background: 40 38% 94%;
@@ -149,6 +154,7 @@
         --radius: 1rem;
         --sprite-bg: 60 28% 72%;
         --route-pin: 198 55% 45%;
+        --event-pin: 338 55% 45%;
     }
 
     /* ---- Dark themes (paired with the .dark class) ---- */
@@ -175,6 +181,7 @@
         --radius: 1rem;
         --sprite-bg: 200 60% 12%;
         --route-pin: 32 90% 58%;
+        --event-pin: 172 90% 58%;
     }
     html[data-theme="terminal"] {
         --background: 150 22% 8%;
@@ -199,6 +206,7 @@
         --radius: 1rem;
         --sprite-bg: 140 50% 10%;
         --route-pin: 35 92% 58%;
+        --event-pin: 175 92% 58%;
     }
     html[data-theme="campfire"] {
         --background: 20 24% 10%;
@@ -223,6 +231,7 @@
         --radius: 1rem;
         --sprite-bg: 25 45% 13%;
         --route-pin: 190 72% 52%;
+        --event-pin: 330 72% 52%;
     }
     html[data-theme="crimson"] {
         --background: 260 22% 9%;
@@ -247,6 +256,7 @@
         --radius: 1rem;
         --sprite-bg: 320 40% 14%;
         --route-pin: 158 55% 52%;
+        --event-pin: 298 55% 52%;
     }
 
     /* ---- Secret Easter-egg themes ---- */
@@ -273,6 +283,7 @@
         --radius: 1rem;
         --sprite-bg: 258 40% 16%;
         --route-pin: 190 90% 55%;
+        --event-pin: 330 90% 55%;
     }
     html[data-theme="pitlane"] {
         --background: 210 20% 96%;
@@ -297,6 +308,7 @@
         --radius: 1rem;
         --sprite-bg: 210 25% 82%;
         --route-pin: 22 90% 52%;
+        --event-pin: 162 90% 52%;
     }
     html[data-theme="blueprint"] {
         --background: 214 60% 12%;
@@ -321,6 +333,7 @@
         --radius: 1rem;
         --sprite-bg: 214 50% 20%;
         --route-pin: 196 90% 58%;
+        --event-pin: 336 90% 58%;
     }
     html[data-theme="trailblazer"] {
         --background: 34 42% 93%;
@@ -345,6 +358,7 @@
         --radius: 1rem;
         --sprite-bg: 34 35% 76%;
         --route-pin: 18 62% 48%;
+        --event-pin: 158 62% 48%;
     }
     html[data-theme="noir"] {
         --background: 0 0% 7%;
@@ -369,6 +383,7 @@
         --radius: 1rem;
         --sprite-bg: 0 0% 16%;
         --route-pin: 45 90% 58%;
+        --event-pin: 185 90% 58%;
     }
     html[data-theme="gameboy"] {
         --background: 74 38% 72%;
@@ -393,6 +408,7 @@
         --radius: 1rem;
         --sprite-bg: 74 42% 60%;
         --route-pin: 120 34% 26%;
+        --event-pin: 260 34% 26%;
     }
 }
 
@@ -819,6 +835,11 @@ html[data-theme="blueprint"] body::after {
 .map-pin.route {
     background: hsl(var(--route-pin));
     border-radius: 4px;
+}
+.map-pin.event {
+    background: hsl(var(--event-pin));
+    border-radius: 3px;
+    transform: rotate(45deg);
 }
 /* "You are here" marker — a ringed, pulsing dot distinct from scan/route pins. */
 .map-pin-me {

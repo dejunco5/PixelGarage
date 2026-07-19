@@ -18,6 +18,15 @@ export const routeIcon = () =>
     popupAnchor: [0, -8],
   });
 
+export const eventIcon = () =>
+  L.divIcon({
+    className: "",
+    html: `<div class="map-pin event"></div>`,
+    iconSize: [18, 18],
+    iconAnchor: [9, 9],
+    popupAnchor: [0, -11],
+  });
+
 // Distinct "You are here" marker: a ringed dot that stands apart from scan/route pins.
 export const meIcon = () =>
   L.divIcon({

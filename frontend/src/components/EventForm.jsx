@@ -1,0 +1,183 @@
+import { useState, useEffect, useRef } from "react";
+import { toast } from "sonner";
+import { Loader2, MapPin, X, Search } from "lucide-react";
+import api from "@/lib/api";
+import { placeLabelFromAddress } from "@/lib/mapUtils";
+import { EVENT_TYPES, isoToLocalInput } from "@/lib/eventUtils";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+
+const inputCls =
+  "w-full rounded-xl border-2 border-border bg-background px-3 py-2.5 font-nunito text-sm text-foreground outline-none focus:border-primary";
+const labelCls = "font-vt323 text-sm uppercase tracking-widest text-muted-foreground";
+
+export default function EventForm({ open, onOpenChange, event, onSaved }) {
+  const editing = !!event;
+  const [title, setTitle] = useState("");
+  const [type, setType] = useState("Meet");
+  const [loc, setLoc] = useState(null);
+  const [locQuery, setLocQuery] = useState("");
+  const [results, setResults] = useState([]);
+  const [searching, setSearching] = useState(false);
+  const [startAt, setStartAt] = useState("");
+  const [endAt, setEndAt] = useState("");
+  const [url, setUrl] = useState("");
+  const [description, setDescription] = useState("");
+  const [saving, setSaving] = useState(false);
+  const debounce = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setTitle(event?.title || "");
+    setType(event?.type || "Meet");
+    setLoc(event?.location || null);
+    setLocQuery(event?.location?.name || "");
+    setResults([]);
+    setStartAt(isoToLocalInput(event?.start_at));
+    setEndAt(isoToLocalInput(event?.end_at));
+    setUrl(event?.url || "");
+    setDescription(event?.description || "");
+  }, [open, event]);
+
+  const runSearch = (q) => {
+    setLocQuery(q);
+    clearTimeout(debounce.current);
+    if (q.trim().length < 3) { setResults([]); return; }
+    debounce.current = setTimeout(async () => {
+      setSearching(true);
+      try {
+        const { data } = await api.get(`/geo/search?q=${encodeURIComponent(q)}`);
+        setResults(Array.isArray(data) ? data.slice(0, 6) : []);
+      } catch {
+        setResults([]);
+      } finally {
+        setSearching(false);
+      }
+    }, 350);
+  };
+
+  const pick = (r) => {
+    const name = placeLabelFromAddress(r.address) || r.display_name || locQuery;
+    setLoc({ name, lat: parseFloat(r.lat), lng: parseFloat(r.lon) });
+    setLocQuery(name);
+    setResults([]);
+  };
+
+  const submit = async () => {
+    if (title.trim().length < 2) return toast.error("Please add an event title.");
+    if (!loc) return toast.error("Please pick a location.");
+    if (!startAt) return toast.error("Please set a start date & time.");
+    const payload = {
+      title: title.trim(),
+      type,
+      location: loc,
+      start_at: new Date(startAt).toISOString(),
+      end_at: endAt ? new Date(endAt).toISOString() : null,
+      url: url.trim() || null,
+      description: description.trim() || null,
+    };
+    setSaving(true);
+    try {
+      const { data } = editing
+        ? await api.put(`/events/${event.id}`, payload)
+        : await api.post("/events", payload);
+      toast.success(editing ? "Event updated!" : "Event published! 🎉");
+      onSaved?.(data);
+      onOpenChange(false);
+    } catch (err) {
+      toast.error(err.response?.data?.detail || "Couldn't save the event.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg" data-testid="event-form">
+        <DialogHeader>
+          <DialogTitle className="font-fredoka">{editing ? "Edit event" : "Host an event"}</DialogTitle>
+        </DialogHeader>
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <span className={labelCls}>Title</span>
+            <input data-testid="event-title-input" className={inputCls} value={title} maxLength={100}
+              onChange={(e) => setTitle(e.target.value)} placeholder="Saturday Cars & Coffee" />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <span className={labelCls}>Type</span>
+            <div className="flex flex-wrap gap-2">
+              {EVENT_TYPES.map((t) => (
+                <button key={t} type="button" data-testid={`event-type-${t}`} onClick={() => setType(t)}
+                  className={`rounded-full border-2 px-3 py-1 font-fredoka text-xs font-semibold transition-colors ${
+                    type === t ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:bg-muted"
+                  }`}>{t}</button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <span className={labelCls}>Location</span>
+            <div className="relative">
+              <div className="flex items-center gap-2 rounded-xl border-2 border-border bg-background px-3">
+                <Search className="h-4 w-4 text-muted-foreground" />
+                <input data-testid="event-location-search" className="w-full bg-transparent py-2.5 font-nunito text-sm outline-none"
+                  value={locQuery} onChange={(e) => runSearch(e.target.value)} placeholder="Search a place…" />
+                {searching && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+              </div>
+              {results.length > 0 && (
+                <div className="absolute z-50 mt-1 w-full overflow-hidden rounded-xl border-2 border-border bg-card shadow-lg">
+                  {results.map((r, i) => (
+                    <button key={i} type="button" onClick={() => pick(r)}
+                      className="flex w-full items-start gap-2 px-3 py-2 text-left font-nunito text-sm hover:bg-muted">
+                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                      <span className="truncate">{r.display_name}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            {loc && (
+              <span className="flex items-center gap-1.5 font-nunito text-xs text-foreground/70">
+                <MapPin className="h-3 w-3 text-primary" /> {loc.name}
+                <button type="button" onClick={() => { setLoc(null); setLocQuery(""); }} className="text-muted-foreground hover:text-destructive"><X className="h-3 w-3" /></button>
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1.5">
+              <span className={labelCls}>Starts</span>
+              <input data-testid="event-start-input" type="datetime-local" className={inputCls} value={startAt} onChange={(e) => setStartAt(e.target.value)} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <span className={labelCls}>Ends (optional)</span>
+              <input data-testid="event-end-input" type="datetime-local" className={inputCls} value={endAt} onChange={(e) => setEndAt(e.target.value)} />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <span className={labelCls}>Link (optional)</span>
+            <input data-testid="event-url-input" className={inputCls} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <span className={labelCls}>Details (optional)</span>
+            <textarea data-testid="event-description-input" className={`${inputCls} min-h-[80px] resize-y`} value={description} maxLength={1500}
+              onChange={(e) => setDescription(e.target.value)} placeholder="What should drivers know?" />
+          </div>
+
+          <button data-testid="event-submit" onClick={submit} disabled={saving}
+            className="btn-primary-cozy flex items-center justify-center gap-2 py-3 disabled:opacity-60">
+            {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+            {editing ? "Save changes" : "Publish event"}
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
