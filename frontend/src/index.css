@@ -467,7 +467,7 @@ html[data-theme="trailblazer"] body::after {
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    opacity: 0.3;
+    opacity: 0.15;
     background-image: url("./assets/trailblazer-topo.png");
     background-size: cover;
     background-position: center;
