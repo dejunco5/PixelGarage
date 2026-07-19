@@ -307,6 +307,16 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
           )}
         </p>
 
+        {/* Generation label (from AI vehicle-info) */}
+        {info && (info.generation || info.year_range) && (
+          <span
+            data-testid="info-generation"
+            className="mt-2 inline-block rounded-full border-2 border-border bg-card px-3 py-1 font-vt323 text-sm uppercase tracking-wider text-muted-foreground"
+          >
+            {[info.generation, info.year_range].filter(Boolean).join(" · ")}
+          </span>
+        )}
+
         {/* Owned toggle + View on map */}
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <button

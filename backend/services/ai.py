@@ -105,7 +105,10 @@ async def recognize_car(image_b64: str) -> dict:
         "wheels, and any distinctive or notable visual features, trim, or visible modifications. Focus "
         "ONLY on the vehicle itself; do NOT mention or describe the background, surroundings, location, "
         "setting, weather, lighting, people, or the photograph itself. Do NOT describe the camera angle, "
-        "framing, crop, zoom, or that it is a photo/shot — write as if simply introducing the vehicle. "
+        "framing, crop, zoom, or that it is a photo/shot, and do NOT infer or mention any country, "
+        "location, or registration from the license plate or badges — write as if simply introducing the vehicle. "
+        "Reflect the SPECIFIC generation / model-year shown and its era-appropriate styling and details; "
+        "do NOT generalize across the model's other generations or its overall history. "
         "Keep 'description' (general) and "
         "'photo_description' (this specific vehicle) accurate and distinct from each other. "
         "Set 'photo_description' to an empty string \"\" when the subject is REJECTED (see below). "
@@ -213,7 +216,10 @@ async def generate_vehicle_info(make: str, model: str, year: str, vtype: str) ->
         "'year_range' (the production year range of the SPECIFIC generation / model-year range that the "
         "queried vehicle belongs to, formatted as 'START-END' e.g. '2015-2020'; use 'START-present' if it "
         "is still in production; if it is a single model year, use just that year. When a year is provided "
-        "above, base the range on the generation containing that year). "
+        "above, base the range on the generation containing that year), "
+        "'generation' (a SHORT generation label for that same range when the model has well-known "
+        "generations — e.g. '14th generation', 'Mk4', 'C8', 'W205', 'NA', 'F-body'; use an empty string "
+        "\"\" when the model has no distinct named/numbered generation). "
         "If uncertain about a spec, give a reasonable typical estimate rather than omitting it. "
         "Do not include markdown or any text outside the JSON."
     )
@@ -231,6 +237,7 @@ async def generate_vehicle_info(make: str, model: str, year: str, vtype: str) ->
         "summary": str(data.get("summary", "")).strip(),
         "fun_facts": facts[:3],
         "year_range": str(data.get("year_range", "")).strip(),
+        "generation": str(data.get("generation", "")).strip(),
     }
 
 
@@ -254,7 +261,10 @@ async def generate_vehicle_blurb(clean_b64: str, car: dict) -> str:
         "finish, body style and stance, wheels, and any distinctive or notable visual features, trim, "
         "or visible modifications. Focus ONLY on the vehicle itself. Do NOT mention or describe the "
         "background, surroundings, location, setting, weather, lighting, people, or the photograph "
-        "itself, and do NOT describe the camera angle, framing, crop, zoom, or that it is a photo/shot. "
+        "itself, and do NOT describe the camera angle, framing, crop, zoom, or that it is a photo/shot, "
+        "and do NOT infer or mention any country, location, or registration from the license plate or badges. "
+        "Reflect the specific generation / model-year shown and its era-appropriate styling; do NOT "
+        "generalize across the model's other generations. "
         "Return only the plain paragraph text — no markdown, headings, labels, or quotes."
     )
     msg = UserMessage(text=prompt, file_contents=[ImageContent(downscale_for_llm(clean_b64))])
