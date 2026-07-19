@@ -11,8 +11,24 @@ def user_is_admin(user: dict) -> bool:
     return bool(BOOTSTRAP_ADMIN_EMAIL) and email == BOOTSTRAP_ADMIN_EMAIL
 
 
+def user_is_supporter(user: dict) -> bool:
+    su = user.get("supporter_until")
+    if not su:
+        return False
+    if isinstance(su, str):
+        try:
+            su = datetime.fromisoformat(su)
+        except Exception:
+            return False
+    if su.tzinfo is None:
+        su = su.replace(tzinfo=timezone.utc)
+    return su > datetime.now(timezone.utc)
+
+
 def user_is_pro(user: dict) -> bool:
     if user_is_admin(user):
+        return True
+    if user_is_supporter(user):
         return True
     pu = user.get("pro_until")
     if not pu:
@@ -48,7 +64,10 @@ def public_user(user: dict) -> dict:
         "auth_provider": user.get("auth_provider"),
         "is_pro": user_is_pro(user),
         "is_admin": user_is_admin(user),
+        "is_supporter": user_is_supporter(user),
         "pro_until": user.get("pro_until"),
+        "supporter_until": user.get("supporter_until"),
+        "supporter_renew": bool(user.get("supporter_renew", True)),
         "bio": user.get("bio"),
         "dream_car": user.get("dream_car"),
         "home_location": user.get("home_location"),

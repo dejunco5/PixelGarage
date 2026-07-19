@@ -10,6 +10,8 @@ import { useAuth } from "@/context/AuthContext";
 import { getNewBadgeIds, clearNewBadgeIds } from "@/lib/badges";
 import { formatDistance } from "@/lib/routeUtils";
 import { caughtTypeCount, VEHICLE_TYPE_COUNT } from "@/lib/vehicleTypes";
+import TierPills from "@/components/TierPills";
+import { ringClass } from "@/lib/tier";
 
 function StatTile({ icon: Icon, label, value, onClick, testid, badgeCount = 0, hero = false }) {
   const Wrapper = onClick ? "button" : "div";
@@ -141,10 +143,10 @@ export default function ProfilePage() {
           <img
             src={user.picture}
             alt="avatar"
-            className="h-16 w-16 rounded-full object-cover"
+            className={`h-16 w-16 rounded-full object-cover ${ringClass(authUser)}`}
           />
         ) : (
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/15">
+          <div className={`flex h-16 w-16 items-center justify-center rounded-full bg-primary/15 ${ringClass(authUser)}`}>
             <User className="h-8 w-8 text-primary" />
           </div>
         )}
@@ -158,19 +160,8 @@ export default function ProfilePage() {
           >
             {user.name || "Driver"}
           </h1>
-          {(authUser?.is_admin || authUser?.is_pro) && (
-            <div className="mt-1.5 flex flex-wrap gap-2">
-              {authUser?.is_admin && (
-                <span data-testid="profile-admin-badge" className="inline-flex items-center gap-1 rounded-full border-2 border-secondary/50 bg-secondary/10 px-2.5 py-1 font-fredoka text-xs font-bold text-secondary">
-                  <ShieldCheck className="h-3.5 w-3.5" /> Admin
-                </span>
-              )}
-              {authUser?.is_pro && (
-                <span data-testid="profile-pro-badge" className="inline-flex items-center gap-1 rounded-full border-2 border-primary/50 bg-primary/10 px-2.5 py-1 font-fredoka text-xs font-bold text-primary">
-                  <Crown className="h-3.5 w-3.5" /> Pro
-                </span>
-              )}
-            </div>
+          {(authUser?.is_admin || authUser?.is_pro || authUser?.is_supporter) && (
+            <TierPills user={authUser} testidPrefix="profile" className="mt-1.5" />
           )}
           <p className="font-nunito text-sm text-muted-foreground">{user.email}</p>
           {user.bio && (

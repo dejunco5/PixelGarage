@@ -600,6 +600,13 @@ html[data-theme="blueprint"] body::after {
     .chip {
         @apply inline-flex items-center gap-1 rounded-full border-2 border-border bg-muted px-3 py-1 font-vt323 text-sm uppercase tracking-wider text-muted-foreground;
     }
+    /* Membership-tier avatar rings (gap ring via layered box-shadow) */
+    .avatar-ring-supporter {
+        box-shadow: 0 0 0 3px hsl(var(--card)), 0 0 0 5px #f5b301, 0 0 12px 5px rgba(245, 179, 1, 0.35);
+    }
+    .avatar-ring-admin {
+        box-shadow: 0 0 0 3px hsl(var(--card)), 0 0 0 5px #14b8a6, 0 0 12px 5px rgba(20, 184, 166, 0.35);
+    }
 }
 
 /* Grain overlay */

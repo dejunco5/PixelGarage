@@ -89,6 +89,11 @@ class ProfileUpdate(BaseModel):
 class CheckoutRequest(BaseModel):
     package_id: str
     origin_url: str
+    amount: Optional[float] = None  # custom amount (Supporter only); server-validated >= minimum
+
+
+class MembershipRenewal(BaseModel):
+    renew: bool
 
 
 class SettingsUpdate(BaseModel):

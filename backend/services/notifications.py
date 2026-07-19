@@ -187,6 +187,7 @@ async def notify_reaction(target_type, target_id, reactor_id):
 
 _PRO_COPY = {
     "welcome": ("Welcome to Pro! 🎉", "Unlimited scans and an ad-free garage are unlocked. Enjoy the ride!", "Sparkles"),
+    "supporter_welcome": ("You're a Supporter! 💛", "Thank you for fueling PixelGarage! Your Golden Cruiser avatar, gold ring and Supporter badge are unlocked — plus every Pro perk.", "Heart"),
     "expiring": ("Your Pro is expiring soon", "Renew to keep unlimited scans and an ad-free garage.", "AlarmClock"),
     "expired": ("Your Pro has expired", "Your Pro perks have ended — renew anytime to unlock them again.", "KeyRound"),
 }

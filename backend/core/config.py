@@ -22,6 +22,8 @@ BOOTSTRAP_ADMIN_EMAIL = (os.environ.get('BOOTSTRAP_ADMIN_EMAIL') or '').lower().
 FREE_SCAN_LIMIT = 20            # scans per calendar month for free users
 PRO_DAYS = 30                   # days of Pro granted per payment
 PRO_PACKAGES = {"pro_monthly": 3.99}  # USD, fixed server-side
+SUPPORTER_DAYS = 30            # days of Supporter granted per payment
+SUPPORTER_MIN_AMOUNT = 9.99    # USD minimum for the Supporter pass (custom amount)
 
 # Auth lockout
 MAX_FAILED = 5

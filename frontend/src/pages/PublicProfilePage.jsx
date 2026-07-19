@@ -7,6 +7,8 @@ import {
 import api from "@/lib/api";
 import { tierColor } from "@/lib/badges";
 import ProfileStandings from "@/components/ProfileStandings";
+import TierPills from "@/components/TierPills";
+import { ringClass } from "@/lib/tier";
 
 const ICONS = {
   Sparkles, Car, Gauge, Trophy, Crown, Warehouse, Heart, Flame, Cog, Zap, BatteryCharging, Compass,
@@ -61,10 +63,10 @@ export default function PublicProfilePage() {
             data-testid="public-avatar"
             src={data.picture}
             alt="avatar"
-            className="h-28 w-28 rounded-full object-cover"
+            className={`h-28 w-28 rounded-full object-cover ${ringClass(data)}`}
           />
         ) : (
-          <div className="flex h-28 w-28 items-center justify-center rounded-full bg-primary/15">
+          <div className={`flex h-28 w-28 items-center justify-center rounded-full bg-primary/15 ${ringClass(data)}`}>
             <User className="h-14 w-14 text-primary" />
           </div>
         )}
@@ -76,19 +78,8 @@ export default function PublicProfilePage() {
           >
             {data.name || "Driver"}
           </h1>
-          {(data.is_admin || data.is_pro) && (
-            <div className="mt-2 flex flex-wrap justify-center gap-2">
-              {data.is_admin && (
-                <span data-testid="public-admin-badge" className="inline-flex items-center gap-1 rounded-full border-2 border-secondary/50 bg-secondary/10 px-2.5 py-1 font-fredoka text-xs font-bold text-secondary">
-                  <ShieldCheck className="h-3.5 w-3.5" /> Admin
-                </span>
-              )}
-              {data.is_pro && (
-                <span data-testid="public-pro-badge" className="inline-flex items-center gap-1 rounded-full border-2 border-primary/50 bg-primary/10 px-2.5 py-1 font-fredoka text-xs font-bold text-primary">
-                  <Crown className="h-3.5 w-3.5" /> Pro
-                </span>
-              )}
-            </div>
+          {(data.is_admin || data.is_pro || data.is_supporter) && (
+            <TierPills user={data} testidPrefix="public" className="mt-2 justify-center" />
           )}
         </div>
         {data.bio && (

@@ -9,9 +9,9 @@ from emergentintegrations.payments.stripe.checkout import (
 
 from core.db import db
 from core.deps import current_user
-from core.config import STRIPE_API_KEY, PRO_PACKAGES
-from models.schemas import CheckoutRequest
-from services.users import user_is_pro
+from core.config import STRIPE_API_KEY, PRO_PACKAGES, SUPPORTER_MIN_AMOUNT
+from models.schemas import CheckoutRequest, MembershipRenewal
+from services.users import user_is_pro, user_is_supporter
 from services.payments import process_paid_session
 
 router = APIRouter()
@@ -20,9 +20,20 @@ logger = logging.getLogger(__name__)
 
 @router.post("/payments/checkout")
 async def create_checkout(req: CheckoutRequest, http_request: Request, user: dict = Depends(current_user)):
-    if req.package_id not in PRO_PACKAGES:
+    # Two tiers: fixed-price Pro pass, and a custom-amount Supporter pass.
+    if req.package_id == "supporter_monthly":
+        amount = round(float(req.amount or 0), 2)
+        if amount < SUPPORTER_MIN_AMOUNT:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Supporter amount must be at least ${SUPPORTER_MIN_AMOUNT:.2f}",
+            )
+        purpose = "supporter"
+    elif req.package_id in PRO_PACKAGES:
+        amount = float(PRO_PACKAGES[req.package_id])
+        purpose = "pro_upgrade"
+    else:
         raise HTTPException(status_code=400, detail="Invalid package")
-    amount = float(PRO_PACKAGES[req.package_id])
 
     host_url = str(http_request.base_url)
     webhook_url = f"{host_url}api/webhook/stripe"
@@ -31,7 +42,7 @@ async def create_checkout(req: CheckoutRequest, http_request: Request, user: dic
     origin = req.origin_url.rstrip("/")
     success_url = f"{origin}/pro?session_id={{CHECKOUT_SESSION_ID}}"
     cancel_url = f"{origin}/pro"
-    metadata = {"user_id": user["user_id"], "package_id": req.package_id, "purpose": "pro_upgrade"}
+    metadata = {"user_id": user["user_id"], "package_id": req.package_id, "purpose": purpose}
 
     checkout_req = CheckoutSessionRequest(
         amount=amount, currency="usd", success_url=success_url, cancel_url=cancel_url, metadata=metadata
@@ -64,7 +75,25 @@ async def checkout_status(session_id: str, user: dict = Depends(current_user)):
         "status": status.status,
         "payment_status": status.payment_status,
         "is_pro": user_is_pro(fresh) if fresh else False,
+        "is_supporter": user_is_supporter(fresh) if fresh else False,
         "pro_until": fresh.get("pro_until") if fresh else None,
+        "supporter_until": fresh.get("supporter_until") if fresh else None,
+    }
+
+
+@router.post("/membership/renewal")
+async def set_membership_renewal(req: MembershipRenewal, user: dict = Depends(current_user)):
+    """Toggle the Supporter renewal preference. Passes are prepaid and never
+    auto-charge; turning renewal off simply stops renewal reminders and lets the
+    current Supporter period lapse naturally (perks stay active until expiry)."""
+    await db.users.update_one(
+        {"user_id": user["user_id"]}, {"$set": {"supporter_renew": bool(req.renew)}}
+    )
+    fresh = await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0, "password_hash": 0})
+    return {
+        "supporter_renew": bool(fresh.get("supporter_renew", True)),
+        "is_supporter": user_is_supporter(fresh),
+        "supporter_until": fresh.get("supporter_until"),
     }
 
 

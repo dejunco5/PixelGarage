@@ -33,7 +33,11 @@ export default function ProPage() {
         if (data.payment_status === "paid") {
           setPolling(false);
           await checkAuth();
-          toast.success("Welcome to PixelGarage Pro! Ads removed, scans unlimited.");
+          toast.success(
+            data.is_supporter
+              ? "You're a PixelGarage Supporter! 💛 Thank you — your Golden Cruiser avatar and gold ring are unlocked."
+              : "Welcome to PixelGarage Pro! Ads removed, scans unlimited."
+          );
           setParams({}, { replace: true });
           return;
         }
