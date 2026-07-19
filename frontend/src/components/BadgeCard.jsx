@@ -29,6 +29,7 @@ export default function BadgeCard({ badge, mystery = false, isNew = false }) {
     return (
       <div
         data-testid={`badge-${badge.id}`}
+        data-earned="false"
         className="card-cozy flex flex-col items-center gap-2 border-dashed p-4 text-center opacity-80"
       >
         <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-dashed border-border bg-muted text-muted-foreground">
@@ -48,6 +49,7 @@ export default function BadgeCard({ badge, mystery = false, isNew = false }) {
   return (
     <div
       data-testid={`badge-${badge.id}`}
+      data-earned={earned ? "true" : "false"}
       className={`card-cozy relative flex flex-col items-center gap-2 p-4 text-center transition-transform duration-200 hover:-translate-y-1 ${
         earned ? "" : "opacity-70"
       } ${isNew ? "badge-glow" : ""}`}
