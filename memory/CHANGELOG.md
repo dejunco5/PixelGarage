@@ -307,3 +307,13 @@
 - Icons: TYPE_ICONS on GaragePage + FeedPage → Bicycle:Bike, Scooter:Zap, Utility:Forklift, Recreation:Mountain; BadgeCard ICONS gained Forklift + Mountain. Type filters on Garage & Community feed pick up new types automatically (generic vehicle_type filter).
 - Seed: 4 on-brand pixel sprites generated + 4 sample vehicles seeded on demo@pixelgarage.app (Pinarello Dogma, Segway Ninebot, Toyota Forklift 8-Series, Club Car Onward) so the types/badges/traits/filters are visible in garage, demo clones, and community feed.
 - Verified: testing agent iter65 — backend 7/7 + frontend 9/9 PASS (labels, sprites, filter menus on both pages, profile badges earned/locked, scooter/utility trait sets, trim-facet regression, 0 console errors).
+
+## Type Explorer (Garage tab + Profile chip + Community breakdown) (2026-07-19)
+- Option A — New "Types" tab in My Garage: a checklist grid of all 15 canonical vehicle types (caught = lit + count badge; missing = greyed). Tapping a tile opens a short SPOTLIGHT modal (type blurb, your count, next-badge progress, sprite thumbnails of your catches, "View all in garage" → filters Vehicles tab to that type; empty-state "Scan one" CTA when 0). New: lib/vehicleTypes.js (canonical catalogue + caughtTypeCount/nextThreshold), components/TypeExplorer.jsx. CategoryToggle now takes an optional `options` prop.
+- Profile summary chip: "Types Collected" tile shows X/15 (from /garage/type-counts) and links to /garage?tab=types.
+- Option C — Community Discover: "Vehicle types across the community" breakdown (per-type counts from /feed/type-counts, rarest type highlighted); clicking a chip switches to Feed view + filters the vehicle feed to that type.
+- Verified: testing agent iter66 — 7/7 frontend scenarios PASS, no regressions on /garage (Vehicles/Routes/Types), /feed, /profile.
+
+## Terminology: "Style" → "Type" consistency (2026-07-19)
+- Discover "Top Style" pulse tile relabeled to "Top Type" (it aggregates vehicle_type). testid stat-top-style → stat-top-type. Verified on Discover ("TOP TYPE · Car").
+- Left unchanged (genuinely different meanings): ProPage "sprite styles" (art style), AI-prompt "body style"/"graphic style"/"video-game style", CSS RANK_STYLE constants.
