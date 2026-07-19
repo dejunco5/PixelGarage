@@ -317,3 +317,12 @@
 ## Terminology: "Style" → "Type" consistency (2026-07-19)
 - Discover "Top Style" pulse tile relabeled to "Top Type" (it aggregates vehicle_type). testid stat-top-style → stat-top-type. Verified on Discover ("TOP TYPE · Car").
 - Left unchanged (genuinely different meanings): ProPage "sprite styles" (art style), AI-prompt "body style"/"graphic style"/"video-game style", CSS RANK_STYLE constants.
+
+## Type-aware sprite rendering + framing + text allowed (2026-07-19)
+- generate_sprite (services/ai.py) camera angle is now TYPE-AWARE via _sprite_angle_clause():
+  - Default (car/truck/van/bus/motorcycle/scooter/tractor/utility/recreation/train): 3/4 FRONT-from-above (unchanged).
+  - Side-profile 3/4 for bicycle/boat/airplane/helicopter (emphasize full length/silhouette + front).
+  - Top-down hero angle for "other" (flat/oddball rides).
+- Standardized framing clause: subject "fills roughly 85% of the frame, centered" for consistent thumbnails.
+- Removed the "No text" rule entirely (user OK with text given copyright protections); kept "No watermark, single vehicle." for both livery and non-livery paths. Dropped the old text_rule branch.
+- Verified by re-rendering the 5 affected types with the new prompt — bicycle/boat/airplane/helicopter/other all frame better and read more clearly. Prompt-only change; no schema/API impact; affects future scans.
