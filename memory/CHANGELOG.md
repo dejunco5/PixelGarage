@@ -350,3 +350,11 @@
 - Flair: `TierPills.jsx` (Admin/Supporter/Pro badges, redundant-lower-tier hiding) + `lib/tier.js` `ringClass()`. New CSS `.avatar-ring-supporter` (gold) / `.avatar-ring-admin` (teal) applied on ProfilePage + PublicProfilePage avatars. Supporter Heart pill in gold.
 - Avatars: generated + stored `/avatars/av_supporter.png` (Golden Cruiser) and `/avatars/av_admin.png` (Chrome Warden); ProfileEditor shows an unlockable "Special avatars" row — Golden Cruiser for supporters+admins, Chrome Warden admin-only (unlock-only, user opts in). ProPage success toast is supporter-aware.
 - Verified via curl (validation, Stripe session, renewal) + screenshots (free/supporter/pro membership cards, gold ring, Supporter pill, special-avatar unlock gating).
+
+## Train preset + 4 Easter-egg special avatars (2026-07-19)
+- New standard preset avatar: Train (`/avatars/av11.png`, pixel-art locomotive matching preset style). PRESET_AVATARS 10 → 11 in ProfileEditor.
+- Re-rendered the Supporter (Golden Cruiser, now with a crown on the roof) and Admin (Chrome Warden) avatars as proper pixel-art vehicle sprites to match presets (earlier cartoon/robot versions replaced).
+- New unlockable Easter-egg avatars (mirror the secret-theme system): `prism` (Prism Racer — collect all 15 vehicle types), `monster` (Trailhog — log 100 km), `phantom` (Night Phantom — collect 25 vehicles), `duck` (Lucky Duck — give 25 reactions). Sprites: `/avatars/av_{prism,monster,phantom,duck}.png`.
+- Backend `routes/avatars.py`: `GET /api/avatars/unlocked` + `POST /api/avatars/sync` (server-verifiable evaluation; admins auto-unlock all, guests none; per-account `unlocked_avatars`; celebratory `avatar`-type notification on unlock). Registered in server.py.
+- Frontend `lib/avatars.js` (SPECIAL_AVATARS registry w/ gate: supporter|admin|unlock + hints). SettingsContext now tracks `unlockedAvatars`, syncs on session start and on every fireThemeEvent (any activity re-evaluates), toasts newly unlocked. ProfileEditor renders the "Special avatars" row gated by tier OR unlock list (data-testid `avatar-special-{id}`).
+- Verified: /avatars/sync correctly unlocked `duck` after 25 reactions (end-to-end); editor shows 11 presets + all 4 easter-egg avatars; temporary demo-account test data reverted.

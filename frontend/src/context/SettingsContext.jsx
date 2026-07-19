@@ -4,6 +4,7 @@ import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { themeMode, SECRET_THEME_IDS, THEME_MAP } from "@/lib/themes";
+import { AVATAR_MAP } from "@/lib/avatars";
 
 const SettingsContext = createContext(null);
 
@@ -62,6 +63,7 @@ function writeLocal(key, value) {
 export function SettingsProvider({ children }) {
   const [settings, setSettings] = useState(load);
   const [unlockedThemes, setUnlockedThemes] = useState([]);
+  const [unlockedAvatars, setUnlockedAvatars] = useState([]);
   const { user } = useAuth();
   const { theme, auto, lightTheme, darkTheme, setTheme, setAuto, hydrate } = useTheme();
   const hydrated = useRef(false);
@@ -107,6 +109,23 @@ export function SettingsProvider({ children }) {
     [user]
   );
 
+  // (Re)evaluate Easter-egg avatar unlocks; toasts anything newly earned.
+  const syncAvatars = useCallback(() => {
+    if (!user || user.is_guest) return;
+    api
+      .post("/avatars/sync")
+      .then(({ data }) => {
+        setUnlockedAvatars(data.unlocked || []);
+        (data.newly || []).forEach((id) => {
+          const label = AVATAR_MAP[id]?.label || "Special avatar";
+          toast.success(`🔓 Secret avatar unlocked: ${label}!`, {
+            description: "Choose it in Edit profile → Special avatars.",
+          });
+        });
+      })
+      .catch(() => {});
+  }, [user]);
+
   // Report an activity event and (re)evaluate secret-theme unlocks. Toasts any
   // newly unlocked theme. Guests never unlock; admins are all-unlocked server-side.
   const fireThemeEvent = useCallback(
@@ -124,8 +143,10 @@ export function SettingsProvider({ children }) {
           });
         })
         .catch(() => {});
+      // Any activity may also satisfy an avatar unlock — re-check.
+      syncAvatars();
     },
-    [user]
+    [user, syncAvatars]
   );
 
   // Sync unlocked themes once per session (also catches server-verifiable unlocks
@@ -134,6 +155,7 @@ export function SettingsProvider({ children }) {
     if (user === false) {
       syncedThemes.current = false;
       setUnlockedThemes([]);
+      setUnlockedAvatars([]);
       return;
     }
     if (!user || user.is_guest || syncedThemes.current) return;
@@ -188,6 +210,7 @@ export function SettingsProvider({ children }) {
         setTheme: setThemeSynced,
         setAuto: setAutoSynced,
         unlockedThemes,
+        unlockedAvatars,
         fireThemeEvent,
       }}
     >
