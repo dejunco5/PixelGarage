@@ -1,0 +1,25 @@
+{
+  "summary": "Frontend-only verification that the new inline style={maxWidth:'220px'} on EventForm's Starts/Ends/Repeats/Repeats-until controls is live. Measured bounding-box widths at 390x844 (mobile drawer) and 1440x900 (desktop dialog). ALL 4 requested checks PASS. Regression create-event still works.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "EventForm.jsx L178, L182, L188, L196: inline style={{maxWidth:'220px'}} correctly applied to event-start-input, event-end-input, event-recurrence-select, event-until-input. Verified in the DOM via getAttribute('style') → 'max-width: 220px;'.",
+    "EventForm.jsx L175: wrapper is 'flex flex-col gap-3 sm:flex-row sm:gap-4' — Starts/Ends stack vertically at 390px viewport and sit side-by-side at 1440px. Confirmed via measured y-coords.",
+    "Non-blocking pre-existing warning: DialogContent for EventForm still logs 'Missing Description or aria-describedby'. Same as iter_70. Cosmetic a11y nit, not part of this iteration's scope."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (frontend-only per request)", "frontend": "4/4 test bullets PASS"},
+  "test_credentials": "demo@pixelgarage.app / Demo1234! (per /app/memory/test_credentials.md).",
+  "seed_data_creation": "One event created during regression: title 'TEST_WidthCap_regression' at an Austin-searched location, ~3 days out. Safe to prune.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Width-cap bug fully resolved. If further datetime UI work happens, note that iOS Safari renders <input type=datetime-local> as a full-width native control by default — the inline maxWidth:'220px' is what forces the cap. Do NOT remove it.",
+  "verified_scenarios": [
+    "[PASS] MOBILE 390x844: form width=390. event-start-input width=220px @ (x=18,y=506.9). event-end-input width=220px @ (x=18,y=590.9) — stacked vertically (y-delta=84, no overlap). event-title-input width=354px — ~1.6x wider than start/end, confirming they are NOT full-width. Both start/end have inline style 'max-width: 220px;'. 220 <= 224 ✓",
+    "[PASS] DESKTOP 1440x900: form width=512 @ x=464 (Dialog sm:max-w-lg). event-start-input width=220 @ (x=489,y=494). event-end-input width=220 @ (x=725,y=494) — side-by-side (same y). event-title-input width=462. Right edge of end (945) leaves ~31px of empty space to the form's right edge (976). NOT stretched across the dialog. 220 <= 224 ✓",
+    "[PASS] REPEATS SELECT width=220px on both mobile and desktop. When 'weekly' is chosen, event-until-input appears and measures 220px wide on desktop. 220 <= 224 ✓",
+    "[PASS] REGRESSION: Filled title 'TEST_WidthCap_regression', searched 'Austin Texas' via event-location-search, clicked event-location-result-0, set start via event-start-input to a future datetime, clicked event-submit → success toast 'Event published! 🎉' appeared in page body. Create flow intact."
+  ]
+}

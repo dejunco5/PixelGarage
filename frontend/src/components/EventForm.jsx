@@ -14,7 +14,6 @@ import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/u
 
 const inputCls =
   "w-full min-w-0 rounded-xl border-2 border-border bg-background px-3 py-2.5 font-nunito text-sm text-foreground outline-none focus:border-primary";
-const dateInputCls = `${inputCls} max-w-[220px]`;
 const labelCls = "font-vt323 text-sm uppercase tracking-widest text-muted-foreground";
 const MOBILE_QUERY = "(max-width: 767px)";
 
@@ -173,20 +172,20 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
           onChange={(e) => setAddress(e.target.value)} placeholder="123 Main St, Springfield…" />
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-1.5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:gap-4">
+        <div className="flex flex-col gap-1.5">
           <span className={labelCls}>Starts</span>
-          <input data-testid="event-start-input" type="datetime-local" className={dateInputCls} value={startAt} onChange={(e) => setStartAt(e.target.value)} />
+          <input data-testid="event-start-input" type="datetime-local" className={inputCls} style={{ maxWidth: "220px" }} value={startAt} onChange={(e) => setStartAt(e.target.value)} />
         </div>
-        <div className="flex min-w-0 flex-col gap-1.5">
+        <div className="flex flex-col gap-1.5">
           <span className={labelCls}>Ends (optional)</span>
-          <input data-testid="event-end-input" type="datetime-local" className={dateInputCls} value={endAt} onChange={(e) => setEndAt(e.target.value)} />
+          <input data-testid="event-end-input" type="datetime-local" className={inputCls} style={{ maxWidth: "220px" }} value={endAt} onChange={(e) => setEndAt(e.target.value)} />
         </div>
       </div>
 
       <div className="flex flex-col gap-1.5">
         <span className={labelCls}>Repeats</span>
-        <select data-testid="event-recurrence-select" className={`${inputCls} max-w-[220px]`} value={recurrence} onChange={(e) => setRecurrence(e.target.value)}>
+        <select data-testid="event-recurrence-select" className={inputCls} style={{ maxWidth: "220px" }} value={recurrence} onChange={(e) => setRecurrence(e.target.value)}>
           {RECURRENCE_OPTIONS.map((o) => (
             <option key={o.id} value={o.id}>{o.label}</option>
           ))}
@@ -194,7 +193,7 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
         {recurrence !== "none" && (
           <div className="mt-1 flex flex-col gap-1.5">
             <span className={labelCls}>Repeats until (optional)</span>
-            <input data-testid="event-until-input" type="date" className={dateInputCls} value={until} onChange={(e) => setUntil(e.target.value)} />
+            <input data-testid="event-until-input" type="date" className={inputCls} style={{ maxWidth: "220px" }} value={until} onChange={(e) => setUntil(e.target.value)} />
           </div>
         )}
       </div>
