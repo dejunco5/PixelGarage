@@ -78,7 +78,7 @@ export default function PublicProfilePage() {
           >
             {data.name || "Driver"}
           </h1>
-          {(data.is_admin || data.is_pro || data.is_supporter) && (
+          {(data.is_admin || data.is_pro || data.is_supporter || data.is_founder) && (
             <TierPills user={data} testidPrefix="public" className="mt-2 justify-center" />
           )}
         </div>
