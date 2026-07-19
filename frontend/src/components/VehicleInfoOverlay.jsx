@@ -39,6 +39,8 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
   const hasSprite = Boolean(item?.sprite_image);
   const [mode, setMode] = useState(hasSprite ? "sprite" : "photo");
   const [info, setInfo] = useState(null); // null = loading
+  const [blurb, setBlurb] = useState(""); // per-vehicle paragraph (null = loading)
+  const blurbCache = useRef({});
   const [noteText, setNoteText] = useState(item?.notes || "");
   const [savingNote, setSavingNote] = useState(false);
   const [savingOwned, setSavingOwned] = useState(false);
@@ -97,6 +99,37 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
       .get(`/routes/for-vehicle/${item.id}`)
       .then(({ data }) => !cancelled && setRoutes(data))
       .catch(() => !cancelled && setRoutes([]));
+    return () => {
+      cancelled = true;
+    };
+  }, [item?.id]);
+
+  // Per-vehicle descriptive paragraph (about this specific scanned vehicle).
+  // Pure addition — rendered above the generic make/model summary.
+  useEffect(() => {
+    if (!item?.id) {
+      setBlurb("");
+      return;
+    }
+    if (blurbCache.current[item.id] !== undefined) {
+      setBlurb(blurbCache.current[item.id]);
+      return;
+    }
+    setBlurb(null);
+    let cancelled = false;
+    api
+      .get(`/garage/${item.id}/blurb`)
+      .then(({ data }) => {
+        if (cancelled) return;
+        const b = data.blurb || "";
+        blurbCache.current[item.id] = b;
+        setBlurb(b);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        blurbCache.current[item.id] = "";
+        setBlurb("");
+      });
     return () => {
       cancelled = true;
     };
@@ -345,11 +378,25 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
           ) : null}
         </div>
 
+        {/* This specific vehicle — descriptive paragraph (above the generic summary) */}
+        {blurb === null ? (
+          <div className="mt-8 flex items-center gap-2 font-nunito text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" /> Describing this vehicle…
+          </div>
+        ) : blurb ? (
+          <p
+            data-testid="info-vehicle-blurb"
+            className="mt-8 border-l-4 border-primary/60 pl-4 font-nunito text-base italic leading-relaxed text-foreground"
+          >
+            {blurb}
+          </p>
+        ) : null}
+
         {/* Summary */}
         {info && info.summary && (
           <p
             data-testid="info-summary"
-            className="mt-8 font-nunito text-base leading-relaxed text-foreground"
+            className="mt-6 font-nunito text-base leading-relaxed text-foreground"
           >
             {info.summary}
           </p>
