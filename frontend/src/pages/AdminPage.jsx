@@ -4,15 +4,24 @@ import { toast } from "sonner";
 import {
   ShieldAlert, Users, ShieldCheck, MessageSquare, Search, Loader2, Crown, UserCog,
   Trash2, Check, Circle, Archive, ArchiveRestore, CheckCheck, Inbox, Bug, Gem,
+  CalendarDays, EyeOff, Eye, Ban, Flag, MapPin,
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 
 const TABS = [
   { id: "users", label: "Users", Icon: Users },
+  { id: "events", label: "Events", Icon: CalendarDays },
   { id: "dmca", label: "DMCA requests", Icon: ShieldAlert },
   { id: "contact", label: "Messages", Icon: MessageSquare },
   { id: "bug", label: "Bug reports", Icon: Bug },
+];
+
+const EVENT_STATUSES = [
+  { id: "", label: "All" },
+  { id: "active", label: "Active" },
+  { id: "hidden", label: "Hidden" },
+  { id: "cancelled", label: "Cancelled" },
 ];
 
 const CATEGORY_LABELS = {
@@ -84,6 +93,10 @@ export default function AdminPage() {
   const [dmca, setDmca] = useState([]);
   const [contact, setContact] = useState([]);
   const [bugs, setBugs] = useState([]);
+  const [events, setEvents] = useState([]);
+  const [eventReports, setEventReports] = useState({});
+  const [eventStatus, setEventStatus] = useState("");
+  const [busyEvent, setBusyEvent] = useState(null);
   const [archived, setArchived] = useState(false);
   const [loading, setLoading] = useState(false);
   const [busyEmail, setBusyEmail] = useState(null);
@@ -117,14 +130,48 @@ export default function AdminPage() {
     }
   }, []);
 
+  const loadEvents = useCallback(async (status) => {
+    setLoading(true);
+    try {
+      const [{ data: evData }, { data: repData }] = await Promise.all([
+        api.get(`/admin/events?status=${status}`),
+        api.get(`/admin/event-reports?archived=false`),
+      ]);
+      setEvents(evData.events || []);
+      const grouped = {};
+      (repData.reports || []).forEach((r) => {
+        (grouped[r.event_id] = grouped[r.event_id] || []).push(r);
+      });
+      setEventReports(grouped);
+    } catch {
+      toast.error("Couldn't load events.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const setEventStatusFor = async (id, status) => {
+    setBusyEvent(id);
+    try {
+      await api.post("/admin/events/status", { id, status });
+      setEvents((list) => list.map((e) => (e.id === id ? { ...e, status } : e)));
+      toast.success(`Event ${status === "active" ? "restored" : status}`);
+    } catch {
+      toast.error("Action failed");
+    } finally {
+      setBusyEvent(null);
+    }
+  };
+
   useEffect(() => {
     if (!user?.is_admin) return;
     if (tab === "users") loadUsers(search);
+    if (tab === "events") loadEvents(eventStatus);
     if (tab === "dmca") loadInbox("dmca", archived);
     if (tab === "contact") loadInbox("contact", archived);
     if (tab === "bug") loadInbox("bug", archived);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, archived, user?.is_admin]);
+  }, [tab, archived, eventStatus, user?.is_admin]);
 
   if (user && !user.is_admin) return <Navigate to="/home" replace />;
 
@@ -320,6 +367,103 @@ export default function AdminPage() {
                   </div>
                 </div>
               ))
+            )}
+          </div>
+        </div>
+      ) : tab === "events" ? (
+        <div>
+          <div className="mb-4 flex rounded-xl border-2 border-border bg-card p-1">
+            {EVENT_STATUSES.map((s) => (
+              <button
+                key={s.id || "all"}
+                data-testid={`admin-events-filter-${s.id || "all"}`}
+                onClick={() => setEventStatus(s.id)}
+                className={`rounded-lg px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors ${
+                  eventStatus === s.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+          <div data-testid="admin-events-list" className="flex flex-col gap-3">
+            {events.length === 0 ? (
+              <p className="font-nunito text-sm text-muted-foreground">No events found.</p>
+            ) : (
+              events.map((e) => {
+                const reports = eventReports[e.id] || [];
+                return (
+                  <div
+                    key={e.id}
+                    data-testid={`admin-event-${e.id}`}
+                    className={`rounded-xl border-2 bg-card p-4 ${reports.length > 0 ? "border-l-4 border-l-destructive border-border" : "border-border"}`}
+                  >
+                    <div className="mb-2 flex flex-wrap items-center gap-2">
+                      <span className="inline-block h-2.5 w-2.5 rotate-45 rounded-[2px]" style={{ background: "hsl(var(--event-pin))" }} />
+                      <Badge tone="secondary">{e.type}</Badge>
+                      {e.status !== "active" && <Badge>{e.status}</Badge>}
+                      {e.recurrence && e.recurrence !== "none" && <Badge>repeats {e.recurrence}</Badge>}
+                      {reports.length > 0 && (
+                        <span
+                          data-testid={`admin-event-reports-${e.id}`}
+                          className="flex items-center gap-1 rounded-full border-2 border-destructive/50 bg-destructive/10 px-2.5 py-0.5 font-vt323 text-xs uppercase tracking-wider text-destructive"
+                        >
+                          <Flag className="h-3 w-3" /> {reports.length} report{reports.length > 1 ? "s" : ""}
+                        </span>
+                      )}
+                    </div>
+                    <p className="font-fredoka text-sm font-semibold text-foreground">{e.title}</p>
+                    <p className="mt-0.5 font-nunito text-xs text-muted-foreground">
+                      {new Date(e.start_at).toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
+                      {" · "}by {e.creator_name}
+                      {" · "}{e.interested_count} interested
+                    </p>
+                    <p className="mt-0.5 flex items-center gap-1 font-nunito text-xs text-muted-foreground">
+                      <MapPin className="h-3 w-3" /> {e.location?.address || e.location?.name}
+                    </p>
+                    {reports.length > 0 && (
+                      <ul className="mt-2 space-y-1 rounded-lg border-2 border-dashed border-destructive/40 bg-destructive/5 p-2.5">
+                        {reports.map((r) => (
+                          <li key={r.id} className="font-nunito text-xs text-foreground/80">
+                            <span className="text-muted-foreground">{r.created_at?.slice(0, 10)}:</span> {r.reason || "(no reason given)"}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <div className="mt-3 flex flex-wrap gap-2 border-t-2 border-dashed border-border pt-3">
+                      {e.status === "active" ? (
+                        <>
+                          <button
+                            data-testid={`admin-event-hide-${e.id}`}
+                            disabled={busyEvent === e.id}
+                            onClick={() => setEventStatusFor(e.id, "hidden")}
+                            className="flex items-center gap-1.5 rounded-lg border-2 border-border bg-card px-2.5 py-1.5 font-fredoka text-xs font-semibold text-muted-foreground hover:bg-muted disabled:opacity-50"
+                          >
+                            <EyeOff className="h-3.5 w-3.5" /> Hide
+                          </button>
+                          <button
+                            data-testid={`admin-event-cancel-${e.id}`}
+                            disabled={busyEvent === e.id}
+                            onClick={() => setEventStatusFor(e.id, "cancelled")}
+                            className="flex items-center gap-1.5 rounded-lg border-2 border-destructive/50 bg-destructive/10 px-2.5 py-1.5 font-fredoka text-xs font-semibold text-destructive hover:bg-destructive hover:text-destructive-foreground disabled:opacity-50"
+                          >
+                            <Ban className="h-3.5 w-3.5" /> Cancel
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          data-testid={`admin-event-restore-${e.id}`}
+                          disabled={busyEvent === e.id}
+                          onClick={() => setEventStatusFor(e.id, "active")}
+                          className="flex items-center gap-1.5 rounded-lg border-2 border-primary/50 bg-primary/10 px-2.5 py-1.5 font-fredoka text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground disabled:opacity-50"
+                        >
+                          <Eye className="h-3.5 w-3.5" /> Restore
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
             )}
           </div>
         </div>

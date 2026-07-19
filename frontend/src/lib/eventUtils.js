@@ -8,6 +8,34 @@ export const EVENT_TYPES = [
   "Other",
 ];
 
+export const RECURRENCE_OPTIONS = [
+  { id: "none", label: "Does not repeat" },
+  { id: "daily", label: "Daily" },
+  { id: "weekly", label: "Weekly" },
+  { id: "biweekly", label: "Every 2 weeks" },
+  { id: "monthly", label: "Monthly" },
+];
+
+const RECUR_SHORT = {
+  daily: "Repeats daily",
+  weekly: "Repeats weekly",
+  biweekly: "Repeats every 2 weeks",
+  monthly: "Repeats monthly",
+};
+
+export function recurrenceLabel(freq) {
+  return RECUR_SHORT[freq] || "";
+}
+
+// The date to DISPLAY for an event: the next occurrence for recurring events,
+// falling back to the base start.
+export function eventStart(ev) {
+  return ev?.next_start_at || ev?.start_at;
+}
+export function eventEnd(ev) {
+  return ev?.next_end_at || ev?.end_at;
+}
+
 export function eventDateBadge(iso) {
   try {
     const d = new Date(iso);

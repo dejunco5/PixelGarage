@@ -1,8 +1,9 @@
-import { Star, MapPin, Users, Calendar } from "lucide-react";
-import { eventDateBadge, eventTime, fmtMiles } from "@/lib/eventUtils";
+import { Star, MapPin, Users, Calendar, Repeat } from "lucide-react";
+import { eventDateBadge, eventTime, fmtMiles, eventStart, recurrenceLabel } from "@/lib/eventUtils";
 
 export default function EventCard({ event, distanceKm, onOpen, onToggleInterested, busy }) {
   const past = event.is_past;
+  const start = eventStart(event);
   return (
     <button
       type="button"
@@ -19,7 +20,7 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
           {event.type}
         </span>
         <span className="flex items-center gap-1.5 font-vt323 text-xs uppercase tracking-widest text-muted-foreground">
-          <Calendar className="h-3.5 w-3.5" /> {eventDateBadge(event.start_at)} · {eventTime(event.start_at)}
+          <Calendar className="h-3.5 w-3.5" /> {eventDateBadge(start)} · {eventTime(start)}
         </span>
       </div>
 
@@ -32,11 +33,22 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
             </span>
           )}
         </h3>
-        <p className="mt-1 flex items-center gap-1.5 font-nunito text-sm text-muted-foreground">
+        {event.is_recurring && (
+          <span
+            data-testid={`event-recurring-${event.id}`}
+            className="mt-1.5 inline-flex items-center gap-1 rounded-full border-2 border-primary/40 bg-primary/10 px-2 py-0.5 font-fredoka text-[11px] font-semibold text-primary"
+          >
+            <Repeat className="h-3 w-3" /> {recurrenceLabel(event.recurrence)}
+          </span>
+        )}
+        <p className="mt-1.5 flex items-center gap-1.5 font-nunito text-sm text-muted-foreground">
           <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
           <span className="truncate">{event.location?.name}</span>
           {distanceKm != null && <span className="shrink-0 text-foreground/70">· {fmtMiles(distanceKm)}</span>}
         </p>
+        {event.location?.address && (
+          <p className="mt-0.5 truncate pl-5 font-nunito text-xs text-foreground/60">{event.location.address}</p>
+        )}
         {event.description && (
           <p className="mt-2 line-clamp-2 font-nunito text-sm text-foreground/80">{event.description}</p>
         )}

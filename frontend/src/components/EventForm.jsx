@@ -3,42 +3,60 @@ import { toast } from "sonner";
 import { Loader2, MapPin, X, Search } from "lucide-react";
 import api from "@/lib/api";
 import { placeLabelFromAddress } from "@/lib/mapUtils";
-import { EVENT_TYPES, isoToLocalInput } from "@/lib/eventUtils";
+import { EVENT_TYPES, RECURRENCE_OPTIONS, isoToLocalInput } from "@/lib/eventUtils";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 
 const inputCls =
-  "w-full rounded-xl border-2 border-border bg-background px-3 py-2.5 font-nunito text-sm text-foreground outline-none focus:border-primary";
+  "w-full min-w-0 rounded-xl border-2 border-border bg-background px-3 py-2.5 font-nunito text-sm text-foreground outline-none focus:border-primary";
 const labelCls = "font-vt323 text-sm uppercase tracking-widest text-muted-foreground";
+const MOBILE_QUERY = "(max-width: 767px)";
 
 export default function EventForm({ open, onOpenChange, event, onSaved }) {
   const editing = !!event;
   const [title, setTitle] = useState("");
   const [type, setType] = useState("Meet");
   const [loc, setLoc] = useState(null);
+  const [address, setAddress] = useState("");
   const [locQuery, setLocQuery] = useState("");
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
   const [startAt, setStartAt] = useState("");
   const [endAt, setEndAt] = useState("");
+  const [recurrence, setRecurrence] = useState("none");
+  const [until, setUntil] = useState("");
   const [url, setUrl] = useState("");
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
+  const [mobile, setMobile] = useState(
+    typeof window !== "undefined" && window.matchMedia(MOBILE_QUERY).matches
+  );
   const debounce = useRef(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia(MOBILE_QUERY);
+    const onChange = () => setMobile(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
     setTitle(event?.title || "");
     setType(event?.type || "Meet");
     setLoc(event?.location || null);
+    setAddress(event?.location?.address || "");
     setLocQuery(event?.location?.name || "");
     setResults([]);
     setStartAt(isoToLocalInput(event?.start_at));
     setEndAt(isoToLocalInput(event?.end_at));
+    setRecurrence(event?.recurrence || "none");
+    setUntil(event?.recurrence_until ? isoToLocalInput(event.recurrence_until).slice(0, 10) : "");
     setUrl(event?.url || "");
     setDescription(event?.description || "");
   }, [open, event]);
@@ -65,6 +83,8 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
     setLoc({ name, lat: parseFloat(r.lat), lng: parseFloat(r.lon) });
     setLocQuery(name);
     setResults([]);
+    // Prefill the exact-address field with the full display name if empty.
+    if (!address && r.display_name) setAddress(r.display_name);
   };
 
   const submit = async () => {
@@ -74,9 +94,11 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
     const payload = {
       title: title.trim(),
       type,
-      location: loc,
+      location: { ...loc, address: address.trim() || null },
       start_at: new Date(startAt).toISOString(),
       end_at: endAt ? new Date(endAt).toISOString() : null,
+      recurrence,
+      recurrence_until: recurrence !== "none" && until ? new Date(until).toISOString() : null,
       url: url.trim() || null,
       description: description.trim() || null,
     };
@@ -95,88 +117,128 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
     }
   };
 
+  const body = (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1.5">
+        <span className={labelCls}>Title</span>
+        <input data-testid="event-title-input" className={inputCls} value={title} maxLength={100}
+          onChange={(e) => setTitle(e.target.value)} placeholder="Saturday Cars & Coffee" />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <span className={labelCls}>Type</span>
+        <div className="flex flex-wrap gap-2">
+          {EVENT_TYPES.map((t) => (
+            <button key={t} type="button" data-testid={`event-type-${t}`} onClick={() => setType(t)}
+              className={`rounded-full border-2 px-3 py-1 font-fredoka text-xs font-semibold transition-colors ${
+                type === t ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:bg-muted"
+              }`}>{t}</button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <span className={labelCls}>Location</span>
+        <div className="relative">
+          <div className="flex items-center gap-2 rounded-xl border-2 border-border bg-background px-3">
+            <Search className="h-4 w-4 text-muted-foreground" />
+            <input data-testid="event-location-search" className="w-full bg-transparent py-2.5 font-nunito text-sm outline-none"
+              value={locQuery} onChange={(e) => runSearch(e.target.value)} placeholder="Search a place…" />
+            {searching && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+          </div>
+          {results.length > 0 && (
+            <div className="absolute z-50 mt-1 w-full overflow-hidden rounded-xl border-2 border-border bg-card shadow-lg">
+              {results.map((r, i) => (
+                <button key={i} type="button" data-testid={`event-location-result-${i}`} onClick={() => pick(r)}
+                  className="flex w-full items-start gap-2 px-3 py-2 text-left font-nunito text-sm hover:bg-muted">
+                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                  <span className="truncate">{r.display_name}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {loc && (
+          <span className="flex items-center gap-1.5 font-nunito text-xs text-foreground/70">
+            <MapPin className="h-3 w-3 text-primary" /> {loc.name}
+            <button type="button" onClick={() => { setLoc(null); setLocQuery(""); }} className="text-muted-foreground hover:text-destructive"><X className="h-3 w-3" /></button>
+          </span>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <span className={labelCls}>Exact address (optional)</span>
+        <input data-testid="event-address-input" className={inputCls} value={address} maxLength={250}
+          onChange={(e) => setAddress(e.target.value)} placeholder="123 Main St, Springfield…" />
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <span className={labelCls}>Starts</span>
+          <input data-testid="event-start-input" type="datetime-local" className={inputCls} value={startAt} onChange={(e) => setStartAt(e.target.value)} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <span className={labelCls}>Ends (optional)</span>
+          <input data-testid="event-end-input" type="datetime-local" className={inputCls} value={endAt} onChange={(e) => setEndAt(e.target.value)} />
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <span className={labelCls}>Repeats</span>
+        <select data-testid="event-recurrence-select" className={inputCls} value={recurrence} onChange={(e) => setRecurrence(e.target.value)}>
+          {RECURRENCE_OPTIONS.map((o) => (
+            <option key={o.id} value={o.id}>{o.label}</option>
+          ))}
+        </select>
+        {recurrence !== "none" && (
+          <div className="mt-1 flex flex-col gap-1.5">
+            <span className={labelCls}>Repeats until (optional)</span>
+            <input data-testid="event-until-input" type="date" className={inputCls} value={until} onChange={(e) => setUntil(e.target.value)} />
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <span className={labelCls}>Link (optional)</span>
+        <input data-testid="event-url-input" className={inputCls} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <span className={labelCls}>Details (optional)</span>
+        <textarea data-testid="event-description-input" className={`${inputCls} min-h-[80px] resize-y`} value={description} maxLength={1500}
+          onChange={(e) => setDescription(e.target.value)} placeholder="What should drivers know?" />
+      </div>
+
+      <button data-testid="event-submit" onClick={submit} disabled={saving}
+        className="btn-primary-cozy flex items-center justify-center gap-2 py-3 disabled:opacity-60">
+        {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+        {editing ? "Save changes" : "Publish event"}
+      </button>
+    </div>
+  );
+
+  const heading = editing ? "Edit event" : "Host an event";
+
+  if (mobile) {
+    return (
+      <Drawer open={open} onOpenChange={onOpenChange}>
+        <DrawerContent data-testid="event-form" className="z-[130] max-h-[94vh] border-2 border-border">
+          <DrawerHeader className="pb-2">
+            <DrawerTitle className="font-fredoka text-left">{heading}</DrawerTitle>
+          </DrawerHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8">{body}</div>
+        </DrawerContent>
+      </Drawer>
+    );
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg" data-testid="event-form">
         <DialogHeader>
-          <DialogTitle className="font-fredoka">{editing ? "Edit event" : "Host an event"}</DialogTitle>
+          <DialogTitle className="font-fredoka">{heading}</DialogTitle>
         </DialogHeader>
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <span className={labelCls}>Title</span>
-            <input data-testid="event-title-input" className={inputCls} value={title} maxLength={100}
-              onChange={(e) => setTitle(e.target.value)} placeholder="Saturday Cars & Coffee" />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <span className={labelCls}>Type</span>
-            <div className="flex flex-wrap gap-2">
-              {EVENT_TYPES.map((t) => (
-                <button key={t} type="button" data-testid={`event-type-${t}`} onClick={() => setType(t)}
-                  className={`rounded-full border-2 px-3 py-1 font-fredoka text-xs font-semibold transition-colors ${
-                    type === t ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:bg-muted"
-                  }`}>{t}</button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <span className={labelCls}>Location</span>
-            <div className="relative">
-              <div className="flex items-center gap-2 rounded-xl border-2 border-border bg-background px-3">
-                <Search className="h-4 w-4 text-muted-foreground" />
-                <input data-testid="event-location-search" className="w-full bg-transparent py-2.5 font-nunito text-sm outline-none"
-                  value={locQuery} onChange={(e) => runSearch(e.target.value)} placeholder="Search a place…" />
-                {searching && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
-              </div>
-              {results.length > 0 && (
-                <div className="absolute z-50 mt-1 w-full overflow-hidden rounded-xl border-2 border-border bg-card shadow-lg">
-                  {results.map((r, i) => (
-                    <button key={i} type="button" onClick={() => pick(r)}
-                      className="flex w-full items-start gap-2 px-3 py-2 text-left font-nunito text-sm hover:bg-muted">
-                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                      <span className="truncate">{r.display_name}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-            {loc && (
-              <span className="flex items-center gap-1.5 font-nunito text-xs text-foreground/70">
-                <MapPin className="h-3 w-3 text-primary" /> {loc.name}
-                <button type="button" onClick={() => { setLoc(null); setLocQuery(""); }} className="text-muted-foreground hover:text-destructive"><X className="h-3 w-3" /></button>
-              </span>
-            )}
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <span className={labelCls}>Starts</span>
-              <input data-testid="event-start-input" type="datetime-local" className={inputCls} value={startAt} onChange={(e) => setStartAt(e.target.value)} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <span className={labelCls}>Ends (optional)</span>
-              <input data-testid="event-end-input" type="datetime-local" className={inputCls} value={endAt} onChange={(e) => setEndAt(e.target.value)} />
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <span className={labelCls}>Link (optional)</span>
-            <input data-testid="event-url-input" className={inputCls} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <span className={labelCls}>Details (optional)</span>
-            <textarea data-testid="event-description-input" className={`${inputCls} min-h-[80px] resize-y`} value={description} maxLength={1500}
-              onChange={(e) => setDescription(e.target.value)} placeholder="What should drivers know?" />
-          </div>
-
-          <button data-testid="event-submit" onClick={submit} disabled={saving}
-            className="btn-primary-cozy flex items-center justify-center gap-2 py-3 disabled:opacity-60">
-            {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-            {editing ? "Save changes" : "Publish event"}
-          </button>
-        </div>
+        {body}
       </DialogContent>
     </Dialog>
   );
