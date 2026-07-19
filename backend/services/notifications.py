@@ -361,3 +361,11 @@ async def notify_event_reminder(user_id, event_id, title, dedupe_key=None):
         f"\u201c{title}\u201d is happening within 24 hours. See you there!",
         "Calendar", link=f"/events/{event_id}", dedupe_key=dedupe_key,
     )
+
+
+async def notify_event_starting(user_id, event_id, title, dedupe_key=None):
+    await notify(
+        user_id, "event", "Starting soon \u2014 check in! \U0001F4CD",
+        f"\u201c{title}\u201d starts in about 15 minutes. Tap \u201cI\u2019m here\u201d when you arrive!",
+        "MapPinCheck", link=f"/events/{event_id}", dedupe_key=dedupe_key,
+    )

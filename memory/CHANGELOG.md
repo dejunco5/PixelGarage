@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-07-19 — "Starting soon" check-in reminder
+- New fast (5-min) engagement loop `_checkin_reminders()` in `core/digest.py`: ~15 min before an event's next occurrence, everyone who marked Interested gets a "Starting soon — check in!" notification (type `event`, icon `MapPinCheck`, link to the event). Dedupe per event+occurrence-minute; recurrence-aware. Runs alongside the existing daily engagement scheduler via a second asyncio task.
+- Added `notify_event_starting()` in `services/notifications.py`; registered `MapPinCheck` icon in NotificationBell.
+- Verified: fires once (dedupe), skips far-future events (direct DB test).
+
+
 ## 2026-07-19 — Event Check-ins V1 + event-creation badges + "Happening Now"
 - CHECK-INS V1: New `event_checkins` collection. `POST /api/events/{id}/checkin` (window: 1h before start → end; geofence 1km → `verified:true`, out-of-range still allowed as `verified:false`; dedupe by event_id + occurrence_date) and `DELETE /api/events/{id}/checkin`. `GET /api/events/{id}` + list now return `can_checkin`, `is_happening`, `occurrence_date`, `checkin_count`, `is_checked_in`, and up to 8 `checkins[]` avatars. Social feed surfacing intentionally excluded per user.
 - GAMIFICATION: added tiered badges — hosting (`host_1/5/10`) and check-ins (`checkin_1/5/15`). `evaluate_badges()` now takes `events_created` + `checkins`; `apply_badges()` counts them. Host badge awarded on event creation, check-in badge on first check-in (both sticky). New lucide icons registered in BadgeCard.

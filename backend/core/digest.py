@@ -7,12 +7,14 @@ import logging
 from datetime import datetime, timezone, timedelta
 
 from core.db import db
-from services.notifications import notify_pro, notify_digest, notify_leaderboard, notify_event_reminder
+from services.notifications import notify_pro, notify_digest, notify_leaderboard, notify_event_reminder, notify_event_starting
 
 logger = logging.getLogger("engagement")
 
 FIRST_RUN_DELAY = 180  # seconds after boot
 INTERVAL_SEC = 24 * 60 * 60
+CHECKIN_REMINDER_INTERVAL = 5 * 60  # fine-grained loop for "starting soon" nudges
+CHECKIN_LOOKAHEAD = timedelta(minutes=15)
 
 
 async def _pro_expiry():
@@ -152,6 +154,34 @@ async def _event_reminders():
             )
 
 
+async def _checkin_reminders():
+    """~15-minute-before nudge to everyone who marked Interested, telling them
+    to check in on arrival. Runs on a fast (5-min) loop; dedupe per event +
+    occurrence-minute keeps it to once per occurrence."""
+    from routes.events import _occurrence
+    now = datetime.now(timezone.utc)
+    horizon = now + CHECKIN_LOOKAHEAD
+    floor = now - timedelta(minutes=5)
+    async for ev in db.events.find(
+        {"status": "active"},
+        {"_id": 0, "id": 1, "title": 1, "start_at": 1, "end_at": 1,
+         "recurrence": 1, "recurrence_until": 1},
+    ):
+        next_start, _, is_past = _occurrence(ev, now)
+        if is_past or not next_start:
+            continue
+        ns = datetime.fromisoformat(next_start.replace("Z", "+00:00"))
+        if not (floor < ns <= horizon):
+            continue
+        occ = next_start[:16]  # minute precision → unique per occurrence
+        interested = await db.event_interest.distinct("user_id", {"event_id": ev["id"]})
+        for uid in interested:
+            await notify_event_starting(
+                uid, ev["id"], ev.get("title") or "An event",
+                dedupe_key=f"event_checkin_reminder:{ev['id']}:{occ}",
+            )
+
+
 async def _run():
     for name, fn in (
         ("pro_expiry", _pro_expiry),
@@ -173,9 +203,21 @@ async def _scheduler():
         await asyncio.sleep(INTERVAL_SEC)
 
 
+async def _checkin_scheduler():
+    await asyncio.sleep(FIRST_RUN_DELAY)
+    while True:
+        try:
+            await _checkin_reminders()
+        except Exception as e:
+            logger.error("engagement checkin_reminders failed: %s", e)
+        await asyncio.sleep(CHECKIN_REMINDER_INTERVAL)
+
+
 def start_engagement_scheduler():
     try:
-        asyncio.get_event_loop().create_task(_scheduler())
+        loop = asyncio.get_event_loop()
+        loop.create_task(_scheduler())
+        loop.create_task(_checkin_scheduler())
         logger.info("engagement scheduler started")
     except Exception as e:
         logger.error("could not start engagement scheduler: %s", e)
