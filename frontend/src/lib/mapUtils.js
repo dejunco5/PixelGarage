@@ -76,3 +76,9 @@ export function formatColorLivery(item) {
   return [clean(item?.color), clean(item?.livery)].filter(Boolean).join("/");
 }
 
+// The vehicle's trim/variant (e.g. "GT", "Dark Horse"), or "" when unknown/blank.
+export function formatTrim(item) {
+  const v = (item?.trim == null ? "" : String(item.trim)).trim();
+  return v && !["unknown", "n/a", "none", "null"].includes(v.toLowerCase()) ? v : "";
+}
+
