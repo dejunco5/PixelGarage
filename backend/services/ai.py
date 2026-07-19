@@ -86,9 +86,21 @@ async def recognize_car(image_b64: str) -> dict:
         "Identify the vehicle in this image. Respond ONLY with a JSON object using exactly these keys: "
         '"vehicle_type", "make", "model", "trim", "year", "color", "livery", "body_type", "confidence", "description", "photo_description", "year_range", "generation", "hint". '
         '"vehicle_type" MUST be one of exactly: '
-        '"Car", "Motorcycle", "Truck", "Bus", "Van", "Airplane", "Helicopter", "Train", "Boat", "Tractor", "Other". '
-        "Use \"Other\" for eligible rideables that don't fit a specific type above "
-        "(e.g. bicycle, scooter, surrey, skateboard, golf cart, snowmobile, forklift). "
+        '"Car", "Motorcycle", "Scooter", "Bicycle", "Truck", "Bus", "Van", "Airplane", '
+        '"Helicopter", "Train", "Boat", "Tractor", "Utility", "Recreation", "Other". '
+        "Classify using these rules: "
+        '"Bicycle" = human/pedal-powered cycles (road, mountain, BMX, tricycles, pedal carts). '
+        '"Scooter" = kick scooters, electric scooters, mopeds, and small step-through motor '
+        "scooters (e.g. Vespa). "
+        '"Motorcycle" = larger motorbikes (sport, cruiser, touring, dirt bikes). '
+        '"Tractor" = agricultural/farm tractors. '
+        '"Utility" = industrial, construction and material-handling machines a person operates: '
+        "forklifts, excavators, bulldozers, backhoes, wheel loaders, skid-steers (e.g. Bobcat/Toro), "
+        "cranes, telehandlers, street sweepers. "
+        '"Recreation" = recreational/powersport rides: golf carts, side-by-sides (UTVs), ATVs/quads, '
+        "snowmobiles, jet skis / personal watercraft, go-karts, dune buggies. "
+        'Use "Other" ONLY for eligible rideables that fit none of the categories above '
+        "(e.g. surrey, skateboard, longboard). "
         "'make' is the manufacturer/brand (use \"Unknown\" if unclear), 'model' the model name. "
         "For 'model', give ONLY the core/base model name and NOT the trim, variant, engine, or special "
         "edition (e.g. use 'Mustang' not 'Mustang GT' or 'Mustang Dark Horse'; '911' not '911 GT3'; "

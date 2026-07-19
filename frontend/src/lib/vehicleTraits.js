@@ -76,6 +76,14 @@ const LABELS = {
   orchard: "Orchard",
   rugged: "Rugged",
   sporty: "Sporty",
+  moped: "Moped",
+  kick: "Kick",
+  commuter: "Commuter",
+  retro: "Retro",
+  construction: "Construction",
+  industrial: "Industrial",
+  snow: "Snow",
+  water: "Water",
 };
 
 const TYPES = {
@@ -90,6 +98,9 @@ const TYPES = {
   tractor: ["vintage", "rusty", "restored", "heavy-duty", "farm-ready", "compact", "utility", "row-crop", "rare", "orchard"],
   train: ["steam", "vintage", "modern", "freight", "passenger", "restored", "high-speed", "weathered", "retired", "rare"],
   bicycle: ["vintage", "custom", "road", "mountain", "bmx", "fixie", "electric", "pristine", "weathered", "rare"],
+  scooter: ["electric", "moped", "kick", "vintage", "custom", "commuter", "retro", "pristine", "weathered", "rare"],
+  utility: ["heavy-duty", "work-worn", "construction", "industrial", "compact", "rugged", "utility", "pristine", "weathered", "rare"],
+  recreation: ["offroad", "custom", "electric", "snow", "water", "rugged", "sporty", "pristine", "weathered", "rare"],
   default: ["pristine", "modified", "vintage", "rare", "weathered", "daily-use", "eye-catching", "luxury", "rugged", "sporty"],
 };
 
@@ -109,15 +120,18 @@ function normalizeType(type) {
   if (!t) return "default";
   if (TYPES[t]) return t;
   const has = (...kw) => kw.some((k) => t.includes(k));
-  if (has("bicycle") || has("pedal")) return "bicycle";
-  if (has("motorcycle", "moped", "scooter") || t === "bike") return "motorcycle";
+  if (has("bicycle", "pedal", "tricycle") || t === "bike") return "bicycle";
+  if (has("scooter", "moped", "vespa")) return "scooter";
+  if (has("motorcycle", "motorbike", "chopper")) return "motorcycle";
   if (has("pickup", "truck", "lorry", "semi")) return "truck";
   if (has("minivan", "van")) return "van";
   if (has("bus", "coach")) return "bus";
-  if (has("boat", "ship", "yacht", "vessel", "watercraft", "jet ski")) return "boat";
+  if (has("golf cart", "golf-cart", "side-by-side", "sidebyside", "utv", "atv", "quad", "snowmobile", "jet ski", "jet-ski", "jetski", "buggy", "kart", "go-kart", "recreation")) return "recreation";
+  if (has("forklift", "excavator", "bulldozer", "backhoe", "loader", "skid", "crane", "telehandler", "construction", "bobcat", "digger", "utility")) return "utility";
+  if (has("boat", "ship", "yacht", "vessel", "watercraft")) return "boat";
   if (has("plane", "jet", "aircraft", "airliner")) return "airplane";
-  if (has("helicopter", "chopper", "rotor")) return "helicopter";
-  if (has("tractor", "excavator", "bulldozer", "forklift", "digger")) return "tractor";
+  if (has("helicopter", "rotor")) return "helicopter";
+  if (has("tractor")) return "tractor";
   if (has("train", "locomotive", "tram", "rail")) return "train";
   if (has("suv", "sedan", "coupe", "hatchback", "convertible", "wagon", "car")) return "car";
   return "default";
