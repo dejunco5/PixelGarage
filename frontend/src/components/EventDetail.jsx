@@ -3,10 +3,11 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Loader2, MapPin, Calendar, Users, Star, Link as LinkIcon, Share2, Flag,
-  Pencil, Trash2, User, Repeat, CalendarPlus,
+  Pencil, Trash2, User, Repeat, CalendarPlus, MapPinCheck, CheckCircle2, ShieldCheck,
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { announceBadges } from "@/lib/badges";
 import { eventWhenLong, eventStart, eventEnd, recurrenceLabel, eventTypeIcon } from "@/lib/eventUtils";
 import EventForm from "@/components/EventForm";
 
@@ -16,6 +17,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
   const [ev, setEv] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [editing, setEditing] = useState(false);
   const isGuest = user?.is_guest;
   const go = (to) => { onClose?.(); navigate(to); };
@@ -44,6 +46,46 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
       toast.error("Couldn't update. Try again.");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const doCheckin = async () => {
+    if (isGuest) return toast.info("Sign up to check in to events.");
+    if (ev.is_checked_in) {
+      setChecking(true);
+      try {
+        const { data } = await api.delete(`/events/${ev.id}/checkin`);
+        setEv((e) => ({ ...e, is_checked_in: false, checkin_count: data.checkin_count }));
+        onChanged?.();
+      } catch {
+        toast.error("Couldn't update check-in.");
+      } finally {
+        setChecking(false);
+      }
+      return;
+    }
+    setChecking(true);
+    const send = async (coords) => {
+      try {
+        const { data } = await api.post(`/events/${ev.id}/checkin`, coords || {});
+        toast.success(data.verified ? "Checked in — verified on-site! 🎉" : "Checked in! You're on the list.");
+        announceBadges(data.new_badges);
+        await fetchEvent();
+        onChanged?.();
+      } catch (e) {
+        toast.error(e?.response?.data?.detail || "Couldn't check in. Try again.");
+      } finally {
+        setChecking(false);
+      }
+    };
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => send({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+        () => send(null),
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+      );
+    } else {
+      send(null);
     }
   };
 
@@ -138,6 +180,56 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
         </div>
 
         {ev.description && <p className="mt-4 whitespace-pre-line border-t-2 border-dashed border-border pt-3 font-nunito text-sm text-foreground/80">{ev.description}</p>}
+
+        {(ev.can_checkin || ev.checkin_count > 0) && (
+          <div data-testid="event-checkin-section" className="mt-5 rounded-xl border-2 border-primary/30 bg-primary/5 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="flex items-center gap-1.5 font-fredoka text-sm font-bold text-foreground">
+                  <MapPinCheck className="h-4 w-4 text-primary" />
+                  {ev.can_checkin ? "Happening now — check in!" : "Attendees"}
+                </p>
+                <p className="mt-0.5 font-nunito text-xs text-muted-foreground" data-testid="event-checkin-count">
+                  {ev.checkin_count > 0
+                    ? `${ev.checkin_count} ${ev.checkin_count === 1 ? "person" : "people"} checked in`
+                    : "Be the first to check in."}
+                </p>
+              </div>
+              {ev.can_checkin && (
+                <button
+                  data-testid="event-checkin-btn"
+                  onClick={doCheckin}
+                  disabled={checking}
+                  className={`flex items-center gap-1.5 rounded-lg border-2 px-4 py-2 font-fredoka text-sm font-bold transition-colors disabled:opacity-60 ${
+                    ev.is_checked_in ? "border-primary bg-primary text-primary-foreground" : "border-primary/50 bg-primary/10 text-primary hover:bg-primary/20"
+                  }`}
+                >
+                  {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : (ev.is_checked_in ? <CheckCircle2 className="h-4 w-4" /> : <MapPinCheck className="h-4 w-4" />)}
+                  {ev.is_checked_in ? "I'm here" : "I'm here"}
+                </button>
+              )}
+            </div>
+            {ev.checkins?.length > 0 && (
+              <div className="mt-3 flex items-center gap-1.5" data-testid="event-checkin-avatars">
+                {ev.checkins.map((c, i) => (
+                  <span key={i} className="relative" title={c.user_name}>
+                    {c.user_picture ? (
+                      <img src={c.user_picture} alt="" className="h-8 w-8 rounded-full border-2 border-card object-cover" />
+                    ) : (
+                      <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-card bg-primary/15 text-primary"><User className="h-4 w-4" /></span>
+                    )}
+                    {c.verified && (
+                      <ShieldCheck className="absolute -bottom-1 -right-1 h-3.5 w-3.5 rounded-full bg-card text-primary" />
+                    )}
+                  </span>
+                ))}
+                {ev.checkin_count > ev.checkins.length && (
+                  <span className="ml-1 font-nunito text-xs text-muted-foreground">+{ev.checkin_count - ev.checkins.length}</span>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="mt-5 flex flex-wrap gap-2">
           <button data-testid="event-detail-interested" onClick={toggleInterested} disabled={busy}

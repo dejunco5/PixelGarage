@@ -6,6 +6,7 @@ import {
   Flag, Radio, MousePointerClick, Upload, Key, Repeat, CloudRain, Snowflake,
   CloudSun, MapPin, Map, CalendarCheck, Moon, Sunrise, KeyRound, CalendarDays,
   Gift, Target, Crosshair, GitBranch, Dna, Forklift, Mountain,
+  CalendarPlus, CalendarHeart, MapPinCheck, MapPinned,
 } from "lucide-react";
 import { tierColor } from "@/lib/badges";
 
@@ -17,6 +18,7 @@ const ICONS = {
   MousePointerClick, Upload, Key, Repeat, CloudRain, Snowflake, CloudSun,
   MapPin, Map, CalendarCheck, Moon, Sunrise, KeyRound, CalendarDays, Gift,
   Target, Crosshair, GitBranch, Dna, Forklift, Mountain,
+  CalendarPlus, CalendarHeart, MapPinCheck, MapPinned,
 };
 
 export default function BadgeCard({ badge, mystery = false, isNew = false }) {

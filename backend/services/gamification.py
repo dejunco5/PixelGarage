@@ -23,7 +23,15 @@ async def apply_badges(user: dict):
     ).to_list(2000)
     routes = await db.routes.find({"user_id": user_id}, _ROUTE_FIELDS).to_list(2000)
 
-    earned = evaluate_badges(records, routes, int(fresh.get("total_quests_completed") or 0))
+    events_created = await db.events.count_documents(
+        {"creator_id": user_id, "status": {"$ne": "hidden"}}
+    )
+    checkins = await db.event_checkins.count_documents({"user_id": user_id})
+
+    earned = evaluate_badges(
+        records, routes, int(fresh.get("total_quests_completed") or 0),
+        events_created, checkins,
+    )
     previous = set(fresh.get("earned_badges", []))
     new_ids = earned - previous
     if earned != previous:

@@ -17,11 +17,14 @@ from core.db import db
 from core.deps import current_user, require_admin
 from services.users import user_is_admin
 from services.notifications import notify_event_interest
-from models.schemas import EventCreate, EventUpdate, EventReport, EventStatusUpdate
+from services.gamification import apply_badges
+from models.schemas import EventCreate, EventUpdate, EventReport, EventStatusUpdate, EventCheckin
 
 router = APIRouter()
 
 _STEP = {"daily": timedelta(days=1), "weekly": timedelta(days=7), "biweekly": timedelta(days=14)}
+CHECKIN_LEAD = timedelta(hours=1)   # check-in opens 1h before start
+GEO_RADIUS_KM = 1.0                 # within this range → verified check-in
 
 
 async def optional_user(request: Request):
@@ -122,6 +125,23 @@ async def _public(doc: dict, viewer_id):
     d["next_end_at"] = next_end
     d["is_recurring"] = d["recurrence"] != "none"
     d["is_past"] = is_past
+
+    now = datetime.now(timezone.utc)
+    start = _dt(next_start)
+    end = _dt(next_end) or (start + timedelta(hours=2) if start else None)
+    d["is_happening"] = bool(start and end and start <= now <= end)
+    d["can_checkin"] = bool(start and end and (start - CHECKIN_LEAD) <= now <= end)
+    occ_date = start.date().isoformat() if start else None
+    d["occurrence_date"] = occ_date
+
+    ci_q = {"event_id": doc["id"], "occurrence_date": occ_date}
+    d["checkin_count"] = await db.event_checkins.count_documents(ci_q)
+    d["is_checked_in"] = bool(viewer_id) and (
+        await db.event_checkins.find_one({**ci_q, "user_id": viewer_id}, {"_id": 1}) is not None
+    )
+    d["checkins"] = await db.event_checkins.find(
+        ci_q, {"_id": 0, "user_name": 1, "user_picture": 1, "verified": 1}
+    ).sort("checked_in_at", -1).limit(8).to_list(8)
     return d
 
 
@@ -161,7 +181,10 @@ async def create_event(req: EventCreate, user: dict = Depends(current_user)):
         "updated_at": now,
     }
     await db.events.insert_one(doc)
-    return await _public(doc, user["user_id"])
+    _, new_badges = await apply_badges(user)
+    result = await _public(doc, user["user_id"])
+    result["new_badges"] = new_badges
+    return result
 
 
 @router.get("/events")
@@ -358,7 +381,73 @@ async def delete_event(event_id: str, user: dict = Depends(current_user)):
         raise HTTPException(status_code=403, detail="You can only delete your own events.")
     await db.events.delete_one({"id": event_id})
     await db.event_interest.delete_many({"event_id": event_id})
+    await db.event_checkins.delete_many({"event_id": event_id})
     return {"deleted": True}
+
+
+@router.post("/events/{event_id}/checkin")
+async def checkin_event(event_id: str, req: EventCheckin, user: dict = Depends(current_user)):
+    doc = await db.events.find_one({"id": event_id})
+    if not doc or doc.get("status") == "hidden":
+        raise HTTPException(status_code=404, detail="Event not found.")
+    now = datetime.now(timezone.utc)
+    ns, ne, _ = _occurrence(doc, now)
+    start = _dt(ns)
+    end = _dt(ne) or (start + timedelta(hours=2) if start else None)
+    if not start or not end:
+        raise HTTPException(status_code=400, detail="This event has no scheduled time to check in to.")
+    if now < start - CHECKIN_LEAD:
+        raise HTTPException(status_code=400, detail="Check-in opens 1 hour before the event starts.")
+    if now > end:
+        raise HTTPException(status_code=400, detail="This event has already ended.")
+
+    loc = doc.get("location") or {}
+    verified = False
+    if req.lat is not None and req.lng is not None and loc.get("lat") is not None and loc.get("lng") is not None:
+        verified = _haversine_km(req.lat, req.lng, loc["lat"], loc["lng"]) <= GEO_RADIUS_KM
+
+    occ_date = start.date().isoformat()
+    uid = user["user_id"]
+    existing = await db.event_checkins.find_one(
+        {"event_id": event_id, "user_id": uid, "occurrence_date": occ_date}, {"_id": 1}
+    )
+    new_badges = []
+    if not existing:
+        await db.event_checkins.insert_one({
+            "id": f"eci_{uuid.uuid4().hex[:12]}",
+            "event_id": event_id,
+            "user_id": uid,
+            "user_name": user.get("name") or "A driver",
+            "user_picture": user.get("picture"),
+            "occurrence_date": occ_date,
+            "checked_in_at": now.isoformat(),
+            "lat": req.lat,
+            "lng": req.lng,
+            "verified": verified,
+        })
+        _, new_badges = await apply_badges(user)
+    count = await db.event_checkins.count_documents(
+        {"event_id": event_id, "occurrence_date": occ_date}
+    )
+    return {"is_checked_in": True, "checkin_count": count, "verified": verified, "new_badges": new_badges}
+
+
+@router.delete("/events/{event_id}/checkin")
+async def uncheckin_event(event_id: str, user: dict = Depends(current_user)):
+    doc = await db.events.find_one({"id": event_id}, {"_id": 0, "start_at": 1, "end_at": 1, "recurrence": 1, "recurrence_until": 1})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Event not found.")
+    ns, _, _ = _occurrence(doc)
+    start = _dt(ns)
+    occ_date = start.date().isoformat() if start else None
+    uid = user["user_id"]
+    await db.event_checkins.delete_one(
+        {"event_id": event_id, "user_id": uid, "occurrence_date": occ_date}
+    )
+    count = await db.event_checkins.count_documents(
+        {"event_id": event_id, "occurrence_date": occ_date}
+    )
+    return {"is_checked_in": False, "checkin_count": count}
 
 
 @router.post("/events/{event_id}/interested")

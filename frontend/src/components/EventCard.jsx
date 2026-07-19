@@ -33,6 +33,15 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
               Ended
             </span>
           )}
+          {event.is_happening && !past && (
+            <span data-testid={`event-live-${event.id}`} className="ml-2 inline-flex items-center gap-1 rounded-full border border-primary/50 bg-primary/10 px-2 py-0.5 align-middle font-vt323 text-[10px] uppercase tracking-widest text-primary">
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
+              </span>
+              Live
+            </span>
+          )}
         </h3>
         {event.is_recurring && (
           <span

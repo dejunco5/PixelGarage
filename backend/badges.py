@@ -175,6 +175,16 @@ _add("quest_25", "Quest Master", "Complete 25 daily quests.", "Crosshair", "gold
 _add("quest_50", "Quest Champion", "Complete 50 daily quests.", "Trophy", "platinum")
 _add("quest_100", "Quest Legend", "Complete 100 daily quests.", "Crown", "diamond")
 
+# Events — hosting
+_add("host_1", "Event Host", "Host your first event.", "CalendarPlus", "bronze")
+_add("host_5", "Community Organizer", "Host 5 events.", "CalendarDays", "gold")
+_add("host_10", "Event Impresario", "Host 10 events.", "CalendarHeart", "diamond")
+
+# Events — check-ins
+_add("checkin_1", "I Was There", "Check in to your first event.", "MapPinCheck", "bronze")
+_add("checkin_5", "Regular Attendee", "Check in to 5 events.", "MapPin", "silver")
+_add("checkin_15", "Scene Fixture", "Check in to 15 events.", "MapPinned", "diamond")
+
 
 # ---- Evaluation --------------------------------------------------------------
 def _norm(v):
@@ -445,6 +455,17 @@ def _quest_badges(quests_completed):
     return earned
 
 
+def _event_badges(events_created, checkins):
+    earned = set()
+    for threshold, bid in ((1, "host_1"), (5, "host_5"), (10, "host_10")):
+        if events_created >= threshold:
+            earned.add(bid)
+    for threshold, bid in ((1, "checkin_1"), (5, "checkin_5"), (15, "checkin_15")):
+        if checkins >= threshold:
+            earned.add(bid)
+    return earned
+
+
 def _secret_badges(makes, distinct_types, wcats):
     earned = set()
     if (makes & EV) and (makes & EXOTIC):
@@ -481,7 +502,7 @@ def _generation_badges(known):
     return earned
 
 
-def evaluate_badges(records, routes=None, quests_completed=0):
+def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, checkins=0):
     """records + routes (list of dicts) + quests_completed -> set of earned badge ids."""
     routes = routes or []
     known = _known_records(records)
@@ -509,5 +530,6 @@ def evaluate_badges(records, routes=None, quests_completed=0):
     earned |= _time_badges(known)
     earned |= route_earned
     earned |= _quest_badges(quests_completed)
+    earned |= _event_badges(events_created, checkins)
     earned |= _secret_badges(makes, distinct_types, wcats)
     return earned
