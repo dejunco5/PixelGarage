@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import {
   Warehouse, Loader2, ScanLine, Sticker, Tag, Palette, Award,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
+  Zap, Forklift, Mountain,
   Radio, MousePointerClick, Upload, Share2,
 } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -25,8 +26,9 @@ import { refreshNotifications } from "@/lib/notifications";
 const PAGE = 24;
 
 const TYPE_ICONS = {
-  Car, Motorcycle: Bike, Truck, Bus, Van: Caravan, Airplane: Plane,
-  Helicopter: Plane, Train: TrainFront, Boat: Ship, Tractor, Other: Layers,
+  Car, Motorcycle: Bike, Scooter: Zap, Bicycle: Bike, Truck, Bus, Van: Caravan,
+  Airplane: Plane, Helicopter: Plane, Train: TrainFront, Boat: Ship, Tractor,
+  Utility: Forklift, Recreation: Mountain, Other: Layers,
 };
 
 const SORTS = [

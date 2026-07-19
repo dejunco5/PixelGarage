@@ -49,8 +49,12 @@ for t, bid, name, icon, tier in _SCAN:
 _TYPES = [
     ("car", "Car", "car", "cars", "CarFront", [1, 10, 25, 50]),
     ("motorcycle", "Motorcycle", "motorcycle", "motorcycles", "Bike", [1, 5, 15]),
+    ("scooter", "Scooter", "scooter", "scooters", "Zap", [1, 5, 15]),
+    ("bicycle", "Bicycle", "bicycle", "bicycles", "Bike", [1, 5, 15]),
     ("truck", "Truck", "truck", "trucks", "Truck", [1, 5, 15]),
     ("boat", "Boat", "boat", "boats", "Ship", [1, 5, 15]),
+    ("utility", "Utility", "utility vehicle", "utility vehicles", "Forklift", [1, 5, 15]),
+    ("recreation", "Recreation", "recreational vehicle", "recreational vehicles", "Mountain", [1, 5, 15]),
     ("other", "Oddball", "oddball ride", "oddball rides", "Shapes", [1, 5, 10]),
     ("airplane", "Airplane", "airplane", "aircraft", "Plane", [1, 5]),
     ("helicopter", "Helicopter", "helicopter", "helicopters", "Fan", [1, 3]),
@@ -75,7 +79,7 @@ _add("makes_10", "Brand Connoisseur", "Collect 10 different makes.", "Palette", 
 _add("makes_25", "Marque Master", "Collect 25 different makes.", "Palette", "diamond")
 _add("all_terrain", "All-Terrain", "Collect 4+ different vehicle types.", "Compass", "gold")
 _add("types_8", "Jack of All Rides", "Collect 8+ different vehicle types.", "Globe", "platinum")
-_add("types_all", "Master of All Machines", "Collect all 11 vehicle types.", "Crown", "diamond")
+_add("types_all", "Master of All Machines", "Collect all 15 vehicle types.", "Crown", "diamond")
 
 # Brands / marques
 _add("exotic_hunter", "Exotic Hunter", "Scan an exotic supercar.", "Flame", "gold")
@@ -248,7 +252,7 @@ def _type_badges(type_counts):
         earned.add("all_terrain")
     if len(distinct_types) >= 8:
         earned.add("types_8")
-    if len(distinct_types) >= 11:
+    if len(distinct_types) >= 15:
         earned.add("types_all")
     return earned
 
@@ -445,7 +449,8 @@ def _secret_badges(makes, distinct_types, wcats):
     earned = set()
     if (makes & EV) and (makes & EXOTIC):
         earned.add("secret_petrol_sparks")
-    land = {"car", "truck", "bus", "van", "motorcycle", "tractor", "other"}
+    land = {"car", "truck", "bus", "van", "motorcycle", "scooter", "bicycle",
+            "tractor", "utility", "recreation", "other"}
     air = {"airplane", "helicopter"}
     if (distinct_types & land) and ("boat" in distinct_types) and (distinct_types & air):
         earned.add("secret_land_sea_air")

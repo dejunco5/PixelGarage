@@ -1,0 +1,38 @@
+{
+  "summary": "Validated the new 4 vehicle types (Bicycle, Scooter, Utility, Recreation) end-to-end on demo@pixelgarage.app. Backend (7 curl checks) and frontend (Playwright across /garage, /feed, /profile badges, and vehicle-info overlay) all PASS. Total badge count is 131, all 12 new tiered badges exist, types_all description reads 'Collect all 15 vehicle types.', the 4 tier-1 spotter badges are UNLOCKED for the demo account with correct icons (Bike/Zap/Forklift/Mountain), tier-5/15 are locked (?????), filter menus on garage+feed include all 4 new types, selecting a new-type filter narrows the grid to the correct single vehicle, cards render with pixel sprites + correct type labels (BICYCLE/SCOOTER/UTILITY/RECREATION), scooter-specific traits (Electric/Moped/Kick/Commuter/Retro/Vintage) appear in the info overlay's trait toggles, utility shows Industrial/Heavy-Duty/Construction. Regression: Trim facet (iter64) still visible in garage filter menu with 8-Series entry alongside existing trims. 0 console/page errors.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Doc/testid drift: the review request references data-testid='garage-filter-sort' and 'feed-filter-sort' but the actual DOM uses '*-filter-sort-trigger' for the button. Filter option testids follow '{scope}-filter-sort-type-{Type}' (e.g. garage-filter-sort-type-Utility) which is clean. Consider aligning the review-request docs with the DOM to prevent tester confusion.",
+    "TYPE_ICONS duplication: GaragePage.jsx and FeedPage.jsx both maintain identical TYPE_ICONS maps (Bicycle:Bike, Scooter:Zap, Utility:Forklift, Recreation:Mountain, ...). Extract to a shared constants module (e.g. src/lib/vehicleTypeIcons.js) so any future new type only needs one edit — mirrors the same DRY concern flagged in iter64 for trim state.",
+    "normalizeType() in vehicleTraits.js is doing double duty (map string labels + keyword synonyms). If the recognition prompt evolves, keep the keyword synonyms in a dedicated table so the trait selector doesn't silently fall back to the default set for new sub-categories."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "7/7 curl checks (100%)", "frontend": "9/9 Playwright checks (100%)"},
+  "test_credentials": "demo@pixelgarage.app / Demo1234! (cookie session).",
+  "seed_data_creation": "None. Used existing demo garage seeds: Pinarello Dogma (Bicycle), Segway Ninebot (Scooter), Toyota Forklift (Utility 8-Series), Club Car Onward (Recreation).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Filter trigger testids are '{garage|feed}-filter-sort-trigger' (NOT 'garage-filter-sort'). Type option testids: '{scope}-filter-sort-type-{Type}' (case-sensitive value). Badge testids: 'badge-{id}' with data-earned='true'|'false'. Profile badge modal opens via a link off /profile ('badges' testid). Scooter trait toggle testids include vehicle-trait-toggle-{electric|moped|kick|commuter|retro|vintage|custom|pristine|weathered|rare}. Utility overlay showed Industrial/Heavy-Duty/Construction/Rare (Electric/Retro/Custom were absent — that appears to be the utility-specific trait set, not a bug). Cookie banner ('Got it' button) should be dismissed before opening filter menu or its overlay can eat clicks on the filter trigger.",
+  "detailed_results": {
+    "1_backend_badges_catalog": "PASS - GET /api/badges total=131; all 12 new tiered ids present (type_bicycle_1/5/15, type_scooter_1/5/15, type_utility_1/5/15, type_recreation_1/5/15); types_all description = 'Collect all 15 vehicle types.'",
+    "2_backend_profile_earned": "PASS - GET /api/profile earned set includes type_bicycle_1, type_scooter_1, type_utility_1, type_recreation_1 for demo account",
+    "3_backend_garage_type_counts": "PASS - GET /api/garage/type-counts total=14, includes Bicycle:1, Scooter:2, Utility:1, Recreation:1 alongside existing Car:5/Truck:1/SUV:2/Motorcycle:1",
+    "4_backend_garage_filter_utility": "PASS - GET /api/garage?type=Utility returns 1 item: Toyota Forklift (vehicle_type=Utility)",
+    "5_backend_garage_filter_recreation": "PASS - GET /api/garage?type=Recreation returns 1 item: Club Car Onward",
+    "6_backend_feed_filter_bicycle": "PASS - GET /api/feed?type=Bicycle returns Pinarello Dogma",
+    "7_backend_feed_filter_scooter": "PASS - GET /api/feed?type=Scooter returns Segway Ninebot (+ Piaggio Vespa community feed entry)",
+    "8_frontend_garage_cards": "PASS - Pinarello Dogma / Segway Ninebot / Toyota Forklift / Club Car Onward all render with sprite + type label (BICYCLE 2023 TEAL, SCOOTER 2022 MINT, UTILITY 2021 YELLOW 8-SERIES, RECREATION 2023 WHITE). No broken layout.",
+    "9_frontend_garage_filter_menu": "PASS - Filter menu shows 8 vehicle-type chips: Car 5, Scooter 2, SUV 2, Bicycle 1, Motorcycle 1, Recreation 1, Truck 1, Utility 1 (via testids garage-filter-sort-type-{Bicycle|Scooter|Utility|Recreation})",
+    "10_frontend_garage_filter_utility_apply": "PASS - Selecting Utility narrows gallery to 1 card = Toyota Forklift; Pinarello etc. disappear",
+    "11_frontend_feed_filter_menu": "PASS - feed-filter-sort-type-{Bicycle|Scooter|Utility|Recreation} all present in feed filter menu",
+    "12_frontend_feed_filter_bicycle_apply": "PASS - Selecting Bicycle narrows feed to 1 card containing Pinarello",
+    "13_frontend_profile_badges": "PASS - BadgeVault modal shows '39 of 131 unlocked'; Bicycle/Scooter/Utility/Recreation Spotter tier-1 cards data-earned='true' with correct BRONZE UNLOCKED state; tier-5 and tier-15 cards render as locked ????? placeholders (12/12 badges present)",
+    "14_frontend_traits_scooter": "PASS - Segway Ninebot overlay trait selector exposes vehicle-trait-toggle-{electric,moped,kick,commuter,retro,vintage,custom,pristine,weathered,rare} = scooter-specific set (not generic default)",
+    "15_frontend_traits_utility": "PASS - Toyota Forklift overlay shows Industrial, Heavy-Duty, Construction, Rare trait chips (utility-specific set)",
+    "16_regression_trim_facet": "PASS - Garage filter menu still shows Trim section with 8-Series (new) alongside GT/GT3/Plaid/Raptor/Rubicon (iter64 feature intact)",
+    "17_no_console_errors": "PASS - 0 pageerror events, 0 console.error entries across /garage, /feed, /profile+badges, and vehicle-info overlay"
+  }
+}
