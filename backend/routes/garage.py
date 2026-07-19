@@ -134,7 +134,7 @@ async def shuffle_background(record_id: str, user: dict = Depends(current_user))
     cutout = doc.get("sprite_transparent")
     if not cutout:
         raise HTTPException(status_code=400, detail="This sprite has no background to shuffle.")
-    data_url, bg = composite_on_background(_decode(cutout), exclude=doc.get("sprite_bg"))
+    data_url, bg = composite_on_background(_decode(cutout), vtype=doc.get("vehicle_type"), exclude=doc.get("sprite_bg"))
     await db.car_records.update_one(
         {"id": record_id}, {"$set": {"sprite_image": data_url, "sprite_bg": bg}}
     )

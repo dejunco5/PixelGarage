@@ -13,19 +13,27 @@ logger = logging.getLogger(__name__)
 
 BG_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "assets", "sprite_bgs")
 
-# 10 pre-created backgrounds: 5 soft gradients + 5 subtle patterns.
-BACKGROUNDS = [
-    "bg_grad_cream_peach",
-    "bg_grad_sage_cream",
-    "bg_grad_dusty_blue_lavender",
-    "bg_grad_sand_terracotta",
-    "bg_grad_grey_offwhite",
-    "bg_pat_sunburst_rays",
-    "bg_pat_graph_grid",
-    "bg_pat_checkerboard",
-    "bg_pat_diagonal_stripes",
-    "bg_pat_polka_dots",
-]
+# 3 subtle, type-inspired backgrounds per recognized vehicle type.
+TYPE_SLUGS = {
+    "Car": "car", "Motorcycle": "motorcycle", "Scooter": "scooter",
+    "Bicycle": "bicycle", "Truck": "truck", "Van": "van", "Bus": "bus",
+    "Utility": "utility", "Tractor": "tractor", "Recreation": "recreation",
+    "Boat": "boat", "Airplane": "airplane", "Helicopter": "helicopter",
+    "Train": "train", "Other": "other",
+    # common synonyms the data may contain
+    "SUV": "car", "Crossover": "car", "Pickup": "truck", "Moped": "scooter",
+    "Yacht": "boat", "Jet": "airplane", "Snowmobile": "recreation",
+}
+
+BACKGROUNDS_BY_TYPE = {
+    slug: [f"bg_{slug}_1", f"bg_{slug}_2", f"bg_{slug}_3"]
+    for slug in TYPE_SLUGS.values()
+}
+
+
+def backgrounds_for_type(vtype: str | None):
+    slug = TYPE_SLUGS.get((vtype or "").strip(), "other")
+    return BACKGROUNDS_BY_TYPE.get(slug, BACKGROUNDS_BY_TYPE["other"])
 
 CANVAS = 1024
 SUBJECT_FRAC = 0.82  # sprite occupies ~82% of the canvas' longest edge
@@ -75,11 +83,14 @@ def _load_bg(bg_id: str) -> Image.Image:
     return bg
 
 
-def composite_on_background(cutout: Image.Image, bg_id: str | None = None, exclude: str | None = None):
-    """Center the cutout on a random (or given) background. Returns (data_url, bg_id)."""
+def composite_on_background(cutout: Image.Image, bg_id: str | None = None,
+                            vtype: str | None = None, exclude: str | None = None):
+    """Center the cutout on a background from the vehicle type's set.
+    Returns (data_url, bg_id)."""
     if bg_id is None:
-        pool = [b for b in BACKGROUNDS if b != exclude] or BACKGROUNDS
-        bg_id = random.choice(pool)
+        pool = backgrounds_for_type(vtype)
+        choices = [b for b in pool if b != exclude] or pool
+        bg_id = random.choice(choices)
     canvas = _load_bg(bg_id)
 
     w, h = cutout.size
@@ -102,9 +113,9 @@ DEMO_CUTOUT = os.path.join(os.path.dirname(os.path.dirname(__file__)), "assets",
 
 
 def composite_demo(exclude: str | None = None):
-    """Composite the pre-seeded demo cutout on a random background (no AI)."""
+    """Composite the pre-seeded demo cutout (a Car) on a Car background (no AI)."""
     cut = Image.open(DEMO_CUTOUT).convert("RGBA")
-    return composite_on_background(cut, exclude=exclude)
+    return composite_on_background(cut, vtype="Car", exclude=exclude)
 
 
 def _to_png_data_url(img: Image.Image) -> str:
@@ -113,13 +124,13 @@ def _to_png_data_url(img: Image.Image) -> str:
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
-def finalize_sprite(green_src, bg_id: str | None = None):
+def finalize_sprite(green_src, vtype: str | None = None, bg_id: str | None = None):
     """green render (bytes/data-url) -> dict with composited sprite, transparent
     cutout and the chosen background id. Returns None on failure."""
     try:
         img = _decode(green_src)
         cutout = green_screen_cutout(img)
-        composited, chosen = composite_on_background(cutout, bg_id)
+        composited, chosen = composite_on_background(cutout, bg_id, vtype=vtype)
         return {
             "sprite": composited,
             "sprite_transparent": _to_png_data_url(cutout),
