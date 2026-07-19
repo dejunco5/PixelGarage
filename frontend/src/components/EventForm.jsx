@@ -11,6 +11,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 
@@ -343,6 +344,7 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg" data-testid="event-form">
         <DialogHeader>
           <DialogTitle className="font-fredoka">{heading}</DialogTitle>
+          <DialogDescription className="sr-only">Fill in the event details, set a location on the map, and choose a date and time.</DialogDescription>
         </DialogHeader>
         {body}
       </DialogContent>
