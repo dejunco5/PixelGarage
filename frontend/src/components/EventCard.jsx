@@ -1,9 +1,10 @@
 import { Star, MapPin, Users, Calendar, Repeat } from "lucide-react";
-import { eventDateBadge, eventTime, fmtMiles, eventStart, recurrenceLabel } from "@/lib/eventUtils";
+import { eventDateBadge, eventTime, fmtMiles, eventStart, recurrenceLabel, eventTypeIcon } from "@/lib/eventUtils";
 
 export default function EventCard({ event, distanceKm, onOpen, onToggleInterested, busy }) {
   const past = event.is_past;
   const start = eventStart(event);
+  const TypeIcon = eventTypeIcon(event.type);
   return (
     <button
       type="button"
@@ -16,7 +17,7 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
           className="inline-flex items-center gap-1.5 font-vt323 text-xs uppercase tracking-[0.15em]"
           style={{ color: "hsl(var(--event-pin))" }}
         >
-          <span className="inline-block h-2.5 w-2.5 rotate-45 rounded-[2px]" style={{ background: "hsl(var(--event-pin))" }} />
+          <TypeIcon className="h-3.5 w-3.5" style={{ color: "hsl(var(--event-pin))" }} />
           {event.type}
         </span>
         <span className="flex items-center gap-1.5 font-vt323 text-xs uppercase tracking-widest text-muted-foreground">

@@ -841,6 +841,13 @@ html[data-theme="blueprint"] body::after {
     border-radius: 3px;
     transform: rotate(45deg);
 }
+/* Keep native date/time pickers from overflowing narrow form columns. */
+input[type="datetime-local"],
+input[type="date"] {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
 /* "You are here" marker — a ringed, pulsing dot distinct from scan/route pins. */
 .map-pin-me {
     width: 22px;
