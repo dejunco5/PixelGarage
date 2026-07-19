@@ -16,9 +16,26 @@ router = APIRouter()
 @router.get("/demo/recognize")
 async def demo_recognize(user: dict = Depends(current_user)):
     """Return the fixed generic demo car (matches the pre-filled Scan photo) so
-    guests experience the scan flow without any AI call. Read-only."""
+    guests experience the scan flow without any AI call. The sprite is the
+    pre-seeded transparent cutout composited on a random cozy background."""
     from demo_assets import DEMO_SCAN_CAR
-    return dict(DEMO_SCAN_CAR)
+    from services.sprites import composite_demo
+    car = dict(DEMO_SCAN_CAR)
+    try:
+        sprite, bg = composite_demo()
+        car["sprite_image"] = sprite
+        car["sprite_bg"] = bg
+    except Exception:
+        pass
+    return car
+
+
+@router.get("/demo/shuffle-bg")
+async def demo_shuffle_bg(exclude: str | None = None, user: dict = Depends(current_user)):
+    """Re-composite the demo cutout on a fresh random background (no AI, no write)."""
+    from services.sprites import composite_demo
+    sprite, bg = composite_demo(exclude=exclude)
+    return {"sprite_image": sprite, "sprite_bg": bg}
 
 
 @router.post("/recognize")

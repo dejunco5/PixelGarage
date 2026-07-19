@@ -120,6 +120,28 @@ async def update_owned(record_id: str, req: OwnedUpdate, user: dict = Depends(cu
     return {"id": record_id, "owned": bool(req.owned)}
 
 
+@router.post("/garage/{record_id}/shuffle-bg")
+async def shuffle_background(record_id: str, user: dict = Depends(current_user)):
+    """Re-roll the sprite's background from the stored transparent cutout.
+    Allowed only before the scan is collected (backgrounds lock on collect).
+    No AI call — just a fresh composite."""
+    from services.sprites import composite_on_background, _decode
+    doc = await db.car_records.find_one({"id": record_id, "user_id": user["user_id"]})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Record not found")
+    if doc.get("collected"):
+        raise HTTPException(status_code=409, detail="Background is locked once the vehicle is collected.")
+    cutout = doc.get("sprite_transparent")
+    if not cutout:
+        raise HTTPException(status_code=400, detail="This sprite has no background to shuffle.")
+    data_url, bg = composite_on_background(_decode(cutout), exclude=doc.get("sprite_bg"))
+    await db.car_records.update_one(
+        {"id": record_id}, {"$set": {"sprite_image": data_url, "sprite_bg": bg}}
+    )
+    return {"sprite_image": data_url, "sprite_bg": bg}
+
+
+
 @router.get("/garage", response_model=List[CarRecord])
 async def get_garage(
     type: str = Query("all", alias="type"),

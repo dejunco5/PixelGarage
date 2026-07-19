@@ -1,0 +1,29 @@
+{
+  "summary": "Frontend-only verification of the Shuffle Background feature on the guest demo scan. All 5 review-request criteria PASS. Entered demo mode via demo-mode-btn on /login, navigated to /scan, clicked analyze-btn on the pre-filled demo capture, and waited ~2s for ResultView. The demo sprite (Sunset Cruiser) renders as a composited data-URL image on a soft neutral background (NOT a dark box, NOT green). Shuffle Background button is visible; clicking it 5 consecutive times produced a different sprite_image src on 5/5 clicks with no error toasts and only a brief spinner. Guest sees 'Sign up to save this' (demo-save-signup), no collect-btn.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "ScanPage.jsx handleShuffleBg (L102-113): correctly branches by user.is_guest — guest uses GET /demo/shuffle-bg with the current sprite_bg as exclude= param, real user uses POST /garage/:id/shuffle-bg. State merge updates sprite_image + sprite_bg in-place; car identity untouched. Good.",
+    "ResultView.jsx L253-263: shuffle-bg-btn is gated on !unknown && onShuffleBg, has its own local `shuffling` state driving Loader2 spinner and disabled attr — correct UX (no double-click race).",
+    "ResultView.jsx L253: button only renders when there is a sprite_image AND onShuffleBg is passed — matches the request that Shuffle appears near Download Sprite.",
+    "CapturePanel.jsx L15: preview pre-seeded to DEMO_PHOTO when demo={true}, and confirm() bypasses rightsAccepted for demo — that is how the analyze-btn 'starts the demo scan without uploading', as expected by the review request.",
+    "Non-blocking: initial onboarding modal (Welcome to PixelGarage) intercepts pointer events for a few seconds after entering demo. Not a bug, but callers/tests need to dismiss it before hitting analyze-btn. Real users click Skip/Next themselves so this is fine in prod."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (frontend-only per request)", "frontend": "5/5 review-request bullets PASS"},
+  "test_credentials": "Guest demo mode entered via data-testid=demo-mode-btn on /login (no password needed). Per /app/memory/test_credentials.md.",
+  "seed_data_creation": "None. All actions were read-only demo GETs (/demo/recognize, /demo/shuffle-bg).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Demo scan requires an interstitial to be dismissed on first demo entry: after clicking demo-mode-btn, a 'Welcome to PixelGarage' Dialog appears with a Skip button (text=Skip). It intercepts pointer events on /scan too — playwright scripts must click Skip before clicking analyze-btn. The demo capture is pre-filled with a red-car photo; hitting analyze-btn (label 'Scan & Analyze') triggers the 1.6s fake-delay + GET /demo/recognize. sprite_image comes back as a data:image/png;base64 URL sized 1024x1024. Shuffle sends the current sprite_bg as exclude= param so the same bg won't repeat back-to-back.",
+  "verified_scenarios": [
+    "[PASS] GUEST DEMO SCAN: /login → demo-mode-btn → dismissed onboarding Skip → /scan → capture-preview pre-filled → analyze-btn clicked → result-view appears with result-title='Sunset Cruiser'. Time from click to result-view ~2s (matches 1.6s artificial delay).",
+    "[PASS] SPRITE ON COZY BG: img[data-testid=result-sprite] naturalWidth=1024, naturalHeight=1024, src starts with 'data:image/png;base64,...' (server-composited data URL, initial length 698446 chars). Visible sprite in screenshot shows the vehicle on a soft neutral gradient — NOT a plain dark box, NOT green. Toast 'Identified: Sunset Cruiser — Demo sprite — sign up to scan your own vehicles.' shown.",
+    "[PASS] SHUFFLE BUTTON PRESENT: data-testid=shuffle-bg-btn visible, sits inline next to download-sprite-btn as required by spec. No share-sprite-btn in demo mode (correct — that's for real users with a saved id).",
+    "[PASS] SHUFFLE WORKS: 5 consecutive clicks on shuffle-bg-btn all changed the sprite_image src (5/5, new base64 lengths 1909574, 2204754, 505514, 486406, 2204754 — varying because backgrounds are different image assets). Brief spinner visible during each call. Car identity/title 'Sunset Cruiser' unchanged across shuffles.",
+    "[PASS] NO AI / FAST / NO ERRORS: Each shuffle completed under 1.2s wait; no toast with data-type=error, no elements matching .error/[class*=error] appeared. Server-side composite via GET /demo/shuffle-bg?exclude=<bg> — no AI credit consumed.",
+    "[PASS] COLLECTED LEGEND / GUEST: demo-save-signup ('Sign up to save this') is visible; collect-btn is NOT present in the DOM; collect-scan-btn is NOT present. Guests correctly cannot collect."
+  ]
+}

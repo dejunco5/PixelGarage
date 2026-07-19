@@ -1,4 +1,5 @@
-import { RotateCcw, Download, Car, Check, Repeat, Loader2, Key, Share2, PenLine, Tag } from "lucide-react";
+import { useState } from "react";
+import { RotateCcw, Download, Car, Check, Repeat, Loader2, Key, Share2, PenLine, Tag, Shuffle } from "lucide-react";
 import { shareSprite } from "@/lib/share";
 import { formatColorLivery, formatTrim } from "@/lib/mapUtils";
 import { VehicleTraitSelector } from "@/components/VehicleTraits";
@@ -30,10 +31,22 @@ export default function ResultView({
   setTraits,
   demo = false,
   onSignup,
+  onShuffleBg,
 }) {
   const vt = (result.vehicle_type || "").toLowerCase();
   const unknown = !vt || ["none", "unknown", "n/a"].includes(vt);
   const trim = formatTrim(result);
+  const [shuffling, setShuffling] = useState(false);
+
+  const shuffleBg = async () => {
+    if (shuffling || !onShuffleBg) return;
+    setShuffling(true);
+    try {
+      await onShuffleBg();
+    } finally {
+      setShuffling(false);
+    }
+  };
 
   const download = () => {
     if (!result.sprite_image) return;
@@ -237,6 +250,17 @@ export default function ResultView({
 
         {result.sprite_image && (
           <div className="mt-3 flex flex-wrap items-center gap-5">
+            {!unknown && onShuffleBg && (
+              <button
+                data-testid="shuffle-bg-btn"
+                onClick={shuffleBg}
+                disabled={shuffling}
+                className="flex items-center gap-2 font-fredoka text-sm font-semibold text-foreground transition-opacity hover:opacity-70 disabled:opacity-50"
+              >
+                {shuffling ? <Loader2 className="h-4 w-4 animate-spin" /> : <Shuffle className="h-4 w-4" />}
+                Shuffle Background
+              </button>
+            )}
             <button
               data-testid="download-sprite-btn"
               onClick={download}
