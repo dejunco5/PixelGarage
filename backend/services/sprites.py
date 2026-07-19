@@ -75,9 +75,11 @@ def _load_bg(bg_id: str) -> Image.Image:
     return bg
 
 
-def composite_on_background(cutout: Image.Image, bg_id: str | None = None):
+def composite_on_background(cutout: Image.Image, bg_id: str | None = None, exclude: str | None = None):
     """Center the cutout on a random (or given) background. Returns (data_url, bg_id)."""
-    bg_id = bg_id or random.choice(BACKGROUNDS)
+    if bg_id is None:
+        pool = [b for b in BACKGROUNDS if b != exclude] or BACKGROUNDS
+        bg_id = random.choice(pool)
     canvas = _load_bg(bg_id)
 
     w, h = cutout.size
@@ -94,6 +96,15 @@ def composite_on_background(cutout: Image.Image, bg_id: str | None = None):
     canvas.convert("RGB").save(buf, format="PNG")
     data_url = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
     return data_url, bg_id
+
+
+DEMO_CUTOUT = os.path.join(os.path.dirname(os.path.dirname(__file__)), "assets", "demo", "demo_cutout.png")
+
+
+def composite_demo(exclude: str | None = None):
+    """Composite the pre-seeded demo cutout on a random background (no AI)."""
+    cut = Image.open(DEMO_CUTOUT).convert("RGBA")
+    return composite_on_background(cut, exclude=exclude)
 
 
 def _to_png_data_url(img: Image.Image) -> str:

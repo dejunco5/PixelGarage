@@ -99,6 +99,19 @@ export default function ScanPage() {
     }
   };
 
+  const handleShuffleBg = async () => {
+    if (!result?.sprite_image) return;
+    try {
+      const url = user?.is_guest
+        ? `/demo/shuffle-bg${result.sprite_bg ? `?exclude=${result.sprite_bg}` : ""}`
+        : `/garage/${result.id}/shuffle-bg`;
+      const { data } = user?.is_guest ? await api.get(url) : await api.post(url);
+      setResult((r) => ({ ...r, sprite_image: data.sprite_image, sprite_bg: data.sprite_bg }));
+    } catch {
+      toast.error("Couldn't shuffle the background. Please try again.");
+    }
+  };
+
   const handleScanAgain = async () => {
     // Discard the uncollected scan so it never accumulates (real users only).
     if (!user?.is_guest && result?.id) {
@@ -189,6 +202,7 @@ export default function ScanPage() {
           setTraits={setTraits}
           demo={user?.is_guest}
           onSignup={goSignup}
+          onShuffleBg={handleShuffleBg}
         />
       ) : status === "processing" ? (
         <ProcessingOverlay />
