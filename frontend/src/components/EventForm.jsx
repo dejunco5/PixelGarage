@@ -231,6 +231,7 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
               flyToken={flyToken}
               onPick={onPinMove}
               onViewport={setViewbox}
+              precision={precision}
             />
             <span className="flex items-center gap-1.5 font-nunito text-xs text-muted-foreground">
               <Crosshair className="h-3 w-3 text-primary" />

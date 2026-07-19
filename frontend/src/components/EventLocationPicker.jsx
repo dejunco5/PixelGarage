@@ -1,6 +1,8 @@
 import { useEffect } from "react";
-import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from "react-leaflet";
-import { eventIcon } from "@/lib/mapUtils";
+import { MapContainer, TileLayer, Marker, Circle, useMapEvents, useMap } from "react-leaflet";
+import { eventIcon, themeColor } from "@/lib/mapUtils";
+
+const FUZZ_RADIUS_M = 500;
 
 function ClickHandler({ onPick }) {
   useMapEvents({
@@ -49,11 +51,13 @@ function InvalidateOnMount() {
   return null;
 }
 
-export default function EventLocationPicker({ lat, lng, defaultCenter, flyToken, onPick, onViewport }) {
+export default function EventLocationPicker({ lat, lng, defaultCenter, flyToken, precision, onPick, onViewport }) {
   const hasPin = lat != null && lng != null;
   const center = hasPin ? [lat, lng] : (defaultCenter || [20, 0]);
+  const obscured = precision === "obscured";
+  const ring = themeColor("--event-pin");
   return (
-    <div data-testid="event-location-map" className="overflow-hidden rounded-xl border-2 border-border">
+    <div data-testid="event-location-map" data-vaul-no-drag className="overflow-hidden rounded-xl border-2 border-border">
       <MapContainer
         center={center}
         zoom={hasPin ? 15 : (defaultCenter ? 11 : 2)}
@@ -68,6 +72,13 @@ export default function EventLocationPicker({ lat, lng, defaultCenter, flyToken,
         <ClickHandler onPick={onPick} />
         <ViewportReporter onViewport={onViewport} />
         <FlyTo lat={lat} lng={lng} flyToken={flyToken} />
+        {hasPin && obscured && (
+          <Circle
+            center={[lat, lng]}
+            radius={FUZZ_RADIUS_M}
+            pathOptions={{ color: ring, fillColor: ring, fillOpacity: 0.15, weight: 2, dashArray: "4 4" }}
+          />
+        )}
         {hasPin && (
           <Marker
             position={[lat, lng]}

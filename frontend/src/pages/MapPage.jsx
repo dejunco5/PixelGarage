@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Circle, Popup, useMap } from "react-leaflet";
 import { Map as MapIcon, Loader2, User, Route as RouteIcon, Clock, LocateFixed, Flame, Heart, CalendarDays, MapPin, Repeat } from "lucide-react";
 import { toast } from "sonner";
 import api from "@/lib/api";
-import { carIcon, routeIcon, eventIcon, meIcon, haversineKm, formatWhen } from "@/lib/mapUtils";
+import { carIcon, routeIcon, eventIcon, meIcon, haversineKm, formatWhen, themeColor } from "@/lib/mapUtils";
 import RoutePreview from "@/components/RoutePreview";
 import { formatDistance, formatDuration, formatTemp, weatherIcon } from "@/lib/routeUtils";
 import { eventDateBadge, eventTime } from "@/lib/eventUtils";
@@ -573,6 +573,16 @@ export default function MapPage() {
               </Marker>
             )}
             {showScans && points.map((p) => (
+              p.location_precision === "obscured" ? (
+                <Circle
+                  key={`scan-fuzz-${p.id}`}
+                  center={[p.lat, p.lng]}
+                  radius={500}
+                  pathOptions={(() => { const c = themeColor("--primary"); return { color: c, fillColor: c, fillOpacity: 0.12, weight: 2, dashArray: "4 4" }; })()}
+                />
+              ) : null
+            ))}
+            {showScans && points.map((p) => (
               <Marker
                 key={p.id}
                 position={[p.lat, p.lng]}
@@ -600,6 +610,16 @@ export default function MapPage() {
                   <RoutePopup r={r} />
                 </Popup>
               </Marker>
+            ))}
+            {showEvents && events.map((e) => (
+              e.precision === "obscured" ? (
+                <Circle
+                  key={`event-fuzz-${e.id}`}
+                  center={[e.lat, e.lng]}
+                  radius={500}
+                  pathOptions={(() => { const c = themeColor("--event-pin"); return { color: c, fillColor: c, fillOpacity: 0.12, weight: 2, dashArray: "4 4" }; })()}
+                />
+              ) : null
             ))}
             {showEvents && events.map((e) => (
               <Marker

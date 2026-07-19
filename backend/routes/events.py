@@ -275,6 +275,7 @@ async def events_map(user: dict = Depends(optional_user)):
             "id": d["id"], "title": d.get("title"), "type": d.get("type"),
             "lat": loc["lat"], "lng": loc["lng"], "start_at": ns,
             "recurrence": d.get("recurrence") or "none",
+            "precision": loc.get("precision") or "exact",
         })
     return pins
 
