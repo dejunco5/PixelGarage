@@ -331,3 +331,13 @@
 - Swapped seeded new-type sprites to the improved high-quality renders: Pinarello Dogma (side-profile bicycle), Segway Ninebot (scooter, re-rendered), Toyota Forklift (utility), Club Car Onward (recreation).
 - Added 3 new demo vehicles to demo@pixelgarage.app so the Types explorer showcases more variety: Sea Ray Sundancer (Boat), Airbus A320 (Airplane), Airbus Helicopters H145 (Helicopter) — using the type-aware side-profile renders. Demo account now at 10/15 types caught; new type badges earned (boat/airplane/helicopter tier 1).
 - Fix: initial sprite-swap matched by make='Toyota' and accidentally overwrote the Toyota Supra (Car) sprite; restored the Supra's original sprite + pexels photo from recover_demo_garage.py.
+
+## Secret-theme overlays consistency + persistence fix (2026-07-19)
+- All 6 secret themes now hide the default car-pattern (body::before) and render their own distinctive body::after overlay (previously only gameboy/trailblazer/blueprint did):
+  - Neon Cruise: synthwave perspective grid + magenta horizon glow.
+  - Pit Lane: subtle racing checkered-flag weave (repeating-conic-gradient).
+  - Arcade Noir: amber arcade dot-matrix.
+  - Trailblazer: replaced the concentric-circle gradient with an AI-generated authentic topographic contour-line texture (terracotta lines, transparent PNG, cover) per user reference.
+  - (gameboy scanlines + blueprint grid unchanged.)
+- CRITICAL FIX (from testing iter67): SettingsUpdate Pydantic model rejected the 6 secret theme ids in the theme/lightTheme/darkTheme Literals → PUT /api/settings 422 → secret theme reverted on reload. Added the 6 ids to all three Literals; verified PUT now returns 200 for gameboy/neon → persists across reload.
+- Verified via screenshots: all 4 overlays render and replace the vehicle background; theme applies + persists.
