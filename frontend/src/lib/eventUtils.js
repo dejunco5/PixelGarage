@@ -8,6 +8,22 @@ export const EVENT_TYPES = [
   "Other",
 ];
 
+import { Coffee, Trophy, Users, Flag, Gavel, Route, CalendarDays } from "lucide-react";
+
+export const EVENT_TYPE_ICONS = {
+  "Cars & Coffee": Coffee,
+  Show: Trophy,
+  Meet: Users,
+  "Track Day": Flag,
+  Auction: Gavel,
+  Cruise: Route,
+  Other: CalendarDays,
+};
+
+export function eventTypeIcon(type) {
+  return EVENT_TYPE_ICONS[type] || CalendarDays;
+}
+
 export const RECURRENCE_OPTIONS = [
   { id: "none", label: "Does not repeat" },
   { id: "daily", label: "Daily" },

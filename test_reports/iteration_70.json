@@ -1,0 +1,31 @@
+{
+  "summary": "Frontend-only E2E of the 3 Events polish items on the deployed preview: (a) datetime-local inputs fit-within-form at 390 / 900 / 1440 widths, (b) event card + event detail headers use type-specific lucide icons instead of the rotated diamond, and (c) 'Hosted by' line now shows the host avatar + name and navigates to /u/<creator_id>. Map pins are still diamond-shaped. All 7 requested bullets PASS. 0 critical bugs, 0 minor bugs.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "EventForm.jsx (l.175-184): Starts/Ends grid uses `grid-cols-1 sm:grid-cols-2` + `min-w-0` on each column; combined with the global `input[type=datetime-local]{max-width:100%;min-width:0;box-sizing:border-box}` in index.css (l.844-850), the native pickers no longer overflow the dialog/drawer container at any tested width. Verified via bounding boxes.",
+    "eventUtils.js exports EVENT_TYPE_ICONS + eventTypeIcon(type) — clean single source of truth used by both EventCard.jsx (l.7,l.20) and EventDetail.jsx (l.92). Consistent across card + detail.",
+    "EventDetail.jsx (l.116-131): 'Hosted by' button uses `data-testid=event-detail-host`, shows creator_picture <img> (or User fallback), and calls `go(/u/<creator_id>)` — matches app-wide public profile route. Nicely done.",
+    "MapPage.jsx / .map-pin CSS untouched — the event diamond styling (rotate(45deg), event-pin color) is still in effect; confirmed 2 pins with a transform matrix and a visible cyan diamond in the screenshot.",
+    "Minor a11y nit (pre-existing, not part of this iter): DialogContent for EventForm logs `Missing Description or aria-describedby` warning. Non-blocking."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (frontend-only per request)", "frontend": "7/7 test bullets PASS"},
+  "test_credentials": "demo@pixelgarage.app / Demo1234! (temp is_admin=true, per PRD).",
+  "seed_data_creation": "None. Used pre-existing events: Weekly Coffee Run (evt_019cc5b7c2ef, Cars & Coffee), Vintage JDM Show (evt_b849e6aea970, Show), Saturday Cars & Coffee (evt_36b2230bb8e7), TEST_Recur_mizamm (Meet), TEST_Meet_zshhfp (Meet).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "All three polish items shipped correctly. Bounding-box measurements at 390/900/1440 widths confirm the datetime inputs no longer overflow the form container and stack on mobile / sit side-by-side on tablet+desktop. Card+detail headers render lucide-{coffee,trophy,users,flag,gavel,route,calendar} per event type; map pins keep the rotated-square diamond. Host row is an anchor-style button to /u/<creator_id> with avatar.",
+  "verified_scenarios": [
+    "[PASS] TIME INPUTS FIT (390x844 mobile drawer): form(width=390) — start-input at x=18,w=354,y=506.9; end-input at x=18,w=354,y=590.9. Both fully inside form (right edge 372 <= 390), stacked vertically (no overlap).",
+    "[PASS] TIME INPUTS FIT (900x1024 tablet dialog): form(x=194,w=512) — start(x=219,w=225,y=518.5), end(x=456,w=225,y=518.5). Side-by-side at same y, both right edges (444 & 681) inside form right (706), no overlap.",
+    "[PASS] TIME INPUTS FIT (1440x900 desktop dialog): form(x=464,w=512) — start(x=489,w=225,y=494), end(x=726,w=225,y=494). Side-by-side, both within form (right edges 714 & 951 vs form right 976).",
+    "[PASS] EVENT CARD HEADER ICON: 5 cards inspected. 'CARS & COFFEE' cards contain <svg class='lucide lucide-coffee'>, SHOW card contains lucide-trophy, MEET cards contain lucide-users in the header type row. No .event-pin-square/rotated diamond in card headers.",
+    "[PASS] EVENT DETAIL HEADER ICON (desktop /events/:id): Meet event detail rendered lucide-users svg with color hsl(var(--event-pin)) in the header; Cars & Coffee event (Weekly Coffee Run) rendered lucide-coffee — screenshot confirms coffee-cup icon before 'CARS & COFFEE' label.",
+    "[PASS] MAP STILL USES DIAMOND: On /map with Events filter on, `.leaflet-marker-icon .map-pin` sample of 15 elements yields 2 with a non-'none' CSS transform (matrix — the rotate(45deg) applied by .map-pin.event-pin). Screenshot shows a cyan diamond pin in the central US.",
+    "[PASS] HOSTED-BY AVATAR + LINK: event-detail-host contains <img class='h-6 w-6 rounded-full object-cover' src='/avatars/av1.png'> + 'Demo Driver' text. Clicking navigates https://.../events/evt_881b0b67c781 -> https://.../u/user_0b68678eafe9 (host's public profile). Same shape on Weekly Coffee Run.",
+    "[PASS] REGRESSION on /events/evt_019cc5b7c2ef: 'Repeats weekly' pill visible, exact address '123 Congress Ave, Austin, TX 78701' visible, event-detail-calendar button visible/clickable, event-detail-interested toggle visible. No console errors beyond a single pre-login 401 (auth session probe, expected)."
+  ]
+}

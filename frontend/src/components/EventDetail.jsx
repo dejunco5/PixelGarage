@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import { eventWhenLong, eventStart, eventEnd, recurrenceLabel } from "@/lib/eventUtils";
+import { eventWhenLong, eventStart, eventEnd, recurrenceLabel, eventTypeIcon } from "@/lib/eventUtils";
 import EventForm from "@/components/EventForm";
 
 export default function EventDetail({ eventId, onChanged, onClose }) {
@@ -89,7 +89,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
   return (
     <div data-testid="event-detail" className="overflow-hidden rounded-2xl border-[3px] border-foreground/15 bg-card shadow-[4px_4px_0_0_hsl(var(--foreground)/0.1)]">
       <div className="flex items-center gap-2 border-b-2 border-foreground/10 bg-muted/40 px-5 py-2.5">
-        <span className="inline-block h-3 w-3 rotate-45 rounded-[2px]" style={{ background: "hsl(var(--event-pin))" }} />
+        {(() => { const TypeIcon = eventTypeIcon(ev.type); return <TypeIcon className="h-4 w-4" style={{ color: "hsl(var(--event-pin))" }} />; })()}
         <span className="font-vt323 text-sm uppercase tracking-[0.15em]" style={{ color: "hsl(var(--event-pin))" }}>{ev.type}</span>
         {ev.is_past && <span className="ml-auto rounded-full border border-border bg-muted px-2 py-0.5 font-vt323 text-[10px] uppercase tracking-widest text-muted-foreground">Ended</span>}
       </div>
@@ -111,7 +111,24 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
               <button onClick={() => go(`/map?lat=${ev.location?.lat}&lng=${ev.location?.lng}&eid=${ev.id}`)} className="text-primary underline-offset-2 hover:underline" data-testid="event-detail-view-map">View on map</button>
             </span>
           </p>
-          <p className="flex items-center gap-2"><User className="h-4 w-4 text-primary" /> Hosted by {ev.creator_name}</p>
+          <p className="flex items-center gap-2">
+            <span className="flex items-center gap-1 text-foreground/70"><User className="h-4 w-4 text-primary" /> Hosted by</span>
+            <button
+              data-testid="event-detail-host"
+              onClick={() => ev.creator_id && go(`/u/${ev.creator_id}`)}
+              disabled={!ev.creator_id}
+              className="flex items-center gap-1.5 disabled:cursor-default"
+            >
+              {ev.creator_picture ? (
+                <img src={ev.creator_picture} alt="" className="h-6 w-6 rounded-full object-cover" />
+              ) : (
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/15 text-primary">
+                  <User className="h-3 w-3" />
+                </span>
+              )}
+              <span className="font-fredoka font-semibold text-foreground hover:text-primary">{ev.creator_name}</span>
+            </button>
+          </p>
           <p className="flex items-center gap-2"><Users className="h-4 w-4 text-primary" /> {ev.interested_count} interested</p>
           {ev.url && (
             <p className="flex items-center gap-2"><LinkIcon className="h-4 w-4 text-primary" />
