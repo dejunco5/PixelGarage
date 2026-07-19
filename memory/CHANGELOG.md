@@ -383,7 +383,9 @@
 - Verified via curl: create + time validation (400), list/upcoming/near-me/map, get, update, interested on/off, report, admin list/hide/reports, hidden→404 for anon. Test data reverted.
 - PENDING (next): frontend UI — Events tab (list + create dialog reusing place picker), diamond map pin + legend entry, event detail, admin moderation panel. RSVP decided as "Interested"-only; event map marker = diamond.
 
-## Vehicle-type-specific sprite backgrounds (2026-07-19)
+## Events: exact-address pin + search (2026-07-19)
+- `EventForm.submit()` now geocodes the optional **exact address** via `/geo/search` and uses those precise coords for `location.lat/lng`, so the map pin and the detail "View on map" land on the exact spot (falls back to the picked place if the address can't be resolved). Added a helper hint under the field. Verified: geocode of "1600 Pennsylvania Ave NW" → 38.8976/-77.0366; testing agent iter74 confirmed the pin lands there.
+- **Events search**: `EventsPanel` gained an `events-search` box (with clear button) that filters the loaded events client-side across title / location name / address / type / description. Verified iter74 (4/4 PASS).
 - Replaced the 10 generic backgrounds with **3 subtle, type-inspired patterns per vehicle type** (15 types × 3 = 45), generated deterministically with PIL (`scripts/make_type_backgrounds.py`) in 3 neutral cozy palettes (cream / sage-grey / blue-grey), low-contrast so they never compete with sprites or themes. Motifs are type-themed (car=tread/lanes/wheels, airplane=clouds/contrails/planes, boat=waves/portholes, train=tracks, etc.). Old `bg_grad_*`/`bg_pat_*` deleted.
 - `services/sprites.py`: `BACKGROUNDS_BY_TYPE` + `backgrounds_for_type(vtype)` (with synonym map incl. SUV→car); `composite_on_background(..., vtype=, exclude=)` and `finalize_sprite(green, vtype)` now pick from the recognized type's set. `generate_sprite` passes `car['vehicle_type']`.
 - **Shuffle now stays within the type's 3 backgrounds** — `POST /garage/:id/shuffle-bg` uses the record's `vehicle_type`; `GET /demo/shuffle-bg` uses Car. Verified via curl (truck→only bg_truck_*, demo→only bg_car_*).
