@@ -326,3 +326,8 @@
 - Standardized framing clause: subject "fills roughly 85% of the frame, centered" for consistent thumbnails.
 - Removed the "No text" rule entirely (user OK with text given copyright protections); kept "No watermark, single vehicle." for both livery and non-livery paths. Dropped the old text_rule branch.
 - Verified by re-rendering the 5 affected types with the new prompt — bicycle/boat/airplane/helicopter/other all frame better and read more clearly. Prompt-only change; no schema/API impact; affects future scans.
+
+## Demo garage: improved sprites + boat/airplane/helicopter added (2026-07-19)
+- Swapped seeded new-type sprites to the improved high-quality renders: Pinarello Dogma (side-profile bicycle), Segway Ninebot (scooter, re-rendered), Toyota Forklift (utility), Club Car Onward (recreation).
+- Added 3 new demo vehicles to demo@pixelgarage.app so the Types explorer showcases more variety: Sea Ray Sundancer (Boat), Airbus A320 (Airplane), Airbus Helicopters H145 (Helicopter) — using the type-aware side-profile renders. Demo account now at 10/15 types caught; new type badges earned (boat/airplane/helicopter tier 1).
+- Fix: initial sprite-swap matched by make='Toyota' and accidentally overwrote the Toyota Supra (Car) sprite; restored the Supra's original sprite + pexels photo from recover_demo_garage.py.
