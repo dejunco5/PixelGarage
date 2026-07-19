@@ -12,6 +12,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
 import { Switch } from "@/components/ui/switch";
 import ThemePicker from "@/components/ThemePicker";
+import ManageMembership from "@/components/ManageMembership";
 import { themeMode } from "@/lib/themes";
 import api from "@/lib/api";
 
@@ -145,7 +146,15 @@ export default function SettingsPage() {
       </p>
 
       <div className="space-y-4">
-        <p data-testid="settings-section-preferences" className="px-1 pt-1 font-vt323 text-lg uppercase tracking-widest text-secondary">
+        {!isGuest && (
+          <>
+            <p data-testid="settings-section-membership" className="px-1 pt-1 font-vt323 text-lg uppercase tracking-widest text-secondary">
+              Membership
+            </p>
+            <ManageMembership />
+          </>
+        )}
+        <p data-testid="settings-section-preferences" className="px-1 pt-4 font-vt323 text-lg uppercase tracking-widest text-secondary">
           Preferences
         </p>
         {/* Appearance / theme picker */}

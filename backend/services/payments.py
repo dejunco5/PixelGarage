@@ -1,18 +1,15 @@
 from datetime import datetime, timezone, timedelta
 
 from core.db import db
-from core.config import PRO_DAYS
+from core.config import PRO_DAYS, SUPPORTER_DAYS
 from services.notifications import notify_pro
 
 
-async def grant_pro(user_id: str):
-    """Extend the user's Pro window by PRO_DAYS from now (or from current expiry)."""
-    user = await db.users.find_one({"user_id": user_id})
-    if not user:
-        return
+def _extend_window(user: dict, field: str, days: int) -> str:
+    """Return an ISO expiry that extends `field` by `days` from now or current expiry."""
     now = datetime.now(timezone.utc)
     base = now
-    cur = user.get("pro_until")
+    cur = user.get(field)
     if cur:
         if isinstance(cur, str):
             try:
@@ -24,18 +21,45 @@ async def grant_pro(user_id: str):
                 cur = cur.replace(tzinfo=timezone.utc)
             if cur > now:
                 base = cur
-    new_until = (base + timedelta(days=PRO_DAYS)).isoformat()
+    return (base + timedelta(days=days)).isoformat()
+
+
+async def grant_pro(user_id: str):
+    """Extend the user's Pro window by PRO_DAYS from now (or from current expiry)."""
+    user = await db.users.find_one({"user_id": user_id})
+    if not user:
+        return
+    new_until = _extend_window(user, "pro_until", PRO_DAYS)
     await db.users.update_one({"user_id": user_id}, {"$set": {"pro_until": new_until}})
 
 
+async def grant_supporter(user_id: str):
+    """Extend the user's Supporter window by SUPPORTER_DAYS and re-enable renewal."""
+    user = await db.users.find_one({"user_id": user_id})
+    if not user:
+        return
+    new_until = _extend_window(user, "supporter_until", SUPPORTER_DAYS)
+    await db.users.update_one(
+        {"user_id": user_id},
+        {"$set": {"supporter_until": new_until, "supporter_renew": True}},
+    )
+
+
 async def process_paid_session(session_id: str):
-    """Idempotently mark a transaction paid and grant Pro exactly once."""
+    """Idempotently mark a transaction paid and grant the purchased tier exactly once."""
     txn = await db.payment_transactions.find_one({"session_id": session_id})
     if not txn or txn.get("payment_status") == "paid":
         return
     await db.payment_transactions.update_one(
         {"session_id": session_id}, {"$set": {"payment_status": "paid", "status": "complete"}}
     )
-    if txn.get("user_id"):
-        await grant_pro(txn["user_id"])
-        await notify_pro(txn["user_id"], "welcome", dedupe_key=f"pro_welcome:{session_id}")
+    uid = txn.get("user_id")
+    if not uid:
+        return
+    purpose = (txn.get("metadata") or {}).get("purpose") or "pro_upgrade"
+    if purpose == "supporter":
+        await grant_supporter(uid)
+        await notify_pro(uid, "supporter_welcome", dedupe_key=f"supporter_welcome:{session_id}")
+    else:
+        await grant_pro(uid)
+        await notify_pro(uid, "welcome", dedupe_key=f"pro_welcome:{session_id}")

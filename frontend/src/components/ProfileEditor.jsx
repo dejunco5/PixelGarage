@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
-import { Upload, Loader2, MapPin, Check, Search, X } from "lucide-react";
+import { Upload, Loader2, MapPin, Check, Search, X, Sparkles } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -27,8 +27,15 @@ import { useAuth } from "@/context/AuthContext";
 
 const PRESET_AVATARS = Array.from({ length: 10 }, (_, i) => `/avatars/av${i + 1}.png`);
 
+// Unlockable special avatars — Supporter (and Admin) get the Golden Cruiser,
+// Admins get the exclusive Chrome Warden.
+const SPECIAL_AVATARS = [
+  { src: "/avatars/av_supporter.png", label: "Golden Cruiser", tier: "supporter" },
+  { src: "/avatars/av_admin.png", label: "Chrome Warden", tier: "admin" },
+];
+
 export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
-  const { checkAuth } = useAuth();
+  const { checkAuth, user: authUser } = useAuth();
   const isMobile = useIsMobile();
   const [name, setName] = useState(user.name || "");
   const [email, setEmail] = useState(user.email || "");
@@ -100,6 +107,9 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
   };
 
   const models = dcMake ? CAR_MAKES[dcMake] || [] : [];
+  const specialAvatars = SPECIAL_AVATARS.filter((a) =>
+    a.tier === "admin" ? authUser?.is_admin : authUser?.is_supporter || authUser?.is_admin
+  );
   const canEditEmail = user.auth_provider === "email";
   const emailChanged =
     canEditEmail && email.trim().toLowerCase() !== (user.email || "").toLowerCase();
@@ -191,6 +201,34 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
                 onChange={(e) => onUpload(e.target.files?.[0])}
               />
             </div>
+            {specialAvatars.length > 0 && (
+              <div className="mt-1 flex flex-col gap-2 rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 p-3">
+                <span className="flex items-center gap-1.5 font-vt323 text-xs uppercase tracking-widest text-primary">
+                  <Sparkles className="h-3.5 w-3.5" /> Special avatars
+                </span>
+                <div className="flex flex-wrap gap-2.5">
+                  {specialAvatars.map((a) => (
+                    <button
+                      key={a.src}
+                      type="button"
+                      data-testid={`avatar-special-${a.tier}`}
+                      onClick={() => setPicture(a.src)}
+                      title={a.label}
+                      className={`relative h-14 w-14 overflow-hidden rounded-full transition-transform duration-150 hover:-translate-y-0.5 ${
+                        picture === a.src ? "ring-2 ring-primary" : "ring-1 ring-border/60"
+                      }`}
+                    >
+                      <img src={a.src} alt={a.label} className="h-full w-full object-cover" />
+                      {picture === a.src && (
+                        <span className="absolute inset-0 flex items-center justify-center bg-primary/30">
+                          <Check className="h-5 w-5 text-primary-foreground" />
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Driver name */}
