@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-07-19 — Viewport-biased geocoding
+- `/geo/search` now accepts optional `viewbox` ("west,north,east,south") + `bounded` (0=prefer, 1=restrict), forwarded to Nominatim. The event map reports its current bounds (`ViewportReporter` on moveend/zoomend) up to EventForm, which passes them as a soft viewbox on BOTH the place search and the address "Find". Result: matches near the visible map area / last-picked city float to the top of the chooser. Verified: "350 Fifth Avenue" top hit moves from Ottawa (unbiased) to a NY-area match when biased to an NYC viewport.
+
+
 ## 2026-07-19 — Address disambiguation chooser
 - The event-form "Find" now shows a **match chooser** when the geocoder returns several results: each row shows a bold City/State/Country label (via `placeLabelFromAddress`) with the full address beneath, so users pick the exact place instead of an auto-chosen (possibly wrong) top hit. Single match auto-pins; zero shows the not-found toast. Selecting a match places the pin (WYSIWYG). Testids: `event-address-results`, `event-address-result-<i>`.
 

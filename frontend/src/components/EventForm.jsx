@@ -33,6 +33,7 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
   const [locating, setLocating] = useState(false);
   const [addrResults, setAddrResults] = useState([]);
   const [showMap, setShowMap] = useState(false);
+  const [viewbox, setViewbox] = useState(null);
   const [flyToken, setFlyToken] = useState(0);
   const [startAt, setStartAt] = useState("");
   const [endAt, setEndAt] = useState("");
@@ -62,6 +63,7 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
     setLocQuery(event?.location?.name || "");
     setResults([]);
     setAddrResults([]);
+    setViewbox(null);
     setShowMap(!!event?.location);
     setFlyToken((t) => t + 1);
     setStartAt(isoToLocalInput(event?.start_at));
@@ -79,7 +81,8 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
     debounce.current = setTimeout(async () => {
       setSearching(true);
       try {
-        const { data } = await api.get(`/geo/search?q=${encodeURIComponent(q)}`);
+        const vb = viewbox ? `&viewbox=${encodeURIComponent(viewbox)}&bounded=0` : "";
+        const { data } = await api.get(`/geo/search?q=${encodeURIComponent(q)}${vb}`);
         setResults(Array.isArray(data) ? data.slice(0, 6) : []);
       } catch {
         setResults([]);
@@ -134,7 +137,8 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
     setLocating(true);
     setAddrResults([]);
     try {
-      const { data } = await api.get(`/geo/search?q=${encodeURIComponent(q)}`);
+      const vb = viewbox ? `&viewbox=${encodeURIComponent(viewbox)}&bounded=0` : "";
+      const { data } = await api.get(`/geo/search?q=${encodeURIComponent(q)}${vb}`);
       const hits = Array.isArray(data) ? data : [];
       if (hits.length === 0) {
         toast.error("Couldn't find that address. Add a city or ZIP, or drop the pin on the map.");
@@ -258,6 +262,7 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
               defaultCenter={user?.home_location?.lat != null ? [user.home_location.lat, user.home_location.lng] : null}
               flyToken={flyToken}
               onPick={onPinMove}
+              onViewport={setViewbox}
             />
             <span className="flex items-center gap-1.5 font-nunito text-xs text-muted-foreground">
               <Crosshair className="h-3 w-3 text-primary" />
