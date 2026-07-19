@@ -60,12 +60,19 @@ async def reverse(lat: float = Query(...), lng: float = Query(...), zoom: int = 
 
 
 @router.get("/search")
-async def search(q: str = Query(..., min_length=2)):
-    key = f"s:{q.strip().lower()}"
+async def search(
+    q: str = Query(..., min_length=2),
+    viewbox: str | None = Query(None),
+    bounded: int = Query(0, ge=0, le=1),
+):
+    key = f"s:{q.strip().lower()}|{viewbox or ''}|{bounded}"
     cached = _get_cached(key)
     if cached is not None:
         return cached
     params = {"format": "jsonv2", "addressdetails": 1, "limit": 6, "q": q}
+    if viewbox:
+        params["viewbox"] = viewbox      # "west,north,east,south" — soft-prefers this area
+        params["bounded"] = bounded      # 0 = prefer (float to top), 1 = restrict
     try:
         async with httpx.AsyncClient(timeout=8) as c:
             r = await c.get(f"{NOMINATIM}/search", params=params, headers=HEADERS)
