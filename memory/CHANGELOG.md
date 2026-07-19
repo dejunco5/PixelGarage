@@ -358,3 +358,12 @@
 - Backend `routes/avatars.py`: `GET /api/avatars/unlocked` + `POST /api/avatars/sync` (server-verifiable evaluation; admins auto-unlock all, guests none; per-account `unlocked_avatars`; celebratory `avatar`-type notification on unlock). Registered in server.py.
 - Frontend `lib/avatars.js` (SPECIAL_AVATARS registry w/ gate: supporter|admin|unlock + hints). SettingsContext now tracks `unlockedAvatars`, syncs on session start and on every fireThemeEvent (any activity re-evaluates), toasts newly unlocked. ProfileEditor renders the "Special avatars" row gated by tier OR unlock list (data-testid `avatar-special-{id}`).
 - Verified: /avatars/sync correctly unlocked `duck` after 25 reactions (end-to-end); editor shows 11 presets + all 4 easter-egg avatars; temporary demo-account test data reverted.
+
+## Founder prestige status (2026-07-19)
+- New top-tier **Founder** status (prestige, not unlockable). The bootstrap-admin (app owner) is ALWAYS a Founder via `services.users.user_is_founder`; the creator can grant/revoke Founder on other accounts from the Admin → Users panel (`POST /api/admin/users/grant-founder` + `/revoke-founder`; owner cannot be revoked).
+- Founder is cosmetic (does NOT auto-grant Pro/Supporter perks): unique avatar, ring, and pill.
+- Avatar: `/avatars/av_founder.png` — "Founder's Roadster", an obsidian art-deco roadster with amethyst-violet trim + violet headlight glow on a royal-violet bg (pixel-art style). Gated `gate: "founder"` in lib/avatars.js; shown in ProfileEditor Special avatars for Founders (and admins).
+- Ring: `.avatar-ring-founder` — amethyst (#8b5cf6) with an **animated pulsing halo** (only avatar with motion; respects reduced-motion). Ring priority: Founder > Admin > Supporter (lib/tier.js).
+- Pill: violet Founder pill (Gem icon) rendered FIRST, stacks with other pills (e.g. Founder + Admin). Added to TierPills; ProfilePage/PublicProfilePage guards + public-profile & admin `_user_row` now expose `is_founder`.
+- Admin Users list: violet Founder badge + Make/Revoke Founder buttons (testids `admin-{grant,revoke}-founder-{uid}`); "Owner" badge retained as the immutable-owner marker.
+- Verified: grant-founder endpoint (200, is_founder=true), profile shows violet ring + Founder pill first then Admin; temporary demo test data reverted. Bug caught & fixed during build: an admin.py edit had dropped the `class ItemUpdate` line (NameError) — restored.

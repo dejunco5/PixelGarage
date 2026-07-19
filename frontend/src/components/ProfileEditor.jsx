@@ -104,6 +104,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
 
   const models = dcMake ? CAR_MAKES[dcMake] || [] : [];
   const specialAvatars = SPECIAL_AVATARS.filter((a) => {
+    if (a.gate === "founder") return authUser?.is_founder;
     if (a.gate === "admin") return authUser?.is_admin;
     if (a.gate === "supporter") return authUser?.is_supporter || authUser?.is_admin;
     // Easter-egg unlocks: admins get them all automatically.

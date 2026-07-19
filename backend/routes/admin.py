@@ -4,7 +4,7 @@ from pydantic import BaseModel, EmailStr
 from core.db import db
 from core.config import BOOTSTRAP_ADMIN_EMAIL
 from core.deps import require_admin
-from services.users import user_is_admin, user_is_pro
+from services.users import user_is_admin, user_is_pro, user_is_founder
 
 router = APIRouter()
 
@@ -21,6 +21,7 @@ def _user_row(u: dict) -> dict:
         "picture": u.get("picture"),
         "auth_provider": u.get("auth_provider"),
         "is_admin": user_is_admin(u),
+        "is_founder": user_is_founder(u),
         "is_pro": user_is_pro(u),
         "is_guest": bool(u.get("is_guest")),
         "is_bootstrap": (u.get("email") or "").lower().strip() == BOOTSTRAP_ADMIN_EMAIL,
@@ -66,6 +67,32 @@ async def revoke_admin(req: AdminEmailRequest, _: dict = Depends(require_admin))
     # Revoke admin AND the auto-granted Pro. A genuine paid subscription (pro_until)
     # is preserved because is_pro falls back to pro_until once is_admin is false.
     await db.users.update_one({"user_id": user["user_id"]}, {"$set": {"is_admin": False}})
+    fresh = await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0, "password_hash": 0})
+    return _user_row(fresh)
+
+
+@router.post("/admin/users/grant-founder")
+async def grant_founder(req: AdminEmailRequest, _: dict = Depends(require_admin)):
+    email = str(req.email).lower().strip()
+    user = await db.users.find_one({"email": email})
+    if not user:
+        raise HTTPException(status_code=404, detail="No account found with that email.")
+    if user.get("is_guest"):
+        raise HTTPException(status_code=400, detail="Cannot grant Founder to a demo/guest account.")
+    await db.users.update_one({"user_id": user["user_id"]}, {"$set": {"is_founder": True}})
+    fresh = await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0, "password_hash": 0})
+    return _user_row(fresh)
+
+
+@router.post("/admin/users/revoke-founder")
+async def revoke_founder(req: AdminEmailRequest, _: dict = Depends(require_admin)):
+    email = str(req.email).lower().strip()
+    if BOOTSTRAP_ADMIN_EMAIL and email == BOOTSTRAP_ADMIN_EMAIL:
+        raise HTTPException(status_code=400, detail="The app owner is always a Founder.")
+    user = await db.users.find_one({"email": email})
+    if not user:
+        raise HTTPException(status_code=404, detail="No account found with that email.")
+    await db.users.update_one({"user_id": user["user_id"]}, {"$set": {"is_founder": False}})
     fresh = await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0, "password_hash": 0})
     return _user_row(fresh)
 

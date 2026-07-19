@@ -3,6 +3,7 @@
 
 export function ringClass(user) {
   if (!user) return "";
+  if (user.is_founder) return "avatar-ring-founder";
   if (user.is_admin) return "avatar-ring-admin";
   if (user.is_supporter) return "avatar-ring-supporter";
   return "";

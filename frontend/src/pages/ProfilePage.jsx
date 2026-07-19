@@ -160,7 +160,7 @@ export default function ProfilePage() {
           >
             {user.name || "Driver"}
           </h1>
-          {(authUser?.is_admin || authUser?.is_pro || authUser?.is_supporter) && (
+          {(authUser?.is_admin || authUser?.is_pro || authUser?.is_supporter || authUser?.is_founder) && (
             <TierPills user={authUser} testidPrefix="profile" className="mt-1.5" />
           )}
           <p className="font-nunito text-sm text-muted-foreground">{user.email}</p>

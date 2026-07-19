@@ -3,7 +3,7 @@ import { Navigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   ShieldAlert, Users, ShieldCheck, MessageSquare, Search, Loader2, Crown, UserCog,
-  Trash2, Check, Circle, Archive, ArchiveRestore, CheckCheck, Inbox, Bug,
+  Trash2, Check, Circle, Archive, ArchiveRestore, CheckCheck, Inbox, Bug, Gem,
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -134,6 +134,20 @@ export default function AdminPage() {
       const { data } = await api.post(`/admin/users/${grant ? "grant" : "revoke"}`, { email });
       setUsers((list) => list.map((u) => (u.email === email ? data : u)));
       toast.success(`${grant ? "Granted" : "Revoked"} admin for ${email}`);
+    } catch (err) {
+      const detail = err.response?.data?.detail;
+      toast.error(typeof detail === "string" ? detail : "Action failed");
+    } finally {
+      setBusyEmail(null);
+    }
+  };
+
+  const setFounder = async (email, grant) => {
+    setBusyEmail(email);
+    try {
+      const { data } = await api.post(`/admin/users/${grant ? "grant-founder" : "revoke-founder"}`, { email });
+      setUsers((list) => list.map((u) => (u.email === email ? data : u)));
+      toast.success(`${grant ? "Granted" : "Revoked"} Founder for ${email}`);
     } catch (err) {
       const detail = err.response?.data?.detail;
       toast.error(typeof detail === "string" ? detail : "Action failed");
@@ -279,16 +293,24 @@ export default function AdminPage() {
                       <p className="truncate font-nunito text-xs text-muted-foreground">{u.email}</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    {u.is_founder && (
+                      <span
+                        data-testid={`admin-founder-badge-${u.user_id}`}
+                        className="rounded-full border-2 px-2.5 py-0.5 font-vt323 text-xs uppercase tracking-wider"
+                        style={{ borderColor: "rgba(139,92,246,0.5)", background: "rgba(139,92,246,0.12)", color: "#7c3aed" }}
+                      >
+                        <Gem className="mr-1 inline h-3 w-3 align-[-1px]" />Founder
+                      </span>
+                    )}
                     {u.is_admin && <Badge tone="primary">Admin</Badge>}
                     {u.is_pro && (
                       <Badge tone="secondary">
                         <Crown className="mr-1 inline h-3 w-3 align-[-1px]" />Pro
                       </Badge>
                     )}
-                    {u.is_bootstrap ? (
-                      <Badge>Owner</Badge>
-                    ) : u.is_admin ? (
+                    {u.is_bootstrap && <Badge>Owner</Badge>}
+                    {!u.is_bootstrap && (u.is_admin ? (
                       <button
                         data-testid={`admin-revoke-${u.user_id}`}
                         onClick={() => setRole(u.email, false)}
@@ -308,7 +330,30 @@ export default function AdminPage() {
                         {busyEmail === u.email ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />}
                         Make admin
                       </button>
-                    )}
+                    ))}
+                    {!u.is_bootstrap && (u.is_founder ? (
+                      <button
+                        data-testid={`admin-revoke-founder-${u.user_id}`}
+                        onClick={() => setFounder(u.email, false)}
+                        disabled={busyEmail === u.email}
+                        className="flex items-center gap-1.5 rounded-lg border-2 px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors disabled:opacity-50"
+                        style={{ borderColor: "rgba(139,92,246,0.5)", color: "#7c3aed" }}
+                      >
+                        {busyEmail === u.email ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                        Revoke Founder
+                      </button>
+                    ) : (
+                      <button
+                        data-testid={`admin-grant-founder-${u.user_id}`}
+                        onClick={() => setFounder(u.email, true)}
+                        disabled={busyEmail === u.email}
+                        className="flex items-center gap-1.5 rounded-lg border-2 px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors disabled:opacity-50"
+                        style={{ borderColor: "rgba(139,92,246,0.5)", background: "rgba(139,92,246,0.1)", color: "#7c3aed" }}
+                      >
+                        {busyEmail === u.email ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Gem className="h-3.5 w-3.5" />}
+                        Make Founder
+                      </button>
+                    ))}
                   </div>
                 </div>
               ))
