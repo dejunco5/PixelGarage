@@ -12,10 +12,7 @@ def user_is_admin(user: dict) -> bool:
 
 
 def user_is_founder(user: dict) -> bool:
-    # The bootstrap-admin (app owner/creator) is always a Founder; others can be
-    # granted Founder by the creator via the admin panel.
-    if bool(user.get("is_founder")):
-        return True
+    # Founder is reserved for the app owner (bootstrap admin) only.
     email = (user.get("email") or "").lower().strip()
     return bool(BOOTSTRAP_ADMIN_EMAIL) and email == BOOTSTRAP_ADMIN_EMAIL
 

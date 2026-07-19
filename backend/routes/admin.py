@@ -71,32 +71,6 @@ async def revoke_admin(req: AdminEmailRequest, _: dict = Depends(require_admin))
     return _user_row(fresh)
 
 
-@router.post("/admin/users/grant-founder")
-async def grant_founder(req: AdminEmailRequest, _: dict = Depends(require_admin)):
-    email = str(req.email).lower().strip()
-    user = await db.users.find_one({"email": email})
-    if not user:
-        raise HTTPException(status_code=404, detail="No account found with that email.")
-    if user.get("is_guest"):
-        raise HTTPException(status_code=400, detail="Cannot grant Founder to a demo/guest account.")
-    await db.users.update_one({"user_id": user["user_id"]}, {"$set": {"is_founder": True}})
-    fresh = await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0, "password_hash": 0})
-    return _user_row(fresh)
-
-
-@router.post("/admin/users/revoke-founder")
-async def revoke_founder(req: AdminEmailRequest, _: dict = Depends(require_admin)):
-    email = str(req.email).lower().strip()
-    if BOOTSTRAP_ADMIN_EMAIL and email == BOOTSTRAP_ADMIN_EMAIL:
-        raise HTTPException(status_code=400, detail="The app owner is always a Founder.")
-    user = await db.users.find_one({"email": email})
-    if not user:
-        raise HTTPException(status_code=404, detail="No account found with that email.")
-    await db.users.update_one({"user_id": user["user_id"]}, {"$set": {"is_founder": False}})
-    fresh = await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0, "password_hash": 0})
-    return _user_row(fresh)
-
-
 class ItemUpdate(BaseModel):
     id: str
     read: bool | None = None

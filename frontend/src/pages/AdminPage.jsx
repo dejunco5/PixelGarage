@@ -142,20 +142,6 @@ export default function AdminPage() {
     }
   };
 
-  const setFounder = async (email, grant) => {
-    setBusyEmail(email);
-    try {
-      const { data } = await api.post(`/admin/users/${grant ? "grant-founder" : "revoke-founder"}`, { email });
-      setUsers((list) => list.map((u) => (u.email === email ? data : u)));
-      toast.success(`${grant ? "Granted" : "Revoked"} Founder for ${email}`);
-    } catch (err) {
-      const detail = err.response?.data?.detail;
-      toast.error(typeof detail === "string" ? detail : "Action failed");
-    } finally {
-      setBusyEmail(null);
-    }
-  };
-
   const patchItem = (kind, updated) => {
     const setter = setterFor(kind);
     setter((list) => {
@@ -329,29 +315,6 @@ export default function AdminPage() {
                       >
                         {busyEmail === u.email ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />}
                         Make admin
-                      </button>
-                    ))}
-                    {!u.is_bootstrap && (u.is_founder ? (
-                      <button
-                        data-testid={`admin-revoke-founder-${u.user_id}`}
-                        onClick={() => setFounder(u.email, false)}
-                        disabled={busyEmail === u.email}
-                        className="flex items-center gap-1.5 rounded-lg border-2 px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors disabled:opacity-50"
-                        style={{ borderColor: "rgba(139,92,246,0.5)", color: "#7c3aed" }}
-                      >
-                        {busyEmail === u.email ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-                        Revoke Founder
-                      </button>
-                    ) : (
-                      <button
-                        data-testid={`admin-grant-founder-${u.user_id}`}
-                        onClick={() => setFounder(u.email, true)}
-                        disabled={busyEmail === u.email}
-                        className="flex items-center gap-1.5 rounded-lg border-2 px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors disabled:opacity-50"
-                        style={{ borderColor: "rgba(139,92,246,0.5)", background: "rgba(139,92,246,0.1)", color: "#7c3aed" }}
-                      >
-                        {busyEmail === u.email ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Gem className="h-3.5 w-3.5" />}
-                        Make Founder
                       </button>
                     ))}
                   </div>
