@@ -39,7 +39,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
   const hasSprite = Boolean(item?.sprite_image);
   const [mode, setMode] = useState(hasSprite ? "sprite" : "photo");
   const [info, setInfo] = useState(null); // null = loading
-  const [blurb, setBlurb] = useState(""); // per-vehicle paragraph (null = loading)
+  const [blurb, setBlurb] = useState(null); // null = loading, "" = none, text = show
   const blurbCache = useRef({});
   const [noteText, setNoteText] = useState(item?.notes || "");
   const [savingNote, setSavingNote] = useState(false);
