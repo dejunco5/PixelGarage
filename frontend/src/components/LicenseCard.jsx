@@ -169,6 +169,21 @@ export default function LicenseCard({
               “{bio}”
             </p>
           )}
+
+          {/* Pixel signature */}
+          <div className="mt-auto max-w-[16rem] pt-1">
+            <p
+              data-testid={`${testidPrefix}-signature`}
+              className="-rotate-1 truncate text-[1.7rem] leading-none text-foreground/80"
+              style={{ fontFamily: '"Caveat", cursive' }}
+            >
+              {name || "Driver"}
+            </p>
+            <div className="mt-1 border-t-2 border-foreground/25" />
+            <p className="mt-1 font-vt323 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+              Signature
+            </p>
+          </div>
         </div>
       </div>
 
@@ -179,7 +194,7 @@ export default function LicenseCard({
             <div key={s.label} className="flex items-baseline gap-1.5">
               <span className="font-fredoka text-base font-bold text-foreground">{s.value}</span>
               <span className="font-vt323 text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
-                {s.label}
+                {Number(s.value) === 1 ? s.label.replace(/s$/, "") : s.label}
               </span>
             </div>
           ))}
