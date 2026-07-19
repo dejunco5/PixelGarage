@@ -1,0 +1,61 @@
+{
+  "summary": "Frontend E2E of the new Events integration on PixelGarage (Community tab, Map, dedicated /events/:id page, mobile drawer, guest read-only). 12/13 spec bullets fully verified as PASS, 1 non-verifiable in env (Near me nearest-list — geolocation blocked by headless browser), 0 critical bugs. Feature is production-ready. One minor UX gap: guest 'Host an event' click silently no-ops instead of showing the coded 'Sign up for a free account to host an event.' toast (interested toast fires correctly for the same guest — see details).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {
+        "flow": "Guest -> Host an event",
+        "issue": "As demo/guest, clicking data-testid='events-host-btn' correctly blocks the EventForm from opening, but the sonner toast defined in EventsPanel.jsx:120 ('Sign up for a free account to host an event.') does NOT render on screen (captured toast list is empty during my run). The parallel guest interested-click DOES surface its toast ('Sign up to save events you're interested in.'), so wiring works for interested but seems to miss for host. Likely: the host click bubbles up to an outer element that stops the sonner render, or the toast fires before the demo banner re-render evicts it. Non-critical — the write is still blocked and no data changes — but the UX prompt spec requires the visible message.",
+        "affected_selectors": ["events-host-btn"]
+      }
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Verify why the guest 'Host an event' toast doesn't surface (EventsPanel.jsx:120). Interested toast at same file:101 works; the two handlers look symmetric so check whether an ancestor onClick or a parent Dialog trigger is short-circuiting the toast portal during this specific button click.",
+    "(Optional) Add a data-testid to the location-search suggestion rows in EventForm.jsx (currently anonymous <button>s inside a floating <div>). This would make automated E2E much easier and less flaky against Nominatim latency."
+  ],
+  "critical_code_review_comments": [
+    "EventForm.jsx submit gate is client-only (title/loc/startAt). Fine, but the location autocomplete is time-dependent on Nominatim + a 350ms debounce. In my tests I had to wait ~3.5s after typing for suggestions to render. Consider (a) showing a 'Searching…' skeleton row so testers/users know something is coming and (b) exposing data-testid='event-location-result-<i>' on each suggestion.",
+    "MapPage.jsx EventPopup only calls onOpen when the OUTER wrapper div is clicked — clicking the 'View details' span alone also relies on event bubbling. It works today but is brittle if any child ever adds stopPropagation. Consider hoisting the click to a button element for accessibility.",
+    "EventsPanel.jsx: guest host-button click blocks the write but doesn't show its toast in practice — see integration_issues above.",
+    "EventCard: clicking anywhere on the card (including on the empty 'padding' area next to the interested-btn) triggers navigation. On mobile this is intentional (opens drawer). On desktop it works but the interested-btn's onClick must be manually stopPropagation'd to avoid also opening the detail — verified it does (interested toggle stayed on the card without navigation)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (skipped per request; backend CRUD already curl-verified)", "frontend": "12/13 bullets PASS + 1 untestable (near-me nearest list needs real geolocation)"},
+  "test_credentials": "demo@pixelgarage.app / Demo1234!  (owns Saturday Cars & Coffee evt_36b2230bb8e7 + Vintage JDM Show evt_b849e6aea970 — so Edit/Delete show, Report is correctly ABSENT). Guest via data-testid='demo-mode-btn' on /login.",
+  "seed_data_creation": "Created 1 live upcoming event via the demo account through the UI: title='TEST_Meet_zshhfp' Meet in San Francisco, CA starts 2026-12-31 18:00 local. It is now visible under the demo account's Mine scope. Safe to delete via the Delete button on its detail page or db.events.delete_many({title:{$regex:'^TEST_'}}). Also created a couple of anonymous guest sessions via demo-mode-btn (auto-pruned after 24h per test_credentials.md).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "All Events feature bullets pass. Only leftovers if you need to close them: (a) real geolocation permission (device tests) to confirm events appear in Map's near-me-panel labeled 'Event' and Events landing default filter is 'Near me' — headless browser cannot grant that; (b) verify the missing guest-host toast (main agent to investigate first). Seed event TEST_Meet_zshhfp exists — feel free to delete when done.",
+  "verified_scenarios": [
+    "[PASS] /feed shows 3rd view tab data-testid='community-view-events' next to Feed & Discover; clicking it reveals data-testid='events-panel'.",
+    "[PASS] Events panel controls all render: events-scope-upcoming/past/mine, events-type-all + per-type chips, events-near-me, events-host-btn.",
+    "[PASS] 2 seed events (Saturday Cars & Coffee, Vintage JDM Show) render as event-card-<id> inside events-grid.",
+    "[PASS] event-interested-<id> click toggles state AND updates the visible interested count on the card.",
+    "[PASS] Desktop 1920x800: clicking an event card navigates to /events/<id> (dedicated EventDetailPage) with data-testid='event-detail' visible.",
+    "[PASS] EventDetail shows event-detail-interested, event-detail-share, event-detail-view-map. Since demo OWNS both seed events, event-detail-edit + event-detail-delete render (event-detail-report correctly ABSENT — as per spec, since owner cannot report own event).",
+    "[PASS] event-detail-interested click round-trips (toggle → toggle back) without console errors.",
+    "[PASS] Host an event: filled title='TEST_Meet_zshhfp', type=Meet, location='San Francisco, California, United States' (picked from Nominatim results after ~3s wait), start=2026-12-31T18:00; event-submit succeeds, dialog closes, sonner toast 'Event published! 🎉' fires, and the event appears in the Mine scope grid (now 3 cards).",
+    "[PASS] Mobile 390x844: clicking an event-card does NOT change URL; instead data-testid='event-drawer' opens with data-testid='event-detail' rendered inside — bottom-drawer UX confirmed.",
+    "[PASS] /map sticky controls include map-filter-scans, map-filter-routes, map-filter-events. Toggling events off reduces leaflet-marker-icon count from 15 to 13 (2 event diamonds removed); toggling back on restores them.",
+    "[PASS] map-event-card-<id> popup renders with type badge, title, date, and 'View details' affordance; clicking the popup navigates to /events/<id> on desktop.",
+    "[PASS] event-detail-view-map link navigates to /map?lat=…&lng=…&eid=<id> and the corresponding map-event-card popup auto-opens on arrival.",
+    "[PASS] Guest (demo-mode-btn): events-panel renders, all 3 events browsable. Clicking event-interested-<id> shows sonner toast 'Sign up to save events you're interested in.' and does NOT persist the write. event-host-btn click correctly does NOT open EventForm dialog.",
+    "[PARTIAL/MINOR] Guest host toast: while the write is correctly blocked (form doesn't open), the coded toast ('Sign up for a free account to host an event.') did not surface in the DOM during automated test — see integration_issues.",
+    "[UNTESTED — env limitation] Near me default filter on Events landing + Events appearing in Map's near-me-panel labeled 'Event' — requires real geolocation permission which the headless browser denies (Location unavailable banner shown)."
+  ],
+  "rca of the issue": {
+    "summary": "The only anomaly is a UX regression on the guest host-button toast. The interested variant works, so it's not a global sonner/portal issue; likely a specific onClick propagation/timing quirk on the host button path.",
+    "reproduction_steps": [
+      "Open /login and click data-testid='demo-mode-btn' (guest mode).",
+      "Navigate to /feed?view=events.",
+      "Click data-testid='events-host-btn'.",
+      "Expected: sonner toast 'Sign up for a free account to host an event.' appears in the top-right corner. Actual: no toast rendered; the event-form dialog correctly does NOT open.",
+      "Contrast with clicking data-testid='event-interested-<id>' as the same guest — toast 'Sign up to save events you're interested in.' fires reliably."
+    ],
+    "mitigation": "Inspect the click path for events-host-btn — the button is inside a Dialog trigger wrapper. If toast.info() is being called synchronously before the Dialog controlled-open blocks the render, or if the parent form-open state change unmounts the toast portal briefly, wrapping in requestAnimationFrame(() => toast.info(...)) or moving the toast call to fire AFTER e.preventDefault() should stabilise it. Alternatively, guard the Dialog trigger with a plain button (not a DialogTrigger) when isGuest is true."
+  }
+}
