@@ -218,3 +218,35 @@ async def generate_vehicle_info(make: str, model: str, year: str, vtype: str) ->
         "summary": str(data.get("summary", "")).strip(),
         "fun_facts": facts[:3],
     }
+
+
+async def generate_vehicle_blurb(clean_b64: str, car: dict) -> str:
+    """A short paragraph about THE SPECIFIC pictured vehicle (not the make/model
+    in general, and not the background). Independent of generate_vehicle_info."""
+    chat = LlmChat(
+        api_key=EMERGENT_LLM_KEY,
+        session_id=f"vblurb-{uuid.uuid4()}",
+        system_message=(
+            "You are a vehicle-spotting enthusiast who writes short, vivid descriptions of the "
+            "SPECIFIC vehicle shown in a photo. You describe only the vehicle itself, never its "
+            "surroundings."
+        ),
+    ).with_model("gemini", VISION_MODEL)
+
+    descriptor = f"{car.get('year','')} {car.get('color','')} {car.get('make','')} {car.get('model','')}".strip()
+    prompt = (
+        f"This photo shows a {descriptor}. Write a brief, engaging paragraph of 2-3 sentences "
+        "describing THIS SPECIFIC vehicle exactly as it appears in the photo — its paint color and "
+        "finish, body style and stance, wheels, and any distinctive or notable visual features, trim, "
+        "or visible modifications. Focus ONLY on the vehicle itself. Do NOT mention or describe the "
+        "background, surroundings, location, setting, weather, lighting, people, or the photograph "
+        "itself. Return only the plain paragraph text — no markdown, headings, labels, or quotes."
+    )
+    msg = UserMessage(text=prompt, file_contents=[ImageContent(downscale_for_llm(clean_b64))])
+    try:
+        resp = await chat.send_message(msg)
+    except Exception as e:
+        logger.error(f"Vehicle blurb generation failed: {e}")
+        return ""
+    text = (resp if isinstance(resp, str) else str(resp)).strip()
+    return text.strip('"').strip()

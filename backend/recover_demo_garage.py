@@ -55,6 +55,20 @@ DESCRIPTIONS = {
     "skyline": "Godzilla itself — the R34 GT-R's twin-turbo RB26 engine and ATTESA all-wheel drive made it a JDM legend on road, track and screen.",
 }
 
+# Blurbs about the SPECIFIC pictured vehicle (info-page only, above the summary).
+BLURBS = {
+    "porsche": "This 911 GT3 wears a vivid, track-focused red over a low, muscular stance, crowned by a towering fixed rear wing, a deep front splitter and lightweight center-lock wheels. Every panel looks shaped for downforce, from the vented hood to the aggressive lower diffuser.",
+    "supra": "Finished in a bold orange, this MK4 Supra shows off its sleek, muscular fastback profile and the signature tall rear spoiler that defined its era. Wide rear fenders and those unmistakable flowing curves give it a proper '90s Japanese supercar presence.",
+    "f150": "This blue F-150 stands tall behind a bold, broad grille and chunky tires, its full-size cab and long bed projecting rugged, work-ready capability. The squared-off body and high ground clearance make it look at home on the job site or the open highway.",
+    "wrangler": "This green Wrangler is pure off-road attitude — an upright windshield, round headlamps flanking the iconic seven-slot grille, and knobby tires on rugged wheels. Its boxy, removable-top body sits high on a stance built for the trail.",
+    "ducati": "This Ducati Panigale V4 gleams in racing red, its sculpted fairings, single-sided swingarm and stubby tail giving it a coiled, ready-to-pounce stance. Aggressive aero winglets, a sharp LED headlight and a compact rear complete its superbike look.",
+    "beetle": "This sunny yellow Beetle charms with its rounded, bug-like silhouette, bright chrome bumpers and simple round headlights set into curved fenders. The classic domed roofline and small steel wheels give this air-cooled icon its timeless, friendly character.",
+    "tesla": "This white Model S carries a clean, minimalist shape — a smooth grille-less nose, flush door handles and a sweeping fastback roofline. Aero-optimized wheels and tight panel gaps underline its sleek, high-tech electric character.",
+    "defender": "This silver Defender blends rugged and refined: a boxy, upright body with short overhangs, squared wheel arches and chunky tires on sturdy alloys. Its purposeful, high-riding stance makes its go-anywhere intent unmistakable.",
+    "vespa": "This teal Vespa is Italian style on two wheels, with its smooth pressed-steel body, rounded front shield and single headlight. The step-through frame, small wheels and curvy rear cowl give it that effortlessly retro scooter charm.",
+    "skyline": "Finished in its signature bright blue, this R34 GT-R shows a wide, purposeful body, boxy flared fenders and the trademark round tail lights. A large rear wing, aggressive front bumper and multi-spoke wheels mark it out as a legendary all-wheel-drive performance machine.",
+}
+
 # make, model, year, color, type, sprite, traits, (lat,lng), owned
 CARS = [
     ("Porsche", "911 GT3", "2022", "Red", "Car", "porsche", ["rare", "pristine"], (34.0522, -118.2437), True),
@@ -106,6 +120,7 @@ def main():
             "body_type": vt,
             "confidence": "High",
             "description": DESCRIPTIONS[sp],
+            "vehicle_blurb": BLURBS[sp],
             "original_image": PHOTOS[sp],
             "sprite_image": url,
             "lat": lat,

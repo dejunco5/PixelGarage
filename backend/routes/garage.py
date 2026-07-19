@@ -1,11 +1,14 @@
 from typing import List, Optional
 import re
+import base64
 
+import httpx
 from fastapi import APIRouter, HTTPException, Depends, Query
 
 from core.db import db
 from core.deps import current_user
 from models.schemas import CarRecord, NotesUpdate, CollectRequest, OwnedUpdate
+from services.ai import strip_data_url, generate_vehicle_blurb
 from services.gamification import apply_badges
 from services.quests import evaluate_quests
 from services.search import suggest_terms
@@ -260,6 +263,42 @@ async def garage_shareable(user: dict = Depends(current_user)):
     ).sort("created_at", -1).to_list(200)
     return docs
 
+
+
+@router.get("/garage/{record_id}/blurb")
+async def vehicle_blurb(record_id: str, user: dict = Depends(current_user)):
+    """Lazily generate (and cache) a short paragraph about THIS specific vehicle,
+    from its scanned photo. Independent of the /vehicle-info summary."""
+    doc = await db.car_records.find_one(
+        {"id": record_id, "user_id": user["user_id"]}, {"_id": 0}
+    )
+    if not doc:
+        raise HTTPException(status_code=404, detail="Record not found")
+    if doc.get("vehicle_blurb"):
+        return {"blurb": doc["vehicle_blurb"]}
+    # Don't spend AI credits generating for read-only demo guests.
+    if user.get("is_guest"):
+        return {"blurb": ""}
+
+    img = doc.get("original_image") or ""
+    clean_b64 = None
+    if img.startswith("data:") or (img and not img.startswith("http")):
+        clean_b64 = strip_data_url(img)
+    elif img.startswith("http"):
+        try:
+            async with httpx.AsyncClient(timeout=15) as cx:
+                resp = await cx.get(img)
+                if resp.status_code == 200:
+                    clean_b64 = base64.b64encode(resp.content).decode("utf-8")
+        except Exception:
+            clean_b64 = None
+    if not clean_b64:
+        return {"blurb": ""}
+
+    blurb = await generate_vehicle_blurb(clean_b64, doc)
+    if blurb:
+        await db.car_records.update_one({"id": record_id}, {"$set": {"vehicle_blurb": blurb}})
+    return {"blurb": blurb}
 
 
 @router.get("/garage/{record_id}", response_model=CarRecord)
