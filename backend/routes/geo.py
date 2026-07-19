@@ -37,8 +37,8 @@ def _set_cached(key, value):
 
 
 @router.get("/reverse")
-async def reverse(lat: float = Query(...), lng: float = Query(...)):
-    key = f"r:{round(lat, 3)},{round(lng, 3)}"
+async def reverse(lat: float = Query(...), lng: float = Query(...), zoom: int = Query(10, ge=3, le=18)):
+    key = f"r:{round(lat, 4)},{round(lng, 4)}:{zoom}"
     cached = _get_cached(key)
     if cached is not None:
         return cached
@@ -46,7 +46,7 @@ async def reverse(lat: float = Query(...), lng: float = Query(...)):
         "format": "jsonv2",
         "lat": lat,
         "lon": lng,
-        "zoom": 10,
+        "zoom": zoom,
         "addressdetails": 1,
     }
     try:

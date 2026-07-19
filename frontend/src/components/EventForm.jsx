@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { Loader2, MapPin, X, Search } from "lucide-react";
+import { Loader2, MapPin, X, Search, MapPinned, Crosshair } from "lucide-react";
 import api from "@/lib/api";
 import { placeLabelFromAddress } from "@/lib/mapUtils";
+import { useAuth } from "@/context/AuthContext";
+import EventLocationPicker from "@/components/EventLocationPicker";
 import { EVENT_TYPES, RECURRENCE_OPTIONS, isoToLocalInput } from "@/lib/eventUtils";
 import {
   Dialog,
@@ -18,6 +20,7 @@ const labelCls = "font-vt323 text-sm uppercase tracking-widest text-muted-foregr
 const MOBILE_QUERY = "(max-width: 767px)";
 
 export default function EventForm({ open, onOpenChange, event, onSaved }) {
+  const { user } = useAuth();
   const editing = !!event;
   const [title, setTitle] = useState("");
   const [type, setType] = useState("Meet");
@@ -26,6 +29,9 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
   const [locQuery, setLocQuery] = useState("");
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [showMap, setShowMap] = useState(false);
+  const [flyToken, setFlyToken] = useState(0);
   const [startAt, setStartAt] = useState("");
   const [endAt, setEndAt] = useState("");
   const [recurrence, setRecurrence] = useState("none");
@@ -53,6 +59,8 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
     setAddress(event?.location?.address || "");
     setLocQuery(event?.location?.name || "");
     setResults([]);
+    setShowMap(!!event?.location);
+    setFlyToken((t) => t + 1);
     setStartAt(isoToLocalInput(event?.start_at));
     setEndAt(isoToLocalInput(event?.end_at));
     setRecurrence(event?.recurrence || "none");
@@ -83,36 +91,79 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
     setLoc({ name, lat: parseFloat(r.lat), lng: parseFloat(r.lon) });
     setLocQuery(name);
     setResults([]);
+    setShowMap(true);
+    setFlyToken((t) => t + 1);
     // Prefill the exact-address field with the full display name if empty.
     if (!address && r.display_name) setAddress(r.display_name);
   };
 
+  // Reverse-geocode a dragged/clicked pin to keep the address + place label in
+  // sync with wherever the user drops it (street-level detail).
+  const reverseFill = async (lat, lng) => {
+    try {
+      const { data } = await api.get(`/geo/reverse?lat=${lat}&lng=${lng}&zoom=18`);
+      const label = placeLabelFromAddress(data?.address);
+      setLoc((l) => ({ name: label || l?.name || "Dropped pin", lat, lng }));
+      if (data?.display_name) {
+        setAddress(data.display_name);
+        if (!locQuery) setLocQuery(label || data.display_name);
+      }
+    } catch {
+      setLoc((l) => ({ name: l?.name || "Dropped pin", lat, lng }));
+    }
+  };
+
+  const onPinMove = (lat, lng) => {
+    setLoc((l) => ({ name: l?.name || "Dropped pin", lat, lng }));
+    reverseFill(lat, lng);
+  };
+
+  const openMap = () => {
+    setShowMap(true);
+    setFlyToken((t) => t + 1);
+  };
+
+  // Geocode the typed exact address and drop the pin on it, with clear feedback.
+  const findAddress = async () => {
+    const q = address.trim();
+    if (q.length < 3) return toast.error("Type an address first, then tap Find.");
+    setLocating(true);
+    try {
+      const { data } = await api.get(`/geo/search?q=${encodeURIComponent(q)}`);
+      if (Array.isArray(data) && data.length) {
+        const h = data[0];
+        const label = placeLabelFromAddress(h.address) || loc?.name || "Event location";
+        setLoc({ name: label, lat: parseFloat(h.lat), lng: parseFloat(h.lon) });
+        setShowMap(true);
+        setFlyToken((t) => t + 1);
+        toast[data.length > 1 ? "info" : "success"](
+          data.length > 1
+            ? "Showing the closest match — drag the pin if it's not exact."
+            : "Pinned that address on the map."
+        );
+      } else {
+        toast.error("Couldn't find that address. Add a city or ZIP, or drop the pin on the map.");
+      }
+    } catch {
+      toast.error("Address lookup failed. Drop the pin on the map instead.");
+    } finally {
+      setLocating(false);
+    }
+  };
+
   const submit = async () => {
     if (title.trim().length < 2) return toast.error("Please add an event title.");
-    if (!loc) return toast.error("Please pick a location.");
+    if (!loc || loc.lat == null || loc.lng == null) return toast.error("Please set a location on the map.");
     if (!startAt) return toast.error("Please set a start date & time.");
     setSaving(true);
 
-    // When an exact address is given, geocode it so the map pin sits on that
-    // precise spot (falling back to the picked place if it can't be found).
-    let location = { ...loc, address: address.trim() || null };
-    if (address.trim()) {
-      try {
-        const { data: hits } = await api.get(`/geo/search?q=${encodeURIComponent(address.trim())}`);
-        if (Array.isArray(hits) && hits.length) {
-          location = {
-            name: loc.name,
-            lat: parseFloat(hits[0].lat),
-            lng: parseFloat(hits[0].lon),
-            address: address.trim(),
-          };
-        } else {
-          toast.info("Couldn't pinpoint that exact address — using the selected place for the map pin.");
-        }
-      } catch {
-        /* keep the picked-place coordinates */
-      }
-    }
+    // WYSIWYG: save exactly the pin the user sees — no silent re-geocoding.
+    const location = {
+      name: loc.name || locQuery || "Event location",
+      lat: loc.lat,
+      lng: loc.lng,
+      address: address.trim() || null,
+    };
 
     const payload = {
       title: title.trim(),
@@ -165,7 +216,7 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
           <div className="flex items-center gap-2 rounded-xl border-2 border-border bg-background px-3">
             <Search className="h-4 w-4 text-muted-foreground" />
             <input data-testid="event-location-search" className="w-full bg-transparent py-2.5 font-nunito text-sm outline-none"
-              value={locQuery} onChange={(e) => runSearch(e.target.value)} placeholder="Search a place…" />
+              value={locQuery} onChange={(e) => runSearch(e.target.value)} placeholder="Search a place or address…" />
             {searching && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
           </div>
           {results.length > 0 && (
@@ -180,19 +231,51 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
             </div>
           )}
         </div>
+
+        {!showMap && !loc && (
+          <button type="button" data-testid="event-open-map" onClick={openMap}
+            className="btn-ghost-cozy flex w-fit items-center gap-1.5 px-3 py-1.5 text-xs">
+            <MapPinned className="h-3.5 w-3.5" /> Or drop a pin on the map
+          </button>
+        )}
+
+        {(showMap || loc) && (
+          <div className="mt-1 flex flex-col gap-1.5">
+            <EventLocationPicker
+              lat={loc?.lat}
+              lng={loc?.lng}
+              defaultCenter={user?.home_location?.lat != null ? [user.home_location.lat, user.home_location.lng] : null}
+              flyToken={flyToken}
+              onPick={onPinMove}
+            />
+            <span className="flex items-center gap-1.5 font-nunito text-xs text-muted-foreground">
+              <Crosshair className="h-3 w-3 text-primary" />
+              {loc ? "Tap the map or drag the pin to fine-tune the exact spot." : "Tap the map to drop your event pin."}
+            </span>
+          </div>
+        )}
+
         {loc && (
           <span className="flex items-center gap-1.5 font-nunito text-xs text-foreground/70">
             <MapPin className="h-3 w-3 text-primary" /> {loc.name}
-            <button type="button" onClick={() => { setLoc(null); setLocQuery(""); }} className="text-muted-foreground hover:text-destructive"><X className="h-3 w-3" /></button>
+            <button type="button" data-testid="event-location-clear" onClick={() => { setLoc(null); setLocQuery(""); setAddress(""); }} className="text-muted-foreground hover:text-destructive"><X className="h-3 w-3" /></button>
           </span>
         )}
       </div>
 
       <div className="flex flex-col gap-1.5">
         <span className={labelCls}>Exact address (optional)</span>
-        <input data-testid="event-address-input" className={inputCls} value={address} maxLength={250}
-          onChange={(e) => setAddress(e.target.value)} placeholder="123 Main St, Springfield…" />
-        <span className="font-nunito text-xs text-muted-foreground">If set, the map pin is placed on this exact address.</span>
+        <div className="flex items-stretch gap-2">
+          <input data-testid="event-address-input" className={inputCls} value={address} maxLength={250}
+            onChange={(e) => setAddress(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); findAddress(); } }}
+            placeholder="123 Main St, Springfield…" />
+          <button type="button" data-testid="event-address-find" onClick={findAddress} disabled={locating}
+            className="btn-ghost-cozy flex shrink-0 items-center gap-1.5 px-3 text-sm disabled:opacity-60">
+            {locating ? <Loader2 className="h-4 w-4 animate-spin" /> : <MapPinned className="h-4 w-4" />} Find
+          </button>
+        </div>
+        <span className="font-nunito text-xs text-muted-foreground">Type an address and tap <b>Find</b> to place the pin, then drag it if needed.</span>
       </div>
 
       <div className="flex flex-col gap-3">
