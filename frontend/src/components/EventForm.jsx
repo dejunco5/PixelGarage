@@ -172,7 +172,7 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
           onChange={(e) => setAddress(e.target.value)} placeholder="123 Main St, Springfield…" />
       </div>
 
-      <div className="flex flex-col gap-3 md:flex-row md:gap-4">
+      <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-1.5">
           <span className={labelCls}>Starts</span>
           <input data-testid="event-start-input" type="datetime-local" className={inputCls} style={{ maxWidth: "220px" }} value={startAt} onChange={(e) => setStartAt(e.target.value)} />
