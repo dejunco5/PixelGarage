@@ -279,3 +279,13 @@
 - Feed & Garage: Vehicles/Routes toggle; per-category filter/sort (vehicles: type+sort; routes: source+sort). Feed routes = public (with driver); Garage routes = the user's own.
 - Map: public routes as teal square pins (vs coral scan dots) + Scan/Route legend; route popup shows minimap, name, distance/duration, date/time, and "Driven by" driver + avatar.
 - Tested (iteration_23): 100% backend (24/24) + 100% frontend, no bugs. Vehicle regressions intact ("Spotted by" kept for scans).
+
+## Trim surfaced across app + blurb on Scan Results (2026-07-19)
+- AI already returned `trim` in `recognize_car`; now persisted and displayed end-to-end.
+- Backend: added `CarRecord.trim` (models/schemas.py); `scan.py` persists `trim` from the AI response (hidden when blank/unknown). `demo_assets.py DEMO_SCAN_CAR` now includes `trim:"GT"` + a `vehicle_blurb` so the demo scan showcases both.
+- Frontend: new `formatTrim(item)` helper in `lib/mapUtils.js` (filters unknown/n-a/none/null/empty).
+  - `ResultView.jsx`: Trim stat tile in the stat grid (between Model and Year) + renders the vehicle-specific `vehicle_blurb` as an italic left-border blockquote (`data-testid=result-vehicle-blurb`).
+  - `VehicleInfoOverlay.jsx`: trim segment (`info-trim`) appended to the year · color/livery line, only when present.
+  - `Gallery.jsx` (`gallery-trim-<id>`) & `FeedCard.jsx` (`feed-trim-<id>`): trim appended to the sub-line, only when present.
+- User choices: trim HIDDEN when blank; Trim shown as a tile alongside existing tiles.
+- Verified: testing agent iter63 — backend 2/2, frontend 7/7 PASS (demo endpoint returns trim=GT + blurb; overlay/gallery/feed correctly hide trim when absent across 8 garage vehicles + 10 feed cards; 0 console errors). Fixed a transient ResultView JSX/ReferenceError during dev.
