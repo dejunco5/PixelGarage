@@ -14,6 +14,7 @@ import { formatColorLivery, formatTrim } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
+import { useSettings } from "@/context/SettingsContext";
 
 function Spec({ label, value }) {
   return (
@@ -27,12 +28,18 @@ function Spec({ label, value }) {
 export default function VehicleInfoOverlay({ records, startId, spotlight = {}, onClose, onNotesSaved, onOwnedSaved, onTraitsSaved, onDelete }) {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { fireThemeEvent } = useSettings();
   const confirm = useConfirm();
   const { openRoute } = useRouteDrawer();
   const isGuest = user?.is_guest;
   const n = records.length;
   const startIdx = Math.max(0, records.findIndex((r) => r.id === startId));
   const [index, setIndex] = useState(startIdx);
+
+  // Reading a vehicle's info/specs is a signal toward the "Blueprint" secret theme.
+  useEffect(() => {
+    fireThemeEvent?.("specs_view");
+  }, [fireThemeEvent]);
   const item = records[index];
   const flags = item ? spotlight[item.id] : null;
 

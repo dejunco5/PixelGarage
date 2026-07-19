@@ -1,0 +1,65 @@
+{
+  "summary": "Frontend E2E of the 6 Easter-egg secret themes on PixelGarage. 8/8 scenarios exercised. 7 PASS; 1 CRITICAL PERSISTENCE BUG found: applying any secret theme (gameboy/neon/noir/…) fires PUT /api/settings which returns 422 because the SettingsUpdate Pydantic model does not include the 6 secret theme ids in the `theme`/`lightTheme`/`darkTheme` Literal enums. Client-side the theme applies instantly (data-theme updates, palette flips, Auto flips off), but on reload hydrate() overwrites localStorage with the last successfully-saved server value → theme reverts to sunny. This directly breaks the spec's 'persist across a reload' requirement. All backend theme routes and notifications work correctly (verified via API); guest correctly sees no Secret section; fresh account correctly starts with 0 secret themes and unlocks noir on 7-tap with toast + notification.",
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "PUT /api/settings",
+        "issue": "SettingsUpdate Pydantic model in /app/backend/models/schemas.py rejects any secret theme id (neon, pitlane, blueprint, trailblazer, noir, gameboy) with 422 literal_error. The `theme` Literal only allows sunny/mint/coastal/blossom/paper/midnight/deepsea/terminal/campfire/crimson/light/dark; `lightTheme` misses pitlane/trailblazer/gameboy; `darkTheme` misses neon/blueprint/noir. Result: server never stores the user's secret theme choice, so on the next login/reload hydrate() reverts data-theme back to sunny (or the last non-secret value). Reproduced with demo@pixelgarage.app: click Game Boy DMG swatch → PUT returns 422 with body `{\"detail\":[{\"type\":\"literal_error\",\"loc\":[\"body\",\"theme\"],\"msg\":\"Input should be 'sunny','mint',...\",\"input\":\"gameboy\",...}]}`. After reload, data-theme=sunny, pg-theme=sunny in localStorage (hydrate overwrote it), Follow-system toggle also snaps back ON. Spec explicitly requires 'persist across a reload' — this is broken.",
+        "priority": "CRITICAL"
+      }
+    ],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {
+        "flow": "Secret theme persistence across reload",
+        "issue": "Selecting a secret theme swatch triggers a PUT /api/settings that gets 422; client-side data-theme/palette/Auto-off apply correctly but reload reverts everything to sunny because ThemeContext.hydrate() re-applies the (unsaved) server value.",
+        "affected_selectors": ["theme-option-gameboy","theme-option-neon","theme-option-noir","theme-option-trailblazer","setting-auto-theme"]
+      }
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Update /app/backend/models/schemas.py `SettingsUpdate`: extend `theme` Literal to include neon, pitlane, blueprint, trailblazer, noir, gameboy. Extend `lightTheme` to include pitlane, trailblazer, gameboy. Extend `darkTheme` to include neon, blueprint, noir. (Alternatively drop the Literal for theme and validate via a set derived from THEME_IDS, or gate secret ids against the user's unlocked_themes on the server for extra safety.)",
+    "After the fix, re-verify: (a) PUT /api/settings 200 for {theme:'gameboy',lightTheme:'gameboy',autoTheme:false}; (b) reload keeps data-theme='gameboy' and Follow-system OFF."
+  ],
+  "critical_code_review_comments": [
+    "Bug root cause: /app/backend/models/schemas.py:101-108 hard-codes the 10 non-secret theme ids in a Literal — a source of drift because /app/frontend/src/lib/themes.js is the actual registry. Consider deriving the allowed set from a shared THEMES constant (or a DB-driven catalog) so any future new theme automatically becomes accepted.",
+    "SettingsContext.setThemeSynced silently swallows the persistServer 422 (`.catch(() => {})`). This is by design (best-effort), but for secret themes the failure completely defeats persistence. Recommend surfacing a toast when the PUT fails so users notice their choice isn't syncing, OR at minimum stop hydrate() from overwriting a locally-selected theme when the local value differs from the server value.",
+    "ThemeContext.hydrate() unconditionally overwrites localStorage (pg-theme/pg-theme-light/pg-theme-dark) with server values — combined with the 422 above, this actively undoes a user's local secret selection on every reload. Consider only hydrating when localStorage is empty/older than the server timestamp, or a 'sync from server' fallback rather than a wholesale overwrite.",
+    "Minor: the 6 secret theme ids live in two places (frontend lib/themes.js SECRET_THEME_IDS + backend routes/themes.py SECRET_THEMES). Not a bug but a DRY-violation risk if the list ever changes.",
+    "Layout.jsx handleLogoTap works — verified — but the header logo is wrapped in <Link to='/home'> so each real user click also navigates. On non-/home pages the tap counter still increments (useRef survives route changes), but on /home the click still no-ops navigation. Fine as-is, just documenting for future testers: don't be surprised when a real 7-click bounces the page back to home mid-count."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (main agent already verified via curl; only settings PUT literal restriction is a bug)", "frontend": "7/8 scenarios PASS (persistence-across-reload FAILS due to backend 422)"},
+  "test_credentials": "demo@pixelgarage.app / Demo1234! (has neon+trailblazer+noir+gameboy pre-unlocked; verified). Guest via data-testid=demo-mode-btn. Fresh account: tester+<rand>@example.com / Testpass1! (registered live during this test — starts with 0 secret themes, unlocks noir via 7-tap).",
+  "seed_data_creation": "Registered fresh accounts: tester+g0emf0ex@example.com and tester+aiahruo3@example.com (both password=Testpass1!). Latter now has noir unlocked (via dispatched 7-tap konami event) and one theme-notification. Safe to leave or prune via db.users.delete_many({email:{$regex:'^tester\\\\+'}}).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "The critical bug is a 2-3-line fix in /app/backend/models/schemas.py:SettingsUpdate — add the 6 secret ids to the three Literals (theme/lightTheme/darkTheme). After the fix, re-run just: (1) login demo, click theme-option-gameboy, verify PUT /api/settings returns 200 (not 422), reload, expect data-theme='gameboy' and setting-auto-theme aria-checked='false'. (2) On a fresh account, do the 7-tap dispatch (JS-based, avoiding <Link> navigation — see iteration_67 script), verify secret-section appears with only noir, notification created, and clicking noir swatch persists after reload. Guest + no-Secret-section is orthogonal and already verified — no need to retest.",
+  "verified_scenarios": [
+    "[PASS] Demo login → /settings shows Secret section with EXACTLY 4 unlocked swatches: theme-option-neon, theme-option-trailblazer, theme-option-noir, theme-option-gameboy. blueprint + pitlane are absent (no swatch rendered anywhere on the page).",
+    "[PASS] Guest (demo-mode-btn) → /settings shows NO theme-secret-section (locator count = 0). Light + Dark sections still render normally.",
+    "[PASS] Fresh account (tester+<rand>@example.com) initial GET /api/themes/unlocked = {\"unlocked\":[]}; /settings shows NO theme-secret-section.",
+    "[PASS] Header-logo 7-tap gesture — dispatched 7 click events on data-testid='header-logo-img' with the outer <Link> click stopped → server returns {\"unlocked\":[\"noir\"]} → sonner toast '🔓 Secret theme unlocked: Arcade Noir! Find it in Settings → Appearance.' appears → theme-secret-section becomes visible with exactly theme-option-noir; other locked ids do NOT appear.",
+    "[PASS] Notification Center — GET /api/notifications?type=theme returns 1 item after the konami event: title='Secret theme unlocked: Arcade Noir!', body includes THEME_META tagline + 'Try it in Settings → Appearance.', icon='Palette', link='/settings', read=false.",
+    "[PASS] Apply gameboy (demo) — click theme-option-gameboy → document.documentElement.data-theme='gameboy' within 50ms, body backgroundColor rgb(198,211,156) (green LCD), setting-auto-theme aria-checked flips to false. Neon also verified (data-theme='neon' after click).",
+    "[PASS] specs_view event — POST /api/themes/event {event:'specs_view'} returns 200 with {\"unlocked\":[…],\"newly\":[]} (counter path works; already-unlocked accounts don't re-notify). Note: full 10-increment blueprint unlock was NOT time-tested end-to-end but the plumbing path is exercised.",
+    "[FAIL — CRITICAL] Persistence across reload — after clicking theme-option-gameboy the PUT /api/settings returns 422 (SettingsUpdate.theme Literal rejects 'gameboy'). On page reload data-theme reverts to 'sunny', localStorage keys pg-theme/pg-theme-light are overwritten to 'sunny' by ThemeContext.hydrate() using stale server data, and Follow-system toggle snaps back to ON. Spec requires the secret theme to persist — this is broken. Reproduced 100% (2/2 attempts).",
+    "[PASS] Regression — /settings, /scan, /feed, /garage all render with 0 real console errors (only the pre-auth 401 on initial /api/auth/me and the secret-theme 422s described above)."
+  ],
+  "rca of the issue": {
+    "summary": "SettingsUpdate Pydantic model in backend/models/schemas.py restricts theme/lightTheme/darkTheme to the 10 legacy (non-secret) ids. When SettingsContext.setThemeSynced fires PUT /api/settings for a secret theme, FastAPI returns 422 and .catch()==noop swallows the error client-side. Client-side state + localStorage still update, so the theme visually applies. But on reload, useAuth.user.preferences (loaded from Mongo) still has the OLD non-secret theme; ThemeContext.hydrate() then re-writes localStorage with that old value and useMemo resolves theme back to the non-secret id.",
+    "reproduction_steps": [
+      "Login as demo@pixelgarage.app / Demo1234!",
+      "Navigate to /settings",
+      "Click data-testid='theme-option-gameboy' — observe data-theme='gameboy' immediately",
+      "Open DevTools Network — the PUT /api/settings request shows status 422 with body containing 'literal_error' for input='gameboy'",
+      "Refresh the page — observe data-theme reverts to 'sunny' and Follow-system toggle is back ON"
+    ],
+    "mitigation": "Extend the three Literal type declarations in SettingsUpdate to include the 6 secret ids (or replace them with a str + custom validator that checks against THEMES). Optional hardening: gate secret-id acceptance against the user's unlocked_themes list (so a malicious client can't 'set' a theme they haven't earned)."
+  }
+}

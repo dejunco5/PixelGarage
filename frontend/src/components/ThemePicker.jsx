@@ -1,4 +1,4 @@
-import { Check, Sun, Moon } from "lucide-react";
+import { Check, Sun, Moon, Sparkles } from "lucide-react";
 import { THEMES } from "@/lib/themes";
 
 function Swatch({ theme, active, onSelect }) {
@@ -36,9 +36,10 @@ function Swatch({ theme, active, onSelect }) {
   );
 }
 
-export default function ThemePicker({ value, onChange, auto = false, lightTheme, darkTheme }) {
-  const light = THEMES.filter((t) => t.mode === "light");
-  const dark = THEMES.filter((t) => t.mode === "dark");
+export default function ThemePicker({ value, onChange, auto = false, lightTheme, darkTheme, unlocked = [] }) {
+  const light = THEMES.filter((t) => t.mode === "light" && !t.secret);
+  const dark = THEMES.filter((t) => t.mode === "dark" && !t.secret);
+  const secret = THEMES.filter((t) => t.secret && unlocked.includes(t.id));
 
   // In auto mode both chosen palettes are "selected"; otherwise the single active one.
   const isActive = (id) =>
@@ -66,6 +67,18 @@ export default function ThemePicker({ value, onChange, auto = false, lightTheme,
           ))}
         </div>
       </div>
+      {secret.length > 0 && (
+        <div data-testid="theme-secret-section">
+          <div className="mb-1.5 flex items-center gap-1.5 font-vt323 text-xs uppercase tracking-widest text-primary">
+            <Sparkles className="h-3.5 w-3.5" /> Secret
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            {secret.map((t) => (
+              <Swatch key={t.id} theme={t} active={value === t.id} onSelect={onChange} />
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

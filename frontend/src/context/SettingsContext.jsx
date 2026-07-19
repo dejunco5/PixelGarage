@@ -1,8 +1,9 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
+import { toast } from "sonner";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
-import { themeMode } from "@/lib/themes";
+import { themeMode, SECRET_THEME_IDS, THEME_MAP } from "@/lib/themes";
 
 const SettingsContext = createContext(null);
 
@@ -60,9 +61,11 @@ function writeLocal(key, value) {
 
 export function SettingsProvider({ children }) {
   const [settings, setSettings] = useState(load);
+  const [unlockedThemes, setUnlockedThemes] = useState([]);
   const { user } = useAuth();
   const { theme, auto, lightTheme, darkTheme, setTheme, setAuto, hydrate } = useTheme();
   const hydrated = useRef(false);
+  const syncedThemes = useRef(false);
 
   // Reflect reduced-motion as a root class so CSS + the parallax handler can react.
   useEffect(() => {
@@ -104,6 +107,40 @@ export function SettingsProvider({ children }) {
     [user]
   );
 
+  // Report an activity event and (re)evaluate secret-theme unlocks. Toasts any
+  // newly unlocked theme. Guests never unlock; admins are all-unlocked server-side.
+  const fireThemeEvent = useCallback(
+    (event = "sync") => {
+      if (!user || user.is_guest) return;
+      api
+        .post("/themes/event", { event })
+        .then(({ data }) => {
+          setUnlockedThemes(data.unlocked || []);
+          (data.newly || []).forEach((id) => {
+            const label = THEME_MAP[id]?.label || "Secret theme";
+            toast.success(`🔓 Secret theme unlocked: ${label}!`, {
+              description: "Find it in Settings → Appearance.",
+            });
+          });
+        })
+        .catch(() => {});
+    },
+    [user]
+  );
+
+  // Sync unlocked themes once per session (also catches server-verifiable unlocks
+  // like distance/places/collection that accrued while away).
+  useEffect(() => {
+    if (user === false) {
+      syncedThemes.current = false;
+      setUnlockedThemes([]);
+      return;
+    }
+    if (!user || user.is_guest || syncedThemes.current) return;
+    syncedThemes.current = true;
+    fireThemeEvent("sync");
+  }, [user, fireThemeEvent]);
+
   const updateSetting = useCallback(
     (key, value) => {
       setSettings((prev) => ({ ...prev, [key]: value }));
@@ -121,9 +158,14 @@ export function SettingsProvider({ children }) {
       const partial = { theme: value };
       if (mode === "dark") partial.darkTheme = value;
       else if (mode === "light") partial.lightTheme = value;
+      // Secret themes are standalone (not part of Auto pairing) — turn Auto off.
+      if (SECRET_THEME_IDS.includes(value)) {
+        setAuto(false);
+        partial.autoTheme = false;
+      }
       persistServer(partial);
     },
-    [setTheme, persistServer]
+    [setTheme, setAuto, persistServer]
   );
 
   const setAutoSynced = useCallback(
@@ -145,6 +187,8 @@ export function SettingsProvider({ children }) {
         darkTheme,
         setTheme: setThemeSynced,
         setAuto: setAutoSynced,
+        unlockedThemes,
+        fireThemeEvent,
       }}
     >
       {children}

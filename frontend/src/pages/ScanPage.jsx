@@ -22,7 +22,7 @@ export default function ScanPage() {
   const [notes, setNotes] = useState("");
   const [traits, setTraits] = useState([]);
   const { user, checkAuth, logout } = useAuth();
-  const { settings } = useSettings();
+  const { settings, fireThemeEvent } = useSettings();
   const navigate = useNavigate();
 
   // Location state (optional).
@@ -70,6 +70,9 @@ export default function ScanPage() {
       setResult(data.record);
       setStatus("done");
       checkAuth(); // refresh scan usage
+      // Secret-theme signals: night scan (local time) + re-sync milestone unlocks.
+      const hr = new Date().getHours();
+      fireThemeEvent(hr >= 20 || hr < 5 ? "night_scan" : "sync");
       const vt = (data.record.vehicle_type || "").toLowerCase();
       const detected = vt && !["none", "unknown", "n/a", ""].includes(vt);
       if (!detected) {
