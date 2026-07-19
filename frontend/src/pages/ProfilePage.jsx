@@ -9,6 +9,7 @@ import SignUpNudge from "@/components/SignUpNudge";
 import { useAuth } from "@/context/AuthContext";
 import { getNewBadgeIds, clearNewBadgeIds } from "@/lib/badges";
 import { formatDistance } from "@/lib/routeUtils";
+import { caughtTypeCount, VEHICLE_TYPE_COUNT } from "@/lib/vehicleTypes";
 
 function StatTile({ icon: Icon, label, value, onClick, testid, badgeCount = 0, hero = false }) {
   const Wrapper = onClick ? "button" : "div";
@@ -44,6 +45,7 @@ function StatTile({ icon: Icon, label, value, onClick, testid, badgeCount = 0, h
 
 export default function ProfilePage() {
   const [data, setData] = useState(null);
+  const [typeCounts, setTypeCounts] = useState({});
   const [editing, setEditing] = useState(false);
   const [vaultOpen, setVaultOpen] = useState(false);
   const [newBadgeCount, setNewBadgeCount] = useState(getNewBadgeIds().length);
@@ -92,6 +94,13 @@ export default function ProfilePage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    api
+      .get("/garage/type-counts")
+      .then(({ data }) => setTypeCounts(data.counts || {}))
+      .catch(() => setTypeCounts({}));
+  }, []);
 
   if (data === null) {
     return (
@@ -231,7 +240,13 @@ export default function ProfilePage() {
       <div className="mb-12 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <StatTile icon={Car} label="Unique Makes" value={stats.unique_makes} />
         <StatTile icon={Layers} label="Unique Models" value={stats.unique_models} />
-        <StatTile testid="vehicle-types-tile" icon={Shapes} label="Vehicle Types" value={stats.vehicle_types ?? 0} />
+        <StatTile
+          testid="vehicle-types-tile"
+          icon={Shapes}
+          label="Types Collected"
+          value={`${caughtTypeCount(typeCounts)}/${VEHICLE_TYPE_COUNT}`}
+          onClick={() => navigate("/garage?tab=types")}
+        />
         <StatTile testid="distance-tile" icon={Gauge} label="Distance Driven" value={formatDistance(stats.distance_km || 0)} />
         <StatTile testid="quests-done-tile" icon={Target} label="Quests Done" value={stats.quests_completed ?? 0} />
         <StatTile testid="quest-streak-tile" icon={Flame} label="Quest Streak" value={`${stats.quest_streak ?? 0}d`} />
