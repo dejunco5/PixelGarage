@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
-import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Circle, useMapEvents, useMap } from "react-leaflet";
 import { MapPin, LocateFixed, ShieldCheck, ShieldOff } from "lucide-react";
-import { carIcon } from "@/lib/mapUtils";
+import { carIcon, themeColor } from "@/lib/mapUtils";
 
 function ClickHandler({ onPick }) {
   useMapEvents({
@@ -113,6 +113,13 @@ export default function LocationPicker({
               />
               <ClickHandler onPick={(lat, lng) => setLocation({ lat, lng })} />
               <Recenter location={location} />
+              {location && precision === "obscured" && (
+                <Circle
+                  center={[location.lat, location.lng]}
+                  radius={500}
+                  pathOptions={(() => { const c = themeColor("--primary"); return { color: c, fillColor: c, fillOpacity: 0.15, weight: 2, dashArray: "4 4" }; })()}
+                />
+              )}
               {location && (
                 <Marker
                   position={[location.lat, location.lng]}

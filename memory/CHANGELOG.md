@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-07-19 — Fuzzy radius circles + drawer-swipe fix
+- FUZZY RADIUS CIRCLE: obscured locations now render a dashed ~500m theme-colored circle around the pin so the approximate-area intent is obvious. Added on the event-creation map (`EventLocationPicker`, event-pin color), the scan capture map (`LocationPicker`, primary color), and the main `MapPage` for both obscured scans and obscured events. `/events/map` now returns `precision`; added shared `themeColor()` helper in mapUtils (resolves CSS var → concrete hsl for Leaflet SVG paths).
+- DRAWER SWIPE FIX: the event-creation map inside the mobile bottom Drawer no longer closes the drawer when you pan the map — added `data-vaul-no-drag` to the map container (vaul 1.1.2 honors it via `.closest('[data-vaul-no-drag]')`).
+- Verified: fuzzy circle renders on the event form (screenshot); `/events/map` returns precision + fuzzed coords via curl. Drawer fix uses the canonical vaul mechanism (mobile-gesture, not exercised by desktop automation).
+
+
 ## 2026-07-19 — Consolidated event Location box + Exact/Fuzzy precision
 - Merged the two location inputs into a SINGLE "Location" box. The one search field is a typeahead that doubles as the disambiguation chooser (rich rows: bold city/state label + full address, viewport-biased), places the map pin on select, shows the picked place + address line, and supports "drop a pin on the map" + drag (reverse-geocoded). Removed the old separate "Exact address" box + Find button.
 - NEW Exact/Fuzzy public-location toggle (like scans). Default seeded from Settings `defaultPrecision` (then event value on edit). Backend `_apply_precision()` in events.py: obscured → `fuzz_coord` (~500m offset, 3-dp round) + drops the street address; exact → verbatim. `EventLocation.precision` added to schema; create + update apply it.

@@ -37,6 +37,14 @@ export const meIcon = () =>
     popupAnchor: [0, -11],
   });
 
+// Resolve a theme CSS variable (e.g. "--event-pin") to a concrete hsl() string
+// so Leaflet SVG paths (Circle) can use it — CSS var() doesn't resolve in SVG attrs.
+export function themeColor(varName, fallback = "#3b82f6") {
+  if (typeof window === "undefined") return fallback;
+  const v = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+  return v ? `hsl(${v})` : fallback;
+}
+
 // Great-circle distance in km between two {lat,lng} points.
 export function haversineKm(a, b) {
   const R = 6371;
