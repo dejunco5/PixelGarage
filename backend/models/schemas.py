@@ -33,7 +33,9 @@ class CarRecord(BaseModel):
     generation: Optional[str] = None  # short generation label (e.g. "1st generation", "S650")
     hint: Optional[str] = None  # friendly guidance shown when a scan is rejected
     original_image: str  # data URL
-    sprite_image: Optional[str] = None  # data URL
+    sprite_image: Optional[str] = None  # data URL (cutout composited on a background)
+    sprite_transparent: Optional[str] = None  # data URL, transparent PNG cutout (no background)
+    sprite_bg: Optional[str] = None  # id of the composited background
     lat: Optional[float] = None
     lng: Optional[float] = None
     location_precision: Optional[str] = None

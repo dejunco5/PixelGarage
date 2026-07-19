@@ -14,6 +14,7 @@ from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent
 from core.config import (
     EMERGENT_LLM_KEY, VISION_MODEL, IMAGE_MODEL, LLM_MAX_EDGE, LLM_JPEG_QUALITY,
 )
+from services.sprites import finalize_sprite
 
 logger = logging.getLogger(__name__)
 
@@ -187,7 +188,7 @@ def _sprite_angle_clause(t: str) -> str:
     )
 
 
-async def generate_sprite(image_b64: str, car: dict) -> Optional[str]:
+async def generate_sprite(image_b64: str, car: dict) -> Optional[dict]:
     chat = LlmChat(
         api_key=EMERGENT_LLM_KEY,
         session_id=f"sprite-{uuid.uuid4()}",
@@ -218,8 +219,11 @@ async def generate_sprite(image_b64: str, car: dict) -> Optional[str]:
         f"distinct shades, hard-edged specular highlights, crisp aliased pixel edges (not photorealistic, "
         f"no smooth gradients), vibrant colors matching the real vehicle. "
         f"{livery_clause}"
-        f"The {vt} fills roughly 85% of the frame, centered on a flat solid dark background. "
-        f"No watermark, single vehicle."
+        f"The {vt} fills roughly 85% of the frame, centered. Place it on a COMPLETELY FLAT, UNIFORM, "
+        f"SOLID pure chroma-key GREEN background (RGB 0,224,0) — one single even green color filling the "
+        f"ENTIRE background with NO gradient, texture, pattern, shadow, ground or reflection, so the "
+        f"background can be removed cleanly. Do NOT use any green on the {vt} itself unless the real "
+        f"vehicle is green. No watermark, single vehicle."
     )
     msg = UserMessage(text=prompt, file_contents=[ImageContent(image_b64)])
     try:
@@ -228,8 +232,8 @@ async def generate_sprite(image_b64: str, car: dict) -> Optional[str]:
         logger.error(f"Sprite generation failed: {e}")
         return None
     if images:
-        img = images[0]
-        return f"data:{img['mime_type']};base64,{img['data']}"
+        raw = base64.b64decode(images[0]["data"])
+        return finalize_sprite(raw)
     logger.error(f"Sprite gen returned no image. Response head: {str(_)[:300]}")
     return None
 
