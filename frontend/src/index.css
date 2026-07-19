@@ -467,8 +467,8 @@ html[data-theme="trailblazer"] body::after {
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    opacity: 0.5;
-    background-image: url("https://static.prod-images.emergentagent.com/jobs/2a839995-1bc2-4028-83b8-caa0eddbde65/images/8fd061ecc03cd15f671b12afdb314534a480f9f91430e7ddffe924cff1906b84.png");
+    opacity: 0.55;
+    background-image: url("./assets/trailblazer-topo.png");
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
