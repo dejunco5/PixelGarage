@@ -289,3 +289,11 @@
   - `Gallery.jsx` (`gallery-trim-<id>`) & `FeedCard.jsx` (`feed-trim-<id>`): trim appended to the sub-line, only when present.
 - User choices: trim HIDDEN when blank; Trim shown as a tile alongside existing tiles.
 - Verified: testing agent iter63 — backend 2/2, frontend 7/7 PASS (demo endpoint returns trim=GT + blurb; overlay/gallery/feed correctly hide trim when absent across 8 garage vehicles + 10 feed cards; 0 console errors). Fixed a transient ResultView JSX/ReferenceError during dev.
+
+## Trim filter facet — Garage + Community feed (2026-07-19)
+- Added a "Trim" filter facet (Award icon) to the vehicle tab of BOTH My Garage and Community feed, mirroring the existing Traits/Livery-Color facets. Appears only when ≥1 in-scope vehicle has a trim; includes an "Any trim" option; combines with search + other filters; active-filter chip + reset supported.
+- Backend garage.py: `GET /garage` now accepts `trim` param (exact match; `__any__` = has any trim); new `GET /garage/trim-counts` (declared before `/garage/{record_id}`).
+- Backend community.py: `GET /feed` now accepts `trim` param; new `GET /feed/trim-counts`.
+- Frontend GaragePage.jsx & FeedPage.jsx: filterTrim/trimCounts/trimTotal state, trim-counts fetch, trim param threaded through load()/loadMore, Trim section in the filter-sort menu, activeCount includes trim.
+- Seed: set trims on 5 demo@pixelgarage.app vehicles (911 GT3=GT3, Supra=GT, F-150=Raptor, Wrangler=Rubicon, Model S=Plaid) so the facet is visible in garage, demo clones, and community feed.
+- Verified: testing agent iter64 — backend 4/4 + frontend 6/6 PASS (section renders on both pages, filtering narrows to correct vehicle, chip shows/clears, 0 console errors). Absence path is code-guarded by `trimEntries.length > 0`.
