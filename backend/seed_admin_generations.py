@@ -28,7 +28,7 @@ async def seed_one(admin, url):
         clean_b64 = base64.b64encode(resp.content).decode("utf-8")
 
     car = await recognize_car(downscale_for_llm(clean_b64))
-    print(f"  -> {car.get('year')} {car.get('color')} {car.get('make')} {car.get('model')}")
+    print(f"  -> {car.get('year')} {car.get('color')} {car.get('make')} {car.get('model')} | gen={car.get('generation')!r} range={car.get('year_range')!r}")
     print(f"     description     : {car.get('description')}")
     print(f"     photo_description: {car.get('photo_description')}")
 
@@ -49,6 +49,8 @@ async def seed_one(admin, url):
         confidence=str(car.get("confidence")) if car.get("confidence") is not None else None,
         description=str(car.get("description")) if car.get("description") is not None else None,
         vehicle_blurb=(str(car.get("photo_description")).strip() or None) if car.get("photo_description") else None,
+        year_range=(str(car.get("year_range")).strip() or None) if car.get("year_range") else None,
+        generation=(str(car.get("generation")).strip() or None) if car.get("generation") else None,
         original_image=f"data:image/jpeg;base64,{clean_b64}",
         sprite_image=sprite,
         collected=True,

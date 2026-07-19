@@ -1,0 +1,37 @@
+{
+  "summary": "Full E2E validation of the new generation features (info-generation pill, info-generations-collected chip, Bloodline badge, base-model recognition). Registered a fresh account, scanned two real Mustang photos via Gemini AI (classic + modern), collected both, and verified all UI expectations. All 6 requested checks pass with 0 console/page errors. Test account cleaned up via DELETE /api/account.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/test_reports/scan1_result.png",
+    "/app/test_reports/scan2_result.png",
+    "/app/test_reports/gen_overlay_card1.png",
+    "/app/test_reports/gen_overlay_card2.png",
+    "/app/test_reports/badge_vault.png"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "VehicleInfoOverlay.jsx line 343: the chip text is rendered as ` {generationsCollected} generations collected` (leading space from JSX whitespace). The DOM textContent came back as ' 2 generations collected' with a leading space. Cosmetic only — the visual layout uses inline-flex+gap so this is invisible — but a `${n} generations collected` template or trimming would be cleaner and would spare test authors the leading-space surprise.",
+    "The chip is always pluralised as 'generations collected'. It's gated on `>= 2` so 'generations' is always correct — no bug — but worth a comment for future-proofing if the threshold ever changes.",
+    "BadgeCard.jsx: no top-level data-testid distinguishing earned vs locked state. The only way to detect it from tests is to inspect innerText for 'unlocked'/'locked' or the presence of the Lock svg icon. Adding a `data-earned={earned}` attribute would make automated verification much more robust.",
+    "recognize_car / /vehicle-info correctly produced distinct year_range values ('1965-1973' vs '2024-present') for the same model+color/base-model — that is exactly what makes the generation grouping work; the risk is a real user photo of a Mustang GT / Dark Horse trim making the AI reply 'Mustang GT' as the base model. In our two runs it stayed at 'Mustang' — good. Worth monitoring in production."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (per request; backend already validated by main agent)", "frontend": "6/6 (100%)"},
+  "test_credentials": "Registered fresh throwaway account tester+gen1784425138608@example.com / Test1234! — DELETED at end of test via DELETE /api/account (200 {\"deleted\":true}).",
+  "seed_data_creation": "None persisted. Two Mustang scans were saved to the throwaway account and removed together with the account.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "For registering a new account the flow is: /login -> dismiss data-testid=consent-accept if present -> click tab-register -> fill input-name, input-email, input-password -> auth-submit. After signup the /home welcome tour shows a 'Skip' link. Non-demo uploads require ticking upload-rights-checkbox BEFORE analyze-btn becomes enabled. Real Gemini scans took ~20-30s per image in this run. Collect flow: click collect-btn on result-view -> auto-navigates to /garage. Vehicle info overlay: click any gallery-card-<uuid>; info-generation pill (year+generation) and info-generations-collected chip (only shown when >=2 distinct year_range same make+model) live directly under info-year. Badge vault opens from data-testid=badges-stat-tile on /profile. Earned badges render their real name + '<tier> · unlocked'; mystery-locked badges render '?????' + 'locked' (BadgeCard.jsx). CAUTION: BadgeCard uppercases text via CSS so string comparisons must be case-insensitive.",
+  "detailed_results": {
+    "1_registration": "PASS — Registered tester+gen1784425138608@example.com via /login -> tab-register -> auth-submit. Redirected to /home. Auth cookie set. 0 errors.",
+    "2_scan_classic_mustang": "PASS — Uploaded /app/test_assets/mustang_classic.jpg via tab-upload, ticked upload-rights-checkbox, clicked analyze-btn. After ~20s result-view rendered 'Ford Mustang' (base model — NOT 'Mustang GT'/'Dark Horse'). Clicked collect-btn -> navigated to /garage.",
+    "3_scan_modern_mustang": "PASS — Same flow with /app/test_assets/mustang_modern.jpg. Recognized as 'Ford Mustang' (base). Collected -> /garage now has 2 cards.",
+    "4_info_generation_pill": "PASS — Modern card overlay shows info-generation = '7th generation (S650) · 2024-present'. Classic card overlay shows info-generation = '1st generation · 1965-1973'. Pill renders under info-year as designed.",
+    "5_info_generations_collected_chip": "PASS — Both overlays render info-generations-collected chip with text '2 generations collected' and the GitBranch icon. Value persists after clicking info-next-btn between the two vehicles.",
+    "6_bloodline_badge_earned": "PASS — Badge vault (opened via badges-stat-tile from /profile) shows badge-gen_2 (Bloodline) with innerText 'BLOODLINE\\n\\nCollect 2 generations of the same make & model.\\n\\nSILVER · UNLOCKED' and the GitBranch icon in silver (rgb(154,164,173)). badge-gen_3 (Dynasty) and badge-gen_4 (Full Lineage) remain mystery-locked (innerText '?????\\n\\nKeep scanning to reveal this badge.\\n\\nLOCKED'). Vault header: '5 of 119 unlocked'.",
+    "7_no_console_errors": "PASS — 0 console errors and 0 page errors across register -> 2 scans -> collect x2 -> garage -> overlay -> next-btn -> profile -> badge vault.",
+    "8_cleanup": "PASS — DELETE /api/account returned 200 {\"deleted\":true} for the throwaway account."
+  },
+  "rca of the issue": "No issue found. The generation feature works end-to-end: (a) services/ai.py.recognize_car returned 'Mustang' base-model (not 'Mustang GT'), plus year_range/generation on the record; (b) /api/vehicle-info returned matching {generation, year_range}; (c) VehicleInfoOverlay renders the info-generation pill from vehicle-info and derives generationsCollected client-side by counting distinct year_range among records of the same make+model (that's why the chip shows '2' on BOTH overlays even without a server round-trip); (d) badges.py._generation_badges awarded gen_2 (Bloodline) as soon as the second Mustang with a distinct year_range was collected; (e) BadgeCard rendered the earned state with the GitBranch icon in silver."
+}

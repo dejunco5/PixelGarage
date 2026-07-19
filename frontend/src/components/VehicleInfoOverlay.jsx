@@ -1,7 +1,7 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Key, MapPin, Route as RouteIcon, Clock, Share2, Tag, Trash2 } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Key, MapPin, Route as RouteIcon, Clock, Share2, Tag, Trash2, GitBranch } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import SpotlightPills from "@/components/SpotlightPills";
@@ -35,6 +35,23 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
   const [index, setIndex] = useState(startIdx);
   const item = records[index];
   const flags = item ? spotlight[item.id] : null;
+
+  // How many distinct generations of THIS make+model the user has collected.
+  const generationsCollected = useMemo(() => {
+    if (!item) return 0;
+    const mk = (item.make || "").trim().toLowerCase();
+    const md = (item.model || "").trim().toLowerCase();
+    if (!mk || !md) return 0;
+    const set = new Set();
+    for (const r of records) {
+      if (r.collected === false) continue;
+      if ((r.make || "").trim().toLowerCase() !== mk) continue;
+      if ((r.model || "").trim().toLowerCase() !== md) continue;
+      const g = (r.year_range || "").trim().toLowerCase();
+      if (g) set.add(g);
+    }
+    return set.size;
+  }, [item, records]);
 
   const hasSprite = Boolean(item?.sprite_image);
   const [mode, setMode] = useState(hasSprite ? "sprite" : "photo");
@@ -314,6 +331,16 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
             className="mt-2 inline-block rounded-full border-2 border-border bg-card px-3 py-1 font-vt323 text-sm uppercase tracking-wider text-muted-foreground"
           >
             {[info.generation, info.year_range].filter(Boolean).join(" · ")}
+          </span>
+        )}
+
+        {/* Generations of this model collected */}
+        {generationsCollected >= 2 && (
+          <span
+            data-testid="info-generations-collected"
+            className="mt-2 ml-2 inline-flex items-center gap-1.5 rounded-full border-2 border-primary/50 bg-primary/10 px-3 py-1 font-vt323 text-sm uppercase tracking-wider text-primary"
+          >
+            <GitBranch className="h-3.5 w-3.5" /> {generationsCollected} generations collected
           </span>
         )}
 

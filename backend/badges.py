@@ -149,6 +149,11 @@ _add("owner_1", "It's Mine!", "Mark a vehicle as owned.", "KeyRound", "bronze")
 _add("fleet_5", "Fleet Owner", "Own 5 vehicles.", "Warehouse", "gold")
 _add("fleet_10", "Motor Pool", "Own 10 vehicles.", "Warehouse", "diamond")
 
+# Generations of a single model
+_add("gen_2", "Bloodline", "Collect 2 generations of the same make & model.", "GitBranch", "silver")
+_add("gen_3", "Dynasty", "Collect 3 generations of the same make & model.", "Layers", "gold")
+_add("gen_4", "Full Lineage", "Collect 4 generations of the same make & model.", "Dna", "diamond")
+
 # Secret / easter-egg
 _add("secret_petrol_sparks", "Petrol & Sparks", "Collect both an EV and an exotic supercar.", "Zap", "gold")
 _add("secret_land_sea_air", "Land, Sea & Air", "Collect a road vehicle, a boat, and something that flies.", "Globe", "platinum")
@@ -449,6 +454,28 @@ def _secret_badges(makes, distinct_types, wcats):
     return earned
 
 
+def _generation_badges(known):
+    """Badges for collecting multiple generations of the same make & model."""
+    gens = {}
+    for r in known:
+        mk, md = _norm(r.get("make")), _norm(r.get("model"))
+        if mk in ("", "unknown") or md in ("", "unknown"):
+            continue
+        gr = _norm(r.get("year_range"))
+        if not gr:
+            continue
+        gens.setdefault((mk, md), set()).add(gr)
+    max_gens = max((len(v) for v in gens.values()), default=0)
+    earned = set()
+    if max_gens >= 2:
+        earned.add("gen_2")
+    if max_gens >= 3:
+        earned.add("gen_3")
+    if max_gens >= 4:
+        earned.add("gen_4")
+    return earned
+
+
 def evaluate_badges(records, routes=None, quests_completed=0):
     """records + routes (list of dicts) + quests_completed -> set of earned badge ids."""
     routes = routes or []
@@ -473,6 +500,7 @@ def evaluate_badges(records, routes=None, quests_completed=0):
     earned |= _livery_badges(known)
     earned |= _trait_badges(known)
     earned |= _ownership_badges(known)
+    earned |= _generation_badges(known)
     earned |= _time_badges(known)
     earned |= route_earned
     earned |= _quest_badges(quests_completed)
