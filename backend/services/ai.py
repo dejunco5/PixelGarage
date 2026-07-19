@@ -209,7 +209,11 @@ async def generate_vehicle_info(make: str, model: str, year: str, vtype: str) ->
         "Keep values short, e.g. '400 hp', '155 mph', '3.9 s', '$45,000-$60,000'), "
         "'summary' (ONE encyclopedic paragraph of about 4-6 sentences, Wikipedia-style: what it is, brief "
         "history, notable traits, and current status), "
-        "'fun_facts' (array of 2-3 short, genuinely interesting facts, each a single sentence). "
+        "'fun_facts' (array of 2-3 short, genuinely interesting facts, each a single sentence), "
+        "'year_range' (the production year range of the SPECIFIC generation / model-year range that the "
+        "queried vehicle belongs to, formatted as 'START-END' e.g. '2015-2020'; use 'START-present' if it "
+        "is still in production; if it is a single model year, use just that year. When a year is provided "
+        "above, base the range on the generation containing that year). "
         "If uncertain about a spec, give a reasonable typical estimate rather than omitting it. "
         "Do not include markdown or any text outside the JSON."
     )
@@ -226,6 +230,7 @@ async def generate_vehicle_info(make: str, model: str, year: str, vtype: str) ->
         "specs": clean_specs,
         "summary": str(data.get("summary", "")).strip(),
         "fun_facts": facts[:3],
+        "year_range": str(data.get("year_range", "")).strip(),
     }
 
 
