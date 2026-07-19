@@ -11,7 +11,16 @@ export const THEMES = [
   { id: "terminal", label: "Terminal Green", mode: "dark", swatch: { bg: "hsl(150 22% 8%)", primary: "hsl(140 62% 48%)", accent: "hsl(55 78% 58%)" } },
   { id: "campfire", label: "Campfire", mode: "dark", swatch: { bg: "hsl(20 24% 10%)", primary: "hsl(25 90% 58%)", accent: "hsl(45 85% 60%)" } },
   { id: "crimson", label: "Crimson Dusk", mode: "dark", swatch: { bg: "hsl(260 22% 9%)", primary: "hsl(345 80% 60%)", accent: "hsl(320 70% 64%)" } },
+  // ---- Secret Easter-egg themes (hidden until unlocked; not part of Auto light/dark pairing) ----
+  { id: "neon", label: "Neon Cruise", mode: "dark", secret: true, swatch: { bg: "hsl(258 45% 8%)", primary: "hsl(322 90% 62%)", accent: "hsl(190 95% 55%)" } },
+  { id: "pitlane", label: "Pit Lane", mode: "light", secret: true, swatch: { bg: "hsl(210 20% 96%)", primary: "hsl(22 90% 52%)", accent: "hsl(214 85% 52%)" } },
+  { id: "blueprint", label: "Blueprint", mode: "dark", secret: true, swatch: { bg: "hsl(214 60% 12%)", primary: "hsl(196 90% 58%)", accent: "hsl(180 70% 55%)" } },
+  { id: "trailblazer", label: "Trailblazer", mode: "light", secret: true, swatch: { bg: "hsl(34 42% 93%)", primary: "hsl(18 62% 48%)", accent: "hsl(95 30% 60%)" } },
+  { id: "noir", label: "Arcade Noir", mode: "dark", secret: true, swatch: { bg: "hsl(0 0% 7%)", primary: "hsl(45 90% 58%)", accent: "hsl(0 0% 70%)" } },
+  { id: "gameboy", label: "Game Boy DMG", mode: "light", secret: true, swatch: { bg: "hsl(74 38% 72%)", primary: "hsl(120 34% 26%)", accent: "hsl(96 42% 42%)" } },
 ];
+
+export const SECRET_THEME_IDS = THEMES.filter((t) => t.secret).map((t) => t.id);
 
 export const THEME_IDS = THEMES.map((t) => t.id);
 export const THEME_MAP = Object.fromEntries(THEMES.map((t) => [t.id, t]));

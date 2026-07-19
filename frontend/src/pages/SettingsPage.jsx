@@ -70,7 +70,7 @@ const NOTIF_CATEGORIES = [
 ];
 
 export default function SettingsPage() {
-  const { settings, updateSetting, theme, auto, lightTheme, darkTheme, setTheme, setAuto } = useSettings();
+  const { settings, updateSetting, theme, auto, lightTheme, darkTheme, setTheme, setAuto, unlockedThemes } = useSettings();
   const { setUser, user } = useAuth();
   const confirm = useConfirm();
   const isGuest = user?.is_guest;
@@ -188,6 +188,7 @@ export default function SettingsPage() {
             auto={auto}
             lightTheme={lightTheme}
             darkTheme={darkTheme}
+            unlocked={unlockedThemes}
           />
         </div>
 

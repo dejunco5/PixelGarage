@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { NavLink, useNavigate, useLocation, Outlet, Link } from "react-router-dom";
 import { User, LogOut, Crown, Settings, LifeBuoy, ShieldCheck, ChevronDown } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useSettings } from "@/context/SettingsContext";
 import api from "@/lib/api";
 import { CORE_LINKS } from "@/lib/nav";
 import { markScrollTop } from "@/lib/scrollIntent";
@@ -27,6 +28,20 @@ import {
 
 export default function Layout() {
   const { user, logout } = useAuth();
+  const { fireThemeEvent } = useSettings();
+  const logoTaps = useRef({ n: 0, t: 0 });
+
+  // Hidden gesture: 7 quick logo taps unlocks the "Arcade Noir" secret theme.
+  const handleLogoTap = () => {
+    const now = Date.now();
+    const s = logoTaps.current;
+    s.n = now - s.t < 700 ? s.n + 1 : 1;
+    s.t = now;
+    if (s.n >= 7) {
+      s.n = 0;
+      fireThemeEvent?.("konami");
+    }
+  };
   const navigate = useNavigate();
   const location = useLocation();
   const isMobile = useIsMobile();
@@ -85,6 +100,8 @@ export default function Layout() {
             <img
               src="/logo-header.png"
               alt="PixelGarage"
+              onClick={handleLogoTap}
+              data-testid="header-logo-img"
               className="h-9 w-9 rounded-xl border-2 border-border object-cover"
             />
             <span className="font-fredoka text-lg font-bold tracking-tight text-foreground sm:text-xl">
