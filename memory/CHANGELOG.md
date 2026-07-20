@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-07-20 — Guest mode follow-up: empty-community states + cleanup
+- **Fixed** `routes/trips.py`: `map_routes` and `_trending_ranked` still gated guests to `persona:True` routes (would show nothing). Guests now see live public routes/trending like everyone.
+- **Empty-community welcome states** (guests/early visitors no longer hit blank pages): Feed `feed-empty` hero ("The community garage is just getting started" + guest signup nudge / real-user "Scan the first ride"); Garage guest empty-state (added earlier); Map `map-empty` overlay copy. Feed guest banner rewritten from misleading "Sample Community — demo drivers" to honest "You're browsing the live community in read-only demo mode."
+- **Cleanup** — deleted obsolete one-off scripts tied to the retired personas/old-guest/demo-showcase flows: `seed_personas.py`, `scripts_gen_routes.py`, `recover_demo_garage.py`, `rerender_showcase.py`, `recomposite_showcase.py`, `demo_route_paths.py`. None were imported at runtime. Kept `demo_assets.py` (live dummy scan), `reframe_transparent.py` (generic sprite migration) and admin QA seeders (`seed_admin_test.py`, `seed_admin_generations.py`).
+- **Rewrote** `tests/test_demo_mode.py` for the new model (guest holds no data, reads live community, writes → 403 demo_readonly, dummy scan preserved, real-user writes unblocked). 22/22 pass.
+
 ## 2026-07-20 — Guest mode reworked: read-only view of the LIVE app (no personas/clones)
 - **New model:** guests browse the SAME real community data every signed-in user sees. No persona data, no demo-account cloning. Write attempts nudge to register.
 - Backend `core/feeds.py`: `known_filter`/`route_filter`/`user_filter` now filter identically for ALL viewers (real, non-guest, non-persona). Removed guest `persona:True` special-casing.

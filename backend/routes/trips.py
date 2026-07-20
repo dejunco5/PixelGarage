@@ -244,10 +244,7 @@ async def routes_for_vehicle(vehicle_id: str, user: dict = Depends(current_user)
 async def _trending_ranked(user: dict):
     """Viewer-aware top-3 most-reacted PUBLIC routes (this week, else all-time).
     Returns (rows, by_id, this_week). No side effects — safe to call anywhere."""
-    if user.get("is_guest"):
-        query = {"persona": True, "visibility": "public"}
-    else:
-        query = route_filter(user, {"visibility": "public"})
+    query = route_filter(user, {"visibility": "public"})
     docs = await db.routes.find(query, {"_id": 0}).limit(1000).to_list(1000)
     docs = [d for d in docs if d.get("points")]
     if not docs:

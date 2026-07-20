@@ -1,10 +1,16 @@
-"""Backend tests for Demo Mode (guest sessions)."""
+"""Backend tests for Demo Mode.
+
+New model (2026-07-20): guest/demo sessions are a READ-ONLY view of the live
+app. Guests hold NO data of their own (no cloning, no personas) and browse the
+same real community data every signed-in user sees. Any write attempt returns
+403 code=demo_readonly.
+"""
 import os
 import uuid
 import pytest
 import requests
 
-BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://persona-gate.preview.emergentagent.com").rstrip("/")
+BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "http://localhost:8001").rstrip("/")
 API = f"{BASE_URL}/api"
 
 DEMO_EMAIL = "demo@pixelgarage.app"
@@ -30,13 +36,10 @@ class TestDemoAuth:
         s, u = _guest_session()
         assert u.get("is_guest") == True
         assert u.get("user_id", "").startswith("guest_")
-        assert u.get("email", "").endswith("@demo.pixelgarage.app")
 
-        # /auth/me should also show is_guest
         r = s.get(f"{API}/auth/me")
         assert r.status_code == 200
-        me = r.json()
-        assert me.get("is_guest") == True
+        assert r.json().get("is_guest") == True
 
     def test_two_demo_sessions_are_isolated(self):
         s1, u1 = _guest_session()
@@ -44,61 +47,53 @@ class TestDemoAuth:
         assert u1["user_id"] != u2["user_id"]
 
 
-class TestGuestSeeding:
-    def test_guest_garage_seeded_with_vehicles(self):
+class TestGuestHasNoOwnData:
+    """Guests no longer get cloned cars/routes — their own garage is empty."""
+
+    def test_guest_garage_is_empty(self):
         s, _ = _guest_session()
         r = s.get(f"{API}/garage")
         assert r.status_code == 200
-        items = r.json()
-        assert isinstance(items, list)
-        # Should be pre-seeded (up to 8 cars)
-        assert len(items) >= 3, f"Guest garage under-seeded: {len(items)}"
-        # Every card should have a sprite (no live AI needed)
-        with_sprites = [x for x in items if x.get("sprite_image")]
-        assert len(with_sprites) == len(items)
+        assert r.json() == []
 
-    def test_guest_routes_seeded(self):
+    def test_guest_routes_are_empty(self):
         s, _ = _guest_session()
         r = s.get(f"{API}/routes")
         assert r.status_code == 200
-        routes = r.json()
-        # Up to 3 routes cloned
-        assert isinstance(routes, list)
-        assert len(routes) >= 1, "Guest should have at least 1 seeded route"
+        assert r.json() == []
+
+
+class TestGuestCanReadLiveCommunity:
+    """Guests can browse every community-facing page (read-only, 200 OK)."""
+
+    @pytest.mark.parametrize("path", [
+        "/feed", "/routes/feed", "/map/points", "/map/routes",
+        "/community/stats", "/community/leaderboards", "/events",
+    ])
+    def test_guest_read_endpoints_ok(self, path):
+        s, _ = _guest_session()
+        r = s.get(f"{API}{path}")
+        assert r.status_code == 200, f"{path} -> {r.status_code} {r.text[:200]}"
 
 
 class TestReadOnlyEnforcement:
-    """Any write attempt by a guest must return 403 code=demo_readonly."""
+    """Any write attempt by a guest returns 403 code=demo_readonly. The middleware
+    blocks before the handler, so a placeholder id is sufficient."""
 
     def test_guest_cannot_delete_garage_item(self):
         s, _ = _guest_session()
-        items = s.get(f"{API}/garage").json()
-        assert items, "guest garage empty"
-        vid = items[0]["id"]
-        r = s.delete(f"{API}/garage/{vid}")
-        assert r.status_code == 403
-        body = r.json()
-        assert body.get("code") == "demo_readonly", body
-
-    def test_guest_cannot_put_notes_on_vehicle(self):
-        s, _ = _guest_session()
-        items = s.get(f"{API}/garage").json()
-        vid = items[0]["id"]
-        r = s.put(f"{API}/garage/{vid}/notes", json={"notes": "hack"})
+        r = s.delete(f"{API}/garage/any-id")
         assert r.status_code == 403
         assert r.json().get("code") == "demo_readonly"
 
-    def test_guest_cannot_toggle_owned(self):
+    def test_guest_cannot_put_notes_on_vehicle(self):
         s, _ = _guest_session()
-        items = s.get(f"{API}/garage").json()
-        vid = items[0]["id"]
-        r = s.put(f"{API}/garage/{vid}/owned", json={"owned": True})
+        r = s.put(f"{API}/garage/any-id/notes", json={"notes": "hack"})
         assert r.status_code == 403
         assert r.json().get("code") == "demo_readonly"
 
     def test_guest_cannot_recognize_scan(self):
         s, _ = _guest_session()
-        # 1x1 transparent PNG base64
         pixel = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
         r = s.post(f"{API}/recognize", json={"image_base64": pixel})
         assert r.status_code == 403
@@ -113,20 +108,21 @@ class TestReadOnlyEnforcement:
         assert r.status_code == 403
         assert r.json().get("code") == "demo_readonly"
 
-    def test_guest_cannot_delete_route(self):
+    def test_guest_cannot_react(self):
         s, _ = _guest_session()
-        routes = s.get(f"{API}/routes").json()
-        assert routes, "guest routes empty"
-        rid = routes[0]["id"]
-        r = s.delete(f"{API}/routes/{rid}")
+        r = s.post(f"{API}/community/react", json={
+            "target_type": "vehicle", "target_id": "any-id", "reaction": "heart",
+        })
         assert r.status_code == 403
         assert r.json().get("code") == "demo_readonly"
 
-    def test_guest_cannot_put_route_notes(self):
+    def test_guest_cannot_create_event(self):
         s, _ = _guest_session()
-        routes = s.get(f"{API}/routes").json()
-        rid = routes[0]["id"]
-        r = s.put(f"{API}/routes/{rid}/notes", json={"notes": "hack", "tags": []})
+        r = s.post(f"{API}/events", json={
+            "title": "Hack Meet", "type": "Meet",
+            "location": {"name": "x", "lat": 1.0, "lng": 1.0},
+            "start_at": "2099-01-01T10:00:00Z",
+        })
         assert r.status_code == 403
         assert r.json().get("code") == "demo_readonly"
 
@@ -137,86 +133,41 @@ class TestReadOnlyEnforcement:
         assert r.status_code == 200
 
 
-class TestCommunityIsolation:
-    """Guest-cloned cars/routes must NOT show up in real users' community feeds."""
+class TestDummyScanPreserved:
+    """The static dummy scan is available to guests (no AI, no write)."""
 
-    def test_no_demo_explorer_in_feed(self):
+    def test_guest_demo_recognize(self):
+        s, _ = _guest_session()
+        r = s.get(f"{API}/demo/recognize")
+        assert r.status_code == 200
+        car = r.json()
+        assert car.get("make") and car.get("model")
+
+
+class TestNoLeakedDemoData:
+    """No persona/guest 'DemoDriver' data should ever appear in the live feed."""
+
+    def test_no_demodriver_in_feed(self):
         s, _ = _real_session()
-        # Ensure guest data exists first
-        gs, gu = _guest_session()
-        items = gs.get(f"{API}/garage").json()
-        assert items, "guest wasn't seeded"
-
-        # Real user's community feed should have zero 'Demo Explorer' entries
+        _guest_session()  # ensure a guest exists
         r = s.get(f"{API}/feed", params={"limit": 200})
         assert r.status_code == 200
         payload = r.json()
         entries = payload if isinstance(payload, list) else payload.get("items", [])
-        demo_explorer = [e for e in entries if (e.get("user_name") or "").lower() == "demodriver"]
-        assert not demo_explorer, f"Feed leaked demo guest data: {len(demo_explorer)} entries"
-
-    def test_no_guest_routes_in_public_routes_feed(self):
-        s, _ = _real_session()
-        gs, _ = _guest_session()
-        assert gs.get(f"{API}/routes").json()
-
-        r = s.get(f"{API}/routes/feed", params={"limit": 200})
-        assert r.status_code == 200
-        payload = r.json()
-        routes = payload if isinstance(payload, list) else payload.get("items", [])
-        demo_explorer = [rt for rt in routes if (rt.get("user_name") or "").lower() == "demo explorer"]
-        assert not demo_explorer, "Public routes feed leaked guest routes"
-
-    def test_no_guest_data_on_map(self):
-        s, _ = _real_session()
-        gs, _ = _guest_session()
-
-        r = s.get(f"{API}/map/points")
-        assert r.status_code == 200
-        payload = r.json()
-        pins = payload if isinstance(payload, list) else payload.get("items", [])
-        demo_explorer = [p for p in pins if (p.get("user_name") or "").lower() == "demo explorer"]
-        assert not demo_explorer
-
-    def test_no_guest_in_leaderboards(self):
-        s, _ = _real_session()
-        # Ensure guest exists
-        gs, gu = _guest_session()
-
-        r = s.get(f"{API}/community/leaderboards")
-        assert r.status_code == 200
-        data = r.json()
-        for board_name, entries in data.items() if isinstance(data, dict) else []:
-            if not isinstance(entries, list):
-                continue
-            for e in entries:
-                if isinstance(e, dict):
-                    name = (e.get("user_name") or e.get("name") or "").lower()
-                    assert name != "demo explorer", f"Leaderboard '{board_name}' leaked guest user"
+        leaked = [e for e in entries if (e.get("user_name") or "").lower() == "demodriver"]
+        assert not leaked, f"Feed leaked demo guest data: {len(leaked)} entries"
 
 
 class TestRealUserRegression:
-    """Real login must remain unaffected: writes allowed."""
+    """Real login must remain unaffected: writes are NOT blocked."""
 
-    def test_real_user_can_login_and_write_garage_notes(self):
+    def test_real_user_write_not_blocked(self):
         s, _ = _real_session()
-        items = s.get(f"{API}/garage").json()
-        assert items, "real demo account garage empty"
-        vid = items[0]["id"]
-        original = items[0].get("notes", "") or ""
-
-        marker = f"TEST_notes_{uuid.uuid4().hex[:6]}"
-        r = s.put(f"{API}/garage/{vid}/notes", json={"notes": marker})
-        assert r.status_code == 200, r.text
-        assert r.json().get("notes") == marker
-
-        # Verify persistence
-        r2 = s.get(f"{API}/garage")
-        found = next((x for x in r2.json() if x["id"] == vid), None)
-        assert found and found.get("notes") == marker
-
-        # Revert
-        s.put(f"{API}/garage/{vid}/notes", json={"notes": original})
+        # Empty body -> 422 validation (proves the write reached the handler and
+        # was NOT intercepted by the demo_readonly middleware).
+        r = s.post(f"{API}/events", json={})
+        assert r.status_code != 403
+        assert r.json().get("code") != "demo_readonly"
 
     def test_real_user_auth_me_not_guest(self):
         s, _ = _real_session()
