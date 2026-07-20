@@ -7,7 +7,7 @@ import random
 import logging
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 
 logger = logging.getLogger(__name__)
 
@@ -52,22 +52,48 @@ def _decode(src) -> Image.Image:
 
 
 def green_screen_cutout(img: Image.Image) -> Image.Image:
-    """Remove a flat chroma-green background -> autocropped RGBA cutout."""
-    arr = np.asarray(img.convert("RGB")).astype(np.float32)
-    R, G, B = arr[..., 0], arr[..., 1], arr[..., 2]
-    # "Greenness" = how much green dominates red & blue. High on the background,
-    # low/negative on the vehicle (even on genuinely green paint it stays lower
-    # than the pure chroma key because the key is far more saturated).
-    greenness = G - np.maximum(R, B)
-    inner, outer = 45.0, 95.0
-    alpha = np.clip((outer - greenness) / (outer - inner), 0.0, 1.0)
+    """Remove the flat chroma-green background -> autocropped RGBA cutout.
 
-    # Despill: kill the green fringe on soft/edge pixels.
-    edge = alpha < 0.95
+    Keying purely on "greenness" would also erase a genuinely green vehicle, so
+    we only remove green that is CONNECTED TO THE IMAGE BORDER (the real
+    backdrop). A vehicle's body is enclosed by its dark cel outline, so a
+    border-seeded flood fill never reaches interior green paint — green cars
+    keep their colour. Color-agnostic: works for any subject hue."""
+    rgb = img.convert("RGB")
+    arr = np.asarray(rgb).astype(np.float32)
+    R, G, B = arr[..., 0], arr[..., 1], arr[..., 2]
+    greenness = G - np.maximum(R, B)
+
+    # Candidate chroma pixels: the pure key AND (unavoidably) any green paint.
+    green = np.where(greenness > 40.0, 255, 0).astype(np.uint8)
+    gmask = Image.fromarray(green, "L").copy()  # .copy() -> writable for floodfill
+    h, w = green.shape
+
+    # Flood-fill the background in from every border green pixel.
+    px = gmask.load()
+    for x in range(0, w, 6):
+        for y in (0, h - 1):
+            if px[x, y] == 255:
+                ImageDraw.floodfill(gmask, (x, y), 128, thresh=0)
+    for y in range(0, h, 6):
+        for x in (0, w - 1):
+            if px[x, y] == 255:
+                ImageDraw.floodfill(gmask, (x, y), 128, thresh=0)
+
+    bg = np.asarray(gmask) == 128
+    alpha = np.where(bg, 0.0, 255.0).astype(np.uint8)
+
+    # Feather the silhouette so edges aren't jagged (interior stays fully opaque).
+    alpha = np.asarray(
+        Image.fromarray(alpha, "L").filter(ImageFilter.GaussianBlur(1.0))
+    ).astype(np.float32)
+
+    # Despill: kill the green fringe on soft/edge pixels only.
+    edge = alpha < 245
     cap = np.maximum(R, B)
     newG = np.where(edge & (G > cap), cap, G)
 
-    out = np.dstack([R, newG, B, alpha * 255.0]).astype(np.uint8)
+    out = np.dstack([R, newG, B, alpha]).astype(np.uint8)
     rgba = Image.fromarray(out, "RGBA")
 
     bbox = rgba.getchannel("A").point(lambda a: 255 if a > 24 else 0).getbbox()
