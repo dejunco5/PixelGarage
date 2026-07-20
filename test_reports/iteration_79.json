@@ -1,0 +1,34 @@
+{
+  "summary": "Verified iter-79 Admin > Users changes end-to-end. Backend user-stats endpoint returns correct shape/values, auth (401/403/200) works, and users listing excludes guests with proper is_founder/is_admin/is_pro flags. Frontend renders 6-tile stats grid, shows a single 'Founder' pill (no 'Owner' pill anywhere) and both avatar and name click navigate to /u/:userId. All 9 backend tests pass; all frontend assertions pass.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_admin_users_and_stats.py",
+    "/app/test_reports/pytest/iter79_admin_stats.xml"
+  ],
+  "action_items": [
+    "Main agent: revert the temporary is_admin=true on demo@pixelgarage.app that was set for this test run (per task note). While demo is admin, guests_online stayed 0 and total_users=2 initially (rose to 4 during test because 2 fresh throwaway accounts were registered by the 403 auth tests). Consider cleaning up TEST_ / test_*@pixelgarage.io throwaway users left in DB by the test suite."
+  ],
+  "critical_code_review_comments": [
+    "routes/admin.py user_stats: 'active' is derived from user_sessions.created_at which represents session creation, not last activity. This is documented in the docstring but is technically 'signed in within N days' rather than true activity; acceptable for this MVP.",
+    "routes/admin.py list_users: query hard-limits at 200 and search uses unescaped regex — if search input becomes user-controlled elsewhere, consider escaping regex metacharacters to avoid catastrophic backtracking.",
+    "AdminPage.jsx is 625 lines and mixes 5 tabs of logic in a single file — consider splitting per-tab components for maintainability (not blocking)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_admin_users_and_stats.py (new)"
+  ],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "demo@pixelgarage.app / Demo1234! (temporarily elevated to admin for this run)",
+  "seed_data_creation": "Two throwaway users test_*@pixelgarage.io were registered by the 403 auth tests (fresh_user_client fixture). They are non-admin and non-guest; safe to delete.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "iter-79 admin Users tab (stats grid, single Founder pill, avatar/name -> /u/:userId) is fully working on backend + frontend. Backend regression file: /app/backend/tests/test_admin_users_and_stats.py. Remember pytest requires REACT_APP_BACKEND_URL env var to be exported when running from /app/backend.",
+  "rca_of_the_issue": "N/A — feature verification, no bugs found."
+}
