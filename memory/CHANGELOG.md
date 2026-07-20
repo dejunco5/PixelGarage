@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-06 — Background removal switched from chroma-key to neural segmentation (rembg / BiRefNet)
+- ROOT CAUSE (permanent): colour chroma-keying can NEVER be reliable — any key colour collides with vehicles of that colour (green key → green cars erased; magenta key → magenta/pink cars erased). This was a whack-a-mole with no winning colour.
+- FIX: replaced colour keying with **content-based neural subject segmentation** using `rembg` + the `birefnet-general-lite` model (highest-quality edges that fit the container; `birefnet-general` at ~1GB OOMs). The model identifies the vehicle as the salient foreground regardless of paint colour, so cutouts are clean for EVERY colour (green, magenta, white, black, etc.).
+  - `services/sprites.py`: new `segment_cutout(img)` (lazy-loaded, reused rembg session `birefnet-general-lite`, `post_process_mask=True`, autocrop). Old `green_screen_cutout` (magenta keying) removed. `finalize_sprite` now uses `segment_cutout`.
+  - `services/ai.py` sprite prompt: render on a plain uniform neutral light-grey studio background (no longer magenta); glass still rendered OPAQUE so no interior holes. Removed the "no magenta on the vehicle" constraint.
+  - Added deps to requirements.txt: rembg==2.0.77, onnxruntime==1.27.0, pymatting, scikit-image, scipy, numba, llvmlite, imageio, networkx, tifffile, pooch, lazy-loader, flatbuffers.
+- VERIFIED end-to-end: real scan of a **lime green Lamborghini Gallardo** → `sprite_suspect: False`, full green body preserved, opaque windows, clean edges (the exact reported failure case). Also validated finalize_sprite on a black car (no artifacts). ~11s CPU inference per sprite (model loaded once at first use).
+- The `sprite_suspect`/Re-forge feature remains as a safety net but rarely triggers now.
+
+
 ## 2026-07-20 — Chroma key switched to magenta (fixes green cars + window bleed)
 - ROOT CAUSE of two real-world failures: the chroma-GREEN key erased green car bodies (subject shares the key colour) and let green foliage bleed through glass survive as enclosed blobs. Switched the whole pipeline to a **magenta (RGB 255,0,255) chroma key** — vehicles/reflections are never magenta.
   - Prompt (services/ai.py): render on flat magenta bg AND render all glass as OPAQUE tinted panels (never see-through), so no key colour leaks through windows.

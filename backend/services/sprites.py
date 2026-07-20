@@ -1,5 +1,10 @@
-"""Sprite post-processing: chroma-key the green render background to a
-transparent cutout, then composite it onto one of 10 pre-made cozy backgrounds."""
+"""Sprite post-processing: use neural subject segmentation (rembg / BiRefNet) to
+cut the vehicle out of its render background, then composite the transparent
+cutout onto one of the pre-made cozy backgrounds.
+
+We use content-based segmentation instead of colour chroma-keying so the cutout
+works reliably for EVERY vehicle colour (green, magenta, white, black, etc.) —
+colour keying always failed on vehicles that shared the key colour."""
 import io
 import os
 import base64
@@ -8,8 +13,23 @@ import logging
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+from rembg import remove, new_session
 
 logger = logging.getLogger(__name__)
+
+# Highest-quality segmentation model that runs comfortably in this container
+# (BiRefNet-general itself is ~1GB and OOMs; the lite variant keeps the sharp
+# edges at ~224MB). The session is loaded once and reused across requests.
+SEG_MODEL = "birefnet-general-lite"
+_seg_session = None
+
+
+def _get_session():
+    global _seg_session
+    if _seg_session is None:
+        logger.info(f"Loading rembg segmentation model: {SEG_MODEL}")
+        _seg_session = new_session(SEG_MODEL)
+    return _seg_session
 
 BG_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "assets", "sprite_bgs")
 
@@ -51,35 +71,19 @@ def _decode(src) -> Image.Image:
     return Image.open(io.BytesIO(raw))
 
 
-def green_screen_cutout(img: Image.Image) -> Image.Image:
-    """Remove the flat chroma-MAGENTA background -> autocropped RGBA cutout.
+def segment_cutout(img: Image.Image) -> Image.Image:
+    """Neural background removal -> autocropped RGBA cutout.
 
-    Magenta (RGB 255,0,255) is used as the key because vehicles and outdoor
-    reflections are essentially never magenta — this avoids the green-screen
-    traps (a green car sharing the key colour, or green foliage bleeding through
-    glass). We key on 'magenta-ness' = min(R,B) - G, which is very high only on
-    the pure key and near-zero/negative on every common car colour (green, blue,
-    red, white, silver, even purple), so a simple per-pixel key both strips the
-    backdrop AND any key-colour that leaked through window glass."""
-    arr = np.asarray(img.convert("RGB")).astype(np.float32)
-    R, G, B = arr[..., 0], arr[..., 1], arr[..., 2]
-    keyish = np.minimum(R, B) - G          # ~255 on pure magenta, <=~90 on real paint
-
-    inner, outer = 110.0, 175.0
-    alpha = np.clip((outer - keyish) / (outer - inner), 0.0, 1.0)
-
-    # Despill: neutralise the magenta fringe on soft/edge pixels (pull R,B toward G).
-    edge = alpha < 0.95
-    newR = np.where(edge & (R > G), np.maximum(G, np.minimum(R, B)), R)
-    newB = np.where(edge & (B > G), np.maximum(G, np.minimum(R, B)), B)
-
-    out = np.dstack([newR, G, newB, alpha * 255.0]).astype(np.uint8)
-    rgba = Image.fromarray(out, "RGBA")
-
-    bbox = rgba.getchannel("A").point(lambda a: 255 if a > 24 else 0).getbbox()
+    Uses a segmentation model (BiRefNet) that identifies the vehicle as the
+    salient foreground object and removes everything else, REGARDLESS of the
+    vehicle's paint colour. This replaces the old magenta/green chroma-key,
+    which broke whenever a vehicle shared the key colour."""
+    rgb = img.convert("RGB")
+    out = remove(rgb, session=_get_session(), post_process_mask=True).convert("RGBA")
+    bbox = out.getchannel("A").point(lambda a: 255 if a > 24 else 0).getbbox()
     if bbox:
-        rgba = rgba.crop(bbox)
-    return rgba
+        out = out.crop(bbox)
+    return out
 
 
 def _load_bg(bg_id: str) -> Image.Image:
@@ -176,12 +180,12 @@ def _sprite_suspect(cutout: Image.Image) -> bool:
     return (max_hole / total) > 0.35
 
 
-def finalize_sprite(green_src, vtype: str | None = None, bg_id: str | None = None):
-    """green render (bytes/data-url) -> dict with composited sprite, transparent
+def finalize_sprite(render_src, vtype: str | None = None, bg_id: str | None = None):
+    """AI render (bytes/data-url) -> dict with composited sprite, transparent
     cutout and the chosen background id. Returns None on failure."""
     try:
-        img = _decode(green_src)
-        cutout = green_screen_cutout(img)
+        img = _decode(render_src)
+        cutout = segment_cutout(img)
         composited, chosen = composite_on_background(cutout, bg_id, vtype=vtype)
         return {
             "sprite": composited,
