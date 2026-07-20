@@ -116,7 +116,7 @@ export default function ScanPage() {
     if (!result?.id) return;
     try {
       const { data } = await api.post(`/garage/${result.id}/regenerate-sprite`);
-      setResult((r) => ({ ...r, sprite_image: data.sprite_image, sprite_bg: data.sprite_bg }));
+      setResult((r) => ({ ...r, sprite_image: data.sprite_image, sprite_bg: data.sprite_bg, sprite_suspect: data.sprite_suspect }));
       toast.success("Sprite re-forged! 🎨");
     } catch (e) {
       toast.error(e?.response?.data?.detail || "Couldn't re-forge the sprite. Please try again.");

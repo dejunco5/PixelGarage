@@ -111,6 +111,7 @@ async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
         sprite_image=(sprite or {}).get("sprite") if sprite else None,
         sprite_transparent=(sprite or {}).get("sprite_transparent") if sprite else None,
         sprite_bg=(sprite or {}).get("sprite_bg") if sprite else None,
+        sprite_suspect=(sprite or {}).get("suspect") if sprite else None,
         lat=lat_s,
         lng=lng_s,
         location_precision=prec,

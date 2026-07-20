@@ -153,11 +153,13 @@ async def regenerate_sprite(record_id: str, user: dict = Depends(current_user)):
             "sprite_image": sprite["sprite"],
             "sprite_transparent": sprite["sprite_transparent"],
             "sprite_bg": sprite["sprite_bg"],
+            "sprite_suspect": sprite.get("suspect"),
         }},
     )
     return {
         "sprite_image": sprite["sprite"],
         "sprite_bg": sprite["sprite_bg"],
+        "sprite_suspect": sprite.get("suspect"),
     }
 
 
