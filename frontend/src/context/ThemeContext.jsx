@@ -24,6 +24,20 @@ export function ThemeProvider({ children }) {
   const [manual, setManual] = useState(() => normalizeTheme(localStorage.getItem("pg-theme")) || DEFAULT_LIGHT);
   const [systemDark, setSystemDark] = useState(() => media().matches);
 
+  // ---- Seasonal holiday auto-theme -------------------------------------
+  const [holiday, setHoliday] = useState(null); // {id,label,effect} | null
+  const [holidayOff, setHolidayOffState] = useState(
+    () => localStorage.getItem("pg-holiday-off") === "true"
+  );
+  const [dismissed, setDismissed] = useState(() => localStorage.getItem("pg-holiday-dismiss") || "");
+
+  useEffect(() => {
+    fetch(`${process.env.REACT_APP_BACKEND_URL}/api/holidays/active`)
+      .then((r) => r.json())
+      .then((d) => setHoliday(d.active || null))
+      .catch(() => {});
+  }, []);
+
   // Track the OS color-scheme so auto mode can react live.
   useEffect(() => {
     const mq = media();
@@ -37,12 +51,23 @@ export function ThemeProvider({ children }) {
     return manual;
   }, [auto, systemDark, darkTheme, lightTheme, manual]);
 
+  // The holiday theme overrides the user's choice while its window is active,
+  // unless they've turned holiday themes off or manually picked a theme during it.
+  const holidayApplies = !!holiday && !holidayOff && dismissed !== holiday.id;
+  const applied = holidayApplies ? holiday.id : theme;
+
   // Apply the resolved theme to the DOM.
   useEffect(() => {
     const root = document.documentElement;
-    root.dataset.theme = theme;
-    root.classList.toggle("dark", themeMode(theme) === "dark");
-  }, [theme]);
+    root.dataset.theme = applied;
+    root.classList.toggle("dark", themeMode(applied) === "dark");
+  }, [applied]);
+
+  const setHolidayOff = useCallback((value) => {
+    const v = !!value;
+    setHolidayOffState(v);
+    localStorage.setItem("pg-holiday-off", String(v));
+  }, []);
 
   // Pick a theme: updates its light/dark slot and the manual selection.
   const setTheme = useCallback((value) => {
@@ -57,7 +82,12 @@ export function ThemeProvider({ children }) {
     }
     setManual(id);
     localStorage.setItem("pg-theme", id);
-  }, []);
+    // Manually choosing a theme during a holiday dismisses the auto-theme for it.
+    if (holiday) {
+      setDismissed(holiday.id);
+      localStorage.setItem("pg-holiday-dismiss", holiday.id);
+    }
+  }, [holiday]);
 
   const setAuto = useCallback((value) => {
     const v = !!value;
@@ -79,7 +109,10 @@ export function ThemeProvider({ children }) {
 
   return (
     <ThemeContext.Provider
-      value={{ theme, auto, lightTheme, darkTheme, setTheme, setAuto, hydrate }}
+      value={{
+        theme, appliedTheme: applied, auto, lightTheme, darkTheme, setTheme, setAuto, hydrate,
+        holiday, holidayApplies, holidayOff, setHolidayOff,
+      }}
     >
       {children}
     </ThemeContext.Provider>

@@ -15,6 +15,7 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Frontend: React + Tailwind + sonner + lucide-react + react-webcam. Retro-futuristic neon terminal aesthetic (Unbounded + JetBrains Mono).
 - Images stored as base64 data URLs in MongoDB.
 - Sprite background removal: **neural segmentation** via `rembg` (`birefnet-general-lite`), NOT colour chroma-keying. Colour-agnostic, works for all vehicle colours (see CHANGELOG 2026-06).
+- Holiday theming: `backend/holidays.py` registry (15 holidays, activation windows, `active_holiday`, `GET /api/holidays/active`, `PG_HOLIDAY_OVERRIDE` env hook). Themes auto-apply during windows (not permanent); Founder sees all year-round. See CHANGELOG 2026-06.
 
 ## API
 - POST /api/recognize {image_base64} -> car record (make/model/year/color/body_type/confidence/description/original_image/sprite_image)

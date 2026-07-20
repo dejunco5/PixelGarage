@@ -2,6 +2,8 @@
 from datetime import datetime
 from collections import Counter
 
+from holidays import HOLIDAY_MAP, active_badge_ids
+
 # ---- Marque groups -----------------------------------------------------------
 EXOTIC = {"ferrari", "lamborghini", "mclaren", "bugatti", "aston martin", "bentley",
           "rolls-royce", "rolls royce", "maserati", "porsche", "koenigsegg", "pagani", "lotus"}
@@ -167,6 +169,29 @@ _add("secret_weatherproof", "Weatherproof", "Drive routes in 3 different weather
 _add("weekend_warrior", "Weekend Warrior", "Scan a vehicle on a weekend.", "CalendarDays", "bronze")
 _add("holiday_spirit", "Holiday Spirit", "Scan a vehicle in December.", "Gift", "silver")
 _add("new_year_rides", "New Year, New Rides", "Scan a vehicle in January.", "Sparkles", "silver")
+
+# Holidays (earned by scanning during a specific holiday's activation window)
+_HOLIDAY_BADGES = [
+    ("lunar", "Year of the Ride", "Sparkles"),
+    ("diwali", "Festival of Lights", "Flame"),
+    ("muertos", "Marigold Cruiser", "Flower"),
+    ("christmas", "Sleigh Ride", "Gift"),
+    ("eid", "Crescent Cruiser", "Moon"),
+    ("hanami", "Blossom Drive", "Flower"),
+    ("carnival", "Carnival Convoy", "PartyPopper"),
+    ("oktoberfest", "Autobahn Fest", "Beer"),
+    ("kwanzaa", "Heritage Highway", "Flame"),
+    ("halloween", "Haunted Hauler", "Ghost"),
+    ("holi", "Color Splash Cruise", "Palette"),
+    ("midautumn", "Lantern Run", "Moon"),
+    ("midsummer", "Midnight Sun Drive", "Sun"),
+    ("nye", "Countdown Cruiser", "PartyPopper"),
+    ("stpatricks", "Lucky Lane", "Clover"),
+]
+for _hid, _hname, _hicon in _HOLIDAY_BADGES:
+    _label = HOLIDAY_MAP.get(_hid, {}).get("label", _hname)
+    _add(f"hol_{_hid}", _hname, f"Scan a vehicle during {_label}.", _hicon, "gold")
+_add("hol_globetrotter", "Globetrotter's Calendar", "Earn 5 different holiday badges.", "Globe", "diamond")
 
 # Daily quests
 _add("quest_1", "Quest Novice", "Complete your first daily quest.", "Target", "bronze")
@@ -446,6 +471,18 @@ def _route_badges(routes):
     return earned, wcats
 
 
+def _holiday_badges(known):
+    """Award a holiday badge for any scan whose date falls in that window."""
+    earned = set()
+    for r in known:
+        d = _parse_dt(r.get("created_at"))
+        if d:
+            earned |= active_badge_ids(d)
+    if len(earned) >= 5:
+        earned.add("hol_globetrotter")
+    return earned
+
+
 def _quest_badges(quests_completed):
     earned = set()
     for threshold, bid in ((1, "quest_1"), (10, "quest_10"), (25, "quest_25"),
@@ -528,6 +565,7 @@ def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, 
     earned |= _ownership_badges(known)
     earned |= _generation_badges(known)
     earned |= _time_badges(known)
+    earned |= _holiday_badges(known)
     earned |= route_earned
     earned |= _quest_badges(quests_completed)
     earned |= _event_badges(events_created, checkins)

@@ -8,8 +8,23 @@ from core.db import db
 from core.deps import current_user
 from services.users import user_is_admin
 from services.notifications import notify
+from holidays import active_holiday, HOLIDAYS
 
 router = APIRouter()
+
+
+@router.get("/holidays/active")
+async def holidays_active():
+    """The currently-active holiday (for auto-applying its theme + effect), or
+    null. Public so unauthenticated/demo visitors also get the festive theming.
+    Also returns the full catalogue so the Founder can preview any theme."""
+    h = active_holiday()
+    return {
+        "active": ({"id": h["id"], "label": h["label"], "effect": h["effect"]} if h else None),
+        "all": [{"id": x["id"], "label": x["label"], "effect": x["effect"], "region": x["region"]} for x in HOLIDAYS],
+    }
+
+
 
 # Ordered list of secret theme ids (must match frontend lib/themes.js).
 SECRET_THEMES = ["neon", "pitlane", "blueprint", "trailblazer", "noir", "gameboy"]

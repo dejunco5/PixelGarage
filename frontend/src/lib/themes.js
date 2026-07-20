@@ -18,7 +18,33 @@ export const THEMES = [
   { id: "trailblazer", label: "Trailblazer", mode: "light", secret: true, swatch: { bg: "hsl(34 42% 93%)", primary: "hsl(18 62% 48%)", accent: "hsl(95 30% 60%)" } },
   { id: "noir", label: "Arcade Noir", mode: "dark", secret: true, swatch: { bg: "hsl(0 0% 7%)", primary: "hsl(45 90% 58%)", accent: "hsl(0 0% 70%)" } },
   { id: "gameboy", label: "Game Boy DMG", mode: "light", secret: true, swatch: { bg: "hsl(74 38% 72%)", primary: "hsl(120 34% 26%)", accent: "hsl(96 42% 42%)" } },
+  // ---- Seasonal holiday themes (auto-applied during their window; hidden otherwise) ----
+  { id: "lunar", label: "Lunar New Year", mode: "dark", season: true, swatch: { bg: "hsl(0 40% 10%)", primary: "hsl(0 78% 55%)", accent: "hsl(45 90% 58%)" } },
+  { id: "diwali", label: "Diwali", mode: "dark", season: true, swatch: { bg: "hsl(280 30% 10%)", primary: "hsl(32 95% 55%)", accent: "hsl(300 60% 62%)" } },
+  { id: "muertos", label: "Día de los Muertos", mode: "dark", season: true, swatch: { bg: "hsl(250 30% 10%)", primary: "hsl(28 92% 56%)", accent: "hsl(315 70% 60%)" } },
+  { id: "christmas", label: "Christmas", mode: "dark", season: true, swatch: { bg: "hsl(160 30% 9%)", primary: "hsl(354 70% 52%)", accent: "hsl(140 45% 45%)" } },
+  { id: "eid", label: "Eid al-Fitr", mode: "dark", season: true, swatch: { bg: "hsl(160 40% 8%)", primary: "hsl(158 60% 42%)", accent: "hsl(45 85% 60%)" } },
+  { id: "hanami", label: "Cherry Blossom", mode: "light", season: true, swatch: { bg: "hsl(340 50% 98%)", primary: "hsl(335 65% 62%)", accent: "hsl(120 30% 62%)" } },
+  { id: "carnival", label: "Rio Carnival", mode: "dark", season: true, swatch: { bg: "hsl(280 40% 9%)", primary: "hsl(48 95% 55%)", accent: "hsl(150 65% 45%)" } },
+  { id: "oktoberfest", label: "Oktoberfest", mode: "light", season: true, swatch: { bg: "hsl(205 45% 97%)", primary: "hsl(210 75% 48%)", accent: "hsl(40 85% 60%)" } },
+  { id: "kwanzaa", label: "Kwanzaa", mode: "dark", season: true, swatch: { bg: "hsl(0 0% 8%)", primary: "hsl(0 72% 52%)", accent: "hsl(140 55% 45%)" } },
+  { id: "halloween", label: "Halloween", mode: "dark", season: true, swatch: { bg: "hsl(270 30% 8%)", primary: "hsl(25 92% 55%)", accent: "hsl(280 60% 60%)" } },
+  { id: "holi", label: "Holi", mode: "light", season: true, swatch: { bg: "hsl(48 60% 98%)", primary: "hsl(320 80% 58%)", accent: "hsl(180 70% 44%)" } },
+  { id: "midautumn", label: "Mid-Autumn", mode: "dark", season: true, swatch: { bg: "hsl(230 35% 10%)", primary: "hsl(38 90% 60%)", accent: "hsl(20 80% 55%)" } },
+  { id: "midsummer", label: "Midsummer", mode: "light", season: true, swatch: { bg: "hsl(90 40% 97%)", primary: "hsl(90 50% 38%)", accent: "hsl(48 90% 58%)" } },
+  { id: "nye", label: "New Year's Eve", mode: "dark", season: true, swatch: { bg: "hsl(240 40% 8%)", primary: "hsl(45 90% 60%)", accent: "hsl(280 70% 62%)" } },
+  { id: "stpatricks", label: "St. Patrick's Day", mode: "light", season: true, swatch: { bg: "hsl(120 30% 97%)", primary: "hsl(140 60% 34%)", accent: "hsl(45 85% 55%)" } },
 ];
+
+export const SEASON_THEME_IDS = THEMES.filter((t) => t.season).map((t) => t.id);
+
+// Background particle effect per seasonal theme (drives <HolidayEffects/>).
+export const HOLIDAY_EFFECT = {
+  lunar: "confetti", diwali: "embers", muertos: "petals", christmas: "snow",
+  eid: "stars", hanami: "petals", carnival: "confetti", oktoberfest: "none",
+  kwanzaa: "embers", halloween: "bats", holi: "confetti", midautumn: "lanterns",
+  midsummer: "petals", nye: "confetti", stpatricks: "clovers",
+};
 
 export const SECRET_THEME_IDS = THEMES.filter((t) => t.secret).map((t) => t.id);
 

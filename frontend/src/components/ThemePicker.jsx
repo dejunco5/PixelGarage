@@ -1,4 +1,4 @@
-import { Check, Sun, Moon, Sparkles } from "lucide-react";
+import { Check, Sun, Moon, Sparkles, PartyPopper } from "lucide-react";
 import { THEMES } from "@/lib/themes";
 
 function Swatch({ theme, active, onSelect }) {
@@ -36,10 +36,11 @@ function Swatch({ theme, active, onSelect }) {
   );
 }
 
-export default function ThemePicker({ value, onChange, auto = false, lightTheme, darkTheme, unlocked = [] }) {
-  const light = THEMES.filter((t) => t.mode === "light" && !t.secret);
-  const dark = THEMES.filter((t) => t.mode === "dark" && !t.secret);
+export default function ThemePicker({ value, onChange, auto = false, lightTheme, darkTheme, unlocked = [], seasonalIds = [] }) {
+  const light = THEMES.filter((t) => t.mode === "light" && !t.secret && !t.season);
+  const dark = THEMES.filter((t) => t.mode === "dark" && !t.secret && !t.season);
   const secret = THEMES.filter((t) => t.secret && unlocked.includes(t.id));
+  const seasonal = THEMES.filter((t) => t.season && seasonalIds.includes(t.id));
 
   // In auto mode both chosen palettes are "selected"; otherwise the single active one.
   const isActive = (id) =>
@@ -67,6 +68,18 @@ export default function ThemePicker({ value, onChange, auto = false, lightTheme,
           ))}
         </div>
       </div>
+      {seasonal.length > 0 && (
+        <div data-testid="theme-seasonal-section">
+          <div className="mb-1.5 flex items-center gap-1.5 font-vt323 text-xs uppercase tracking-widest text-primary">
+            <PartyPopper className="h-3.5 w-3.5" /> Seasonal
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            {seasonal.map((t) => (
+              <Swatch key={t.id} theme={t} active={value === t.id} onSelect={onChange} />
+            ))}
+          </div>
+        </div>
+      )}
       {secret.length > 0 && (
         <div data-testid="theme-secret-section">
           <div className="mb-1.5 flex items-center gap-1.5 font-vt323 text-xs uppercase tracking-widest text-primary">
