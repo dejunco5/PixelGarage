@@ -17,9 +17,9 @@ import { useConfirm } from "@/context/ConfirmContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
 import { useSettings } from "@/context/SettingsContext";
 
-function Spec({ label, value, testid }) {
+function Spec({ label, value }) {
   return (
-    <div data-testid={testid} className="card-cozy p-3">
+    <div className="card-cozy p-3">
       <p className="font-vt323 text-base uppercase tracking-wider text-primary">{label}</p>
       <p className="mt-1 font-fredoka text-sm font-semibold text-foreground">{value}</p>
     </div>
@@ -193,10 +193,6 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
       : item.original_image;
   const colorLivery = formatColorLivery(item);
   const trimText = formatTrim(item);
-  const bodyType = (() => {
-    const b = String(item?.body_type || "").trim();
-    return b && !["unknown", "n/a", "na", "none", "null"].includes(b.toLowerCase()) ? b : null;
-  })();
 
   const onTouchStart = (e) => (touchX.current = e.touches[0].clientX);
   const onTouchEnd = (e) => {
@@ -443,22 +439,20 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
 
         {/* Spec chips */}
         <div className="mt-6">
-          {(bodyType || (info && info.specs.length > 0)) && (
+          {info === null ? (
+            <div className="flex items-center gap-2 font-nunito text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" /> Looking up the details…
+            </div>
+          ) : info.specs.length > 0 ? (
             <div
               data-testid="info-specs"
               className="grid grid-cols-2 gap-3 sm:grid-cols-3"
             >
-              {bodyType && <Spec testid="info-body-type" label="Body Type" value={bodyType} />}
-              {info?.specs?.map((s) => (
+              {info.specs.map((s) => (
                 <Spec key={s.label} label={s.label} value={s.value} />
               ))}
             </div>
-          )}
-          {info === null && (
-            <div className={`flex items-center gap-2 font-nunito text-sm text-muted-foreground ${bodyType ? "mt-3" : ""}`}>
-              <Loader2 className="h-4 w-4 animate-spin" /> Looking up the details…
-            </div>
-          )}
+          ) : null}
         </div>
 
         {/* This specific vehicle — descriptive paragraph (above the generic summary) */}
