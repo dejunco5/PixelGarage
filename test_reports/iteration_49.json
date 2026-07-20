@@ -3,7 +3,7 @@
   "backend_issues": {"critical": [], "minor": []},
   "frontend_issues": {
     "ui_bugs": [
-      {"component": "CommunityPanel.jsx (Spotlight deep-link)", "issue": "On narrow mobile 390x844, ?focusTile=<rarest_id> DOES add the card-focus-highlight class to the tile but el.scrollIntoView({behavior:'smooth',block:'center'}) does NOT bring the tile into view. Repro: navigate /feed?view=discover&focusTile=0b34718f-ad5f-4e04-80b4-64c4aeb96bdb — tile absolute Y≈1162 on a 2859px tall page but scrollY settles at only 266 (expected ~793), so tile ends up at viewport y≈872 (below the 844 viewport bottom). Waited 8s for smooth scroll to complete; position never changed. Desktop 1920x900 works correctly (center_offset=0.5px).", "selector": "[data-testid=rarest-<id>] via ?focusTile", "priority": "HIGH"}
+      {"component": "CommunityPanel.jsx (Spotlight deep-link)", "issue": "On narrow mobile 390x844, ?focusTile=<rarest_id> DOES add the card-focus-highlight class to the tile but el.scrollIntoView({behavior:'smooth',block:'center'}) does NOT bring the tile into view. Repro: navigate /feed?view=discover&focusTile=persona-gate — tile absolute Y≈1162 on a 2859px tall page but scrollY settles at only 266 (expected ~793), so tile ends up at viewport y≈872 (below the 844 viewport bottom). Waited 8s for smooth scroll to complete; position never changed. Desktop 1920x900 works correctly (center_offset=0.5px).", "selector": "[data-testid=rarest-<id>] via ?focusTile", "priority": "HIGH"}
     ],
     "integration_issues": [],
     "design_issues": [

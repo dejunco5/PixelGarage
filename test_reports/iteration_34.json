@@ -11,7 +11,7 @@
   ],
   "updated_files": [],
   "success_rate": {"backend": "100%", "frontend": "100%"},
-  "test_credentials": "Real: demo@pixelgarage.app / Demo1234! (has seeded Porsche 911 GT3 RS id=d7f3a41b-ff16-41e8-814f-96cec19896df with color=White, livery=U-Haul)",
+  "test_credentials": "Real: demo@pixelgarage.app / Demo1234! (has seeded Porsche 911 GT3 RS id=persona-gate with color=White, livery=U-Haul)",
   "seed_data_creation": "No new seed created by this run — the White/U-Haul GT3 RS was already seeded by main agent.",
   "retest_needed": false,
   "should_main_agent_self_test": true,
