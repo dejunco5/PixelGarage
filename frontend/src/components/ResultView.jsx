@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { RotateCcw, Download, Car, Check, Repeat, Loader2, Key, Share2, PenLine, Tag, Shuffle } from "lucide-react";
 import { shareSprite } from "@/lib/share";
+import ShareSpriteButton from "@/components/ShareSpriteButton";
 import { formatColorLivery, formatTrim } from "@/lib/mapUtils";
 import { VehicleTraitSelector } from "@/components/VehicleTraits";
 import SignUpNudge from "@/components/SignUpNudge";
@@ -269,13 +270,14 @@ export default function ResultView({
               <Download className="h-4 w-4" /> Download Sprite
             </button>
             {!demo && result.id && (
-              <button
-                data-testid="share-sprite-btn"
-                onClick={() => shareSprite(result.id, { make: result.make, model: result.model })}
+              <ShareSpriteButton
+                recordId={result.id}
+                make={result.make}
+                model={result.model}
+                label="Share Sprite"
+                testid="share-sprite-btn"
                 className="flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70"
-              >
-                <Share2 className="h-4 w-4" /> Share Sprite
-              </button>
+              />
             )}
           </div>
         )}

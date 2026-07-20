@@ -9,7 +9,7 @@ import httpx
 from fastapi import APIRouter, HTTPException, Depends, Request
 from pydantic import BaseModel
 from starlette.responses import Response, HTMLResponse
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 from core.db import db
 from core.deps import current_user
@@ -108,11 +108,14 @@ async def shared_sprite_image(share_id: str):
 # ---------------------------------------------------------------------------
 
 _FONT_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "assets", "fonts")
+_LOGO_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "assets", "logo-header.png")
 POLA_CREAM = (250, 244, 233)
 POLA_INK = (54, 46, 40)
 POLA_SOFT = (129, 116, 105)
 POLA_CORAL = (230, 116, 74)
-POLA_W, POLA_H = 996, 1190   # fixed output size (portrait instant-film)
+POLA_PAPER = (234, 226, 213)   # warm backing behind the tilted card
+POLA_W, POLA_H = 1140, 1420    # fixed output size (tilted instant-film on paper)
+_POLA_TILT = -3.2              # subtle Polaroid lean
 
 
 def _brand_font(size: int, weight: int = 600):
@@ -128,6 +131,15 @@ def _pixel_font(size: int):
     return ImageFont.truetype(os.path.join(_FONT_DIR, "VT323-Regular.ttf"), size)
 
 
+def _rounded(im: "Image.Image", radius: int) -> "Image.Image":
+    mask = Image.new("L", im.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, im.size[0] - 1, im.size[1] - 1],
+                                           radius=radius, fill=255)
+    out = im.convert("RGBA")
+    out.putalpha(mask)
+    return out
+
+
 def _render_polaroid(sprite_bytes: bytes, make, model, year, vtype) -> bytes:
     PH = 860
     photo = _sprite_image(sprite_bytes)
@@ -136,53 +148,86 @@ def _render_polaroid(sprite_bytes: bytes, make, model, year, vtype) -> bytes:
     else:
         photo = Image.new("RGB", (PH, PH), (236, 229, 218))
 
-    m_side, m_top, m_bot, b = 56, 56, 250, 12
+    m_side, m_top, m_bot, b = 56, 56, 300, 12
     cw, ch = PH + m_side * 2, m_top + PH + m_bot
+    CW, CH = cw + b * 2, ch + b * 2
 
-    img = Image.new("RGB", (POLA_W, POLA_H), POLA_INK)   # dark outer frame edge
-    d = ImageDraw.Draw(img)
+    # --- build the card (opaque) ---
+    card = Image.new("RGB", (CW, CH), POLA_INK)          # dark outer frame edge
+    d = ImageDraw.Draw(card)
+    d.rectangle([b, b, b + cw - 1, b + ch - 1], fill=POLA_CREAM)
+    d.rectangle([b + 6, b + 6, b + cw - 7, b + ch - 7], outline=POLA_CORAL, width=3)
+
     ox, oy = b, b
-    d.rectangle([ox, oy, ox + cw - 1, oy + ch - 1], fill=POLA_CREAM)          # cream card
-    d.rectangle([ox + 6, oy + 6, ox + cw - 7, oy + ch - 7], outline=POLA_CORAL, width=3)  # coral hairline
-
     px, py = ox + m_side, oy + m_top
-    d.rectangle([px - 5, py - 5, px + PH + 4, py + PH + 4], fill=POLA_INK)    # photo keyline
-    img.paste(photo, (px, py))
-    cs = 16                                                                   # pixel corner blocks
+    d.rectangle([px - 5, py - 5, px + PH + 4, py + PH + 4], fill=POLA_INK)   # photo keyline
+    card.paste(photo, (px, py))
+    cs = 16
     for cx, cy in [(px - 5, py - 5), (px + PH + 5 - cs, py - 5),
                    (px - 5, py + PH + 5 - cs), (px + PH + 5 - cs, py + PH + 5 - cs)]:
         d.rectangle([cx, cy, cx + cs - 1, cy + cs - 1], fill=POLA_CORAL)
 
     # caption title (auto-shrink to fit)
     title = f"{(make or '').strip()} {(model or '').strip()}".strip() or "Mystery Ride"
-    cap_x, cap_y = px, py + PH + 42
-    size = 66
+    cap_x, cap_y = px, py + PH + 40
+    size = 64
     tf = _brand_font(size, 600)
     while d.textlength(title, font=tf) > PH and size > 30:
         size -= 3
         tf = _brand_font(size, 600)
     d.text((cap_x, cap_y), title, font=tf, fill=POLA_INK)
 
+    y = cap_y + size + 14
     bits = [str(x).strip() for x in (year, vtype)
             if x and str(x).strip().lower() not in ("none", "unknown", "n/a", "")]
     if bits:
-        d.text((cap_x, cap_y + size + 14), "  ·  ".join(bits).upper(),
-               font=_pixel_font(42), fill=POLA_SOFT)
+        d.text((cap_x, y), "  ·  ".join(bits).upper(), font=_pixel_font(40), fill=POLA_SOFT)
 
-    # branding bottom-right: pixel mark + PixelGarage wordmark
+    # branding bottom-right: header logo + PixelGarage wordmark, URL beneath
     bf = _brand_font(38, 600)
     w1 = d.textlength("Pixel", font=bf)
     w2 = d.textlength("Garage", font=bf)
-    by = oy + ch - m_side - 8
-    bx = ox + cw - m_side - (w1 + w2)
-    mk = 22
-    d.rectangle([bx - mk - 12, by + 6, bx - 12, by + 6 + mk - 1], fill=POLA_CORAL)  # pixel logo block
-    d.rectangle([bx - mk - 12 + 6, by, bx - 12 - 6, by + 6], fill=POLA_CORAL)       # little "roof"
-    d.text((bx, by - 6), "Pixel", font=bf, fill=POLA_INK)
-    d.text((bx + w1, by - 6), "Garage", font=bf, fill=POLA_CORAL)
+    logo_sz = 58
+    gap = 14
+    block_w = logo_sz + gap + w1 + w2
+    end_x = ox + cw - m_side
+    bx = end_x - block_w
+    uf = _pixel_font(36)
+    url = "pixelgarage.net"
+    url_w = d.textlength(url, font=uf)
+    url_y = oy + ch - m_side - 36
+    brand_top = url_y - 14 - logo_sz
+    try:
+        logo = _rounded(Image.open(_LOGO_PATH).convert("RGBA").resize((logo_sz, logo_sz), Image.LANCZOS), 14)
+        card_rgba_tmp = card.convert("RGBA")
+        card_rgba_tmp.alpha_composite(logo, (int(bx), int(brand_top)))
+        card = card_rgba_tmp.convert("RGB")
+        d = ImageDraw.Draw(card)
+    except Exception:
+        pass
+    text_y = brand_top + (logo_sz - 38) / 2 - 4
+    tx = bx + logo_sz + gap
+    d.text((tx, text_y), "Pixel", font=bf, fill=POLA_INK)
+    d.text((tx + w1, text_y), "Garage", font=bf, fill=POLA_CORAL)
+    d.text((end_x - url_w, url_y), url, font=uf, fill=POLA_CORAL)  # URL beneath branding
+
+    # --- soft shadow + subtle tilt on warm paper ---
+    canvas = Image.new("RGB", (POLA_W, POLA_H), POLA_PAPER)
+    card_rgba = card.convert("RGBA")
+    shadow = Image.new("RGBA", (CW + 80, CH + 80), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(shadow)
+    sd.rectangle([40, 40, 40 + CW, 40 + CH], fill=(40, 33, 28, 120))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(20))
+    layer = Image.new("RGBA", (CW + 80, CH + 80), (0, 0, 0, 0))
+    layer.alpha_composite(shadow)
+    layer.alpha_composite(card_rgba, (40, 34))
+    layer = layer.rotate(_POLA_TILT, resample=Image.BICUBIC, expand=True)
+    lx = (POLA_W - layer.width) // 2
+    ly = (POLA_H - layer.height) // 2
+    canvas.paste(layer, (lx, ly), layer)
 
     out = BytesIO()
-    img.save(out, format="PNG")
+    canvas.save(out, format="PNG")
     return out.getvalue()
 
 
@@ -236,8 +281,8 @@ async def shared_sprite_page(share_id: str, request: Request):
 <meta property="og:title" content="{t}"/>
 <meta property="og:description" content="{d}"/>
 <meta property="og:image" content="{img}"/>
-<meta property="og:image:width" content="996"/>
-<meta property="og:image:height" content="1190"/>
+<meta property="og:image:width" content="1140"/>
+<meta property="og:image:height" content="1420"/>
 <meta property="og:url" content="{page_url}"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="{t}"/>
