@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-07-19 — Branded Polaroid sprite sharing
+- NEW branded pixel-art "Polaroid" for shared sprites: the sprite (on its background) framed in a cream instant-film card with dark edge + coral hairline, pixel corner blocks, caption (make/model in Fredoka, year·type in VT323), the real header logo + "PixelGarage" wordmark, and `pixelgarage.net` beneath — with a subtle tilt + soft shadow on warm paper. Rendered server-side with PIL (`_render_polaroid` in routes/share.py). Bundled Fredoka + VT323 TTFs and the header logo in backend/assets.
+- Endpoint `GET /api/s/{share_id}/polaroid.png`; the OG/Twitter preview on the share page now uses the Polaroid (996-based → 1140×1420).
+- Share flow upgraded (`ShareSpriteButton`): native share sheet WITH the Polaroid image file on mobile; a desktop menu with Copy link / Download Polaroid / Share on X / Facebook / WhatsApp. Wired into the scan Result screen and the vehicle detail overlay (existing share buttons replaced).
+- Verified: Polaroid renders (screenshot approved by user), OG dimensions updated, desktop share menu opens on vehicle detail (screenshot).
+
+
 ## 2026-07-19 — Fuzzy radius circles + drawer-swipe fix
 - FUZZY RADIUS CIRCLE: obscured locations now render a dashed ~500m theme-colored circle around the pin so the approximate-area intent is obvious. Added on the event-creation map (`EventLocationPicker`, event-pin color), the scan capture map (`LocationPicker`, primary color), and the main `MapPage` for both obscured scans and obscured events. `/events/map` now returns `precision`; added shared `themeColor()` helper in mapUtils (resolves CSS var → concrete hsl for Leaflet SVG paths).
 - DRAWER SWIPE FIX: the event-creation map inside the mobile bottom Drawer no longer closes the drawer when you pan the map — added `data-vaul-no-drag` to the map container (vaul 1.1.2 honors it via `.closest('[data-vaul-no-drag]')`).

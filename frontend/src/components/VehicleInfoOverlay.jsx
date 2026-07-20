@@ -8,6 +8,7 @@ import SpotlightPills from "@/components/SpotlightPills";
 import SignUpNudge from "@/components/SignUpNudge";
 import api from "@/lib/api";
 import { shareSprite } from "@/lib/share";
+import ShareSpriteButton from "@/components/ShareSpriteButton";
 import { VehicleTraitChips, VehicleTraitSelector } from "@/components/VehicleTraits";
 import { formatDistance, formatDuration, formatDrivenDate } from "@/lib/routeUtils";
 import { formatColorLivery, formatTrim } from "@/lib/mapUtils";
@@ -298,13 +299,15 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
         {((hasSprite && !isGuest) || (flags && (flags.rarest || flags.top_liked))) && (
           <div className="mt-3 flex items-center justify-between gap-2">
             {hasSprite && !isGuest ? (
-              <button
-                data-testid="info-share-btn"
-                onClick={() => shareSprite(item.id, { make: item.make, model: item.model })}
+              <ShareSpriteButton
+                recordId={item.id}
+                make={item.make}
+                model={item.model}
+                label="Share sprite"
+                testid="info-share-btn"
+                iconClassName="h-3.5 w-3.5"
                 className="flex items-center gap-1.5 rounded-full border-2 border-b-4 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
-              >
-                <Share2 className="h-3.5 w-3.5 text-primary" /> Share sprite
-              </button>
+              />
             ) : (
               <span />
             )}
