@@ -242,10 +242,15 @@ export default function ResultView({
                 data-testid="result-bg-toggle"
                 onClick={() => setBgOn((v) => !v)}
                 title={bgOn ? "Hide background" : "Show background"}
-                className="flex items-center gap-2 font-fredoka text-sm font-semibold text-foreground transition-opacity hover:opacity-70"
+                aria-pressed={bgOn}
+                className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 font-fredoka text-sm font-semibold transition-colors duration-150 ${
+                  bgOn
+                    ? "border-primary bg-primary/15 text-primary"
+                    : "border-border bg-card text-muted-foreground hover:bg-muted"
+                }`}
               >
-                {bgOn ? <ImageOff className="h-4 w-4" /> : <ImageIcon className="h-4 w-4" />}
-                {bgOn ? "Hide Background" : "Show Background"}
+                {bgOn ? <ImageIcon className="h-4 w-4" /> : <ImageOff className="h-4 w-4" />}
+                {bgOn ? "Background" : "No Background"}
               </button>
             )}
             {!unknown && onShuffleBg && (
