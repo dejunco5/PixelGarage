@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-06 — Unified share menus + Instagram option
+- Introduced a shared share system so every surface behaves/looks the same:
+  - `lib/socialShare.js`: `openSocialShare(network,{url,text})` for X / Facebook / WhatsApp (web intents) + **Instagram** (no web intent exists → copies link and toasts "paste it into your Instagram story/bio/DM").
+  - `components/ShareOptions.jsx`: the unified list (Copy link → optional extra items → X / Facebook / WhatsApp / Instagram), plus reusable `ShareMenuItem`.
+  - `components/ShareMenu.jsx`: generic link-share control (native share sheet on mobile → unified dropdown on desktop); supports `disabled`/`tooltip`.
+- Wired in:
+  - **Events** (`EventDetail.jsx`) and **Routes** (`RouteDetailContent.jsx`): removed their bespoke inline `share()` (link-only) and now use `<ShareMenu>` — so both gained the full Copy-link + social menu (incl. Instagram) on desktop.
+  - **Sprite share** (`ShareSpriteButton.jsx`): menu now rendered via `ShareOptions` (keeps native image share + Download Snap), gaining Instagram.
+  - **Garage collage** (`ShareGarageDialog.jsx`): after "Create & share link" it now reveals an inline `ShareOptions` panel (Copy link + Open preview + socials incl. Instagram) instead of only native-share/clipboard.
+- Verified on desktop (headless): Garage dialog ready-panel and Route detail dropdown both show Copy link + X/Facebook/WhatsApp/Instagram (Instagram item present). Frontend compiled clean.
+
 ## 2026-06 — Scan Results page reordered (ResultView.jsx)
 - New top-to-bottom order per user request: (1) car name + action buttons (Scan Again / Collect / Collect & Scan Another / Re-forge*), (2) photo/sprite viewer with Shuffle Background + Share Sprite buttons and the fan-art disclaimer, (3) "I own this vehicle" toggle, (4) vehicle info tiles, (5) vehicle paragraph (blurb), (6) trait pills, (7) notes entry. Demo sign-up nudge sits right below the sprite viewer for guests. Margins normalised to `mt-6` for moved blocks. User verified correct.
 

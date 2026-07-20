@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { Loader2, Check, Share2, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import api from "@/lib/api";
-import { shareGarage } from "@/lib/share";
 import { useAuth } from "@/context/AuthContext";
+import ShareOptions, { ShareMenuItem } from "@/components/ShareOptions";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog";
@@ -15,11 +15,13 @@ export function ShareGarageDialog({ open, onOpenChange }) {
   const [items, setItems] = useState(null);
   const [selected, setSelected] = useState([]);
   const [sharing, setSharing] = useState(false);
+  const [minted, setMinted] = useState(null); // { shareUrl, pageUrl }
 
   useEffect(() => {
     if (!open) return;
     setItems(null);
     setSelected([]);
+    setMinted(null);
     api
       .get("/garage/shareable")
       .then(({ data }) => setItems(data))
@@ -37,12 +39,27 @@ export function ShareGarageDialog({ open, onOpenChange }) {
     });
   };
 
+  const shareText = "Check out my pixel garage on PixelGarage!";
+
   const doShare = async () => {
     if (!selected.length) return;
     setSharing(true);
-    const pageUrl = await shareGarage(selected, { ownerName: user?.name });
-    setSharing(false);
-    if (pageUrl) onOpenChange(false);
+    try {
+      const { data } = await api.post("/garage/share-collage", { record_ids: selected });
+      setMinted({ shareUrl: data.share_url, pageUrl: data.page_url });
+      const title = user?.name ? `${user.name}'s pixel garage · PixelGarage` : "My pixel garage · PixelGarage";
+      if (navigator.share) {
+        try {
+          await navigator.share({ title, text: shareText, url: data.share_url });
+        } catch { /* dismissed — desktop-style options remain available below */ }
+      }
+    } catch (err) {
+      if (!(err?.response?.status === 403 && err?.response?.data?.code === "demo_readonly")) {
+        toast.error(err?.response?.data?.detail || "Couldn't create a share link. Please try again.");
+      }
+    } finally {
+      setSharing(false);
+    }
   };
 
   return (
@@ -113,25 +130,48 @@ export function ShareGarageDialog({ open, onOpenChange }) {
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t-2 border-border/60 p-5">
-          <span className="font-vt323 text-base uppercase tracking-wider text-muted-foreground">
-            {selected.length}/{MAX} selected
-          </span>
-          <button
-            type="button"
-            data-testid="share-garage-confirm"
-            disabled={!selected.length || sharing}
-            onClick={doShare}
-            className="btn-primary-cozy flex items-center gap-2 px-5 py-2.5 disabled:opacity-50"
-          >
-            {sharing ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Share2 className="h-4 w-4" />
-            )}
-            Create & share link
-          </button>
-        </div>
+        {minted ? (
+          <div className="border-t-2 border-border/60 p-5" data-testid="share-garage-ready">
+            <p className="mb-3 font-fredoka text-sm font-semibold text-foreground">
+              Your collage link is ready — share it anywhere 🎉
+            </p>
+            <div className="rounded-xl border-2 border-border bg-card p-1">
+              <ShareOptions
+                url={minted.shareUrl}
+                text={shareText}
+                extraItems={
+                  <ShareMenuItem
+                    onClick={() => window.open(minted.pageUrl, "_blank", "noopener,noreferrer")}
+                    icon={ExternalLink}
+                    tid="share-garage-preview"
+                  >
+                    Open preview
+                  </ShareMenuItem>
+                }
+              />
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-3 border-t-2 border-border/60 p-5">
+            <span className="font-vt323 text-base uppercase tracking-wider text-muted-foreground">
+              {selected.length}/{MAX} selected
+            </span>
+            <button
+              type="button"
+              data-testid="share-garage-confirm"
+              disabled={!selected.length || sharing}
+              onClick={doShare}
+              className="btn-primary-cozy flex items-center gap-2 px-5 py-2.5 disabled:opacity-50"
+            >
+              {sharing ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Share2 className="h-4 w-4" />
+              )}
+              Create &amp; share link
+            </button>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );

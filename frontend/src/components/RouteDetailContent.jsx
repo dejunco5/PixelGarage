@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  Route as RouteIcon, Loader2, Share2, Trash2, Flame,
+  Route as RouteIcon, Loader2, Trash2, Flame,
   Globe, Lock, User, Radio, MousePointerClick, Upload, Navigation, Download, MapPinned, PenLine,
 } from "lucide-react";
 import api from "@/lib/api";
@@ -12,6 +12,7 @@ import RouteMap from "@/components/RouteMap";
 import ReactionBar from "@/components/ReactionBar";
 import { RouteTagSelector, RouteTagChips } from "@/components/RouteTags";
 import SignUpNudge from "@/components/SignUpNudge";
+import ShareMenu from "@/components/ShareMenu";
 
 const SOURCE_META = {
   live: { label: "Recorded", Icon: Radio },
@@ -81,20 +82,6 @@ export default function RouteDetailContent({ id, variant = "page", onClose, onDe
       active = false;
     };
   }, [id, navigate, setUser]);
-
-  const share = async () => {
-    const url = `${window.location.origin}/routes/${id}`;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: route?.name, url });
-      } else {
-        await navigator.clipboard.writeText(url);
-        toast.success("Route link copied to clipboard");
-      }
-    } catch {
-      /* user cancelled share */
-    }
-  };
 
   const remove = async () => {
     const ok = await confirm({
@@ -316,15 +303,17 @@ ${trkpts}
           >
             <Download className="h-4 w-4" /> GPX
           </button>
-          <button
-            data-testid="route-share-btn"
-            onClick={share}
+          <ShareMenu
+            testid="route-share-btn"
+            menuTestid="route-share-menu"
+            label="Share"
+            url={`${window.location.origin}/routes/${id}`}
+            title={route?.name}
+            text={`Check out my "${route?.name}" route on PixelGarage`}
             disabled={isGuest}
-            title={isGuest ? "Available after signing up" : undefined}
+            tooltip={isGuest ? "Available after signing up" : undefined}
             className="flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2.5 font-fredoka text-sm font-semibold text-foreground transition-transform hover:bg-muted active:translate-y-1 active:border-b-2 disabled:pointer-events-none disabled:opacity-50"
-          >
-            <Share2 className="h-4 w-4" /> Share
-          </button>
+          />
           {isOwner && (
             <button
               data-testid="route-delete-btn"
