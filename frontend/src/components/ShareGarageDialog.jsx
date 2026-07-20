@@ -164,9 +164,9 @@ export function ShareGarageDialog({ open, onOpenChange }) {
                   type="button"
                   data-testid="share-garage-nobg-toggle"
                   onClick={() => { setNoBg((v) => !v); setMinted(null); }}
-                  aria-pressed={noBg}
-                  className={`flex w-fit items-center gap-1.5 rounded-full border-2 px-3 py-1 font-fredoka text-xs font-semibold transition-colors ${
-                    noBg
+                  aria-pressed={!noBg}
+                  className={`flex w-fit items-center gap-1.5 rounded-full border-2 px-3 py-1 font-fredoka text-xs font-semibold transition-colors duration-150 ${
+                    !noBg
                       ? "border-primary bg-primary/15 text-primary"
                       : "border-border bg-card text-muted-foreground hover:bg-muted"
                   }`}

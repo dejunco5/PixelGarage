@@ -105,6 +105,30 @@ def _mute_bg(bg: Image.Image) -> Image.Image:
     return Image.blend(bg.convert("RGBA"), veil, BG_VEIL_STRENGTH)
 
 
+def _place_cutout(cutout: Image.Image):
+    """Scale the cutout to SUBJECT_FRAC of the canvas and center it.
+    Returns (resized_sprite, x, y) — shared by the composite and the framed
+    transparent output so both are laid out identically (no reframing jump)."""
+    w, h = cutout.size
+    target = int(CANVAS * SUBJECT_FRAC)
+    scale = target / float(max(w, h))
+    nw, nh = max(1, int(w * scale)), max(1, int(h * scale))
+    sprite = cutout.resize((nw, nh), Image.LANCZOS)
+    x = (CANVAS - nw) // 2
+    y = (CANVAS - nh) // 2
+    return sprite, x, y
+
+
+def frame_cutout(cutout: Image.Image) -> Image.Image:
+    """Place the cutout on a 1024x1024 TRANSPARENT canvas using the exact same
+    scale/position as composite_on_background, so the background-free sprite is
+    framed identically to the composited one."""
+    canvas = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
+    sprite, x, y = _place_cutout(cutout)
+    canvas.alpha_composite(sprite, (x, y))
+    return canvas
+
+
 def composite_on_background(cutout: Image.Image, bg_id: str | None = None,
                             vtype: str | None = None, exclude: str | None = None):
     """Center the cutout on a background from the vehicle type's set.
@@ -116,14 +140,7 @@ def composite_on_background(cutout: Image.Image, bg_id: str | None = None,
     canvas = _load_bg(bg_id)
     canvas = _mute_bg(canvas)
 
-    w, h = cutout.size
-    target = int(CANVAS * SUBJECT_FRAC)
-    scale = target / float(max(w, h))
-    nw, nh = max(1, int(w * scale)), max(1, int(h * scale))
-    sprite = cutout.resize((nw, nh), Image.LANCZOS)
-
-    x = (CANVAS - nw) // 2
-    y = (CANVAS - nh) // 2
+    sprite, x, y = _place_cutout(cutout)
 
     # Soft drop shadow derived from the sprite's own silhouette so the vehicle
     # always reads clearly against ANY background (grounds it, adds separation).
@@ -217,7 +234,7 @@ def finalize_sprite(render_src, vtype: str | None = None, bg_id: str | None = No
         composited, chosen = composite_on_background(cutout, bg_id, vtype=vtype)
         return {
             "sprite": composited,
-            "sprite_transparent": _to_png_data_url(cutout),
+            "sprite_transparent": _to_png_data_url(frame_cutout(cutout)),
             "sprite_bg": chosen,
             "suspect": _sprite_suspect(cutout),
         }
