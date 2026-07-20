@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-06 — "Share my profile" on own Profile page
+- Added a **Share my profile** button (top-right of `/profile`, non-guests only) that shares the user's public profile URL `/u/{userId}` via the unified `ShareMenu` (native sheet on mobile → Copy link + X/Facebook/WhatsApp/Instagram on desktop). No backend needed — the public profile page already exists. Verified on desktop.
+- Dropped Events V2 from the roadmap per user request.
+
 ## 2026-06 — Unified share menus + Instagram option
 - Introduced a shared share system so every surface behaves/looks the same:
   - `lib/socialShare.js`: `openSocialShare(network,{url,text})` for X / Facebook / WhatsApp (web intents) + **Instagram** (no web intent exists → copies link and toasts "paste it into your Instagram story/bio/DM").
