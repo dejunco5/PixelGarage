@@ -22,6 +22,7 @@ import { paintParams, paintOptions, paintActive } from "@/lib/paintFilter";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
 import { toast } from "sonner";
+import SignUpNudge from "@/components/SignUpNudge";
 import DiscordIcon from "@/components/DiscordIcon";
 import { DISCORD_URL } from "@/lib/discord";
 
@@ -412,8 +413,8 @@ export default function FeedPage() {
         >
           <Sparkles className="h-4 w-4 shrink-0 text-primary" />
           <p className="font-nunito text-sm text-foreground">
-            <strong>Sample Community</strong> — these are demo drivers to show how PixelGarage looks.
-            Sign up to join the real community.
+            You're browsing the <strong>live community</strong> in read-only demo mode. Sign up free
+            to react, host events and add your own rides.
           </p>
         </div>
       )}
@@ -518,9 +519,43 @@ export default function FeedPage() {
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
       ) : items.length === 0 ? (
-        <div className="card-cozy p-16 text-center font-nunito text-sm text-muted-foreground">
-          {searching ? `No scans match “${debouncedSearch}”.` : "No scans yet — be the first to add one."}
-        </div>
+        searching ? (
+          <div className="card-cozy p-16 text-center font-nunito text-sm text-muted-foreground">
+            No scans match “{debouncedSearch}”.
+          </div>
+        ) : (
+          <div
+            data-testid="feed-empty"
+            className="card-cozy flex flex-col items-center gap-4 p-16 text-center"
+          >
+            <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+              <Car className="h-8 w-8" />
+            </span>
+            <p className="font-fredoka text-xl font-semibold text-foreground">
+              The community garage is just getting started
+            </p>
+            <p className="max-w-md font-nunito text-sm text-muted-foreground">
+              No rides have been scanned yet. Be the first to put a pixel-art vehicle on the board —
+              every scan you share shows up right here for the whole community.
+            </p>
+            {user?.is_guest ? (
+              <SignUpNudge
+                testid="feed-empty-nudge"
+                className="mt-2 w-full max-w-md"
+                message="Sign up free to add the very first ride."
+                cta="Create free account"
+              />
+            ) : (
+              <button
+                data-testid="feed-empty-scan-cta"
+                onClick={() => navigate("/scan")}
+                className="btn-primary-cozy mt-2 px-6 py-3"
+              >
+                Scan the first ride
+              </button>
+            )}
+          </div>
+        )
       ) : (
         <>
           {(() => {

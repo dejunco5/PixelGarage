@@ -637,10 +637,17 @@ export default function MapPage() {
             ))}
           </MapContainer>
           {points.length === 0 && (
-            <div className="pointer-events-none absolute inset-0 z-[400] flex items-center justify-center">
-              <p className="card-cozy px-6 py-3 font-nunito text-sm text-muted-foreground">
-                No located scans yet — tag a location when you scan
-              </p>
+            <div className="pointer-events-none absolute inset-0 z-[400] flex items-center justify-center px-4">
+              <div data-testid="map-empty" className="card-cozy max-w-sm px-6 py-5 text-center">
+                <p className="font-fredoka text-base font-bold text-foreground">
+                  No pins on the map yet
+                </p>
+                <p className="mt-1 font-nunito text-sm text-muted-foreground">
+                  {user?.is_guest
+                    ? "Sign up and tag a location when you scan to drop the very first pin here."
+                    : "Tag a location when you scan a vehicle to drop the first pin on the map."}
+                </p>
+              </div>
             </div>
           )}
         </div>
