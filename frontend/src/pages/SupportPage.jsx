@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import {
-  LifeBuoy, ShieldAlert, MessageSquare, Bug, Sparkles, CheckCircle2, Loader2, ChevronRight,
+  LifeBuoy, ShieldAlert, MessageSquare, Bug, Sparkles, CheckCircle2, Loader2, ChevronRight, ExternalLink,
 } from "lucide-react";
 import api from "@/lib/api";
 import { ResponsiveModal } from "@/components/ResponsiveModal";
 import { collectBugContext } from "@/lib/bugContext";
+import DiscordIcon from "@/components/DiscordIcon";
+import { DISCORD_URL } from "@/lib/discord";
 
 const CONTACT_EMAIL = "info@pixelgarage.net";
 const DEV_EMAIL = "dev@pixelgarage.net";
@@ -179,6 +181,24 @@ export default function SupportPage() {
 
       {/* Action buttons */}
       <div className="mb-10 grid max-w-2xl gap-3">
+        <a
+          href={DISCORD_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="discord-cta-support"
+          className="group flex w-full items-center gap-4 rounded-2xl border-2 border-b-4 border-border bg-card p-5 text-left transition-all hover:-translate-y-0.5 hover:border-primary"
+        >
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#5865F2]/15 text-[#5865F2]">
+            <DiscordIcon className="h-6 w-6" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-fredoka text-lg font-bold text-foreground">Join the Discord</span>
+            <span className="block font-nunito text-sm text-muted-foreground">
+              Prefer to chat? Get help and hang out with the community in real time.
+            </span>
+          </span>
+          <ExternalLink className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-primary" />
+        </a>
         <ActionCard
           testid="open-contact-btn"
           Icon={MessageSquare}
