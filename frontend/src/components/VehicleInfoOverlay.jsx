@@ -17,9 +17,9 @@ import { useConfirm } from "@/context/ConfirmContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
 import { useSettings } from "@/context/SettingsContext";
 
-function Spec({ label, value }) {
+function Spec({ label, value, testid }) {
   return (
-    <div className="card-cozy p-3">
+    <div data-testid={testid} className="card-cozy p-3">
       <p className="font-vt323 text-base uppercase tracking-wider text-primary">{label}</p>
       <p className="mt-1 font-fredoka text-sm font-semibold text-foreground">{value}</p>
     </div>
@@ -360,9 +360,6 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
           {trimText && (
             <span data-testid="info-trim" className="text-muted-foreground"> · {trimText}</span>
           )}
-          {bodyType && (
-            <span data-testid="info-body-type" className="text-muted-foreground"> · {bodyType}</span>
-          )}
         </p>
 
         {/* Generation label (from AI vehicle-info) */}
@@ -446,20 +443,22 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
 
         {/* Spec chips */}
         <div className="mt-6">
-          {info === null ? (
-            <div className="flex items-center gap-2 font-nunito text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> Looking up the details…
-            </div>
-          ) : info.specs.length > 0 ? (
+          {(bodyType || (info && info.specs.length > 0)) && (
             <div
               data-testid="info-specs"
               className="grid grid-cols-2 gap-3 sm:grid-cols-3"
             >
-              {info.specs.map((s) => (
+              {bodyType && <Spec testid="info-body-type" label="Body Type" value={bodyType} />}
+              {info?.specs?.map((s) => (
                 <Spec key={s.label} label={s.label} value={s.value} />
               ))}
             </div>
-          ) : null}
+          )}
+          {info === null && (
+            <div className={`flex items-center gap-2 font-nunito text-sm text-muted-foreground ${bodyType ? "mt-3" : ""}`}>
+              <Loader2 className="h-4 w-4 animate-spin" /> Looking up the details…
+            </div>
+          )}
         </div>
 
         {/* This specific vehicle — descriptive paragraph (above the generic summary) */}
