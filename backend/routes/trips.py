@@ -312,16 +312,9 @@ async def trending_route(user: dict = Depends(current_user)):
 
 @router.get("/map/routes")
 async def map_routes(user: dict = Depends(current_user)):
-    """Public routes for the map: a start-point pin + a downsampled path preview."""
-    if user.get("is_guest"):
-        # Personas' public routes PLUS the guest's own routes (any visibility) so
-        # opening the map from a garage route always shows that route's pin.
-        query = {"$or": [
-            {"persona": True, "visibility": "public"},
-            {"user_id": user["user_id"]},
-        ]}
-    else:
-        query = route_filter(user, {"visibility": "public"})
+    """Public routes for the map: a start-point pin + a downsampled path preview.
+    Guests browse the same live public routes as everyone else (read-only)."""
+    query = route_filter(user, {"visibility": "public"})
     docs = await db.routes.find(
         query, {"_id": 0}
     ).sort("created_at", -1).limit(500).to_list(500)
