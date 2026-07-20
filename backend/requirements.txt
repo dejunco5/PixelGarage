@@ -29,6 +29,7 @@ fastapi==0.110.1
 fastuuid==0.14.0
 filelock==3.29.7
 flake8==7.3.0
+flatbuffers==25.12.19
 frozenlist==1.8.0
 fsspec==2026.6.0
 google-ai-generativelanguage==0.6.15
@@ -130,3 +131,15 @@ webencodings==0.5.1
 websockets==16.1
 yarl==1.24.2
 zipp==4.1.0
+imageio==2.37.3
+lazy-loader==0.5
+llvmlite==0.48.0
+networkx==3.6.1
+numba==0.66.0
+onnxruntime==1.27.0
+pooch==1.9.0
+pymatting==1.1.15
+rembg==2.0.77
+scikit-image==0.26.0
+scipy==1.17.1
+tifffile==2026.3.3

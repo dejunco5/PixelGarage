@@ -219,14 +219,13 @@ async def generate_sprite(image_b64: str, car: dict, bg_id: Optional[str] = None
         f"distinct shades, hard-edged specular highlights, crisp aliased pixel edges (not photorealistic, "
         f"no smooth gradients), vibrant colors matching the real vehicle. "
         f"{livery_clause}"
-        f"The {vt} fills roughly 85% of the frame, centered. Render ALL glass — windshield, "
-        f"windows and mirrors — as OPAQUE tinted panels (dark smoked glass with a subtle stylized "
-        f"highlight); the glass must be solid and must NEVER be see-through or let the background "
-        f"show through it. Place the {vt} on a COMPLETELY FLAT, UNIFORM, SOLID pure chroma-key "
-        f"MAGENTA background (RGB 255,0,255) — one single even magenta color filling the ENTIRE "
-        f"background with NO gradient, texture, pattern, shadow, ground or reflection, so the "
-        f"background can be removed cleanly. Do NOT use magenta, hot-pink or fuchsia anywhere on "
-        f"the {vt} itself. No watermark, single vehicle."
+        f"The {vt} fills roughly 85% of the frame, centered, as a single clearly-defined subject. Render "
+        f"ALL glass — windshield, windows and mirrors — as OPAQUE tinted panels (dark smoked glass with a "
+        f"subtle stylized highlight); the glass must be solid and must NEVER be see-through or let the "
+        f"background show through it. Place the {vt} on a COMPLETELY FLAT, UNIFORM, SOLID plain studio "
+        f"background in a single even neutral light-grey color — with NO gradient, texture, pattern, "
+        f"scenery, ground line, shadow or reflection — so the subject stands out cleanly for background "
+        f"removal. No watermark, single vehicle."
     )
     msg = UserMessage(text=prompt, file_contents=[ImageContent(image_b64)])
     try:
