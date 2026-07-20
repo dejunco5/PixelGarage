@@ -602,3 +602,8 @@
 - GET /api/admin/user-stats now returns a 14-day `trend` {days, signups, active, registered} and a `supporters` count (users with supporter_until in the future).
 - AdminPage.jsx: new SVG `Sparkline` component; StatCard accepts an optional `trend`. Sparklines added to Registered (cumulative), Active·7d (daily distinct actives) and New·30d (daily signups). Added a "Supporters" tile (Heart) and a "Guests online" tile; grid relaid to lg:grid-cols-4 (8 tiles). testids: admin-stat-supporters, admin-stat-guests, admin-stat-{registered|active-7d|new-30d}-spark.
 - Verified: backend curl returns trend arrays + supporters; screenshot confirms sparklines render on the 3 tiles + Supporters tile shows. Temporary demo admin elevation reverted after; DB clean (2 real users, 0 guests).
+
+## Admin stats — clickable segment filters (2026-06)
+- Admins / Pro / Supporters stat tiles are now clickable to filter the Users list to that segment (toggle off / Registered tile / Clear-filter button resets to all). Active tile shows a primary ring.
+- Backend GET /admin/users accepts `segment` (all|admins|pro|supporters); role segments fetch the full set then filter on computed flags (is_admin/is_pro/is_supporter). Added is_supporter to the user row.
+- Verified: curl (admins/pro return both seed admins, supporters empty) + screenshot (active ring + "Filtered to Admins" indicator + Clear filter). testids: admin-segment-active, admin-segment-clear. Temp demo admin reverted; DB clean.

@@ -69,9 +69,17 @@ function Sparkline({ data, testid }) {
   );
 }
 
-function StatCard({ Icon, label, value, testid, trend }) {
+function StatCard({ Icon, label, value, testid, trend, onClick, active }) {
+  const clickable = typeof onClick === "function";
   return (
-    <div data-testid={testid} className="card-cozy flex items-center gap-3 p-4">
+    <div
+      data-testid={testid}
+      onClick={onClick}
+      role={clickable ? "button" : undefined}
+      tabIndex={clickable ? 0 : undefined}
+      onKeyDown={clickable ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } } : undefined}
+      className={`card-cozy flex items-center gap-3 p-4 ${clickable ? "cursor-pointer transition-colors hover:border-primary/60" : ""} ${active ? "border-primary ring-2 ring-primary/30" : ""}`}
+    >
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
         <Icon className="h-5 w-5" />
       </span>
@@ -128,6 +136,7 @@ export default function AdminPage() {
   const navigate = useNavigate();
   const [tab, setTab] = useState("users");
   const [search, setSearch] = useState("");
+  const [segment, setSegment] = useState("all");
   const [users, setUsers] = useState([]);
   const [userStats, setUserStats] = useState(null);
   const [dmca, setDmca] = useState([]);
@@ -143,10 +152,10 @@ export default function AdminPage() {
 
   const setterFor = (kind) => (kind === "dmca" ? setDmca : kind === "bug" ? setBugs : setContact);
 
-  const loadUsers = useCallback(async (q = "") => {
+  const loadUsers = useCallback(async (q = "", seg = "all") => {
     setLoading(true);
     try {
-      const { data } = await api.get(`/admin/users?search=${encodeURIComponent(q)}`);
+      const { data } = await api.get(`/admin/users?search=${encodeURIComponent(q)}&segment=${seg}`);
       setUsers(data.users || []);
     } catch {
       toast.error("Couldn't load users.");
@@ -214,13 +223,13 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (!user?.is_admin) return;
-    if (tab === "users") { loadUsers(search); loadUserStats(); }
+    if (tab === "users") { loadUsers(search, segment); loadUserStats(); }
     if (tab === "events") loadEvents(eventStatus);
     if (tab === "dmca") loadInbox("dmca", archived);
     if (tab === "contact") loadInbox("contact", archived);
     if (tab === "bug") loadInbox("bug", archived);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, archived, eventStatus, user?.is_admin]);
+  }, [tab, archived, eventStatus, segment, user?.is_admin]);
 
   if (user && !user.is_admin) return <Navigate to="/home" replace />;
 
@@ -332,20 +341,35 @@ export default function AdminPage() {
         <div>
           {userStats && (
             <div data-testid="admin-user-stats" className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              <StatCard testid="admin-stat-registered" Icon={Users} label="Registered" value={userStats.total_users} trend={userStats.trend?.registered} />
+              <StatCard testid="admin-stat-registered" Icon={Users} label="Registered" value={userStats.total_users} trend={userStats.trend?.registered} onClick={() => setSegment("all")} active={segment === "all"} />
               <StatCard testid="admin-stat-active-7d" Icon={Activity} label="Active · 7d" value={userStats.active_7d} trend={userStats.trend?.active} />
               <StatCard testid="admin-stat-active-30d" Icon={Activity} label="Active · 30d" value={userStats.active_30d} />
               <StatCard testid="admin-stat-new-30d" Icon={UserPlus} label="New · 30d" value={userStats.new_30d} trend={userStats.trend?.signups} />
-              <StatCard testid="admin-stat-admins" Icon={ShieldCheck} label="Admins" value={userStats.admins} />
-              <StatCard testid="admin-stat-pro" Icon={Crown} label="Pro" value={userStats.pro} />
-              <StatCard testid="admin-stat-supporters" Icon={Heart} label="Supporters" value={userStats.supporters} />
+              <StatCard testid="admin-stat-admins" Icon={ShieldCheck} label="Admins" value={userStats.admins} onClick={() => setSegment((s) => (s === "admins" ? "all" : "admins"))} active={segment === "admins"} />
+              <StatCard testid="admin-stat-pro" Icon={Crown} label="Pro" value={userStats.pro} onClick={() => setSegment((s) => (s === "pro" ? "all" : "pro"))} active={segment === "pro"} />
+              <StatCard testid="admin-stat-supporters" Icon={Heart} label="Supporters" value={userStats.supporters} onClick={() => setSegment((s) => (s === "supporters" ? "all" : "supporters"))} active={segment === "supporters"} />
               <StatCard testid="admin-stat-guests" Icon={UserCog} label="Guests online" value={userStats.guests_online} />
+            </div>
+          )}
+          {segment !== "all" && (
+            <div data-testid="admin-segment-active" className="mb-4 flex items-center gap-2">
+              <span className="font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
+                Filtered to {segment === "admins" ? "Admins" : segment === "pro" ? "Pro" : "Supporters"}
+              </span>
+              <button
+                type="button"
+                data-testid="admin-segment-clear"
+                onClick={() => setSegment("all")}
+                className="rounded-lg border-2 border-border bg-card px-2.5 py-1 font-fredoka text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted"
+              >
+                Clear filter
+              </button>
             </div>
           )}
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              loadUsers(search);
+              loadUsers(search, segment);
             }}
             className="mb-5 flex max-w-md items-center gap-2"
           >
