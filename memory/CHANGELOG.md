@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-07-20 — Guest persona-gating audit + /map/routes fix (testing_agent verified)
+- Audited events + scans + routes for lingering guest persona-gating. Found ONE: `routes/trips.py` `/map/routes` still filtered guests to `persona:True` (also cleaned `_trending_ranked` earlier). Fixed → both use `route_filter(user, {"visibility":"public"})` for all viewers.
+- Confirmed clean: events (`/events`, `/events/map`, `/events/{id}` via `_persona_scope` = non-persona for all) and scans (`/feed`, `/map/points`, `/public/scan` via `known_filter`). Dummy scan (`/demo/recognize`) preserved.
+- testing_agent (iteration_78): created a real public route + event as the demo user, verified a guest sees them identically across all endpoints, then deleted them (live DB untouched). 15/15 parity + 22/22 regression pass, no issues. New test file `tests/test_guest_live_parity.py`.
+- Note: "demo mode" and "guest mode" are the SAME feature (is_guest=true, auth_provider="demo") — no functional difference; "Demo Mode" is just the user-facing name.
+
 ## 2026-07-20 — Guest mode follow-up: empty-community states + cleanup
 - **Fixed** `routes/trips.py`: `map_routes` and `_trending_ranked` still gated guests to `persona:True` routes (would show nothing). Guests now see live public routes/trending like everyone.
 - **Empty-community welcome states** (guests/early visitors no longer hit blank pages): Feed `feed-empty` hero ("The community garage is just getting started" + guest signup nudge / real-user "Scan the first ride"); Garage guest empty-state (added earlier); Map `map-empty` overlay copy. Feed guest banner rewritten from misleading "Sample Community — demo drivers" to honest "You're browsing the live community in read-only demo mode."
