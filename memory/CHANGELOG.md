@@ -1,7 +1,8 @@
 # Changelog
 
 ## 2026-06 — Holiday date-table refresh reminder
-- Added a self-reminder in `backend/holidays.py`: `COVERAGE_UNTIL` (=2030), `table_needs_refresh()` and `coverage_status()`. From **2029** (one year before coverage ends) it logs a startup WARNING nagging to extend `_VARIABLE`, and `GET /api/holidays/active` now returns a `coverage` object. Verified: silent in 2026, warns for 2029.
+- Added a self-reminder in `backend/holidays.py`: `COVERAGE_UNTIL` (=2030), `table_needs_refresh()` and `coverage_status()`. From **2029** it logs a startup WARNING nagging to extend `_VARIABLE`, and `GET /api/holidays/active` returns a `coverage` object.
+- Added a **Founder-only in-app banner** (`HolidayTableReminder.jsx`, mounted in `Layout`) shown when `coverage.needs_refresh` is true — amber notice naming the exact file/holidays to update. Gated on `user.is_admin`; invisible to everyone else and non-blocking. `ThemeContext` now exposes `coverage`. Verified render via temporary force, then reverted.
 
 ## 2026-06 — Holiday themes v2: illustrated backgrounds, extended dates, effects moved behind content
 - **Date tables extended through 2030** (`holidays.py` `_VARIABLE`) for lunar/variable holidays, using verified dates (web-checked): Lunar NY, Diwali (fixed a bad 2028 date: Oct 17 not Nov), Eid al-Fitr, Holi, Mid-Autumn, Carnival (Mardi Gras). 2030 is the practical horizon (Eid gets moon-sighting-uncertain beyond ~5 yrs). TODO note to extend yearly remains.

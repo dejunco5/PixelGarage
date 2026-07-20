@@ -26,6 +26,7 @@ export function ThemeProvider({ children }) {
 
   // ---- Seasonal holiday auto-theme -------------------------------------
   const [holiday, setHoliday] = useState(null); // {id,label,effect} | null
+  const [coverage, setCoverage] = useState(null); // {coverage_until, needs_refresh, current_year}
   const [holidayOff, setHolidayOffState] = useState(
     () => localStorage.getItem("pg-holiday-off") === "true"
   );
@@ -34,7 +35,7 @@ export function ThemeProvider({ children }) {
   useEffect(() => {
     fetch(`${process.env.REACT_APP_BACKEND_URL}/api/holidays/active`)
       .then((r) => r.json())
-      .then((d) => setHoliday(d.active || null))
+      .then((d) => { setHoliday(d.active || null); setCoverage(d.coverage || null); })
       .catch(() => {});
   }, []);
 
@@ -111,7 +112,7 @@ export function ThemeProvider({ children }) {
     <ThemeContext.Provider
       value={{
         theme, appliedTheme: applied, auto, lightTheme, darkTheme, setTheme, setAuto, hydrate,
-        holiday, holidayApplies, holidayOff, setHolidayOff,
+        holiday, holidayApplies, holidayOff, setHolidayOff, coverage,
       }}
     >
       {children}
