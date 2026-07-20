@@ -615,5 +615,5 @@
 
 ## Body Type on scan results + vehicle overlay (2026-06)
 - Scan results (ResultView) already showed a "Body Type" stat tile — unchanged.
-- Added body_type to the VehicleInfoOverlay meta line (after year · color · trim), e.g. "2021 · Black · SUV" (data-testid info-body-type). Hidden when body_type is empty/unknown. Backend already returns body_type on /garage (full CarRecord).
+- Added body_type as a dedicated tile in the VehicleInfoOverlay spec grid (first tile, before AI-generated specs; data-testid info-body-type), shown immediately even while AI specs load. Hidden when body_type is empty/unknown. (Initially placed on the meta line, then moved to a spec tile per user request.) Backend already returns body_type on /garage (full CarRecord).
 - Verified via screenshot with a temp seeded Jeep Grand Cherokee (body_type "SUV"); temp record removed after.
