@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-06 — Holiday themes, badges & festive effects (15 holidays)
+- Holidays: Lunar New Year, Diwali, Día de los Muertos, Christmas, Eid al-Fitr, Cherry Blossom (Hanami), Rio Carnival, Oktoberfest, Kwanzaa, Halloween, Holi, Mid-Autumn, Midsummer, New Year's Eve, St. Patrick's Day.
+- **Backend** `holidays.py` (single source of truth): activation windows (fixed + per-year variable tables through 2028 — TODO extend yearly), `active_holiday()` with priority ordering, `GET /api/holidays/active` (public), and `PG_HOLIDAY_OVERRIDE=<id>` env hook for founder testing / scheduled promos.
+- **Badges** (`badges.py`): 15 `hol_*` gold badges (awarded for any scan whose `created_at` falls in that window, via `_holiday_badges`) + `hol_globetrotter` diamond meta-badge (5 holiday badges). New lucide icons (Flower, PartyPopper, Beer, Ghost, Clover, Sun) added to `BadgeCard.jsx` + `PublicProfilePage.jsx` icon maps. Unit-verified: Halloween/Christmas-dated scans earn the right badges; June earns none.
+- **Themes** (`themes.js` + `index.css`): 15 `season:true` palettes, each with a festive app background (`body::after` replacing the vehicle-grid `body::before`).
+- **Effects** (`HolidayEffects.jsx` + CSS keyframes): parameterized falling/rising particle engine (snow, confetti, petals, embers, stars, clovers, lanterns, bats); hidden under reduced-motion.
+- **Auto-apply model (per user spec):** NOT permanent. Off-window the themes don't exist. When a window opens the theme auto-applies for ALL users (guests included); users can disable via Settings → Appearance "Holiday themes" toggle, or override by manually picking another theme (per-holiday dismiss). Founder/admin sees all 15 in a Settings "Seasonal" section year-round for testing; regular users see only the currently-active one. `ThemeContext` handles the override; `HolidayBanner` announces it (dismiss stored per holiday+year).
+- Verified end-to-end via `PG_HOLIDAY_OVERRIDE=halloween`: theme auto-applied for demo user, festive bg, 26 bat particles, banner, and Settings seasonal section all correct.
+
 ## 2026-06 — Discord community links
 - Added a community Discord invite (`lib/discord.js` → `DISCORD_URL`, official brand glyph in `components/DiscordIcon.jsx`, blurple #5865F2) with label "Join the Discord" in three spots per user choice:
   - **Community/Feed page** (`FeedPage.jsx`): a CTA banner card below the intro (`discord-cta-feed`).

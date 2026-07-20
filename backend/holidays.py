@@ -1,0 +1,114 @@
+"""Canonical registry of holiday seasons — the single source of truth for
+holiday themes, badges, activation windows, and app-background effects.
+
+Each holiday has an activation window. Fixed holidays use (m1, d1, m2, d2)
+month/day ranges (windows may wrap across the new year). Variable / lunar
+holidays use a per-year table that must be extended over time (see TODO).
+
+While a window is active the app auto-applies that holiday's theme for all
+users (unless they've opted out), awards its badge for any scan in the window,
+and turns on its background effect. Themes are NEVER permanent — off-window
+they don't exist. The Founder/admin can preview any theme year-round.
+"""
+from datetime import datetime, timezone
+
+# ---- Windows -----------------------------------------------------------------
+# Fixed windows: (start_month, start_day, end_month, end_day), inclusive.
+# Variable windows: {year: (sm, sd, em, ed)} — approximate, ±a day or two.
+# TODO: extend the variable tables each year (lunar / Islamic / Easter-based).
+
+_VARIABLE = {
+    "lunar":     {2026: (2, 14, 2, 20),  2027: (2, 3, 2, 9),    2028: (1, 23, 1, 29)},
+    "diwali":    {2026: (11, 6, 11, 10),  2027: (10, 27, 10, 31), 2028: (11, 15, 11, 19)},
+    "eid":       {2026: (3, 19, 3, 22),  2027: (3, 9, 3, 12),   2028: (2, 25, 2, 28)},
+    "carnival":  {2026: (2, 14, 2, 17),  2027: (2, 6, 2, 9),    2028: (2, 26, 2, 29)},
+    "holi":      {2026: (3, 3, 3, 4),    2027: (3, 21, 3, 23),  2028: (3, 10, 3, 12)},
+    "midautumn": {2026: (9, 24, 9, 27),  2027: (9, 14, 9, 17),  2028: (10, 2, 10, 5)},
+}
+
+_FIXED = {
+    "muertos":     (11, 1, 11, 2),
+    "christmas":   (12, 20, 12, 26),
+    "hanami":      (3, 25, 4, 10),
+    "oktoberfest": (9, 20, 10, 6),
+    "kwanzaa":     (12, 26, 1, 1),
+    "halloween":   (10, 25, 11, 1),
+    "midsummer":   (6, 19, 6, 25),
+    "nye":         (12, 31, 1, 1),
+    "stpatricks":  (3, 15, 3, 17),
+}
+
+# Priority order — the first active holiday in this list wins for theme
+# auto-apply when windows overlap (badges are awarded for every match).
+HOLIDAYS = [
+    {"id": "nye",         "label": "New Year's Eve",       "effect": "confetti", "region": "Global"},
+    {"id": "christmas",   "label": "Christmas",            "effect": "snow",     "region": "Global"},
+    {"id": "kwanzaa",     "label": "Kwanzaa",              "effect": "embers",   "region": "Pan-African"},
+    {"id": "lunar",       "label": "Lunar New Year",       "effect": "confetti", "region": "East Asia"},
+    {"id": "carnival",    "label": "Rio Carnival",         "effect": "confetti", "region": "Brazil"},
+    {"id": "eid",         "label": "Eid al-Fitr",          "effect": "stars",    "region": "Muslim world"},
+    {"id": "holi",        "label": "Holi",                 "effect": "confetti", "region": "India"},
+    {"id": "stpatricks",  "label": "St. Patrick's Day",    "effect": "clovers",  "region": "Ireland"},
+    {"id": "hanami",      "label": "Cherry Blossom",       "effect": "petals",   "region": "Japan"},
+    {"id": "diwali",      "label": "Diwali",               "effect": "embers",   "region": "India"},
+    {"id": "muertos",     "label": "Día de los Muertos",   "effect": "petals",   "region": "Mexico"},
+    {"id": "oktoberfest", "label": "Oktoberfest",          "effect": "none",     "region": "Germany"},
+    {"id": "midautumn",   "label": "Mid-Autumn Festival",  "effect": "lanterns", "region": "China"},
+    {"id": "midsummer",   "label": "Midsummer",            "effect": "petals",   "region": "Scandinavia"},
+    {"id": "halloween",   "label": "Halloween",            "effect": "bats",     "region": "Global"},
+]
+
+HOLIDAY_IDS = [h["id"] for h in HOLIDAYS]
+HOLIDAY_MAP = {h["id"]: h for h in HOLIDAYS}
+
+
+def _window_for(hid: str, year: int):
+    if hid in _FIXED:
+        return _FIXED[hid]
+    return _VARIABLE.get(hid, {}).get(year)
+
+
+def _in_window(dt: datetime, win) -> bool:
+    """Inclusive month/day membership test; supports year-wrapping windows."""
+    if not win:
+        return False
+    sm, sd, em, ed = win
+    md = (dt.month, dt.day)
+    start, end = (sm, sd), (em, ed)
+    if start <= end:
+        return start <= md <= end
+    # wraps across the new year (e.g. Dec 31 -> Jan 1)
+    return md >= start or md <= end
+
+
+def holiday_active(hid: str, dt: datetime | None = None) -> bool:
+    dt = dt or datetime.now(timezone.utc)
+    # a wrapping window that starts in December must also be checked against the
+    # previous year's table entry when we're in January.
+    if _in_window(dt, _window_for(hid, dt.year)):
+        return True
+    win_prev = _window_for(hid, dt.year - 1)
+    if win_prev:
+        sm, sd, em, ed = win_prev
+        if (sm, sd) > (em, ed) and (dt.month, dt.day) <= (em, ed):
+            return True
+    return False
+
+
+def active_holiday(dt: datetime | None = None):
+    """Return the highest-priority active holiday dict, or None.
+    PG_HOLIDAY_OVERRIDE=<id> forces a holiday (for founder testing / promos)."""
+    import os
+    override = os.environ.get("PG_HOLIDAY_OVERRIDE", "").strip()
+    if override:
+        return HOLIDAY_MAP.get(override)
+    dt = dt or datetime.now(timezone.utc)
+    for h in HOLIDAYS:
+        if holiday_active(h["id"], dt):
+            return h
+    return None
+
+
+def active_badge_ids(dt: datetime) -> set:
+    """Holiday badge ids whose window contains `dt` (for badge evaluation)."""
+    return {f"hol_{h['id']}" for h in HOLIDAYS if holiday_active(h["id"], dt)}

@@ -5,15 +5,16 @@ import {
   Settings as SettingsIcon, Sun, Moon, Zap, Image, Camera,
   MapPin, EyeOff, Ruler, Thermometer, Trash2, AlertTriangle, Loader2, Download,
   MonitorSmartphone, LocateFixed, Navigation,
-  Bell, Heart, Gem, Milestone, Award, Target, Flame, Sparkles, KeyRound,
+  Bell, Heart, Gem, Milestone, Award, Target, Flame, Sparkles, KeyRound, PartyPopper,
 } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
+import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
 import { Switch } from "@/components/ui/switch";
 import ThemePicker from "@/components/ThemePicker";
 import ManageMembership from "@/components/ManageMembership";
-import { themeMode } from "@/lib/themes";
+import { themeMode, SEASON_THEME_IDS } from "@/lib/themes";
 import api from "@/lib/api";
 
 function Segmented({ value, onChange, options, testid }) {
@@ -72,7 +73,10 @@ const NOTIF_CATEGORIES = [
 
 export default function SettingsPage() {
   const { settings, updateSetting, theme, auto, lightTheme, darkTheme, setTheme, setAuto, unlockedThemes } = useSettings();
+  const { holiday, holidayOff, setHolidayOff } = useTheme();
   const { setUser, user } = useAuth();
+  const isFounder = !!user?.is_admin;
+  const seasonalIds = isFounder ? SEASON_THEME_IDS : (holiday ? [holiday.id] : []);
   const confirm = useConfirm();
   const isGuest = user?.is_guest;
   const navigate = useNavigate();
@@ -198,7 +202,25 @@ export default function SettingsPage() {
             lightTheme={lightTheme}
             darkTheme={darkTheme}
             unlocked={unlockedThemes}
+            seasonalIds={seasonalIds}
           />
+
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border-2 border-border bg-muted/40 px-4 py-3 sm:pl-12">
+            <div className="flex items-center gap-2">
+              <PartyPopper className="h-4 w-4 text-primary" />
+              <div>
+                <p className="font-fredoka text-sm font-semibold text-foreground">Holiday themes</p>
+                <p className="font-nunito text-xs text-muted-foreground">
+                  Automatically dress up the app for holidays like Halloween, Diwali and Christmas.
+                </p>
+              </div>
+            </div>
+            <Switch
+              data-testid="setting-holiday-themes"
+              checked={!holidayOff}
+              onCheckedChange={(v) => setHolidayOff(!v)}
+            />
+          </div>
         </div>
 
         <Row Icon={Zap} title="Reduced motion" desc="Turn off the background parallax drift and minimize animations.">

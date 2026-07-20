@@ -541,6 +541,313 @@ html[data-theme="blueprint"] body::after {
 }
 .reduce-motion html[data-theme="gameboy"] body::after { background: none; }
 
+    /* ============================================================= */
+    /* ==============  SEASONAL HOLIDAY THEMES  ===================== */
+    /* Auto-applied during each holiday's window; each replaces the    */
+    /* vehicle-grid backdrop (body::before) with a festive body::after.*/
+    /* ============================================================= */
+
+    html[data-theme="lunar"] {
+        --background: 0 40% 10%; --foreground: 40 60% 96%;
+        --card: 0 32% 15%; --card-foreground: 40 60% 96%;
+        --popover: 0 32% 15%; --popover-foreground: 40 60% 96%;
+        --primary: 0 78% 55%; --primary-foreground: 40 60% 97%;
+        --secondary: 45 85% 55%; --secondary-foreground: 0 40% 12%;
+        --muted: 0 22% 22%; --muted-foreground: 40 30% 78%;
+        --accent: 45 90% 58%; --accent-foreground: 0 40% 12%;
+        --destructive: 0 72% 55%; --destructive-foreground: 40 60% 97%;
+        --border: 0 28% 26%; --input: 0 28% 26%; --ring: 45 90% 58%;
+        --radius: 1rem; --sprite-bg: 0 35% 22%; --route-pin: 45 90% 55%; --event-pin: 0 78% 58%;
+    }
+    html[data-theme="diwali"] {
+        --background: 280 30% 10%; --foreground: 40 60% 96%;
+        --card: 282 26% 16%; --card-foreground: 40 60% 96%;
+        --popover: 282 26% 16%; --popover-foreground: 40 60% 96%;
+        --primary: 32 95% 55%; --primary-foreground: 280 30% 10%;
+        --secondary: 300 55% 60%; --secondary-foreground: 280 30% 10%;
+        --muted: 280 18% 22%; --muted-foreground: 40 24% 78%;
+        --accent: 300 60% 62%; --accent-foreground: 280 30% 10%;
+        --destructive: 0 72% 55%; --destructive-foreground: 40 60% 97%;
+        --border: 285 20% 28%; --input: 285 20% 28%; --ring: 32 95% 55%;
+        --radius: 1rem; --sprite-bg: 285 26% 24%; --route-pin: 32 92% 58%; --event-pin: 300 62% 62%;
+    }
+    html[data-theme="muertos"] {
+        --background: 250 30% 10%; --foreground: 40 70% 96%;
+        --card: 252 26% 16%; --card-foreground: 40 70% 96%;
+        --popover: 252 26% 16%; --popover-foreground: 40 70% 96%;
+        --primary: 28 92% 56%; --primary-foreground: 250 30% 10%;
+        --secondary: 315 65% 60%; --secondary-foreground: 250 30% 10%;
+        --muted: 250 18% 22%; --muted-foreground: 40 26% 78%;
+        --accent: 315 70% 60%; --accent-foreground: 250 30% 10%;
+        --destructive: 0 72% 55%; --destructive-foreground: 40 70% 97%;
+        --border: 255 20% 28%; --input: 255 20% 28%; --ring: 28 92% 56%;
+        --radius: 1rem; --sprite-bg: 255 26% 24%; --route-pin: 165 70% 50%; --event-pin: 315 70% 62%;
+    }
+    html[data-theme="christmas"] {
+        --background: 160 30% 9%; --foreground: 40 55% 96%;
+        --card: 162 24% 14%; --card-foreground: 40 55% 96%;
+        --popover: 162 24% 14%; --popover-foreground: 40 55% 96%;
+        --primary: 354 70% 52%; --primary-foreground: 40 55% 97%;
+        --secondary: 140 45% 45%; --secondary-foreground: 160 30% 9%;
+        --muted: 160 16% 20%; --muted-foreground: 40 22% 78%;
+        --accent: 140 45% 45%; --accent-foreground: 40 55% 97%;
+        --destructive: 354 70% 52%; --destructive-foreground: 40 55% 97%;
+        --border: 160 18% 26%; --input: 160 18% 26%; --ring: 354 70% 52%;
+        --radius: 1rem; --sprite-bg: 160 24% 20%; --route-pin: 140 55% 50%; --event-pin: 354 70% 56%;
+    }
+    html[data-theme="eid"] {
+        --background: 160 40% 8%; --foreground: 45 60% 96%;
+        --card: 162 30% 13%; --card-foreground: 45 60% 96%;
+        --popover: 162 30% 13%; --popover-foreground: 45 60% 96%;
+        --primary: 158 60% 42%; --primary-foreground: 45 60% 97%;
+        --secondary: 45 85% 60%; --secondary-foreground: 160 40% 8%;
+        --muted: 160 22% 18%; --muted-foreground: 45 24% 78%;
+        --accent: 45 85% 60%; --accent-foreground: 160 40% 8%;
+        --destructive: 0 72% 55%; --destructive-foreground: 45 60% 97%;
+        --border: 160 24% 24%; --input: 160 24% 24%; --ring: 158 60% 42%;
+        --radius: 1rem; --sprite-bg: 160 28% 20%; --route-pin: 45 88% 58%; --event-pin: 158 62% 48%;
+    }
+    html[data-theme="hanami"] {
+        --background: 340 50% 98%; --foreground: 330 28% 22%;
+        --card: 0 0% 100%; --card-foreground: 330 28% 22%;
+        --popover: 0 0% 100%; --popover-foreground: 330 28% 22%;
+        --primary: 335 65% 62%; --primary-foreground: 340 50% 99%;
+        --secondary: 120 30% 55%; --secondary-foreground: 330 28% 22%;
+        --muted: 340 34% 95%; --muted-foreground: 330 16% 44%;
+        --accent: 120 30% 62%; --accent-foreground: 330 28% 22%;
+        --destructive: 0 72% 55%; --destructive-foreground: 340 50% 99%;
+        --border: 335 30% 89%; --input: 335 30% 89%; --ring: 335 65% 62%;
+        --radius: 1rem; --sprite-bg: 335 45% 88%; --route-pin: 140 52% 45%; --event-pin: 335 65% 60%;
+    }
+    html[data-theme="carnival"] {
+        --background: 280 40% 9%; --foreground: 48 70% 96%;
+        --card: 282 32% 15%; --card-foreground: 48 70% 96%;
+        --popover: 282 32% 15%; --popover-foreground: 48 70% 96%;
+        --primary: 48 95% 55%; --primary-foreground: 280 40% 9%;
+        --secondary: 150 65% 45%; --secondary-foreground: 280 40% 9%;
+        --muted: 280 22% 21%; --muted-foreground: 48 26% 80%;
+        --accent: 150 65% 45%; --accent-foreground: 280 40% 9%;
+        --destructive: 340 80% 58%; --destructive-foreground: 48 70% 97%;
+        --border: 285 24% 27%; --input: 285 24% 27%; --ring: 48 95% 55%;
+        --radius: 1rem; --sprite-bg: 285 30% 24%; --route-pin: 150 68% 48%; --event-pin: 322 80% 60%;
+    }
+    html[data-theme="oktoberfest"] {
+        --background: 205 45% 97%; --foreground: 214 35% 20%;
+        --card: 0 0% 100%; --card-foreground: 214 35% 20%;
+        --popover: 0 0% 100%; --popover-foreground: 214 35% 20%;
+        --primary: 210 75% 48%; --primary-foreground: 205 45% 98%;
+        --secondary: 40 85% 55%; --secondary-foreground: 214 35% 20%;
+        --muted: 205 30% 93%; --muted-foreground: 214 18% 42%;
+        --accent: 40 85% 60%; --accent-foreground: 214 35% 20%;
+        --destructive: 0 72% 55%; --destructive-foreground: 205 45% 98%;
+        --border: 205 26% 85%; --input: 205 26% 85%; --ring: 210 75% 48%;
+        --radius: 1rem; --sprite-bg: 205 45% 82%; --route-pin: 40 88% 52%; --event-pin: 210 78% 52%;
+    }
+    html[data-theme="kwanzaa"] {
+        --background: 0 0% 8%; --foreground: 40 40% 95%;
+        --card: 0 0% 14%; --card-foreground: 40 40% 95%;
+        --popover: 0 0% 14%; --popover-foreground: 40 40% 95%;
+        --primary: 0 72% 52%; --primary-foreground: 40 40% 96%;
+        --secondary: 140 55% 45%; --secondary-foreground: 0 0% 8%;
+        --muted: 0 0% 20%; --muted-foreground: 40 18% 76%;
+        --accent: 140 55% 45%; --accent-foreground: 0 0% 8%;
+        --destructive: 0 72% 52%; --destructive-foreground: 40 40% 96%;
+        --border: 0 0% 26%; --input: 0 0% 26%; --ring: 140 55% 45%;
+        --radius: 1rem; --sprite-bg: 0 0% 22%; --route-pin: 140 58% 50%; --event-pin: 0 72% 56%;
+    }
+    html[data-theme="halloween"] {
+        --background: 270 30% 8%; --foreground: 30 70% 95%;
+        --card: 272 26% 14%; --card-foreground: 30 70% 95%;
+        --popover: 272 26% 14%; --popover-foreground: 30 70% 95%;
+        --primary: 25 92% 55%; --primary-foreground: 270 30% 8%;
+        --secondary: 280 60% 60%; --secondary-foreground: 270 30% 8%;
+        --muted: 270 18% 20%; --muted-foreground: 30 24% 78%;
+        --accent: 280 60% 60%; --accent-foreground: 270 30% 8%;
+        --destructive: 25 92% 55%; --destructive-foreground: 270 30% 8%;
+        --border: 272 22% 26%; --input: 272 22% 26%; --ring: 25 92% 55%;
+        --radius: 1rem; --sprite-bg: 272 26% 22%; --route-pin: 130 60% 48%; --event-pin: 280 62% 62%;
+    }
+    html[data-theme="holi"] {
+        --background: 48 60% 98%; --foreground: 280 25% 22%;
+        --card: 0 0% 100%; --card-foreground: 280 25% 22%;
+        --popover: 0 0% 100%; --popover-foreground: 280 25% 22%;
+        --primary: 320 80% 58%; --primary-foreground: 48 60% 99%;
+        --secondary: 180 70% 42%; --secondary-foreground: 48 60% 99%;
+        --muted: 48 40% 93%; --muted-foreground: 280 14% 42%;
+        --accent: 180 70% 44%; --accent-foreground: 48 60% 99%;
+        --destructive: 0 72% 55%; --destructive-foreground: 48 60% 99%;
+        --border: 48 34% 86%; --input: 48 34% 86%; --ring: 320 80% 58%;
+        --radius: 1rem; --sprite-bg: 320 55% 88%; --route-pin: 180 72% 42%; --event-pin: 320 80% 58%;
+    }
+    html[data-theme="midautumn"] {
+        --background: 230 35% 10%; --foreground: 40 60% 96%;
+        --card: 231 28% 16%; --card-foreground: 40 60% 96%;
+        --popover: 231 28% 16%; --popover-foreground: 40 60% 96%;
+        --primary: 38 90% 60%; --primary-foreground: 230 35% 10%;
+        --secondary: 20 80% 55%; --secondary-foreground: 230 35% 10%;
+        --muted: 230 20% 22%; --muted-foreground: 40 24% 78%;
+        --accent: 20 80% 55%; --accent-foreground: 230 35% 10%;
+        --destructive: 0 72% 55%; --destructive-foreground: 40 60% 97%;
+        --border: 231 22% 28%; --input: 231 22% 28%; --ring: 38 90% 60%;
+        --radius: 1rem; --sprite-bg: 231 28% 24%; --route-pin: 38 92% 60%; --event-pin: 20 82% 58%;
+    }
+    html[data-theme="midsummer"] {
+        --background: 90 40% 97%; --foreground: 100 30% 20%;
+        --card: 0 0% 100%; --card-foreground: 100 30% 20%;
+        --popover: 0 0% 100%; --popover-foreground: 100 30% 20%;
+        --primary: 90 50% 38%; --primary-foreground: 90 40% 98%;
+        --secondary: 48 90% 52%; --secondary-foreground: 100 30% 20%;
+        --muted: 90 28% 92%; --muted-foreground: 100 16% 40%;
+        --accent: 48 90% 58%; --accent-foreground: 100 30% 20%;
+        --destructive: 0 72% 55%; --destructive-foreground: 90 40% 98%;
+        --border: 90 24% 84%; --input: 90 24% 84%; --ring: 90 50% 38%;
+        --radius: 1rem; --sprite-bg: 90 40% 80%; --route-pin: 48 90% 50%; --event-pin: 330 62% 52%;
+    }
+    html[data-theme="nye"] {
+        --background: 240 40% 8%; --foreground: 45 70% 96%;
+        --card: 242 32% 14%; --card-foreground: 45 70% 96%;
+        --popover: 242 32% 14%; --popover-foreground: 45 70% 96%;
+        --primary: 45 90% 60%; --primary-foreground: 240 40% 8%;
+        --secondary: 280 70% 62%; --secondary-foreground: 240 40% 8%;
+        --muted: 240 22% 20%; --muted-foreground: 45 26% 80%;
+        --accent: 280 70% 62%; --accent-foreground: 240 40% 8%;
+        --destructive: 0 72% 55%; --destructive-foreground: 45 70% 97%;
+        --border: 242 24% 26%; --input: 242 24% 26%; --ring: 45 90% 60%;
+        --radius: 1rem; --sprite-bg: 242 30% 22%; --route-pin: 45 92% 60%; --event-pin: 280 72% 64%;
+    }
+    html[data-theme="stpatricks"] {
+        --background: 120 30% 97%; --foreground: 140 35% 18%;
+        --card: 0 0% 100%; --card-foreground: 140 35% 18%;
+        --popover: 0 0% 100%; --popover-foreground: 140 35% 18%;
+        --primary: 140 60% 34%; --primary-foreground: 120 30% 98%;
+        --secondary: 45 85% 52%; --secondary-foreground: 140 35% 18%;
+        --muted: 120 22% 92%; --muted-foreground: 140 16% 40%;
+        --accent: 45 85% 55%; --accent-foreground: 140 35% 18%;
+        --destructive: 0 72% 55%; --destructive-foreground: 120 30% 98%;
+        --border: 120 20% 84%; --input: 120 20% 84%; --ring: 140 60% 34%;
+        --radius: 1rem; --sprite-bg: 120 35% 80%; --route-pin: 45 88% 50%; --event-pin: 140 62% 40%;
+    }
+
+    /* ---- Festive app backgrounds (replace the vehicle-grid backdrop) ---- */
+    html[data-theme="lunar"] body::before,
+    html[data-theme="diwali"] body::before,
+    html[data-theme="muertos"] body::before,
+    html[data-theme="christmas"] body::before,
+    html[data-theme="eid"] body::before,
+    html[data-theme="hanami"] body::before,
+    html[data-theme="carnival"] body::before,
+    html[data-theme="oktoberfest"] body::before,
+    html[data-theme="kwanzaa"] body::before,
+    html[data-theme="halloween"] body::before,
+    html[data-theme="holi"] body::before,
+    html[data-theme="midautumn"] body::before,
+    html[data-theme="midsummer"] body::before,
+    html[data-theme="nye"] body::before,
+    html[data-theme="stpatricks"] body::before { display: none; }
+
+    html[data-theme="lunar"] body::after,
+    html[data-theme="diwali"] body::after,
+    html[data-theme="muertos"] body::after,
+    html[data-theme="christmas"] body::after,
+    html[data-theme="eid"] body::after,
+    html[data-theme="hanami"] body::after,
+    html[data-theme="carnival"] body::after,
+    html[data-theme="oktoberfest"] body::after,
+    html[data-theme="kwanzaa"] body::after,
+    html[data-theme="halloween"] body::after,
+    html[data-theme="holi"] body::after,
+    html[data-theme="midautumn"] body::after,
+    html[data-theme="midsummer"] body::after,
+    html[data-theme="nye"] body::after,
+    html[data-theme="stpatricks"] body::after {
+        content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    }
+
+    html[data-theme="lunar"] body::after {
+        background-image:
+            radial-gradient(130% 90% at 50% 120%, hsla(0,78%,45%,0.30), transparent 60%),
+            radial-gradient(hsla(45,90%,58%,0.10) 1.4px, transparent 1.6px);
+        background-size: auto, 26px 26px;
+    }
+    html[data-theme="diwali"] body::after {
+        background-image:
+            radial-gradient(90% 70% at 15% 100%, hsla(32,95%,55%,0.24), transparent 55%),
+            radial-gradient(90% 70% at 85% 100%, hsla(300,60%,55%,0.22), transparent 55%),
+            radial-gradient(hsla(45,90%,60%,0.09) 1.3px, transparent 1.6px);
+        background-size: auto, auto, 30px 30px;
+    }
+    html[data-theme="muertos"] body::after {
+        background-image:
+            radial-gradient(120% 90% at 50% 120%, hsla(28,92%,50%,0.24), transparent 58%),
+            radial-gradient(hsla(315,70%,60%,0.10) 1.5px, transparent 1.8px);
+        background-size: auto, 34px 34px;
+    }
+    html[data-theme="christmas"] body::after {
+        background-image:
+            radial-gradient(120% 90% at 50% 120%, hsla(354,70%,45%,0.18), transparent 60%),
+            radial-gradient(90% 80% at 50% -10%, hsla(140,45%,45%,0.16), transparent 60%);
+    }
+    html[data-theme="eid"] body::after {
+        background-image:
+            radial-gradient(110% 85% at 50% -10%, hsla(45,85%,60%,0.14), transparent 55%),
+            radial-gradient(120% 90% at 50% 120%, hsla(158,60%,40%,0.22), transparent 60%);
+    }
+    html[data-theme="hanami"] body::after {
+        background-image:
+            radial-gradient(100% 80% at 50% -10%, hsla(335,65%,68%,0.16), transparent 55%),
+            radial-gradient(hsla(335,65%,70%,0.10) 2px, transparent 2.4px);
+        background-size: auto, 40px 40px;
+    }
+    html[data-theme="carnival"] body::after {
+        background-image:
+            repeating-linear-gradient(45deg, hsla(48,95%,55%,0.05) 0 14px, hsla(150,65%,45%,0.05) 14px 28px, hsla(322,80%,60%,0.05) 28px 42px);
+    }
+    html[data-theme="oktoberfest"] body::after {
+        background-image:
+            repeating-linear-gradient(45deg, hsla(210,75%,48%,0.06) 0 16px, transparent 16px 32px),
+            repeating-linear-gradient(-45deg, hsla(210,75%,48%,0.06) 0 16px, transparent 16px 32px);
+    }
+    html[data-theme="kwanzaa"] body::after {
+        background-image:
+            radial-gradient(120% 90% at 50% 120%, hsla(0,72%,45%,0.20), transparent 55%),
+            radial-gradient(90% 80% at 50% -10%, hsla(140,55%,45%,0.16), transparent 55%);
+    }
+    html[data-theme="halloween"] body::after {
+        background-image:
+            radial-gradient(120% 95% at 50% 120%, hsla(25,92%,50%,0.22), transparent 58%),
+            radial-gradient(90% 80% at 50% -10%, hsla(280,60%,55%,0.20), transparent 58%);
+    }
+    html[data-theme="holi"] body::after {
+        background-image:
+            radial-gradient(70% 60% at 12% 8%, hsla(320,80%,58%,0.16), transparent 55%),
+            radial-gradient(70% 60% at 88% 20%, hsla(180,70%,44%,0.16), transparent 55%),
+            radial-gradient(70% 60% at 50% 100%, hsla(45,90%,55%,0.16), transparent 55%);
+    }
+    html[data-theme="midautumn"] body::after {
+        background-image:
+            radial-gradient(38% 30% at 78% 16%, hsla(38,90%,70%,0.28), transparent 60%),
+            radial-gradient(120% 90% at 50% 120%, hsla(20,80%,50%,0.16), transparent 60%);
+    }
+    html[data-theme="midsummer"] body::after {
+        background-image:
+            radial-gradient(80% 70% at 50% -10%, hsla(48,90%,60%,0.18), transparent 55%),
+            radial-gradient(hsla(90,50%,45%,0.08) 2px, transparent 2.4px);
+        background-size: auto, 42px 42px;
+    }
+    html[data-theme="nye"] body::after {
+        background-image:
+            radial-gradient(120% 90% at 50% 120%, hsla(280,70%,55%,0.20), transparent 60%),
+            radial-gradient(hsla(45,90%,60%,0.12) 1.3px, transparent 1.6px);
+        background-size: auto, 24px 24px;
+    }
+    html[data-theme="stpatricks"] body::after {
+        background-image:
+            radial-gradient(100% 80% at 50% 120%, hsla(140,60%,40%,0.16), transparent 55%),
+            radial-gradient(hsla(140,60%,40%,0.07) 1.4px, transparent 1.8px);
+        background-size: auto, 30px 30px;
+    }
+
+
 /* Reduced motion: honor the Settings toggle and OS preference. */
 .reduce-motion *,
 .reduce-motion *::before,
@@ -903,3 +1210,41 @@ input[type="date"]::-webkit-date-and-time-value {
 input[type="date"]::-webkit-datetime-edit {
     padding: 0;
 }
+
+
+/* ---- Holiday background particle effects (<HolidayEffects/>) ---- */
+.holiday-fx {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+    overflow: hidden;
+}
+.holiday-particle {
+    position: absolute;
+    top: -12vh;
+    display: block;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    will-change: transform;
+}
+@keyframes hol-fall {
+    0%   { transform: translateY(-12vh) translateX(0) rotate(0deg); }
+    100% { transform: translateY(114vh) translateX(var(--drift, 0px)) rotate(var(--spin, 0deg)); }
+}
+@keyframes hol-rise {
+    0%   { transform: translateY(114vh) translateX(0) scale(0.8); opacity: 0; }
+    12%  { opacity: 1; }
+    100% { transform: translateY(-14vh) translateX(var(--drift, 0px)) scale(1); opacity: 0; }
+}
+.holiday-particle.hol-twinkle {
+    animation-name: hol-fall, hol-twinkle;
+    animation-duration: inherit, 1.6s;
+    animation-timing-function: linear, ease-in-out;
+    animation-iteration-count: infinite, infinite;
+}
+@keyframes hol-twinkle {
+    0%, 100% { opacity: 0.25; }
+    50%      { opacity: 1; }
+}
+.reduce-motion .holiday-fx { display: none; }

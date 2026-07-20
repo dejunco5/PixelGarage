@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import {
   Loader2, User, ArrowLeft, Star, MapPin, Layers, Route as RouteIcon,
   Sparkles, Car, Gauge, Trophy, Crown, Warehouse, Heart, Flame, Cog, Zap, BatteryCharging, Compass, ShieldCheck,
+  Flower, PartyPopper, Beer, Ghost, Clover, Sun, Gift, Moon, Palette, Globe,
 } from "lucide-react";
 import api from "@/lib/api";
 import { tierColor } from "@/lib/badges";
@@ -13,6 +14,7 @@ import { ringClass } from "@/lib/tier";
 
 const ICONS = {
   Sparkles, Car, Gauge, Trophy, Crown, Warehouse, Heart, Flame, Cog, Zap, BatteryCharging, Compass,
+  Flower, PartyPopper, Beer, Ghost, Clover, Sun, Gift, Moon, Palette, Globe,
 };
 
 export default function PublicProfilePage() {
