@@ -45,12 +45,6 @@ def _parse_dt(s: str) -> datetime:
     return dt.astimezone(timezone.utc)
 
 
-def _persona_scope(user):
-    """Every viewer (including read-only guests) sees the same live events.
-    Legacy persona events, if any, stay hidden from all viewers."""
-    return {"persona": {"$ne": True}}
-
-
 def _haversine_km(lat1, lng1, lat2, lng2):
     R = 6371.0
     p1, p2 = math.radians(lat1), math.radians(lat2)
@@ -218,7 +212,7 @@ async def list_events(
     user: dict = Depends(optional_user),
 ):
     viewer_id = user["user_id"] if user else None
-    q: dict = {"status": "active", **_persona_scope(user)}
+    q: dict = {"status": "active"}
     if scope == "mine":
         if not viewer_id:
             return {"events": []}
@@ -265,7 +259,7 @@ async def events_map(user: dict = Depends(optional_user)):
     """Lightweight upcoming-event pins for the map (recurrence-aware)."""
     now = datetime.now(timezone.utc)
     docs = await db.events.find(
-        {"status": "active", **_persona_scope(user)},
+        {"status": "active"},
         {"_id": 0, "id": 1, "title": 1, "type": 1, "location": 1,
          "start_at": 1, "end_at": 1, "recurrence": 1, "recurrence_until": 1},
     ).limit(500).to_list(500)
@@ -295,9 +289,6 @@ async def get_event(event_id: str, user: dict = Depends(optional_user)):
     if doc.get("status") == "hidden" and not (
         user and (user_is_admin(user) or doc.get("creator_id") == viewer_id)
     ):
-        raise HTTPException(status_code=404, detail="Event not found.")
-    # Legacy persona events stay hidden from everyone.
-    if doc.get("persona"):
         raise HTTPException(status_code=404, detail="Event not found.")
     return await _public(doc, viewer_id)
 

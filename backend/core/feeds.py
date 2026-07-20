@@ -1,9 +1,8 @@
 """Viewer-aware visibility filters for community-facing data.
 
 Guest/demo visitors browse a read-only view of the SAME live community data
-that real signed-up users see. Persona data no longer exists, and guest
-accounts hold no data, so every viewer is filtered identically: real,
-non-guest, non-persona records only.
+that real signed-up users see. Guest accounts hold no data of their own, so
+every viewer is filtered identically: real, non-guest records only.
 """
 
 
@@ -13,7 +12,6 @@ def known_filter(user, base=None):
     f["sprite_image"] = {"$ne": None}
     f["collected"] = {"$ne": False}
     f["guest"] = {"$ne": True}
-    f["persona"] = {"$ne": True}
     return f
 
 
@@ -21,7 +19,6 @@ def route_filter(user, base=None):
     """Route filter for community route feed / map / stats."""
     f = dict(base or {})
     f["guest"] = {"$ne": True}
-    f["persona"] = {"$ne": True}
     return f
 
 
@@ -29,7 +26,6 @@ def user_filter(user, base=None):
     """User filter for leaderboards / driver counts."""
     f = dict(base or {})
     f["is_guest"] = {"$ne": True}
-    f["persona"] = {"$ne": True}
     return f
 
 

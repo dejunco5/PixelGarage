@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-07-20 — Personas fully retired (dead code removed)
+- User confirmed personas will never be used again. Removed all persona logic from live code:
+  - `core/feeds.py`: dropped `persona` from known/route/user filters (kept guest exclusion).
+  - `routes/events.py`: deleted `_persona_scope()` (the unused-`user`-arg helper) and its usages; `/events` + `/events/map` now query `{status:active}`; removed the persona 404 guard in `get_event`.
+  - `core/digest.py`, `services/notifications.py`, `routes/community.py` (maybe_notify_rarest, _resolve_spotlight_owner), `routes/trips.py` (trending notify): removed `persona` projections/guards, kept `is_guest`/`guest`.
+  - Deleted obsolete persona tests `tests/test_demo_personas.py` and `tests/test_trending_route.py`; trimmed old persona assertions in `tests/test_get_route_trending_rank.py` (guest now sees the same live public routes as real users).
+- Only unrelated "personal"/"personal watercraft" strings and leakage-guard comments remain. Verified: backend healthy, 39 passed / 3 skipped (empty-DB trending skips).
+
 ## 2026-07-20 — Guest persona-gating audit + /map/routes fix (testing_agent verified)
 - Audited events + scans + routes for lingering guest persona-gating. Found ONE: `routes/trips.py` `/map/routes` still filtered guests to `persona:True` (also cleaned `_trending_ranked` earlier). Fixed → both use `route_filter(user, {"visibility":"public"})` for all viewers.
 - Confirmed clean: events (`/events`, `/events/map`, `/events/{id}` via `_persona_scope` = non-persona for all) and scans (`/feed`, `/map/points`, `/public/scan` via `known_filter`). Dummy scan (`/demo/recognize`) preserved.

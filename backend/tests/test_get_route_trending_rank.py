@@ -44,7 +44,7 @@ class TestGetRouteTrendingRank:
     """GET /api/routes/{id} carries trending_rank/trending_this_week."""
 
     def test_top_trending_route_has_rank(self, guest_session):
-        # Guest sees persona routes; grab top-3 first
+        # Guests see the same live public routes as everyone; grab top-3 first
         r = guest_session.get(f"{BASE_URL}/api/routes/trending")
         assert r.status_code == 200
         routes = r.json().get("routes", [])
@@ -102,13 +102,13 @@ class TestGetRouteDoesNotNotify:
     notifications — only /routes/trending fires them."""
 
     def test_get_route_no_notification_side_effect(self, demo_session):
-        # find a real (non-persona) route that is on the trending board
+        # find a real (non-guest) route that is on the trending board
         trending = demo_session.get(f"{BASE_URL}/api/routes/trending").json().get("routes", [])
         real = [t for t in trending
                 if t.get("user_id")
-                and not str(t["user_id"]).startswith(("persona_", "guest_"))]
+                and not str(t["user_id"]).startswith("guest_")]
         if not real:
-            pytest.skip("No real (non-persona) route on trending board to test against")
+            pytest.skip("No real route on trending board to test against")
 
         target = real[0]
         rid = target["id"]
@@ -152,19 +152,21 @@ class TestTrendingEndpointRegression:
     viewer-aware, and still fires owner notifications."""
 
     def test_shape_and_viewer_isolation(self, guest_session, demo_session):
+        # Guests now browse the SAME live public routes as real users — neither
+        # should ever surface guest-owned (or legacy persona) routes.
         g = guest_session.get(f"{BASE_URL}/api/routes/trending").json()
         assert "routes" in g and "route" in g
         assert isinstance(g["routes"], list) and len(g["routes"]) <= 3
         for row in g["routes"]:
             uid = str(row.get("user_id", ""))
-            assert uid.startswith("persona_"), f"guest leaked non-persona: {uid}"
+            assert not uid.startswith(("persona_", "guest_")), f"guest leaked non-public owner: {uid}"
 
         d = demo_session.get(f"{BASE_URL}/api/routes/trending").json()
         assert "routes" in d and "route" in d
         assert isinstance(d["routes"], list) and len(d["routes"]) <= 3
         for row in d["routes"]:
             uid = str(row.get("user_id", ""))
-            assert not uid.startswith("persona_"), f"real user leaked persona: {uid}"
+            assert not uid.startswith(("persona_", "guest_")), f"real user leaked non-public owner: {uid}"
 
         # backwards-compat: 'route' == first when non-empty
         if d["routes"]:
