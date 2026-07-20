@@ -46,9 +46,8 @@ def _parse_dt(s: str) -> datetime:
 
 
 def _persona_scope(user):
-    """Guests see ONLY curated persona events; real users never see them."""
-    if user and user.get("is_guest"):
-        return {"persona": True}
+    """Every viewer (including read-only guests) sees the same live events.
+    Legacy persona events, if any, stay hidden from all viewers."""
     return {"persona": {"$ne": True}}
 
 
@@ -297,8 +296,8 @@ async def get_event(event_id: str, user: dict = Depends(optional_user)):
         user and (user_is_admin(user) or doc.get("creator_id") == viewer_id)
     ):
         raise HTTPException(status_code=404, detail="Event not found.")
-    # Persona events are visible only in guest/demo mode (and vice-versa).
-    if bool(doc.get("persona")) != bool(user and user.get("is_guest")):
+    # Legacy persona events stay hidden from everyone.
+    if doc.get("persona"):
         raise HTTPException(status_code=404, detail="Event not found.")
     return await _public(doc, viewer_id)
 

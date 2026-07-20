@@ -21,6 +21,7 @@ import { traitLabel } from "@/lib/vehicleTraits";
 import { paintParams, paintOptions, paintActive } from "@/lib/paintFilter";
 import VehicleInfoOverlay from "@/components/VehicleInfoOverlay";
 import ShareGarageDialog from "@/components/ShareGarageDialog";
+import SignUpNudge from "@/components/SignUpNudge";
 import { useAuth } from "@/context/AuthContext";
 import { refreshNotifications } from "@/lib/notifications";
 
@@ -478,6 +479,33 @@ export default function GaragePage() {
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
       ) : grandTotal === 0 ? (
+        user?.is_guest ? (
+          <div
+            data-testid="garage-empty"
+            className="card-cozy flex flex-col items-center gap-4 p-16 text-center"
+          >
+            <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+              <Warehouse className="h-8 w-8" />
+            </span>
+            <p className="font-fredoka text-xl font-semibold text-foreground">
+              Your garage starts here
+            </p>
+            <p className="max-w-md font-nunito text-sm text-muted-foreground">
+              You're exploring in demo mode. Create a free account to scan real vehicles and build
+              your own collection — meanwhile, browse the live Community feed and Map to see what
+              other drivers have caught.
+            </p>
+            <SignUpNudge
+              testid="garage-guest-nudge"
+              className="mt-2 w-full max-w-md"
+              message="Ready to start collecting? It's free."
+              cta="Create free account"
+            />
+            <Link to="/scan" data-testid="garage-scan-cta" className="btn-ghost-cozy mt-1 px-6 py-3">
+              Try the demo scan
+            </Link>
+          </div>
+        ) : (
         <div
           data-testid="garage-empty"
           className="card-cozy flex flex-col items-center gap-4 p-16 text-center"
@@ -495,6 +523,7 @@ export default function GaragePage() {
             Start Scanning
           </Link>
         </div>
+        )
       ) : (
         <>
           {items === null ? (

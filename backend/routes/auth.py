@@ -13,8 +13,6 @@ from services.gamification import apply_badges
 
 router = APIRouter()
 
-DEMO_SOURCE_EMAIL = "demo@pixelgarage.app"
-
 
 async def _cleanup_guests():
     """Prune guest accounts (and their data) older than a day to keep the DB tidy."""
@@ -33,50 +31,6 @@ async def _cleanup_guests():
     await db.scan_events.delete_many(q)
 
 
-async def _seed_guest(guest_id: str):
-    """Clone a small curated set of the demo account's cars + routes into the guest,
-    reusing already-generated sprites so no AI calls are made. Marked guest=True so
-    the data stays out of community feeds/leaderboards."""
-    demo = await db.users.find_one({"email": DEMO_SOURCE_EMAIL}, {"user_id": 1})
-    if not demo:
-        return
-    demo_id = demo["user_id"]
-    now = datetime.now(timezone.utc)
-
-    recs = await db.car_records.find(
-        {"user_id": demo_id, "sprite_image": {"$ne": None}, "collected": {"$ne": False}},
-        {"_id": 0},
-    ).sort("created_at", -1).limit(8).to_list(8)
-    clones = []
-    for i, r in enumerate(recs):
-        r = dict(r)
-        r["id"] = str(uuid.uuid4())
-        r["user_id"] = guest_id
-        r["user_name"] = "DemoDriver"
-        r["user_picture"] = None
-        r["guest"] = True
-        r.pop("notes", None)
-        r["created_at"] = (now - timedelta(days=i)).isoformat()
-        r["collected"] = True
-        clones.append(r)
-    if clones:
-        await db.car_records.insert_many(clones)
-
-    routes = await db.routes.find({"user_id": demo_id}, {"_id": 0}).sort("created_at", -1).limit(3).to_list(3)
-    rclones = []
-    for i, rt in enumerate(routes):
-        rt = dict(rt)
-        rt["id"] = str(uuid.uuid4())
-        rt["user_id"] = guest_id
-        rt["user_name"] = "DemoDriver"
-        rt["user_picture"] = None
-        rt["guest"] = True
-        rt["created_at"] = (now - timedelta(days=i)).isoformat()
-        rclones.append(rt)
-    if rclones:
-        await db.routes.insert_many(rclones)
-
-
 @router.post("/auth/demo")
 async def demo_login(response: Response):
     await _cleanup_guests()
@@ -93,7 +47,6 @@ async def demo_login(response: Response):
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.users.insert_one(doc)
-    await _seed_guest(guest_id)
     await apply_badges(doc)
     token = await auth_mod.create_session(db, guest_id)
     auth_mod.set_session_cookie(response, token)

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { NavLink, useNavigate, useLocation, Outlet, Link } from "react-router-dom";
+import { toast } from "sonner";
 import { User, LogOut, Crown, Settings, LifeBuoy, ShieldCheck, ChevronDown } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
@@ -48,6 +49,21 @@ export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
   const isMobile = useIsMobile();
+  const isGuest = user?.is_guest;
+
+  // Guests explore read-only; personal (write) destinations nudge to sign up
+  // instead of navigating. Returns true if the click was intercepted.
+  const GUEST_NUDGE = {
+    "/profile": "Create a free account to build your own profile.",
+    "/settings": "Create a free account to change your settings.",
+  };
+  const guestIntercept = (to) => {
+    if (isGuest && GUEST_NUDGE[to]) {
+      toast.info(GUEST_NUDGE[to]);
+      return true;
+    }
+    return false;
+  };
   const [menuOpen, setMenuOpen] = useState(false);
   const [adminUnread, setAdminUnread] = useState(0);
   const headerRef = useRef(null);
@@ -203,6 +219,7 @@ export default function Layout() {
                         data-testid={it.testid}
                         onClick={() => {
                           setMenuOpen(false);
+                          if (guestIntercept(it.to)) return;
                           markScrollTop();
                           navigate(it.to);
                         }}
@@ -276,24 +293,46 @@ export default function Layout() {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
-                  <NavLink
-                    to="/profile"
-                    data-testid="nav-profile"
-                    onClick={markScrollTop}
-                    className="flex cursor-pointer items-center gap-2.5 font-medium"
-                  >
-                    <User className="h-4 w-4" /> Profile
-                  </NavLink>
+                  {isGuest ? (
+                    <button
+                      type="button"
+                      data-testid="nav-profile"
+                      onClick={() => toast.info(GUEST_NUDGE["/profile"])}
+                      className="flex w-full cursor-pointer items-center gap-2.5 font-medium"
+                    >
+                      <User className="h-4 w-4" /> Profile
+                    </button>
+                  ) : (
+                    <NavLink
+                      to="/profile"
+                      data-testid="nav-profile"
+                      onClick={markScrollTop}
+                      className="flex cursor-pointer items-center gap-2.5 font-medium"
+                    >
+                      <User className="h-4 w-4" /> Profile
+                    </NavLink>
+                  )}
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <NavLink
-                    to="/settings"
-                    data-testid="nav-settings"
-                    onClick={markScrollTop}
-                    className="flex cursor-pointer items-center gap-2.5 font-medium"
-                  >
-                    <Settings className="h-4 w-4" /> Settings
-                  </NavLink>
+                  {isGuest ? (
+                    <button
+                      type="button"
+                      data-testid="nav-settings"
+                      onClick={() => toast.info(GUEST_NUDGE["/settings"])}
+                      className="flex w-full cursor-pointer items-center gap-2.5 font-medium"
+                    >
+                      <Settings className="h-4 w-4" /> Settings
+                    </button>
+                  ) : (
+                    <NavLink
+                      to="/settings"
+                      data-testid="nav-settings"
+                      onClick={markScrollTop}
+                      className="flex cursor-pointer items-center gap-2.5 font-medium"
+                    >
+                      <Settings className="h-4 w-4" /> Settings
+                    </NavLink>
+                  )}
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <Link
