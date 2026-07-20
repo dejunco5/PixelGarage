@@ -3,6 +3,8 @@ import { useParams, Link } from "react-router-dom";
 import { Loader2, Download, Sparkles, ScanLine, ArrowRight } from "lucide-react";
 import api from "@/lib/api";
 
+const ORIGIN = (process.env.REACT_APP_BACKEND_URL || "").replace(/\/$/, "");
+
 export default function SharePage() {
   const { shareId } = useParams();
   const [data, setData] = useState(null);
@@ -59,17 +61,15 @@ export default function SharePage() {
           <img src="/logo-header.png" alt="PixelGarage" className="h-8 w-auto" />
         </div>
 
-        {/* Sprite card */}
-        <div className="card-cozy overflow-hidden p-0">
-          <div className="flex items-center justify-center bg-muted p-4">
-            <img
-              src={data.sprite_image}
-              alt={`${name} pixel sprite`}
-              data-testid="share-sprite"
-              className="max-h-[52vh] w-auto max-w-full object-contain"
-            />
-          </div>
-          <div className="p-6">
+        {/* Snap */}
+        <img
+          src={`${ORIGIN}/api/s/${shareId}/polaroid.png`}
+          alt={`${name} pixel snap`}
+          data-testid="share-sprite"
+          className="mx-auto block w-auto max-w-full max-h-[78vh] object-contain drop-shadow-xl"
+        />
+
+        <div className="card-cozy mt-8 p-6">
             <p className="font-vt323 text-base uppercase tracking-widest text-secondary">
               {data.owner_name ? `Collected by ${data.owner_name}` : "Collected on PixelGarage"}
             </p>
@@ -100,7 +100,6 @@ export default function SharePage() {
               merchandise, and not affiliated with, endorsed by, or sponsored by any vehicle
               manufacturer or brand.
             </p>
-          </div>
         </div>
 
         {/* Conversion CTA */}

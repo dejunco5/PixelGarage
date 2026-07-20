@@ -136,7 +136,7 @@ export function ShareSpriteButton({
           className="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-xl border-2 border-border bg-card p-1 shadow-xl"
         >
           <Item onClick={copyLink} icon={LinkIcon} tid="share-copy-link">Copy link</Item>
-          <Item onClick={downloadPolaroid} icon={Download} tid="share-download-polaroid">Download Polaroid</Item>
+          <Item onClick={downloadPolaroid} icon={Download} tid="share-download-polaroid">Download Snap</Item>
           <div className="my-1 border-t border-border" />
           <Item onClick={() => openSocial("x")} icon={ExternalLink} tid="share-x">Share on X</Item>
           <Item onClick={() => openSocial("facebook")} icon={ExternalLink} tid="share-facebook">Share on Facebook</Item>

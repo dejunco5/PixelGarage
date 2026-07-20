@@ -195,8 +195,8 @@ def _render_polaroid(sprite_bytes: bytes, make, model, year, vtype) -> bytes:
     uf = _pixel_font(36)
     url = "pixelgarage.net"
     url_w = d.textlength(url, font=uf)
-    url_y = oy + ch - m_side - 36
-    brand_top = url_y - 14 - logo_sz
+    url_y = oy + ch - m_side - 2           # sit close to the card bottom
+    brand_top = url_y - 2 - logo_sz        # tuck wordmark line right above URL
     try:
         logo = _rounded(Image.open(_LOGO_PATH).convert("RGBA").resize((logo_sz, logo_sz), Image.LANCZOS), 14)
         card_rgba_tmp = card.convert("RGBA")
