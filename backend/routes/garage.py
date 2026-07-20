@@ -345,7 +345,7 @@ async def garage_shareable(user: dict = Depends(current_user)):
         {"user_id": user["user_id"], "collected": {"$ne": False},
          "sprite_image": {"$nin": [None, ""]}},
         {"_id": 0, "id": 1, "make": 1, "model": 1, "year": 1,
-         "vehicle_type": 1, "color": 1, "sprite_image": 1},
+         "vehicle_type": 1, "color": 1, "sprite_image": 1, "sprite_transparent": 1},
     ).sort("created_at", -1).to_list(200)
     return docs
 
