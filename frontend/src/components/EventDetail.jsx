@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  Loader2, MapPin, Calendar, Users, Star, Link as LinkIcon, Share2, Flag,
+  Loader2, MapPin, Calendar, Users, Star, Link as LinkIcon, Flag,
   Pencil, Trash2, User, Repeat, CalendarPlus, MapPinCheck, CheckCircle2, ShieldCheck,
 } from "lucide-react";
 import api from "@/lib/api";
@@ -10,6 +10,7 @@ import { useAuth } from "@/context/AuthContext";
 import { announceBadges } from "@/lib/badges";
 import { eventWhenLong, eventStart, eventEnd, recurrenceLabel, eventTypeIcon } from "@/lib/eventUtils";
 import EventForm from "@/components/EventForm";
+import ShareMenu from "@/components/ShareMenu";
 
 export default function EventDetail({ eventId, onChanged, onClose }) {
   const { user } = useAuth();
@@ -87,14 +88,6 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
     } else {
       send(null);
     }
-  };
-
-  const share = async () => {
-    const link = `${window.location.origin}/events/${ev.id}`;
-    try {
-      if (navigator.share) await navigator.share({ title: ev.title, url: link });
-      else { await navigator.clipboard.writeText(link); toast.success("Link copied!"); }
-    } catch { /* dismissed */ }
   };
 
   const addToCalendar = () => {
@@ -239,7 +232,14 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Star className={`h-4 w-4 ${ev.is_interested ? "fill-current" : ""}`} />}
             {ev.is_interested ? "Interested" : "I'm interested"}
           </button>
-          <button data-testid="event-detail-share" onClick={share} className="btn-ghost-cozy flex items-center gap-1.5 px-4 py-2 text-sm"><Share2 className="h-4 w-4" /> Share</button>
+          <ShareMenu
+            testid="event-detail-share"
+            menuTestid="event-share-menu"
+            label="Share"
+            url={`${window.location.origin}/events/${ev.id}`}
+            title={ev.title}
+            text={`Check out "${ev.title}" on PixelGarage`}
+          />
           <button data-testid="event-detail-calendar" onClick={addToCalendar} className="btn-ghost-cozy flex items-center gap-1.5 px-4 py-2 text-sm"><CalendarPlus className="h-4 w-4" /> Add to calendar</button>
           {ev.is_mine ? (
             <>

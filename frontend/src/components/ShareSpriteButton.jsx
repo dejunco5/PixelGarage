@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
-import { Share2, Link as LinkIcon, Download, Loader2, ExternalLink } from "lucide-react";
+import { Share2, Download, Loader2 } from "lucide-react";
 import api from "@/lib/api";
+import ShareOptions, { ShareMenuItem } from "@/components/ShareOptions";
 
 const ORIGIN = (process.env.REACT_APP_BACKEND_URL || "").replace(/\/$/, "");
 
@@ -26,7 +27,7 @@ async function tryNativeImageShare(polaroidUrl, name) {
 }
 
 // A share control that shares the branded Polaroid of a sprite: native share
-// sheet (with the image file) on mobile, a small menu on desktop.
+// sheet (with the image file) on mobile, the unified share menu on desktop.
 export function ShareSpriteButton({
   recordId, make, model,
   className = "flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70",
@@ -74,16 +75,6 @@ export function ShareSpriteButton({
     }
   };
 
-  const copyLink = async () => {
-    setOpen(false);
-    try {
-      await navigator.clipboard.writeText(linksRef.current.pageUrl);
-      toast.success("Share link copied to clipboard!");
-    } catch {
-      toast.info(linksRef.current.pageUrl);
-    }
-  };
-
   const downloadPolaroid = async () => {
     setOpen(false);
     try {
@@ -102,29 +93,6 @@ export function ShareSpriteButton({
     }
   };
 
-  const openSocial = (network) => {
-    setOpen(false);
-    const page = encodeURIComponent(linksRef.current.pageUrl);
-    const text = encodeURIComponent(`Check out my ${name} pixel sprite on PixelGarage!`);
-    const map = {
-      x: `https://twitter.com/intent/tweet?text=${text}&url=${page}`,
-      facebook: `https://www.facebook.com/sharer/sharer.php?u=${page}`,
-      whatsapp: `https://wa.me/?text=${text}%20${page}`,
-    };
-    window.open(map[network], "_blank", "noopener,noreferrer");
-  };
-
-  const Item = ({ onClick, icon: Icon, children, tid }) => (
-    <button
-      type="button"
-      data-testid={tid}
-      onClick={onClick}
-      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left font-nunito text-sm text-foreground transition-colors hover:bg-muted"
-    >
-      <Icon className="h-4 w-4 text-primary" /> {children}
-    </button>
-  );
-
   return (
     <div ref={wrapRef} className="relative inline-block">
       <button data-testid={testid} onClick={onShareClick} disabled={busy} className={className}>
@@ -135,12 +103,16 @@ export function ShareSpriteButton({
           data-testid="share-sprite-menu"
           className="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-xl border-2 border-border bg-card p-1 shadow-xl"
         >
-          <Item onClick={copyLink} icon={LinkIcon} tid="share-copy-link">Copy link</Item>
-          <Item onClick={downloadPolaroid} icon={Download} tid="share-download-polaroid">Download Snap</Item>
-          <div className="my-1 border-t border-border" />
-          <Item onClick={() => openSocial("x")} icon={ExternalLink} tid="share-x">Share on X</Item>
-          <Item onClick={() => openSocial("facebook")} icon={ExternalLink} tid="share-facebook">Share on Facebook</Item>
-          <Item onClick={() => openSocial("whatsapp")} icon={ExternalLink} tid="share-whatsapp">Share on WhatsApp</Item>
+          <ShareOptions
+            url={linksRef.current.pageUrl}
+            text={`Check out my ${name} pixel sprite on PixelGarage!`}
+            extraItems={
+              <ShareMenuItem onClick={downloadPolaroid} icon={Download} tid="share-download-polaroid">
+                Download Snap
+              </ShareMenuItem>
+            }
+            onAfter={() => setOpen(false)}
+          />
         </div>
       )}
     </div>
