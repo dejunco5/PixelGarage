@@ -36,6 +36,7 @@ class CarRecord(BaseModel):
     sprite_image: Optional[str] = None  # data URL (cutout composited on a background)
     sprite_transparent: Optional[str] = None  # data URL, transparent PNG cutout (no background)
     sprite_bg: Optional[str] = None  # id of the composited background
+    sprite_suspect: Optional[bool] = None  # sprite may be mis-keyed (interior hole) -> suggest re-forge
     lat: Optional[float] = None
     lng: Optional[float] = None
     location_precision: Optional[str] = None

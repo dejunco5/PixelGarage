@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { RotateCcw, Download, Car, Check, Repeat, Loader2, Key, Share2, PenLine, Tag, Shuffle, Wand2 } from "lucide-react";
+import { RotateCcw, Car, Check, Repeat, Loader2, Key, Share2, PenLine, Tag, Shuffle, Wand2 } from "lucide-react";
 import { shareSprite } from "@/lib/share";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import { useConfirm } from "@/context/ConfirmContext";
@@ -67,14 +67,6 @@ export default function ResultView({
     } finally {
       setReforging(false);
     }
-  };
-
-  const download = () => {
-    if (!result.sprite_image) return;
-    const a = document.createElement("a");
-    a.href = result.sprite_image;
-    a.download = `${result.make}_${result.model}_sprite.png`.replace(/\s+/g, "_");
-    a.click();
   };
 
   return (
@@ -233,6 +225,26 @@ export default function ResultView({
       )}
 
       <div className="mx-auto max-w-3xl">
+        {result.sprite_image && !unknown && result.sprite_suspect && onReforge && (
+          <div
+            data-testid="sprite-suspect-nudge"
+            className="mb-4 flex items-center gap-3 rounded-xl border-2 border-b-4 border-border bg-muted p-3"
+          >
+            <Wand2 className="h-5 w-5 shrink-0 text-primary" />
+            <p className="flex-1 font-nunito text-sm text-foreground">
+              This sprite looks incomplete — part of the vehicle may not have rendered. Try re-forging it.
+            </p>
+            <button
+              data-testid="reforge-nudge-btn"
+              onClick={reforge}
+              disabled={reforging}
+              className="btn-primary-cozy flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs disabled:opacity-60"
+            >
+              {reforging ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
+              {reforging ? "Re-forging…" : "Re-forge"}
+            </button>
+          </div>
+        )}
         {result.sprite_image && result.original_image && !unknown ? (
           <>
             <p className="mb-2 font-vt323 text-base uppercase tracking-widest text-muted-foreground">
@@ -294,13 +306,6 @@ export default function ResultView({
                 Shuffle Background
               </button>
             )}
-            <button
-              data-testid="download-sprite-btn"
-              onClick={download}
-              className="flex items-center gap-2 font-fredoka text-sm font-semibold text-secondary transition-opacity hover:opacity-70"
-            >
-              <Download className="h-4 w-4" /> Download Sprite
-            </button>
             {!demo && result.id && (
               <ShareSpriteButton
                 recordId={result.id}

@@ -150,6 +150,52 @@ def _to_png_data_url(img: Image.Image) -> str:
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
+def _sprite_suspect(cutout: Image.Image) -> bool:
+    """Heuristic: does the cutout look broken? A mis-keyed vehicle (e.g. a green
+    car whose body was erased) leaves ONE large TRANSPARENT region enclosed by
+    the opaque outline. We flag only when the biggest enclosed hole is a large
+    share of the vehicle's bounding box — small enclosed gaps (bike wheels,
+    window cutouts) stay well under the threshold, avoiding false alarms."""
+    rgba = cutout.convert("RGBA")
+    bbox = rgba.getchannel("A").point(lambda a: 255 if a > 24 else 0).getbbox()
+    if bbox:
+        rgba = rgba.crop(bbox)
+    a = np.asarray(rgba.getchannel("A"))
+    if a.size == 0:
+        return True
+    opaque = a > 128
+    if opaque.mean() < 0.05:              # almost nothing opaque -> broken
+        return True
+
+    transparent = np.where(~opaque, 255, 0).astype(np.uint8)
+    tmask = Image.fromarray(transparent, "L").copy()
+    h, w = a.shape
+    px = tmask.load()
+    for x in range(0, w, 6):
+        for y in (0, h - 1):
+            if px[x, y] == 255:
+                ImageDraw.floodfill(tmask, (x, y), 128, thresh=0)
+    for y in range(0, h, 6):
+        for x in (0, w - 1):
+            if px[x, y] == 255:
+                ImageDraw.floodfill(tmask, (x, y), 128, thresh=0)
+
+    # Largest remaining (border-disconnected) transparent component = biggest hole.
+    total = float(a.size)
+    max_hole = 0
+    while True:
+        carr = np.asarray(tmask)
+        pts = np.argwhere(carr == 255)
+        if len(pts) == 0:
+            break
+        y, x = int(pts[0][0]), int(pts[0][1])
+        before = int((carr == 255).sum())
+        ImageDraw.floodfill(tmask, (x, y), 64, thresh=0)
+        after = int((np.asarray(tmask) == 255).sum())
+        max_hole = max(max_hole, before - after)
+    return (max_hole / total) > 0.35
+
+
 def finalize_sprite(green_src, vtype: str | None = None, bg_id: str | None = None):
     """green render (bytes/data-url) -> dict with composited sprite, transparent
     cutout and the chosen background id. Returns None on failure."""
@@ -161,6 +207,7 @@ def finalize_sprite(green_src, vtype: str | None = None, bg_id: str | None = Non
             "sprite": composited,
             "sprite_transparent": _to_png_data_url(cutout),
             "sprite_bg": chosen,
+            "suspect": _sprite_suspect(cutout),
         }
     except Exception as e:
         logger.error(f"Sprite finalize failed: {e}")
