@@ -1,6 +1,12 @@
 # Changelog
 
-## 2026-07-20 — Green-car sprite fix + Re-forge on scan results
+## 2026-07-20 — Chroma key switched to magenta (fixes green cars + window bleed)
+- ROOT CAUSE of two real-world failures: the chroma-GREEN key erased green car bodies (subject shares the key colour) and let green foliage bleed through glass survive as enclosed blobs. Switched the whole pipeline to a **magenta (RGB 255,0,255) chroma key** — vehicles/reflections are never magenta.
+  - Prompt (services/ai.py): render on flat magenta bg AND render all glass as OPAQUE tinted panels (never see-through), so no key colour leaks through windows.
+  - Keying (services/sprites.py `green_screen_cutout`): per-pixel key on `min(R,B)-G` with despill — strips the backdrop and any leaked key colour, while sparing every common car colour (green, blue, red, white, silver, purple). Verified via synthetic tests (all bodies preserved; magenta window-bleed removed) and one real re-forge (HTTP 200).
+- Existing green/blue sprites can be repaired with the Re-forge button (re-runs the magenta pipeline).
+
+
 - Added an auto "suspect sprite" detector (`_sprite_suspect` in services/sprites.py): flags a cutout when its largest border-disconnected transparent hole exceeds 35% of the vehicle bbox (i.e. an erased body). Small enclosed gaps (bike wheels, windows) stay well under, avoiding false alarms. Stored as `sprite_suspect` on the record and returned by scan + regenerate. Results page shows a nudge banner ("This sprite looks incomplete — try re-forging") with an inline Re-forge when flagged.
 - Removed the duplicate "Download Sprite" button from the scan Results page (Share Sprite covers it).
 - BUG FIX (green vehicles rendering blank/white): `green_screen_cutout` (services/sprites.py) keyed out *every* green-dominant pixel, so a genuinely green car body was erased along with the chroma background. Rewrote it to remove only green **connected to the image border** (border-seeded PIL flood fill) — a vehicle's dark cel outline encloses interior paint, so green cars keep their colour. Color-agnostic; non-green subjects unaffected. Also fixed a latent read-only `Image.fromarray` bug (needs `.copy()` for floodfill). Verified with synthetic green + red tests.
