@@ -61,7 +61,8 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
     return set.size;
   }, [item, records]);
 
-  const hasSprite = Boolean(item?.sprite_image);
+  const effectiveSprite = item?.sprite_image;
+  const hasSprite = Boolean(effectiveSprite);
   const [mode, setMode] = useState(hasSprite ? "sprite" : "photo");
   const [info, setInfo] = useState(null); // null = loading
   const [blurb, setBlurb] = useState(null); // null = loading, "" = none, text = show
@@ -183,7 +184,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
 
   if (!item) return null;
 
-  const src = mode === "sprite" && hasSprite ? item.sprite_image : item.original_image;
+  const src = mode === "sprite" && hasSprite ? effectiveSprite : item.original_image;
   const colorLivery = formatColorLivery(item);
   const trimText = formatTrim(item);
 

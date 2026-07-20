@@ -188,7 +188,7 @@ def _sprite_angle_clause(t: str) -> str:
     )
 
 
-async def generate_sprite(image_b64: str, car: dict) -> Optional[dict]:
+async def generate_sprite(image_b64: str, car: dict, bg_id: Optional[str] = None) -> Optional[dict]:
     chat = LlmChat(
         api_key=EMERGENT_LLM_KEY,
         session_id=f"sprite-{uuid.uuid4()}",
@@ -233,7 +233,7 @@ async def generate_sprite(image_b64: str, car: dict) -> Optional[dict]:
         return None
     if images:
         raw = base64.b64decode(images[0]["data"])
-        return finalize_sprite(raw, car.get("vehicle_type"))
+        return finalize_sprite(raw, car.get("vehicle_type"), bg_id=bg_id)
     logger.error(f"Sprite gen returned no image. Response head: {str(_)[:300]}")
     return None
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-07-20 — Green-car sprite fix + Re-forge on scan results
+- BUG FIX (green vehicles rendering blank/white): `green_screen_cutout` (services/sprites.py) keyed out *every* green-dominant pixel, so a genuinely green car body was erased along with the chroma background. Rewrote it to remove only green **connected to the image border** (border-seeded PIL flood fill) — a vehicle's dark cel outline encloses interior paint, so green cars keep their colour. Color-agnostic; non-green subjects unaffected. Also fixed a latent read-only `Image.fromarray` bug (needs `.copy()` for floodfill). Verified with synthetic green + red tests.
+- NEW `POST /api/garage/{id}/regenerate-sprite` (owner-only): re-forges the sprite from the stored original photo through the corrected keying, preserving the current background. Handles both data-URL and remote-URL originals. Verified end-to-end (HTTP 200, fresh sprite).
+- Added a **Re-forge** button on the scan Results page, alongside Scan Again / Collect / Collect & Scan Another (non-guest, with a confirm). (Initially placed on the vehicle-info overlay, then moved per user preference.)
+
+
 ## 2026-07-19 — Snap sharing polish
 - `/s/:id` share landing page now renders the branded Snap (Polaroid) as its hero image instead of the raw sprite (OG already used it).
 - Tightened the frame's branding block: `pixelgarage.net` tucked directly under the logo/wordmark, sitting close to the card bottom.

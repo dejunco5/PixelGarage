@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { RotateCcw, Download, Car, Check, Repeat, Loader2, Key, Share2, PenLine, Tag, Shuffle } from "lucide-react";
+import { RotateCcw, Download, Car, Check, Repeat, Loader2, Key, Share2, PenLine, Tag, Shuffle, Wand2 } from "lucide-react";
 import { shareSprite } from "@/lib/share";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
+import { useConfirm } from "@/context/ConfirmContext";
 import { formatColorLivery, formatTrim } from "@/lib/mapUtils";
 import { VehicleTraitSelector } from "@/components/VehicleTraits";
 import SignUpNudge from "@/components/SignUpNudge";
@@ -33,11 +34,14 @@ export default function ResultView({
   demo = false,
   onSignup,
   onShuffleBg,
+  onReforge,
 }) {
   const vt = (result.vehicle_type || "").toLowerCase();
   const unknown = !vt || ["none", "unknown", "n/a"].includes(vt);
   const trim = formatTrim(result);
+  const confirm = useConfirm();
   const [shuffling, setShuffling] = useState(false);
+  const [reforging, setReforging] = useState(false);
 
   const shuffleBg = async () => {
     if (shuffling || !onShuffleBg) return;
@@ -46,6 +50,22 @@ export default function ResultView({
       await onShuffleBg();
     } finally {
       setShuffling(false);
+    }
+  };
+
+  const reforge = async () => {
+    if (reforging || !onReforge) return;
+    const ok = await confirm({
+      title: "Re-forge this sprite?",
+      description: "Re-runs pixel-art generation from your photo (a few seconds) and replaces the current sprite. Use this if the sprite came out wrong — e.g. a coloured vehicle rendered blank.",
+      confirmText: "Re-forge",
+    });
+    if (!ok) return;
+    setReforging(true);
+    try {
+      await onReforge();
+    } finally {
+      setReforging(false);
     }
   };
 
@@ -133,6 +153,18 @@ export default function ResultView({
                 >
                   <Repeat className="h-4 w-4" /> Collect &amp; Scan Another
                 </button>
+                {result.sprite_image && result.id && onReforge && (
+                  <button
+                    data-testid="reforge-sprite-btn"
+                    onClick={reforge}
+                    disabled={collecting || reforging}
+                    title="Re-forge sprite from your photo"
+                    className="btn-ghost-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-50"
+                  >
+                    {reforging ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
+                    {reforging ? "Re-forging…" : "Re-forge"}
+                  </button>
+                )}
               </>
             )
           )}
