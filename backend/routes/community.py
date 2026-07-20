@@ -554,12 +554,12 @@ async def _maybe_notify_most_loved(vehicle_id):
 
 async def maybe_notify_rarest(vehicle_id):
     """If this vehicle is currently in the community's Rarest Finds, tell its
-    owner (once per vehicle). Skips persona/guest-owned vehicles."""
+    owner (once per vehicle). Skips guest-owned vehicles."""
     doc = await db.car_records.find_one(
         {"id": vehicle_id},
-        {"_id": 0, "user_id": 1, "make": 1, "model": 1, "persona": 1, "guest": 1},
+        {"_id": 0, "user_id": 1, "make": 1, "model": 1, "guest": 1},
     )
-    if not doc or doc.get("persona") or doc.get("guest"):
+    if not doc or doc.get("guest"):
         return
     owner_id = doc.get("user_id")
     if not owner_id:
@@ -575,13 +575,13 @@ async def maybe_notify_rarest(vehicle_id):
 
 
 async def _resolve_spotlight_owner(vehicle_id):
-    """Resolve a real (non-persona/guest) owner + display label for a vehicle,
+    """Resolve a real (non-guest) owner + display label for a vehicle,
     or (None, None) if the vehicle shouldn't receive spotlight nudges."""
     doc = await db.car_records.find_one(
         {"id": vehicle_id},
-        {"_id": 0, "user_id": 1, "make": 1, "model": 1, "persona": 1, "guest": 1},
+        {"_id": 0, "user_id": 1, "make": 1, "model": 1, "guest": 1},
     )
-    if not doc or doc.get("persona") or doc.get("guest"):
+    if not doc or doc.get("guest"):
         return None, None
     owner_id = doc.get("user_id")
     if not owner_id:

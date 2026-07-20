@@ -39,7 +39,7 @@ async def _weekly_digest():
     week = now.strftime("%G-W%V")
     since = (now - timedelta(days=7)).isoformat()
     users = await db.users.find(
-        {"is_guest": {"$ne": True}, "persona": {"$ne": True}}, {"_id": 0, "user_id": 1}
+        {"is_guest": {"$ne": True}}, {"_id": 0, "user_id": 1}
     ).to_list(20000)
     for u in users:
         uid = u["user_id"]
@@ -61,7 +61,7 @@ async def _leaderboard():
     now = datetime.now(timezone.utc)
     week = now.strftime("%G-W%V")
     users = await db.users.find(
-        {"is_guest": {"$ne": True}, "persona": {"$ne": True}, "total_quests_completed": {"$gt": 0}},
+        {"is_guest": {"$ne": True}, "total_quests_completed": {"$gt": 0}},
         {"_id": 0, "user_id": 1, "total_quests_completed": 1},
     ).to_list(20000)
     ranked = sorted(users, key=lambda x: int(x.get("total_quests_completed") or 0), reverse=True)

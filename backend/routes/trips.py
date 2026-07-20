@@ -283,9 +283,9 @@ async def trending_route(user: dict = Depends(current_user)):
         d = by_id[row["_id"]]
         pts = d["points"]
         # Notify the owner (once per week) that they made the trending board,
-        # unless the owner is a guest/persona.
+        # unless the owner is a guest.
         owner_id = d.get("user_id")
-        if owner_id and not d.get("persona"):
+        if owner_id:
             owner = await db.users.find_one({"user_id": owner_id}, {"_id": 0, "is_guest": 1})
             if owner is not None and not owner.get("is_guest"):
                 await notify_trending_route(

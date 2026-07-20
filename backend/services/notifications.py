@@ -143,9 +143,9 @@ async def notify_reaction(target_type, target_id, reactor_id):
     if not owner_id or owner_id == reactor_id:
         return
     owner = await db.users.find_one(
-        {"user_id": owner_id}, {"_id": 0, "is_guest": 1, "persona": 1, "preferences": 1}
+        {"user_id": owner_id}, {"_id": 0, "is_guest": 1, "preferences": 1}
     )
-    if not owner or owner.get("is_guest") or owner.get("persona"):
+    if not owner or owner.get("is_guest"):
         return
     prefs = (owner.get("preferences") or {}).get("notifPrefs") or {}
     if not prefs.get("reactions", True):
@@ -323,9 +323,9 @@ async def notify_event_interest(event_id, actor_id):
     if not owner_id or owner_id == actor_id:
         return
     owner = await db.users.find_one(
-        {"user_id": owner_id}, {"_id": 0, "is_guest": 1, "persona": 1}
+        {"user_id": owner_id}, {"_id": 0, "is_guest": 1}
     )
-    if not owner or owner.get("is_guest") or owner.get("persona"):
+    if not owner or owner.get("is_guest"):
         return
     interested = await db.event_interest.distinct("user_id", {"event_id": event_id})
     others = [u for u in interested if u and u != owner_id]
