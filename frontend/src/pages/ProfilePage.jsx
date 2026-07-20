@@ -7,6 +7,7 @@ import ProfileEditor from "@/components/ProfileEditor";
 import ProfileStandings from "@/components/ProfileStandings";
 import SignUpNudge from "@/components/SignUpNudge";
 import LicenseCard from "@/components/LicenseCard";
+import ShareMenu from "@/components/ShareMenu";
 import { useAuth } from "@/context/AuthContext";
 import { getNewBadgeIds, clearNewBadgeIds } from "@/lib/badges";
 import { formatDistance } from "@/lib/routeUtils";
@@ -139,6 +140,19 @@ export default function ProfilePage() {
 
   return (
     <div data-testid="profile-page">
+      {!authUser?.is_guest && (
+        <div className="mb-4 flex justify-end">
+          <ShareMenu
+            testid="profile-share-btn"
+            menuTestid="profile-share-menu"
+            label="Share my profile"
+            url={`${window.location.origin}/u/${user.user_id}`}
+            title={`${user.name} · PixelGarage`}
+            text="Check out my pixel garage on PixelGarage!"
+            className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-sm"
+          />
+        </div>
+      )}
       <div className="mb-8">
         <LicenseCard
           testidPrefix="profile"
