@@ -589,3 +589,11 @@
 ## Share-snap wordmark font match (2026-06)
 - Fixed the Polaroid "share snap" PixelGarage wordmark rendering thinner than the header. Root cause: `_brand_font` in `routes/share.py` called `set_variation_by_axes([100, weight])`, but the Fredoka variable font axes are ordered [Weight, Width] — so 100 landed in Weight (clamped to 300/thin) and the intended weight landed in Width. Corrected to `set_variation_by_axes([weight, 100])` and bumped the wordmark call to `_brand_font(38, 700)` to match the header's Fredoka `font-bold` (700).
 - Verified: font-render comparison (300/600/700) confirms 700 is properly bold; backend import + Polaroid endpoint 200. User to confirm on their share snap.
+
+## Admin Users tab — stats grid, Founder-only pill, profile links (2026-06)
+- Combined the "Founder"/"Owner" pills into a single "Founder" pill (founder reserved for bootstrap admin only via services/users.py user_is_founder). No "Owner" pill remains anywhere in the Users list.
+- Added a user-statistics summary grid to the Admin > Users tab backed by GET /api/admin/user-stats: {total_users, active_7d, active_30d, new_7d, new_30d, admins, pro, guests_online}. Active counts intersect active sessions with existing real (non-guest) user IDs so orphaned sessions can't inflate the number beyond total_users.
+- User avatars and driver names in the Users list are now clickable and navigate to the public profile (/u/:userId).
+- Authorization: /api/admin/user-stats returns 401 (unauthenticated), 403 (non-admin), 200 (admin) — verified.
+- Verified: testing agent iter79 — backend 100% (new tests/test_admin_users_and_stats.py, 9 pass), frontend 100% (stats grid renders, single Founder pill, avatar+name -> /u/:userId). No bugs.
+- Cleanup done: reverted the temporary demo-account admin elevation used for testing; purged all 80 stale guest/demo accounts + sessions; removed throwaway test_*@pixelgarage.io accounts. DB now holds exactly 2 real users (demo + founder/bootstrap admin) and 0 guests.
