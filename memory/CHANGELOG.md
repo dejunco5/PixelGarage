@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-06 — Holiday themes v2: illustrated backgrounds, extended dates, effects moved behind content
+- **Date tables extended through 2030** (`holidays.py` `_VARIABLE`) for lunar/variable holidays, using verified dates (web-checked): Lunar NY, Diwali (fixed a bad 2028 date: Oct 17 not Nov), Eid al-Fitr, Holi, Mid-Autumn, Carnival (Mardi Gras). 2030 is the practical horizon (Eid gets moon-sighting-uncertain beyond ~5 yrs). TODO note to extend yearly remains.
+- **Illustrated per-holiday app backgrounds**: replaced the CSS-gradient backdrops with 15 generated cozy pixel-art scenes (decorated edges/corners, calm low-contrast centers), hosted on the CDN and referenced in `index.css` `body::after` with a subtle light/dark scrim for text readability.
+- **Particle effects moved behind content**: `.holiday-fx` z-index 20 → -1 and the festive `body::after` → -2, so the layering is background image (-2) < particles (-1) < app content. Particles now drift between the elements and the background instead of over the UI.
+- Verified live (Halloween override): illustrated scene renders behind readable content cards, banner + auto-apply intact, fx z-index -1 confirmed.
+
 ## 2026-06 — Holiday themes, badges & festive effects (15 holidays)
 - Holidays: Lunar New Year, Diwali, Día de los Muertos, Christmas, Eid al-Fitr, Cherry Blossom (Hanami), Rio Carnival, Oktoberfest, Kwanzaa, Halloween, Holi, Mid-Autumn, Midsummer, New Year's Eve, St. Patrick's Day.
 - **Backend** `holidays.py` (single source of truth): activation windows (fixed + per-year variable tables through 2028 — TODO extend yearly), `active_holiday()` with priority ordering, `GET /api/holidays/active` (public), and `PG_HOLIDAY_OVERRIDE=<id>` env hook for founder testing / scheduled promos.
