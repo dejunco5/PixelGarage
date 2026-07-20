@@ -617,3 +617,8 @@
 - Scan results (ResultView) already showed a "Body Type" stat tile — unchanged.
 - VehicleInfoOverlay: reverted the added body_type display. It briefly lived on the meta line, then as a dedicated spec tile, but that duplicated the AI-generated "Body Style" spec tile already shown in the grid. Final state: overlay keeps only the existing AI "Body Style" tile (no custom body_type tile). Scan results (ResultView) still shows its own "Body Type" stat tile — unchanged.
 - Verified via screenshot with a temp seeded Jeep Grand Cherokee (body_type "SUV"); temp record removed after.
+
+## Sprite glass — reverted opaque-window safeguard (2026-06)
+- The sprite prompt (services/ai.py generate_sprite) forced ALL glass to render as OPAQUE tinted panels. That was a legacy safeguard for the OLD chroma-key background removal, where see-through windows let the studio background show through and got punched into transparent holes.
+- The current flow uses rembg neural segmentation (BiRefNet), which keeps the whole vehicle as one connected subject regardless of window transparency — so see-through glass no longer risks holes. Relaxed the clause to render realistic stylized see-through glass (tinted, reflective, subtle interior/sky hint) instead of flat opaque panels, while still forbidding the plain studio background from showing through (to keep cutouts clean).
+- Prompt-only change; ai.py imports OK. NOT visually verified — requires a live sprite generation (Universal Key credits) to confirm the look.
