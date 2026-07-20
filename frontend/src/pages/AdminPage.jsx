@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   ShieldAlert, Users, ShieldCheck, MessageSquare, Search, Loader2, Crown, UserCog,
   Trash2, Check, Circle, Archive, ArchiveRestore, CheckCheck, Inbox, Bug, Gem,
-  CalendarDays, EyeOff, Eye, Ban, Flag, MapPin,
+  CalendarDays, EyeOff, Eye, Ban, Flag, MapPin, Activity, UserPlus,
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -43,6 +43,20 @@ function Badge({ children, tone = "muted" }) {
     <span className={`rounded-full border-2 px-2.5 py-0.5 font-vt323 text-xs uppercase tracking-wider ${tones[tone]}`}>
       {children}
     </span>
+  );
+}
+
+function StatCard({ Icon, label, value, testid }) {
+  return (
+    <div data-testid={testid} className="card-cozy flex items-center gap-3 p-4">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+        <Icon className="h-5 w-5" />
+      </span>
+      <div className="min-w-0">
+        <p className="font-fredoka text-2xl font-bold leading-none text-foreground">{value ?? "—"}</p>
+        <p className="mt-1 font-vt323 text-xs uppercase tracking-wider text-muted-foreground">{label}</p>
+      </div>
+    </div>
   );
 }
 
@@ -87,9 +101,11 @@ function ItemActions({ item, kind, onChanged }) {
 
 export default function AdminPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [tab, setTab] = useState("users");
   const [search, setSearch] = useState("");
   const [users, setUsers] = useState([]);
+  const [userStats, setUserStats] = useState(null);
   const [dmca, setDmca] = useState([]);
   const [contact, setContact] = useState([]);
   const [bugs, setBugs] = useState([]);
@@ -112,6 +128,15 @@ export default function AdminPage() {
       toast.error("Couldn't load users.");
     } finally {
       setLoading(false);
+    }
+  }, []);
+
+  const loadUserStats = useCallback(async () => {
+    try {
+      const { data } = await api.get("/admin/user-stats");
+      setUserStats(data);
+    } catch {
+      /* non-blocking: summary just won't render */
     }
   }, []);
 
@@ -165,7 +190,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (!user?.is_admin) return;
-    if (tab === "users") loadUsers(search);
+    if (tab === "users") { loadUsers(search); loadUserStats(); }
     if (tab === "events") loadEvents(eventStatus);
     if (tab === "dmca") loadInbox("dmca", archived);
     if (tab === "contact") loadInbox("contact", archived);
@@ -281,6 +306,16 @@ export default function AdminPage() {
         </div>
       ) : tab === "users" ? (
         <div>
+          {userStats && (
+            <div data-testid="admin-user-stats" className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              <StatCard testid="admin-stat-registered" Icon={Users} label="Registered" value={userStats.total_users} />
+              <StatCard testid="admin-stat-active-7d" Icon={Activity} label="Active · 7d" value={userStats.active_7d} />
+              <StatCard testid="admin-stat-active-30d" Icon={Activity} label="Active · 30d" value={userStats.active_30d} />
+              <StatCard testid="admin-stat-new-30d" Icon={UserPlus} label="New · 30d" value={userStats.new_30d} />
+              <StatCard testid="admin-stat-admins" Icon={ShieldCheck} label="Admins" value={userStats.admins} />
+              <StatCard testid="admin-stat-pro" Icon={Crown} label="Pro" value={userStats.pro} />
+            </div>
+          )}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -313,7 +348,13 @@ export default function AdminPage() {
                   data-testid={`admin-user-${u.user_id}`}
                   className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-border bg-card p-3"
                 >
-                  <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    data-testid={`admin-user-profile-${u.user_id}`}
+                    onClick={() => navigate(`/u/${u.user_id}`)}
+                    title="View public profile"
+                    className="group flex items-center gap-3 text-left"
+                  >
                     {u.picture ? (
                       <img src={u.picture} alt="" className="h-9 w-9 rounded-full object-cover" />
                     ) : (
@@ -322,12 +363,12 @@ export default function AdminPage() {
                       </span>
                     )}
                     <div className="min-w-0">
-                      <p className="font-fredoka text-sm font-semibold text-foreground">{u.name || "—"}</p>
+                      <p className="font-fredoka text-sm font-semibold text-foreground group-hover:text-primary group-hover:underline">{u.name || "—"}</p>
                       <p className="truncate font-nunito text-xs text-muted-foreground">{u.email}</p>
                     </div>
-                  </div>
+                  </button>
                   <div className="flex flex-wrap items-center justify-end gap-2">
-                    {u.is_founder && (
+                    {(u.is_founder || u.is_bootstrap) && (
                       <span
                         data-testid={`admin-founder-badge-${u.user_id}`}
                         className="rounded-full border-2 px-2.5 py-0.5 font-vt323 text-xs uppercase tracking-wider"
@@ -342,7 +383,6 @@ export default function AdminPage() {
                         <Crown className="mr-1 inline h-3 w-3 align-[-1px]" />Pro
                       </Badge>
                     )}
-                    {u.is_bootstrap && <Badge>Owner</Badge>}
                     {!u.is_bootstrap && (u.is_admin ? (
                       <button
                         data-testid={`admin-revoke-${u.user_id}`}

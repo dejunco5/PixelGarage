@@ -43,6 +43,50 @@ async def list_users(search: str = "", limit: int = 50, _: dict = Depends(requir
     return {"users": [_user_row(u) for u in docs]}
 
 
+@router.get("/admin/user-stats")
+async def user_stats(_: dict = Depends(require_admin)):
+    """Summary metrics for the Users tab. 'Active' = signed in within the window
+    (a session created in the last N days; sessions live for SESSION_DAYS)."""
+    from datetime import datetime, timezone, timedelta
+
+    now = datetime.now(timezone.utc)
+    d7 = (now - timedelta(days=7)).isoformat()
+    d30 = (now - timedelta(days=30)).isoformat()
+    real = {"is_guest": {"$ne": True}}
+
+    total = await db.users.count_documents(real)
+    new_7d = await db.users.count_documents({**real, "created_at": {"$gte": d7}})
+    new_30d = await db.users.count_documents({**real, "created_at": {"$gte": d30}})
+    admins = await db.users.count_documents({**real, "is_admin": True})
+    pro = await db.users.count_documents({
+        **real,
+        "$or": [{"is_admin": True}, {"pro_until": {"$gt": now.isoformat()}}],
+    })
+    guests_online = await db.users.count_documents({"is_guest": True})
+
+    def _real_ids(ids):
+        return {i for i in ids if i and not str(i).startswith("guest_")}
+
+    # "Active" must count only users who still exist (ignore orphaned sessions
+    # left behind by deleted accounts).
+    existing = set(await db.users.distinct("user_id", real))
+    sess_7d = _real_ids(await db.user_sessions.distinct("user_id", {"created_at": {"$gte": d7}}))
+    sess_30d = _real_ids(await db.user_sessions.distinct("user_id", {"created_at": {"$gte": d30}}))
+    active_7d = len(existing & sess_7d)
+    active_30d = len(existing & sess_30d)
+
+    return {
+        "total_users": total,
+        "active_7d": active_7d,
+        "active_30d": active_30d,
+        "new_7d": new_7d,
+        "new_30d": new_30d,
+        "admins": admins,
+        "pro": pro,
+        "guests_online": guests_online,
+    }
+
+
 @router.post("/admin/users/grant")
 async def grant_admin(req: AdminEmailRequest, _: dict = Depends(require_admin)):
     email = str(req.email).lower().strip()
