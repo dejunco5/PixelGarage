@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-06 — Discord community links
+- Added a community Discord invite (`lib/discord.js` → `DISCORD_URL`, official brand glyph in `components/DiscordIcon.jsx`, blurple #5865F2) with label "Join the Discord" in three spots per user choice:
+  - **Community/Feed page** (`FeedPage.jsx`): a CTA banner card below the intro (`discord-cta-feed`).
+  - **Support page** (`SupportPage.jsx`): first item in the action list as an alt help channel (`discord-cta-support`).
+  - **Onboarding** (`WelcomeTour.jsx`): a "Join the Discord" link on the final Community step (`welcome-tour-discord`).
+  - All open `https://discord.gg/F58Q7HkkB8` in a new tab. Verified Feed + Support render with correct href/icon.
+
 ## 2026-06 — "Share my profile" on own Profile page
 - Added a **Share my profile** button (top-right of `/profile`, non-guests only) that shares the user's public profile URL `/u/{userId}` via the unified `ShareMenu` (native sheet on mobile → Copy link + X/Facebook/WhatsApp/Instagram on desktop). No backend needed — the public profile page already exists. Verified on desktop.
 - Dropped Events V2 from the roadmap per user request.

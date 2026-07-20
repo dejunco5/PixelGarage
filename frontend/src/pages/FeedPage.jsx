@@ -4,7 +4,7 @@ import {
   Rss, Loader2, User, Users, Compass, Sparkles, LocateFixed, Award,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
   Zap, Forklift, Mountain, CalendarDays,
-  Radio, MousePointerClick, Upload,
+  Radio, MousePointerClick, Upload, ExternalLink,
 } from "lucide-react";
 import api from "@/lib/api";
 import SearchBox from "@/components/SearchBox";
@@ -22,6 +22,8 @@ import { paintParams, paintOptions, paintActive } from "@/lib/paintFilter";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
 import { toast } from "sonner";
+import DiscordIcon from "@/components/DiscordIcon";
+import { DISCORD_URL } from "@/lib/discord";
 
 const PAGE = 24;
 
@@ -383,6 +385,25 @@ export default function FeedPage() {
         See what the community is spotting right now — fresh sprites and routes in the <b>Feed</b>, plus
         the live pulse, trending vibes and leaderboards under <b>Discover</b>.
       </p>
+
+      <a
+        href={DISCORD_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-testid="discord-cta-feed"
+        className="group mb-6 flex items-center gap-3 rounded-2xl border-2 border-b-4 border-border bg-card p-4 transition-all hover:-translate-y-0.5 hover:border-primary"
+      >
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#5865F2]/15 text-[#5865F2]">
+          <DiscordIcon className="h-6 w-6" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-fredoka text-base font-bold text-foreground">Join the Discord</p>
+          <p className="font-nunito text-sm text-muted-foreground">
+            Chat with other collectors, show off rare finds, and get help — the community lives here.
+          </p>
+        </div>
+        <ExternalLink className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+      </a>
 
       {user?.is_guest && (
         <div

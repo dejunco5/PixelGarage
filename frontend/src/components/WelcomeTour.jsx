@@ -7,6 +7,8 @@ import { Sparkles, Camera, Trophy, Users, ArrowRight, ArrowLeft } from "lucide-r
 import { useAuth } from "@/context/AuthContext";
 import api from "@/lib/api";
 import { markScrollTop } from "@/lib/scrollIntent";
+import DiscordIcon from "@/components/DiscordIcon";
+import { DISCORD_URL } from "@/lib/discord";
 
 const STEPS = [
   { Icon: Sparkles, title: "Welcome to PixelGarage", body: "Turn the cars you spot in the wild into crisp, collectible pixel-art sprites. Here's the 20-second tour of how it works." },
@@ -56,6 +58,18 @@ export default function WelcomeTour() {
             {step.body}
           </DialogDescription>
         </DialogHeader>
+
+        {last && (
+          <a
+            href={DISCORD_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="welcome-tour-discord"
+            className="flex items-center justify-center gap-2 rounded-xl border-2 border-border bg-card px-4 py-2.5 font-fredoka text-sm font-semibold text-foreground transition-colors hover:border-primary"
+          >
+            <DiscordIcon className="h-4 w-4 text-[#5865F2]" /> Join the Discord
+          </a>
+        )}
 
         <div className="mt-2 flex items-center justify-center gap-1.5">
           {STEPS.map((s, idx) => (
