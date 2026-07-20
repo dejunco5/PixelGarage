@@ -163,67 +163,6 @@ export default function ResultView({
         </div>
       </div>
 
-      {!unknown && !demo && (
-        <button
-          type="button"
-          data-testid="own-toggle"
-          onClick={() => setOwned(!owned)}
-          className={`mb-6 flex w-full items-center gap-3 rounded-xl border-2 px-4 py-3 text-left transition-colors duration-150 ${
-            owned
-              ? "border-primary bg-primary/10"
-              : "border-border bg-card hover:bg-muted"
-          }`}
-        >
-          <span
-            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 ${
-              owned ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"
-            }`}
-          >
-            {owned && <Check className="h-4 w-4" />}
-          </span>
-          <span className="font-fredoka text-sm font-semibold text-foreground">
-            <Key className="mr-1.5 inline h-4 w-4 align-[-2px] text-primary" />
-            I own this vehicle
-            <span className="font-nunito font-normal text-muted-foreground">
-              {" "}— show it on your public profile
-            </span>
-          </span>
-        </button>
-      )}
-
-      {!unknown && !demo && (
-        <div className="mb-6">
-          <div className="mb-2 flex items-center gap-2">
-            <Tag className="h-4 w-4 text-secondary" />
-            <span className="font-fredoka text-sm font-semibold text-foreground">
-              Traits <span className="font-nunito font-normal text-muted-foreground">— add some character (optional)</span>
-            </span>
-          </div>
-          <VehicleTraitSelector value={traits} onChange={setTraits} vehicleType={result.vehicle_type} />
-        </div>
-      )}
-
-      {!unknown && !demo && (
-        <div className="mb-6">
-          <label
-            htmlFor="scan-notes"
-            className="mb-2 flex items-center gap-2 font-fredoka text-sm font-semibold text-foreground"
-          >
-            <PenLine className="h-4 w-4 text-primary" /> Notes (optional)
-          </label>
-          <textarea
-            id="scan-notes"
-            data-testid="scan-notes-input"
-            value={notes}
-            onChange={(e) => setNotes?.(e.target.value)}
-            maxLength={1000}
-            rows={3}
-            placeholder="Where you spotted it, a memory, mods, why it caught your eye…"
-            className="w-full resize-y rounded-xl border-2 border-border bg-card p-3 font-nunito text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
-          />
-        </div>
-      )}
-
       <div className="mx-auto max-w-3xl">
         {result.sprite_image && !unknown && result.sprite_suspect && onReforge && (
           <div
@@ -338,6 +277,34 @@ export default function ResultView({
         />
       )}
 
+      {!unknown && !demo && (
+        <button
+          type="button"
+          data-testid="own-toggle"
+          onClick={() => setOwned(!owned)}
+          className={`mt-6 flex w-full items-center gap-3 rounded-xl border-2 px-4 py-3 text-left transition-colors duration-150 ${
+            owned
+              ? "border-primary bg-primary/10"
+              : "border-border bg-card hover:bg-muted"
+          }`}
+        >
+          <span
+            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 ${
+              owned ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"
+            }`}
+          >
+            {owned && <Check className="h-4 w-4" />}
+          </span>
+          <span className="font-fredoka text-sm font-semibold text-foreground">
+            <Key className="mr-1.5 inline h-4 w-4 align-[-2px] text-primary" />
+            I own this vehicle
+            <span className="font-nunito font-normal text-muted-foreground">
+              {" "}— show it on your public profile
+            </span>
+          </span>
+        </button>
+      )}
+
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Type" value={result.vehicle_type} />
         <Stat label="Make" value={result.make} />
@@ -356,6 +323,39 @@ export default function ResultView({
         >
           {result.vehicle_blurb}
         </p>
+      )}
+
+      {!unknown && !demo && (
+        <div className="mt-6">
+          <div className="mb-2 flex items-center gap-2">
+            <Tag className="h-4 w-4 text-secondary" />
+            <span className="font-fredoka text-sm font-semibold text-foreground">
+              Traits <span className="font-nunito font-normal text-muted-foreground">— add some character (optional)</span>
+            </span>
+          </div>
+          <VehicleTraitSelector value={traits} onChange={setTraits} vehicleType={result.vehicle_type} />
+        </div>
+      )}
+
+      {!unknown && !demo && (
+        <div className="mt-6">
+          <label
+            htmlFor="scan-notes"
+            className="mb-2 flex items-center gap-2 font-fredoka text-sm font-semibold text-foreground"
+          >
+            <PenLine className="h-4 w-4 text-primary" /> Notes (optional)
+          </label>
+          <textarea
+            id="scan-notes"
+            data-testid="scan-notes-input"
+            value={notes}
+            onChange={(e) => setNotes?.(e.target.value)}
+            maxLength={1000}
+            rows={3}
+            placeholder="Where you spotted it, a memory, mods, why it caught your eye…"
+            className="w-full resize-y rounded-xl border-2 border-border bg-card p-3 font-nunito text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
+          />
+        </div>
       )}
     </section>
   );

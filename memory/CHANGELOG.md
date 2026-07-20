@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-06 — Scan Results page reordered (ResultView.jsx)
+- New top-to-bottom order per user request: (1) car name + action buttons (Scan Again / Collect / Collect & Scan Another / Re-forge*), (2) photo/sprite viewer with Shuffle Background + Share Sprite buttons and the fan-art disclaimer, (3) "I own this vehicle" toggle, (4) vehicle info tiles, (5) vehicle paragraph (blurb), (6) trait pills, (7) notes entry. Demo sign-up nudge sits right below the sprite viewer for guests. Margins normalised to `mt-6` for moved blocks. User verified correct.
+
 ## 2026-06 — Background removal switched from chroma-key to neural segmentation (rembg / BiRefNet)
 - ROOT CAUSE (permanent): colour chroma-keying can NEVER be reliable — any key colour collides with vehicles of that colour (green key → green cars erased; magenta key → magenta/pink cars erased). This was a whack-a-mole with no winning colour.
 - FIX: replaced colour keying with **content-based neural subject segmentation** using `rembg` + the `birefnet-general-lite` model (highest-quality edges that fit the container; `birefnet-general` at ~1GB OOMs). The model identifies the vehicle as the salient foreground regardless of paint colour, so cutouts are clean for EVERY colour (green, magenta, white, black, etc.).
