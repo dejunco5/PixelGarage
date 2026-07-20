@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-07-20 — Reverted interrupted guest-demo rebuild (cleanup)
+- The prior guest-demo rebuild seed (`seed_guest_demo.py`) was interrupted mid-run; it had written exactly ONE persona set before stopping: user "Pixel Pete" (`persona_afa9ccf58d`) + 1 vehicle + 1 route + 1 event. No rogue seed process was running.
+- **Cleanup (user-approved):** deleted all `persona: true` artifacts (0 reactions, 1 event, 1 route, 1 car_record, 1 user) in dependency-safe order. Verified 0 dependents in event_interest/checkins/reports/scan_events/notifications/user_sessions.
+- Deleted the attempted-rebuild source file `/app/backend/seed_guest_demo.py`. Kept `demo_route_paths.py` (shared by seed_personas/recover_demo_garage/scripts_gen_routes).
+- **Kept** the event persona-gating edits in `routes/events.py` per user (option a) — harmless with no persona data, hides persona events from real users.
+- **Final DB baseline:** 2 users only (Demo Driver `demo@pixelgarage.app`, Founder `darkeyedjunco510@icloud.com`); 0 car_records, 0 routes, 0 events, 0 persona users. Static `demo_assets.py` guest scan untouched.
+- Verified: `/api/events`, demo login, guest demo session all 200; landing page loads.
+
+
 ## 2026-06 — Holiday date-table refresh reminder
 - Added a self-reminder in `backend/holidays.py`: `COVERAGE_UNTIL` (=2030), `table_needs_refresh()` and `coverage_status()`. From **2029** it logs a startup WARNING nagging to extend `_VARIABLE`, and `GET /api/holidays/active` returns a `coverage` object.
 - Added a **Founder-only in-app banner** (`HolidayTableReminder.jsx`, mounted in `Layout`) shown when `coverage.needs_refresh` is true — amber notice naming the exact file/holidays to update. Gated on `user.is_admin`; invisible to everyone else and non-blocking. `ThemeContext` now exposes `coverage`. Verified render via temporary force, then reverted.
