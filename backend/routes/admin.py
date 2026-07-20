@@ -4,7 +4,7 @@ from pydantic import BaseModel, EmailStr
 from core.db import db
 from core.config import BOOTSTRAP_ADMIN_EMAIL
 from core.deps import require_admin
-from services.users import user_is_admin, user_is_pro, user_is_founder
+from services.users import user_is_admin, user_is_pro, user_is_founder, user_is_supporter
 
 router = APIRouter()
 
@@ -23,6 +23,7 @@ def _user_row(u: dict) -> dict:
         "is_admin": user_is_admin(u),
         "is_founder": user_is_founder(u),
         "is_pro": user_is_pro(u),
+        "is_supporter": user_is_supporter(u),
         "is_guest": bool(u.get("is_guest")),
         "is_bootstrap": (u.get("email") or "").lower().strip() == BOOTSTRAP_ADMIN_EMAIL,
         "created_at": u.get("created_at"),
@@ -30,7 +31,7 @@ def _user_row(u: dict) -> dict:
 
 
 @router.get("/admin/users")
-async def list_users(search: str = "", limit: int = 50, _: dict = Depends(require_admin)):
+async def list_users(search: str = "", segment: str = "all", limit: int = 50, _: dict = Depends(require_admin)):
     q = {"is_guest": {"$ne": True}}
     s = (search or "").strip()
     if s:
@@ -38,9 +39,19 @@ async def list_users(search: str = "", limit: int = 50, _: dict = Depends(requir
             {"email": {"$regex": s, "$options": "i"}},
             {"name": {"$regex": s, "$options": "i"}},
         ]
-    limit = max(1, min(limit, 200))
-    docs = await db.users.find(q, {"_id": 0, "password_hash": 0}).sort("created_at", -1).limit(limit).to_list(limit)
-    return {"users": [_user_row(u) for u in docs]}
+    seg = (segment or "all").strip().lower()
+    # When a role segment is active, fetch the full set so post-computed
+    # filtering (admin/pro/supporter are derived) returns complete results.
+    fetch = 200 if seg in {"admins", "pro", "supporters"} else max(1, min(limit, 200))
+    docs = await db.users.find(q, {"_id": 0, "password_hash": 0}).sort("created_at", -1).limit(fetch).to_list(fetch)
+    rows = [_user_row(u) for u in docs]
+    if seg == "admins":
+        rows = [r for r in rows if r["is_admin"]]
+    elif seg == "pro":
+        rows = [r for r in rows if r["is_pro"]]
+    elif seg == "supporters":
+        rows = [r for r in rows if r["is_supporter"]]
+    return {"users": rows}
 
 
 @router.get("/admin/user-stats")
