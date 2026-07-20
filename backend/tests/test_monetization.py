@@ -109,7 +109,7 @@ class TestStripeCheckout:
     def test_checkout_creates_session_and_transaction(self, demo_session, mongo):
         r = demo_session.post(f"{BASE_URL}/api/payments/checkout",
                               json={"package_id": "pro_monthly",
-                                    "origin_url": "https://pixelcar-detect.preview.emergentagent.com"})
+                                    "origin_url": "https://persona-gate.preview.emergentagent.com"})
         assert r.status_code == 200, f"checkout failed: {r.status_code} {r.text}"
         data = r.json()
         assert "url" in data and "session_id" in data
@@ -132,7 +132,7 @@ class TestStripeCheckout:
         """Server ignores any 'amount' field from client — extra fields dropped by Pydantic."""
         r = demo_session.post(f"{BASE_URL}/api/payments/checkout",
                               json={"package_id": "pro_monthly",
-                                    "origin_url": "https://pixelcar-detect.preview.emergentagent.com",
+                                    "origin_url": "https://persona-gate.preview.emergentagent.com",
                                     "amount": 0.01})  # try to inject
         assert r.status_code == 200
         session_id = r.json()["session_id"]
@@ -143,7 +143,7 @@ class TestStripeCheckout:
         # Create a session, then poll its status. It should be unpaid/open (not paid).
         r = demo_session.post(f"{BASE_URL}/api/payments/checkout",
                               json={"package_id": "pro_monthly",
-                                    "origin_url": "https://pixelcar-detect.preview.emergentagent.com"})
+                                    "origin_url": "https://persona-gate.preview.emergentagent.com"})
         assert r.status_code == 200
         session_id = r.json()["session_id"]
 

@@ -56,14 +56,14 @@
     "item6_map_from_garage": {
       "from_route_coastal_cruise": {
         "route_view_map_btn_clicked": true,
-        "resulting_url": "/map?lat=37.808&lng=-122.409&rid=59256d00-a1b5-435c-b1d3-f946a6526e47",
+        "resulting_url": "/map?lat=37.808&lng=-122.409&rid=persona-gate",
         "leaflet_marker_count": 17,
         "verdict": "PASS"
       },
       "from_vehicle_jeep_renegade": {
         "info_view_map_visible": true,
         "info_view_map_clicked": true,
-        "resulting_url": "/map?lat=51.5074&lng=-0.1278&id=cee8d986-2a43-45dc-bded-4069e03f2be7",
+        "resulting_url": "/map?lat=51.5074&lng=-0.1278&id=persona-gate",
         "leaflet_marker_count": 17,
         "verdict": "PASS"
       }
