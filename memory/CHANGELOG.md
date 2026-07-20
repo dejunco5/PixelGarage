@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-07-20 — Guest mode reworked: read-only view of the LIVE app (no personas/clones)
+- **New model:** guests browse the SAME real community data every signed-in user sees. No persona data, no demo-account cloning. Write attempts nudge to register.
+- Backend `core/feeds.py`: `known_filter`/`route_filter`/`user_filter` now filter identically for ALL viewers (real, non-guest, non-persona). Removed guest `persona:True` special-casing.
+- Backend `routes/community.py` `map/points`: removed guest persona+own-scan special case; guests use `known_filter` like everyone.
+- Backend `routes/events.py`: `_persona_scope` returns live (non-persona) events for all; `get_event` hides only legacy persona events.
+- Backend `routes/auth.py`: removed `_seed_guest` (demo-car/route cloning) + `DEMO_SOURCE_EMAIL`. Guest accounts now hold no data; still `is_guest=True`, read-only via the existing `demo_readonly` middleware (unchanged), and 24h-pruned.
+- Frontend `Layout.jsx`: guest clicks on **Profile**/**Settings** (nav menu, desktop + mobile) fire a toast nudge instead of navigating.
+- Frontend `GaragePage.jsx`: guest empty-state ("Your garage starts here") with a Create-free-account nudge + "Try the demo scan" link.
+- **Preserved:** static dummy scan (`demo_assets.py` + `/demo/recognize`) used only in guest mode; persistent Demo Mode banner; existing write-nudges (reacts, host event, save route, edit profile) which already show toasts.
+- Verified: guest feed/map/stats/leaderboards/events → 200; guest write (react) → 403 `demo_readonly`→toast; guest Garage empty-state + Profile nav nudge render; real user (demo@pixelgarage.app) reads + writes unaffected (422 validation, not 403).
+
+
 ## 2026-07-20 — Reverted interrupted guest-demo rebuild (cleanup)
 - The prior guest-demo rebuild seed (`seed_guest_demo.py`) was interrupted mid-run; it had written exactly ONE persona set before stopping: user "Pixel Pete" (`persona_afa9ccf58d`) + 1 vehicle + 1 route + 1 event. No rogue seed process was running.
 - **Cleanup (user-approved):** deleted all `persona: true` artifacts (0 reactions, 1 event, 1 route, 1 car_record, 1 user) in dependency-safe order. Verified 0 dependents in event_interest/checkins/reports/scan_events/notifications/user_sessions.
