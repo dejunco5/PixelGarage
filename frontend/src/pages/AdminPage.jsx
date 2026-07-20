@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import {
   ShieldAlert, Users, ShieldCheck, MessageSquare, Search, Loader2, Crown, UserCog,
   Trash2, Check, Circle, Archive, ArchiveRestore, CheckCheck, Inbox, Bug, Gem,
-  CalendarDays, EyeOff, Eye, Ban, Flag, MapPin, Activity, UserPlus,
+  CalendarDays, EyeOff, Eye, Ban, Flag, MapPin, Activity, UserPlus, Heart,
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -46,16 +46,40 @@ function Badge({ children, tone = "muted" }) {
   );
 }
 
-function StatCard({ Icon, label, value, testid }) {
+function Sparkline({ data, testid }) {
+  if (!data || data.length < 2) return null;
+  const w = 64, h = 24, pad = 2;
+  const max = Math.max(...data), min = Math.min(...data);
+  const range = max - min || 1;
+  const step = (w - pad * 2) / (data.length - 1);
+  const pts = data.map((v, i) => {
+    const x = pad + i * step;
+    const y = pad + (h - pad * 2) * (1 - (v - min) / range);
+    return [x, y];
+  });
+  const line = pts.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const area = `${line} L${pts[pts.length - 1][0].toFixed(1)},${h - pad} L${pts[0][0].toFixed(1)},${h - pad} Z`;
+  const [lx, ly] = pts[pts.length - 1];
+  return (
+    <svg data-testid={testid} width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="shrink-0 overflow-visible" aria-hidden="true">
+      <path d={area} fill="hsl(var(--primary))" fillOpacity="0.12" />
+      <path d={line} fill="none" stroke="hsl(var(--primary))" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={lx} cy={ly} r="2.2" fill="hsl(var(--primary))" />
+    </svg>
+  );
+}
+
+function StatCard({ Icon, label, value, testid, trend }) {
   return (
     <div data-testid={testid} className="card-cozy flex items-center gap-3 p-4">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
         <Icon className="h-5 w-5" />
       </span>
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <p className="font-fredoka text-2xl font-bold leading-none text-foreground">{value ?? "—"}</p>
         <p className="mt-1 font-vt323 text-xs uppercase tracking-wider text-muted-foreground">{label}</p>
       </div>
+      {trend && trend.length >= 2 && <Sparkline data={trend} testid={testid ? `${testid}-spark` : undefined} />}
     </div>
   );
 }
@@ -307,13 +331,15 @@ export default function AdminPage() {
       ) : tab === "users" ? (
         <div>
           {userStats && (
-            <div data-testid="admin-user-stats" className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              <StatCard testid="admin-stat-registered" Icon={Users} label="Registered" value={userStats.total_users} />
-              <StatCard testid="admin-stat-active-7d" Icon={Activity} label="Active · 7d" value={userStats.active_7d} />
+            <div data-testid="admin-user-stats" className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              <StatCard testid="admin-stat-registered" Icon={Users} label="Registered" value={userStats.total_users} trend={userStats.trend?.registered} />
+              <StatCard testid="admin-stat-active-7d" Icon={Activity} label="Active · 7d" value={userStats.active_7d} trend={userStats.trend?.active} />
               <StatCard testid="admin-stat-active-30d" Icon={Activity} label="Active · 30d" value={userStats.active_30d} />
-              <StatCard testid="admin-stat-new-30d" Icon={UserPlus} label="New · 30d" value={userStats.new_30d} />
+              <StatCard testid="admin-stat-new-30d" Icon={UserPlus} label="New · 30d" value={userStats.new_30d} trend={userStats.trend?.signups} />
               <StatCard testid="admin-stat-admins" Icon={ShieldCheck} label="Admins" value={userStats.admins} />
               <StatCard testid="admin-stat-pro" Icon={Crown} label="Pro" value={userStats.pro} />
+              <StatCard testid="admin-stat-supporters" Icon={Heart} label="Supporters" value={userStats.supporters} />
+              <StatCard testid="admin-stat-guests" Icon={UserCog} label="Guests online" value={userStats.guests_online} />
             </div>
           )}
           <form

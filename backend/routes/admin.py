@@ -63,6 +63,7 @@ async def user_stats(_: dict = Depends(require_admin)):
         "$or": [{"is_admin": True}, {"pro_until": {"$gt": now.isoformat()}}],
     })
     guests_online = await db.users.count_documents({"is_guest": True})
+    supporters = await db.users.count_documents({**real, "supporter_until": {"$gt": now.isoformat()}})
 
     def _real_ids(ids):
         return {i for i in ids if i and not str(i).startswith("guest_")}
@@ -75,6 +76,44 @@ async def user_stats(_: dict = Depends(require_admin)):
     active_7d = len(existing & sess_7d)
     active_30d = len(existing & sess_30d)
 
+    # 14-day daily trend for sparklines: new signups/day, distinct active users/day,
+    # and cumulative registered/day.
+    span = 14
+    days = [(now - timedelta(days=span - 1 - i)).strftime("%Y-%m-%d") for i in range(span)]
+    day_idx = {d: i for i, d in enumerate(days)}
+    start = days[0]
+
+    signups = [0] * span
+    reg_users = await db.users.find(real, {"_id": 0, "created_at": 1}).to_list(100000)
+    created_before_window = 0
+    for u in reg_users:
+        ca = (u.get("created_at") or "")[:10]
+        if ca in day_idx:
+            signups[day_idx[ca]] += 1
+        elif ca and ca < start:
+            created_before_window += 1
+
+    # cumulative registered total at the end of each day in the window
+    registered = []
+    running = created_before_window
+    for i in range(span):
+        running += signups[i]
+        registered.append(running)
+
+    # distinct real active users per day (by session creation date)
+    per_day = {d: set() for d in days}
+    sess = await db.user_sessions.find(
+        {"created_at": {"$gte": start}}, {"_id": 0, "user_id": 1, "created_at": 1}
+    ).to_list(200000)
+    for s in sess:
+        uid = s.get("user_id")
+        if not uid or uid not in existing:
+            continue
+        d = (s.get("created_at") or "")[:10]
+        if d in per_day:
+            per_day[d].add(uid)
+    active = [len(per_day[d]) for d in days]
+
     return {
         "total_users": total,
         "active_7d": active_7d,
@@ -83,7 +122,14 @@ async def user_stats(_: dict = Depends(require_admin)):
         "new_30d": new_30d,
         "admins": admins,
         "pro": pro,
+        "supporters": supporters,
         "guests_online": guests_online,
+        "trend": {
+            "days": days,
+            "signups": signups,
+            "active": active,
+            "registered": registered,
+        },
     }
 
 

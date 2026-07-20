@@ -597,3 +597,8 @@
 - Authorization: /api/admin/user-stats returns 401 (unauthenticated), 403 (non-admin), 200 (admin) — verified.
 - Verified: testing agent iter79 — backend 100% (new tests/test_admin_users_and_stats.py, 9 pass), frontend 100% (stats grid renders, single Founder pill, avatar+name -> /u/:userId). No bugs.
 - Cleanup done: reverted the temporary demo-account admin elevation used for testing; purged all 80 stale guest/demo accounts + sessions; removed throwaway test_*@pixelgarage.io accounts. DB now holds exactly 2 real users (demo + founder/bootstrap admin) and 0 guests.
+
+## Admin Users stats — sparklines + Supporters tile (2026-06)
+- GET /api/admin/user-stats now returns a 14-day `trend` {days, signups, active, registered} and a `supporters` count (users with supporter_until in the future).
+- AdminPage.jsx: new SVG `Sparkline` component; StatCard accepts an optional `trend`. Sparklines added to Registered (cumulative), Active·7d (daily distinct actives) and New·30d (daily signups). Added a "Supporters" tile (Heart) and a "Guests online" tile; grid relaid to lg:grid-cols-4 (8 tiles). testids: admin-stat-supporters, admin-stat-guests, admin-stat-{registered|active-7d|new-30d}-spark.
+- Verified: backend curl returns trend arrays + supporters; screenshot confirms sparklines render on the 3 tiles + Supporters tile shows. Temporary demo admin elevation reverted after; DB clean (2 real users, 0 guests).
