@@ -1,6 +1,11 @@
 # Changelog
 
-## 2026-07-19 — Branded Polaroid sprite sharing
+## 2026-07-19 — Snap sharing polish
+- `/s/:id` share landing page now renders the branded Snap (Polaroid) as its hero image instead of the raw sprite (OG already used it).
+- Tightened the frame's branding block: `pixelgarage.net` tucked directly under the logo/wordmark, sitting close to the card bottom.
+- Share menu item renamed "Download Polaroid" → "Download Snap" (avoid the trademarked term in user-facing copy).
+
+
 - NEW branded pixel-art "Polaroid" for shared sprites: the sprite (on its background) framed in a cream instant-film card with dark edge + coral hairline, pixel corner blocks, caption (make/model in Fredoka, year·type in VT323), the real header logo + "PixelGarage" wordmark, and `pixelgarage.net` beneath — with a subtle tilt + soft shadow on warm paper. Rendered server-side with PIL (`_render_polaroid` in routes/share.py). Bundled Fredoka + VT323 TTFs and the header logo in backend/assets.
 - Endpoint `GET /api/s/{share_id}/polaroid.png`; the OG/Twitter preview on the share page now uses the Polaroid (996-based → 1140×1420).
 - Share flow upgraded (`ShareSpriteButton`): native share sheet WITH the Polaroid image file on mobile; a desktop menu with Copy link / Download Polaroid / Share on X / Facebook / WhatsApp. Wired into the scan Result screen and the vehicle detail overlay (existing share buttons replaced).
