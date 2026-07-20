@@ -111,6 +111,21 @@ def composite_on_background(cutout: Image.Image, bg_id: str | None = None,
 
     x = (CANVAS - nw) // 2
     y = (CANVAS - nh) // 2
+
+    # Soft drop shadow derived from the sprite's own silhouette so the vehicle
+    # always reads clearly against ANY background (grounds it, adds separation).
+    shadow = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
+    alpha = sprite.getchannel("A")
+    tint = Image.new("RGBA", sprite.size, (0, 0, 0, 255))
+    tint.putalpha(alpha)
+    offset = max(6, int(CANVAS * 0.012))
+    shadow.alpha_composite(tint, (x, y + offset))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(max(8, int(CANVAS * 0.02))))
+    shadow = Image.eval(shadow.getchannel("A"), lambda a: int(a * 0.45))
+    shadow_layer = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
+    shadow_layer.putalpha(shadow)
+    canvas.alpha_composite(shadow_layer)
+
     canvas.alpha_composite(sprite, (x, y))
 
     buf = io.BytesIO()
