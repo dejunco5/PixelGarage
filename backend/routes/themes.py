@@ -8,7 +8,7 @@ from core.db import db
 from core.deps import current_user
 from services.users import user_is_admin
 from services.notifications import notify
-from holidays import active_holiday, HOLIDAYS
+from holidays import active_holiday, HOLIDAYS, coverage_status
 
 router = APIRouter()
 
@@ -17,11 +17,13 @@ router = APIRouter()
 async def holidays_active():
     """The currently-active holiday (for auto-applying its theme + effect), or
     null. Public so unauthenticated/demo visitors also get the festive theming.
-    Also returns the full catalogue so the Founder can preview any theme."""
+    Also returns the full catalogue so the Founder can preview any theme, plus
+    date-table coverage status (a self-reminder to extend the tables)."""
     h = active_holiday()
     return {
         "active": ({"id": h["id"], "label": h["label"], "effect": h["effect"]} if h else None),
         "all": [{"id": x["id"], "label": x["label"], "effect": x["effect"], "region": x["region"]} for x in HOLIDAYS],
+        "coverage": coverage_status(),
     }
 
 

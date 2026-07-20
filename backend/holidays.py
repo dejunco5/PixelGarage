@@ -9,7 +9,16 @@ While a window is active the app auto-applies that holiday's theme for all
 users (unless they've opted out), awards its badge for any scan in the window,
 and turns on its background effect. Themes are NEVER permanent — off-window
 they don't exist. The Founder/admin can preview any theme year-round.
+
+REMINDER: the variable-holiday tables below currently run through 2030. A
+runtime check logs a warning once we reach the year before coverage ends
+(i.e. from 2029) so this file gets refreshed in time. Extend `_VARIABLE`
+(and bump the years) when you see that warning.
 """
+import logging
+
+logger = logging.getLogger(__name__)
+
 from datetime import datetime, timezone
 
 # ---- Windows -----------------------------------------------------------------
@@ -112,3 +121,35 @@ def active_holiday(dt: datetime | None = None):
 def active_badge_ids(dt: datetime) -> set:
     """Holiday badge ids whose window contains `dt` (for badge evaluation)."""
     return {f"hol_{h['id']}" for h in HOLIDAYS if holiday_active(h["id"], dt)}
+
+
+
+# ---- Reminder: warn when the variable-holiday tables are about to run out ----
+# The last year every variable holiday still has a window for.
+COVERAGE_UNTIL = min(max(years) for years in _VARIABLE.values())
+
+
+def table_needs_refresh(dt: datetime | None = None) -> bool:
+    """True once we're within a year of the tables running out (from 2029)."""
+    dt = dt or datetime.now(timezone.utc)
+    return dt.year >= COVERAGE_UNTIL - 1
+
+
+def coverage_status(dt: datetime | None = None) -> dict:
+    dt = dt or datetime.now(timezone.utc)
+    return {
+        "coverage_until": COVERAGE_UNTIL,
+        "needs_refresh": table_needs_refresh(dt),
+        "current_year": dt.year,
+    }
+
+
+# Emitted at import (server startup). Starting in 2029 this nags on every boot
+# until someone extends `_VARIABLE` past 2030.
+if table_needs_refresh():
+    logger.warning(
+        "HOLIDAY DATE TABLES NEED REFRESH: variable-holiday windows only cover "
+        "through %s. Extend `_VARIABLE` in backend/holidays.py with the next "
+        "years' dates (Lunar NY, Diwali, Eid, Holi, Mid-Autumn, Carnival).",
+        COVERAGE_UNTIL,
+    )
