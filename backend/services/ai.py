@@ -90,6 +90,11 @@ async def recognize_car(image_b64: str) -> dict:
         '"Car", "Motorcycle", "Scooter", "Bicycle", "Truck", "Bus", "Van", "Airplane", '
         '"Helicopter", "Train", "Boat", "Tractor", "Utility", "Recreation", "Other". '
         "Classify using these rules: "
+        '"Car" = any passenger car — sedans, coupes, hatchbacks, wagons/estates, '
+        "convertibles, AND SUVs/crossovers/CUVs. Do NOT return \"SUV\", \"Crossover\", "
+        "\"Sedan\", \"Coupe\", \"Pickup\" or any other body style as the vehicle_type — put "
+        "that body style in the separate \"body_type\" field instead (e.g. vehicle_type "
+        "\"Car\", body_type \"SUV\"). "
         '"Bicycle" = human/pedal-powered cycles (road, mountain, BMX, tricycles, pedal carts). '
         '"Scooter" = kick scooters, electric scooters, mopeds, and small step-through motor '
         "scooters (e.g. Vespa). "
