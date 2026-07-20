@@ -140,7 +140,9 @@ _POLA_TILT = -3.2              # subtle Polaroid lean
 def _brand_font(size: int, weight: int = 600):
     f = ImageFont.truetype(os.path.join(_FONT_DIR, "Fredoka.ttf"), size)
     try:
-        f.set_variation_by_axes([100, weight])
+        # Fredoka variable-font axes are ordered [Weight, Width]; keep Width at
+        # its normal 100 so the wordmark matches the header (Fredoka bold 700).
+        f.set_variation_by_axes([weight, 100])
     except Exception:
         pass
     return f
@@ -208,7 +210,7 @@ def _render_polaroid(sprite_bytes: bytes, make, model, year, vtype) -> bytes:
         d.text((cap_x, y), "  ·  ".join(bits).upper(), font=_pixel_font(40), fill=POLA_SOFT)
 
     # branding bottom-right: header logo + PixelGarage wordmark, URL beneath
-    bf = _brand_font(38, 600)
+    bf = _brand_font(38, 700)   # match the header wordmark (Fredoka bold 700)
     w1 = d.textlength("Pixel", font=bf)
     w2 = d.textlength("Garage", font=bf)
     logo_sz = 58
