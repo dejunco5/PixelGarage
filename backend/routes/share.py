@@ -19,6 +19,18 @@ router = APIRouter()
 MAX_COLLAGE = 6
 
 
+class ShareReq(BaseModel):
+    no_bg: bool = False
+
+
+def _shared_src(doc: dict) -> str | None:
+    """Which sprite image a share should use: the transparent (no-background)
+    cutout when the owner shared with backgrounds OFF, else the composited one."""
+    if doc.get("share_no_bg") and doc.get("sprite_transparent"):
+        return doc.get("sprite_transparent")
+    return doc.get("sprite_image")
+
+
 def _base_url(request: Request) -> str:
     """Absolute external origin (honors proxy forwarded proto/host)."""
     fwd_proto = request.headers.get("x-forwarded-proto")
@@ -43,8 +55,11 @@ def _decode_data_url(data_url: str):
 
 
 @router.post("/garage/{record_id}/share")
-async def create_share_link(record_id: str, request: Request, user: dict = Depends(current_user)):
-    """Owner-only. Mints (idempotently) a public share id for a record's SPRITE."""
+async def create_share_link(record_id: str, request: Request,
+                            body: ShareReq | None = None,
+                            user: dict = Depends(current_user)):
+    """Owner-only. Mints (idempotently) a public share id for a record's SPRITE.
+    `no_bg` shares the transparent (background-free) sprite instead."""
     doc = await db.car_records.find_one(
         {"id": record_id, "user_id": user["user_id"]}, {"_id": 0}
     )
@@ -53,17 +68,20 @@ async def create_share_link(record_id: str, request: Request, user: dict = Depen
     if not doc.get("sprite_image"):
         raise HTTPException(status_code=400, detail="Only vehicles with a pixel sprite can be shared.")
 
-    share_id = doc.get("share_id")
-    if not share_id:
-        share_id = secrets.token_urlsafe(8)
-        await db.car_records.update_one(
-            {"id": record_id, "user_id": user["user_id"]},
-            {"$set": {"share_id": share_id, "shared": True}},
-        )
+    # Only honour "no background" when a transparent cutout actually exists.
+    no_bg = bool(body.no_bg) if body else False
+    no_bg = no_bg and bool(doc.get("sprite_transparent"))
+
+    share_id = doc.get("share_id") or secrets.token_urlsafe(8)
+    await db.car_records.update_one(
+        {"id": record_id, "user_id": user["user_id"]},
+        {"$set": {"share_id": share_id, "shared": True, "share_no_bg": no_bg}},
+    )
 
     base = _base_url(request)
     return {
         "share_id": share_id,
+        "no_bg": no_bg,
         "share_url": f"{base}/api/s/{share_id}",   # OG-rich link (share this)
         "page_url": f"{base}/s/{share_id}",         # direct React page
     }
@@ -83,7 +101,8 @@ async def get_shared_sprite(share_id: str):
         "color": doc.get("color"),
         "body_type": doc.get("body_type"),
         "vehicle_type": doc.get("vehicle_type") or "Car",
-        "sprite_image": doc.get("sprite_image"),
+        "sprite_image": _shared_src(doc),
+        "no_bg": bool(doc.get("share_no_bg")),
         "owner_name": doc.get("user_name"),
     }
 
@@ -92,11 +111,11 @@ async def get_shared_sprite(share_id: str):
 async def shared_sprite_image(share_id: str):
     """PUBLIC. Raw sprite bytes for OG/Twitter image previews."""
     doc = await db.car_records.find_one(
-        {"share_id": share_id}, {"_id": 0, "sprite_image": 1}
+        {"share_id": share_id}, {"_id": 0, "sprite_image": 1, "sprite_transparent": 1, "share_no_bg": 1}
     )
     if not doc or not doc.get("sprite_image"):
         raise HTTPException(status_code=404, detail="Shared sprite not found")
-    mime, raw = _decode_data_url(doc["sprite_image"])
+    mime, raw = _decode_data_url(_shared_src(doc))
     return Response(content=raw, media_type=mime,
                     headers={"Cache-Control": "public, max-age=86400"})
 
@@ -144,7 +163,12 @@ def _render_polaroid(sprite_bytes: bytes, make, model, year, vtype) -> bytes:
     PH = 860
     photo = _sprite_image(sprite_bytes)
     if photo is not None:
-        photo = photo.convert("RGB").resize((PH, PH), Image.LANCZOS)
+        # Composite over cream so a transparent (no-background) sprite sits
+        # cleanly on the film frame instead of turning black on RGB flatten.
+        photo = photo.convert("RGBA").resize((PH, PH), Image.LANCZOS)
+        base = Image.new("RGBA", (PH, PH), (*POLA_CREAM, 255))
+        base.alpha_composite(photo)
+        photo = base.convert("RGB")
     else:
         photo = Image.new("RGB", (PH, PH), (236, 229, 218))
 
@@ -236,11 +260,12 @@ async def shared_polaroid_image(share_id: str):
     """PUBLIC. Branded pixel-art Polaroid of the shared sprite (OG + downloads)."""
     doc = await db.car_records.find_one(
         {"share_id": share_id},
-        {"_id": 0, "sprite_image": 1, "make": 1, "model": 1, "year": 1, "vehicle_type": 1},
+        {"_id": 0, "sprite_image": 1, "sprite_transparent": 1, "share_no_bg": 1,
+         "make": 1, "model": 1, "year": 1, "vehicle_type": 1},
     )
     if not doc or not doc.get("sprite_image"):
         raise HTTPException(status_code=404, detail="Shared sprite not found")
-    raw = await _resolve_sprite_bytes(doc["sprite_image"])
+    raw = await _resolve_sprite_bytes(_shared_src(doc))
     if not raw:
         raise HTTPException(status_code=404, detail="Sprite unavailable")
     png = _render_polaroid(raw, doc.get("make"), doc.get("model"),

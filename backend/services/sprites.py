@@ -93,6 +93,18 @@ def _load_bg(bg_id: str) -> Image.Image:
     return bg
 
 
+# The scenic backgrounds are vivid; mute them so they never compete with the
+# sprite. Blend toward a soft warm off-white veil (lowers contrast/saturation,
+# effectively lowering the scene's visual "alpha") — the sprite then pops.
+BG_VEIL = (247, 243, 236)
+BG_VEIL_STRENGTH = 0.42
+
+
+def _mute_bg(bg: Image.Image) -> Image.Image:
+    veil = Image.new("RGBA", bg.size, (*BG_VEIL, 255))
+    return Image.blend(bg.convert("RGBA"), veil, BG_VEIL_STRENGTH)
+
+
 def composite_on_background(cutout: Image.Image, bg_id: str | None = None,
                             vtype: str | None = None, exclude: str | None = None):
     """Center the cutout on a background from the vehicle type's set.
@@ -102,6 +114,7 @@ def composite_on_background(cutout: Image.Image, bg_id: str | None = None,
         choices = [b for b in pool if b != exclude] or pool
         bg_id = random.choice(choices)
     canvas = _load_bg(bg_id)
+    canvas = _mute_bg(canvas)
 
     w, h = cutout.size
     target = int(CANVAS * SUBJECT_FRAC)

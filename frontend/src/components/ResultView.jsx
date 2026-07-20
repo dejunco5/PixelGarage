@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { RotateCcw, Car, Check, Repeat, Loader2, Key, Share2, PenLine, Tag, Shuffle, Wand2 } from "lucide-react";
+import { RotateCcw, Car, Check, Repeat, Loader2, Key, Share2, PenLine, Tag, Shuffle, Wand2, Image as ImageIcon, ImageOff } from "lucide-react";
 import { shareSprite } from "@/lib/share";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import { useConfirm } from "@/context/ConfirmContext";
@@ -42,6 +42,9 @@ export default function ResultView({
   const confirm = useConfirm();
   const [shuffling, setShuffling] = useState(false);
   const [reforging, setReforging] = useState(false);
+  const [bgOn, setBgOn] = useState(true); // view-only background toggle (non-persistent)
+  const hasTransparent = Boolean(result.sprite_transparent);
+  const spriteSrc = !bgOn && hasTransparent ? result.sprite_transparent : result.sprite_image;
 
   const shuffleBg = async () => {
     if (shuffling || !onShuffleBg) return;
@@ -191,7 +194,7 @@ export default function ResultView({
             </p>
             <BeforeAfterSlider
               before={result.original_image}
-              after={result.sprite_image}
+              after={spriteSrc}
               beforeLabel="Photo"
               afterLabel="Sprite"
               beforeAlt="source photo"
@@ -208,7 +211,7 @@ export default function ResultView({
             <div className="card-cozy overflow-hidden p-0">
               {result.sprite_image ? (
                 <img
-                  src={result.sprite_image}
+                  src={spriteSrc}
                   alt="sprite"
                   data-testid="result-sprite"
                   className="max-h-[420px] w-full bg-muted object-contain"
@@ -234,6 +237,17 @@ export default function ResultView({
 
         {result.sprite_image && (
           <div className="mt-3 flex flex-wrap items-center gap-5">
+            {!unknown && hasTransparent && (
+              <button
+                data-testid="result-bg-toggle"
+                onClick={() => setBgOn((v) => !v)}
+                title={bgOn ? "Hide background" : "Show background"}
+                className="flex items-center gap-2 font-fredoka text-sm font-semibold text-foreground transition-opacity hover:opacity-70"
+              >
+                {bgOn ? <ImageOff className="h-4 w-4" /> : <ImageIcon className="h-4 w-4" />}
+                {bgOn ? "Hide Background" : "Show Background"}
+              </button>
+            )}
             {!unknown && onShuffleBg && (
               <button
                 data-testid="shuffle-bg-btn"
@@ -250,6 +264,7 @@ export default function ResultView({
                 recordId={result.id}
                 make={result.make}
                 model={result.model}
+                noBg={!bgOn && hasTransparent}
                 label="Share Sprite"
                 testid="share-sprite-btn"
                 className="flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70"
