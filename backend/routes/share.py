@@ -1,5 +1,6 @@
 import base64
 import html
+import os
 import secrets
 from io import BytesIO
 from typing import List
@@ -100,6 +101,109 @@ async def shared_sprite_image(share_id: str):
                     headers={"Cache-Control": "public, max-age=86400"})
 
 
+# ---------------------------------------------------------------------------
+# Branded pixel-art "Polaroid" — the sprite (on its background) in a cozy
+# instant-film frame with a caption + PixelGarage wordmark. Used everywhere a
+# sprite can be shared, and as the OG/Twitter preview image.
+# ---------------------------------------------------------------------------
+
+_FONT_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "assets", "fonts")
+POLA_CREAM = (250, 244, 233)
+POLA_INK = (54, 46, 40)
+POLA_SOFT = (129, 116, 105)
+POLA_CORAL = (230, 116, 74)
+POLA_W, POLA_H = 996, 1190   # fixed output size (portrait instant-film)
+
+
+def _brand_font(size: int, weight: int = 600):
+    f = ImageFont.truetype(os.path.join(_FONT_DIR, "Fredoka.ttf"), size)
+    try:
+        f.set_variation_by_axes([100, weight])
+    except Exception:
+        pass
+    return f
+
+
+def _pixel_font(size: int):
+    return ImageFont.truetype(os.path.join(_FONT_DIR, "VT323-Regular.ttf"), size)
+
+
+def _render_polaroid(sprite_bytes: bytes, make, model, year, vtype) -> bytes:
+    PH = 860
+    photo = _sprite_image(sprite_bytes)
+    if photo is not None:
+        photo = photo.convert("RGB").resize((PH, PH), Image.LANCZOS)
+    else:
+        photo = Image.new("RGB", (PH, PH), (236, 229, 218))
+
+    m_side, m_top, m_bot, b = 56, 56, 250, 12
+    cw, ch = PH + m_side * 2, m_top + PH + m_bot
+
+    img = Image.new("RGB", (POLA_W, POLA_H), POLA_INK)   # dark outer frame edge
+    d = ImageDraw.Draw(img)
+    ox, oy = b, b
+    d.rectangle([ox, oy, ox + cw - 1, oy + ch - 1], fill=POLA_CREAM)          # cream card
+    d.rectangle([ox + 6, oy + 6, ox + cw - 7, oy + ch - 7], outline=POLA_CORAL, width=3)  # coral hairline
+
+    px, py = ox + m_side, oy + m_top
+    d.rectangle([px - 5, py - 5, px + PH + 4, py + PH + 4], fill=POLA_INK)    # photo keyline
+    img.paste(photo, (px, py))
+    cs = 16                                                                   # pixel corner blocks
+    for cx, cy in [(px - 5, py - 5), (px + PH + 5 - cs, py - 5),
+                   (px - 5, py + PH + 5 - cs), (px + PH + 5 - cs, py + PH + 5 - cs)]:
+        d.rectangle([cx, cy, cx + cs - 1, cy + cs - 1], fill=POLA_CORAL)
+
+    # caption title (auto-shrink to fit)
+    title = f"{(make or '').strip()} {(model or '').strip()}".strip() or "Mystery Ride"
+    cap_x, cap_y = px, py + PH + 42
+    size = 66
+    tf = _brand_font(size, 600)
+    while d.textlength(title, font=tf) > PH and size > 30:
+        size -= 3
+        tf = _brand_font(size, 600)
+    d.text((cap_x, cap_y), title, font=tf, fill=POLA_INK)
+
+    bits = [str(x).strip() for x in (year, vtype)
+            if x and str(x).strip().lower() not in ("none", "unknown", "n/a", "")]
+    if bits:
+        d.text((cap_x, cap_y + size + 14), "  ·  ".join(bits).upper(),
+               font=_pixel_font(42), fill=POLA_SOFT)
+
+    # branding bottom-right: pixel mark + PixelGarage wordmark
+    bf = _brand_font(38, 600)
+    w1 = d.textlength("Pixel", font=bf)
+    w2 = d.textlength("Garage", font=bf)
+    by = oy + ch - m_side - 8
+    bx = ox + cw - m_side - (w1 + w2)
+    mk = 22
+    d.rectangle([bx - mk - 12, by + 6, bx - 12, by + 6 + mk - 1], fill=POLA_CORAL)  # pixel logo block
+    d.rectangle([bx - mk - 12 + 6, by, bx - 12 - 6, by + 6], fill=POLA_CORAL)       # little "roof"
+    d.text((bx, by - 6), "Pixel", font=bf, fill=POLA_INK)
+    d.text((bx + w1, by - 6), "Garage", font=bf, fill=POLA_CORAL)
+
+    out = BytesIO()
+    img.save(out, format="PNG")
+    return out.getvalue()
+
+
+@router.get("/s/{share_id}/polaroid.png")
+async def shared_polaroid_image(share_id: str):
+    """PUBLIC. Branded pixel-art Polaroid of the shared sprite (OG + downloads)."""
+    doc = await db.car_records.find_one(
+        {"share_id": share_id},
+        {"_id": 0, "sprite_image": 1, "make": 1, "model": 1, "year": 1, "vehicle_type": 1},
+    )
+    if not doc or not doc.get("sprite_image"):
+        raise HTTPException(status_code=404, detail="Shared sprite not found")
+    raw = await _resolve_sprite_bytes(doc["sprite_image"])
+    if not raw:
+        raise HTTPException(status_code=404, detail="Sprite unavailable")
+    png = _render_polaroid(raw, doc.get("make"), doc.get("model"),
+                           doc.get("year"), doc.get("vehicle_type"))
+    return Response(content=png, media_type="image/png",
+                    headers={"Cache-Control": "public, max-age=3600"})
+
+
 @router.get("/s/{share_id}", response_class=HTMLResponse)
 async def shared_sprite_page(share_id: str, request: Request):
     """PUBLIC crawler-friendly HTML: OG/Twitter tags + redirect real browsers to the React page."""
@@ -115,7 +219,7 @@ async def shared_sprite_page(share_id: str, request: Request):
     year = doc.get("year")
     title = f"{name}" + (f" ({year})" if year else "") + " · PixelGarage"
     desc = f"{name} — spotted and pixel-forged into a cel-shaded sprite on PixelGarage. Scan any vehicle to build your own pixel garage."
-    img = f"{base}/api/s/{share_id}/sprite.png"
+    img = f"{base}/api/s/{share_id}/polaroid.png"
     page = f"{base}/s/{share_id}"
 
     t, d = html.escape(title), html.escape(desc)
@@ -132,8 +236,8 @@ async def shared_sprite_page(share_id: str, request: Request):
 <meta property="og:title" content="{t}"/>
 <meta property="og:description" content="{d}"/>
 <meta property="og:image" content="{img}"/>
-<meta property="og:image:width" content="1024"/>
-<meta property="og:image:height" content="1024"/>
+<meta property="og:image:width" content="996"/>
+<meta property="og:image:height" content="1190"/>
 <meta property="og:url" content="{page_url}"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="{t}"/>
