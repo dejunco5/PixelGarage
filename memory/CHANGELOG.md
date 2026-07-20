@@ -612,3 +612,8 @@
 - Root cause: the app supports exactly 15 canonical vehicle types (Car, Motorcycle, Scooter, Bicycle, Truck, Van, Bus, Utility, Tractor, Recreation, Boat, Airplane, Helicopter, Train, Other). The recognition model occasionally ignored the enum and returned a body-style/synonym (e.g. "SUV", "Crossover", "Pickup", "Sedan"), and scan.py stored it verbatim — creating orphan categories that don't match the Garage/Community type filters, Profile breakdown, or badge counting.
 - Fix: new services/vehicle_types.py `normalize_vehicle_type()` (canonical set + synonym/body-style map, unknown-vehicle fallback -> "Other"); wired into routes/scan.py so the recognized vehicle_type is coerced onto the canonical set before persisting (body_type still keeps the specific style e.g. "SUV"). Strengthened the ai.py recognition prompt to explicitly classify SUVs/crossovers/sedans/coupes as "Car" and put the body style in body_type.
 - Verified: unit checks (SUV/Crossover/Sedan->Car, Pickup->Truck, Yacht->Boat, Jet->Airplane, Golf Cart/Snowmobile->Recreation, unknown->Other), backend imports OK. No DB migration needed (car_records currently empty).
+
+## Body Type on scan results + vehicle overlay (2026-06)
+- Scan results (ResultView) already showed a "Body Type" stat tile — unchanged.
+- Added body_type to the VehicleInfoOverlay meta line (after year · color · trim), e.g. "2021 · Black · SUV" (data-testid info-body-type). Hidden when body_type is empty/unknown. Backend already returns body_type on /garage (full CarRecord).
+- Verified via screenshot with a temp seeded Jeep Grand Cherokee (body_type "SUV"); temp record removed after.

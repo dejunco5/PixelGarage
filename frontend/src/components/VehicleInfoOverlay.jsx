@@ -193,6 +193,10 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
       : item.original_image;
   const colorLivery = formatColorLivery(item);
   const trimText = formatTrim(item);
+  const bodyType = (() => {
+    const b = String(item?.body_type || "").trim();
+    return b && !["unknown", "n/a", "na", "none", "null"].includes(b.toLowerCase()) ? b : null;
+  })();
 
   const onTouchStart = (e) => (touchX.current = e.touches[0].clientX);
   const onTouchEnd = (e) => {
@@ -355,6 +359,9 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
           )}
           {trimText && (
             <span data-testid="info-trim" className="text-muted-foreground"> · {trimText}</span>
+          )}
+          {bodyType && (
+            <span data-testid="info-body-type" className="text-muted-foreground"> · {bodyType}</span>
           )}
         </p>
 
