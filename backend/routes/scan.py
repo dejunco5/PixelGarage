@@ -9,6 +9,7 @@ from core.config import EMERGENT_LLM_KEY, FREE_SCAN_LIMIT
 from models.schemas import RecognizeRequest, CarRecord
 from services.users import user_is_pro, scans_this_month
 from services.ai import strip_data_url, downscale_for_llm, recognize_car, generate_sprite, fuzz_coord
+from services.vehicle_types import normalize_vehicle_type
 
 router = APIRouter()
 
@@ -75,6 +76,11 @@ async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
 
     vtype = str(car.get("vehicle_type", "") or "").strip()
     is_vehicle = vtype.lower() not in ("", "none", "unknown", "n/a", "null")
+    # Coerce onto the canonical 15-type set so body-styles/synonyms the model
+    # sometimes returns (e.g. "SUV", "Crossover", "Pickup") don't become orphan
+    # categories that break type filters, profile breakdowns, and badges.
+    if is_vehicle:
+        vtype = normalize_vehicle_type(vtype)
 
     sprite = None
     if is_vehicle:
