@@ -145,7 +145,7 @@ export default function ResultView({
                 >
                   <Repeat className="h-4 w-4" /> Collect &amp; Scan Another
                 </button>
-                {result.sprite_image && result.id && onReforge && (
+                {result.sprite_image && result.id && result.sprite_suspect && onReforge && (
                   <button
                     data-testid="reforge-sprite-btn"
                     onClick={reforge}
