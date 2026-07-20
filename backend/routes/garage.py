@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException, Depends, Query
 from core.db import db
 from core.deps import current_user
 from models.schemas import CarRecord, NotesUpdate, CollectRequest, OwnedUpdate
-from services.ai import strip_data_url, generate_vehicle_blurb
+from services.ai import strip_data_url, generate_vehicle_blurb, generate_sprite
 from services.gamification import apply_badges
 from services.quests import evaluate_quests
 from services.search import suggest_terms
@@ -118,6 +118,47 @@ async def update_owned(record_id: str, req: OwnedUpdate, user: dict = Depends(cu
     if res.matched_count == 0:
         raise HTTPException(status_code=404, detail="Record not found")
     return {"id": record_id, "owned": bool(req.owned)}
+
+
+@router.post("/garage/{record_id}/regenerate-sprite")
+async def regenerate_sprite(record_id: str, user: dict = Depends(current_user)):
+    """Owner-only. Re-forge the sprite from the stored original photo through the
+    current keying pipeline — repairs sprites keyed with an older/buggy cutout
+    (e.g. a green vehicle whose body was erased). Keeps the existing background."""
+    doc = await db.car_records.find_one({"id": record_id, "user_id": user["user_id"]})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Record not found")
+    original = doc.get("original_image")
+    if not original:
+        raise HTTPException(status_code=400, detail="No original photo is stored for this vehicle, so it can't be re-forged.")
+
+    if original.startswith("http://") or original.startswith("https://"):
+        try:
+            async with httpx.AsyncClient(timeout=20) as c:
+                r = await c.get(original)
+                r.raise_for_status()
+                clean = base64.b64encode(r.content).decode()
+        except Exception:
+            raise HTTPException(status_code=400, detail="Couldn't fetch the original photo to re-forge.")
+    else:
+        clean = strip_data_url(original)
+
+    sprite = await generate_sprite(clean, doc, bg_id=doc.get("sprite_bg"))
+    if not sprite or not sprite.get("sprite"):
+        raise HTTPException(status_code=502, detail="Couldn't re-forge the sprite right now. Please try again.")
+
+    await db.car_records.update_one(
+        {"id": record_id},
+        {"$set": {
+            "sprite_image": sprite["sprite"],
+            "sprite_transparent": sprite["sprite_transparent"],
+            "sprite_bg": sprite["sprite_bg"],
+        }},
+    )
+    return {
+        "sprite_image": sprite["sprite"],
+        "sprite_bg": sprite["sprite_bg"],
+    }
 
 
 @router.post("/garage/{record_id}/shuffle-bg")
