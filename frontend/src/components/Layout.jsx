@@ -15,6 +15,7 @@ import PullToRefresh from "@/components/PullToRefresh";
 import BottomTabBar from "@/components/BottomTabBar";
 import HolidayEffects from "@/components/HolidayEffects";
 import HolidayBanner from "@/components/HolidayBanner";
+import HolidayTableReminder from "@/components/HolidayTableReminder";
 import {
   Drawer, DrawerTrigger, DrawerContent, DrawerHeader, DrawerTitle,
 } from "@/components/ui/drawer";
@@ -350,6 +351,7 @@ export default function Layout() {
       </header>
 
       <main className="relative z-10 mx-auto max-w-6xl px-4 pb-28 pt-10 sm:px-8 md:pb-24">
+        <HolidayTableReminder />
         <HolidayBanner />
         <Outlet />
       </main>
