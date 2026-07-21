@@ -21,10 +21,10 @@ export default function DailyWeeklySection() {
         testid="dailies-heading"
       />
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <SpotlightCard className="md:col-span-2" />
         <DailyQuests className="h-full" />
         <WeeklyChallenge className="h-full" />
       </div>
-      <SpotlightCard />
     </RevealSection>
   );
 }
