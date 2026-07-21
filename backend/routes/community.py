@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from core.db import db
 from core.deps import current_user
 from core.feeds import known_filter, route_filter, user_filter, distance_km
+from holidays import active_window_range, SEASONAL_METRIC
 from services.search import suggest_terms
 from services.reactions import REACTIONS, TARGET_TYPES, toggle, attach
 from services.rarity import compute_rarity
@@ -438,6 +439,53 @@ async def community_leaderboards(user: dict = Depends(current_user)):
     for k in _LB_KEYS:
         tops[k], mes[k] = board(rows[k])
     return {**tops, "me": mes}
+
+
+@router.get("/community/seasonal-leaderboard")
+async def seasonal_leaderboard(user: dict = Depends(current_user)):
+    """A short-lived board scoped to the active holiday window (ephemeral — it
+    only ever queries the current window, so it 'resets' automatically). Returns
+    {active: null} between holidays."""
+    rng = active_window_range()
+    if not rng:
+        return {"active": None}
+    metric = SEASONAL_METRIC.get(rng["id"], "hauls")
+    start_iso, end_iso = rng["start"].isoformat(), rng["end"].isoformat()
+    uid = user.get("user_id")
+
+    if metric == "miles":
+        rows = await db.routes.aggregate([
+            {"$match": {**route_filter(user), "user_id": {"$ne": None},
+                        "created_at": {"$gte": start_iso, "$lte": end_iso}}},
+            {"$group": {"_id": "$user_id", "value": {"$sum": "$distance_km"},
+                        "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}}},
+            {"$sort": {"value": -1}},
+        ]).to_list(5000)
+        rounding = True
+        suffix = "Miles"
+    else:
+        rows = await db.car_records.aggregate([
+            {"$match": {**known_filter(user), "user_id": {"$ne": None},
+                        "created_at": {"$gte": start_iso, "$lte": end_iso}}},
+            {"$group": {"_id": "$user_id", "value": {"$sum": 1},
+                        "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}}},
+            {"$sort": {"value": -1}},
+        ]).to_list(5000)
+        rounding = False
+        suffix = "Hauls"
+
+    pair = (rows, rounding)
+    ranked = [r for r in rows if (r.get("value") or 0) > 0]
+    return {
+        "active": {
+            "id": rng["id"],
+            "label": f"{rng['label']} {suffix}",
+            "metric": metric,
+            "ends_at": end_iso,
+            "board": [_fmt_lb(r, rounding) for r in ranked[:5]],
+            "me": _rank_in(pair, uid),
+        }
+    }
 
 
 async def _spotlights_for(target_id, viewer):

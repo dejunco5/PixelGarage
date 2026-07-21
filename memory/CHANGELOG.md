@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-07-21 — Seasonal engagement suite: Hunts, Seasonal Leaderboards, Vehicle of the Week
+All three hook the single collect-evaluation site in `routes/garage.py` (guarded by newly-collected), exclude guests, and thread new XP terms through `services/leveling.py:compute_xp` + `services/gamification.py:apply_badges`.
+
+**Seasonal Leaderboards** (ephemeral)
+- `holidays.py`: `active_window_range()` + `_window_dt()` resolve concrete UTC start/end for the active window (handles wrap); `SEASONAL_METRIC` maps holiday→"hauls"/"miles".
+- `GET /api/community/seasonal-leaderboard` → `{active:{id,label,metric,ends_at,board[5],me}}` or `{active:null}`. Aggregates car_records (count) or routes ($sum distance_km) filtered by `created_at` in-window. Resets automatically (only queries current window).
+- Frontend: festive board card in `CommunityPanel.jsx` above Leaderboards (only when active). Verified via override + seeded record ("Halloween Hauls").
+
+**Holiday Hunts**
+- `hunts.py` (HUNT_DEFS for halloween/christmas/stpatricks/holi/diwali) + `services/hunts.py` (`get_active_hunt`, `evaluate_hunt`, per-step counters, `hunt_state` on user, `hunts_completed` bump on completion). `GET /api/hunts/active`.
+- Reward: reusable `holiday_hunter` badge (badges.py) + 75 XP/completion. Completion notification.
+- Frontend: `HolidayHunt.jsx` multi-step card on Home. Verified full flow via override + seeded collects (badge + progress + Complete state).
+
+**Vehicle of the Week**
+- `spotlights.py`: deterministic weekly rotation by ISO week (`active_spotlight`), 10 categories incl. fuzzy **Kei** (curated `KEI_MODELS` make+model keywords) and **Classic** (earliest year ≥25 yrs old). `matches_spotlight`.
+- `services/spotlights.py`: `get_active_spotlight` (weekly progress), `evaluate_spotlight` (weekly `spotlight_progress` + all-time `spotlight_hits`). `GET /api/spotlight/active`.
+- Reward: reusable `spotlight_spotter` badge + 30 XP/matching collect.
+- Frontend: `SpotlightCard.jsx` on Home. Verified via live "EV of the Week" + seeded Tesla collect (badge + "1 spotted").
+
+New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo account test data cleaned + badges recomputed after each verification.
+
+
 ## 2026-07-21 — Garage Whisperer badge + secret-theme renames
 - New badge `garage_whisperer` ("Garage Whisperer", Wrench icon, gold) — earned by warming up the garage (banner tap easter egg). `evaluate_badges` now takes `secret_progress` and awards it from the `garage_warmed` flag; `apply_badges` passes it and is invoked right after a `warm_garage` event so the badge (and XP) land immediately. Added `Wrench` to `BadgeCard` icon map.
 - Secret-theme label renames (ids unchanged, so unlock state/CSS intact): Japanese Garage → **Cozy Garage** (`jgarage`), Game Boy DMG → **Retro Ride** (`gameboy`), Arcade Noir → **Getaway Car** (`noir`). Updated `lib/themes.js` labels + backend `THEME_META`.

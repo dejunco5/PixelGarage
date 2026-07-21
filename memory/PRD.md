@@ -15,7 +15,8 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Frontend: React + Tailwind + sonner + lucide-react + react-webcam. Retro-futuristic neon terminal aesthetic (Unbounded + JetBrains Mono).
 - Images stored as base64 data URLs in MongoDB.
 - Sprite background removal: **neural segmentation** via `rembg` (`birefnet-general-lite`), NOT colour chroma-keying. Colour-agnostic, works for all vehicle colours (see CHANGELOG 2026-06).
-- Holiday theming: `backend/holidays.py` registry (15 holidays, activation windows, `active_holiday`, `GET /api/holidays/active`, `PG_HOLIDAY_OVERRIDE` env hook). Themes auto-apply during windows (not permanent); Founder sees all year-round. See CHANGELOG 2026-06.
+- Holiday theming: `backend/holidays.py` registry (16 holidays incl. April Fools, activation windows, `active_holiday`, `GET /api/holidays/active`, `PG_HOLIDAY_OVERRIDE` env hook). Themes auto-apply during windows (not permanent); Founder sees all year-round. See CHANGELOG 2026-06.
+- Seasonal engagement (CHANGELOG 2026-07-21): **Holiday Hunts** (multi-step scan challenges per window, `GET /api/hunts/active`, `hunts.py`/`services/hunts.py`, badge `holiday_hunter`), **Seasonal Leaderboards** (window-scoped board, `GET /api/community/seasonal-leaderboard`, ephemeral), **Vehicle of the Week** (deterministic weekly spotlight incl. fuzzy Kei/Classic categories, `spotlights.py`/`services/spotlights.py`, `GET /api/spotlight/active`, badge `spotlight_spotter`). All hook the single collect-evaluation site in `routes/garage.py`; XP terms in `services/leveling.py:compute_xp`.
 
 ## API
 - POST /api/recognize {image_base64} -> car record (make/model/year/color/body_type/confidence/description/original_image/sprite_image)

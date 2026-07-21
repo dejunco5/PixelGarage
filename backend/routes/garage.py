@@ -11,6 +11,8 @@ from models.schemas import CarRecord, NotesUpdate, CollectRequest, OwnedUpdate
 from services.ai import strip_data_url, generate_vehicle_blurb, generate_sprite
 from services.gamification import apply_badges
 from services.quests import evaluate_quests
+from services.hunts import evaluate_hunt
+from services.spotlights import evaluate_spotlight
 from services.search import suggest_terms
 
 router = APIRouter()
@@ -59,6 +61,7 @@ async def collect_record(
         raise HTTPException(status_code=404, detail="Record not found")
 
     owned = bool(req.owned) if req else False
+    was_collected = bool(doc.get("collected"))
     if not doc.get("collected"):
         await db.car_records.update_one(
             {"id": record_id, "user_id": user["user_id"]},
@@ -83,6 +86,10 @@ async def collect_record(
 
     # Recompute badges over the user's collected records + routes.
     completed_quests = await evaluate_quests(user, "scan", doc)
+    hunt_result = None
+    if not was_collected:
+        hunt_result = await evaluate_hunt(user, doc)
+        await evaluate_spotlight(user, doc)
     _, new_badges, level_up = await apply_badges(user)
 
     # Celebrate if this collected vehicle is one of the community's Rarest Finds.
@@ -90,7 +97,11 @@ async def collect_record(
         from routes.community import maybe_notify_rarest
         await maybe_notify_rarest(record_id)
 
-    return {"record": doc, "new_badges": new_badges, "completed_quests": completed_quests, "level_up": level_up}
+    return {
+        "record": doc, "new_badges": new_badges, "completed_quests": completed_quests,
+        "level_up": level_up,
+        "hunt_completed": bool(hunt_result and hunt_result.get("just_completed")),
+    }
 
 
 @router.put("/garage/{record_id}/notes")

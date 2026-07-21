@@ -52,7 +52,7 @@ def level_info(xp):
     }
 
 
-def compute_xp(records, routes, quests_completed, events_created, checkins, rarities, badge_xp=0):
+def compute_xp(records, routes, quests_completed, events_created, checkins, rarities, badge_xp=0, hunts_completed=0, spotlight_hits=0):
     xp = 0
     xp += 20 * len(records)
     makes = {(r.get("make") or "").strip().lower() for r in records if (r.get("make") or "").strip()}
@@ -65,5 +65,7 @@ def compute_xp(records, routes, quests_completed, events_created, checkins, rari
     xp += 25 * int(quests_completed or 0)
     xp += 30 * int(events_created or 0)
     xp += 15 * int(checkins or 0)
+    xp += 75 * int(hunts_completed or 0)
+    xp += 30 * int(spotlight_hits or 0)
     xp += int(badge_xp or 0)
     return int(xp)
