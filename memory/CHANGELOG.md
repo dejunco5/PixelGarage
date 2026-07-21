@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-06 — Security hardening pass (SEC-001/002/003 + P3) — agent-tested 15/15
+Post-audit remediation. No Critical/High existed; closed the Medium + P3 findings.
+- **SEC-001 — paid AI endpoint (vehicle-info) capped by account.** `POST /api/vehicle-info` (`routes/vehicle.py`) now returns `{guest_locked: true, specs:[], summary:'', fun_facts:[]}` (HTTP 200, **no AI call**) for guests on a cache miss; guests still receive already-cached entries. Only signed-in (non-guest) accounts trigger `generate_vehicle_info`. Frontend `VehicleInfoOverlay.jsx` renders a friendly locked message (`data-testid="info-guest-locked"`) explaining specs/lore are for signed-in drivers. User decision: policy = require account (option 1).
+- **SEC-002 — free-scan quota race closed.** `POST /api/recognize` (`routes/scan.py`) now uses a **reservation-first** pattern: insert a `scan_events` row keyed to `job_id`, then re-count; if `used > FREE_SCAN_LIMIT` delete the reservation and 402. Worker `_process_scan` no longer inserts `scan_events` and **refunds** (deletes the job_id-keyed reservation) on failure. Verified: 8 concurrent requests at 19/20 → exactly 1×200 + 7×402, count converges to exactly 20.
+- **SEC-003 — bounded/validated image ingestion.** New `services/images.py::validate_image()` — base64 decode (`validate=True`) + Pillow `verify()`, format allowlist (JPEG/PNG/WEBP), 12 MB base64 / 9 MB raw / 40 MP caps, `Image.MAX_IMAGE_PIXELS` decompression-bomb guard; raises 400/413. Applied to scan `image_base64`, profile avatar data URLs (`routes/profile.py`), and event cover data URLs (`routes/events.py`).
+- **P3 — admin search regex escape.** `routes/admin.py list_users` now `re.escape()`s the 80-char-capped search across both email+name `$regex` clauses (prevents injection/ReDoS). `.*` → literal, 0 results.
+- **P3 — login-lockout IP hardening.** `routes/auth.py::_client_ip()` reads X-Forwarded-For from the **RIGHT** by `TRUSTED_PROXY_HOPS` (default 1, `core/config.py`), so a client-injected leftmost XFF can't spoof/bypass the `{ip}:{email}` brute-force key. Verified: spoofed leftmost XFF still 429.
+- **P3 — profile picture validation.** `routes/profile.py::_validate_picture_ref()` allows only `/avatars/` presets, our media URLs (`/api/media/`, `pixelgarage/`), the unchanged existing value, or empty; rejects arbitrary external URLs. Data-URL avatars are `validate_image`'d before object-storage upload.
+- **P3 — storage SSRF guard.** `services/storage.py::_is_safe_remote_url()` blocks loopback/link-local/private/reserved/multicast/unspecified hosts on the (dormant) http(s) fetch in `load_bytes_mime_sync`.
+- Tests: `backend/tests/test_iter95_security_hardening.py` (15/15). Report: `/app/test_reports/iteration_95.json`. Guest-locked overlay frontend check marked not-testable (community has 0 collected records post 2026-07-20 reset).
+
+
 ## 2026-07-21 — Vehicle of the Week: expanded to 33 categories (+ body-type support)
 - `backend/spotlights.py` catalogue grown 10 → 33. New matcher kinds: `body` (matches the free-text `body_type` field) and `age` (year-band, min/max years old).
 - Marques (9): JDM, German, Italian, Supercar/exotic, + American, British, French, Korean, Swedish (imported from badges.py sets).
