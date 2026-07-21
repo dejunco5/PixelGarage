@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import {
   Trophy, Flame, Leaf, Bike, Palette, Truck, Route as RouteIcon,
   MapPinned, Mountain, Zap, Cog, Users, CheckCircle2, Loader2,
+  CarFront, Crown, Star, Waves, Snowflake, Dumbbell, Ship, Plane,
+  Caravan, Hourglass, Tag, Building2, Upload, TreePine, Radio,
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -9,6 +11,8 @@ import RetroLoader from "@/components/RetroLoader";
 
 const ICONS = {
   Flame, Leaf, Bike, Palette, Truck, Route: RouteIcon, MapPinned, Mountain, Zap, Cog, Trophy,
+  CarFront, Crown, Star, Waves, Snowflake, Dumbbell, Ship, Plane,
+  Caravan, Hourglass, Tag, Building2, Upload, TreePine, Radio,
 };
 
 function timeLeft(iso) {

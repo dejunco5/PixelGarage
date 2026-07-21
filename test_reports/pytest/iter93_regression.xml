@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="2" failures="1" skipped="1" tests="14" time="4.555" timestamp="2026-07-21T19:13:35.287161+00:00" hostname="agent-env-ddcb4f90-a1c5-4919-be9d-74d150966d62"><testcase classname="" name="tests.test_push_rarity_challenge" time="0.000"><error message="collection failure">tests/test_push_rarity_challenge.py:11: in &lt;module&gt;
+    MONGO_URL = os.environ["MONGO_URL"]
+                ^^^^^^^^^^^^^^^^^^^^^^^
+&lt;frozen os&gt;:679: in __getitem__
+    ???
+E   KeyError: 'MONGO_URL'</error><error message="collection failure">tests/test_push_rarity_challenge.py:11: in &lt;module&gt;
+    MONGO_URL = os.environ["MONGO_URL"]
+                ^^^^^^^^^^^^^^^^^^^^^^^
+&lt;frozen os&gt;:679: in __getitem__
+    ???
+E   KeyError: 'MONGO_URL'</error></testcase><testcase classname="tests.test_daily_quests.TestQuestsToday" name="test_returns_two_quests_scan_and_route" time="0.720" /><testcase classname="tests.test_daily_quests.TestScanQuestCompletion" name="test_collect_response_has_completed_quests_array" time="0.750"><failure message="AssertionError: demo user has no garage records&#10;assert []">tests/test_daily_quests.py:162: in test_collect_response_has_completed_quests_array
+    assert gr, "demo user has no garage records"
+E   AssertionError: demo user has no garage records
+E   assert []</failure></testcase><testcase classname="tests.test_daily_quests.TestQuestsToday" name="test_stable_across_calls_same_day" time="0.684" /><testcase classname="tests.test_daily_quests.TestScanQuestCompletion" name="test_matching_collect_completes_scan_quest_when_not_done" time="0.651"><skipped type="pytest.skip" message="scan quest already done today; nothing to complete">/app/backend/tests/test_daily_quests.py:175: scan quest already done today; nothing to complete</skipped></testcase><testcase classname="tests.test_daily_quests.TestGuestQuestsSafety" name="test_guest_quests_today_no_crash" time="0.383" /><testcase classname="tests.test_daily_quests.TestStreakSemantics" name="test_fresh_user_streak_is_zero_when_only_one_done" time="1.416" /><testcase classname="tests.test_daily_quests.TestGuestQuestsSafety" name="test_guest_write_blocked_no_crash" time="0.299" /><testcase classname="tests.test_daily_quests.TestQuestsLeaderboard" name="test_leaderboard_shape_and_me" time="0.373" /><testcase classname="tests.test_daily_quests.TestCommunityLeaderboardsQuests" name="test_quests_board_present" time="0.414" /><testcase classname="tests.test_daily_quests.TestStreakSemantics" name="test_first_quest_awards_quest_1_badge" time="0.611" /><testcase classname="tests.test_daily_quests.TestProfileQuestStats" name="test_profile_has_quest_fields" time="0.605" /><testcase classname="tests.test_daily_quests.TestRouteQuestCompletion" name="test_complete_route_quest_returns_completed_quests_and_updates_total" time="0.712" /></testsuite></testsuites>
