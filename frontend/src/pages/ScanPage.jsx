@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Crown, ScanLine } from "lucide-react";
+import { Crown, ScanLine, PartyPopper, X } from "lucide-react";
 import api from "@/lib/api";
 import CapturePanel from "@/components/CapturePanel";
 import ProcessingOverlay from "@/components/ProcessingOverlay";
@@ -10,11 +10,14 @@ import LocationPicker from "@/components/LocationPicker";
 import AdSlot from "@/components/AdSlot";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
+import { useTheme } from "@/context/ThemeContext";
 import { announceBadges, announceLevelUp } from "@/lib/badges";
 import { announceQuests } from "@/lib/quests";
 import { playSfx } from "@/lib/sfx";
 import DailyQuests from "@/components/DailyQuests";
 import PageHeader from "@/components/PageHeader";
+
+const AF_GAG_KEY = "pg-april-gag";
 
 export default function ScanPage() {
   const [status, setStatus] = useState("idle"); // idle | processing | done
@@ -25,7 +28,23 @@ export default function ScanPage() {
   const [traits, setTraits] = useState([]);
   const { user, checkAuth, logout } = useAuth();
   const { settings, fireThemeEvent } = useSettings();
+  const { holiday } = useTheme();
   const navigate = useNavigate();
+
+  // April Fools' one-day-only harmless gag — shows once during the window, tied
+  // to the active holiday so it respects the season (and PG_HOLIDAY_OVERRIDE).
+  const aprilFools = holiday?.id === "aprilfools";
+  const [gagDismissed, setGagDismissed] = useState(
+    () => localStorage.getItem(AF_GAG_KEY) === String(new Date().getFullYear())
+  );
+  const dismissGag = () => {
+    setGagDismissed(true);
+    try {
+      localStorage.setItem(AF_GAG_KEY, String(new Date().getFullYear()));
+    } catch {
+      /* ignore */
+    }
+  };
 
   // Free-tier scan quota (real users only) — drives the usage bar + post-scan Go Pro nudge.
   const showScanCount = !!user && !user.is_guest && !user.is_pro && user.scan_limit != null;
@@ -183,6 +202,34 @@ export default function ScanPage() {
         subtitle="Point your camera at any vehicle and the AI forges it into a pixel-art sprite."
         testid="scan-header"
       />
+      {aprilFools && !gagDismissed && status !== "processing" && (
+        <div
+          data-testid="april-fools-gag"
+          className="mb-8 flex items-start gap-3 rounded-2xl border-2 border-b-4 border-primary/50 bg-primary/10 px-5 py-4"
+        >
+          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+            <PartyPopper className="h-5 w-5" />
+          </span>
+          <div className="flex-1">
+            <p className="font-fredoka text-base font-bold text-foreground">
+              System notice: Rubber Duck Protocol active
+            </p>
+            <p className="font-nunito text-sm text-muted-foreground">
+              Due to a rare cosmic glitch, any vehicle you scan today may be legally
+              reclassified as a rubber duck. Our lawyers are quacking on it. Scan responsibly!
+              <span className="ml-1 font-semibold text-primary">Happy April Fools' 🦆</span>
+            </p>
+          </div>
+          <button
+            data-testid="april-fools-gag-dismiss"
+            onClick={dismissGag}
+            aria-label="Dismiss"
+            className="shrink-0 rounded-lg p-1.5 text-muted-foreground hover:bg-muted"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
       {showScanCount && status !== "done" && (
         <div
           data-testid="scan-usage"
