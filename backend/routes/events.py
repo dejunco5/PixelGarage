@@ -195,7 +195,7 @@ async def create_event(req: EventCreate, user: dict = Depends(current_user)):
         "updated_at": now,
     }
     await db.events.insert_one(doc)
-    _, new_badges = await apply_badges(user)
+    _, new_badges, _lvl = await apply_badges(user)
     result = await _public(doc, user["user_id"])
     result["new_badges"] = new_badges
     return result
@@ -440,7 +440,7 @@ async def checkin_event(event_id: str, req: EventCheckin, user: dict = Depends(c
             "lng": req.lng,
             "verified": verified,
         })
-        _, new_badges = await apply_badges(user)
+        _, new_badges, _lvl = await apply_badges(user)
     count = await db.event_checkins.count_documents(
         {"event_id": event_id, "occurrence_date": occ_date}
     )

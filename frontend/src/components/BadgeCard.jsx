@@ -27,9 +27,13 @@ export default function BadgeCard({ badge, mystery = false, isNew = false }) {
   const Icon = ICONS[badge.icon] || Sparkles;
   const earned = badge.earned;
   const color = tierColor(badge.tier);
+  const p = badge.progress;
+  const inProgress = !earned && p && p.current > 0 && p.target;
+  const pct = inProgress ? Math.min(100, Math.round((p.current / p.target) * 100)) : 0;
 
-  // Mystery mode: hide unearned badge identity to spark discovery.
-  if (mystery && !earned) {
+  // Mystery mode: hide unearned badge identity to spark discovery — unless it's
+  // already in progress, in which case reveal it as a concrete next goal.
+  if (mystery && !earned && !inProgress) {
     return (
       <div
         data-testid={`badge-${badge.id}`}
@@ -91,6 +95,19 @@ export default function BadgeCard({ badge, mystery = false, isNew = false }) {
         >
           {badge.tier} · unlocked
         </span>
+      ) : inProgress ? (
+        <div className="mt-1 w-full" data-testid={`badge-progress-${badge.id}`}>
+          <div className="mb-1 flex items-center justify-between font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
+            <span>{Math.min(p.current, p.target)}/{p.target}</span>
+            <span>{pct}%</span>
+          </div>
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+            <div
+              className="h-full rounded-full transition-[width] duration-500"
+              style={{ width: `${Math.max(pct, 4)}%`, background: color }}
+            />
+          </div>
+        </div>
       ) : (
         <span className="mt-1 font-vt323 text-sm uppercase tracking-widest text-muted-foreground">
           locked

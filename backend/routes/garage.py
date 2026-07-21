@@ -83,14 +83,14 @@ async def collect_record(
 
     # Recompute badges over the user's collected records + routes.
     completed_quests = await evaluate_quests(user, "scan", doc)
-    _, new_badges = await apply_badges(user)
+    _, new_badges, level_up = await apply_badges(user)
 
     # Celebrate if this collected vehicle is one of the community's Rarest Finds.
     if doc.get("collected"):
         from routes.community import maybe_notify_rarest
         await maybe_notify_rarest(record_id)
 
-    return {"record": doc, "new_badges": new_badges, "completed_quests": completed_quests}
+    return {"record": doc, "new_badges": new_badges, "completed_quests": completed_quests, "level_up": level_up}
 
 
 @router.put("/garage/{record_id}/notes")

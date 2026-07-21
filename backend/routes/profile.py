@@ -12,7 +12,9 @@ from core.db import db
 from core.deps import current_user
 from models.schemas import ProfileUpdate, SettingsUpdate
 from services.users import public_user, user_is_pro, user_is_admin, user_is_supporter, user_is_founder
-from badges import BADGES
+from services.gamification import _record_rarities
+from services.leveling import level_info, compute_xp, level_from_xp, TIER_XP
+from badges import BADGES, badge_progress
 
 router = APIRouter()
 
@@ -21,8 +23,9 @@ router = APIRouter()
 async def get_profile(user: dict = Depends(current_user)):
     records = await db.car_records.find(
         {"user_id": user["user_id"], "collected": {"$ne": False}},
-        {"_id": 0, "make": 1, "model": 1, "vehicle_type": 1, "created_at": 1},
-    ).to_list(1000)
+        {"_id": 0, "make": 1, "model": 1, "vehicle_type": 1, "color": 1, "livery": 1,
+         "traits": 1, "owned": 1, "lat": 1, "lng": 1, "created_at": 1},
+    ).to_list(2000)
     known = [r for r in records if str(r.get("make", "")).lower() not in ("", "unknown")]
     unique_makes = {str(r.get("make", "")).strip().lower() for r in known}
     unique_models = {
@@ -39,10 +42,30 @@ async def get_profile(user: dict = Depends(current_user)):
     ).to_list(5000)
     total_distance_km = sum((r.get("distance_km") or 0) for r in routes)
     earned = set(user.get("earned_badges", []))
-    badges = [{**b, "earned": b["id"] in earned} for b in BADGES]
+    quests_completed = int(user.get("total_quests_completed") or 0)
+    events_created = await db.events.count_documents(
+        {"creator_id": user["user_id"], "status": {"$ne": "hidden"}}
+    )
+    checkins = await db.event_checkins.count_documents({"user_id": user["user_id"]})
+    rarities = await _record_rarities(records)
+    prog = badge_progress(records, routes, quests_completed, events_created, checkins, rarities)
+    badges = [{**b, "earned": b["id"] in earned, "progress": prog.get(b["id"])} for b in BADGES]
     streak = user.get("quest_streak") or {"count": 0, "last_date": None}
+
+    # One-time XP backfill for existing users (computed from data already fetched).
+    xp_stored = user.get("xp")
+    if xp_stored is None:
+        tier_by_id = {b["id"]: b.get("tier") for b in BADGES}
+        badge_xp = sum(TIER_XP.get(tier_by_id.get(bid), 40) for bid in earned)
+        xp_stored = compute_xp(records, routes, quests_completed, events_created, checkins, rarities, badge_xp)
+        await db.users.update_one(
+            {"user_id": user["user_id"]},
+            {"$set": {"xp": xp_stored, "level": level_from_xp(xp_stored)}},
+        )
+
     return {
         "user": public_user(user),
+        "level": level_info(xp_stored or 0),
         "stats": {
             "total_scans": len(known),
             "unique_makes": len(unique_makes),
@@ -52,7 +75,7 @@ async def get_profile(user: dict = Depends(current_user)):
             "distance_km": total_distance_km,
             "badges_earned": len(earned),
             "badges_total": len(BADGES),
-            "quests_completed": int(user.get("total_quests_completed") or 0),
+            "quests_completed": quests_completed,
             "quest_streak": int(streak.get("count") or 0),
         },
         "badges": badges,
@@ -148,6 +171,7 @@ async def public_profile(user_id: str, _: dict = Depends(current_user)):
         "name": u.get("name"),
         "picture": u.get("picture"),
         "bio": u.get("bio"),
+        "level": level_info(u.get("xp") or 0),
         "is_pro": user_is_pro(u),
         "is_admin": user_is_admin(u),
         "is_founder": user_is_founder(u),

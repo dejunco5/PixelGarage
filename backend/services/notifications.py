@@ -385,3 +385,11 @@ async def notify_follow(user_id, follower_id):
         f"{name} started following you.",
         "UserPlus", link=f"/u/{follower_id}",
     )
+
+
+async def notify_level_up(user_id, level, title):
+    await notify(
+        user_id, "level", f"Level {level} reached! \U0001F389",
+        f"You're now a {title}. Keep scanning, driving and collecting to level up!",
+        "TrendingUp", link="/profile", dedupe_key=f"level:{level}",
+    )

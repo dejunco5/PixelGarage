@@ -597,3 +597,82 @@ def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, 
     earned |= _rarity_badges(rarities)
     earned |= _secret_badges(makes, distinct_types, wcats)
     return earned
+
+
+
+# Badge id -> (metric_key, target) for count-based badges, so the UI can show
+# progress toward the next locked badge. Non-count badges have no progress bar.
+_PROGRESS_SPECS = {
+    "first_scan": ("scans", 1), "scans_5": ("scans", 5), "scans_10": ("scans", 10),
+    "scans_25": ("scans", 25), "scans_50": ("scans", 50), "scans_75": ("scans", 75),
+    "scans_100": ("scans", 100), "scans_150": ("scans", 150), "scans_200": ("scans", 200),
+    "scans_250": ("scans", 250), "scans_500": ("scans", 500),
+    "unique_5": ("models", 5), "unique_10": ("models", 10), "unique_25": ("models", 25), "unique_50": ("models", 50),
+    "makes_5": ("makes", 5), "makes_10": ("makes", 10), "makes_25": ("makes", 25),
+    "all_terrain": ("types", 4), "types_8": ("types", 8), "types_all": ("types", 15),
+    "places_3": ("places", 3), "places_5": ("places", 5), "places_10": ("places", 10), "globetrotter": ("places", 20),
+    "rainbow_5": ("colors", 5), "rainbow_10": ("colors", 10),
+    "livery_1": ("liveries", 1), "livery_5": ("liveries", 5), "livery_10": ("liveries", 10),
+    "livery_distinct_5": ("liveries_distinct", 5),
+    "trait_variety_5": ("traits", 5), "trait_variety_10": ("traits", 10), "trait_variety_15": ("traits", 15),
+    "owner_1": ("owned", 1), "fleet_5": ("owned", 5), "fleet_10": ("owned", 10),
+    "streak_3": ("streak", 3), "streak_7": ("streak", 7), "streak_30": ("streak", 30),
+    "first_route": ("routes", 1), "routes_5": ("routes", 5), "routes_10": ("routes", 10), "routes_25": ("routes", 25),
+    "dist_10": ("distance", 10), "dist_50": ("distance", 50), "dist_100": ("distance", 100),
+    "dist_500": ("distance", 500), "dist_1000": ("distance", 1000),
+    "quest_1": ("quests", 1), "quest_10": ("quests", 10), "quest_25": ("quests", 25),
+    "quest_50": ("quests", 50), "quest_100": ("quests", 100),
+    "host_1": ("events", 1), "host_5": ("events", 5), "host_10": ("events", 10),
+    "checkin_1": ("checkins", 1), "checkin_5": ("checkins", 5), "checkin_15": ("checkins", 15),
+    "rarity_legendary_1": ("legendary", 1), "rarity_legendary_3": ("legendary", 3),
+    "rarity_epic_5": ("epic_plus", 5),
+}
+
+
+def _badge_metrics(records, routes, quests_completed, events_created, checkins, rarities):
+    known = _known_records(records)
+    located = [r for r in known if r.get("lat") is not None and r.get("lng") is not None]
+    liveries = [
+        _norm(r.get("livery")) for r in known
+        if _norm(r.get("livery")) not in ("", "unknown", "n/a", "none", "null")
+    ]
+    all_traits = set()
+    for r in known:
+        all_traits.update([t for t in (r.get("traits") or []) if t])
+    dts = [d for d in (_parse_dt(r.get("created_at")) for r in known) if d]
+    routes = routes or []
+    return {
+        "scans": len(known),
+        "models": len({(_norm(r.get("make")), _norm(r.get("model"))) for r in known}),
+        "makes": len({_norm(r.get("make")) for r in known if _norm(r.get("make")) not in ("", "unknown")}),
+        "types": len({
+            _norm(r.get("vehicle_type")) for r in known
+            if _norm(r.get("vehicle_type")) not in ("", "none", "unknown", "n/a")
+        }),
+        "places": len({(round(r["lat"], 1), round(r["lng"], 1)) for r in located}),
+        "colors": len({
+            _norm(r.get("color")) for r in known
+            if _norm(r.get("color")) not in ("", "unknown", "n/a", "none")
+        }),
+        "liveries": len(liveries),
+        "liveries_distinct": len(set(liveries)),
+        "traits": len(all_traits),
+        "owned": sum(1 for r in known if r.get("owned")),
+        "streak": _longest_streak([d.date() for d in dts]) if dts else 0,
+        "routes": len(routes),
+        "distance": int(sum((r.get("distance_km") or 0) for r in routes)),
+        "quests": int(quests_completed or 0),
+        "events": int(events_created or 0),
+        "checkins": int(checkins or 0),
+        "legendary": sum(1 for rr in (rarities or []) if rr and rr.get("tier") == "legendary"),
+        "epic_plus": sum(1 for rr in (rarities or []) if rr and rr.get("tier") in ("epic", "legendary")),
+    }
+
+
+def badge_progress(records, routes, quests_completed, events_created, checkins, rarities):
+    """Return {badge_id: {current, target}} for count-based badges."""
+    m = _badge_metrics(records, routes, quests_completed, events_created, checkins, rarities)
+    out = {}
+    for bid, (metric, target) in _PROGRESS_SPECS.items():
+        out[bid] = {"current": int(m.get(metric, 0)), "target": target}
+    return out
