@@ -64,7 +64,9 @@ async def vehicle_info(req: VehicleInfoRequest, _: dict = Depends(current_user))
         "gen_key": gen_key,
         "specs": {"$exists": True, "$ne": []},
     }
-    if ryear is not None:
+    if ryear is not None and not gen_key:
+        # Only fall back to the year window when no generation is known — when a
+        # generation is provided, gen_key + trim_key fully identify the entry.
         q["year_start"] = {"$lte": ryear}
         q["year_end"] = {"$gte": ryear}
     cached = await db.vehicle_info.find_one(q, {"_id": 0})
