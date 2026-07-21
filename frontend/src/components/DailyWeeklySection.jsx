@@ -3,9 +3,10 @@ import { useAuth } from "@/context/AuthContext";
 import { SectionHeading, RevealSection } from "@/components/SectionHeading";
 import DailyQuests from "@/components/DailyQuests";
 import WeeklyChallenge from "@/components/WeeklyChallenge";
+import SpotlightCard from "@/components/SpotlightCard";
 
-// Groups the recurring engagement widgets: today's quests + the weekly
-// community challenge. Logged-in only (guests have nothing to track here).
+// Groups the recurring engagement widgets: today's quests, the weekly community
+// challenge, and the weekly Vehicle-of-the-Week spotlight. Logged-in only.
 export default function DailyWeeklySection() {
   const { user } = useAuth();
   if (!user || user.is_guest) return null;
@@ -23,6 +24,7 @@ export default function DailyWeeklySection() {
         <DailyQuests className="h-full" />
         <WeeklyChallenge className="h-full" />
       </div>
+      <SpotlightCard />
     </RevealSection>
   );
 }
