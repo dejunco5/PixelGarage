@@ -1,12 +1,10 @@
 import { Link } from "react-router-dom";
 import { ScanLine, Route as RouteIcon, CalendarPlus, ArrowRight } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import DailyQuests from "@/components/DailyQuests";
-import HolidayHunt from "@/components/HolidayHunt";
-import SpotlightCard from "@/components/SpotlightCard";
 import StreakRiskBanner from "@/components/StreakRiskBanner";
-import WeeklyChallenge from "@/components/WeeklyChallenge";
 import HomeBanner from "@/components/HomeBanner";
+import SeasonalSection from "@/components/SeasonalSection";
+import DailyWeeklySection from "@/components/DailyWeeklySection";
 
 function ChoiceCard({ to, testid, Icon, tag, title, prompt, cta }) {
   return (
@@ -40,19 +38,14 @@ export default function HomePage() {
       <StreakRiskBanner />
       <HomeBanner firstName={firstName} />
 
-      <div className="mb-6">
-        <HolidayHunt />
+      {/* Grouped engagement: seasonal (what's live now) then recurring dailies. */}
+      <div className="mt-8 flex flex-col gap-10">
+        <SeasonalSection />
+        <DailyWeeklySection />
       </div>
 
-      <div className="mb-6">
-        <SpotlightCard />
-      </div>
-
-      <div className="mb-6">
-        <DailyQuests />
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Primary actions */}
+      <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         <ChoiceCard
           to="/scan"
           testid="home-scan-card"
@@ -80,10 +73,6 @@ export default function HomePage() {
           prompt="Rally the community for a meetup, cruise, or show — set the place and time, and drivers nearby can join in."
           cta="Start planning"
         />
-      </div>
-
-      <div className="mt-6">
-        <WeeklyChallenge />
       </div>
     </div>
   );

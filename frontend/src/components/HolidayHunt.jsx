@@ -1,37 +1,16 @@
-import { useState, useEffect, useCallback } from "react";
 import { PartyPopper, Check, Trophy } from "lucide-react";
-import api from "@/lib/api";
-import { useAuth } from "@/context/AuthContext";
-import { QUESTS_REFRESH_EVENT } from "@/lib/quests";
 
-// Themed multi-step scan challenge, shown only while a hunt-enabled holiday is
-// active. Progress advances as matching vehicles are collected.
-export default function HolidayHunt({ className = "" }) {
-  const { user } = useAuth();
-  const [hunt, setHunt] = useState(null);
-
-  const load = useCallback(() => {
-    if (!user || user.is_guest) return;
-    api
-      .get("/hunts/active")
-      .then(({ data }) => setHunt(data.active || null))
-      .catch(() => setHunt(null));
-  }, [user]);
-
-  useEffect(() => {
-    load();
-    window.addEventListener(QUESTS_REFRESH_EVENT, load);
-    return () => window.removeEventListener(QUESTS_REFRESH_EVENT, load);
-  }, [load]);
-
-  if (!user || user.is_guest || !hunt) return null;
+// Presentational holiday-hunt card. `hunt` is fetched by the parent section so
+// the section can decide its grid layout. Renders nothing without a hunt.
+export default function HolidayHunt({ hunt }) {
+  if (!hunt) return null;
 
   const doneCount = hunt.steps.filter((s) => s.done).length;
 
   return (
-    <section
+    <div
       data-testid="holiday-hunt"
-      className="rounded-2xl border-2 border-b-4 border-primary/50 bg-primary/5 p-5"
+      className="flex h-full flex-col rounded-2xl border-2 border-b-4 border-primary/50 bg-primary/5 p-5"
     >
       <div className="mb-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
@@ -39,9 +18,9 @@ export default function HolidayHunt({ className = "" }) {
             <PartyPopper className="h-4 w-4" />
           </span>
           <div>
-            <h2 className="font-fredoka text-lg font-bold leading-tight text-foreground">
+            <h3 className="font-fredoka text-lg font-bold leading-tight text-foreground">
               {hunt.title}
-            </h2>
+            </h3>
             <p className="font-vt323 text-[11px] uppercase tracking-widest text-secondary">
               Holiday hunt · limited time
             </p>
@@ -61,7 +40,7 @@ export default function HolidayHunt({ className = "" }) {
         )}
       </div>
 
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-1 flex-col gap-2.5">
         {hunt.steps.map((s) => (
           <div
             key={s.id}
@@ -94,12 +73,12 @@ export default function HolidayHunt({ className = "" }) {
             </span>
           </div>
         ))}
-        <p className="mt-1 font-nunito text-xs text-muted-foreground">
+        <p className="mt-auto pt-1 font-nunito text-xs text-muted-foreground">
           {hunt.completed
             ? "Hunt complete — you bagged the Holiday Hunter badge and bonus XP. Nicely hunted!"
             : "Scan & collect matching vehicles before the holiday ends to earn the Holiday Hunter badge + bonus XP."}
         </p>
       </div>
-    </section>
+    </div>
   );
 }

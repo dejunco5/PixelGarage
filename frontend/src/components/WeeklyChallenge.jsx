@@ -39,7 +39,7 @@ function Avatar({ c }) {
   );
 }
 
-export default function WeeklyChallenge({ compact = false }) {
+export default function WeeklyChallenge({ compact = false, className = "" }) {
   const { user } = useAuth();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -78,7 +78,7 @@ export default function WeeklyChallenge({ compact = false }) {
   return (
     <section
       data-testid="weekly-challenge"
-      className={`card-cozy p-5 ${compact ? "" : "sm:p-6"}`}
+      className={`card-cozy p-5 ${compact ? "" : "sm:p-6"} ${className}`}
     >
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
