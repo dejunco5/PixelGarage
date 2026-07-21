@@ -72,6 +72,12 @@ HOLIDAYS = [
 HOLIDAY_IDS = [h["id"] for h in HOLIDAYS]
 HOLIDAY_MAP = {h["id"]: h for h in HOLIDAYS}
 
+# Seasonal-leaderboard metric per holiday: "hauls" (vehicles collected in window)
+# or "miles" (route distance in window). Defaults to "hauls".
+SEASONAL_METRIC = {
+    "nye": "miles", "midsummer": "miles", "oktoberfest": "miles",
+}
+
 
 def _window_for(hid: str, year: int):
     if hid in _FIXED:
@@ -123,6 +129,41 @@ def active_holiday(dt: datetime | None = None):
 def active_badge_ids(dt: datetime) -> set:
     """Holiday badge ids whose window contains `dt` (for badge evaluation)."""
     return {f"hol_{h['id']}" for h in HOLIDAYS if holiday_active(h["id"], dt)}
+
+
+def _window_dt(win, ref_year: int):
+    """Concrete UTC (start, end) datetimes for a (sm,sd,em,ed) window in a year;
+    end is inclusive to end-of-day, and wraps into the next year when needed."""
+    sm, sd, em, ed = win
+    start = datetime(ref_year, sm, sd, 0, 0, 0, tzinfo=timezone.utc)
+    end_year = ref_year + 1 if (sm, sd) > (em, ed) else ref_year
+    end = datetime(end_year, em, ed, 23, 59, 59, tzinfo=timezone.utc)
+    return start, end
+
+
+def active_window_range(dt: datetime | None = None):
+    """The concrete date range of the currently-active holiday window, or None.
+    Returns {id, label, start, end}. Honors PG_HOLIDAY_OVERRIDE (falls back to
+    the current year's window for the forced holiday when off-season)."""
+    dt = dt or datetime.now(timezone.utc)
+    h = active_holiday(dt)
+    if not h:
+        return None
+    hid = h["id"]
+    # Prefer the window instance that actually contains `dt` (this year or prev
+    # year for wrapping windows like NYE/Kwanzaa).
+    for yr in (dt.year, dt.year - 1):
+        win = _window_for(hid, yr)
+        if win:
+            s, e = _window_dt(win, yr)
+            if s <= dt <= e:
+                return {"id": hid, "label": h["label"], "start": s, "end": e}
+    # Forced via override while off-season: use this year's window if defined.
+    win = _window_for(hid, dt.year)
+    if win:
+        s, e = _window_dt(win, dt.year)
+        return {"id": hid, "label": h["label"], "start": s, "end": e}
+    return None
 
 
 _MONTHS = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun",

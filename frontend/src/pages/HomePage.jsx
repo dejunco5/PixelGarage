@@ -2,6 +2,8 @@ import { Link } from "react-router-dom";
 import { ScanLine, Route as RouteIcon, CalendarPlus, ArrowRight } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import DailyQuests from "@/components/DailyQuests";
+import HolidayHunt from "@/components/HolidayHunt";
+import SpotlightCard from "@/components/SpotlightCard";
 import StreakRiskBanner from "@/components/StreakRiskBanner";
 import WeeklyChallenge from "@/components/WeeklyChallenge";
 import HomeBanner from "@/components/HomeBanner";
@@ -37,6 +39,14 @@ export default function HomePage() {
     <div data-testid="home-page" className="mx-auto max-w-4xl">
       <StreakRiskBanner />
       <HomeBanner firstName={firstName} />
+
+      <div className="mb-6">
+        <HolidayHunt />
+      </div>
+
+      <div className="mb-6">
+        <SpotlightCard />
+      </div>
 
       <div className="mb-6">
         <DailyQuests />

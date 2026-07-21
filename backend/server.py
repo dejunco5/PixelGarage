@@ -28,6 +28,8 @@ from routes.geo import router as geo_router
 from routes.themes import router as themes_router
 from routes.avatars import router as avatars_router
 from routes.events import router as events_router
+from routes.hunts import router as hunts_router
+from routes.spotlights import router as spotlights_router
 from core.backup import start_backup_scheduler
 from core.digest import start_engagement_scheduler
 
@@ -47,7 +49,7 @@ for r in (auth_router, scan_router, garage_router, profile_router,
           vehicle_router, community_router, payments_router, trips_router,
           share_router, support_router, admin_router, quests_router,
           notifications_router, geo_router, themes_router, avatars_router, events_router,
-          push_router, social_router):
+          push_router, social_router, hunts_router, spotlights_router):
     api_router.include_router(r)
 
 app.include_router(api_router)

@@ -165,6 +165,8 @@ _add("secret_petrol_sparks", "Petrol & Sparks", "Collect both an EV and an exoti
 _add("secret_land_sea_air", "Land, Sea & Air", "Collect a road vehicle, a boat, and something that flies.", "Globe", "platinum")
 _add("secret_weatherproof", "Weatherproof", "Drive routes in 3 different weather conditions.", "CloudSun", "diamond")
 _add("garage_whisperer", "Garage Whisperer", "Warm up the garage from the home banner.", "Wrench", "gold")
+_add("holiday_hunter", "Holiday Hunter", "Complete a holiday hunt.", "PartyPopper", "gold")
+_add("spotlight_spotter", "Spotlight Spotter", "Scan a featured Vehicle of the Week.", "Star", "gold")
 
 # Seasonal
 _add("weekend_warrior", "Weekend Warrior", "Scan a vehicle on a weekend.", "CalendarDays", "bronze")
@@ -566,7 +568,7 @@ def _generation_badges(known):
     return earned
 
 
-def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, checkins=0, rarities=None, secret_progress=None):
+def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, checkins=0, rarities=None, secret_progress=None, hunts_completed=0, spotlight_hits=0):
     """records + routes (list of dicts) + quests_completed -> set of earned badge ids."""
     routes = routes or []
     known = _known_records(records)
@@ -600,6 +602,10 @@ def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, 
     earned |= _secret_badges(makes, distinct_types, wcats)
     if (secret_progress or {}).get("garage_warmed"):
         earned.add("garage_whisperer")
+    if int(hunts_completed or 0) >= 1:
+        earned.add("holiday_hunter")
+    if int(spotlight_hits or 0) >= 1:
+        earned.add("spotlight_spotter")
     return earned
 
 

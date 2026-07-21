@@ -22,7 +22,7 @@ async def apply_badges(user: dict):
     user_id = user["user_id"]
     fresh = await db.users.find_one(
         {"user_id": user_id},
-        {"_id": 0, "earned_badges": 1, "total_quests_completed": 1, "xp": 1, "secret_progress": 1},
+        {"_id": 0, "earned_badges": 1, "total_quests_completed": 1, "xp": 1, "secret_progress": 1, "hunts_completed": 1, "spotlight_hits": 1},
     ) or {}
     records = await db.car_records.find(
         {"user_id": user_id, "collected": {"$ne": False}}, _REC_FIELDS
@@ -36,16 +36,19 @@ async def apply_badges(user: dict):
 
     rarities = await _record_rarities(records)
     quests_completed = int(fresh.get("total_quests_completed") or 0)
+    hunts_completed = int(fresh.get("hunts_completed") or 0)
+    spotlight_hits = int(fresh.get("spotlight_hits") or 0)
 
     earned = evaluate_badges(
         records, routes, quests_completed, events_created, checkins, rarities,
-        secret_progress=fresh.get("secret_progress"),
+        secret_progress=fresh.get("secret_progress"), hunts_completed=hunts_completed,
+        spotlight_hits=spotlight_hits,
     )
     previous = set(fresh.get("earned_badges", []))
     new_ids = earned - previous
 
     badge_xp = sum(TIER_XP.get(_TIER_BY_BADGE.get(bid), 40) for bid in earned)
-    xp = compute_xp(records, routes, quests_completed, events_created, checkins, rarities, badge_xp)
+    xp = compute_xp(records, routes, quests_completed, events_created, checkins, rarities, badge_xp, hunts_completed, spotlight_hits)
     had_xp = fresh.get("xp") is not None
     old_level = level_from_xp(fresh.get("xp") or 0)
     new_level = level_from_xp(xp)

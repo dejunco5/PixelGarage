@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   TrendingUp, Shapes, Trophy, Zap, Gauge, Gem, MapPin, CalendarPlus,
-  Route as RouteIcon, Users, Layers, Compass, Award, User, Flame, Sticker, Palette, Heart, Target, X,
+  Route as RouteIcon, Users, Layers, Compass, Award, User, Flame, Sticker, Palette, Heart, Target, X, PartyPopper,
 } from "lucide-react";
 import api from "@/lib/api";
 import RoutePreview from "@/components/RoutePreview";
@@ -60,6 +60,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
   const myId = user?.user_id;
   const [stats, setStats] = useState(null);
   const [boards, setBoards] = useState(null);
+  const [seasonal, setSeasonal] = useState(null);
   const [rarest, setRarest] = useState([]);
   const [topHearts, setTopHearts] = useState([]);
   const [typeCounts, setTypeCounts] = useState(null);
@@ -95,6 +96,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
   useEffect(() => {
     api.get("/community/stats").then(({ data }) => setStats(data)).catch(() => setStats({}));
     api.get("/community/leaderboards").then(({ data }) => setBoards(data)).catch(() => setBoards({}));
+    api.get("/community/seasonal-leaderboard").then(({ data }) => setSeasonal(data.active || null)).catch(() => setSeasonal(null));
     api.get("/community/rarest?limit=6").then(({ data }) => setRarest(data || [])).catch(() => setRarest([]));
     api.get("/community/top-hearts?limit=6").then(({ data }) => setTopHearts(data || [])).catch(() => setTopHearts([]));
     api.get("/feed/type-counts").then(({ data }) => setTypeCounts(data.counts || {})).catch(() => setTypeCounts({}));
@@ -486,6 +488,78 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
               </button>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* Seasonal leaderboard — only while a holiday window is active */}
+      {seasonal && (
+        <div
+          data-testid="seasonal-leaderboard"
+          className="mt-7 rounded-2xl border-2 border-b-4 border-primary/50 bg-primary/5 p-4"
+        >
+          <div className="mb-3 flex items-center gap-2">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/15 text-primary">
+              <PartyPopper className="h-4 w-4" />
+            </span>
+            <div>
+              <h3 className="font-fredoka text-lg font-bold leading-tight text-foreground">
+                {seasonal.label}
+              </h3>
+              <p className="font-vt323 text-xs uppercase tracking-wider text-secondary">
+                Limited-time board · ends when the holiday does
+              </p>
+            </div>
+          </div>
+          {seasonal.board.length === 0 ? (
+            <p className="py-4 text-center font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
+              No entries yet — be the first to top it!
+            </p>
+          ) : (
+            <ol data-testid="seasonal-lb-list" className="flex flex-col gap-1.5">
+              {seasonal.board.map((r, i) => {
+                const isMe = r.user_id && r.user_id === myId;
+                return (
+                  <li key={`${r.user_id}-${i}`}>
+                    <button
+                      data-testid={`seasonal-lb-row-${i}`}
+                      onClick={() => r.user_id && navigate(`/u/${r.user_id}`)}
+                      disabled={!r.user_id}
+                      className={`flex w-full items-center gap-3 rounded-xl border-2 px-3 py-2 text-left transition-transform hover:-translate-y-0.5 disabled:cursor-default ${
+                        isMe ? "border-primary bg-primary/10" : "border-border bg-card"
+                      }`}
+                    >
+                      <span
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 font-fredoka text-xs font-bold ${
+                          RANK_STYLE[i] || "border-border bg-muted text-muted-foreground"
+                        }`}
+                      >
+                        {i + 1}
+                      </span>
+                      {r.picture ? (
+                        <img src={r.picture} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+                      ) : (
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+                          <User className="h-3.5 w-3.5" />
+                        </span>
+                      )}
+                      <span className="min-w-0 flex-1 truncate font-fredoka text-sm font-semibold text-foreground">
+                        {r.name}
+                        {isMe && <span className="ml-1.5 text-primary">(You)</span>}
+                      </span>
+                      <span className="shrink-0 font-fredoka text-sm font-bold text-primary">
+                        {seasonal.metric === "miles" ? formatDistance(r.value) : r.value}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          {seasonal.me && (
+            <p data-testid="seasonal-lb-me" className="mt-3 text-center font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
+              You're #{seasonal.me.rank} · {seasonal.metric === "miles" ? formatDistance(seasonal.me.value) : seasonal.me.value}
+            </p>
+          )}
         </div>
       )}
 
