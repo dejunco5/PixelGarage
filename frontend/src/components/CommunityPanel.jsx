@@ -69,6 +69,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
   const rarestRef = useRef(null);
   const lovedRef = useRef(null);
   const leaderboardRef = useRef(null);
+  const seasonalRef = useRef(null);
   const sectionNavRef = useRef(null);
   const lastPanelKey = useRef(null);
   const spyLock = useRef(0);
@@ -155,6 +156,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
     const ready =
       (panel === "rarest" && rarest.length) ||
       (panel === "loved" && topHearts.length) ||
+      (panel === "seasonal" && !!seasonal) ||
       (panel === "leaderboards" && !!boards);
     if (!ready) return;
     lastPanelKey.current = key;
@@ -162,7 +164,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
     let tries = 0;
     let raf = 0;
     let flashTimer = 0;
-    const refFor = { rarest: rarestRef, loved: lovedRef, leaderboards: leaderboardRef };
+    const refFor = { rarest: rarestRef, loved: lovedRef, leaderboards: leaderboardRef, seasonal: seasonalRef };
     const attempt = () => {
       const el = (refFor[panel] || rarestRef).current;
       // offsetParent is null while the panel is display:none (Feed view).
@@ -179,7 +181,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
       cancelAnimationFrame(raf);
       clearTimeout(flashTimer);
     };
-  }, [searchParams, rarest, topHearts, boards]);
+  }, [searchParams, rarest, topHearts, boards, seasonal]);
 
   // Deep-link from a "Spotlight" notification: center + flash the exact vehicle tile.
   // Re-runs whenever the focusTile param changes (so it works even when already on
@@ -494,8 +496,11 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
       {/* Seasonal leaderboard — only while a holiday window is active */}
       {seasonal && (
         <div
+          ref={seasonalRef}
           data-testid="seasonal-leaderboard"
-          className="mt-7 rounded-2xl border-2 border-b-4 border-primary/50 bg-primary/5 p-4"
+          className={`mt-7 scroll-mt-[calc(var(--app-header-h)_+_60px)] rounded-2xl border-2 border-b-4 border-primary/50 bg-primary/5 p-4 transition-shadow duration-500 ${
+            flash === "seasonal" ? "ring-4 ring-primary/50 ring-offset-2 ring-offset-background" : ""
+          }`}
         >
           <div className="mb-3 flex items-center gap-2">
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/15 text-primary">
