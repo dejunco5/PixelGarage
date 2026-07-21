@@ -632,3 +632,8 @@
 ## Overlay specs caption — photo vs generation-typical (2026-06)
 - Added an italic caption below the VehicleInfoOverlay spec grid (data-testid info-specs-caption): "Reference figures typical for the {generation} generation — Body Style is read from your photo." (falls back to "this model" when no generation). Shown only once the encyclopedia specs load, so users clearly see which values are photo-specific (Body Style) vs generation-general reference figures.
 - Verified via screenshot (Ford Mustang GT / S550): caption renders, Body Style tile shows recognized "Coupe" first, no duplicate body-style spec, encyclopedia summary is generation-specific. QA seed + cache cleaned up.
+
+## Photo-specific tile — camera icon + theme-aware accent (2026-06)
+- VehicleInfoOverlay Spec tile gained optional `Icon` + `accent` props. The recognized "Body Style" tile now shows a lucide Camera icon top-right (data-testid info-body-style-icon) plus an accent: thicker left border (border-l-4 border-primary) and a ring (ring-2 ring-primary/25), marking it as read-from-your-photo vs the generation-typical reference tiles.
+- Accent is THEME-AWARE: uses Tailwind primary tokens (border-primary/ring-primary/text-primary → hsl(var(--primary))), so it recolors across all 10 themes; nothing hardcoded.
+- Verified via screenshot (default theme): camera icon + gold ring/left-border on the Body Style tile, distinct from neighbors. Removed the temporary /public/icon-preview.html mockup and cleaned up QA seed + cache.

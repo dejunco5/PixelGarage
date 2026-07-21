@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Key, MapPin, Route as RouteIcon, Clock, Share2, Tag, Trash2, GitBranch, Image as ImageIcon, ImageOff } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Key, MapPin, Route as RouteIcon, Clock, Share2, Tag, Trash2, GitBranch, Image as ImageIcon, ImageOff, Camera } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import SpotlightPills from "@/components/SpotlightPills";
@@ -17,9 +17,13 @@ import { useConfirm } from "@/context/ConfirmContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
 import { useSettings } from "@/context/SettingsContext";
 
-function Spec({ label, value, testid }) {
+function Spec({ label, value, testid, Icon, accent }) {
   return (
-    <div data-testid={testid} className="card-cozy p-3">
+    <div
+      data-testid={testid}
+      className={`card-cozy relative p-3 ${Icon ? "pr-9" : ""} ${accent ? "border-primary border-l-4 ring-2 ring-primary/25" : ""}`}
+    >
+      {Icon && <Icon data-testid={testid ? `${testid}-icon` : undefined} className="absolute right-3 top-3 h-4 w-4 text-primary/90" />}
       <p className="font-vt323 text-base uppercase tracking-wider text-primary">{label}</p>
       <p className="mt-1 font-fredoka text-sm font-semibold text-foreground">{value}</p>
     </div>
@@ -458,7 +462,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
               data-testid="info-specs"
               className="grid grid-cols-2 gap-3 sm:grid-cols-3"
             >
-              {bodyType && <Spec testid="info-body-style" label="Body Style" value={bodyType} />}
+              {bodyType && <Spec testid="info-body-style" label="Body Style" value={bodyType} Icon={Camera} accent />}
               {filteredSpecs.map((s) => (
                 <Spec key={s.label} label={s.label} value={s.value} />
               ))}
