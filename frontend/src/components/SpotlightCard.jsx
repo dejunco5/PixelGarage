@@ -1,12 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
-import { Star, Sparkles } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Star, Sparkles, ArrowRight } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { QUESTS_REFRESH_EVENT } from "@/lib/quests";
 
-// Rotating weekly category spotlight ("Vehicle of the Week"). Scanning a matching
-// vehicle this week earns the Spotlight Spotter badge + bonus XP. Icon-left
-// layout works equally well full-width or in a half-width grid cell.
+// Rotating weekly category spotlight ("Vehicle of the Week"). Tapping it heads
+// to Scan (the goal is to scan a matching ride); a match earns the Spotlight
+// Spotter badge + bonus XP. Icon-left layout works full-width or in a grid cell.
 export default function SpotlightCard({ className = "" }) {
   const { user } = useAuth();
   const [spot, setSpot] = useState(null);
@@ -29,12 +30,13 @@ export default function SpotlightCard({ className = "" }) {
   const spotted = user && !user.is_guest && spot.progress > 0;
 
   return (
-    <section
+    <Link
+      to="/scan"
       data-testid="vehicle-spotlight"
-      className={`flex h-full flex-col rounded-2xl border-2 border-b-4 border-secondary/50 bg-secondary/5 p-5 ${className}`}
+      className={`group flex h-full flex-col rounded-2xl border-2 border-b-4 border-secondary/50 bg-secondary/5 p-5 transition-transform duration-150 hover:-translate-y-0.5 ${className}`}
     >
       <div className="flex items-start gap-4">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-b-4 border-secondary/40 bg-secondary/15 text-secondary">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-b-4 border-secondary/40 bg-secondary/15 text-secondary transition-colors group-hover:bg-secondary group-hover:text-secondary-foreground">
           <Star className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
@@ -57,8 +59,12 @@ export default function SpotlightCard({ className = "" }) {
             )}
           </div>
           <p className="mt-2 font-nunito text-sm text-muted-foreground">{spot.blurb}</p>
+          <span className="mt-3 flex items-center gap-1.5 font-fredoka text-sm font-semibold text-secondary">
+            {spotted ? "Spot another" : "Scan a matching ride"}
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+          </span>
         </div>
       </div>
-    </section>
+    </Link>
   );
 }

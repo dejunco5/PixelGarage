@@ -39,7 +39,7 @@ export default function HomePage() {
       <HomeBanner firstName={firstName} />
 
       {/* Grouped engagement: seasonal (what's live now) then recurring dailies. */}
-      <div className="mt-8 flex flex-col gap-10">
+      <div className="mt-2 flex flex-col gap-10">
         <SeasonalSection />
         <DailyWeeklySection />
       </div>

@@ -56,7 +56,7 @@ export default function StreakRiskBanner() {
             Scan a ride <ArrowRight className="h-3.5 w-3.5" />
           </Link>
           <Link
-            to="/routes"
+            to="/garage?tab=routes&new=1"
             data-testid="streak-risk-route"
             className="flex items-center gap-1.5 rounded-lg border-2 border-primary/40 px-3 py-1.5 font-fredoka text-xs font-semibold text-primary transition-transform hover:-translate-y-0.5"
           >
