@@ -15,6 +15,7 @@ import FilterSortMenu from "@/components/FilterSortMenu";
 import ActiveFilterChips from "@/components/ActiveFilterChips";
 import CategoryToggle from "@/components/CategoryToggle";
 import RoutesGrid from "@/components/RoutesGrid";
+import NewRouteButton from "@/components/NewRouteButton";
 import RetroLoader from "@/components/RetroLoader";
 import EmptyState from "@/components/EmptyState";
 import AdSlot from "@/components/AdSlot";
@@ -456,6 +457,12 @@ export default function GaragePage() {
             sections={garageRouteSections}
           />
         ) : null}
+        {category === "routes" && !user?.is_guest && (
+          <NewRouteButton
+            autoOpen={searchParams.get("new") === "1"}
+            className="sm:ml-auto"
+          />
+        )}
         </div>
       </div>
 

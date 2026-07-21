@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ScanLine, Route as RouteIcon, ArrowRight, Sparkles } from "lucide-react";
+import { ScanLine, Route as RouteIcon, CalendarPlus, ArrowRight, Sparkles } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import DailyQuests from "@/components/DailyQuests";
 import StreakRiskBanner from "@/components/StreakRiskBanner";
@@ -48,7 +48,11 @@ export default function HomePage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+      <div className="mb-6">
+        <DailyQuests />
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         <ChoiceCard
           to="/scan"
           testid="home-scan-card"
@@ -59,7 +63,7 @@ export default function HomePage() {
           cta="Start scanning"
         />
         <ChoiceCard
-          to="/routes"
+          to="/garage?tab=routes&new=1"
           testid="home-routes-card"
           Icon={RouteIcon}
           tag="Log it"
@@ -67,10 +71,15 @@ export default function HomePage() {
           prompt="Record your drive live, plot it on the map, or import a GPX — then relive every mile with weather and stats baked in."
           cta="Plan a drive"
         />
-      </div>
-
-      <div className="mt-6">
-        <DailyQuests />
+        <ChoiceCard
+          to="/feed?view=events&host=1"
+          testid="home-host-event-card"
+          Icon={CalendarPlus}
+          tag="Gather up"
+          title="Host an event"
+          prompt="Rally the community for a meetup, cruise, or show — set the place and time, and drivers nearby can join in."
+          cta="Host an event"
+        />
       </div>
 
       <div className="mt-6">

@@ -457,7 +457,7 @@ export default function FeedPage() {
         <CommunityPanel onVibeClick={handleVibeClick} onTraitClick={handleTraitClick} onTypeClick={handleTypeClick} />
       </div>
 
-      {view === "events" && <EventsPanel />}
+      {view === "events" && <EventsPanel autoHost={searchParams.get("host") === "1"} />}
 
       <div className={view === "feed" ? "" : "hidden"}>
       <h2 ref={catchesRef} className="mb-4 scroll-mt-24 font-fredoka text-xl font-bold text-foreground">Latest catches</h2>

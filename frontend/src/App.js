@@ -15,7 +15,6 @@ import ProfilePage from "@/pages/ProfilePage";
 import PublicProfilePage from "@/pages/PublicProfilePage";
 import FeedPage from "@/pages/FeedPage";
 import MapPage from "@/pages/MapPage";
-import RoutesPage from "@/pages/RoutesPage";
 import RouteRecordPage from "@/pages/RouteRecordPage";
 import RouteDetailPage from "@/pages/RouteDetailPage";
 import EventDetailPage from "@/pages/EventDetailPage";
@@ -57,7 +56,7 @@ function AppRouter() {
         <Route path="/garage" element={<GaragePage />} />
         <Route path="/feed" element={<FeedPage />} />
         <Route path="/map" element={<MapPage />} />
-        <Route path="/routes" element={<RoutesPage />} />
+        <Route path="/routes" element={<Navigate to="/garage?tab=routes" replace />} />
         <Route path="/routes/new" element={<RouteRecordPage />} />
         <Route path="/routes/:id" element={<RouteDetailPage />} />
         <Route path="/events/:id" element={<EventDetailPage />} />
