@@ -37,9 +37,9 @@ THEME_META = {
     "pitlane": ("Pit Lane", "You've logged 50 km of routes. Pedal to the metal!"),
     "blueprint": ("Blueprint", "You pored over the specs of 10 vehicles — a true gearhead."),
     "trailblazer": ("Trailblazer", "You've spotted vehicles in 5 different places."),
-    "noir": ("Arcade Noir", "You found the secret input. Nicely done."),
-    "gameboy": ("Game Boy DMG", "You've collected 8 vehicles. 8-bit unlocked!"),
-    "jgarage": ("Japanese Garage", "You warmed up the garage from the home banner. Cozy!"),
+    "noir": ("Getaway Car", "You found the secret input. Nicely done."),
+    "gameboy": ("Retro Ride", "You've collected 8 vehicles. 8-bit unlocked!"),
+    "jgarage": ("Cozy Garage", "You warmed up the garage from the home banner. Cozy!"),
 }
 
 SPECS_UNLOCK = 10
@@ -143,4 +143,11 @@ async def themes_event(req: ThemeEvent, user: dict = Depends(current_user)):
                 link="/settings",
                 dedupe_key=f"theme:{tid}",
             )
+    # Warming up the garage also earns the "Garage Whisperer" badge — recompute.
+    if req.event == "warm_garage":
+        try:
+            from services.gamification import apply_badges
+            await apply_badges(user)
+        except Exception:
+            pass
     return {"unlocked": sorted(already | satisfied), "newly": newly}

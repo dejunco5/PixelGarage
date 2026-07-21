@@ -22,7 +22,7 @@ async def apply_badges(user: dict):
     user_id = user["user_id"]
     fresh = await db.users.find_one(
         {"user_id": user_id},
-        {"_id": 0, "earned_badges": 1, "total_quests_completed": 1, "xp": 1},
+        {"_id": 0, "earned_badges": 1, "total_quests_completed": 1, "xp": 1, "secret_progress": 1},
     ) or {}
     records = await db.car_records.find(
         {"user_id": user_id, "collected": {"$ne": False}}, _REC_FIELDS
@@ -39,6 +39,7 @@ async def apply_badges(user: dict):
 
     earned = evaluate_badges(
         records, routes, quests_completed, events_created, checkins, rarities,
+        secret_progress=fresh.get("secret_progress"),
     )
     previous = set(fresh.get("earned_badges", []))
     new_ids = earned - previous
