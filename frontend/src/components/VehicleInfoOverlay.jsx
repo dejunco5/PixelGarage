@@ -174,6 +174,8 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
     return () => {
       cancelled = true;
     };
+    // Re-run only when the vehicle changes; item.vehicle_blurb is read as an initial value.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item?.id]);
 
   // Keyboard navigation.
