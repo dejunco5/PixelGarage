@@ -5,6 +5,7 @@ import StreakRiskBanner from "@/components/StreakRiskBanner";
 import HomeBanner from "@/components/HomeBanner";
 import SeasonalSection from "@/components/SeasonalSection";
 import DailyWeeklySection from "@/components/DailyWeeklySection";
+import SpotlightCard from "@/components/SpotlightCard";
 
 function ChoiceCard({ to, testid, Icon, tag, title, prompt, cta }) {
   return (
@@ -41,7 +42,7 @@ export default function HomePage() {
       {/* Grouped engagement: seasonal (what's live now) then recurring dailies. */}
       <div className="mt-2 flex flex-col gap-10">
         <SeasonalSection />
-        <DailyWeeklySection />
+        {user && !user.is_guest ? <DailyWeeklySection /> : <SpotlightCard />}
       </div>
 
       {/* Primary actions */}

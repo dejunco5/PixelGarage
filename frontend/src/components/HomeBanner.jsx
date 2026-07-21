@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Sparkles } from "lucide-react";
+import { Sparkles, TrendingUp, Flame } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
 import { useSettings } from "@/context/SettingsContext";
+import { useAuth } from "@/context/AuthContext";
+import api from "@/lib/api";
 import HolidayEffects from "@/components/HolidayEffects";
 import { resolveBanner, resolveGreeting } from "@/lib/homeBanner";
 import { playSfx } from "@/lib/sfx";
@@ -13,7 +15,21 @@ const WARM_UP_TAPS = 5; // taps on the banner to "warm up the garage" (secret th
 export default function HomeBanner({ firstName }) {
   const { holiday, holidayApplies } = useTheme();
   const { settings, fireThemeEvent } = useSettings();
+  const { user } = useAuth();
   const reduce = settings.reducedMotion;
+  const [progress, setProgress] = useState(null);
+
+  useEffect(() => {
+    if (!user || user.is_guest) {
+      setProgress(null);
+      return;
+    }
+    api
+      .get("/profile")
+      .then(({ data }) => setProgress({ level: data.level?.level, title: data.level?.title, streak: data.stats?.quest_streak || 0 }))
+      .catch(() => setProgress(null));
+  }, [user]);
+
   const holidayId = holidayApplies ? holiday?.id : null;
   const { src, bucket } = resolveBanner({ holidayId });
   const greeting = resolveGreeting({
@@ -90,6 +106,27 @@ export default function HomeBanner({ firstName }) {
       {/* Legibility scrims */}
       <div className="absolute inset-0 z-20 bg-gradient-to-t from-black/75 via-black/25 to-black/10" />
       <div className="absolute inset-0 z-20 bg-gradient-to-r from-black/45 to-transparent" />
+
+      {/* Progress strip: level + streak at a glance */}
+      {progress && (
+        <div data-testid="home-stats-strip" className="absolute right-4 top-4 z-40 flex items-center gap-2">
+          <span
+            data-testid="home-stat-level"
+            title={progress.title}
+            className="flex items-center gap-1.5 rounded-full border-2 border-white/25 bg-black/40 px-2.5 py-1 font-fredoka text-xs font-bold text-white backdrop-blur-sm"
+          >
+            <TrendingUp className="h-3.5 w-3.5" /> Lv {progress.level}
+          </span>
+          {progress.streak > 0 && (
+            <span
+              data-testid="home-stat-streak"
+              className="flex items-center gap-1.5 rounded-full border-2 border-white/25 bg-black/40 px-2.5 py-1 font-fredoka text-xs font-bold text-white backdrop-blur-sm"
+            >
+              <Flame className="h-3.5 w-3.5 text-primary" /> {progress.streak}
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Welcome greeting */}
       <div className="absolute inset-0 z-40 flex flex-col justify-end p-5 sm:p-8">

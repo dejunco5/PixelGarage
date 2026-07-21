@@ -27,11 +27,14 @@ export default function SpotlightCard({ className = "" }) {
 
   if (!spot) return null;
 
-  const spotted = user && !user.is_guest && spot.progress > 0;
+  const isGuest = !user || user.is_guest;
+  const spotted = !isGuest && spot.progress > 0;
+  const to = isGuest ? "/login" : "/scan";
+  const cta = isGuest ? "Sign up to play along" : spotted ? "Spot another" : "Scan a matching ride";
 
   return (
     <Link
-      to="/scan"
+      to={to}
       data-testid="vehicle-spotlight"
       className={`group flex h-full flex-col rounded-2xl border-2 border-b-4 border-secondary/50 bg-secondary/5 p-5 transition-transform duration-150 hover:-translate-y-0.5 ${className}`}
     >
@@ -60,7 +63,7 @@ export default function SpotlightCard({ className = "" }) {
           </div>
           <p className="mt-2 font-nunito text-sm text-muted-foreground">{spot.blurb}</p>
           <span className="mt-3 flex items-center gap-1.5 font-fredoka text-sm font-semibold text-secondary">
-            {spotted ? "Spot another" : "Scan a matching ride"}
+            {cta}
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
           </span>
         </div>
