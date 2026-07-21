@@ -89,11 +89,18 @@ export function SettingsProvider({ children }) {
     setSfxEnabled(settings.sound);
   }, [settings.sound]);
 
-  // Subtle click SFX on interactive elements (buttons, links).
+  // Subtle click SFX — restricted to primary/major action buttons only (opt-in
+  // via the `sfx-click` class or a primary-tinted button), so the UI stays calm.
   useEffect(() => {
     const onClick = (e) => {
-      const el = e.target.closest("button, a, [role='button']");
+      const el = e.target.closest("button, [role='button']");
       if (!el || el.disabled || el.getAttribute("aria-disabled") === "true") return;
+      const cls = el.className || "";
+      const isPrimary =
+        el.classList.contains("sfx-click") ||
+        el.type === "submit" ||
+        (typeof cls === "string" && cls.includes("bg-primary"));
+      if (!isPrimary) return;
       playSfx("click");
     };
     document.addEventListener("click", onClick);

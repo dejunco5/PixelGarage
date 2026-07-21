@@ -2,10 +2,11 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   TrendingUp, Shapes, Trophy, Zap, Gauge, Gem, MapPin, CalendarPlus,
-  Route as RouteIcon, Users, Layers, Compass, Award, User, Loader2, Flame, Sticker, Palette, Heart, Target, X,
+  Route as RouteIcon, Users, Layers, Compass, Award, User, Flame, Sticker, Palette, Heart, Target, X,
 } from "lucide-react";
 import api from "@/lib/api";
 import RoutePreview from "@/components/RoutePreview";
+import RetroLoader from "@/components/RetroLoader";
 import FeedCard from "@/components/FeedCard";
 import { formatDistance } from "@/lib/routeUtils";
 import { ROUTE_TAG_MAP } from "@/lib/routeTags";
@@ -304,7 +305,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
 
       {!stats ? (
         <div className="flex h-40 items-center justify-center">
-          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          <RetroLoader label="Loading" />
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -516,7 +517,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
 
         {!boards ? (
           <div className="flex h-24 items-center justify-center">
-            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+            <RetroLoader label="Loading" size="sm" />
           </div>
         ) : rows.length === 0 ? (
           <p className="py-6 text-center font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
@@ -614,7 +615,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
               />
             ) : (
               <div className="flex h-80 items-center justify-center rounded-2xl border-2 border-border bg-card">
-                <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                <RetroLoader label="Loading" />
               </div>
             )}
           </div>
