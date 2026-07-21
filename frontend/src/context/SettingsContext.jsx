@@ -5,6 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { themeMode, SECRET_THEME_IDS, THEME_MAP } from "@/lib/themes";
 import { AVATAR_MAP } from "@/lib/avatars";
+import { setSfxEnabled, initSfxUnlock, playSfx } from "@/lib/sfx";
 
 const SettingsContext = createContext(null);
 
@@ -12,6 +13,7 @@ export const useSettings = () => useContext(SettingsContext);
 
 const DEFAULTS = {
   reducedMotion: false,
+  sound: true, // chiptune sound effects
   defaultMedia: "sprite", // "sprite" | "photo"
   defaultPrecision: "exact", // "exact" | "obscured"
   distanceUnit: "km", // "km" | "mi"
@@ -21,6 +23,7 @@ const DEFAULTS = {
 
 const KEYS = {
   reducedMotion: "pg-reduced-motion",
+  sound: "pg-sound",
   defaultMedia: "pg-default-media",
   defaultPrecision: "pg-default-precision",
   distanceUnit: "pg-distance-unit",
@@ -31,6 +34,7 @@ const KEYS = {
 function coerce(key, raw) {
   if (raw == null) return undefined;
   if (key === "reducedMotion") return raw === "true";
+  if (key === "sound") return raw === "true";
   if (key === "defaultMedia") return raw === "sprite" || raw === "photo" ? raw : undefined;
   if (key === "defaultPrecision") return raw === "exact" || raw === "obscured" ? raw : undefined;
   if (key === "distanceUnit") return raw === "km" || raw === "mi" ? raw : undefined;
@@ -76,6 +80,25 @@ export function SettingsProvider({ children }) {
       document.documentElement.style.setProperty("--bg-shift", "0px");
     }
   }, [settings.reducedMotion]);
+
+  // Keep the SFX engine in sync with the sound setting; unlock audio once.
+  useEffect(() => {
+    initSfxUnlock();
+  }, []);
+  useEffect(() => {
+    setSfxEnabled(settings.sound);
+  }, [settings.sound]);
+
+  // Subtle click SFX on interactive elements (buttons, links).
+  useEffect(() => {
+    const onClick = (e) => {
+      const el = e.target.closest("button, a, [role='button']");
+      if (!el || el.disabled || el.getAttribute("aria-disabled") === "true") return;
+      playSfx("click");
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, []);
 
   // Hydrate from the account's saved preferences once per session (server wins).
   useEffect(() => {

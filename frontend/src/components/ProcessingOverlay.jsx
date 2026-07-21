@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Loader2 } from "lucide-react";
+import { Car } from "lucide-react";
 
 const LOGS = [
   "Warming up the vision core…",
@@ -38,9 +38,9 @@ export default function ProcessingOverlay() {
     <section data-testid="processing-overlay">
       <div className="card-cozy relative overflow-hidden p-8">
         <div className="mb-5 flex items-center gap-3">
-          <Loader2 className="h-6 w-6 animate-spin text-primary" />
-          <p className="font-fredoka text-2xl font-bold tracking-tight text-foreground">
-            Analyzing…
+          <Car className="h-7 w-7 text-primary retro-bounce" strokeWidth={2.5} />
+          <p className="font-vt323 text-3xl uppercase tracking-widest text-foreground">
+            Recognizing<span className="retro-dots text-primary" aria-hidden="true" />
           </p>
         </div>
         <div className="flex flex-col gap-2 font-vt323 text-lg text-muted-foreground">

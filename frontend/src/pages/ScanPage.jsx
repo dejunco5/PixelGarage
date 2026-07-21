@@ -12,6 +12,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
 import { announceBadges, announceLevelUp } from "@/lib/badges";
 import { announceQuests } from "@/lib/quests";
+import { playSfx } from "@/lib/sfx";
 import DailyQuests from "@/components/DailyQuests";
 
 export default function ScanPage() {
@@ -41,6 +42,7 @@ export default function ScanPage() {
     setNotes("");
     setTraits([]);
     setStatus("processing");
+    playSfx("scan");
 
     // Demo/guest: mimic the scan flow with a pre-made sample sprite — no AI call.
     if (user?.is_guest) {
@@ -146,6 +148,7 @@ export default function ScanPage() {
     setCollecting(true);
     try {
       const { data } = await api.post(`/garage/${result.id}/collect`, { owned, notes: notes.trim() || null, traits });
+      playSfx("collect");
       toast.success(`Collected: ${result.make} ${result.model}`);
       announceBadges(data.new_badges);
       announceQuests(data.completed_quests);

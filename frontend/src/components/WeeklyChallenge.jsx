@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import RetroLoader from "@/components/RetroLoader";
 
 const ICONS = {
   Flame, Leaf, Bike, Palette, Truck, Route: RouteIcon, MapPinned, Mountain, Zap, Cog, Trophy,
@@ -65,7 +66,7 @@ export default function WeeklyChallenge({ compact = false }) {
         data-testid="weekly-challenge-loading"
         className="card-cozy flex h-32 items-center justify-center p-5"
       >
-        <Loader2 className="h-5 w-5 animate-spin text-primary" />
+        <RetroLoader size="sm" />
       </div>
     );
   }

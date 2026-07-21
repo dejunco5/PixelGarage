@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { REACTIONS, EMPTY_COUNTS } from "@/lib/reactions";
+import { playSfx } from "@/lib/sfx";
 
 // Compact reaction bar for community vehicle & route cards. Sits in the card
 // footer only (never over the vehicle image or route minimap). Stops click
@@ -34,6 +35,7 @@ export default function ReactionBar({ targetType, targetId, counts, myReaction, 
       setState({ counts: data.counts, mine: data.my_reaction });
       if (data.my_reaction === key) {
         setPop(key);
+        playSfx("react");
         setTimeout(() => setPop(null), 420);
       }
     } catch {

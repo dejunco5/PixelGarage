@@ -6,8 +6,10 @@ import {
   MapPin, EyeOff, Ruler, Thermometer, Trash2, AlertTriangle, Loader2, Download,
   MonitorSmartphone, LocateFixed, Navigation,
   Bell, Heart, Gem, Milestone, Award, Target, Flame, Sparkles, KeyRound, PartyPopper, UserPlus,
+  Volume2, VolumeX,
 } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
+import { setSfxEnabled, playSfx } from "@/lib/sfx";
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
@@ -230,6 +232,20 @@ export default function SettingsPage() {
             data-testid="setting-reduced-motion"
             checked={settings.reducedMotion}
             onCheckedChange={(v) => updateSetting("reducedMotion", v)}
+          />
+        </Row>
+
+        <Row Icon={settings.sound ? Volume2 : VolumeX} title="Sound effects" desc="Cozy 8-bit blips on scans, collects, level-ups and taps.">
+          <Switch
+            data-testid="setting-sound"
+            checked={settings.sound}
+            onCheckedChange={(v) => {
+              updateSetting("sound", v);
+              if (v) {
+                setSfxEnabled(true);
+                playSfx("toggle");
+              }
+            }}
           />
         </Row>
 
