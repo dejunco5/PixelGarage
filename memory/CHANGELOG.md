@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-07-21 — Vehicle of the Week: expanded to 33 categories (+ body-type support)
+- `backend/spotlights.py` catalogue grown 10 → 33. New matcher kinds: `body` (matches the free-text `body_type` field) and `age` (year-band, min/max years old).
+- Marques (9): JDM, German, Italian, Supercar/exotic, + American, British, French, Korean, Swedish (imported from badges.py sets).
+- Vehicle types — one per canonical type (13): Motorcycle, Scooter, Bicycle, Truck, Van, Bus, Boat, Utility (Heavy Machinery), Tractor, Recreation (Powersport), Airplane (Aircraft), Helicopter, Train. (Car is represented via the body/marque/fuzzy categories.)
+- Body styles (6, via `body_type`): SUV, Coupe, Drop-Top/convertible, Hot Hatch, Wagon, Pickup.
+- Fuzzy/age (5): EV, Kei (curated models), Classic (≥25y), + Youngtimer (15–24y), Fresh Off the Lot (≤1y).
+- Verified: 16-case matcher unit test all-pass; `/spotlight/active` serves correctly. No frontend change needed (card reads label/blurb/progress). Deterministic weekly rotation `week % 33`.
+
+
 ## 2026-07-21 — Home reorg: grouped Seasonal + Daily/Weekly sections
 - Restructured Home per design blueprint (`/app/design_guidelines.json`). Order: StreakRiskBanner → HomeBanner → **Seasonal** section → **Daily & Weekly** section → CTA tiles (WeeklyChallenge moved up from below the tiles).
 - New `SectionHeading` + `RevealSection` (`components/SectionHeading.jsx`): VT323 eyebrow + Fredoka title + lucide icon; reduced-motion-safe fade/slide-up via framer-motion `whileInView`.
