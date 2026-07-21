@@ -16,7 +16,7 @@ import TierPills from "@/components/TierPills";
 import LicenseCard from "@/components/LicenseCard";
 import { ringClass } from "@/lib/tier";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle,
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog";
 
 const ICONS = {
@@ -37,6 +37,9 @@ function FollowList({ userId, kind, onClose, onNavigate }) {
       <DialogContent data-testid="follow-list-dialog" className="max-w-sm border-2 border-border">
         <DialogHeader>
           <DialogTitle className="font-fredoka capitalize">{kind}</DialogTitle>
+          <DialogDescription className="sr-only">
+            List of {kind} for this driver
+          </DialogDescription>
         </DialogHeader>
         <div className="max-h-[60vh] overflow-y-auto">
           {items === null ? (
