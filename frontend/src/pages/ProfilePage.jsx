@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Loader2, User, ScanLine, Layers, Car, Award, RotateCcw, Pencil, MapPin, Star, Shapes, Route as RouteIcon, Gauge, Target, Flame, Crown, ShieldCheck } from "lucide-react";
+import { User, ScanLine, Layers, Car, Award, RotateCcw, Pencil, MapPin, Star, Shapes, Route as RouteIcon, Gauge, Target, Flame, Crown, ShieldCheck } from "lucide-react";
 import api from "@/lib/api";
 import BadgeVault from "@/components/BadgeVault";
+import RetroLoader from "@/components/RetroLoader";
 import LevelProgress from "@/components/LevelProgress";
 import ProfileEditor from "@/components/ProfileEditor";
 import ProfileStandings from "@/components/ProfileStandings";
