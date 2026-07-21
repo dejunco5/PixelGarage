@@ -27,6 +27,10 @@ export default function ScanPage() {
   const { settings, fireThemeEvent } = useSettings();
   const navigate = useNavigate();
 
+  // Free-tier scan quota (real users only) — drives the usage bar + post-scan Go Pro nudge.
+  const showScanCount = !!user && !user.is_guest && !user.is_pro && user.scan_limit != null;
+  const scansLeft = showScanCount ? Math.max(0, user.scan_limit - (user.scans_used || 0)) : null;
+
   // Location state (optional).
   const [locEnabled, setLocEnabled] = useState(false);
   const [location, setLocation] = useState(null);
@@ -179,13 +183,13 @@ export default function ScanPage() {
         subtitle="Point your camera at any vehicle and the AI forges it into a pixel-art sprite."
         testid="scan-header"
       />
-      {user && !user.is_guest && !user.is_pro && user.scan_limit != null && (
+      {showScanCount && status !== "done" && (
         <div
           data-testid="scan-usage"
           className="mb-8 flex flex-wrap items-center gap-3 rounded-xl border-2 border-border bg-card px-4 py-2.5"
         >
           <span className="font-nunito text-sm text-foreground">
-            <span className="font-bold">{Math.max(0, user.scan_limit - (user.scans_used || 0))}</span>{" "}
+            <span className="font-bold">{scansLeft}</span>{" "}
             of {user.scan_limit} free scans left this month
           </span>
           <button
@@ -198,7 +202,41 @@ export default function ScanPage() {
       )}
 
       {status === "done" && result ? (
-        <ResultView
+        <>
+          {showScanCount && (
+            <div
+              data-testid="scan-limit-nudge"
+              className={`mb-6 flex flex-col gap-3 rounded-2xl border-2 border-b-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between ${
+                scansLeft <= 2
+                  ? "border-primary/50 bg-primary/10"
+                  : "border-border bg-card"
+              }`}
+            >
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+                  <Crown className="h-5 w-5" />
+                </span>
+                <div>
+                  <p className="font-fredoka text-base font-bold text-foreground">
+                    {scansLeft === 0
+                      ? "That was your last free scan this month"
+                      : `${scansLeft} free ${scansLeft === 1 ? "scan" : "scans"} left this month`}
+                  </p>
+                  <p className="font-nunito text-sm text-muted-foreground">
+                    Go Pro for unlimited scans, zero ads, and members-only perks.
+                  </p>
+                </div>
+              </div>
+              <button
+                data-testid="scan-nudge-pro-btn"
+                onClick={() => navigate("/pro")}
+                className="btn-primary-cozy flex shrink-0 items-center justify-center gap-2 px-5 py-2.5 text-sm"
+              >
+                <Crown className="h-4 w-4" /> Go Pro
+              </button>
+            </div>
+          )}
+          <ResultView
           result={result}
           collecting={collecting}
           owned={owned}
@@ -215,6 +253,7 @@ export default function ScanPage() {
           onShuffleBg={handleShuffleBg}
           onReforge={user?.is_guest ? undefined : handleReforge}
         />
+        </>
       ) : status === "processing" ? (
         <ProcessingOverlay />
       ) : (
