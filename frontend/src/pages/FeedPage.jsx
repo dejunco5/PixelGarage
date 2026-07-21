@@ -15,6 +15,7 @@ import CommunityPanel from "@/components/CommunityPanel";
 import WeeklyChallenge from "@/components/WeeklyChallenge";
 import EventsPanel from "@/components/EventsPanel";
 import FeedCard from "@/components/FeedCard";
+import EmptyState from "@/components/EmptyState";
 import RoutesGrid from "@/components/RoutesGrid";
 import AdSlot from "@/components/AdSlot";
 import { ROUTE_TAGS } from "@/lib/routeTags";
@@ -545,20 +546,11 @@ export default function FeedPage() {
             No scans match “{debouncedSearch}”.
           </div>
         ) : (
-          <div
-            data-testid="feed-empty"
-            className="card-cozy flex flex-col items-center gap-4 p-16 text-center"
+          <EmptyState
+            testid="feed-empty"
+            title="The community garage is just getting started"
+            description="No rides have been scanned yet. Be the first to put a pixel-art vehicle on the board — every scan you share shows up right here for the whole community."
           >
-            <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/15 text-primary">
-              <Car className="h-8 w-8" />
-            </span>
-            <p className="font-fredoka text-xl font-semibold text-foreground">
-              The community garage is just getting started
-            </p>
-            <p className="max-w-md font-nunito text-sm text-muted-foreground">
-              No rides have been scanned yet. Be the first to put a pixel-art vehicle on the board —
-              every scan you share shows up right here for the whole community.
-            </p>
             {user?.is_guest ? (
               <SignUpNudge
                 testid="feed-empty-nudge"
@@ -575,7 +567,7 @@ export default function FeedPage() {
                 Scan the first ride
               </button>
             )}
-          </div>
+          </EmptyState>
         )
       ) : (
         <>
