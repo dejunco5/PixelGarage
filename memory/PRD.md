@@ -314,6 +314,11 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - P2: Deployment readiness check.
 - Note: User reviewed and DECLINED all optional polish suggestions (clickable Top Color tile, Garage read-more affordance, scan-results label consistency audit, admin "reply via email"). Do NOT re-suggest these. Vehicle wishlist/trading also declined earlier.
 
+## Gamification review + roadmap (2026-06 fork)
+- Reviewed gamification stack; recommended XP/Levels, Streak Freeze, Badge progress bars, Daily check-in, Seasonal leaderboards.
+- BUILT: Driver XP + Level system (deterministic, all activity feeds one ladder, level-up celebration + web push) and Badge progress bars (reveal in-progress badges with current/target). Verified iter83.
+- Remaining gamification ideas for future: Streak Freeze/protection, Daily check-in reward, Seasonal/weekly leaderboard reset, unlockable cosmetics, "You vs them" garage compare (pairs with Follow).
+
 ## Feature Review + Roadmap picks (2026-06 fork)
 - Did a full feature-surface review. User picked, in order: F) Web Push (DONE), C) Per-vehicle Rarity (DONE), G) Weekly community challenge (DONE). Then: Epic/Legendary scan-reveal confetti (DONE), 4 Rarity badges (DONE), and the one-way Follow/Following system + "Following" feed filter + new-follower notifications (DONE). All verified by testing agents iter81 + iter82. See CHANGELOG.
 - Remaining recommended-but-not-started ideas (from the review, for future): Comments on vehicles/routes, Collections/albums, Referral program. (Follow system now done.)
