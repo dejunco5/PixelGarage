@@ -73,6 +73,9 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
     setUntil(event?.recurrence_until ? isoToLocalInput(event.recurrence_until).slice(0, 10) : "");
     setUrl(event?.url || "");
     setDescription(event?.description || "");
+    // Reset the form only when the dialog opens or the target event changes;
+    // settings.defaultPrecision is intentionally read as an initial value, not tracked.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, event]);
 
   const runSearch = (q) => {
