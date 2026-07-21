@@ -6,12 +6,24 @@ from fastapi import APIRouter, HTTPException, Request, Response, Depends
 import auth as auth_mod
 from core.db import db
 from core.deps import current_user
-from core.config import MAX_FAILED, LOCKOUT_MIN, FREE_SCAN_LIMIT
+from core.config import MAX_FAILED, LOCKOUT_MIN, FREE_SCAN_LIMIT, TRUSTED_PROXY_HOPS
 from models.schemas import RegisterRequest, LoginRequest, GoogleSessionRequest
 from services.users import public_user, scans_this_month
 from services.gamification import apply_badges
 
 router = APIRouter()
+
+
+def _client_ip(request: Request) -> str:
+    """Trustworthy client IP behind the k8s ingress. We read the entry
+    TRUSTED_PROXY_HOPS from the RIGHT of X-Forwarded-For (the value our trusted
+    proxy appended), so a client-supplied leftmost XFF can't spoof the lockout."""
+    xff = request.headers.get("x-forwarded-for", "")
+    parts = [p.strip() for p in xff.split(",") if p.strip()]
+    if parts:
+        idx = max(0, len(parts) - TRUSTED_PROXY_HOPS)
+        return parts[idx]
+    return request.client.host if request.client else "unknown"
 
 
 async def _cleanup_guests():
@@ -80,10 +92,9 @@ async def register(req: RegisterRequest, response: Response):
 @router.post("/auth/login")
 async def login(req: LoginRequest, request: Request, response: Response):
     email = req.email.lower().strip()
-    # Real client IP: behind k8s ingress request.client.host is the pod IP, so
-    # prefer the first hop of X-Forwarded-For to keep the lockout counter consistent.
-    xff = request.headers.get("x-forwarded-for", "")
-    ip = xff.split(",")[0].strip() if xff else (request.client.host if request.client else "unknown")
+    # Real client IP behind the ingress (see _client_ip) keeps the lockout
+    # counter consistent and resistant to X-Forwarded-For spoofing.
+    ip = _client_ip(request)
     identifier = f"{ip}:{email}"
     attempt = await db.login_attempts.find_one({"identifier": identifier})
     if attempt and attempt.get("count", 0) >= MAX_FAILED:

@@ -10,6 +10,9 @@ import uuid
 import base64
 import logging
 import asyncio
+import socket
+import ipaddress
+from urllib.parse import urlparse
 
 import requests
 
@@ -132,6 +135,30 @@ async def store_bytes(prefix, data, content_type):
 
 
 # --- reads (backward-compatible) --------------------------------------------
+def _is_safe_remote_url(url: str) -> bool:
+    """SSRF guard: only allow fetching public http(s) URLs, never internal/private
+    hosts (loopback, link-local, private, reserved, metadata endpoints)."""
+    try:
+        p = urlparse(url)
+    except Exception:
+        return False
+    if p.scheme not in ("http", "https") or not p.hostname:
+        return False
+    try:
+        infos = socket.getaddrinfo(p.hostname, None)
+    except Exception:
+        return False
+    for info in infos:
+        try:
+            ip = ipaddress.ip_address(info[4][0])
+        except ValueError:
+            return False
+        if (ip.is_private or ip.is_loopback or ip.is_link_local
+                or ip.is_reserved or ip.is_multicast or ip.is_unspecified):
+            return False
+    return True
+
+
 def load_bytes_mime_sync(value):
     """(bytes, mime) for a data URL, a stored media URL/path, an http URL, or bare
     base64. None if empty/unresolvable."""
@@ -143,6 +170,8 @@ def load_bytes_mime_sync(value):
     if p:
         return _get(p)
     if value.startswith("http://") or value.startswith("https://"):
+        if not _is_safe_remote_url(value):
+            return None
         r = requests.get(value, timeout=30); r.raise_for_status()
         return r.content, r.headers.get("Content-Type", "image/png")
     try:

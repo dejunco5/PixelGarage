@@ -11,7 +11,8 @@ from core.deps import current_user
 from core.config import EMERGENT_LLM_KEY, FREE_SCAN_LIMIT
 from models.schemas import RecognizeRequest, CarRecord
 from services.users import user_is_pro, scans_this_month
-from services.ai import strip_data_url, downscale_for_llm, recognize_car, generate_sprite, fuzz_coord
+from services.ai import downscale_for_llm, recognize_car, generate_sprite, fuzz_coord
+from services.images import validate_image
 from services.vehicle_types import normalize_vehicle_type
 
 router = APIRouter()
@@ -51,31 +52,40 @@ async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
     if not EMERGENT_LLM_KEY:
         raise HTTPException(status_code=500, detail="LLM key not configured")
 
-    # Free-tier monthly scan limit (Pro users are unlimited).
-    if not user_is_pro(user):
-        used = await scans_this_month(user["user_id"])
-        if used >= FREE_SCAN_LIMIT:
-            raise HTTPException(
-                status_code=402,
-                detail=f"You've used all {FREE_SCAN_LIMIT} free scans this month. Upgrade to Pro for unlimited scans.",
-            )
-
-    clean_b64 = strip_data_url(req.image_base64)
-    try:
-        base64.b64decode(clean_b64, validate=True)
-    except Exception:
-        raise HTTPException(status_code=400, detail="Invalid image data")
+    # Validate + bound the image at the server boundary before doing any work (SEC-003).
+    clean_b64 = validate_image(req.image_base64, "photo")
 
     # Clean up any previous uncollected scans for this user so they never accumulate.
     await db.car_records.delete_many({"user_id": user["user_id"], "collected": False})
 
     job_id = str(uuid.uuid4())
+    now = datetime.now(timezone.utc)
+
+    # Reserve this scan's usage BEFORE dispatching the paid AI work. Inserting the
+    # usage row first (keyed to job_id) and then re-counting closes the concurrent-
+    # request race that previously let many requests slip past the free-tier gate
+    # at once (SEC-002). A failed job refunds the reservation in the worker below.
+    await db.scan_events.insert_one({
+        "user_id": user["user_id"],
+        "created_at": now.isoformat(),
+        "ts": now,
+        "job_id": job_id,
+    })
+    if not user_is_pro(user):
+        used = await scans_this_month(user["user_id"])
+        if used > FREE_SCAN_LIMIT:
+            await db.scan_events.delete_one({"job_id": job_id})
+            raise HTTPException(
+                status_code=402,
+                detail=f"You've used all {FREE_SCAN_LIMIT} free scans this month. Upgrade to Pro for unlimited scans.",
+            )
+
     await db.scan_jobs.insert_one({
         "id": job_id,
         "user_id": user["user_id"],
         "status": "processing",
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "ts": datetime.now(timezone.utc),
+        "created_at": now.isoformat(),
+        "ts": now,
     })
 
     req_data = {
@@ -113,13 +123,6 @@ async def _process_scan(job_id: str, user: dict, req_data: dict):
         llm_b64 = downscale_for_llm(clean_b64)
         car = await recognize_car(llm_b64)
         original_data_url = f"data:image/jpeg;base64,{clean_b64}"
-
-        # Log the credit-consuming recognition for monthly usage tracking.
-        await db.scan_events.insert_one(
-            {"user_id": user["user_id"],
-             "created_at": datetime.now(timezone.utc).isoformat(),
-             "ts": datetime.now(timezone.utc)}
-        )
 
         vtype = str(car.get("vehicle_type", "") or "").strip()
         is_vehicle = vtype.lower() not in ("", "none", "unknown", "n/a", "null")
@@ -176,6 +179,9 @@ async def _process_scan(job_id: str, user: dict, req_data: dict):
         )
     except Exception as e:
         logger.error(f"Scan job {job_id} failed: {e}")
+        # Refund the reserved scan quota so a failed recognition doesn't count
+        # against the user's free-tier allowance (idempotent, keyed to job_id).
+        await db.scan_events.delete_one({"job_id": job_id})
         await db.scan_jobs.update_one(
             {"id": job_id},
             {"$set": {"status": "error", "error": "Recognition failed. Try another image."}},

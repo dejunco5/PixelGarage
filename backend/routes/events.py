@@ -29,8 +29,11 @@ GEO_RADIUS_KM = 1.0                 # within this range → verified check-in
 
 
 async def _store_cover(user_id, value):
-    """Push a base64 data-URL cover image to object storage; pass through URLs."""
+    """Validate + push a base64 data-URL cover image to object storage; pass
+    through non-data values (already-hosted URLs)."""
     if isinstance(value, str) and value.startswith("data:"):
+        from services.images import validate_image
+        validate_image(value, "cover image")
         from services.storage import store_value
         return await store_value(f"events/{user_id}", value)
     return value

@@ -33,6 +33,10 @@ SUPPORTER_MIN_AMOUNT = 9.99    # USD minimum for the Supporter pass (custom amou
 # Auth lockout
 MAX_FAILED = 5
 LOCKOUT_MIN = 15
+# Trusted reverse-proxy hops in front of the app (k8s ingress = 1). The real
+# client IP is read this many entries from the RIGHT of X-Forwarded-For, so a
+# client-injected leftmost XFF value can't spoof the brute-force lockout key.
+TRUSTED_PROXY_HOPS = int(os.environ.get('TRUSTED_PROXY_HOPS', '1'))
 
 # AI models
 VISION_MODEL = "gemini-3.1-pro-preview"
