@@ -5,8 +5,25 @@ from core.db import db
 from core.config import BOOTSTRAP_ADMIN_EMAIL
 from core.deps import require_admin
 from services.users import user_is_admin, user_is_pro, user_is_founder, user_is_supporter
+from holidays import holiday_calendar, coverage_status, active_holiday
 
 router = APIRouter()
+
+
+@router.get("/admin/holiday-calendar")
+async def admin_holiday_calendar(year: int | None = None, _: dict = Depends(require_admin)):
+    """The full holiday calendar for a year (defaults to the current year).
+    Variable-holiday dates resolve from per-year tables, so this refreshes
+    automatically each year; `coverage` flags when the tables need extending."""
+    rows = holiday_calendar(year)
+    active = active_holiday()
+    return {
+        "year": year,
+        "holidays": rows,
+        "active_id": active["id"] if active else None,
+        "coverage": coverage_status(),
+    }
+
 
 
 class AdminEmailRequest(BaseModel):
