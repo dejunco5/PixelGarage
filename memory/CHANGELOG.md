@@ -637,3 +637,22 @@
 - VehicleInfoOverlay Spec tile gained optional `Icon` + `accent` props. The recognized "Body Style" tile now shows a lucide Camera icon top-right (data-testid info-body-style-icon) plus an accent: thicker left border (border-l-4 border-primary) and a ring (ring-2 ring-primary/25), marking it as read-from-your-photo vs the generation-typical reference tiles.
 - Accent is THEME-AWARE: uses Tailwind primary tokens (border-primary/ring-primary/text-primary → hsl(var(--primary))), so it recolors across all 10 themes; nothing hardcoded.
 - Verified via screenshot (default theme): camera icon + gold ring/left-border on the Body Style tile, distinct from neighbors. Removed the temporary /public/icon-preview.html mockup and cleaned up QA seed + cache.
+
+## Web Push Notifications (PWA) — Feature F (2026-06)
+- Self-hosted VAPID web push (no external provider). VAPID keys in backend/.env (VAPID_PUBLIC_KEY/PRIVATE_KEY/SUBJECT); pywebpush 2.3.0.
+- Backend: services/push.py (send_push_to_user, fire_push fire-and-forget, 404/410 subscription cleanup); routes/push.py (GET /push/vapid-public-key, POST /push/subscribe, POST /push/unsubscribe, GET /push/status, POST /push/test). push_subscriptions collection + unique (user_id,endpoint) index.
+- Delivery layer on notify(): fire_push() called inside services/notifications.notify() AND the rolling reaction/event-interest inserts, so ALL existing notification types (badge/quest/streak/spotlight/pro/digest/leaderboard/reaction/event) also push when the tab is closed. Respects existing notifPrefs (notify() already gates).
+- Frontend: public/sw.js (push + notificationclick handlers), lib/push.js (register SW, subscribe/unsubscribe, permission), components/PushToggle.jsx (device-level toggle in Settings > Notifications, denied/unsupported states). SW registered on login via NotificationBell.
+- Verified: testing agent iter81, 12/12 backend + frontend. NOTE: real browser push DELIVERY can't be automated (needs real permission grant); API contract + graceful failure + toggle rendering all verified.
+
+## Per-vehicle Rarity Score — Feature C (2026-06)
+- Rarity tier per vehicle relative to community make+model counts (rarer = fewer) + marque boost (exotic +38, German/JDM +10, EV +8, livery +6). Tiers: Common/Uncommon/Rare/Epic/Legendary.
+- Backend: services/rarity.py (compute_rarity); routes/community.py — spotlight-flags now returns a 'rarity' object per id, new GET /community/rarity-lookup?make=&model=&vehicle_type=&livery= (single, used on scan reveal), _mm_counts helper (community make+model counts via $toLower aggregation).
+- Frontend: lib/rarity.js (tier config, semantic fixed colors like medals), components/RarityBadge.jsx. Rendered on Gallery card image (gallery-rarity-<id>), VehicleInfoOverlay (info-rarity-badge, with blurb), and ResultView scan reveal (result-rarity-badge, fetches rarity-lookup). GaragePage already batch-fetches spotlight-flags → rarity flows through the existing spotlight map (no new fetch).
+- Verified: testing agent iter81 — Ferrari 488 → Legendary, 6× Honda Civic → common-ish.
+
+## Weekly Community Challenge — Feature G (2026-06)
+- One shared, rotating community goal per ISO week (deterministic by week number, 10-challenge catalogue in services/challenge.py). Scan challenges (marque/type/color) and route challenges (count/distance/tag). Communal complement to Daily Quests.
+- Backend: services/challenge.py (active_challenge, challenge_progress with community total, personal 'me' contribution, top-5 contributors, percent, completed, ends_at); GET /community/challenge (readable by real users AND guests). Week bounds = Monday 00:00 UTC.
+- Frontend: components/WeeklyChallenge.jsx (progress bar, countdown, your-contribution pill, contributor avatars, completed state). Rendered on HomePage (below Daily Quests) and FeedPage Discover view (above Community Pulse).
+- Verified: testing agent iter81 — endpoint shape, guest-readable, contributor/total/me aggregation, UI renders on Home + Discover.
