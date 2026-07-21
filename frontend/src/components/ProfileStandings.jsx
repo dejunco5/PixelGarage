@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Gem, Heart, Layers, Compass, Shapes, Sticker, Target, Award, Loader2, Trophy } from "lucide-react";
 import api from "@/lib/api";
 import { formatDistance } from "@/lib/routeUtils";
+import RetroLoader from "@/components/RetroLoader";
 
 const LB_META = [
   { id: "collectors", label: "Collectors", Icon: Layers, unit: "cars", singular: "car" },
@@ -71,7 +72,7 @@ export default function ProfileStandings({ userId, isSelf = true }) {
 
       {data === null ? (
         <div className="card-cozy flex justify-center p-10">
-          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          <RetroLoader />
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

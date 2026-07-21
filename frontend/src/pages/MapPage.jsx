@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import api from "@/lib/api";
 import { carIcon, routeIcon, eventIcon, meIcon, haversineKm, formatWhen, themeColor } from "@/lib/mapUtils";
 import RoutePreview from "@/components/RoutePreview";
+import RetroLoader from "@/components/RetroLoader";
 import { formatDistance, formatDuration, formatTemp, weatherIcon } from "@/lib/routeUtils";
 import { eventDateBadge, eventTime } from "@/lib/eventUtils";
 import AdSlot from "@/components/AdSlot";
@@ -542,7 +543,7 @@ export default function MapPage() {
 
       {points === null ? (
         <div className="flex justify-center py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <RetroLoader label="Loading map" size="lg" />
         </div>
       ) : (
         <div className="card-cozy relative overflow-hidden p-0">

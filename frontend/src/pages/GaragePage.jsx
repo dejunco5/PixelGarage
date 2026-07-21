@@ -15,6 +15,8 @@ import FilterSortMenu from "@/components/FilterSortMenu";
 import ActiveFilterChips from "@/components/ActiveFilterChips";
 import CategoryToggle from "@/components/CategoryToggle";
 import RoutesGrid from "@/components/RoutesGrid";
+import RetroLoader from "@/components/RetroLoader";
+import EmptyState from "@/components/EmptyState";
 import AdSlot from "@/components/AdSlot";
 import { ROUTE_TAGS } from "@/lib/routeTags";
 import { traitLabel } from "@/lib/vehicleTraits";
@@ -476,7 +478,7 @@ export default function GaragePage() {
       <>
       {grandTotal == null ? (
         <div className="flex justify-center py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <RetroLoader label="Loading garage" size="lg" />
         </div>
       ) : grandTotal === 0 ? (
         user?.is_guest ? (
@@ -506,36 +508,32 @@ export default function GaragePage() {
             </Link>
           </div>
         ) : (
-        <div
-          data-testid="garage-empty"
-          className="card-cozy flex flex-col items-center gap-4 p-16 text-center"
+        <EmptyState
+          testid="garage-empty"
+          title="Your garage is empty"
+          description="Scan your first vehicle to start your collection — every ride becomes a pixel-art sprite."
         >
-          <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/15 text-primary">
-            <ScanLine className="h-8 w-8" />
-          </span>
-          <p className="font-fredoka text-xl font-semibold text-foreground">
-            Your garage is empty
-          </p>
-          <p className="font-nunito text-sm text-muted-foreground">
-            Scan your first vehicle to start collecting
-          </p>
-          <Link to="/scan" data-testid="garage-scan-cta" className="btn-primary-cozy mt-2 px-6 py-3">
+          <Link to="/scan" data-testid="garage-scan-cta" className="btn-primary-cozy px-6 py-3">
             Start Scanning
           </Link>
-        </div>
+        </EmptyState>
         )
       ) : (
         <>
           {items === null ? (
             <div className="flex justify-center py-16">
-              <Loader2 className="h-7 w-7 animate-spin text-primary" />
+              <RetroLoader size="lg" />
             </div>
           ) : items.length === 0 ? (
-            <div className="card-cozy p-12 text-center font-nunito text-sm text-muted-foreground">
-              {searching
-                ? `No vehicles match “${debouncedSearch}”.`
-                : `No ${filterType} vehicles yet.`}
-            </div>
+            <EmptyState
+              testid="garage-filter-empty"
+              title={searching ? "No matches" : "Nothing here yet"}
+              description={
+                searching
+                  ? `No vehicles match “${debouncedSearch}”.`
+                  : `No ${filterType} vehicles yet — go catch one!`
+              }
+            />
           ) : (
             <>
               {items.length > 6 && adsActive ? (

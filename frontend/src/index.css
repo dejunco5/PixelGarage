@@ -999,6 +999,33 @@ html[data-theme="blueprint"] body::after {
     animation: blink 1s step-end infinite;
 }
 
+/* Retro loader: bouncing pixel car, sliding bar, blinking dots */
+@keyframes retro-bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+}
+.retro-bounce { animation: retro-bounce 0.7s ease-in-out infinite; }
+
+@keyframes retro-loader-slide {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(220%); }
+}
+.retro-loader-bar { animation: retro-loader-slide 1.1s ease-in-out infinite; }
+
+@keyframes retro-dots {
+    0% { content: ""; }
+    25% { content: "."; }
+    50% { content: ".."; }
+    75%, 100% { content: "..."; }
+}
+.retro-dots::after { content: "..."; animation: retro-dots 1.2s steps(1) infinite; }
+
+.reduce-motion .retro-bounce,
+.reduce-motion .retro-loader-bar { animation: none; }
+.reduce-motion .retro-loader-bar { width: 100%; }
+.reduce-motion .retro-dots::after { animation: none; content: "…"; }
+
+
 @keyframes fadeUp {
     from {
         opacity: 0;

@@ -3,6 +3,8 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import RouteCard from "@/components/RouteCard";
+import RetroLoader from "@/components/RetroLoader";
+import EmptyState from "@/components/EmptyState";
 import { useAuth } from "@/context/AuthContext";
 import { useNavigate } from "react-router-dom";
 
@@ -97,19 +99,23 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
   if (items === null) {
     return (
       <div className="flex justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <RetroLoader label="Loading routes" size="lg" />
       </div>
     );
   }
   if (items.length === 0) {
     return (
-      <div className="card-cozy p-16 text-center font-nunito text-sm text-muted-foreground">
-        {search.trim()
-          ? "No routes match your search."
-          : mine
-          ? "You haven't logged any routes yet. Head to the Route tab to record one!"
-          : "No public routes yet — be the first to share a drive!"}
-      </div>
+      <EmptyState
+        testid="routes-empty"
+        title={search.trim() ? "No routes match" : mine ? "No routes yet" : "No drives shared yet"}
+        description={
+          search.trim()
+            ? "Try a different search."
+            : mine
+            ? "Head to the Route tab to record your first drive!"
+            : "Be the first to share a scenic drive with the community!"
+        }
+      />
     );
   }
 

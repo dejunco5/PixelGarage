@@ -1,6 +1,7 @@
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
 import { refreshNotifications } from "@/lib/notifications";
+import { playSfx } from "@/lib/sfx";
 
 const KEY = "pg-new-badges";
 
@@ -73,6 +74,7 @@ export function announceBadges(badges) {
 export function announceLevelUp(levelUp) {
   if (!levelUp) return;
   celebrate();
+  playSfx("levelup");
   toast.success(`Level ${levelUp.level} reached!`, {
     description: `You're now a ${levelUp.title}. Keep it rolling!`,
     duration: 6000,

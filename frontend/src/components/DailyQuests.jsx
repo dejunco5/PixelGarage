@@ -9,6 +9,7 @@ import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { QUESTS_REFRESH_EVENT } from "@/lib/quests";
 import { markScrollTop } from "@/lib/scrollIntent";
+import RetroLoader from "@/components/RetroLoader";
 
 const ICONS = {
   ScanLine, ImagePlus, Palette, Flame, KeyRound, Route: RouteIcon, Milestone,
@@ -128,7 +129,7 @@ export default function DailyQuests({ className = "", only }) {
 
       {!data ? (
         <div className="flex h-24 items-center justify-center">
-          <Loader2 className="h-5 w-5 animate-spin text-primary" />
+          <RetroLoader size="sm" />
         </div>
       ) : (
         <div className="flex flex-col gap-2.5">
