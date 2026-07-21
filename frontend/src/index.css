@@ -1237,3 +1237,7 @@ input[type="date"]::-webkit-datetime-edit {
     50%      { opacity: 1; }
 }
 .reduce-motion .holiday-fx { display: none; }
+
+/* Scoped holiday particles (e.g. inside the Home banner) sit within their
+   container instead of the fixed full-screen layer. */
+.holiday-fx.holiday-fx-scoped { position: absolute; inset: 0; z-index: 0; }
