@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-07-21 — Home reorg: grouped Seasonal + Daily/Weekly sections
+- Restructured Home per design blueprint (`/app/design_guidelines.json`). Order: StreakRiskBanner → HomeBanner → **Seasonal** section → **Daily & Weekly** section → CTA tiles (WeeklyChallenge moved up from below the tiles).
+- New `SectionHeading` + `RevealSection` (`components/SectionHeading.jsx`): VT323 eyebrow + Fredoka title + lucide icon; reduced-motion-safe fade/slide-up via framer-motion `whileInView`.
+- `SeasonalSection.jsx` ("What's in Season"): owns the `/hunts/active` fetch; renders a 2-col grid (HolidayHunt primary + Spotlight secondary) when a hunt is active, else the always-present Spotlight full-width. `HolidayHunt.jsx` refactored to presentational (`{hunt}` prop, `h-full`). `SpotlightCard.jsx` → icon-left responsive layout, `h-full`.
+- `DailyWeeklySection.jsx` ("Daily & Weekly", logged-in only): 2-col grid of DailyQuests + WeeklyChallenge (added `className` passthrough to WeeklyChallenge for `h-full`).
+- Semantic tokens only; amber(primary)/teal(secondary) balanced across the two seasonal cards. Verified both states via screenshots (off-season full-width spotlight; Christmas override → 2-up hunt+spotlight).
+
+
 ## 2026-07-21 — Seasonal engagement suite: Hunts, Seasonal Leaderboards, Vehicle of the Week
 All three hook the single collect-evaluation site in `routes/garage.py` (guarded by newly-collected), exclude guests, and thread new XP terms through `services/leveling.py:compute_xp` + `services/gamification.py:apply_badges`.
 
