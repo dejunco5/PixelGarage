@@ -1,92 +1,159 @@
 {
-  "project_type": "UI/UX Audit Blueprint",
-  "theme": "cozy-retro (Preserved)",
   "typography": {
-    "headings": "Fredoka",
-    "body": "Nunito",
-    "monospace_stats": "VT323",
-    "notes": "Preserve existing typography. Improve readability by reducing density."
+    "headings": "Fredoka (bold, playful, rounded, distinct)",
+    "body": "Nunito (clean, readable sans-serif)",
+    "accents_badges": "VT323 (monospace, retro pixel feel)",
+    "notes": "Ensure tight tracking on headings. Maintain existing fonts."
   },
   "colors": {
-    "palette": "Warm retro palette (Preserved)",
-    "rules": [
-      "CRITICAL: NO transparent backgrounds in headers, overlays, or dropdowns.",
-      "Use solid cozy-retro colors (e.g., warm cream or paper-white) for dropdown backgrounds with chunky borders."
-    ]
+    "palette": "Warm cream/orange palette. Do not stray from the cozy-retro aesthetic.",
+    "backgrounds": "Warm cream or off-white, light textures.",
+    "primary": "Warm orange/amber or similar vibrant hue.",
+    "text": "Deep brown or dark grey for high contrast on cream backgrounds.",
+    "accents": "Pixel-art complementary colors."
   },
-  "visual enhancers": {
-    "borders": "Chunky borders (e.g., 2px-4px solid black/dark brown)",
-    "corners": "Rounded corners (e.g., rounded-xl, rounded-2xl)",
-    "shadows": "Hard offset shadows to maintain the pixel/retro feel"
+  "visual_enhancers": {
+    "texture": "Preserve pixel-art texture background.",
+    "cards": "Chunky bordered 'cozy' cards. Sharp or slightly rounded edges with thick distinct borders.",
+    "buttons": "Bottom-shadow 3D buttons (solid top color, darker bottom shadow/border, translate-y on click).",
+    "icons": "Lucide icons, consistently sized and stroked.",
+    "loaders": "Retro pixel-car loaders/mascot."
   },
-  "IA_recommendations": {
-    "top_nav_desktop": [
-      "REDUCE cognitive load by cutting top row from 11-13 items to 4-5 core items.",
-      "CORE LINKS: Scan, Routes (formerly Record), Feed (formerly Community), Map, Garage.",
-      "GROUPING: Move Profile, Settings, Admin, Support, Go Pro, and Logout into a 'UserAvatarDropdown' menu.",
-      "STANDALONE: Keep Notification Bell visible next to User Avatar.",
-      "RESOLVE AMBIGUITY: Keep labels visible for the 5 core links even at md-lg breakpoints. Do not hide behind icon-only views since space is freed up."
-    ],
-    "mobile_nav": [
-      "REPLACE massive hamburger menu with a persistent Bottom Tab Bar for core actions.",
-      "BOTTOM TABS: Scan (Center prominent), Routes, Feed, Map, Garage.",
-      "TOP BAR: Logo (left), Bell + UserAvatarDropdown (right)."
-    ],
-    "naming_consistency": [
-      "Change 'Record' nav label to 'Routes' to match page content (/routes).",
-      "Change 'Community' nav label to 'Feed' to match user mental model and route (/feed)."
-    ]
+  "grids": {
+    "layout": "Use standard Tailwind grid layouts. Max-width containers for desktop.",
+    "cards": "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 for vehicle and route grids."
   },
-  "page_level_simplicity": {
-    "community_feed": [
-      "PROBLEM: Heavy discovery stats push the feed far below the fold.",
-      "SOLUTION: Implement Shadcn Tabs to split the view into 'Feed' (default, immediate content) and 'Discover' (Pulse, Leaderboards, Trending).",
-      "DESKTOP ALTERNATIVE: Move 'Discover' widgets into a right-hand sticky sidebar, leaving the main left column for the Feed."
-    ],
-    "profile": [
-      "PROBLEM: 9 stat tiles cause visual clutter and lack hierarchy.",
-      "SOLUTION: Create a 'Hero Stats' row (Top 3: Scans, Routes, Badges).",
-      "Group the remaining 6 stats inside an accordion or a visually subdued secondary grid."
-    ],
-    "settings": [
-      "PROBLEM: Unstructured vertical stack.",
-      "SOLUTION: Categorize into sections with distinct subheaders: 'Account', 'Preferences' (Appearance, Reduced Motion, Default View), 'Data & Privacy'."
-    ]
+  "layouts": {
+    "page_container": "max-w-6xl mx-auto p-4 md:p-8",
+    "header": "Sticky top on desktop, bottom tab bar on mobile."
   },
-  "prioritized_blueprint": {
-    "P0": [
-      "High Impact / Low Effort.",
-      "Rename nav items (Record -> Routes, Community -> Feed) to fix mental model mismatch.",
-      "Implement `UserAvatarDropdown` to clean up desktop header and move Settings, Profile, Admin, Support, Logout inside it.",
-      "Group Settings page cards into 3 logical sections."
-    ],
-    "P1": [
-      "Medium Impact / Medium Effort.",
-      "Profile page: Restructure stat tiles into Hero (Top 3) and Secondary (Bottom 6) groups.",
-      "Community page: Implement 'Feed' / 'Discover' Tabs to bring the main feed above the fold."
-    ],
-    "P2": [
-      "High Impact / High Effort (Structural).",
-      "Mobile: Build and deploy the persistent `BottomTabBar` for the 5 core routes.",
-      "Ensure bottom tab bar accounts for mobile safe areas (pb-safe)."
-    ]
+  "motion": {
+    "interactions": "Hover states and active (press) states on buttons to mimic physical 3D pressing (translate-y, reduce shadow). Micro-interactions for tab switching."
   },
-  "component_instructions": {
-    "UserAvatarDropdown": "Use Shadcn DropdownMenu. MUST have a solid background (e.g. bg-white or bg-amber-50). Add chunky border (border-2 border-black) to match retro theme.",
-    "BottomTabBar": "Fixed bottom div for mobile. Flex row, space-around. Use existing retro icons. Add pb-[env(safe-area-inset-bottom)] padding.",
-    "Tabs": "Use Shadcn Tabs for Community page. Style the TabList with retro pill shapes or chunky borders."
+  "accessibility": {
+    "contrast": "Ensure count badges and text over cozy-retro backgrounds meet APCA / WCAG AA. Update count badges to have high contrast backgrounds.",
+    "testing": "All interactive and key informational elements MUST include a `data-testid` attribute."
   },
   "instructions_to_main_agent": [
-    "This is an AUDIT implementation. DO NOT reskin the app or change the existing cozy-retro colors/fonts.",
-    "Focus purely on restructuring the layouts and navigation to match the Prioritized Blueprint.",
-    "Ensure all new structural components (like Dropdown items and Tabs) have proper `data-testid` attributes (e.g., `data-testid=\"nav-user-dropdown\"`).",
-    "Use standard React .js syntax, no TypeScript."
+    "Refactor navigation IA: Remove Routes as a top-level tab. Consolidate to Garage (personal), Map, Scan, Community (social).",
+    "Implement standardized <PageHeader> component with 1-line subtitle.",
+    "Implement unified <EmptyState> component to handle default, lock/signup, and no-results variants.",
+    "Consolidate Demo Mode nudges to a single sticky banner/modal approach, avoiding inline clutter.",
+    "Update <CountBadge> component for higher visibility and contrast.",
+    "Restrict AdSlot component placement to avoid dominating empty/locked states.",
+    "Flatten Community tabs by integrating Vehicle/Route toggle into the filter row."
   ],
   "UNIVERSAL GUIDELINES FOR MAIN AGENT": [
-    "NEVER use transparent backgrounds for floating elements like dropdowns, modals, or sticky headers.",
-    "Preserve the 'AI slop' avoidance by maintaining the hard-edged, deliberate retro look.",
-    "Ensure every interactive element has a clear hover/focus state with sufficient contrast.",
-    "Maintain the generous spacing philosophy (p-4 to p-8 on cards).",
-    "All components must be accessible and include `data-testid` attributes."
-  ]
+    "You tend to converge toward generic, 'on distribution' outputs. In frontend design, this creates what users call the 'AI slop' aesthetic. Avoid this: make creative, distinctive frontends that surprise and delight.",
+    "Dark colors look good when used independently without gradients. DO NOT use dark colors as gradients.",
+    "Don't make generic centered layouts, simplistic gradients, and uniform styling.",
+    "Create depth through layered design elements with z-index hierarchy.",
+    "You MUST NOT apply universal transition. Eg: transition: all. This results in breaking transforms. Always add transitions for specific interactive elements.",
+    "You MUST NOT center align the app container, ie do not add .App { text-align: center; } in the css file.",
+    "Always use modern button styles like pill-shaped, or sharp button with interaction animations & color relevant to the app style.",
+    "NEVER: use AI assistant Emoji characters like 🤖🧠💭💡🔮🎯 etc for icons.",
+    "Every interaction needs micro-animations - hover states, transitions, parallax effects, and entrance animations.",
+    "Use 2-3x more spacing than feels comfortable.",
+    "Subtle grain textures, noise overlays, custom cursors, selection states, and loading animations: separates good from extraordinary.",
+    "Main agent relies on these image URLs. Missing categories (especially sponsor logos) = main agent will use placeholder text which is FORBIDDEN.",
+    "Prioritize using pre-existing components from src/components/ui when applicable.",
+    "Create new components that match the style and conventions of existing components when needed.",
+    "Use sonner for toasts. Sonner component are located in /app/src/components/ui/sonner.tsx"
+  ],
+  "issues_prioritized": [
+    {
+      "priority": "P0",
+      "issue": "Navigation redundancy for 'Routes'",
+      "fix": "Remove 'Routes' from top-level desktop nav and mobile bottom tab bar. Make top-level nav: Map, Garage, Scan, Community, Profile. Garage will house 'My Vehicles' and 'My Routes'. Community will house global Vehicles and Routes.",
+      "rationale": "Users need a clear mental model distinguishing personal vs. community items. Having 'Routes' as a top-level peer to Garage and Community creates ambiguity."
+    },
+    {
+      "priority": "P0",
+      "issue": "Nudge fatigue in Demo Mode",
+      "fix": "Remove all inline and empty-state demo/signup nudges. Replace with a single, unified global sticky banner (e.g., 'Viewing in Demo Mode') and an interception modal when a guest attempts a restricted action (like Scan or Save).",
+      "rationale": "Multiple simultaneous prompts feel spammy, overwhelming, and detract from the app's cozy vibe."
+    },
+    {
+      "priority": "P1",
+      "issue": "Inconsistent Empty States",
+      "fix": "Refactor all empty views to use a single `<EmptyState>` component with variants: 'default', 'locked' (signup), and 'filtered'. Always use the pixel-car mascot, a chunky card layout, short title, and single CTA.",
+      "rationale": "Standardization reduces maintenance overhead and provides a consistent, delightful user experience even when there's no data."
+    },
+    {
+      "priority": "P1",
+      "issue": "Verbose Page Headers",
+      "fix": "Replace long 2-3 line descriptions with a concise, 1-line subtitle (max 60-80 chars). Create a reusable `<PageHeader>` component.",
+      "rationale": "Improves page scannability and gives more vertical space to the actual content."
+    },
+    {
+      "priority": "P1",
+      "issue": "Community Tab Depth",
+      "fix": "Flatten the navigation. Keep top tabs (Feed, Discover, Events) but move the 'Vehicles vs. Routes' choice into a unified Filter/Toolbar row as a prominent pill toggle, rather than a nested tab.",
+      "rationale": "Reduces cognitive load and navigation depth, making browsing faster and simpler."
+    },
+    {
+      "priority": "P2",
+      "issue": "Unreadable Category Count Badges",
+      "fix": "Update `<CountBadge>` styles. Add a thick 2px solid border, use a high-contrast background (warm orange or bright yellow), and use VT323 font at text-sm or text-base to maintain the retro aesthetic while ensuring readability.",
+      "rationale": "Small, low-contrast text is an accessibility failure and frustrates users trying to gauge content volume."
+    },
+    {
+      "priority": "P2",
+      "issue": "Ad slots dominating low-content pages",
+      "fix": "Constrain `<AdSlot>` height, especially on pages with empty or locked states. Never place a large ad block above the primary empty state message or CTA.",
+      "rationale": "Prioritizes user experience over monetization blocks when a user is in a critical decision flow (like signing up)."
+    }
+  ],
+  "information_architecture": {
+    "desktop_nav": ["Garage", "Map", "Scan", "Community", "Profile"],
+    "mobile_nav": ["Garage", "Map", "Scan (Center Prominent)", "Community", "Profile (in Drawer)"],
+    "garage_tabs": ["Vehicles", "Routes", "Types"],
+    "community_tabs": ["Feed", "Discover", "Events"],
+    "community_feed_filters": ["Type: Vehicles/Routes", "Sort", "Search"]
+  },
+  "component_specs": {
+    "PageHeader": {
+      "elements": ["Icon (optional)", "H1 (Fredoka)", "Subtitle (Nunito, 1-line max)"],
+      "layout": "Flex container, left-aligned, max-width standard, minimal bottom margin to keep content high.",
+      "testid": "page-header"
+    },
+    "EmptyState": {
+      "elements": ["Pixel-car mascot or retro icon", "H3 Title (Fredoka)", "Short Description (Nunito)", "Primary CTA Button"],
+      "variants": ["default", "locked", "filtered"],
+      "layout": "Centered content inside a chunky bordered card, or floating on texture bg.",
+      "testid": "empty-state"
+    },
+    "NudgePrompt": {
+      "elements": ["Sticky Banner (top/bottom)", "Interception Modal for gated actions"],
+      "style": "Banner uses warm-accent color. Modal uses standard cozy-retro card. Eliminates inline nudges.",
+      "testid": "demo-nudge"
+    },
+    "FilterToolbar": {
+      "elements": ["Search Input", "Type Toggle (Vehicles/Routes)", "Sort Dropdown"],
+      "layout": "Flex row, responsive wrap on mobile. Use chunky borders for inputs.",
+      "testid": "filter-toolbar"
+    },
+    "CountBadge": {
+      "elements": ["VT323 Number text"],
+      "style": "Border-2 border-primary or dark brown, bright background (orange/yellow for active, cream for inactive), rounded-full or rounded-md px-2.",
+      "testid": "count-badge"
+    },
+    "AdSlot": {
+      "style": "Max height constraint (h-32 on mobile). Hidden if adjacent to EmptyState or Lock state.",
+      "testid": "ad-slot"
+    }
+  },
+  "quick_wins_vs_refactors": {
+    "quick_wins": [
+      "Update PageHeader component to truncate/shorten text.",
+      "Update CountBadge CSS classes for contrast and border.",
+      "Hide multiple demo nudges; keep one global banner.",
+      "Restrict AdSlot max-height in empty states."
+    ],
+    "larger_refactors": [
+      "Refactor routing and IA to remove top-level 'Routes' and consolidate under Garage/Community.",
+      "Implement the unified EmptyState component and replace all inconsistent occurrences across the app.",
+      "Flatten the Community tab structure and move 'Vehicles vs Routes' to a unified filter row state."
+    ]
+  }
 }
