@@ -17,7 +17,7 @@ const FX = {
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 
-export default function HolidayEffects() {
+export default function HolidayEffects({ scoped = false, place = "" }) {
   const { appliedTheme } = useTheme();
   const effect = HOLIDAY_EFFECT[appliedTheme];
 
@@ -47,7 +47,11 @@ export default function HolidayEffects() {
   if (!particles) return null;
 
   return (
-    <div className="holiday-fx" data-testid={`holiday-fx-${effect}`} aria-hidden="true">
+    <div
+      className={`holiday-fx${scoped ? " holiday-fx-scoped" : ""}`}
+      data-testid={`holiday-fx${place ? `-${place}` : ""}-${effect}`}
+      aria-hidden="true"
+    >
       {particles.map((p) => (
         <span
           key={p.key}

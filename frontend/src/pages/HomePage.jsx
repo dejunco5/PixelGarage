@@ -1,9 +1,10 @@
 import { Link } from "react-router-dom";
-import { ScanLine, Route as RouteIcon, CalendarPlus, ArrowRight, Sparkles } from "lucide-react";
+import { ScanLine, Route as RouteIcon, CalendarPlus, ArrowRight } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import DailyQuests from "@/components/DailyQuests";
 import StreakRiskBanner from "@/components/StreakRiskBanner";
 import WeeklyChallenge from "@/components/WeeklyChallenge";
+import HomeBanner from "@/components/HomeBanner";
 
 function ChoiceCard({ to, testid, Icon, tag, title, prompt, cta }) {
   return (
@@ -35,18 +36,7 @@ export default function HomePage() {
   return (
     <div data-testid="home-page" className="mx-auto max-w-4xl">
       <StreakRiskBanner />
-      <div className="mb-10 text-center">
-        <span className="mb-3 inline-flex items-center gap-2 rounded-full border-2 border-border bg-card px-4 py-1.5 font-vt323 text-sm uppercase tracking-widest text-muted-foreground">
-          <Sparkles className="h-4 w-4 text-primary" /> Welcome back
-        </span>
-        <h1 className="font-fredoka text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-          Rev up, <span className="text-primary">{firstName}</span>!
-        </h1>
-        <p className="mx-auto mt-3 max-w-lg font-nunito text-base text-muted-foreground">
-          Your pixel garage is warmed up and ready. What's the plan today — spot a fresh ride or
-          hit the open road?
-        </p>
-      </div>
+      <HomeBanner firstName={firstName} />
 
       <div className="mb-6">
         <DailyQuests />
