@@ -6,6 +6,8 @@ from datetime import datetime, timezone
 
 from core.db import db
 
+from services.push import fire_push
+
 STREAK_MILESTONES = (3, 7, 14, 30, 50, 100)
 
 # Maps a notification `type` to the user preference key that gates it.
@@ -62,6 +64,7 @@ async def notify(user_id, type, title, body, icon, link=None, dedupe_key=None):
         "dedupe_key": dedupe_key,
         "created_at": datetime.now(timezone.utc).isoformat(),
     })
+    fire_push(user_id, title, body, link, dedupe_key)
 
 
 async def notify_badges(user_id, new_badges):
@@ -183,6 +186,7 @@ async def notify_reaction(target_type, target_id, reactor_id):
         await db.notifications.insert_one(
             {"id": str(uuid.uuid4()), "user_id": owner_id, "dedupe_key": dedupe, **fields}
         )
+    fire_push(owner_id, fields["title"], fields["body"], fields["link"], dedupe)
 
 
 _PRO_COPY = {
@@ -353,6 +357,7 @@ async def notify_event_interest(event_id, actor_id):
         await db.notifications.insert_one(
             {"id": str(uuid.uuid4()), "user_id": owner_id, "dedupe_key": dedupe, **fields}
         )
+    fire_push(owner_id, fields["title"], fields["body"], fields["link"], dedupe)
 
 
 async def notify_event_reminder(user_id, event_id, title, dedupe_key=None):

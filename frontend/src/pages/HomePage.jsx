@@ -3,6 +3,7 @@ import { ScanLine, Route as RouteIcon, ArrowRight, Sparkles } from "lucide-react
 import { useAuth } from "@/context/AuthContext";
 import DailyQuests from "@/components/DailyQuests";
 import StreakRiskBanner from "@/components/StreakRiskBanner";
+import WeeklyChallenge from "@/components/WeeklyChallenge";
 
 function ChoiceCard({ to, testid, Icon, tag, title, prompt, cta }) {
   return (
@@ -70,6 +71,10 @@ export default function HomePage() {
 
       <div className="mt-6">
         <DailyQuests />
+      </div>
+
+      <div className="mt-6">
+        <WeeklyChallenge />
       </div>
     </div>
   );

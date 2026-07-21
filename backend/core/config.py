@@ -18,6 +18,11 @@ ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD')
 # Bootstrap admin — always treated as admin (and Pro); can grant admin to others.
 BOOTSTRAP_ADMIN_EMAIL = (os.environ.get('BOOTSTRAP_ADMIN_EMAIL') or '').lower().strip()
 
+# Web Push (VAPID) — self-hosted, no external account required.
+VAPID_PUBLIC_KEY = os.environ.get('VAPID_PUBLIC_KEY', '')
+VAPID_PRIVATE_KEY = os.environ.get('VAPID_PRIVATE_KEY', '')
+VAPID_SUBJECT = os.environ.get('VAPID_SUBJECT', 'mailto:info@pixelgarage.net')
+
 # Pro / monetization config (server-defined; never trust client for amounts)
 FREE_SCAN_LIMIT = 20            # scans per calendar month for free users
 PRO_DAYS = 30                   # days of Pro granted per payment

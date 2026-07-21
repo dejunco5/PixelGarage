@@ -14,6 +14,7 @@ import { useConfirm } from "@/context/ConfirmContext";
 import { Switch } from "@/components/ui/switch";
 import ThemePicker from "@/components/ThemePicker";
 import ManageMembership from "@/components/ManageMembership";
+import PushToggle from "@/components/PushToggle";
 import { themeMode, SEASON_THEME_IDS } from "@/lib/themes";
 import api from "@/lib/api";
 
@@ -352,6 +353,7 @@ export default function SettingsPage() {
             <p className="-mt-2 px-1 font-nunito text-xs text-muted-foreground">
               Choose which alerts land in your notification center. These sync to your account.
             </p>
+            <PushToggle />
             {NOTIF_CATEGORIES.map((c) => (
               <Row key={c.key} Icon={c.Icon} title={c.title} desc={c.desc}>
                 <Switch

@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { RotateCcw, Car, Check, Repeat, Loader2, Key, Share2, PenLine, Tag, Shuffle, Wand2, Image as ImageIcon, ImageOff } from "lucide-react";
 import { shareSprite } from "@/lib/share";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
+import RarityBadge from "@/components/RarityBadge";
+import api from "@/lib/api";
 import { useConfirm } from "@/context/ConfirmContext";
 import { formatColorLivery, formatTrim } from "@/lib/mapUtils";
 import { VehicleTraitSelector } from "@/components/VehicleTraits";
@@ -42,7 +44,32 @@ export default function ResultView({
   const confirm = useConfirm();
   const [shuffling, setShuffling] = useState(false);
   const [reforging, setReforging] = useState(false);
+  const [rarity, setRarity] = useState(null);
   const [bgOn, setBgOn] = useState(true); // view-only background toggle (non-persistent)
+
+  useEffect(() => {
+    if (unknown || !result.make) {
+      setRarity(null);
+      return;
+    }
+    let cancelled = false;
+    api
+      .get("/community/rarity-lookup", {
+        params: {
+          make: result.make,
+          model: result.model || "",
+          vehicle_type: result.vehicle_type || "",
+          livery: result.livery || "",
+        },
+      })
+      .then(({ data }) => {
+        if (!cancelled) setRarity(data.rarity || null);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [unknown, result.make, result.model, result.vehicle_type, result.livery]);
   const hasTransparent = Boolean(result.sprite_transparent);
   const spriteSrc = !bgOn && hasTransparent ? result.sprite_transparent : result.sprite_image;
 
@@ -104,6 +131,11 @@ export default function ResultView({
               >
                 {result.make} <span className="text-primary">{result.model}</span>
               </h2>
+              {rarity && (
+                <div className="mt-3" data-testid="result-rarity">
+                  <RarityBadge rarity={rarity} showBlurb size="md" testid="result-rarity-badge" />
+                </div>
+              )}
             </>
           )}
         </div>
