@@ -147,7 +147,7 @@ export default function RouteRecordPage() {
         to="/routes"
         className="mb-4 inline-flex items-center gap-1.5 font-fredoka text-sm font-semibold text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="h-4 w-4" /> Back to Routes
+        <ArrowLeft className="h-4 w-4" /> Back to routes
       </Link>
 
       <div className="mb-5 flex items-center gap-3">

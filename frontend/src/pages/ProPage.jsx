@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Crown, Check, Loader2, Sparkles } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import PageHeader from "@/components/PageHeader";
 
 const PERKS = [
   "Remove all ads",
@@ -81,14 +82,12 @@ export default function ProPage() {
 
   return (
     <div data-testid="pro-page" className="mx-auto max-w-lg">
-      <div className="mb-8 flex items-center gap-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
-          <Crown className="h-5 w-5" />
-        </span>
-        <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-          PixelGarage Pro
-        </h1>
-      </div>
+      <PageHeader
+        icon={Crown}
+        title="PixelGarage Pro"
+        subtitle="Unlimited scans, no ads, and members-only perks."
+        testid="pro-header"
+      />
 
       {polling ? (
         <div className="card-cozy flex flex-col items-center gap-3 p-10 text-center">

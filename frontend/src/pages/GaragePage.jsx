@@ -385,7 +385,7 @@ export default function GaragePage() {
     <div data-testid="garage-page">
       <PageHeader
         icon={Warehouse}
-        title="My Garage"
+        title="Garage"
         subtitle="Your whole collection, parked in one place — sprites and routes."
         testid="garage-header"
         action={
