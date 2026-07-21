@@ -454,7 +454,7 @@ export default function GaragePage() {
             sections={garageRouteSections}
           />
         ) : null}
-        {category === "routes" && !user?.is_guest && (
+        {category === "routes" && (
           <NewRouteButton
             autoOpen={searchParams.get("new") === "1"}
             className="sm:ml-auto"

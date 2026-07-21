@@ -1,0 +1,34 @@
+{
+  "summary": "Retested the single HIGH bug fix from iter88 — guest route-create entry points must open the signup interception modal. All 4 acceptance criteria PASS on desktop 1440x900 with 0 Garage-Routes-related console errors.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Fix is minimal and correct: GaragePage.jsx now mounts <NewRouteButton autoOpen={new==='1'} /> whenever category==='routes' (guard changed from `!user?.is_guest` to just `category==='routes'`). NewRouteButton.start() already routes guests to promptSignup(); its autoOpen effect calls start() once via handledAuto ref, so both direct URL (/garage?tab=routes&new=1) and explicit click paths converge on the same guarded start().",
+    "handledAuto ref prevents double-firing on autoOpen — good. eslint-disable on the useEffect deps is appropriate because we intentionally only want it to fire once when the component first sees autoOpen=true.",
+    "Note: NewRouteButton renders the <ResponsiveModal open={open}> for guests too, but `open` stays false because start() returns early for guests — so no dead modal DOM leaks into a11y tree while modal is closed. Acceptable."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a", "frontend": "100%"},
+  "test_credentials": "demo@pixelgarage.app / Demo1234! (logged-in); [data-testid=demo-mode-btn] for guest",
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "iter89 verified the iter88 HIGH bug fix. Test flows executed on Desktop 1440x900: (1) Guest demo mode → direct nav /garage?tab=routes&new=1 → signup-prompt-modal opens with signup-prompt-create + signup-prompt-dismiss, no new-route-dialog. (2) Guest on /garage?tab=routes → new-route-btn IS present, click opens signup-prompt-modal (not route-options). (3) Logged-in demo@pixelgarage.app → new-route-btn click opens new-route-dialog with new-route-live/new-route-manual/new-route-gpx, no signup modal. (4) Logged-in /garage?tab=routes&new=1 auto-opens new-route-dialog. 2 console errors seen were pre-auth /me 401 during login (expected, unrelated to Garage Routes tab).",
+  "detailed_results": {
+    "guest_direct_new_1_opens_modal": true,
+    "guest_new_route_btn_mounted": true,
+    "guest_new_route_btn_click_opens_signup_modal_not_dialog": true,
+    "guest_signup_prompt_create_present": true,
+    "guest_signup_prompt_dismiss_present": true,
+    "loggedin_new_route_btn_opens_route_options_dialog": true,
+    "loggedin_dialog_has_live_manual_gpx": true,
+    "loggedin_new_1_autoopens_route_options_not_signup": true,
+    "console_errors_related_to_garage_routes": 0
+  }
+}
