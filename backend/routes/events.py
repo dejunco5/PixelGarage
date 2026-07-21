@@ -28,6 +28,14 @@ CHECKIN_LEAD = timedelta(hours=1)   # check-in opens 1h before start
 GEO_RADIUS_KM = 1.0                 # within this range → verified check-in
 
 
+async def _store_cover(user_id, value):
+    """Push a base64 data-URL cover image to object storage; pass through URLs."""
+    if isinstance(value, str) and value.startswith("data:"):
+        from services.storage import store_value
+        return await store_value(f"events/{user_id}", value)
+    return value
+
+
 async def optional_user(request: Request):
     try:
         return await auth_mod.get_current_user(request, db)
@@ -187,7 +195,7 @@ async def create_event(req: EventCreate, user: dict = Depends(current_user)):
         "start_at": start_iso,
         "end_at": end_iso,
         "url": (req.url or "").strip() or None,
-        "cover_image": req.cover_image,
+        "cover_image": await _store_cover(user["user_id"], req.cover_image),
         "recurrence": req.recurrence or "none",
         "recurrence_until": until_iso,
         "status": "active",
@@ -308,6 +316,8 @@ async def update_event(event_id: str, req: EventUpdate, user: dict = Depends(cur
     for f in ("title", "description", "type", "url", "cover_image"):
         if f in data:
             v = data[f]
+            if f == "cover_image":
+                v = await _store_cover(user["user_id"], v)
             updates[f] = v.strip() if isinstance(v, str) else v
     if "start_at" in data or "end_at" in data:
         start_iso, end_iso = _validate_times(

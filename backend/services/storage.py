@@ -118,6 +118,15 @@ async def store_value(prefix, value):
     return await asyncio.to_thread(store_value_sync, prefix, value)
 
 
+async def store_if(collected, prefix, value):
+    """Upload to object storage only when the record is permanent (collected).
+    Transient pre-collect scans keep inline data URLs so they never leave orphan
+    objects in the store (which has no delete API) when churned/replaced."""
+    if not collected:
+        return value
+    return await store_value(prefix, value)
+
+
 async def store_bytes(prefix, data, content_type):
     return await asyncio.to_thread(store_bytes_sync, prefix, data, content_type)
 

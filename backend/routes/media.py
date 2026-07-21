@@ -1,25 +1,67 @@
 import asyncio
+import hashlib
+from collections import OrderedDict
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Header, Response
 
 from services.storage import _get, APP_NAME
 
 router = APIRouter()
 
+# Small bounded in-process byte cache. Stored objects are content-immutable
+# (UUID paths), so hot images are served from memory without re-fetching the
+# object store — a real win even where an upstream proxy strips Cache-Control.
+_CACHE: "OrderedDict[str, tuple]" = OrderedDict()
+_CACHE_MAX_ITEMS = 256
+_CACHE_MAX_BYTES = 96 * 1024 * 1024
+_cache_bytes = 0
+
+
+def _cache_get(path):
+    hit = _CACHE.get(path)
+    if hit is not None:
+        _CACHE.move_to_end(path)
+    return hit
+
+
+def _cache_put(path, content_type, data):
+    global _cache_bytes
+    if len(data) > _CACHE_MAX_BYTES // 4:
+        return  # don't let one huge object dominate the cache
+    if path in _CACHE:
+        _cache_bytes -= len(_CACHE[path][1])
+    _CACHE[path] = (content_type, data)
+    _CACHE.move_to_end(path)
+    _cache_bytes += len(data)
+    while _CACHE and (_cache_bytes > _CACHE_MAX_BYTES or len(_CACHE) > _CACHE_MAX_ITEMS):
+        _, (_, old) = _CACHE.popitem(last=False)
+        _cache_bytes -= len(old)
+
 
 @router.get("/media/{path:path}")
-async def media(path: str):
-    """PUBLIC image proxy. Streams a stored object with long-lived caching so
-    browsers/CDN cache it (paths are unguessable UUIDs). Only serves objects
-    under this app's prefix."""
+async def media(path: str, if_none_match: str = Header(None)):
+    """PUBLIC image proxy. Content-immutable paths get an ETag + long-lived,
+    immutable Cache-Control so browsers/CDNs cache them and can revalidate
+    cheaply with a 304. Only serves objects under this app's prefix."""
     if not path.startswith(APP_NAME + "/") or ".." in path:
         raise HTTPException(status_code=404, detail="Not found")
-    try:
-        data, content_type = await asyncio.to_thread(_get, path)
-    except Exception:
-        raise HTTPException(status_code=404, detail="Not found")
-    return Response(
-        content=data,
-        media_type=content_type,
-        headers={"Cache-Control": "public, max-age=31536000, immutable"},
-    )
+
+    etag = '"' + hashlib.sha1(path.encode()).hexdigest() + '"'
+    cache_headers = {
+        "Cache-Control": "public, max-age=31536000, immutable",
+        "ETag": etag,
+    }
+    if if_none_match and etag in [t.strip() for t in if_none_match.split(",")]:
+        return Response(status_code=304, headers=cache_headers)
+
+    cached = _cache_get(path)
+    if cached is not None:
+        content_type, data = cached
+    else:
+        try:
+            data, content_type = await asyncio.to_thread(_get, path)
+        except Exception:
+            raise HTTPException(status_code=404, detail="Not found")
+        _cache_put(path, content_type, data)
+
+    return Response(content=data, media_type=content_type, headers=cache_headers)

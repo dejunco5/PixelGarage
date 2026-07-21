@@ -111,7 +111,13 @@ async def update_profile(req: ProfileUpdate, user: dict = Depends(current_user))
             raise HTTPException(status_code=400, detail="Driver name cannot be empty.")
         updates["name"] = name
     if req.picture is not None:
-        updates["picture"] = req.picture
+        # Custom avatar uploads arrive as base64 data URLs; push them to object
+        # storage so the (denormalized-onto-every-scan) picture stays a tiny URL.
+        pic = req.picture
+        if isinstance(pic, str) and pic.startswith("data:"):
+            from services.storage import store_value
+            pic = await store_value(f"avatars/{user['user_id']}", pic)
+        updates["picture"] = pic
     if req.bio is not None:
         updates["bio"] = req.bio.strip()
     if req.dream_car is not None:

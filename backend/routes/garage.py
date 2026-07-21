@@ -9,7 +9,7 @@ from core.db import db
 from core.deps import current_user
 from models.schemas import CarRecord, NotesUpdate, CollectRequest, OwnedUpdate
 from services.ai import strip_data_url, generate_vehicle_blurb, generate_sprite
-from services.storage import store_value, load_bytes_sync
+from services.storage import store_value, store_if, load_bytes_sync
 import asyncio
 from services.gamification import apply_badges
 from services.quests import evaluate_quests
@@ -65,12 +65,28 @@ async def collect_record(
     owned = bool(req.owned) if req else False
     was_collected = bool(doc.get("collected"))
     if not doc.get("collected"):
+        # Persist images to object storage now that this scan is permanent — keeps
+        # MongoDB documents small and avoids orphaning objects for churned scans.
+        uid = user["user_id"]
+        original_url, sprite_url, transparent_url = await asyncio.gather(
+            store_value(f"originals/{uid}", doc.get("original_image")),
+            store_value(f"sprites/{uid}", doc.get("sprite_image")),
+            store_value(f"sprites/{uid}", doc.get("sprite_transparent")),
+        )
         await db.car_records.update_one(
             {"id": record_id, "user_id": user["user_id"]},
-            {"$set": {"collected": True, "owned": owned}},
+            {"$set": {
+                "collected": True, "owned": owned,
+                "original_image": original_url,
+                "sprite_image": sprite_url,
+                "sprite_transparent": transparent_url,
+            }},
         )
         doc["collected"] = True
         doc["owned"] = owned
+        doc["original_image"] = original_url
+        doc["sprite_image"] = sprite_url
+        doc["sprite_transparent"] = transparent_url
 
     # Notes + traits entered on the scan-results page carry through to the garage record.
     if req and req.notes is not None:
@@ -160,9 +176,10 @@ async def regenerate_sprite(record_id: str, user: dict = Depends(current_user)):
         raise HTTPException(status_code=502, detail="Couldn't re-forge the sprite right now. Please try again.")
 
     uid = doc.get("user_id")
+    collected = bool(doc.get("collected"))
     sprite_url, transparent_url = await asyncio.gather(
-        store_value(f"sprites/{uid}", sprite["sprite"]),
-        store_value(f"sprites/{uid}", sprite["sprite_transparent"]),
+        store_if(collected, f"sprites/{uid}", sprite["sprite"]),
+        store_if(collected, f"sprites/{uid}", sprite["sprite_transparent"]),
     )
     await db.car_records.update_one(
         {"id": record_id},
@@ -195,11 +212,12 @@ async def shuffle_background(record_id: str, user: dict = Depends(current_user))
     if not cutout:
         raise HTTPException(status_code=400, detail="This sprite has no background to shuffle.")
     data_url, bg = composite_on_background(_decode(cutout), vtype=doc.get("vehicle_type"), exclude=doc.get("sprite_bg"))
-    sprite_url = await store_value(f"sprites/{doc.get('user_id')}", data_url)
+    # shuffle-bg is pre-collect only (blocked once collected above), so the sprite
+    # stays inline here — it's uploaded to storage at collect time.
     await db.car_records.update_one(
-        {"id": record_id}, {"$set": {"sprite_image": sprite_url, "sprite_bg": bg}}
+        {"id": record_id}, {"$set": {"sprite_image": data_url, "sprite_bg": bg}}
     )
-    return {"sprite_image": sprite_url, "sprite_bg": bg}
+    return {"sprite_image": data_url, "sprite_bg": bg}
 
 
 
