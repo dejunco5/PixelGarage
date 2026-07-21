@@ -94,7 +94,7 @@ export default function NewRouteButton({ autoOpen = false, className = "" }) {
         open={open}
         onOpenChange={setOpen}
         testid="new-route-dialog"
-        title="Add a route"
+        title="New route"
         description="Every route is saved with distance, time, and the weather you drove through."
       >
         <div className="flex flex-col gap-3 pt-1">

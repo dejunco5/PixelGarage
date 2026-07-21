@@ -20,7 +20,7 @@ export default function RouteDetailPage() {
         to={backTo}
         className="mb-4 inline-flex items-center gap-1.5 font-fredoka text-sm font-semibold text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="h-4 w-4" /> Back to Routes
+        <ArrowLeft className="h-4 w-4" /> Back to routes
       </Link>
       <RouteDetailContent
         key={id}

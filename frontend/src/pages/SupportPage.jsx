@@ -7,6 +7,7 @@ import api from "@/lib/api";
 import { ResponsiveModal } from "@/components/ResponsiveModal";
 import { collectBugContext } from "@/lib/bugContext";
 import DiscordIcon from "@/components/DiscordIcon";
+import PageHeader from "@/components/PageHeader";
 import { DISCORD_URL } from "@/lib/discord";
 
 const CONTACT_EMAIL = "info@pixelgarage.net";
@@ -166,17 +167,14 @@ export default function SupportPage() {
 
   return (
     <div data-testid="support-page">
-      <div className="mb-3 flex items-center gap-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
-          <LifeBuoy className="h-5 w-5" />
-        </span>
-        <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-          Support
-        </h1>
-      </div>
-      <p className="mb-8 max-w-2xl font-nunito text-base text-muted-foreground">
-        We'd love to hear from you. Pick an option below — or email us any time at{" "}
-        {mailto(CONTACT_EMAIL, "support-contact-email")}.
+      <PageHeader
+        icon={LifeBuoy}
+        title="Support"
+        subtitle="Questions, bugs, or copyright — reach us here or on Discord."
+        testid="support-header"
+      />
+      <p className="-mt-4 mb-8 max-w-2xl font-nunito text-sm text-muted-foreground">
+        Prefer email? Reach us any time at {mailto(CONTACT_EMAIL, "support-contact-email")}.
       </p>
 
       {/* Action buttons */}

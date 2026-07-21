@@ -17,6 +17,7 @@ import { Switch } from "@/components/ui/switch";
 import ThemePicker from "@/components/ThemePicker";
 import ManageMembership from "@/components/ManageMembership";
 import PushToggle from "@/components/PushToggle";
+import PageHeader from "@/components/PageHeader";
 import { themeMode, SEASON_THEME_IDS } from "@/lib/themes";
 import api from "@/lib/api";
 
@@ -140,18 +141,12 @@ export default function SettingsPage() {
 
   return (
     <div data-testid="settings-page" className="mx-auto max-w-3xl">
-      <div className="mb-3 flex items-center gap-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
-          <SettingsIcon className="h-5 w-5" />
-        </span>
-        <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-          Settings
-        </h1>
-      </div>
-      <p className="mb-8 max-w-2xl font-nunito text-base text-muted-foreground">
-        Tune PixelGarage to your taste. These preferences sync to your account and follow you across
-        devices.
-      </p>
+      <PageHeader
+        icon={SettingsIcon}
+        title="Settings"
+        subtitle="Tune PixelGarage to your taste — your preferences sync across devices."
+        testid="settings-header"
+      />
 
       <div className="space-y-4">
         {!isGuest && (

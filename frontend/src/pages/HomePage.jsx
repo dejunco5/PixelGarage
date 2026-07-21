@@ -69,7 +69,7 @@ export default function HomePage() {
           tag="Log it"
           title="Track a route"
           prompt="Record your drive live, plot it on the map, or import a GPX — then relive every mile with weather and stats baked in."
-          cta="Plan a drive"
+          cta="Start a route"
         />
         <ChoiceCard
           to="/feed?view=events&host=1"
@@ -78,7 +78,7 @@ export default function HomePage() {
           tag="Gather up"
           title="Host an event"
           prompt="Rally the community for a meetup, cruise, or show — set the place and time, and drivers nearby can join in."
-          cta="Host an event"
+          cta="Start planning"
         />
       </div>
 
