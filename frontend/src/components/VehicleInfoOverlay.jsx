@@ -482,6 +482,19 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
               <Loader2 className="h-4 w-4 animate-spin" /> Looking up the details…
             </div>
           )}
+          {info?.guest_locked && (
+            <div
+              data-testid="info-guest-locked"
+              className={`card-cozy flex items-start gap-3 border-l-4 border-primary/60 p-4 ${bodyType ? "mt-4" : ""}`}
+            >
+              <BookOpen className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
+              <p className="font-nunito text-sm leading-relaxed text-foreground">
+                Full specs, summary and Garage Lore for this ride are put together
+                just for signed-in drivers. Create a free account to unlock the
+                complete encyclopedia entry.
+              </p>
+            </div>
+          )}
           {info !== null && filteredSpecs.length > 0 && (
             <p data-testid="info-specs-caption" className="mt-3 font-nunito text-xs italic leading-relaxed text-muted-foreground">
               Reference figures typical for {genLabel ? `the ${genLabel} generation` : "this model"}

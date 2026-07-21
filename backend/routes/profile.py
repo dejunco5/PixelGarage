@@ -19,6 +19,20 @@ from badges import BADGES, badge_progress
 router = APIRouter()
 
 
+def _validate_picture_ref(pic, user):
+    """Allow only app avatar presets, our own media URLs, the user's existing
+    (unchanged) value, or empty. Rejects arbitrary attacker-supplied URLs."""
+    if pic in (None, ""):
+        return None
+    if not isinstance(pic, str):
+        raise HTTPException(status_code=400, detail="Invalid avatar.")
+    if pic == (user.get("picture") or ""):
+        return pic
+    if pic.startswith("/avatars/") or pic.startswith("/api/media/") or pic.startswith("pixelgarage/"):
+        return pic
+    raise HTTPException(status_code=400, detail="Invalid avatar.")
+
+
 @router.get("/profile")
 async def get_profile(user: dict = Depends(current_user)):
     records = await db.car_records.find(
@@ -111,12 +125,17 @@ async def update_profile(req: ProfileUpdate, user: dict = Depends(current_user))
             raise HTTPException(status_code=400, detail="Driver name cannot be empty.")
         updates["name"] = name
     if req.picture is not None:
-        # Custom avatar uploads arrive as base64 data URLs; push them to object
-        # storage so the (denormalized-onto-every-scan) picture stays a tiny URL.
+        # Custom avatar uploads arrive as base64 data URLs; validate + push them to
+        # object storage so the (denormalized-onto-every-scan) picture stays a tiny
+        # URL. Non-data values must be an app preset / our media URL (SEC-003/P3).
         pic = req.picture
         if isinstance(pic, str) and pic.startswith("data:"):
+            from services.images import validate_image
+            validate_image(pic, "avatar")
             from services.storage import store_value
             pic = await store_value(f"avatars/{user['user_id']}", pic)
+        else:
+            pic = _validate_picture_ref(pic, user)
         updates["picture"] = pic
     if req.bio is not None:
         updates["bio"] = req.bio.strip()

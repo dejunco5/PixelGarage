@@ -44,7 +44,7 @@ def _payload(doc, from_cache):
 
 
 @router.post("/vehicle-info")
-async def vehicle_info(req: VehicleInfoRequest, _: dict = Depends(current_user)):
+async def vehicle_info(req: VehicleInfoRequest, user: dict = Depends(current_user)):
     make = (req.make or "").strip()
     model = (req.model or "").strip()
     mm_key = f"{make}|{model}".lower()
@@ -72,6 +72,22 @@ async def vehicle_info(req: VehicleInfoRequest, _: dict = Depends(current_user))
     cached = await db.vehicle_info.find_one(q, {"_id": 0})
     if cached and cached.get("specs"):
         return _payload(cached, True)
+
+    # SEC-001: generating a new encyclopedia entry is a paid AI call. Only
+    # signed-in (non-guest) accounts trigger generation; guests still get any
+    # already-cached entry above, and a friendly locked response otherwise.
+    if user.get("is_guest"):
+        return {
+            "make": make,
+            "model": model,
+            "specs": [],
+            "summary": "",
+            "fun_facts": [],
+            "year_range": req_range,
+            "generation": generation,
+            "from_cache": False,
+            "guest_locked": True,
+        }
 
     info = await generate_vehicle_info(
         make, model, req.year or "", req.vehicle_type or "Car",

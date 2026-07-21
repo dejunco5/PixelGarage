@@ -1,5 +1,6 @@
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel, EmailStr
+import re
 
 from core.db import db
 from core.config import BOOTSTRAP_ADMIN_EMAIL
@@ -50,11 +51,13 @@ def _user_row(u: dict) -> dict:
 @router.get("/admin/users")
 async def list_users(search: str = "", segment: str = "all", limit: int = 50, _: dict = Depends(require_admin)):
     q = {"is_guest": {"$ne": True}}
-    s = (search or "").strip()
+    s = (search or "").strip()[:80]
     if s:
+        # Escape the input so it's matched literally — prevents regex injection / ReDoS.
+        esc = re.escape(s)
         q["$or"] = [
-            {"email": {"$regex": s, "$options": "i"}},
-            {"name": {"$regex": s, "$options": "i"}},
+            {"email": {"$regex": esc, "$options": "i"}},
+            {"name": {"$regex": esc, "$options": "i"}},
         ]
     seg = (segment or "all").strip().lower()
     # When a role segment is active, fetch the full set so post-computed
