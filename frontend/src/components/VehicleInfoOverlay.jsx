@@ -469,6 +469,12 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
               <Loader2 className="h-4 w-4 animate-spin" /> Looking up the details…
             </div>
           )}
+          {info !== null && filteredSpecs.length > 0 && (
+            <p data-testid="info-specs-caption" className="mt-3 font-nunito text-xs italic leading-relaxed text-muted-foreground">
+              Reference figures typical for {genLabel ? `the ${genLabel} generation` : "this model"}
+              {bodyType ? " — Body Style is read from your photo." : "."}
+            </p>
+          )}
         </div>
 
         {/* This specific vehicle — descriptive paragraph (above the generic summary) */}
