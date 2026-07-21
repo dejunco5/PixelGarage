@@ -12,6 +12,7 @@ import FilterSortMenu from "@/components/FilterSortMenu";
 import ActiveFilterChips from "@/components/ActiveFilterChips";
 import CategoryToggle from "@/components/CategoryToggle";
 import CommunityPanel from "@/components/CommunityPanel";
+import WeeklyChallenge from "@/components/WeeklyChallenge";
 import EventsPanel from "@/components/EventsPanel";
 import FeedCard from "@/components/FeedCard";
 import RoutesGrid from "@/components/RoutesGrid";
@@ -447,6 +448,9 @@ export default function FeedPage() {
       </div>
 
       <div className={view === "discover" ? "" : "hidden"}>
+        <div className="mb-6">
+          <WeeklyChallenge />
+        </div>
         <CommunityPanel onVibeClick={handleVibeClick} onTraitClick={handleTraitClick} onTypeClick={handleTypeClick} />
       </div>
 

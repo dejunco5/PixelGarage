@@ -1,0 +1,56 @@
+{
+  "summary": "Full backend + frontend testing of F (Web Push), C (Per-vehicle Rarity), G (Weekly community challenge). All 12 backend tests PASS. Frontend UI verified: sw.js served with correct Content-Type, PushToggle card + switch render on /settings (denied-copy shown in headless), WeeklyChallenge renders on /home and on /feed Discover view above Community Pulse, Rarity badges render in Gallery and VehicleInfoOverlay with correct tiers (Ferrari 488 -> Legendary, Toyota Corolla with count=1 -> Epic).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_push_rarity_challenge.py",
+    "/app/test_reports/pytest/push_rarity_challenge.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "The system prompt for the review request mentions '/community' but the actual React route is '/feed' (label 'Community'). Not a bug — WeeklyChallenge does render in the Discover view at /feed with data-testid='community-view-toggle' and 'community-view-discover'.",
+    "services/push.py send_push_to_user() correctly catches WebPushException and only deletes on 404/410. push/test returns 200 even when the underlying webpush call raises (verified with an obviously invalid endpoint)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_push_rarity_challenge.py (new file, 12 tests, all pass)"
+  ],
+  "success_rate": {"backend": "100% (12/12)", "frontend": "100%"},
+  "test_credentials": "demo@pixelgarage.app / Demo1234!",
+  "seed_data_creation": "During testing: 5-6 Honda Civic car_records for rarity tests (auto-cleaned by fixture), 2 seed car_records (Ferrari 488, Toyota Corolla) for the /garage UI rarity-badge check (manually cleaned), 5 seed records/routes for challenge progress test (auto-cleaned by fixture). Final DB state: car_records=0, routes=0, push_subscriptions=0.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend tests live at /app/backend/tests/test_push_rarity_challenge.py — reusable regression pack. Note: when seeding car_records for UI tests, include the 'original_image' field (base64 data URL) — the /api/vehicles response model requires it, else FastAPI returns ResponseValidationError 500 (this is expected model behavior, not a bug in the new features).",
+  "detailed_verifications": {
+    "F1_backend_push": {
+      "GET /api/push/vapid-public-key": "200 with non-empty publicKey",
+      "auth_required": "status/subscribe/test/unsubscribe all return 401/403 without a session",
+      "subscribe->status->test->unsubscribe lifecycle": "OK; push/test does NOT 500 with an invalid endpoint"
+    },
+    "F2_frontend_push": {
+      "sw.js": "GET /sw.js -> 200 content-type: application/javascript",
+      "push-toggle-card on /settings": "renders",
+      "setting-push-enabled switch": "present, disabled (browser denied), data-state=unchecked, denied copy shown",
+      "no crash": "confirmed"
+    },
+    "C1_backend_rarity": {
+      "/api/community/rarity-lookup Ferrari 488": "rarity.tier in {epic, legendary}, score>=62",
+      "/api/community/rarity-lookup Toyota Corolla": "returns rarity object",
+      "empty make": "returns {rarity: null}",
+      "seeded 6 Honda Civics -> rarity-lookup Honda Civic": "count>=6, tier common/uncommon/rare (not legendary)",
+      "spotlight-flags for seeded ids": "each entry includes rarity object with matching count"
+    },
+    "C2_frontend_rarity": {
+      "gallery-rarity-<id>": "renders for seeded records; Ferrari 488 -> Legendary badge, Toyota Corolla -> Epic",
+      "info-rarity-badge (overlay)": "renders with tier text 'Epic' and 'The only one in the community'"
+    },
+    "G1_backend_challenge": {
+      "GET /api/community/challenge (auth)": "all required keys present",
+      "GET /api/community/challenge (guest via /api/auth/demo)": "readable, returns full challenge shape",
+      "seed matching scan/route records": "'total' increases, demo user appears in contributors, 'me' >= previous"
+    },
+    "G2_frontend_challenge": {
+      "HomePage /home": "weekly-challenge card renders with challenge-title (e.g. 'JDM Week'), challenge-total, challenge-progress-bar",
+      "/feed Discover view": "weekly-challenge renders above Community Pulse (Discover tab-panel wraps WeeklyChallenge + CommunityPanel); no layout breakage"
+    }
+  }
+}

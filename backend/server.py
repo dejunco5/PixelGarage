@@ -22,6 +22,7 @@ from routes.support import router as support_router
 from routes.admin import router as admin_router
 from routes.quests import router as quests_router
 from routes.notifications import router as notifications_router
+from routes.push import router as push_router
 from routes.geo import router as geo_router
 from routes.themes import router as themes_router
 from routes.avatars import router as avatars_router
@@ -44,7 +45,8 @@ async def root():
 for r in (auth_router, scan_router, garage_router, profile_router,
           vehicle_router, community_router, payments_router, trips_router,
           share_router, support_router, admin_router, quests_router,
-          notifications_router, geo_router, themes_router, avatars_router, events_router):
+          notifications_router, geo_router, themes_router, avatars_router, events_router,
+          push_router):
     api_router.include_router(r)
 
 app.include_router(api_router)
@@ -113,6 +115,7 @@ async def startup():
     await db.routes.create_index("created_at")
     await db.notifications.create_index("user_id")
     await db.notifications.create_index([("user_id", 1), ("created_at", -1)])
+    await db.push_subscriptions.create_index([("user_id", 1), ("endpoint", 1)], unique=True)
     await db.events.create_index("start_at")
     await db.events.create_index("creator_id")
     await db.events.create_index("status")

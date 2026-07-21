@@ -5,6 +5,7 @@ import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Key, MapPin, 
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import SpotlightPills from "@/components/SpotlightPills";
+import RarityBadge from "@/components/RarityBadge";
 import SignUpNudge from "@/components/SignUpNudge";
 import api from "@/lib/api";
 import { shareSprite } from "@/lib/share";
@@ -377,6 +378,12 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
             <span data-testid="info-trim" className="text-muted-foreground"> · {trimText}</span>
           )}
         </p>
+
+        {flags?.rarity && (
+          <div className="mt-3" data-testid="info-rarity">
+            <RarityBadge rarity={flags.rarity} showBlurb size="md" testid="info-rarity-badge" />
+          </div>
+        )}
 
         {/* Generation label — recognized (photo) values are authoritative */}
         {(genLabel || rangeLabel) && (

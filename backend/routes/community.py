@@ -7,6 +7,7 @@ from core.deps import current_user
 from core.feeds import known_filter, route_filter, user_filter, distance_km
 from services.search import suggest_terms
 from services.reactions import REACTIONS, TARGET_TYPES, toggle, attach
+from services.rarity import compute_rarity
 from services.notifications import (
     notify_reaction, notify_most_loved_top, notify_rarest_find,
     notify_most_loved_overtaken, notify_most_loved_reclaimed,
@@ -647,7 +648,8 @@ async def _top_hearts_items(limit: int = 6, user=None):
 @router.get("/community/spotlight-flags")
 async def spotlight_flags(ids: str = "", user: dict = Depends(current_user)):
     """For a batch of vehicle ids, report if each is in the current Rarest Finds
-    or Most Loved (top hearts) spotlights, plus the rarity count and loved rank."""
+    or Most Loved (top hearts) spotlights, plus the rarity count and loved rank.
+    Also returns a per-vehicle rarity tier."""
     id_list = [i for i in (ids or "").split(",") if i][:100]
     if not id_list:
         return {}
@@ -659,6 +661,19 @@ async def spotlight_flags(ids: str = "", user: dict = Depends(current_user)):
         for idx, it in enumerate(hearts_items)
         if it["kind"] == "vehicle"
     }
+    # Rarity per vehicle, from community make+model counts.
+    docs = await db.car_records.find(
+        {"id": {"$in": id_list}},
+        {"_id": 0, "id": 1, "make": 1, "model": 1, "vehicle_type": 1, "livery": 1},
+    ).to_list(len(id_list))
+    counts = await _mm_counts([(d.get("make"), d.get("model")) for d in docs], user)
+    rarity_by_id = {
+        d["id"]: compute_rarity(
+            counts.get((d.get("make"), d.get("model")), 1),
+            d.get("make"), d.get("vehicle_type"), d.get("livery"),
+        )
+        for d in docs
+    }
     return {
         i: {
             "rarest": i in rare_map,
@@ -666,6 +681,42 @@ async def spotlight_flags(ids: str = "", user: dict = Depends(current_user)):
             "top_liked": i in loved_map,
             "loved_rank": loved_map.get(i, {}).get("rank"),
             "hearts": loved_map.get(i, {}).get("hearts"),
+            "rarity": rarity_by_id.get(i),
         }
         for i in id_list
     }
+
+
+async def _mm_counts(pairs, user=None):
+    """Community count of each (make, model) pair the viewer can see."""
+    makes = list({mk for (mk, md) in pairs if mk})
+    if not makes:
+        return {}
+    rows = await db.car_records.aggregate([
+        {"$match": {**known_filter(user), "make": {"$in": makes}}},
+        {"$group": {"_id": {"mk": "$make", "md": "$model"}, "count": {"$sum": 1}}},
+    ]).to_list(3000)
+    return {(r["_id"]["mk"], r["_id"]["md"]): r["count"] for r in rows}
+
+
+@router.get("/community/rarity-lookup")
+async def rarity_lookup(
+    make: str = "", model: str = "", vehicle_type: str = "", livery: str = "",
+    user: dict = Depends(current_user),
+):
+    """Rarity for a vehicle identity (used on the scan-result reveal before a
+    record is collected)."""
+    if not make:
+        return {"rarity": None}
+    counts = await _mm_counts([(make, model)], user)
+    c = counts.get((make, model), 0) or 1
+    return {"rarity": compute_rarity(c, make, vehicle_type, livery)}
+
+
+@router.get("/community/challenge")
+async def community_challenge(user: dict = Depends(current_user)):
+    """The current week's shared community challenge, with progress and top
+    contributors."""
+    from services.challenge import challenge_progress
+
+    return await challenge_progress(user)

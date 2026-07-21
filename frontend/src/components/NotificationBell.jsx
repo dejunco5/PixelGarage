@@ -9,6 +9,7 @@ import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
 import { NOTIF_REFRESH_EVENT } from "@/lib/notifications";
+import { registerServiceWorker } from "@/lib/push";
 import {
   Popover, PopoverTrigger, PopoverContent,
 } from "@/components/ui/popover";
@@ -248,6 +249,10 @@ export default function NotificationBell() {
   const [hint, setHint] = useState(false);
 
   const isReal = user && !user.is_guest;
+
+  useEffect(() => {
+    if (isReal) registerServiceWorker();
+  }, [isReal]);
 
   const fetchCount = useCallback(() => {
     if (!isReal) return;
