@@ -3,7 +3,9 @@ import random
 from datetime import datetime, timezone, timedelta
 
 from core.db import db
-from badges import EXOTIC, GERMAN, JDM, ITALIAN, AMERICAN
+from core.feeds import distance_km
+from badges import EXOTIC, GERMAN, JDM, ITALIAN, AMERICAN, BRITISH, KOREAN, EV
+from spotlights import _BODY_KEYWORDS, is_classic
 from services.notifications import notify_quests, notify_streak
 
 # ---- Quest catalogue ---------------------------------------------------------
@@ -11,18 +13,20 @@ _SCAN_TYPES = [
     ("car", "a car"), ("motorcycle", "a motorcycle"), ("truck", "a truck"),
     ("boat", "a boat"), ("van", "a van"), ("bus", "a bus"), ("airplane", "an airplane"),
 ]
-_SCAN_COLORS = ["red", "blue", "black", "white", "silver", "green"]
+_SCAN_COLORS = ["red", "blue", "black", "white", "silver", "green", "yellow", "orange"]
 _SCAN_MARQUES = [
     ("german", "a German marque"), ("jdm", "a Japanese marque"),
     ("italian", "an Italian marque"), ("american", "an American marque"),
-    ("exotic", "an exotic supercar"),
+    ("exotic", "an exotic supercar"), ("british", "a British marque"),
+    ("korean", "a Korean marque"),
 ]
 _MARQUE_SETS = {
     "german": GERMAN, "jdm": JDM, "italian": ITALIAN,
-    "american": AMERICAN, "exotic": EXOTIC,
+    "american": AMERICAN, "exotic": EXOTIC, "british": BRITISH, "korean": KOREAN,
 }
+_SCAN_BODIES = [("suv", "an SUV"), ("convertible", "a convertible")]
 
-_ROUTE_DISTANCES = [5, 10, 25]
+_ROUTE_DISTANCES = [5, 10, 25, 50, 100]
 _ROUTE_TAGS = [
     ("scenic", "Scenic"), ("coastal", "Coastal"), ("city", "City"),
     ("twisty", "Twisty"), ("highway", "Highway"), ("chill", "Chill"), ("epic", "Epic"),
@@ -42,6 +46,10 @@ def _build_scan_quests():
         q.append({"id": f"scan_color:{c}", "text": f"Collect a {c} vehicle", "icon": "ImagePlus"})
     for key, label in _SCAN_MARQUES:
         q.append({"id": f"scan_marque:{key}", "text": f"Collect {label}", "icon": "ImagePlus"})
+    for key, label in _SCAN_BODIES:
+        q.append({"id": f"scan_body:{key}", "text": f"Collect {label}", "icon": "ImagePlus"})
+    q.append({"id": "scan_age:classic", "text": "Collect a classic (25+ years old)", "icon": "ImagePlus"})
+    q.append({"id": "scan_ev", "text": "Collect an electric vehicle", "icon": "ImagePlus"})
     q.append({"id": "scan_owned", "text": "Mark a vehicle as owned", "icon": "ImagePlus"})
     return q
 
@@ -55,6 +63,11 @@ def _build_route_quests():
     for key, text, _icon in _ROUTE_SOURCES:
         q.append({"id": f"route_source:{key}", "text": text, "icon": "Milestone"})
     q.append({"id": "route_vehicle", "text": "Attach a vehicle to a route", "icon": "Milestone"})
+    q.append({"id": "route_loop", "text": "Log a round-trip loop (start & finish nearby)", "icon": "Milestone"})
+    q.append({"id": "route_weekend", "text": "Log a route on the weekend", "icon": "Milestone"})
+    q.append({"id": "route_dawn", "text": "Log a route started before 9am", "icon": "Milestone"})
+    q.append({"id": "route_notes", "text": "Log a route with notes", "icon": "Milestone"})
+    q.append({"id": "route_duration", "text": "Log a route lasting 30 minutes or more", "icon": "Milestone"})
     return q
 
 
@@ -79,6 +92,15 @@ def _hydrate(quests):
 # ---- Helpers -----------------------------------------------------------------
 def _norm(v):
     return (v or "").strip().lower()
+
+
+def _parse_dt(s):
+    if not s:
+        return None
+    try:
+        return datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+    except Exception:
+        return None
 
 
 def _today():
@@ -143,6 +165,13 @@ def _check_scan(qid, rec):
         return bool(param) and param in _norm(rec.get("color"))
     if kind == "scan_marque":
         return _norm(rec.get("make")) in _MARQUE_SETS.get(param, set())
+    if kind == "scan_body":
+        body = _norm(rec.get("body_type"))
+        return any(k in body for k in _BODY_KEYWORDS.get(param, []))
+    if kind == "scan_age":
+        return param == "classic" and is_classic(rec)
+    if kind == "scan_ev":
+        return _norm(rec.get("make")) in EV
     if kind == "scan_owned":
         return bool(rec.get("owned"))
     return False
@@ -164,6 +193,25 @@ def _check_route(qid, route):
     if kind == "route_vehicle":
         v = route.get("vehicle")
         return bool(v and v.get("id"))
+    if kind == "route_loop":
+        pts = route.get("points") or []
+        if len(pts) < 2:
+            return False
+        a, b = pts[0], pts[-1]
+        try:
+            return distance_km(a["lat"], a["lng"], b["lat"], b["lng"]) <= 0.5
+        except Exception:
+            return False
+    if kind == "route_weekend":
+        dt = _parse_dt(route.get("driven_at") or route.get("created_at"))
+        return dt is not None and dt.weekday() >= 5
+    if kind == "route_dawn":
+        dt = _parse_dt(route.get("driven_at") or route.get("created_at"))
+        return dt is not None and dt.hour < 9
+    if kind == "route_notes":
+        return bool((route.get("description") or "").strip())
+    if kind == "route_duration":
+        return (route.get("duration_sec") or 0) >= 1800
     return False
 
 

@@ -1,15 +1,20 @@
 """Weekly community challenge. One shared, rotating goal per ISO week that the
 whole community works toward together — a communal complement to daily quests."""
+import re
 from datetime import datetime, timezone, timedelta
 
 from core.db import db
 from core.feeds import known_filter, route_filter
-from badges import EXOTIC, GERMAN, JDM, EV
+from badges import (
+    EXOTIC, GERMAN, JDM, EV, BRITISH, FRENCH, KOREAN, SWEDISH, AMERICAN,
+)
+from spotlights import _BODY_KEYWORDS, KEI_MODELS, CLASSIC_AGE
 
 _BLANK = [None, "", "none", "None", "N/A", "n/a", "null", "unknown", "Unknown"]
 
 # Rotating catalogue. `kind` scan|route. Scan matchers: make_in / vehicle_type /
-# color / livery. Route metric: count|distance, optional tag.
+# color / livery / body / age_min / kei. Route metric: count|distance, optional
+# tag / source.
 CHALLENGES = [
     {"id": "exotic_hunt", "kind": "scan", "title": "Exotic Hunt",
      "desc": "Spot exotic supercars across the community this week.",
@@ -41,6 +46,68 @@ CHALLENGES = [
     {"id": "german_week", "kind": "scan", "title": "German Engineering",
      "desc": "Spot German marques across the community this week.",
      "icon": "Cog", "unit": "German rides", "target": 25, "make_in": GERMAN},
+    # --- New scan challenges ------------------------------------------------
+    {"id": "supercharged", "kind": "scan", "title": "Supercharged",
+     "desc": "Collect electric vehicles across the community this week.",
+     "icon": "Zap", "unit": "EVs", "target": 20, "make_in": EV},
+    {"id": "kei_craze", "kind": "scan", "title": "Kei Craze",
+     "desc": "Spot tiny Japanese kei cars this week.",
+     "icon": "CarFront", "unit": "kei cars", "target": 12, "kei": True},
+    {"id": "british_invasion", "kind": "scan", "title": "British Invasion",
+     "desc": "Collect British marques across the community this week.",
+     "icon": "Crown", "unit": "British rides", "target": 20, "make_in": BRITISH},
+    {"id": "bonjour", "kind": "scan", "title": "Bonjour",
+     "desc": "Collect French marques across the community this week.",
+     "icon": "Star", "unit": "French rides", "target": 15, "make_in": FRENCH},
+    {"id": "k_wave", "kind": "scan", "title": "K-Wave",
+     "desc": "Collect Korean marques across the community this week.",
+     "icon": "Waves", "unit": "Korean rides", "target": 20, "make_in": KOREAN},
+    {"id": "scandi_style", "kind": "scan", "title": "Scandi Style",
+     "desc": "Collect Swedish marques across the community this week.",
+     "icon": "Snowflake", "unit": "Swedish rides", "target": 15, "make_in": SWEDISH},
+    {"id": "muscle_up", "kind": "scan", "title": "Muscle Up",
+     "desc": "Collect American marques across the community this week.",
+     "icon": "Dumbbell", "unit": "American rides", "target": 25, "make_in": AMERICAN},
+    {"id": "set_sail", "kind": "scan", "title": "Set Sail",
+     "desc": "Spot boats across the community this week.",
+     "icon": "Ship", "unit": "boats", "target": 12, "vehicle_type": "Boat"},
+    {"id": "sky_high", "kind": "scan", "title": "Sky High",
+     "desc": "Spot aircraft across the community this week.",
+     "icon": "Plane", "unit": "aircraft", "target": 10, "vehicle_type": "Airplane"},
+    {"id": "suv_surge", "kind": "scan", "title": "SUV Surge",
+     "desc": "Collect SUVs and crossovers this week.",
+     "icon": "CarFront", "unit": "SUVs", "target": 25, "body": "suv"},
+    {"id": "long_roof_love", "kind": "scan", "title": "Long-Roof Love",
+     "desc": "Collect wagons and estates this week.",
+     "icon": "Caravan", "unit": "wagons", "target": 15, "body": "wagon"},
+    {"id": "vintage_vault", "kind": "scan", "title": "Vintage Vault",
+     "desc": "Collect classics 25+ years old this week.",
+     "icon": "Hourglass", "unit": "classics", "target": 18, "age_min": CLASSIC_AGE},
+    {"id": "livery_hunt", "kind": "scan", "title": "Livery Hunt",
+     "desc": "Collect vehicles with branded liveries this week.",
+     "icon": "Tag", "unit": "liveries", "target": 15, "livery": True},
+    # --- New route challenges -----------------------------------------------
+    {"id": "coastal_cruise", "kind": "route", "title": "Coastal Cruise",
+     "desc": "Log coastal-tagged routes this week.",
+     "icon": "Waves", "unit": "coastal drives", "target": 15, "metric": "count", "tag": "coastal"},
+    {"id": "summit_seekers", "kind": "route", "title": "Summit Seekers",
+     "desc": "Log twisty-tagged routes this week.",
+     "icon": "Mountain", "unit": "twisty drives", "target": 15, "metric": "count", "tag": "twisty"},
+    {"id": "city_sprints", "kind": "route", "title": "City Sprints",
+     "desc": "Log city-tagged routes this week.",
+     "icon": "Building2", "unit": "city drives", "target": 20, "metric": "count", "tag": "city"},
+    {"id": "marathon_miles", "kind": "route", "title": "Marathon Miles",
+     "desc": "Rack up community distance this week.",
+     "icon": "Route", "unit": "km", "target": 750, "metric": "distance"},
+    {"id": "gpx_gurus", "kind": "route", "title": "GPX Gurus",
+     "desc": "Import routes from GPX files this week.",
+     "icon": "Upload", "unit": "imports", "target": 15, "metric": "count", "source": "gpx"},
+    {"id": "scenic_society", "kind": "route", "title": "Scenic Society",
+     "desc": "Log scenic-tagged routes this week.",
+     "icon": "TreePine", "unit": "scenic drives", "target": 20, "metric": "count", "tag": "scenic"},
+    {"id": "live_direct", "kind": "route", "title": "Live & Direct",
+     "desc": "Record routes live with GPS this week.",
+     "icon": "Radio", "unit": "live routes", "target": 20, "metric": "count", "source": "live"},
 ]
 
 
@@ -76,6 +143,32 @@ def _scan_criteria_stages(ch):
         stages += [{"$match": {"color": {"$regex": ch["color"], "$options": "i"}}}]
     if ch.get("livery"):
         stages += [{"$match": {"livery": {"$nin": _BLANK}}}]
+    if ch.get("body"):
+        kws = _BODY_KEYWORDS.get(ch["body"], [])
+        if kws:
+            pattern = "|".join(re.escape(k) for k in kws)
+            stages += [{"$match": {"body_type": {"$regex": pattern, "$options": "i"}}}]
+    if ch.get("age_min"):
+        cy = datetime.now(timezone.utc).year
+        stages += [
+            {"$addFields": {"_ym": {"$regexFind": {
+                "input": {"$concat": [
+                    {"$ifNull": ["$year", ""]}, " ", {"$ifNull": ["$year_range", ""]}]},
+                "regex": r"(19|20)\d{2}"}}}},
+            {"$addFields": {"_yr": {"$toInt": {"$ifNull": ["$_ym.match", "0"]}}}},
+            {"$match": {"$expr": {"$and": [
+                {"$gt": ["$_yr", 0]},
+                {"$gte": [{"$subtract": [cy, "$_yr"]}, ch["age_min"]]}]}}},
+        ]
+    if ch.get("kei"):
+        ors = []
+        for mk, kws in KEI_MODELS.items():
+            pat = "|".join(re.escape(k) for k in kws)
+            ors.append({"$and": [{"_mk_kei": mk}, {"model": {"$regex": pat, "$options": "i"}}]})
+        stages += [
+            {"$addFields": {"_mk_kei": {"$toLower": {"$ifNull": ["$make", ""]}}}},
+            {"$match": {"$or": ors}},
+        ]
     return stages
 
 
@@ -106,6 +199,8 @@ async def _route_total(ch, start_iso, user, user_id=None):
     match = route_filter(user, {"created_at": {"$gte": start_iso}})
     if ch.get("tag"):
         match["tags"] = ch["tag"]
+    if ch.get("source"):
+        match["source"] = ch["source"]
     if user_id:
         match["user_id"] = user_id
     pipeline = [{"$match": match}]
@@ -121,6 +216,8 @@ async def _route_contrib(ch, start_iso, user):
     match = route_filter(user, {"created_at": {"$gte": start_iso}})
     if ch.get("tag"):
         match["tags"] = ch["tag"]
+    if ch.get("source"):
+        match["source"] = ch["source"]
     grp = {"_id": "$user_id"}
     grp["c"] = {"$sum": "$distance_km"} if ch.get("metric") == "distance" else {"$sum": 1}
     pipeline = [
