@@ -680,3 +680,12 @@
 - EMPTY STATES (D): components/EmptyState.jsx uses /mascot-car.png (FACELESS pixel-art hatchback, transparent PNG via rembg). Used in Garage + Routes empty states. Guest garage keeps its bespoke Warehouse card by design.
 - CSS: retro-bounce / retro-loader-slide / retro-dots keyframes in index.css with prefers-reduced-motion opt-outs.
 - Verified: testing agent iter84 (86% — found /profile crash: RetroLoader used but not imported) → fixed import → iter85 retest 100%, /profile loads clean in both demo + logged-in modes, sound toggle default-ON + persistence PASS, mascot image valid faceless PNG, retro loaders render (no blank UI), demo browsing OK.
+
+## Navigation IA refactor — Home replaces Routes + route launcher relocated (2026-06)
+- NAV: lib/nav.js CORE_LINKS is now Home · Map · Scan(center) · Community · Garage (removed top-level Routes, added Home). Keeps mobile bottom bar balanced 2·center·2 and gives Home a real nav entry (was logo-only). Shared by Layout desktop nav + BottomTabBar.
+- ROUTE CREATION relocated into Garage → Routes tab: new components/NewRouteButton.jsx (primary 'New route' button [data-testid=new-route-btn] → ResponsiveModal [data-testid=new-route-dialog] with 3 options: new-route-live/manual/gpx + hidden gpx-file-input). autoOpen prop opens it once (ref-guarded) when ?new=1. Guests are gated (button hidden; entry shows signup nudge via goSignup). GaragePage renders it when category==='routes' && !guest.
+- App.js: /routes now <Navigate to='/garage?tab=routes' replace/>; /routes/new (RouteRecordPage) + /routes/:id unchanged. Deleted pages/RoutesPage.jsx (launcher relocated).
+- HOME (HomePage.jsx): Daily Quests moved ABOVE the action tiles. Tiles now 3-up (sm:grid-cols-2 lg:grid-cols-3): Scan a ride, Track a route (→ /garage?tab=routes&new=1 auto-opens new-route dialog), Host an event ([data-testid=home-host-event-card] → /feed?view=events&host=1).
+- HOST EVENT: EventsPanel gained autoHost prop (opens host form once via ref guard); FeedPage passes autoHost={?host===1}. Community Events 'Host an event' button unchanged.
+- Verified: testing agent iter87 — 11/11 acceptance criteria PASS on desktop (1920) + mobile (390, bottom bar balance confirmed), logged-in + guest; 0 console errors.
+- DEFERRED (design_guidelines.json backlog, not yet done): standardize ALL empty states on <EmptyState> variants (locked/filtered), <PageHeader> component w/ 1-line subtitle, demo-mode nudge consolidation, Community tab flattening (Vehicles/Routes into toolbar), CountBadge contrast, AdSlot height constraints.
