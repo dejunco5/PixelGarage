@@ -565,7 +565,8 @@ html[data-theme="blueprint"] body::after {
         linear-gradient(90deg, hsla(196, 90%, 70%, 0.07) 1px, transparent 1px);
     background-size: 28px 28px;
 }
-/* Japanese Garage: warm lantern glow rising from below + soft neon-teal haze. */
+/* Japanese Garage: warm lantern glow rising from below + soft neon-teal haze,
+   with a gentle organic flicker like a lantern flame. */
 html[data-theme="jgarage"] body::before { display: none; }
 html[data-theme="jgarage"] body::after {
     content: "";
@@ -574,11 +575,27 @@ html[data-theme="jgarage"] body::after {
     z-index: -1;
     pointer-events: none;
     background-image:
-        radial-gradient(120% 80% at 50% 120%, hsla(32, 92%, 55%, 0.16), transparent 62%),
-        radial-gradient(90% 60% at 85% -10%, hsla(182, 58%, 50%, 0.08), transparent 60%),
+        radial-gradient(150% 95% at 50% 124%, hsla(30, 95%, 56%, 0.34), transparent 60%),
+        radial-gradient(72% 52% at 50% 120%, hsla(40, 100%, 64%, 0.26), transparent 55%),
+        radial-gradient(46% 30% at 22% 116%, hsla(32, 96%, 60%, 0.16), transparent 60%),
+        radial-gradient(46% 30% at 80% 116%, hsla(32, 96%, 60%, 0.16), transparent 60%),
+        radial-gradient(90% 60% at 85% -10%, hsla(182, 58%, 52%, 0.10), transparent 60%),
         linear-gradient(90deg, hsla(28, 30%, 40%, 0.05) 1px, transparent 1px);
-    background-size: auto, auto, 40px 40px;
+    background-size: auto, auto, auto, auto, auto, 40px 40px;
+    animation: lantern-flicker 7s ease-in-out infinite;
+    will-change: opacity, filter;
 }
+@keyframes lantern-flicker {
+    0%   { opacity: 0.80; filter: brightness(0.96); }
+    14%  { opacity: 1;    filter: brightness(1.08); }
+    27%  { opacity: 0.90; filter: brightness(1);    }
+    41%  { opacity: 0.98; filter: brightness(1.05); }
+    55%  { opacity: 0.85; filter: brightness(0.98); }
+    68%  { opacity: 1;    filter: brightness(1.1);  }
+    82%  { opacity: 0.88; filter: brightness(1.02); }
+    100% { opacity: 0.83; filter: brightness(0.97); }
+}
+.reduce-motion html[data-theme="jgarage"] body::after { animation: none; opacity: 1; filter: none; }
 .reduce-motion html[data-theme="gameboy"] body::after { background: none; }
 
     /* ============================================================= */
