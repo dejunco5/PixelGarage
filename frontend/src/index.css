@@ -823,7 +823,7 @@ html[data-theme="blueprint"] body::after {
         background: linear-gradient(rgba(248,253,248,0.28), rgba(248,253,248,0.40)), url("https://static.prod-images.emergentagent.com/jobs/2a839995-1bc2-4028-83b8-caa0eddbde65/images/b24f50397604604cae246df3cc7608ce3e56af3e715985e5f0ef5c2ce27ee5fe.png") center / cover no-repeat;
     }
     html[data-theme="aprilfools"] body::after {
-        background: linear-gradient(rgba(255,253,246,0.34), rgba(255,253,246,0.48)), url("https://static.prod-images.emergentagent.com/jobs/70f3d8ec-0df3-4c42-a573-0af88631cd64/images/9ec05cf2830ca6f60292b9b2a7149b0ed3d8650f7de8d838cf308525cca1fed2.jpeg") center / 420px repeat;
+        background: linear-gradient(rgba(253,251,244,0.82), rgba(253,251,244,0.88)), url("https://static.prod-images.emergentagent.com/jobs/70f3d8ec-0df3-4c42-a573-0af88631cd64/images/9ec05cf2830ca6f60292b9b2a7149b0ed3d8650f7de8d838cf308525cca1fed2.jpeg") center / 420px repeat;
     }
 
 
