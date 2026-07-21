@@ -133,6 +133,7 @@ export default function FeedPage() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const reqRef = useRef(0);
   const [spotlight, setSpotlight] = useState({});
+  const [followingOnly, setFollowingOnly] = useState(false);
   const fetchedFlagsRef = useRef(new Set());
   const { setUser, user } = useAuth();
   const { settings } = useSettings();
@@ -237,15 +238,16 @@ export default function FeedPage() {
   }, []);
 
   const load = useCallback(
-    async (skip, searchTerm, type, sort, trait, livery, color, trim, reqId, meLoc) => {
+    async (skip, searchTerm, type, sort, trait, livery, color, trim, reqId, meLoc, following) => {
       try {
         const geo = sort === "nearest" && meLoc ? `&lat=${meLoc.lat}&lng=${meLoc.lng}` : "";
+        const foll = following ? "&following=true" : "";
         const { data } = await api.get(
           `/feed?limit=${PAGE}&skip=${skip}&q=${encodeURIComponent(
             searchTerm || ""
           )}&type=${encodeURIComponent(type)}&sort=${sort}&trait=${encodeURIComponent(
             trait || "all"
-          )}&livery=${encodeURIComponent(livery || "all")}&color=${encodeURIComponent(color || "all")}&trim=${encodeURIComponent(trim || "all")}${geo}`
+          )}&livery=${encodeURIComponent(livery || "all")}&color=${encodeURIComponent(color || "all")}&trim=${encodeURIComponent(trim || "all")}${geo}${foll}`
         );
         if (reqId != null && reqId !== reqRef.current) return; // stale response
         setHasMore(data.length === PAGE);
@@ -265,9 +267,9 @@ export default function FeedPage() {
   useEffect(() => {
     const id = ++reqRef.current;
     const p = paintParams(filterPaint);
-    load(0, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color, filterTrim, id, me);
+    load(0, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color, filterTrim, id, me, followingOnly);
     loadCounts(debouncedSearch);
-  }, [debouncedSearch, filterType, sortBy, filterTrait, filterPaint, filterTrim, load, loadCounts, me]);
+  }, [debouncedSearch, filterType, sortBy, filterTrait, filterPaint, filterTrim, load, loadCounts, me, followingOnly]);
 
   // Scroll to + highlight a card when arriving from the map ("view in feed").
   // If the card isn't on the loaded page, fetch it once and prepend it.
@@ -310,7 +312,7 @@ export default function FeedPage() {
   const loadMore = async () => {
     setLoadingMore(true);
     const p = paintParams(filterPaint);
-    await load(items.length, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color, filterTrim, ++reqRef.current, me);
+    await load(items.length, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color, filterTrim, ++reqRef.current, me, followingOnly);
     setLoadingMore(false);
   };
 
@@ -470,6 +472,21 @@ export default function FeedPage() {
           testid="feed-category"
           counts={{ vehicles: total, routes: feedRouteCount }}
         />
+          {user && !user.is_guest && (
+            <button
+              data-testid="feed-following-toggle"
+              onClick={() => setFollowingOnly((v) => !v)}
+              className={`flex shrink-0 items-center gap-1.5 rounded-full border-2 border-b-4 px-3.5 py-2 font-fredoka text-sm font-bold transition-transform duration-150 active:translate-y-0.5 active:border-b-2 ${
+                followingOnly
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card text-foreground hover:bg-muted"
+              }`}
+              title="Show only people you follow"
+            >
+              <Users className="h-4 w-4" />
+              Following
+            </button>
+          )}
           <div className="w-full sm:w-64">
             {category === "vehicles" ? (
               <SearchBox
@@ -513,7 +530,7 @@ export default function FeedPage() {
       />
 
       {category === "routes" ? (
-        <RoutesGrid mine={false} search={routeSearch} sort={routeSort} source={routeSource} tag={routeTag} lat={routeSort === "nearest" ? me?.lat ?? null : null} lng={routeSort === "nearest" ? me?.lng ?? null : null} />
+        <RoutesGrid mine={false} search={routeSearch} sort={routeSort} source={routeSource} tag={routeTag} following={followingOnly} lat={routeSort === "nearest" ? me?.lat ?? null : null} lng={routeSort === "nearest" ? me?.lng ?? null : null} />
       ) : (
         <>
       <AdSlot slot="" testid="ad-feed-top" className="mb-6" />

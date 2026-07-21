@@ -503,6 +503,31 @@ def _event_badges(events_created, checkins):
     return earned
 
 
+# Rarity-based badges — leverage the community rarity score.
+_add("rarity_legendary_1", "First Legend", "Collect a Legendary-rarity vehicle.", "Crown", "gold")
+_add("rarity_legendary_3", "Rarity Royalty", "Collect 3 Legendary-rarity vehicles.", "Crown", "diamond")
+_add("rarity_epic_5", "Epic Collector", "Collect 5 Epic-or-rarer vehicles.", "Sparkles", "diamond")
+_add("rarity_only_one", "Treasure Hunter", "Collect a vehicle that's the only one in the community.", "Gem", "gold")
+
+
+def _rarity_badges(rarities):
+    earned = set()
+    if not rarities:
+        return earned
+    legendary = sum(1 for r in rarities if r and r.get("tier") == "legendary")
+    epic_plus = sum(1 for r in rarities if r and r.get("tier") in ("epic", "legendary"))
+    only_one = any(r and (r.get("count") or 99) <= 1 for r in rarities)
+    if legendary >= 1:
+        earned.add("rarity_legendary_1")
+    if legendary >= 3:
+        earned.add("rarity_legendary_3")
+    if epic_plus >= 5:
+        earned.add("rarity_epic_5")
+    if only_one:
+        earned.add("rarity_only_one")
+    return earned
+
+
 def _secret_badges(makes, distinct_types, wcats):
     earned = set()
     if (makes & EV) and (makes & EXOTIC):
@@ -539,7 +564,7 @@ def _generation_badges(known):
     return earned
 
 
-def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, checkins=0):
+def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, checkins=0, rarities=None):
     """records + routes (list of dicts) + quests_completed -> set of earned badge ids."""
     routes = routes or []
     known = _known_records(records)
@@ -569,5 +594,6 @@ def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, 
     earned |= route_earned
     earned |= _quest_badges(quests_completed)
     earned |= _event_badges(events_created, checkins)
+    earned |= _rarity_badges(rarities)
     earned |= _secret_badges(makes, distinct_types, wcats)
     return earned

@@ -10,7 +10,7 @@ const PAGE = 24;
 
 // Controlled routes grid. The parent owns search/sort/source (rendered in the
 // shared control bar) and passes them in; this only fetches + renders + paginates.
-export default function RoutesGrid({ mine = false, search = "", sort = "newest", source = "all", tag = "all", lat = null, lng = null }) {
+export default function RoutesGrid({ mine = false, search = "", sort = "newest", source = "all", tag = "all", following = false, lat = null, lng = null }) {
   const endpoint = mine ? "/routes" : "/routes/feed";
   const origin = mine ? "/garage?tab=routes" : "/feed?tab=routes";
   const [showHint] = useState(() => {
@@ -42,7 +42,8 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
   );
 
   const geo = lat != null && lng != null ? `&lat=${lat}&lng=${lng}` : "";
-  const qs = `sort=${sort}&source=${source}&tag=${tag}&q=${encodeURIComponent(search.trim())}${geo}`;
+  const foll = following && !mine ? "&following=true" : "";
+  const qs = `sort=${sort}&source=${source}&tag=${tag}&q=${encodeURIComponent(search.trim())}${geo}${foll}`;
 
   useEffect(() => {
     let active = true;

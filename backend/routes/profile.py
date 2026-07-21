@@ -134,6 +134,15 @@ async def public_profile(user_id: str, _: dict = Depends(current_user)):
     ).sort("created_at", -1).limit(60).to_list(60)
     home = u.get("home_location")
     routes_logged = await db.routes.count_documents({"user_id": user_id})
+    followers_count = await db.follows.count_documents({"following_id": user_id})
+    following_count = await db.follows.count_documents({"follower_id": user_id})
+    viewer_id = _.get("user_id")
+    is_following = bool(
+        viewer_id and viewer_id != user_id
+        and await db.follows.find_one(
+            {"follower_id": viewer_id, "following_id": user_id}, {"_id": 1}
+        )
+    )
     return {
         "user_id": user_id,
         "name": u.get("name"),
@@ -150,6 +159,9 @@ async def public_profile(user_id: str, _: dict = Depends(current_user)):
         "total_collected": len(known),
         "routes_logged": routes_logged,
         "owned_vehicles": owned_vehicles,
+        "followers_count": followers_count,
+        "following_count": following_count,
+        "is_following": is_following,
     }
 
 

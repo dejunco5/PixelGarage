@@ -7,7 +7,7 @@ import {
   CloudSun, MapPin, Map, CalendarCheck, Moon, Sunrise, KeyRound, CalendarDays,
   Gift, Target, Crosshair, GitBranch, Dna, Forklift, Mountain,
   CalendarPlus, CalendarHeart, MapPinCheck, MapPinned,
-  Flower, PartyPopper, Beer, Ghost, Clover, Sun,
+  Flower, PartyPopper, Beer, Ghost, Clover, Sun, Gem,
 } from "lucide-react";
 import { tierColor } from "@/lib/badges";
 
@@ -20,7 +20,7 @@ const ICONS = {
   MapPin, Map, CalendarCheck, Moon, Sunrise, KeyRound, CalendarDays, Gift,
   Target, Crosshair, GitBranch, Dna, Forklift, Mountain,
   CalendarPlus, CalendarHeart, MapPinCheck, MapPinned,
-  Flower, PartyPopper, Beer, Ghost, Clover, Sun,
+  Flower, PartyPopper, Beer, Ghost, Clover, Sun, Gem,
 };
 
 export default function BadgeCard({ badge, mystery = false, isNew = false }) {

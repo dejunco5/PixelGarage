@@ -58,6 +58,7 @@ async def get_feed(
     livery: str = "",
     color: str = "",
     trim: str = "",
+    following: bool = False,
     lat: float = None,
     lng: float = None,
     user: dict = Depends(current_user),
@@ -65,6 +66,11 @@ async def get_feed(
     limit = max(1, min(limit, 50))
     skip = max(0, skip)
     query = known_filter(user)
+    if following:
+        ids = await db.follows.distinct("following_id", {"follower_id": user.get("user_id")})
+        if not ids:
+            return []
+        query["user_id"] = {"$in": ids}
     sf = _feed_search(q)
     if sf:
         query.update(sf)  # $text at top level (uses the record_text index)
