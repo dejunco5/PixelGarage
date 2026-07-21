@@ -63,6 +63,8 @@ export default function RouteRecordPage() {
       () => {},
       { enableHighAccuracy: true, timeout: 8000 }
     );
+    // Center once per mode; settings.locationEnabled is read as an initial gate.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
 
   useEffect(() => () => stopEverything(), []);
