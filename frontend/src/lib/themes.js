@@ -25,6 +25,7 @@ export const THEMES = [
   { id: "christmas", label: "Christmas", mode: "dark", season: true, swatch: { bg: "hsl(160 30% 9%)", primary: "hsl(354 70% 52%)", accent: "hsl(140 45% 45%)" } },
   { id: "eid", label: "Eid al-Fitr", mode: "dark", season: true, swatch: { bg: "hsl(160 40% 8%)", primary: "hsl(158 60% 42%)", accent: "hsl(45 85% 60%)" } },
   { id: "hanami", label: "Cherry Blossom", mode: "light", season: true, swatch: { bg: "hsl(340 50% 98%)", primary: "hsl(335 65% 62%)", accent: "hsl(120 30% 62%)" } },
+  { id: "aprilfools", label: "April Fools'", mode: "light", season: true, swatch: { bg: "hsl(50 80% 97%)", primary: "hsl(320 85% 60%)", accent: "hsl(190 90% 50%)" } },
   { id: "carnival", label: "Rio Carnival", mode: "dark", season: true, swatch: { bg: "hsl(280 40% 9%)", primary: "hsl(48 95% 55%)", accent: "hsl(150 65% 45%)" } },
   { id: "oktoberfest", label: "Oktoberfest", mode: "light", season: true, swatch: { bg: "hsl(205 45% 97%)", primary: "hsl(210 75% 48%)", accent: "hsl(40 85% 60%)" } },
   { id: "kwanzaa", label: "Kwanzaa", mode: "dark", season: true, swatch: { bg: "hsl(0 0% 8%)", primary: "hsl(0 72% 52%)", accent: "hsl(140 55% 45%)" } },
@@ -43,7 +44,7 @@ export const HOLIDAY_EFFECT = {
   lunar: "confetti", diwali: "embers", muertos: "petals", christmas: "snow",
   eid: "stars", hanami: "petals", carnival: "confetti", oktoberfest: "none",
   kwanzaa: "embers", halloween: "bats", holi: "confetti", midautumn: "lanterns",
-  midsummer: "petals", nye: "confetti", stpatricks: "clovers",
+  midsummer: "petals", nye: "confetti", stpatricks: "clovers", aprilfools: "confetti",
 };
 
 export const SECRET_THEME_IDS = THEMES.filter((t) => t.secret).map((t) => t.id);

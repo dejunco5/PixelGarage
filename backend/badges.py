@@ -178,6 +178,7 @@ _HOLIDAY_BADGES = [
     ("christmas", "Sleigh Ride", "Gift"),
     ("eid", "Crescent Cruiser", "Moon"),
     ("hanami", "Blossom Drive", "Flower"),
+    ("aprilfools", "Prankster's Parade", "PartyPopper"),
     ("carnival", "Carnival Convoy", "PartyPopper"),
     ("oktoberfest", "Autobahn Fest", "Beer"),
     ("kwanzaa", "Heritage Highway", "Flame"),
