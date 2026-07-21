@@ -18,6 +18,7 @@ export const THEMES = [
   { id: "trailblazer", label: "Trailblazer", mode: "light", secret: true, swatch: { bg: "hsl(34 42% 93%)", primary: "hsl(18 62% 48%)", accent: "hsl(95 30% 60%)" } },
   { id: "noir", label: "Arcade Noir", mode: "dark", secret: true, swatch: { bg: "hsl(0 0% 7%)", primary: "hsl(45 90% 58%)", accent: "hsl(0 0% 70%)" } },
   { id: "gameboy", label: "Game Boy DMG", mode: "light", secret: true, swatch: { bg: "hsl(74 38% 72%)", primary: "hsl(120 34% 26%)", accent: "hsl(96 42% 42%)" } },
+  { id: "jgarage", label: "Japanese Garage", mode: "dark", secret: true, swatch: { bg: "hsl(28 22% 12%)", primary: "hsl(32 92% 60%)", accent: "hsl(182 58% 52%)" } },
   // ---- Seasonal holiday themes (auto-applied during their window; hidden otherwise) ----
   { id: "lunar", label: "Lunar New Year", mode: "dark", season: true, swatch: { bg: "hsl(0 40% 10%)", primary: "hsl(0 78% 55%)", accent: "hsl(45 90% 58%)" } },
   { id: "diwali", label: "Diwali", mode: "dark", season: true, swatch: { bg: "hsl(280 30% 10%)", primary: "hsl(32 95% 55%)", accent: "hsl(300 60% 62%)" } },

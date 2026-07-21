@@ -4,12 +4,15 @@ import { useTheme } from "@/context/ThemeContext";
 import { useSettings } from "@/context/SettingsContext";
 import HolidayEffects from "@/components/HolidayEffects";
 import { resolveBanner, resolveGreeting } from "@/lib/homeBanner";
+import { playSfx } from "@/lib/sfx";
+
+const WARM_UP_TAPS = 5; // taps on the banner to "warm up the garage" (secret theme)
 
 // Dynamic cozy pixel-art welcome hero: scene + greeting shift by local time of
 // day and by the active recognized holiday, with holiday particles behind it.
 export default function HomeBanner({ firstName }) {
   const { holiday, holidayApplies } = useTheme();
-  const { settings } = useSettings();
+  const { settings, fireThemeEvent } = useSettings();
   const reduce = settings.reducedMotion;
   const holidayId = holidayApplies ? holiday?.id : null;
   const { src, bucket } = resolveBanner({ holidayId });
@@ -19,7 +22,26 @@ export default function HomeBanner({ firstName }) {
     firstName,
   });
   const [loaded, setLoaded] = useState(false);
+  const [revving, setRevving] = useState(false);
   const imgRef = useRef(null);
+  const tapsRef = useRef(0);
+  const firedRef = useRef(false);
+
+  // Easter egg: tapping the banner a few times "warms up the garage" and unlocks
+  // the secret Japanese Garage theme (server records it via a theme event).
+  const handleWarmUp = () => {
+    playSfx("rev");
+    if (!reduce) {
+      setRevving(true);
+      setTimeout(() => setRevving(false), 220);
+    }
+    if (firedRef.current) return;
+    tapsRef.current += 1;
+    if (tapsRef.current >= WARM_UP_TAPS) {
+      firedRef.current = true;
+      fireThemeEvent?.("warm_garage");
+    }
+  };
 
   // Gentle scroll parallax — disabled when reduced motion is requested.
   useEffect(() => {
@@ -45,7 +67,10 @@ export default function HomeBanner({ firstName }) {
     <div
       data-testid="home-banner"
       data-bucket={bucket}
-      className="relative mb-8 h-72 overflow-hidden rounded-3xl border-2 border-b-4 border-border shadow-[0_6px_0_0_hsl(var(--border))] sm:h-80 lg:h-96"
+      onClick={handleWarmUp}
+      className={`relative mb-8 h-72 cursor-pointer select-none overflow-hidden rounded-3xl border-2 border-b-4 border-border shadow-[0_6px_0_0_hsl(var(--border))] sm:h-80 lg:h-96 ${
+        revving ? "banner-rev" : ""
+      }`}
     >
       {/* Holiday particles BEHIND the scene (depth) */}
       <HolidayEffects scoped place="back" />

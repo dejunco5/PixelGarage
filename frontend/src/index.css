@@ -410,6 +410,32 @@
         --route-pin: 120 34% 26%;
         --event-pin: 120 34% 26%;
     }
+    /* Secret: cozy lofi Japanese garage at dusk — warm wood + lantern amber + neon teal */
+    html[data-theme="jgarage"] {
+        --background: 28 22% 12%;
+        --foreground: 36 44% 92%;
+        --card: 26 20% 17%;
+        --card-foreground: 36 44% 92%;
+        --popover: 26 20% 17%;
+        --popover-foreground: 36 44% 92%;
+        --primary: 32 92% 60%;
+        --primary-foreground: 28 30% 10%;
+        --secondary: 182 58% 48%;
+        --secondary-foreground: 28 30% 10%;
+        --muted: 28 16% 24%;
+        --muted-foreground: 36 24% 76%;
+        --accent: 182 58% 52%;
+        --accent-foreground: 28 30% 10%;
+        --destructive: 6 72% 56%;
+        --destructive-foreground: 36 44% 94%;
+        --border: 28 18% 28%;
+        --input: 28 18% 28%;
+        --ring: 32 92% 60%;
+        --radius: 1rem;
+        --sprite-bg: 28 20% 22%;
+        --route-pin: 182 58% 50%;
+        --event-pin: 32 92% 60%;
+    }
 }
 
 * {
@@ -538,6 +564,20 @@ html[data-theme="blueprint"] body::after {
         linear-gradient(hsla(196, 90%, 70%, 0.07) 1px, transparent 1px),
         linear-gradient(90deg, hsla(196, 90%, 70%, 0.07) 1px, transparent 1px);
     background-size: 28px 28px;
+}
+/* Japanese Garage: warm lantern glow rising from below + soft neon-teal haze. */
+html[data-theme="jgarage"] body::before { display: none; }
+html[data-theme="jgarage"] body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+        radial-gradient(120% 80% at 50% 120%, hsla(32, 92%, 55%, 0.16), transparent 62%),
+        radial-gradient(90% 60% at 85% -10%, hsla(182, 58%, 50%, 0.08), transparent 60%),
+        linear-gradient(90deg, hsla(28, 30%, 40%, 0.05) 1px, transparent 1px);
+    background-size: auto, auto, 40px 40px;
 }
 .reduce-motion html[data-theme="gameboy"] body::after { background: none; }
 
@@ -1258,3 +1298,12 @@ input[type="date"]::-webkit-datetime-edit {
 /* Scoped holiday particles (e.g. inside the Home banner) sit within their
    container instead of the fixed full-screen layer. */
 .holiday-fx.holiday-fx-scoped { position: absolute; inset: 0; z-index: 0; }
+
+/* Home banner "warm up the garage" easter-egg tap feedback. */
+@keyframes banner-rev {
+    0%, 100% { transform: translateX(0); }
+    25%      { transform: translateX(-3px); }
+    75%      { transform: translateX(3px); }
+}
+.banner-rev { animation: banner-rev 0.22s ease; }
+.reduce-motion .banner-rev { animation: none; }
