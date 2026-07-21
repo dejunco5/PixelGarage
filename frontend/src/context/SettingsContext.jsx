@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
-import { themeMode, SECRET_THEME_IDS, THEME_MAP } from "@/lib/themes";
+import { themeMode, SECRET_THEME_IDS, SEASON_THEME_IDS, THEME_MAP } from "@/lib/themes";
 import { AVATAR_MAP } from "@/lib/avatars";
 import { setSfxEnabled, initSfxUnlock, playSfx } from "@/lib/sfx";
 
@@ -210,8 +210,9 @@ export function SettingsProvider({ children }) {
       const partial = { theme: value };
       if (mode === "dark") partial.darkTheme = value;
       else if (mode === "light") partial.lightTheme = value;
-      // Secret themes are standalone (not part of Auto pairing) — turn Auto off.
-      if (SECRET_THEME_IDS.includes(value)) {
+      // Secret and seasonal/holiday themes are standalone (not part of Auto
+      // light/dark pairing) — selecting one turns Auto (follow-system) off.
+      if (SECRET_THEME_IDS.includes(value) || SEASON_THEME_IDS.includes(value)) {
         setAuto(false);
         partial.autoTheme = false;
       }
