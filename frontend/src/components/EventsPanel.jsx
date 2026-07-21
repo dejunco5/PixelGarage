@@ -7,6 +7,7 @@ import EventForm from "@/components/EventForm";
 import { EVENT_TYPES } from "@/lib/eventUtils";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
+import { useSignupPrompt } from "@/context/SignupPromptContext";
 import { useEventDrawer } from "@/context/EventDrawerContext";
 
 const SCOPES = [
@@ -19,6 +20,7 @@ export default function EventsPanel({ autoHost = false }) {
   const { user } = useAuth();
   const { settings } = useSettings();
   const { openEvent } = useEventDrawer();
+  const { promptSignup } = useSignupPrompt();
   const isGuest = user?.is_guest;
 
   const [scope, setScope] = useState("upcoming");
@@ -118,7 +120,7 @@ export default function EventsPanel({ autoHost = false }) {
   };
 
   const hostEvent = () => {
-    if (isGuest) return toast.info("Sign up for a free account to host an event.");
+    if (isGuest) return promptSignup("Sign up for a free account to host an event.");
     setFormOpen(true);
   };
 

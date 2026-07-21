@@ -7,6 +7,8 @@ import api from "@/lib/api";
 import { carIcon, routeIcon, eventIcon, meIcon, haversineKm, formatWhen, themeColor } from "@/lib/mapUtils";
 import RoutePreview from "@/components/RoutePreview";
 import RetroLoader from "@/components/RetroLoader";
+import PageHeader from "@/components/PageHeader";
+import EmptyState from "@/components/EmptyState";
 import { formatDistance, formatDuration, formatTemp, weatherIcon } from "@/lib/routeUtils";
 import { eventDateBadge, eventTime } from "@/lib/eventUtils";
 import AdSlot from "@/components/AdSlot";
@@ -396,21 +398,12 @@ export default function MapPage() {
 
   return (
     <div data-testid="map-page">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
-            <MapIcon className="h-5 w-5" />
-          </span>
-          <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            Map
-          </h1>
-        </div>
-      </div>
-      <p className="mb-6 max-w-2xl font-nunito text-base text-muted-foreground">
-        Every located scan, shared route and real-world event, pinned across the globe. Round dots are
-        spotted vehicles, square pins are driven routes, and diamonds are upcoming events — tap any pin
-        to take a closer look.
-      </p>
+      <PageHeader
+        icon={MapIcon}
+        title="Map"
+        subtitle="Every located scan, route and event, pinned across the globe — tap any pin to explore."
+        testid="map-header"
+      />
       <div
         data-testid="map-sticky-controls"
         className="sticky top-[var(--app-header-h)] z-30 -mx-4 mb-8 border-b-2 border-border/60 bg-background/95 px-4 py-3 backdrop-blur-md sm:-mx-8 sm:px-8"
@@ -639,15 +632,17 @@ export default function MapPage() {
           </MapContainer>
           {points.length === 0 && (
             <div className="pointer-events-none absolute inset-0 z-[400] flex items-center justify-center px-4">
-              <div data-testid="map-empty" className="card-cozy max-w-sm px-6 py-5 text-center">
-                <p className="font-fredoka text-base font-bold text-foreground">
-                  No pins on the map yet
-                </p>
-                <p className="mt-1 font-nunito text-sm text-muted-foreground">
-                  {user?.is_guest
-                    ? "Sign up and tag a location when you scan to drop the very first pin here."
-                    : "Tag a location when you scan a vehicle to drop the first pin on the map."}
-                </p>
+              <div className="pointer-events-auto w-full max-w-xs">
+                <EmptyState
+                  testid="map-empty"
+                  variant="filtered"
+                  title="No pins on the map yet"
+                  description={
+                    user?.is_guest
+                      ? "Sign up and tag a location when you scan to drop the very first pin here."
+                      : "Tag a location when you scan a vehicle to drop the first pin on the map."
+                  }
+                />
               </div>
             </div>
           )}

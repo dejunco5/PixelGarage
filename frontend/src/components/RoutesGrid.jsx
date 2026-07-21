@@ -107,12 +107,13 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
     return (
       <EmptyState
         testid="routes-empty"
+        variant={search.trim() ? "filtered" : "default"}
         title={search.trim() ? "No routes match" : mine ? "No routes yet" : "No drives shared yet"}
         description={
           search.trim()
             ? "Try a different search."
             : mine
-            ? "Head to the Route tab to record your first drive!"
+            ? "Tap “New route” above to record, draw, or import your first drive!"
             : "Be the first to share a scenic drive with the community!"
         }
       />

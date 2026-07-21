@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import { NavLink, useNavigate, useLocation, Outlet, Link } from "react-router-dom";
-import { toast } from "sonner";
 import { User, LogOut, Crown, Settings, LifeBuoy, ShieldCheck, ChevronDown } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
+import { useSignupPrompt } from "@/context/SignupPromptContext";
 import api from "@/lib/api";
 import { CORE_LINKS } from "@/lib/nav";
 import { markScrollTop } from "@/lib/scrollIntent";
@@ -33,6 +33,7 @@ import {
 export default function Layout() {
   const { user, logout } = useAuth();
   const { fireThemeEvent } = useSettings();
+  const { promptSignup } = useSignupPrompt();
   const logoTaps = useRef({ n: 0, t: 0 });
 
   // Hidden gesture: 7 quick logo taps unlocks the "Arcade Noir" secret theme.
@@ -59,7 +60,7 @@ export default function Layout() {
   };
   const guestIntercept = (to) => {
     if (isGuest && GUEST_NUDGE[to]) {
-      toast.info(GUEST_NUDGE[to]);
+      promptSignup(GUEST_NUDGE[to]);
       return true;
     }
     return false;
@@ -297,7 +298,7 @@ export default function Layout() {
                     <button
                       type="button"
                       data-testid="nav-profile"
-                      onClick={() => toast.info(GUEST_NUDGE["/profile"])}
+                      onClick={() => promptSignup(GUEST_NUDGE["/profile"])}
                       className="flex w-full cursor-pointer items-center gap-2.5 font-medium"
                     >
                       <User className="h-4 w-4" /> Profile
@@ -318,7 +319,7 @@ export default function Layout() {
                     <button
                       type="button"
                       data-testid="nav-settings"
-                      onClick={() => toast.info(GUEST_NUDGE["/settings"])}
+                      onClick={() => promptSignup(GUEST_NUDGE["/settings"])}
                       className="flex w-full cursor-pointer items-center gap-2.5 font-medium"
                     >
                       <Settings className="h-4 w-4" /> Settings

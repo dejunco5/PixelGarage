@@ -90,7 +90,7 @@ export default function AdSlot({ slot = "", className = "", label = true, nudge 
         <ins
           ref={insRef}
           className="adsbygoogle"
-          style={{ display: "block", minHeight: 90 }}
+          style={{ display: "block", minHeight: 90, maxHeight: 280 }}
           data-ad-client={CLIENT}
           data-ad-slot={slot}
           data-ad-format="auto"

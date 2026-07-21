@@ -14,6 +14,7 @@ import SearchBox from "@/components/SearchBox";
 import FilterSortMenu from "@/components/FilterSortMenu";
 import ActiveFilterChips from "@/components/ActiveFilterChips";
 import CategoryToggle from "@/components/CategoryToggle";
+import PageHeader from "@/components/PageHeader";
 import RoutesGrid from "@/components/RoutesGrid";
 import NewRouteButton from "@/components/NewRouteButton";
 import RetroLoader from "@/components/RetroLoader";
@@ -24,8 +25,8 @@ import { traitLabel } from "@/lib/vehicleTraits";
 import { paintParams, paintOptions, paintActive } from "@/lib/paintFilter";
 import VehicleInfoOverlay from "@/components/VehicleInfoOverlay";
 import ShareGarageDialog from "@/components/ShareGarageDialog";
-import SignUpNudge from "@/components/SignUpNudge";
 import { useAuth } from "@/context/AuthContext";
+import { useSignupPrompt } from "@/context/SignupPromptContext";
 import { refreshNotifications } from "@/lib/notifications";
 
 const PAGE = 24;
@@ -103,6 +104,7 @@ export default function GaragePage() {
   const fetchedFlagsRef = useRef(new Set());
   const reqRef = useRef(0);
   const { setUser, user } = useAuth();
+  const { promptSignup } = useSignupPrompt();
   const navigate = useNavigate();
 
   const handle401 = useCallback(
@@ -381,29 +383,24 @@ export default function GaragePage() {
 
   return (
     <div data-testid="garage-page">
-      <div className="mb-3 flex items-center gap-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
-          <Warehouse className="h-5 w-5" />
-        </span>
-        <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-          My Garage
-        </h1>
-        {!user?.is_guest && (
-          <button
-            type="button"
-            data-testid="share-garage-btn"
-            onClick={() => setShareOpen(true)}
-            className="btn-ghost-cozy ml-auto flex items-center gap-2 px-4 py-2 text-sm"
-          >
-            <Share2 className="h-4 w-4" /> <span className="hidden sm:inline">Share garage</span>
-          </button>
-        )}
-      </div>
-      <p className="mb-8 max-w-2xl font-nunito text-base text-muted-foreground">
-        Your whole collection, parked in one place. Filter by type, search for that one special ride,
-        and watch your fleet grow. Tap any sprite to pop the hood on its details, or flip to the Routes
-        tab to revisit every drive.
-      </p>
+      <PageHeader
+        icon={Warehouse}
+        title="My Garage"
+        subtitle="Your whole collection, parked in one place — sprites and routes."
+        testid="garage-header"
+        action={
+          !user?.is_guest && (
+            <button
+              type="button"
+              data-testid="share-garage-btn"
+              onClick={() => setShareOpen(true)}
+              className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-sm"
+            >
+              <Share2 className="h-4 w-4" /> <span className="hidden sm:inline">Share garage</span>
+            </button>
+          )
+        }
+      />
 
       <div
         data-testid="garage-sticky-controls"
@@ -489,31 +486,24 @@ export default function GaragePage() {
         </div>
       ) : grandTotal === 0 ? (
         user?.is_guest ? (
-          <div
-            data-testid="garage-empty"
-            className="card-cozy flex flex-col items-center gap-4 p-16 text-center"
+          <EmptyState
+            testid="garage-empty"
+            variant="locked"
+            title="Your garage starts here"
+            description="Create a free account to scan real vehicles and build your own collection."
           >
-            <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/15 text-primary">
-              <Warehouse className="h-8 w-8" />
-            </span>
-            <p className="font-fredoka text-xl font-semibold text-foreground">
-              Your garage starts here
-            </p>
-            <p className="max-w-md font-nunito text-sm text-muted-foreground">
-              You're exploring in demo mode. Create a free account to scan real vehicles and build
-              your own collection — meanwhile, browse the live Community feed and Map to see what
-              other drivers have caught.
-            </p>
-            <SignUpNudge
-              testid="garage-guest-nudge"
-              className="mt-2 w-full max-w-md"
-              message="Ready to start collecting? It's free."
-              cta="Create free account"
-            />
-            <Link to="/scan" data-testid="garage-scan-cta" className="btn-ghost-cozy mt-1 px-6 py-3">
+            <button
+              type="button"
+              data-testid="garage-guest-signup"
+              onClick={() => promptSignup("Create a free account to start your collection — it's free.")}
+              className="btn-primary-cozy px-6 py-3"
+            >
+              Create free account
+            </button>
+            <Link to="/scan" data-testid="garage-scan-cta" className="btn-ghost-cozy px-6 py-3">
               Try the demo scan
             </Link>
-          </div>
+          </EmptyState>
         ) : (
         <EmptyState
           testid="garage-empty"
@@ -534,6 +524,7 @@ export default function GaragePage() {
           ) : items.length === 0 ? (
             <EmptyState
               testid="garage-filter-empty"
+              variant="filtered"
               title={searching ? "No matches" : "Nothing here yet"}
               description={
                 searching

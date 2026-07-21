@@ -30,8 +30,10 @@ export default function CategoryToggle({ value, onChange, counts, options, testi
             {count != null && (
               <span
                 data-testid={`${testid}-${o.id}-count`}
-                className={`ml-0.5 min-w-[1.25rem] rounded-full px-1.5 py-0.5 text-center font-vt323 text-[11px] font-bold leading-none ${
-                  active ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-foreground"
+                className={`ml-0.5 min-w-[1.375rem] rounded-full border-2 px-1.5 py-0.5 text-center font-vt323 text-xs font-bold leading-none ${
+                  active
+                    ? "border-primary-foreground/40 bg-primary-foreground/20 text-primary-foreground"
+                    : "border-border bg-muted text-foreground"
                 }`}
               >
                 {count}
