@@ -5,7 +5,7 @@ import {
   Settings as SettingsIcon, Sun, Moon, Zap, Image, Camera,
   MapPin, EyeOff, Ruler, Thermometer, Trash2, AlertTriangle, Loader2, Download,
   MonitorSmartphone, LocateFixed, Navigation,
-  Bell, Heart, Gem, Milestone, Award, Target, Flame, Sparkles, KeyRound, PartyPopper,
+  Bell, Heart, Gem, Milestone, Award, Target, Flame, Sparkles, KeyRound, PartyPopper, UserPlus,
 } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 import { useTheme } from "@/context/ThemeContext";
@@ -63,6 +63,7 @@ function Row({ Icon, title, desc, children }) {
 
 const NOTIF_CATEGORIES = [
   { key: "reactions", Icon: Heart, title: "Reactions", desc: "When someone reacts to your rides or routes." },
+  { key: "follows", Icon: UserPlus, title: "New followers", desc: "When someone starts following you." },
   { key: "spotlight", Icon: Gem, title: "Community spotlights", desc: "When your ride enters Rarest Finds or Most Loved." },
   { key: "leaderboard", Icon: Milestone, title: "Leaderboard standings", desc: "Your weekly rank on the quest leaderboard." },
   { key: "badges", Icon: Award, title: "Badge unlocks", desc: "When you earn a new badge." },

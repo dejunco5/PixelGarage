@@ -1,36 +1,140 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import {
   Loader2, User, ArrowLeft, Star, MapPin, Layers, Route as RouteIcon,
   Sparkles, Car, Gauge, Trophy, Crown, Warehouse, Heart, Flame, Cog, Zap, BatteryCharging, Compass, ShieldCheck,
   Flower, PartyPopper, Beer, Ghost, Clover, Sun, Gift, Moon, Palette, Globe,
+  UserPlus, UserCheck, Users,
 } from "lucide-react";
 import api from "@/lib/api";
 import { tierColor } from "@/lib/badges";
+import { useAuth } from "@/context/AuthContext";
+import { refreshNotifications } from "@/lib/notifications";
 import ProfileStandings from "@/components/ProfileStandings";
 import TierPills from "@/components/TierPills";
 import LicenseCard from "@/components/LicenseCard";
 import { ringClass } from "@/lib/tier";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle,
+} from "@/components/ui/dialog";
 
 const ICONS = {
   Sparkles, Car, Gauge, Trophy, Crown, Warehouse, Heart, Flame, Cog, Zap, BatteryCharging, Compass,
   Flower, PartyPopper, Beer, Ghost, Clover, Sun, Gift, Moon, Palette, Globe,
 };
 
+function FollowList({ userId, kind, onClose, onNavigate }) {
+  const [items, setItems] = useState(null);
+  useEffect(() => {
+    api
+      .get(`/users/${userId}/${kind}`)
+      .then(({ data }) => setItems(data))
+      .catch(() => setItems([]));
+  }, [userId, kind]);
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent data-testid="follow-list-dialog" className="max-w-sm border-2 border-border">
+        <DialogHeader>
+          <DialogTitle className="font-fredoka capitalize">{kind}</DialogTitle>
+        </DialogHeader>
+        <div className="max-h-[60vh] overflow-y-auto">
+          {items === null ? (
+            <div className="flex h-24 items-center justify-center">
+              <Loader2 className="h-5 w-5 animate-spin text-primary" />
+            </div>
+          ) : items.length === 0 ? (
+            <p className="py-8 text-center font-nunito text-sm text-muted-foreground">
+              No one here yet.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-1">
+              {items.map((u) => (
+                <li key={u.user_id}>
+                  <button
+                    data-testid={`follow-list-item-${u.user_id}`}
+                    onClick={() => {
+                      onClose();
+                      onNavigate(u.user_id);
+                    }}
+                    className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-muted"
+                  >
+                    {u.picture ? (
+                      <img src={u.picture} alt={u.name} className="h-9 w-9 rounded-full border-2 border-border object-cover" />
+                    ) : (
+                      <span className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-border bg-primary/15 font-fredoka text-sm font-bold text-primary">
+                        {(u.name || "?").charAt(0).toUpperCase()}
+                      </span>
+                    )}
+                    <span className="min-w-0 flex-1 truncate font-fredoka text-sm font-semibold text-foreground">
+                      {u.name}
+                      {u.is_me && <span className="text-muted-foreground"> (You)</span>}
+                    </span>
+                    {u.is_following && !u.is_me && (
+                      <UserCheck className="h-4 w-4 shrink-0 text-primary" />
+                    )}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function PublicProfilePage() {
   const { userId } = useParams();
   const navigate = useNavigate();
+  const { user: authUser } = useAuth();
   const [data, setData] = useState(null);
   const [notFound, setNotFound] = useState(false);
+  const [following, setFollowing] = useState(false);
+  const [followers, setFollowers] = useState(0);
+  const [followingCount, setFollowingCount] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [listKind, setListKind] = useState(null);
+
+  const isSelf = authUser && authUser.user_id === userId;
+  const isGuest = authUser?.is_guest;
 
   useEffect(() => {
     setData(null);
     setNotFound(false);
     api
       .get(`/users/${userId}/public`)
-      .then(({ data }) => setData(data))
+      .then(({ data }) => {
+        setData(data);
+        setFollowing(!!data.is_following);
+        setFollowers(data.followers_count || 0);
+        setFollowingCount(data.following_count || 0);
+      })
       .catch(() => setNotFound(true));
   }, [userId]);
+
+  const toggleFollow = async () => {
+    if (busy) return;
+    if (isGuest) {
+      toast.error("Sign up to follow drivers.");
+      return;
+    }
+    setBusy(true);
+    const next = !following;
+    setFollowing(next);
+    setFollowers((n) => Math.max(0, n + (next ? 1 : -1)));
+    try {
+      await api.post(`/users/${userId}/${next ? "follow" : "unfollow"}`);
+      if (next) toast.success(`Following ${data.name}`);
+      refreshNotifications();
+    } catch {
+      setFollowing(!next);
+      setFollowers((n) => Math.max(0, n + (next ? -1 : 1)));
+      toast.error("Couldn't update follow. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   if (notFound) {
     return (
@@ -77,6 +181,51 @@ export default function PublicProfilePage() {
           { label: "Badges", value: data.badges?.length ?? 0 },
         ]}
       />
+
+      {/* Follow + social counts */}
+      <div data-testid="follow-bar" className="mt-5 flex flex-wrap items-center justify-center gap-3">
+        {!isSelf && (
+          <button
+            data-testid="follow-btn"
+            onClick={toggleFollow}
+            disabled={busy}
+            className={`flex items-center gap-2 rounded-full border-2 border-b-4 px-5 py-2 font-fredoka text-sm font-bold transition-transform duration-150 active:translate-y-1 active:border-b-2 disabled:opacity-60 ${
+              following
+                ? "border-border bg-card text-foreground hover:bg-muted"
+                : "border-primary bg-primary text-primary-foreground hover:opacity-90"
+            }`}
+          >
+            {following ? <UserCheck className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
+            {following ? "Following" : "Follow"}
+          </button>
+        )}
+        <button
+          data-testid="followers-count-btn"
+          onClick={() => setListKind("followers")}
+          className="flex items-center gap-1.5 rounded-full border-2 border-border bg-card px-4 py-2 font-fredoka text-sm font-semibold text-foreground transition-colors hover:bg-muted"
+        >
+          <Users className="h-4 w-4 text-primary" />
+          <span data-testid="followers-count">{followers}</span>
+          <span className="text-muted-foreground">Followers</span>
+        </button>
+        <button
+          data-testid="following-count-btn"
+          onClick={() => setListKind("following")}
+          className="flex items-center gap-1.5 rounded-full border-2 border-border bg-card px-4 py-2 font-fredoka text-sm font-semibold text-foreground transition-colors hover:bg-muted"
+        >
+          <span data-testid="following-count">{followingCount}</span>
+          <span className="text-muted-foreground">Following</span>
+        </button>
+      </div>
+
+      {listKind && (
+        <FollowList
+          userId={userId}
+          kind={listKind}
+          onClose={() => setListKind(null)}
+          onNavigate={(id) => navigate(`/u/${id}`)}
+        />
+      )}
 
       <div className="mt-10">
         <ProfileStandings userId={userId} isSelf={false} />

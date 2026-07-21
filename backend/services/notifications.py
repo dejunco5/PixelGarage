@@ -23,6 +23,7 @@ PREF_KEY = {
     "leaderboard": "leaderboard",
     "pro": "pro",
     "digest": "digest",
+    "follow": "follows",
 }
 
 
@@ -373,4 +374,14 @@ async def notify_event_starting(user_id, event_id, title, dedupe_key=None):
         user_id, "event", "Starting soon \u2014 check in! \U0001F4CD",
         f"\u201c{title}\u201d starts in about 15 minutes. Tap \u201cI\u2019m here\u201d when you arrive!",
         "MapPinCheck", link=f"/events/{event_id}", dedupe_key=dedupe_key,
+    )
+
+
+async def notify_follow(user_id, follower_id):
+    f = await db.users.find_one({"user_id": follower_id}, {"_id": 0, "name": 1})
+    name = (f or {}).get("name") or "Someone"
+    await notify(
+        user_id, "follow", "New follower!",
+        f"{name} started following you.",
+        "UserPlus", link=f"/u/{follower_id}",
     )

@@ -185,6 +185,7 @@ async def routes_feed(
     source: str = "all",
     tag: str = "all",
     q: str = "",
+    following: bool = False,
     lat: float = None,
     lng: float = None,
     user: dict = Depends(current_user),
@@ -194,6 +195,11 @@ async def routes_feed(
     query = _route_name_q(_route_source_cond(route_filter(user, {"visibility": "public"}), source), q)
     if tag and tag != "all":
         query["tags"] = tag
+    if following:
+        ids = await db.follows.distinct("following_id", {"follower_id": user.get("user_id")})
+        if not ids:
+            return []
+        query["user_id"] = {"$in": ids}
     if sort == "nearest" and lat is not None and lng is not None:
         rows = await db.routes.find(query, {"_id": 0}).limit(2000).to_list(2000)
 

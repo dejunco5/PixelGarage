@@ -4,6 +4,7 @@ import {
   Bell, Award, Target, Flame, Gem, Heart, Trophy, Crown, AlarmClock, CheckCheck, Trash2,
   Loader2, ScanLine, Route as RouteIcon, KeyRound, Palette, Sparkles, Radio,
   MousePointerClick, Upload, Key, Car, Milestone, Circle, CircleDot, Calendar, MapPinCheck,
+  UserPlus,
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -22,13 +23,14 @@ import { useRouteDrawer } from "@/context/RouteDrawerContext";
 const ICONS = {
   Award, Target, Flame, Gem, Heart, Trophy, Crown, AlarmClock, ScanLine, Route: RouteIcon,
   KeyRound, Palette, Sparkles, Radio, MousePointerClick, Upload, Key, Car,
-  Milestone, Bell, Calendar, MapPinCheck,
+  Milestone, Bell, Calendar, MapPinCheck, UserPlus,
 };
 
 // Filter chips -> backend `type` param (comma list). "all" sends nothing.
 const FILTERS = [
   { key: "all", label: "All", type: "" },
   { key: "reaction", label: "Reactions", type: "reaction" },
+  { key: "follow", label: "Followers", type: "follow" },
   { key: "spotlight", label: "Spotlights", type: "spotlight,trending" },
   { key: "leaderboard", label: "Leaderboard", type: "leaderboard" },
   { key: "badge", label: "Badges", type: "badge" },

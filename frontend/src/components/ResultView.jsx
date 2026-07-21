@@ -4,6 +4,8 @@ import { shareSprite } from "@/lib/share";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import RarityBadge from "@/components/RarityBadge";
 import api from "@/lib/api";
+import { celebrate } from "@/lib/badges";
+import { toast } from "sonner";
 import { useConfirm } from "@/context/ConfirmContext";
 import { formatColorLivery, formatTrim } from "@/lib/mapUtils";
 import { VehicleTraitSelector } from "@/components/VehicleTraits";
@@ -63,7 +65,21 @@ export default function ResultView({
         },
       })
       .then(({ data }) => {
-        if (!cancelled) setRarity(data.rarity || null);
+        if (cancelled) return;
+        const r = data.rarity || null;
+        setRarity(r);
+        if (r && (r.tier === "epic" || r.tier === "legendary")) {
+          celebrate();
+          toast.success(
+            r.tier === "legendary" ? "Legendary find! 👑" : "Epic find! ✨",
+            {
+              description: `Your ${result.make} ${result.model} is ${
+                r.tier === "legendary" ? "a Legendary" : "an Epic"
+              } rarity in the community.`,
+              duration: 5000,
+            }
+          );
+        }
       })
       .catch(() => {});
     return () => {

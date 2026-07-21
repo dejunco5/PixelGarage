@@ -2,6 +2,7 @@
 from core.db import db
 from badges import BADGES, evaluate_badges
 from services.notifications import notify_badges
+from services.rarity import compute_rarity
 
 _REC_FIELDS = {
     "_id": 0, "make": 1, "model": 1, "vehicle_type": 1, "year_range": 1,
@@ -28,9 +29,11 @@ async def apply_badges(user: dict):
     )
     checkins = await db.event_checkins.count_documents({"user_id": user_id})
 
+    rarities = await _record_rarities(records)
+
     earned = evaluate_badges(
         records, routes, int(fresh.get("total_quests_completed") or 0),
-        events_created, checkins,
+        events_created, checkins, rarities,
     )
     previous = set(fresh.get("earned_badges", []))
     new_ids = earned - previous
@@ -42,3 +45,23 @@ async def apply_badges(user: dict):
     if new_badges:
         await notify_badges(user_id, new_badges)
     return earned, new_badges
+
+
+async def _record_rarities(records):
+    """Compute a rarity dict per record from community make+model counts."""
+    makes = list({r.get("make") for r in records if r.get("make")})
+    counts = {}
+    if makes:
+        rows = await db.car_records.aggregate([
+            {"$match": {"make": {"$in": makes}, "sprite_image": {"$ne": None},
+                        "collected": {"$ne": False}, "guest": {"$ne": True}}},
+            {"$group": {"_id": {"mk": "$make", "md": "$model"}, "count": {"$sum": 1}}},
+        ]).to_list(3000)
+        counts = {(r["_id"]["mk"], r["_id"]["md"]): r["count"] for r in rows}
+    return [
+        compute_rarity(
+            counts.get((r.get("make"), r.get("model")), 1),
+            r.get("make"), r.get("vehicle_type"), r.get("livery"),
+        )
+        for r in records
+    ]
