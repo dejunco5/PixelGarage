@@ -33,10 +33,18 @@ SUPPORTER_MIN_AMOUNT = 9.99    # USD minimum for the Supporter pass (custom amou
 # Auth lockout
 MAX_FAILED = 5
 LOCKOUT_MIN = 15
-# Trusted reverse-proxy hops in front of the app (k8s ingress = 1). The real
-# client IP is read this many entries from the RIGHT of X-Forwarded-For, so a
-# client-injected leftmost XFF value can't spoof the brute-force lockout key.
-TRUSTED_PROXY_HOPS = int(os.environ.get('TRUSTED_PROXY_HOPS', '1'))
+# Trusted reverse-proxy hops in front of the app. The real client IP is read
+# this many entries from the RIGHT of X-Forwarded-For, so a client-injected
+# leftmost XFF value can't spoof the brute-force lockout key.
+# Empirically confirmed on the Emergent ingress (Cloudflare + GCP LB + k8s):
+# XFF = "<real-client>,<cloudflare-node>,<gcp-lb>" → the true client is the 3rd
+# entry from the right. Override via env if the production topology differs.
+TRUSTED_PROXY_HOPS = int(os.environ.get('TRUSTED_PROXY_HOPS', '3'))
+
+# Registration throttle (per client IP) — mitigates scripted mass sign-ups that
+# would otherwise mint many accounts to multiply free AI usage.
+REGISTER_MAX_PER_IP = int(os.environ.get('REGISTER_MAX_PER_IP', '10'))
+REGISTER_WINDOW_MIN = int(os.environ.get('REGISTER_WINDOW_MIN', '60'))
 
 # AI models
 VISION_MODEL = "gemini-3.1-pro-preview"
