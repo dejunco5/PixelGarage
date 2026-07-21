@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-07-21 — Time/holiday-responsive Home greeting + April Fools prank gag
+- `lib/homeBanner.js`: added `resolveGreeting({holidayId,holidayLabel,firstName,now})`. Holidays win with ONE message for the whole window (16 holiday greetings incl. aprilfools); otherwise copy follows the time bucket (dawn/day/sunset/night) with distinct badge + title + subtitle.
+- `HomeBanner.jsx`: badge/title/subtitle now driven by `resolveGreeting` (was hardcoded "Rev up / Welcome back").
+- `ScanPage.jsx`: subtle one-day April Fools gag (`data-testid="april-fools-gag"`) — dismissible "Rubber Duck Protocol" callout, shown only while the `aprilfools` holiday is active (respects `PG_HOLIDAY_OVERRIDE`) and once per year via localStorage `pg-april-gag`.
+- Verified via override screenshots: holiday greeting + gag render on Apr-1 sim; time-of-day greeting ("Rev up") shows when no holiday active; override removed after.
+
+
 ## 2026-07-21 — Added April Fools' Day holiday (full parity)
 - New holiday `aprilfools`, active only **April 1** (`_FIXED (4,1,4,1)`), added to `HOLIDAYS` (effect confetti, region Global) in `backend/holidays.py`.
 - Badge `hol_aprilfools` ("Prankster's Parade", PartyPopper, gold) in `backend/badges.py` — counts toward Globetrotter.
