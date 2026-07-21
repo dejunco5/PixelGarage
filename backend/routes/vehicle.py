@@ -49,37 +49,42 @@ async def vehicle_info(req: VehicleInfoRequest, _: dict = Depends(current_user))
     model = (req.model or "").strip()
     mm_key = f"{make}|{model}".lower()
     ryear = _year_int(req.year)
+    trim = (req.trim or "").strip()
+    generation = (req.generation or "").strip()
+    req_range = (req.year_range or "").strip()
+    trim_key = trim.lower()
+    gen_key = generation.lower()
 
-    # Cache is generation-aware: reuse an entry only when the requested year falls
-    # within that generation's production range (so a 1980 F-150 and a 2021 F-150
-    # get distinct encyclopedia entries).
+    # Cache is now trim- AND generation-aware (in addition to the year-range
+    # window), so e.g. a base Mustang, a Mustang GT, and different generations
+    # each get their own encyclopedia entry keyed to the photographed vehicle.
+    q = {
+        "make_model_key": mm_key,
+        "trim_key": trim_key,
+        "gen_key": gen_key,
+        "specs": {"$exists": True, "$ne": []},
+    }
     if ryear is not None:
-        cached = await db.vehicle_info.find_one(
-            {
-                "make_model_key": mm_key,
-                "year_start": {"$lte": ryear},
-                "year_end": {"$gte": ryear},
-                "specs": {"$exists": True, "$ne": []},
-            },
-            {"_id": 0},
-        )
-    else:
-        # Year unknown — reuse any prior generation entry for this make/model.
-        cached = await db.vehicle_info.find_one(
-            {"make_model_key": mm_key, "specs": {"$exists": True, "$ne": []}},
-            {"_id": 0},
-        )
+        q["year_start"] = {"$lte": ryear}
+        q["year_end"] = {"$gte": ryear}
+    cached = await db.vehicle_info.find_one(q, {"_id": 0})
     if cached and cached.get("specs"):
         return _payload(cached, True)
 
-    info = await generate_vehicle_info(make, model, req.year or "", req.vehicle_type or "Car")
-    year_range = info.get("year_range") or (req.year or "")
+    info = await generate_vehicle_info(
+        make, model, req.year or "", req.vehicle_type or "Car",
+        trim=trim, generation=generation, year_range=req_range,
+    )
+    # Prefer the recognized (photo-based) production range for the cache bounds.
+    year_range = req_range or info.get("year_range") or (req.year or "")
     ys, ye = _range_bounds(year_range, req.year)
     doc = {
-        "key": f"{mm_key}|{ys}-{ye}",
+        "key": f"{mm_key}|{ys}-{ye}|{gen_key}|{trim_key}",
         "make_model_key": mm_key,
+        "trim_key": trim_key,
+        "gen_key": gen_key,
         "year_range": year_range,
-        "generation": info.get("generation", ""),
+        "generation": generation or info.get("generation", ""),
         "year_start": ys,
         "year_end": ye,
         "make": make,

@@ -62,6 +62,9 @@ class VehicleInfoRequest(BaseModel):
     model: str
     year: Optional[str] = None
     vehicle_type: Optional[str] = "Car"
+    trim: Optional[str] = None
+    generation: Optional[str] = None
+    year_range: Optional[str] = None
 
 
 class GoogleSessionRequest(BaseModel):

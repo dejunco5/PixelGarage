@@ -247,7 +247,8 @@ async def generate_sprite(image_b64: str, car: dict, bg_id: Optional[str] = None
     return None
 
 
-async def generate_vehicle_info(make: str, model: str, year: str, vtype: str) -> dict:
+async def generate_vehicle_info(make: str, model: str, year: str, vtype: str,
+                                trim: str = "", generation: str = "", year_range: str = "") -> dict:
     chat = LlmChat(
         api_key=EMERGENT_LLM_KEY,
         session_id=f"vinfo-{uuid.uuid4()}",
@@ -259,13 +260,24 @@ async def generate_vehicle_info(make: str, model: str, year: str, vtype: str) ->
     ).with_model("gemini", VISION_MODEL)
 
     yr = f" ({year})" if year else ""
+    trim_str = f" {trim.strip()}" if trim and trim.strip() else ""
+    gen_bits = " · ".join(b for b in [generation.strip(), year_range.strip()] if b and b.strip())
+    gen_clause = (
+        f"Focus specifically on the {gen_bits} generation/production range of this {vtype.lower()}. "
+        f"Base ALL specs, the summary and the facts on THIS specific generation"
+        f"{' and ' + trim.strip() + ' trim' if trim and trim.strip() else ''}, "
+        f"NOT the model's other generations or trims. "
+        if gen_bits else
+        (f"Base the specs and summary on the {trim.strip()} trim where it matters. " if trim and trim.strip() else "")
+    )
     prompt = (
-        f"Provide reference information about this {vtype.lower()}: {make} {model}{yr}. "
+        f"Provide reference information about this {vtype.lower()}: {make} {model}{trim_str}{yr}. "
+        f"{gen_clause}"
         "Respond ONLY with a JSON object with exactly these keys: "
         "'specs' (array of 5-8 objects, each {\"label\": <short label>, \"value\": <short value>}, "
         "of the most relevant technical specifications for this kind of vehicle. For cars prefer: "
         "Horsepower, Top speed, 0-60 mph, Price (MSRP range), Engine, Drivetrain, Fuel economy or Range, "
-        "Body style, Country of origin, Production years. Adapt sensibly for other vehicle types "
+        "Country of origin, Production years. Adapt sensibly for other vehicle types "
         "(e.g. aircraft: cruise speed, range, passenger capacity, engines; boats: length, top speed, capacity). "
         "Keep values short, e.g. '400 hp', '155 mph', '3.9 s', '$45,000-$60,000'), "
         "'summary' (ONE encyclopedic paragraph of about 4-6 sentences, Wikipedia-style: what it is, brief "

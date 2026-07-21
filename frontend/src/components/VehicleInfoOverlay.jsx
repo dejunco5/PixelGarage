@@ -17,9 +17,9 @@ import { useConfirm } from "@/context/ConfirmContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
 import { useSettings } from "@/context/SettingsContext";
 
-function Spec({ label, value }) {
+function Spec({ label, value, testid }) {
   return (
-    <div className="card-cozy p-3">
+    <div data-testid={testid} className="card-cozy p-3">
       <p className="font-vt323 text-base uppercase tracking-wider text-primary">{label}</p>
       <p className="mt-1 font-fredoka text-sm font-semibold text-foreground">{value}</p>
     </div>
@@ -90,7 +90,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
   // Fetch (and cache) AI vehicle info for the current make/model/year.
   useEffect(() => {
     if (!item) return;
-    const key = `${item.make}|${item.model}|${item.year || ""}`.toLowerCase();
+    const key = `${item.make}|${item.model}|${item.year || ""}|${item.trim || ""}|${item.generation || ""}|${item.year_range || ""}`.toLowerCase();
     if (cache.current[key]) {
       setInfo(cache.current[key]);
       return;
@@ -103,6 +103,9 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
         model: item.model,
         year: item.year || "",
         vehicle_type: item.vehicle_type || "Car",
+        trim: item.trim || "",
+        generation: item.generation || "",
+        year_range: item.year_range || "",
       })
       .then(({ data }) => {
         if (cancelled) return;
@@ -115,7 +118,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
     return () => {
       cancelled = true;
     };
-  }, [item?.make, item?.model, item?.year]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [item?.make, item?.model, item?.year, item?.trim, item?.generation, item?.year_range]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Routes driven in this specific vehicle.
   const [routes, setRoutes] = useState(null);
@@ -193,6 +196,17 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
       : item.original_image;
   const colorLivery = formatColorLivery(item);
   const trimText = formatTrim(item);
+  // Photo-based (recognized) values are authoritative in the overlay.
+  const bodyType = (() => {
+    const b = String(item?.body_type || "").trim();
+    return b && !["unknown", "n/a", "na", "none", "null"].includes(b.toLowerCase()) ? b : null;
+  })();
+  const genLabel = String(item?.generation || info?.generation || "").trim();
+  const rangeLabel = String(item?.year_range || info?.year_range || "").trim();
+  // Drop the encyclopedia's generic "Body style" spec — the recognized body_type wins.
+  const filteredSpecs = (info?.specs || []).filter(
+    (s) => !["body style", "body type", "bodystyle"].includes(String(s?.label || "").trim().toLowerCase())
+  );
 
   const onTouchStart = (e) => (touchX.current = e.touches[0].clientX);
   const onTouchEnd = (e) => {
@@ -358,13 +372,13 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
           )}
         </p>
 
-        {/* Generation label (from AI vehicle-info) */}
-        {info && (info.generation || info.year_range) && (
+        {/* Generation label — recognized (photo) values are authoritative */}
+        {(genLabel || rangeLabel) && (
           <span
             data-testid="info-generation"
             className="mt-2 inline-block rounded-full border-2 border-border bg-card px-3 py-1 font-vt323 text-sm uppercase tracking-wider text-muted-foreground"
           >
-            {[info.generation, info.year_range].filter(Boolean).join(" · ")}
+            {[genLabel, rangeLabel].filter(Boolean).join(" · ")}
           </span>
         )}
 
@@ -437,22 +451,24 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
           />
         )}
 
-        {/* Spec chips */}
+        {/* Spec chips — recognized Body Style first, then encyclopedia specs */}
         <div className="mt-6">
-          {info === null ? (
-            <div className="flex items-center gap-2 font-nunito text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> Looking up the details…
-            </div>
-          ) : info.specs.length > 0 ? (
+          {(bodyType || filteredSpecs.length > 0) && (
             <div
               data-testid="info-specs"
               className="grid grid-cols-2 gap-3 sm:grid-cols-3"
             >
-              {info.specs.map((s) => (
+              {bodyType && <Spec testid="info-body-style" label="Body Style" value={bodyType} />}
+              {filteredSpecs.map((s) => (
                 <Spec key={s.label} label={s.label} value={s.value} />
               ))}
             </div>
-          ) : null}
+          )}
+          {info === null && (
+            <div className={`flex items-center gap-2 font-nunito text-sm text-muted-foreground ${bodyType ? "mt-3" : ""}`}>
+              <Loader2 className="h-4 w-4 animate-spin" /> Looking up the details…
+            </div>
+          )}
         </div>
 
         {/* This specific vehicle — descriptive paragraph (above the generic summary) */}
