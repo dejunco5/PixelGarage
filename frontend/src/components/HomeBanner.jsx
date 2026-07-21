@@ -40,7 +40,7 @@ export default function HomeBanner({ firstName }) {
     <div
       data-testid="home-banner"
       data-bucket={bucket}
-      className="relative mb-8 h-52 overflow-hidden rounded-3xl border-2 border-b-4 border-border shadow-[0_6px_0_0_hsl(var(--border))] sm:h-64"
+      className="relative mb-8 h-72 overflow-hidden rounded-3xl border-2 border-b-4 border-border shadow-[0_6px_0_0_hsl(var(--border))] sm:h-80 lg:h-96"
     >
       {/* Holiday particles BEHIND the scene (depth) */}
       <HolidayEffects scoped place="back" />
