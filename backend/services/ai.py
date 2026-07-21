@@ -2,6 +2,8 @@ import io
 import re
 import json
 import uuid
+import os
+import asyncio
 import base64
 import logging
 from typing import Optional
@@ -15,6 +17,10 @@ from core.config import (
     EMERGENT_LLM_KEY, VISION_MODEL, IMAGE_MODEL, LLM_MAX_EDGE, LLM_JPEG_QUALITY,
 )
 from services.sprites import finalize_sprite
+
+# Bound concurrent AI calls so a burst of scans can't overwhelm the backend or
+# blow past provider rate limits. Tune via AI_MAX_CONCURRENCY.
+_AI_SEMAPHORE = asyncio.Semaphore(int(os.environ.get("AI_MAX_CONCURRENCY", "6")))
 
 logger = logging.getLogger(__name__)
 
@@ -152,7 +158,8 @@ async def recognize_car(image_b64: str) -> dict:
     )
     msg = UserMessage(text=prompt, file_contents=[ImageContent(image_b64)])
     try:
-        resp = await chat.send_message(msg)
+        async with _AI_SEMAPHORE:
+            resp = await chat.send_message(msg)
     except Exception as e:
         err = str(e)
         logger.error(f"Recognition LLM call failed: {err}")
@@ -236,7 +243,8 @@ async def generate_sprite(image_b64: str, car: dict, bg_id: Optional[str] = None
     )
     msg = UserMessage(text=prompt, file_contents=[ImageContent(image_b64)])
     try:
-        _, images = await chat.send_message_multimodal_response(msg)
+        async with _AI_SEMAPHORE:
+            _, images = await chat.send_message_multimodal_response(msg)
     except Exception as e:
         logger.error(f"Sprite generation failed: {e}")
         return None
