@@ -705,3 +705,8 @@
 - D (action verbs): NewRouteButton dialog title 'Add a route' → 'New route' (matches the trigger button). Home tile CTAs made parallel: 'Start scanning' / 'Start a route' / 'Start planning' (event CTA no longer duplicates its title).
 - E (vocabulary): kept the intentional layered vocabulary (vehicle = canonical noun, sprite = pixel-art form, ride = casual flavor, catch/caught = gamified) — no mass rename.
 - Verified: testing agent iter90 — 8/8 frontend checks pass, 0 UI bugs, 0 console errors (logged-in + guest). Smoke-screenshot confirmed Scan header + Home parallel CTAs render.
+
+## Post-scan Go Pro conversion nudge (2026-06)
+- ScanPage: after a successful scan, FREE (non-guest, non-Pro) users see [data-testid=scan-limit-nudge] above the ResultView — Crown icon + 'N free scans left this month' (or 'That was your last free scan this month' at 0) + subtext + [data-testid=scan-nudge-pro-btn] 'Go Pro' → /pro. Prominent primary tint when scansLeft<=2, subtle card otherwise.
+- Top usage bar [data-testid=scan-usage] now hidden on the result screen (status==='done') so only ONE quota indicator shows at a time. Derived showScanCount + scansLeft added.
+- Guests/Pro users never see the nudge. Verified: testing agent iter91 — 7/7 pass, real scan (Porsche Panamera), 0 console errors, test scan discarded (not collected).
