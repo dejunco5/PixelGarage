@@ -1,4 +1,7 @@
 import base64
+import uuid
+import asyncio
+import logging
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, HTTPException, Depends
@@ -12,6 +15,7 @@ from services.ai import strip_data_url, downscale_for_llm, recognize_car, genera
 from services.vehicle_types import normalize_vehicle_type
 
 router = APIRouter()
+logger = logging.getLogger("scan")
 
 
 @router.get("/demo/recognize")
@@ -41,6 +45,9 @@ async def demo_shuffle_bg(exclude: str | None = None, user: dict = Depends(curre
 
 @router.post("/recognize")
 async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
+    """Kick off an async recognition job and return its id immediately, so the
+    slow AI work (recognize + sprite generation, ~30-40s) runs in the background
+    instead of holding the request/worker. Poll GET /recognize/status/{job_id}."""
     if not EMERGENT_LLM_KEY:
         raise HTTPException(status_code=500, detail="LLM key not configured")
 
@@ -62,77 +69,114 @@ async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
     # Clean up any previous uncollected scans for this user so they never accumulate.
     await db.car_records.delete_many({"user_id": user["user_id"], "collected": False})
 
-    # Downscaled/compressed copy sent to the recognition model to reduce credit cost.
-    llm_b64 = downscale_for_llm(clean_b64)
+    job_id = str(uuid.uuid4())
+    await db.scan_jobs.insert_one({
+        "id": job_id,
+        "user_id": user["user_id"],
+        "status": "processing",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "ts": datetime.now(timezone.utc),
+    })
 
-    car = await recognize_car(llm_b64)
-    original_data_url = f"data:image/jpeg;base64,{clean_b64}"
+    req_data = {
+        "clean_b64": clean_b64,
+        "lat": req.lat, "lng": req.lng,
+        "location_precision": req.location_precision,
+    }
+    # Fire-and-forget; result is persisted to scan_jobs so any worker/replica can
+    # serve the status poll from the DB.
+    asyncio.create_task(_process_scan(job_id, dict(user), req_data))
+    return {"job_id": job_id, "status": "processing"}
 
-    # Log the credit-consuming recognition for monthly usage tracking (independent
-    # of whether the scan is later collected).
-    await db.scan_events.insert_one(
-        {"user_id": user["user_id"],
-         "created_at": datetime.now(timezone.utc).isoformat(),
-         "ts": datetime.now(timezone.utc)}
-    )
 
-    vtype = str(car.get("vehicle_type", "") or "").strip()
-    is_vehicle = vtype.lower() not in ("", "none", "unknown", "n/a", "null")
-    # Coerce onto the canonical 15-type set so body-styles/synonyms the model
-    # sometimes returns (e.g. "SUV", "Crossover", "Pickup") don't become orphan
-    # categories that break type filters, profile breakdowns, and badges.
-    if is_vehicle:
-        vtype = normalize_vehicle_type(vtype)
+@router.get("/recognize/status/{job_id}")
+async def recognize_status(job_id: str, user: dict = Depends(current_user)):
+    job = await db.scan_jobs.find_one({"id": job_id, "user_id": user["user_id"]}, {"_id": 0})
+    if not job:
+        raise HTTPException(status_code=404, detail="Scan job not found")
+    status = job.get("status")
+    if status == "done":
+        rec = await db.car_records.find_one({"id": job.get("record_id")}, {"_id": 0})
+        if not rec:
+            return {"status": "error", "detail": "Scan result is no longer available."}
+        return {"status": "done", "record": rec, "new_badges": []}
+    if status == "error":
+        return {"status": "error", "detail": job.get("error") or "Recognition failed. Try another image."}
+    return {"status": "processing"}
 
-    sprite = None
-    if is_vehicle:
-        sprite = await generate_sprite(clean_b64, car)  # full-res reference for sharper sprite
 
-    # Location (optional): fuzz when the user chose obscured precision.
-    lat_s, lng_s, prec = None, None, None
-    if req.lat is not None and req.lng is not None:
-        prec = (req.location_precision or "exact").lower()
-        if prec == "obscured":
-            lat_s, lng_s = fuzz_coord(req.lat, req.lng)
-        else:
-            lat_s, lng_s = req.lat, req.lng
+async def _process_scan(job_id: str, user: dict, req_data: dict):
+    """Background worker: run AI recognition + sprite generation, create the
+    (uncollected) record, and mark the job done. Errors are recorded on the job."""
+    try:
+        clean_b64 = req_data["clean_b64"]
+        llm_b64 = downscale_for_llm(clean_b64)
+        car = await recognize_car(llm_b64)
+        original_data_url = f"data:image/jpeg;base64,{clean_b64}"
 
-    # Pre-collect scans keep inline images (transient — replaced on next scan).
-    # Images are uploaded to object storage only when the vehicle is collected
-    # (see collect_record), so churned scans never orphan objects in the store.
-    sprite_full = (sprite or {}).get("sprite") if sprite else None
-    sprite_cut = (sprite or {}).get("sprite_transparent") if sprite else None
+        # Log the credit-consuming recognition for monthly usage tracking.
+        await db.scan_events.insert_one(
+            {"user_id": user["user_id"],
+             "created_at": datetime.now(timezone.utc).isoformat(),
+             "ts": datetime.now(timezone.utc)}
+        )
 
-    record = CarRecord(
-        user_id=user["user_id"],
-        user_name=user.get("name") or user.get("email"),
-        user_picture=user.get("picture"),
-        vehicle_type=vtype if is_vehicle else "None",
-        make=str(car.get("make", "Unknown")),
-        model=str(car.get("model", "Unknown")),
-        trim=(str(car.get("trim")).strip() or None) if is_vehicle and car.get("trim") else None,
-        year=str(car.get("year")) if car.get("year") is not None else None,
-        color=str(car.get("color")) if car.get("color") is not None else None,
-        livery=(str(car.get("livery")).strip() or None) if car.get("livery") else None,
-        body_type=str(car.get("body_type")) if car.get("body_type") is not None else None,
-        confidence=str(car.get("confidence")) if car.get("confidence") is not None else None,
-        description=str(car.get("description")) if car.get("description") is not None else None,
-        vehicle_blurb=(str(car.get("photo_description")).strip() or None) if is_vehicle and car.get("photo_description") else None,
-        year_range=(str(car.get("year_range")).strip() or None) if is_vehicle and car.get("year_range") else None,
-        generation=(str(car.get("generation")).strip() or None) if is_vehicle and car.get("generation") else None,
-        hint=(str(car.get("hint")).strip() or None) if not is_vehicle and car.get("hint") else None,
-        original_image=original_data_url,
-        sprite_image=sprite_full,
-        sprite_transparent=sprite_cut,
-        sprite_bg=(sprite or {}).get("sprite_bg") if sprite else None,
-        sprite_suspect=(sprite or {}).get("suspect") if sprite else None,
-        lat=lat_s,
-        lng=lng_s,
-        location_precision=prec,
-        collected=False,
-    )
-    await db.car_records.insert_one(record.model_dump())
+        vtype = str(car.get("vehicle_type", "") or "").strip()
+        is_vehicle = vtype.lower() not in ("", "none", "unknown", "n/a", "null")
+        if is_vehicle:
+            vtype = normalize_vehicle_type(vtype)
 
-    # Recognition is not saved to the garage/feed until the user chooses to
-    # "Collect" it. Badges are awarded at collect time.
-    return {"record": record.model_dump(), "new_badges": []}
+        sprite = None
+        if is_vehicle:
+            sprite = await generate_sprite(clean_b64, car)
+
+        lat_s, lng_s, prec = None, None, None
+        if req_data.get("lat") is not None and req_data.get("lng") is not None:
+            prec = (req_data.get("location_precision") or "exact").lower()
+            if prec == "obscured":
+                lat_s, lng_s = fuzz_coord(req_data["lat"], req_data["lng"])
+            else:
+                lat_s, lng_s = req_data["lat"], req_data["lng"]
+
+        sprite_full = (sprite or {}).get("sprite") if sprite else None
+        sprite_cut = (sprite or {}).get("sprite_transparent") if sprite else None
+
+        record = CarRecord(
+            user_id=user["user_id"],
+            user_name=user.get("name") or user.get("email"),
+            user_picture=user.get("picture"),
+            vehicle_type=vtype if is_vehicle else "None",
+            make=str(car.get("make", "Unknown")),
+            model=str(car.get("model", "Unknown")),
+            trim=(str(car.get("trim")).strip() or None) if is_vehicle and car.get("trim") else None,
+            year=str(car.get("year")) if car.get("year") is not None else None,
+            color=str(car.get("color")) if car.get("color") is not None else None,
+            livery=(str(car.get("livery")).strip() or None) if car.get("livery") else None,
+            body_type=str(car.get("body_type")) if car.get("body_type") is not None else None,
+            confidence=str(car.get("confidence")) if car.get("confidence") is not None else None,
+            description=str(car.get("description")) if car.get("description") is not None else None,
+            vehicle_blurb=(str(car.get("photo_description")).strip() or None) if is_vehicle and car.get("photo_description") else None,
+            year_range=(str(car.get("year_range")).strip() or None) if is_vehicle and car.get("year_range") else None,
+            generation=(str(car.get("generation")).strip() or None) if is_vehicle and car.get("generation") else None,
+            hint=(str(car.get("hint")).strip() or None) if not is_vehicle and car.get("hint") else None,
+            original_image=original_data_url,
+            sprite_image=sprite_full,
+            sprite_transparent=sprite_cut,
+            sprite_bg=(sprite or {}).get("sprite_bg") if sprite else None,
+            sprite_suspect=(sprite or {}).get("suspect") if sprite else None,
+            lat=lat_s,
+            lng=lng_s,
+            location_precision=prec,
+            collected=False,
+        )
+        await db.car_records.insert_one(record.model_dump())
+        await db.scan_jobs.update_one(
+            {"id": job_id},
+            {"$set": {"status": "done", "record_id": record.id}},
+        )
+    except Exception as e:
+        logger.error(f"Scan job {job_id} failed: {e}")
+        await db.scan_jobs.update_one(
+            {"id": job_id},
+            {"$set": {"status": "error", "error": "Recognition failed. Try another image."}},
+        )

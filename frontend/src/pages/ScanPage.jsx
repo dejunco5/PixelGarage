@@ -92,7 +92,18 @@ export default function ScanPage() {
       payload.location_precision = precision;
     }
     try {
-      const { data } = await api.post("/recognize", payload);
+      const { data: job } = await api.post("/recognize", payload);
+      // Async job: poll for the result so the slow AI work doesn't hold the request.
+      const jobId = job.job_id;
+      const started = Date.now();
+      let data = null;
+      while (Date.now() - started < 150000) {
+        await new Promise((r) => setTimeout(r, 2000));
+        const { data: st } = await api.get(`/recognize/status/${jobId}`);
+        if (st.status === "done") { data = st; break; }
+        if (st.status === "error") throw new Error(st.detail || "Recognition failed.");
+      }
+      if (!data) throw new Error("This scan is taking longer than usual. Please try again.");
       setResult(data.record);
       setStatus("done");
       checkAuth(); // refresh scan usage
@@ -112,7 +123,7 @@ export default function ScanPage() {
       }
     } catch (e) {
       const detail = e.response?.data?.detail;
-      const msg = typeof detail === "string" ? detail : "Recognition failed. Try another image.";
+      const msg = typeof detail === "string" ? detail : (e.message || "Recognition failed. Try another image.");
       if (e.response?.status === 402 && /scan/i.test(msg)) {
         toast.error(msg, {
           action: { label: "Go Pro", onClick: () => navigate("/pro") },
