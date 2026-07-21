@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Loader2, Globe, Lock, Save, X } from "lucide-react";
 import api, { formatApiError } from "@/lib/api";
 import { pathDistanceKm, formatDistance, formatDuration } from "@/lib/routeUtils";
-import { announceBadges } from "@/lib/badges";
+import { announceBadges, announceLevelUp } from "@/lib/badges";
 import { announceQuests } from "@/lib/quests";
 import { RouteTagSelector } from "@/components/RouteTags";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
@@ -85,6 +85,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
       toast.success("Route saved to your Garage");
       announceBadges(data.new_badges);
       announceQuests(data.completed_quests);
+      announceLevelUp(data.level_up);
       onOpenChange(false);
       openRoute(data.id);
     } catch (e) {

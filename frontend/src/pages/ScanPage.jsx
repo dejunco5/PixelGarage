@@ -10,7 +10,7 @@ import LocationPicker from "@/components/LocationPicker";
 import AdSlot from "@/components/AdSlot";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
-import { announceBadges } from "@/lib/badges";
+import { announceBadges, announceLevelUp } from "@/lib/badges";
 import { announceQuests } from "@/lib/quests";
 import DailyQuests from "@/components/DailyQuests";
 
@@ -149,6 +149,7 @@ export default function ScanPage() {
       toast.success(`Collected: ${result.make} ${result.model}`);
       announceBadges(data.new_badges);
       announceQuests(data.completed_quests);
+      announceLevelUp(data.level_up);
       if (thenScan) {
         setResult(null);
         setOwned(false);

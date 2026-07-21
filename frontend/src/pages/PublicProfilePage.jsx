@@ -5,7 +5,7 @@ import {
   Loader2, User, ArrowLeft, Star, MapPin, Layers, Route as RouteIcon,
   Sparkles, Car, Gauge, Trophy, Crown, Warehouse, Heart, Flame, Cog, Zap, BatteryCharging, Compass, ShieldCheck,
   Flower, PartyPopper, Beer, Ghost, Clover, Sun, Gift, Moon, Palette, Globe,
-  UserPlus, UserCheck, Users,
+  UserPlus, UserCheck, Users, TrendingUp,
 } from "lucide-react";
 import api from "@/lib/api";
 import { tierColor } from "@/lib/badges";
@@ -187,6 +187,15 @@ export default function PublicProfilePage() {
 
       {/* Follow + social counts */}
       <div data-testid="follow-bar" className="mt-5 flex flex-wrap items-center justify-center gap-3">
+        {data.level && (
+          <span
+            data-testid="public-level-pill"
+            className="flex items-center gap-1.5 rounded-full border-2 border-primary/40 bg-primary/10 px-4 py-2 font-fredoka text-sm font-bold text-primary"
+          >
+            <TrendingUp className="h-4 w-4" />
+            Lvl {data.level.level} · {data.level.title}
+          </span>
+        )}
         {!isSelf && (
           <button
             data-testid="follow-btn"

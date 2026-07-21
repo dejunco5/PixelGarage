@@ -68,3 +68,15 @@ export function announceBadges(badges) {
   });
   refreshNotifications();
 }
+
+// Celebrate a level-up: confetti + a distinct toast.
+export function announceLevelUp(levelUp) {
+  if (!levelUp) return;
+  celebrate();
+  toast.success(`Level ${levelUp.level} reached!`, {
+    description: `You're now a ${levelUp.title}. Keep it rolling!`,
+    duration: 6000,
+  });
+  refreshNotifications();
+}
+

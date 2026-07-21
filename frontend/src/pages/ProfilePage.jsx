@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { Loader2, User, ScanLine, Layers, Car, Award, RotateCcw, Pencil, MapPin, Star, Shapes, Route as RouteIcon, Gauge, Target, Flame, Crown, ShieldCheck } from "lucide-react";
 import api from "@/lib/api";
 import BadgeVault from "@/components/BadgeVault";
+import LevelProgress from "@/components/LevelProgress";
 import ProfileEditor from "@/components/ProfileEditor";
 import ProfileStandings from "@/components/ProfileStandings";
 import SignUpNudge from "@/components/SignUpNudge";
@@ -136,7 +137,7 @@ export default function ProfilePage() {
     );
   }
 
-  const { user, stats, badges } = data;
+  const { user, stats, badges, level } = data;
 
   return (
     <div data-testid="profile-page">
@@ -175,6 +176,12 @@ export default function ProfilePage() {
           editTitle={authUser?.is_guest ? "Available after signing up" : undefined}
         />
       </div>
+
+      {level && (
+        <div className="mb-8">
+          <LevelProgress level={level} />
+        </div>
+      )}
 
       {authUser?.is_guest && (
         <SignUpNudge
