@@ -312,7 +312,12 @@ Build an app that recognizes car make & model from an image, then renders a clea
 
 ## Current Backlog (2026-06 fork — AUTHORITATIVE, supersedes older backlog notes)
 - P2: Deployment readiness check.
-- Note: User reviewed and DECLINED all optional polish suggestions (clickable Top Color tile, Garage read-more affordance, scan-results label consistency audit, admin "reply via email"). Do NOT re-suggest these. Vehicle wishlist/trading also declined earlier. Only the deployment check remains open.
+- Note: User reviewed and DECLINED all optional polish suggestions (clickable Top Color tile, Garage read-more affordance, scan-results label consistency audit, admin "reply via email"). Do NOT re-suggest these. Vehicle wishlist/trading also declined earlier.
+
+## Feature Review + Roadmap picks (2026-06 fork)
+- Did a full feature-surface review. User picked, in order: F) Web Push (DONE), C) Per-vehicle Rarity (DONE), G) Weekly community challenge (DONE). All verified by testing agent iter81 (12/12 backend, 100% frontend, 0 bugs). See CHANGELOG.
+- Remaining recommended-but-not-started ideas (from the review, for future): Follow/friends system + "Following" feed (highest retention), Comments on vehicles/routes, Collections/albums, Referral program.
+- ESLint hook-dep warnings in EventForm.jsx / VehicleInfoOverlay.jsx / RouteRecordPage.jsx were suppressed (intentional deps) — build is now warning-free.
 
 ## Community Reactions + Most Loved + LB Trim (2026-06 fork)
 - **Reactions** on community vehicle & route cards: 3 line-art lucide icons — Heart (like), HandMetal (rock-on), Eye (eyes). SINGLE reaction per user per card (replace on switch, toggle off on same). Backend: `services/reactions.py` (summarize/toggle/attach), `POST /community/react {target_type,target_id,reaction}`, guests blocked (403). Feed (`/feed`) + routes feed (`/routes/feed`) now attach `reactions{heart,rock,eyes}` + `my_reaction`. Reactions in a footer pill bar (ReactionBar.jsx) — never over the vehicle image or route minimap; stops click propagation (no flip/nav). Route reactions only in community (showReactions=!mine). Demo mode users see a "Sign in to react" toast.
