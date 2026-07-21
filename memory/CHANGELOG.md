@@ -697,3 +697,11 @@
 - P2 CountBadge: CategoryToggle count pills now have 2px border + higher-contrast bg + text-xs VT323.
 - P2 AdSlot: ins capped at maxHeight 280; ad-feed-top only renders when feed has items (never above the empty-state CTA).
 - Verified: testing agent iter88 (10/11) → fixed guest new-route modal → iter89 100% (4/4). Desktop 1440 + mobile 390, guest + logged-in, 0 console errors.
+
+## Copy / naming consistency pass — review findings A–E (2026-06)
+- A (stale text): RouteRecordPage + RouteDetailPage back link 'Back to Routes' → 'Back to routes' (no top-level Routes page exists post-refactor).
+- B (header standardization): migrated ScanPage, SettingsPage, SupportPage, ProPage to the shared <PageHeader> (icon + H1 + single-line subtitle). Support keeps the email contact link (support-contact-email) just beneath. Pro gained a subtitle 'Unlimited scans, no ads, and members-only perks.'
+- C (page names): Garage page title 'My Garage' → 'Garage' (matches nav + other plain-noun titles).
+- D (action verbs): NewRouteButton dialog title 'Add a route' → 'New route' (matches the trigger button). Home tile CTAs made parallel: 'Start scanning' / 'Start a route' / 'Start planning' (event CTA no longer duplicates its title).
+- E (vocabulary): kept the intentional layered vocabulary (vehicle = canonical noun, sprite = pixel-art form, ride = casual flavor, catch/caught = gamified) — no mass rename.
+- Verified: testing agent iter90 — 8/8 frontend checks pass, 0 UI bugs, 0 console errors (logged-in + guest). Smoke-screenshot confirmed Scan header + Home parallel CTAs render.
