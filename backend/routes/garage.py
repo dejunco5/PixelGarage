@@ -9,6 +9,8 @@ from core.db import db
 from core.deps import current_user
 from models.schemas import CarRecord, NotesUpdate, CollectRequest, OwnedUpdate
 from services.ai import strip_data_url, generate_vehicle_blurb, generate_sprite
+from services.storage import store_value, load_bytes_sync
+import asyncio
 from services.gamification import apply_badges
 from services.quests import evaluate_quests
 from services.hunts import evaluate_hunt
@@ -145,32 +147,34 @@ async def regenerate_sprite(record_id: str, user: dict = Depends(current_user)):
     if not original:
         raise HTTPException(status_code=400, detail="No original photo is stored for this vehicle, so it can't be re-forged.")
 
-    if original.startswith("http://") or original.startswith("https://"):
-        try:
-            async with httpx.AsyncClient(timeout=20) as c:
-                r = await c.get(original)
-                r.raise_for_status()
-                clean = base64.b64encode(r.content).decode()
-        except Exception:
-            raise HTTPException(status_code=400, detail="Couldn't fetch the original photo to re-forge.")
-    else:
-        clean = strip_data_url(original)
+    try:
+        raw = await asyncio.to_thread(load_bytes_sync, original)
+        if not raw:
+            raise ValueError("empty")
+        clean = base64.b64encode(raw).decode()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Couldn't fetch the original photo to re-forge.")
 
     sprite = await generate_sprite(clean, doc, bg_id=doc.get("sprite_bg"))
     if not sprite or not sprite.get("sprite"):
         raise HTTPException(status_code=502, detail="Couldn't re-forge the sprite right now. Please try again.")
 
+    uid = doc.get("user_id")
+    sprite_url, transparent_url = await asyncio.gather(
+        store_value(f"sprites/{uid}", sprite["sprite"]),
+        store_value(f"sprites/{uid}", sprite["sprite_transparent"]),
+    )
     await db.car_records.update_one(
         {"id": record_id},
         {"$set": {
-            "sprite_image": sprite["sprite"],
-            "sprite_transparent": sprite["sprite_transparent"],
+            "sprite_image": sprite_url,
+            "sprite_transparent": transparent_url,
             "sprite_bg": sprite["sprite_bg"],
             "sprite_suspect": sprite.get("suspect"),
         }},
     )
     return {
-        "sprite_image": sprite["sprite"],
+        "sprite_image": sprite_url,
         "sprite_bg": sprite["sprite_bg"],
         "sprite_suspect": sprite.get("suspect"),
     }
@@ -191,10 +195,11 @@ async def shuffle_background(record_id: str, user: dict = Depends(current_user))
     if not cutout:
         raise HTTPException(status_code=400, detail="This sprite has no background to shuffle.")
     data_url, bg = composite_on_background(_decode(cutout), vtype=doc.get("vehicle_type"), exclude=doc.get("sprite_bg"))
+    sprite_url = await store_value(f"sprites/{doc.get('user_id')}", data_url)
     await db.car_records.update_one(
-        {"id": record_id}, {"$set": {"sprite_image": data_url, "sprite_bg": bg}}
+        {"id": record_id}, {"$set": {"sprite_image": sprite_url, "sprite_bg": bg}}
     )
-    return {"sprite_image": data_url, "sprite_bg": bg}
+    return {"sprite_image": sprite_url, "sprite_bg": bg}
 
 
 

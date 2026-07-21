@@ -9,7 +9,9 @@ from core.config import EMERGENT_LLM_KEY, FREE_SCAN_LIMIT
 from models.schemas import RecognizeRequest, CarRecord
 from services.users import user_is_pro, scans_this_month
 from services.ai import strip_data_url, downscale_for_llm, recognize_car, generate_sprite, fuzz_coord
+from services.storage import store_value
 from services.vehicle_types import normalize_vehicle_type
+import asyncio
 
 router = APIRouter()
 
@@ -95,6 +97,17 @@ async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
         else:
             lat_s, lng_s = req.lat, req.lng
 
+    # Upload images to object storage; store compact media URLs (not base64) so
+    # MongoDB documents stay small. Uploads run in parallel to limit latency.
+    uid = user["user_id"]
+    sprite_full = (sprite or {}).get("sprite") if sprite else None
+    sprite_cut = (sprite or {}).get("sprite_transparent") if sprite else None
+    original_url, sprite_url, transparent_url = await asyncio.gather(
+        store_value(f"originals/{uid}", original_data_url),
+        store_value(f"sprites/{uid}", sprite_full),
+        store_value(f"sprites/{uid}", sprite_cut),
+    )
+
     record = CarRecord(
         user_id=user["user_id"],
         user_name=user.get("name") or user.get("email"),
@@ -113,9 +126,9 @@ async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
         year_range=(str(car.get("year_range")).strip() or None) if is_vehicle and car.get("year_range") else None,
         generation=(str(car.get("generation")).strip() or None) if is_vehicle and car.get("generation") else None,
         hint=(str(car.get("hint")).strip() or None) if not is_vehicle and car.get("hint") else None,
-        original_image=original_data_url,
-        sprite_image=(sprite or {}).get("sprite") if sprite else None,
-        sprite_transparent=(sprite or {}).get("sprite_transparent") if sprite else None,
+        original_image=original_url,
+        sprite_image=sprite_url,
+        sprite_transparent=transparent_url,
         sprite_bg=(sprite or {}).get("sprite_bg") if sprite else None,
         sprite_suspect=(sprite or {}).get("suspect") if sprite else None,
         lat=lat_s,

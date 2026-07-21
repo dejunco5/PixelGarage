@@ -60,14 +60,15 @@ SUBJECT_FRAC = 0.82  # sprite occupies ~82% of the canvas' longest edge
 
 
 def _decode(src) -> Image.Image:
-    """Accept raw bytes or a data URL / base64 string -> PIL image."""
+    """Accept raw bytes, a data URL/base64 string, or a stored media URL/path
+    (fetched from object storage) -> PIL image."""
     if isinstance(src, (bytes, bytearray)):
         raw = bytes(src)
     else:
-        s = str(src)
-        if s.startswith("data:") and "," in s:
-            s = s.split(",", 1)[1]
-        raw = base64.b64decode(s)
+        from services.storage import load_bytes_sync
+        raw = load_bytes_sync(str(src))
+        if raw is None:
+            raise ValueError("cannot decode image source")
     return Image.open(io.BytesIO(raw))
 
 

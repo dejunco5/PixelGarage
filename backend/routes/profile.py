@@ -204,19 +204,16 @@ async def update_settings(req: SettingsUpdate, user: dict = Depends(current_user
 
 
 def _decode_data_url(s):
-    """Return (bytes, ext) for a data URL, else None."""
-    if not s or not isinstance(s, str) or not s.startswith("data:"):
-        return None
+    """Return (bytes, ext) for a data URL or a stored media URL/path, else None."""
+    from services.storage import load_bytes_mime_sync, _MIME_EXT
     try:
-        header, b64 = s.split(",", 1)
-        ext = "png"
-        if "jpeg" in header or "jpg" in header:
-            ext = "jpg"
-        elif "webp" in header:
-            ext = "webp"
-        return base64.b64decode(b64), ext
+        res = load_bytes_mime_sync(s)
     except Exception:
         return None
+    if not res:
+        return None
+    data, mime = res
+    return data, _MIME_EXT.get(mime, "png")
 
 
 @router.get("/account/export")

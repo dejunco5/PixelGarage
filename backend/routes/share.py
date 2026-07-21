@@ -1,6 +1,7 @@
 import base64
 import html
 import os
+import asyncio
 import secrets
 from io import BytesIO
 from typing import List
@@ -41,17 +42,16 @@ def _base_url(request: Request) -> str:
 
 
 def _decode_data_url(data_url: str):
-    """('image/png', bytes) from a data URL; defaults to png."""
-    mime = "image/png"
-    payload = data_url
-    if data_url.startswith("data:"):
-        header, _, payload = data_url.partition(",")
-        if ";" in header and ":" in header:
-            mime = header[5:].split(";")[0] or "image/png"
+    """('image/png', bytes) from a data URL or a stored media URL/path."""
+    from services.storage import load_bytes_mime_sync
     try:
-        return mime, base64.b64decode(payload)
+        res = load_bytes_mime_sync(data_url)
     except Exception:
+        res = None
+    if not res:
         raise HTTPException(status_code=404, detail="Sprite unavailable")
+    data, mime = res
+    return mime, data
 
 
 @router.post("/garage/{record_id}/share")
@@ -451,24 +451,14 @@ def _sprite_image(raw: bytes):
 
 
 async def _resolve_sprite_bytes(sprite_image: str):
-    """Sprite may be a data URL (legacy) or an http(s) object-storage URL."""
+    """Sprite may be a data URL (legacy), a stored media URL/path, or an http URL."""
     if not sprite_image:
         return None
-    if sprite_image.startswith("data:"):
-        try:
-            _, raw = _decode_data_url(sprite_image)
-            return raw
-        except Exception:
-            return None
-    if sprite_image.startswith("http"):
-        try:
-            async with httpx.AsyncClient(timeout=10) as cx:
-                resp = await cx.get(sprite_image)
-                if resp.status_code == 200:
-                    return resp.content
-        except Exception:
-            return None
-    return None
+    from services.storage import load_bytes_sync
+    try:
+        return await asyncio.to_thread(load_bytes_sync, sprite_image)
+    except Exception:
+        return None
 
 
 def _render_collage(records: list, owner_name: str | None) -> bytes:
