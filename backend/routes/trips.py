@@ -105,10 +105,11 @@ async def create_route(req: RouteCreate, user: dict = Depends(current_user)):
     }
     await db.routes.insert_one(doc)
     result = _public(doc)
-    completed_quests = await evaluate_quests(user, "route", doc)
+    quest_res = await evaluate_quests(user, "route", doc)
     _, new_badges, level_up = await apply_badges(user)
     result["new_badges"] = new_badges
-    result["completed_quests"] = completed_quests
+    result["completed_quests"] = quest_res["completed"]
+    result["quest_streak_milestone"] = quest_res["streak_milestone"]
     result["level_up"] = level_up
     return result
 

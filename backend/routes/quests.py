@@ -1,12 +1,17 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 from datetime import datetime, timezone
 
 from core.db import db
 from core.deps import current_user
-from services.quests import ensure_today
+from services.quests import ensure_today, reroll_quest
 from services.notifications import notify_streak_risk
 
 router = APIRouter()
+
+
+class RerollRequest(BaseModel):
+    cat: str
 
 
 @router.get("/quests/today")
@@ -22,7 +27,23 @@ async def quests_today(user: dict = Depends(current_user)):
         "quests": state["quests"],
         "total_completed": int(fresh.get("total_quests_completed") or 0),
         "streak": streak,
+        "reroll_used": bool(state.get("reroll_used")),
     }
+
+
+@router.post("/quests/reroll")
+async def quests_reroll(req: RerollRequest, user: dict = Depends(current_user)):
+    res = await reroll_quest(user, req.cat)
+    if res.get("error"):
+        msgs = {
+            "guest": "Sign up to reroll your quests.",
+            "bad_cat": "Invalid quest category.",
+            "used": "You've already used today's reroll.",
+            "no_quest": "No quest to reroll.",
+            "done": "You can't reroll a completed quest.",
+        }
+        raise HTTPException(status_code=400, detail=msgs.get(res["error"], "Reroll failed."))
+    return res
 
 
 @router.get("/quests/leaderboard")

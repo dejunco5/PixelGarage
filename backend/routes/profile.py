@@ -48,7 +48,7 @@ async def get_profile(user: dict = Depends(current_user)):
     )
     checkins = await db.event_checkins.count_documents({"user_id": user["user_id"]})
     rarities = await _record_rarities(records)
-    prog = badge_progress(records, routes, quests_completed, events_created, checkins, rarities)
+    prog = badge_progress(records, routes, quests_completed, events_created, checkins, rarities, int(user.get("quest_streak_best") or 0))
     badges = [{**b, "earned": b["id"] in earned, "progress": prog.get(b["id"])} for b in BADGES]
     streak = user.get("quest_streak") or {"count": 0, "last_date": None}
 

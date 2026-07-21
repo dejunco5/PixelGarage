@@ -78,6 +78,14 @@ ROUTE_QUESTS = _build_route_quests()
 # source of truth rather than whatever was persisted in the user's quest_state.
 QUEST_BY_ID = {q["id"]: q for q in SCAN_QUESTS + ROUTE_QUESTS}
 
+# Harder / less common quests that grant a small bonus XP on completion.
+RARE_QUEST_IDS = {
+    "scan_age:classic", "scan_ev", "scan_marque:exotic", "scan_marque:italian",
+    "scan_body:convertible", "scan_color:orange", "scan_color:yellow",
+    "route_distance:50", "route_distance:100", "route_loop", "route_dawn",
+    "route_duration", "route_source:gpx",
+}
+
 
 def _hydrate(quests):
     """Merge live definition (icon/text) over the stored per-user quest state so
@@ -139,14 +147,14 @@ async def ensure_today(user):
     uid = user["user_id"]
     fresh = await db.users.find_one(
         {"user_id": uid},
-        {"_id": 0, "quest_state": 1, "total_quests_completed": 1, "quest_streak": 1},
+        {"_id": 0, "quest_state": 1, "total_quests_completed": 1, "quest_streak": 1, "quest_streak_best": 1},
     ) or {}
     state = fresh.get("quest_state") or {}
     today = _today()
     if state.get("date") == today and state.get("quests"):
         return fresh, {**state, "quests": _hydrate(state["quests"])}
     prev = {q["cat"]: q["id"] for q in (state.get("quests") or [])}
-    state = {"date": today, "quests": _generate(uid, today, prev)}
+    state = {"date": today, "quests": _generate(uid, today, prev), "reroll_used": False}
     await db.users.update_one({"user_id": uid}, {"$set": {"quest_state": state}})
     fresh["quest_state"] = state
     return fresh, {**state, "quests": _hydrate(state["quests"])}
@@ -216,12 +224,14 @@ def _check_route(qid, route):
 
 
 async def evaluate_quests(user, cat, obj):
-    """Mark matching daily quests complete for an action; return newly completed quests.
+    """Mark matching daily quests complete for an action.
 
-    Also updates total_quests_completed and the (private) daily-completion streak.
+    Returns {"completed": [...], "streak_milestone": 7|30|None}. Also updates
+    total_quests_completed, rare_quests_completed, the daily-completion streak,
+    and the all-time best streak (for keepsake streak badges).
     """
     if user.get("is_guest"):
-        return []
+        return {"completed": [], "streak_milestone": None}
     fresh, state = await ensure_today(user)
     quests = state["quests"]
     completed = []
@@ -233,23 +243,58 @@ async def evaluate_quests(user, cat, obj):
             q["done"] = True
             completed.append(q)
     if not completed:
-        return []
+        return {"completed": [], "streak_milestone": None}
 
     uid = user["user_id"]
     set_updates = {"quest_state": state}
+    inc_updates = {"total_quests_completed": len(completed)}
+    rare_n = sum(1 for q in completed if q["id"] in RARE_QUEST_IDS)
+    if rare_n:
+        inc_updates["rare_quests_completed"] = rare_n
 
+    streak_milestone = None
     both_done = all(x.get("done") for x in quests)
     streak = fresh.get("quest_streak") or {"count": 0, "last_date": None}
     if both_done and streak.get("last_date") != state["date"]:
         prev_count = int(streak.get("count") or 0)
         new_count = prev_count + 1 if streak.get("last_date") == _yesterday(state["date"]) else 1
         set_updates["quest_streak"] = {"count": new_count, "last_date": state["date"]}
+        best = max(int(fresh.get("quest_streak_best") or 0), new_count)
+        set_updates["quest_streak_best"] = best
+        if new_count in (7, 30):
+            streak_milestone = new_count
 
     await db.users.update_one(
         {"user_id": uid},
-        {"$set": set_updates, "$inc": {"total_quests_completed": len(completed)}},
+        {"$set": set_updates, "$inc": inc_updates},
     )
     await notify_quests(uid, completed, state["date"])
     if "quest_streak" in set_updates:
         await notify_streak(uid, set_updates["quest_streak"]["count"])
-    return completed
+    return {"completed": completed, "streak_milestone": streak_milestone}
+
+
+async def reroll_quest(user, cat):
+    """Swap today's `cat` quest for a fresh one. One reroll per day; a completed
+    quest can't be rerolled. Returns the hydrated quest list + reroll_used."""
+    if user.get("is_guest"):
+        return {"error": "guest"}
+    if cat not in ("scan", "route"):
+        return {"error": "bad_cat"}
+    fresh, _ = await ensure_today(user)
+    state = fresh.get("quest_state")
+    if state.get("reroll_used"):
+        return {"error": "used"}
+    quests = state["quests"]
+    idx = next((i for i, q in enumerate(quests) if q.get("cat") == cat), None)
+    if idx is None:
+        return {"error": "no_quest"}
+    if quests[idx].get("done"):
+        return {"error": "done"}
+    pool = SCAN_QUESTS if cat == "scan" else ROUTE_QUESTS
+    seed = f"{user['user_id']}:{state['date']}:reroll:{cat}"
+    newq = _pick(pool, seed, quests[idx]["id"])
+    quests[idx] = {**newq, "cat": cat, "done": False}
+    state["reroll_used"] = True
+    await db.users.update_one({"user_id": user["user_id"]}, {"$set": {"quest_state": state}})
+    return {"quests": _hydrate(quests), "reroll_used": True, "date": state["date"]}
