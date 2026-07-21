@@ -108,6 +108,16 @@ async def startup():
     await db.user_sessions.create_index("session_token", unique=True)
     await db.car_records.create_index("user_id")
     await db.car_records.create_index("created_at")
+    # Compound indexes for the hottest query shapes (feed/garage/community).
+    await db.car_records.create_index(
+        [("guest", 1), ("collected", 1), ("created_at", -1)], name="feed_recent"
+    )
+    await db.car_records.create_index(
+        [("user_id", 1), ("collected", 1), ("created_at", -1)], name="garage_recent"
+    )
+    await db.car_records.create_index(
+        [("user_id", 1), ("created_at", 1)], name="user_created"
+    )
     await db.car_records.create_index(
         [("make", "text"), ("model", "text"), ("color", "text"),
          ("body_type", "text"), ("user_name", "text")],
@@ -116,6 +126,12 @@ async def startup():
     await db.login_attempts.create_index("identifier")
     await db.routes.create_index("user_id")
     await db.routes.create_index("created_at")
+    await db.routes.create_index(
+        [("user_id", 1), ("created_at", -1)], name="routes_user_recent"
+    )
+    await db.routes.create_index(
+        [("guest", 1), ("created_at", -1)], name="routes_feed_recent"
+    )
     await db.notifications.create_index("user_id")
     await db.notifications.create_index([("user_id", 1), ("created_at", -1)])
     await db.push_subscriptions.create_index([("user_id", 1), ("endpoint", 1)], unique=True)

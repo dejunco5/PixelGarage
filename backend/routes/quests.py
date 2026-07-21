@@ -48,14 +48,19 @@ async def quests_reroll(req: RerollRequest, user: dict = Depends(current_user)):
 
 @router.get("/quests/leaderboard")
 async def quests_leaderboard(user: dict = Depends(current_user)):
+    from core.cache import cached
     uid = user.get("user_id")
-    users = await db.users.find(
-        {"is_guest": {"$ne": True}, "total_quests_completed": {"$gt": 0}},
-        {"_id": 0, "user_id": 1, "name": 1, "picture": 1, "total_quests_completed": 1},
-    ).to_list(5000)
-    ranked = sorted(
-        users, key=lambda u: int(u.get("total_quests_completed") or 0), reverse=True
-    )
+
+    async def _ranked():
+        users = await db.users.find(
+            {"is_guest": {"$ne": True}, "total_quests_completed": {"$gt": 0}},
+            {"_id": 0, "user_id": 1, "name": 1, "picture": 1, "total_quests_completed": 1},
+        ).to_list(20000)
+        return sorted(
+            users, key=lambda u: int(u.get("total_quests_completed") or 0), reverse=True
+        )
+
+    ranked = await cached("quests:leaderboard_ranked", 60, _ranked)
     top = [
         {"user_id": u.get("user_id"), "name": u.get("name") or "Anon",
          "picture": u.get("picture"), "value": int(u.get("total_quests_completed") or 0)}
