@@ -1,159 +1,89 @@
 {
+  "theme_context": {
+    "vibe": "Cozy, lofi, pixel-art vehicle-recognition + community app. Warm, retro-game 'cozy garage' aesthetic.",
+    "app_type": "hybrid_fullstack (Logged-in Home/dashboard surface)",
+    "constraints": "Semantic HSL theme tokens ONLY. No hardcoded colors to support seasonal/secret themes. Reduced-motion must be respected. Kebab-case data-testid required for ALL interactive elements."
+  },
   "typography": {
-    "headings": "Fredoka (bold, playful, rounded, distinct)",
-    "body": "Nunito (clean, readable sans-serif)",
-    "accents_badges": "VT323 (monospace, retro pixel feel)",
-    "notes": "Ensure tight tracking on headings. Maintain existing fonts."
+    "headings": {
+      "font": "Fredoka",
+      "usage": "Main section titles, card titles, prominent numeric stats. Keep bold and rounded.",
+      "classes": "font-fredoka font-bold text-foreground"
+    },
+    "eyebrow_labels": {
+      "font": "VT323",
+      "usage": "Uppercase pixel labels above section headings or inside badges to emphasize the retro game feel.",
+      "classes": "font-vt323 uppercase tracking-widest text-muted-foreground"
+    },
+    "body": {
+      "font": "Nunito",
+      "usage": "Paragraphs, descriptions, generic card text.",
+      "classes": "font-nunito text-foreground leading-relaxed"
+    }
   },
   "colors": {
-    "palette": "Warm cream/orange palette. Do not stray from the cozy-retro aesthetic.",
-    "backgrounds": "Warm cream or off-white, light textures.",
-    "primary": "Warm orange/amber or similar vibrant hue.",
-    "text": "Deep brown or dark grey for high contrast on cream backgrounds.",
-    "accents": "Pixel-art complementary colors."
-  },
-  "visual_enhancers": {
-    "texture": "Preserve pixel-art texture background.",
-    "cards": "Chunky bordered 'cozy' cards. Sharp or slightly rounded edges with thick distinct borders.",
-    "buttons": "Bottom-shadow 3D buttons (solid top color, darker bottom shadow/border, translate-y on click).",
-    "icons": "Lucide icons, consistently sized and stroked.",
-    "loaders": "Retro pixel-car loaders/mascot."
-  },
-  "grids": {
-    "layout": "Use standard Tailwind grid layouts. Max-width containers for desktop.",
-    "cards": "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 for vehicle and route grids."
+    "rules": "ONLY use semantic CSS variables. NEVER use hardcoded hex or tailwind default colors (like bg-blue-500).",
+    "primary": "bg-primary text-primary-foreground (Warm amber/orange aesthetic default, applies to Holiday Hunt and primary CTAs)",
+    "secondary": "bg-secondary text-secondary-foreground (Teal aesthetic default, applies to Spotlight Card)",
+    "surfaces": "bg-card text-card-foreground",
+    "borders": "border-border",
+    "muted": "bg-muted text-muted-foreground"
   },
   "layouts": {
-    "page_container": "max-w-6xl mx-auto p-4 md:p-8",
-    "header": "Sticky top on desktop, bottom tab bar on mobile."
+    "page_structure": [
+      "1. StreakRiskBanner (Top-level conditional alert, sits above the banner so it isn't missed)",
+      "2. HomeBanner (Hero pixel-art scene)",
+      "3. Seasonal Section (Wrapper containing HolidayHunt + SpotlightCard)",
+      "4. Daily & Weekly Section (Wrapper containing DailyQuests + WeeklyChallenge)",
+      "5. CTA Tiles (3-up grid)"
+    ],
+    "container": "max-w-4xl mx-auto px-4 sm:px-6 w-full flex flex-col gap-8 pb-12",
+    "section_wrapper": "flex flex-col gap-4 mt-4"
+  },
+  "component_instructions": {
+    "section_headers": {
+      "structure": "A vertical stack: VT323 eyebrow -> Fredoka title with an inline lucide-react icon.",
+      "classes": "flex flex-col gap-1 mb-2",
+      "eyebrow_example": "<span className=\"font-vt323 text-lg text-muted-foreground uppercase tracking-wider\">Seasonal Events</span>",
+      "title_example": "<div className=\"flex items-center gap-3\"><Sparkles className=\"w-6 h-6 text-primary\" /><h2 className=\"font-fredoka text-3xl font-bold text-foreground\">What's in Season</h2></div>",
+      "divider": "Optional: A subtle dashed or dotted border-b-2 border-border/50 pb-2 to anchor the header without being too heavy."
+    },
+    "streak_risk_banner": {
+      "placement": "Absolute top of the layout, above the HomeBanner.",
+      "styling": "Thin conditional alert. bg-primary/10 border-2 border-primary text-primary rounded-xl px-4 py-2 font-nunito font-bold flex items-center justify-between"
+    },
+    "seasonal_section": {
+      "label": "Seasonal Events / What's in Season",
+      "conditional_behavior": {
+        "active_hunt": "When Holiday Hunt IS active: Render a 2-column grid on desktop (grid-cols-1 md:grid-cols-2 gap-6). Holiday Hunt takes the left slot (using --primary accents), Spotlight Card takes the right slot (using --secondary accents).",
+        "inactive_hunt": "When Holiday Hunt IS NOT active: Do not render an empty space. The Spotlight Card (always present) spans full width (col-span-full). To prevent awkward stretching on desktop, style the Spotlight Card with an internal flex-row layout (image left, content right) on md+ screens."
+      }
+    },
+    "daily_weekly_section": {
+      "label": "Your Dailies / Daily & Weekly Quests",
+      "layout": "grid grid-cols-1 md:grid-cols-2 gap-6",
+      "content": "Left side: Daily Quests card. Right side: Weekly Challenge card. Both use standard card-cozy classes."
+    },
+    "cards_general": {
+      "base_classes": "bg-card rounded-2xl border-2 border-b-4 border-border p-6 flex flex-col gap-4 transition-transform hover:-translate-y-1 hover:shadow-lg",
+      "note": "Maintain the 'card-cozy' chunky bottom border aesthetic strictly."
+    }
   },
   "motion": {
-    "interactions": "Hover states and active (press) states on buttons to mimic physical 3D pressing (translate-y, reduce shadow). Micro-interactions for tab switching."
+    "rules": "Must be reduced-motion safe.",
+    "entrance": "Use framer-motion for a subtle staggered fade-in + slight slide-up (y: 10 -> 0) on the section wrappers.",
+    "accessibility": "Wrap motion configurations with useReducedMotion hook checks or Tailwind's motion-safe: prefix. If reduced motion is preferred, fallback to simple opacity transitions (opacity: 0 -> 1) with no y-axis translation.",
+    "hover": "Interactive cards should have a subtle motion-safe:hover:-translate-y-1 and transition-all duration-200."
   },
-  "accessibility": {
-    "contrast": "Ensure count badges and text over cozy-retro backgrounds meet APCA / WCAG AA. Update count badges to have high contrast backgrounds.",
-    "testing": "All interactive and key informational elements MUST include a `data-testid` attribute."
-  },
-  "instructions_to_main_agent": [
-    "Refactor navigation IA: Remove Routes as a top-level tab. Consolidate to Garage (personal), Map, Scan, Community (social).",
-    "Implement standardized <PageHeader> component with 1-line subtitle.",
-    "Implement unified <EmptyState> component to handle default, lock/signup, and no-results variants.",
-    "Consolidate Demo Mode nudges to a single sticky banner/modal approach, avoiding inline clutter.",
-    "Update <CountBadge> component for higher visibility and contrast.",
-    "Restrict AdSlot component placement to avoid dominating empty/locked states.",
-    "Flatten Community tabs by integrating Vehicle/Route toggle into the filter row."
-  ],
-  "UNIVERSAL GUIDELINES FOR MAIN AGENT": [
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
     "You tend to converge toward generic, 'on distribution' outputs. In frontend design, this creates what users call the 'AI slop' aesthetic. Avoid this: make creative, distinctive frontends that surprise and delight.",
-    "Dark colors look good when used independently without gradients. DO NOT use dark colors as gradients.",
-    "Don't make generic centered layouts, simplistic gradients, and uniform styling.",
-    "Create depth through layered design elements with z-index hierarchy.",
-    "You MUST NOT apply universal transition. Eg: transition: all. This results in breaking transforms. Always add transitions for specific interactive elements.",
-    "You MUST NOT center align the app container, ie do not add .App { text-align: center; } in the css file.",
-    "Always use modern button styles like pill-shaped, or sharp button with interaction animations & color relevant to the app style.",
-    "NEVER: use AI assistant Emoji characters like 🤖🧠💭💡🔮🎯 etc for icons.",
-    "Every interaction needs micro-animations - hover states, transitions, parallax effects, and entrance animations.",
-    "Use 2-3x more spacing than feels comfortable.",
-    "Subtle grain textures, noise overlays, custom cursors, selection states, and loading animations: separates good from extraordinary.",
-    "Main agent relies on these image URLs. Missing categories (especially sponsor logos) = main agent will use placeholder text which is FORBIDDEN.",
-    "Prioritize using pre-existing components from src/components/ui when applicable.",
-    "Create new components that match the style and conventions of existing components when needed.",
-    "Use sonner for toasts. Sonner component are located in /app/src/components/ui/sonner.tsx"
-  ],
-  "issues_prioritized": [
-    {
-      "priority": "P0",
-      "issue": "Navigation redundancy for 'Routes'",
-      "fix": "Remove 'Routes' from top-level desktop nav and mobile bottom tab bar. Make top-level nav: Map, Garage, Scan, Community, Profile. Garage will house 'My Vehicles' and 'My Routes'. Community will house global Vehicles and Routes.",
-      "rationale": "Users need a clear mental model distinguishing personal vs. community items. Having 'Routes' as a top-level peer to Garage and Community creates ambiguity."
-    },
-    {
-      "priority": "P0",
-      "issue": "Nudge fatigue in Demo Mode",
-      "fix": "Remove all inline and empty-state demo/signup nudges. Replace with a single, unified global sticky banner (e.g., 'Viewing in Demo Mode') and an interception modal when a guest attempts a restricted action (like Scan or Save).",
-      "rationale": "Multiple simultaneous prompts feel spammy, overwhelming, and detract from the app's cozy vibe."
-    },
-    {
-      "priority": "P1",
-      "issue": "Inconsistent Empty States",
-      "fix": "Refactor all empty views to use a single `<EmptyState>` component with variants: 'default', 'locked' (signup), and 'filtered'. Always use the pixel-car mascot, a chunky card layout, short title, and single CTA.",
-      "rationale": "Standardization reduces maintenance overhead and provides a consistent, delightful user experience even when there's no data."
-    },
-    {
-      "priority": "P1",
-      "issue": "Verbose Page Headers",
-      "fix": "Replace long 2-3 line descriptions with a concise, 1-line subtitle (max 60-80 chars). Create a reusable `<PageHeader>` component.",
-      "rationale": "Improves page scannability and gives more vertical space to the actual content."
-    },
-    {
-      "priority": "P1",
-      "issue": "Community Tab Depth",
-      "fix": "Flatten the navigation. Keep top tabs (Feed, Discover, Events) but move the 'Vehicles vs. Routes' choice into a unified Filter/Toolbar row as a prominent pill toggle, rather than a nested tab.",
-      "rationale": "Reduces cognitive load and navigation depth, making browsing faster and simpler."
-    },
-    {
-      "priority": "P2",
-      "issue": "Unreadable Category Count Badges",
-      "fix": "Update `<CountBadge>` styles. Add a thick 2px solid border, use a high-contrast background (warm orange or bright yellow), and use VT323 font at text-sm or text-base to maintain the retro aesthetic while ensuring readability.",
-      "rationale": "Small, low-contrast text is an accessibility failure and frustrates users trying to gauge content volume."
-    },
-    {
-      "priority": "P2",
-      "issue": "Ad slots dominating low-content pages",
-      "fix": "Constrain `<AdSlot>` height, especially on pages with empty or locked states. Never place a large ad block above the primary empty state message or CTA.",
-      "rationale": "Prioritizes user experience over monetization blocks when a user is in a critical decision flow (like signing up)."
-    }
-  ],
-  "information_architecture": {
-    "desktop_nav": ["Garage", "Map", "Scan", "Community", "Profile"],
-    "mobile_nav": ["Garage", "Map", "Scan (Center Prominent)", "Community", "Profile (in Drawer)"],
-    "garage_tabs": ["Vehicles", "Routes", "Types"],
-    "community_tabs": ["Feed", "Discover", "Events"],
-    "community_feed_filters": ["Type: Vehicles/Routes", "Sort", "Search"]
-  },
-  "component_specs": {
-    "PageHeader": {
-      "elements": ["Icon (optional)", "H1 (Fredoka)", "Subtitle (Nunito, 1-line max)"],
-      "layout": "Flex container, left-aligned, max-width standard, minimal bottom margin to keep content high.",
-      "testid": "page-header"
-    },
-    "EmptyState": {
-      "elements": ["Pixel-car mascot or retro icon", "H3 Title (Fredoka)", "Short Description (Nunito)", "Primary CTA Button"],
-      "variants": ["default", "locked", "filtered"],
-      "layout": "Centered content inside a chunky bordered card, or floating on texture bg.",
-      "testid": "empty-state"
-    },
-    "NudgePrompt": {
-      "elements": ["Sticky Banner (top/bottom)", "Interception Modal for gated actions"],
-      "style": "Banner uses warm-accent color. Modal uses standard cozy-retro card. Eliminates inline nudges.",
-      "testid": "demo-nudge"
-    },
-    "FilterToolbar": {
-      "elements": ["Search Input", "Type Toggle (Vehicles/Routes)", "Sort Dropdown"],
-      "layout": "Flex row, responsive wrap on mobile. Use chunky borders for inputs.",
-      "testid": "filter-toolbar"
-    },
-    "CountBadge": {
-      "elements": ["VT323 Number text"],
-      "style": "Border-2 border-primary or dark brown, bright background (orange/yellow for active, cream for inactive), rounded-full or rounded-md px-2.",
-      "testid": "count-badge"
-    },
-    "AdSlot": {
-      "style": "Max height constraint (h-32 on mobile). Hidden if adjacent to EmptyState or Lock state.",
-      "testid": "ad-slot"
-    }
-  },
-  "quick_wins_vs_refactors": {
-    "quick_wins": [
-      "Update PageHeader component to truncate/shorten text.",
-      "Update CountBadge CSS classes for contrast and border.",
-      "Hide multiple demo nudges; keep one global banner.",
-      "Restrict AdSlot max-height in empty states."
-    ],
-    "larger_refactors": [
-      "Refactor routing and IA to remove top-level 'Routes' and consolidate under Garage/Community.",
-      "Implement the unified EmptyState component and replace all inconsistent occurrences across the app.",
-      "Flatten the Community tab structure and move 'Vehicles vs Routes' to a unified filter row state."
-    ]
-  }
+    "CRITICAL: DO NOT use complete `transparent` background in header, overlays, any surface that has content under it.",
+    "All interactive and key informational elements MUST include a `data-testid` attribute to facilitate robust automated testing. Format: kebab-case, role-based (e.g., data-testid='daily-quest-claim-button').",
+    "You MUST NOT apply universal transition. Eg: `transition: all`. Always add transitions for specific properties like transform, colors.",
+    "You MUST NOT center align the app container, ie do not add `.App { text-align: center; }` in the css file. This disrupts the human natural reading flow of text.",
+    "Every interaction needs micro-animations - hover states, focus states, and transitions. Static = dead.",
+    "Use 2-3x more spacing than feels comfortable. Cramped designs look cheap.",
+    "Do not invent new Tailwind arbitrary colors (like bg-[#ffcc00]). ONLY use the HSL variables.",
+    "Do not use Shadcn for core creative layouts if it breaks the retro chunky aesthetic. Construct raw HTML+Tailwind for the structural cards using the 'card-cozy' borders."
+  ]
 }
