@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import { Loader2, CalendarPlus, LocateFixed, CalendarClock, History, User as UserIcon, Search, X, Radio } from "lucide-react";
 import api from "@/lib/api";
@@ -15,7 +15,7 @@ const SCOPES = [
   { id: "mine", label: "Mine", Icon: UserIcon },
 ];
 
-export default function EventsPanel() {
+export default function EventsPanel({ autoHost = false }) {
   const { user } = useAuth();
   const { settings } = useSettings();
   const { openEvent } = useEventDrawer();
@@ -121,6 +121,16 @@ export default function EventsPanel() {
     if (isGuest) return toast.info("Sign up for a free account to host an event.");
     setFormOpen(true);
   };
+
+  // Auto-open the host form when arriving from a "Host an event" entry point.
+  const autoHosted = useRef(false);
+  useEffect(() => {
+    if (autoHost && !autoHosted.current) {
+      autoHosted.current = true;
+      hostEvent();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoHost]);
 
   const distanceFor = (ev) => {
     if (!near || !me || !ev.location) return null;

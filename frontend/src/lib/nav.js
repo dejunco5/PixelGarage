@@ -1,9 +1,11 @@
-import { ScanLine, Warehouse, Map, Users, Route } from "lucide-react";
+import { Home, ScanLine, Warehouse, Map, Users } from "lucide-react";
 
 // The 5 core destinations, in display order (left→right). Scan sits in the
 // center so it becomes the raised action button on the mobile bottom bar.
+// Home replaces the old top-level "Routes" launcher (route creation now lives
+// in Garage → Routes tab), keeping the mobile bar balanced 2 · center · 2.
 export const CORE_LINKS = [
-  { to: "/routes", label: "Routes", icon: Route, testid: "nav-routes" },
+  { to: "/home", label: "Home", icon: Home, testid: "nav-home" },
   { to: "/map", label: "Map", icon: Map, testid: "nav-map" },
   { to: "/scan", label: "Scan", icon: ScanLine, testid: "nav-scan" },
   { to: "/feed", label: "Community", icon: Users, testid: "nav-feed" },
