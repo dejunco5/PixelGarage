@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-07-21 — New secret theme "Japanese Garage" (banner-tap unlock)
+- New secret theme `jgarage` (dark) inspired by the Tanaka Motors banner: warm charcoal-brown bg, amber-lantern primary, neon-teal accent, cozy lantern-glow backdrop. Added to `lib/themes.js` (secret) + `[data-theme="jgarage"]` block & `body::after` backdrop in `index.css`.
+- Unlock: **tap the Home banner 5× ("warm up the garage")** — each tap plays a new `rev` chiptune SFX + a subtle shake (reduced-motion safe); the 5th fires `fireThemeEvent("warm_garage")`. Implemented in `HomeBanner.jsx`.
+- Backend `routes/themes.py`: added `jgarage` to `SECRET_THEMES` + `THEME_META`; new `warm_garage` event sets `secret_progress.garage_warmed`; `_evaluate` unlocks `jgarage` from that flag (guests excluded, admins auto-unlocked).
+- Verified: API unlock idempotent; full UI flow (5 taps → unlock toast → selectable in Settings → theme renders). Demo account state restored to clean afterward.
+
+
 ## 2026-07-21 — Time/holiday-responsive Home greeting + April Fools prank gag
 - `lib/homeBanner.js`: added `resolveGreeting({holidayId,holidayLabel,firstName,now})`. Holidays win with ONE message for the whole window (16 holiday greetings incl. aprilfools); otherwise copy follows the time bucket (dawn/day/sunset/night) with distinct badge + title + subtitle.
 - `HomeBanner.jsx`: badge/title/subtitle now driven by `resolveGreeting` (was hardcoded "Rev up / Welcome back").

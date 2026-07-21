@@ -88,6 +88,7 @@ const SFX = {
   },
   react: () => blip(880, 0, 0.06, "triangle", 0.08, 1250),
   error: () => blip(200, 0, 0.16, "sawtooth", 0.07, 110),
+  rev: () => blip(90, 0, 0.14, "sawtooth", 0.09, 190),
 };
 
 export function playSfx(name) {

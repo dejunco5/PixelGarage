@@ -29,7 +29,7 @@ async def holidays_active():
 
 
 # Ordered list of secret theme ids (must match frontend lib/themes.js).
-SECRET_THEMES = ["neon", "pitlane", "blueprint", "trailblazer", "noir", "gameboy"]
+SECRET_THEMES = ["neon", "pitlane", "blueprint", "trailblazer", "noir", "gameboy", "jgarage"]
 
 # label + how a real user unlocks it (surfaced only in the unlock notification).
 THEME_META = {
@@ -39,6 +39,7 @@ THEME_META = {
     "trailblazer": ("Trailblazer", "You've spotted vehicles in 5 different places."),
     "noir": ("Arcade Noir", "You found the secret input. Nicely done."),
     "gameboy": ("Game Boy DMG", "You've collected 8 vehicles. 8-bit unlocked!"),
+    "jgarage": ("Japanese Garage", "You warmed up the garage from the home banner. Cozy!"),
 }
 
 SPECS_UNLOCK = 10
@@ -79,11 +80,13 @@ async def _evaluate(user_id: str, progress: dict) -> set:
         unlocked.add("neon")
     if progress.get("konami"):
         unlocked.add("noir")
+    if progress.get("garage_warmed"):
+        unlocked.add("jgarage")
     return unlocked
 
 
 class ThemeEvent(BaseModel):
-    event: str = "sync"  # "sync" | "night_scan" | "konami" | "specs_view"
+    event: str = "sync"  # "sync" | "night_scan" | "konami" | "specs_view" | "warm_garage"
 
 
 @router.get("/themes/unlocked")
@@ -117,6 +120,8 @@ async def themes_event(req: ThemeEvent, user: dict = Depends(current_user)):
         progress["night_scan"] = True
     elif req.event == "konami":
         progress["konami"] = True
+    elif req.event == "warm_garage":
+        progress["garage_warmed"] = True
     elif req.event == "specs_view":
         progress["specs_views"] = int(progress.get("specs_views", 0)) + 1
 
