@@ -51,7 +51,7 @@ export default function HomeBanner({ firstName }) {
         src={src}
         alt="Cozy pixel-art street scene welcoming you home"
         onLoad={() => setLoaded(true)}
-        className={`absolute inset-0 z-10 h-full w-full scale-110 object-cover transition-opacity duration-700 ${
+        className={`absolute inset-0 z-10 h-full w-full scale-110 object-cover object-[center_80%] transition-opacity duration-700 ${
           loaded ? "opacity-100" : "opacity-0"
         }`}
         style={reduce ? undefined : { willChange: "transform" }}
