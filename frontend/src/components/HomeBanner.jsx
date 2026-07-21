@@ -61,11 +61,6 @@ export default function HomeBanner({ firstName }) {
       <div className="absolute inset-0 z-20 bg-gradient-to-t from-black/75 via-black/25 to-black/10" />
       <div className="absolute inset-0 z-20 bg-gradient-to-r from-black/45 to-transparent" />
 
-      {/* Holiday particles IN FRONT of the scene */}
-      <div className="pointer-events-none absolute inset-0 z-30">
-        <HolidayEffects scoped place="front" />
-      </div>
-
       {/* Welcome greeting */}
       <div className="absolute inset-0 z-40 flex flex-col justify-end p-5 sm:p-8">
         <span className="mb-2 inline-flex w-fit items-center gap-2 rounded-full border-2 border-white/25 bg-black/30 px-3 py-1 font-vt323 text-xs uppercase tracking-widest text-white/90 backdrop-blur-sm">
