@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Radio, MousePointerClick, Upload, ArrowRight, Plus } from "lucide-react";
 import ResponsiveModal from "@/components/ResponsiveModal";
 import { useAuth } from "@/context/AuthContext";
+import { useSignupPrompt } from "@/context/SignupPromptContext";
 import { parseGpx } from "@/lib/routeUtils";
 import { markScrollTop } from "@/lib/scrollIntent";
 
@@ -32,19 +33,14 @@ export default function NewRouteButton({ autoOpen = false, className = "" }) {
   const navigate = useNavigate();
   const fileRef = useRef(null);
   const handledAuto = useRef(false);
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
+  const { promptSignup } = useSignupPrompt();
   const isGuest = user?.is_guest;
   const [open, setOpen] = useState(false);
 
-  const goSignup = async () => {
-    localStorage.setItem("pg-signup-intent", "1");
-    await logout();
-  };
-
   const start = () => {
     if (isGuest) {
-      toast.info("Create a free account to record and save routes.");
-      goSignup();
+      promptSignup("Create a free account to record and save routes.");
       return;
     }
     setOpen(true);

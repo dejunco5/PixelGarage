@@ -1,22 +1,41 @@
-// Cozy pixel-art empty state with the PixelGarage mascot.
-export default function EmptyState({ title, description, testid, children }) {
+import { Lock } from "lucide-react";
+
+// Cozy pixel-art empty state with the PixelGarage mascot, in a chunky card.
+// Variants:
+//   default  — full mascot (nothing here yet)
+//   locked   — full mascot + lock badge (sign-up gated)
+//   filtered — compact mascot (no search/filter results)
+export default function EmptyState({ title, description, testid, children, variant = "default" }) {
+  const filtered = variant === "filtered";
+  const locked = variant === "locked";
+  const mascotSz = filtered ? "h-16 w-16" : "h-28 w-28";
+
   return (
     <div
       data-testid={testid || "empty-state"}
-      className="flex flex-col items-center justify-center px-6 py-14 text-center"
+      className={`card-cozy flex flex-col items-center justify-center px-6 text-center ${
+        filtered ? "py-10" : "py-14"
+      }`}
     >
-      <div className="mb-5 rounded-2xl border-2 border-b-4 border-border bg-[hsl(40_38%_94%)] p-3 shadow-[0_4px_0_0_hsl(var(--border))]">
+      <div className="relative mb-5 rounded-2xl border-2 border-b-4 border-border bg-[hsl(40_38%_94%)] p-3 shadow-[0_4px_0_0_hsl(var(--border))]">
         <img
           src="/mascot-car.png"
           alt="PixelGarage mascot"
-          className="h-28 w-28 object-contain [image-rendering:pixelated]"
+          className={`${mascotSz} object-contain [image-rendering:pixelated]`}
         />
+        {locked && (
+          <span className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full border-2 border-border bg-primary text-primary-foreground shadow-[0_2px_0_0_hsl(var(--border))]">
+            <Lock className="h-4 w-4" />
+          </span>
+        )}
       </div>
       <h3 className="font-fredoka text-xl font-bold text-foreground">{title}</h3>
       {description && (
         <p className="mt-1.5 max-w-sm font-nunito text-sm text-muted-foreground">{description}</p>
       )}
-      {children && <div className="mt-5 flex flex-wrap items-center justify-center gap-3">{children}</div>}
+      {children && (
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">{children}</div>
+      )}
     </div>
   );
 }

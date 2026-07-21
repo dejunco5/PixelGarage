@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
-  Rss, Loader2, User, Users, Compass, Sparkles, LocateFixed, Award,
+  Rss, Loader2, User, Users, Compass, LocateFixed, Award,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
   Zap, Forklift, Mountain, CalendarDays,
   Radio, MousePointerClick, Upload, ExternalLink,
@@ -11,6 +11,7 @@ import SearchBox from "@/components/SearchBox";
 import FilterSortMenu from "@/components/FilterSortMenu";
 import ActiveFilterChips from "@/components/ActiveFilterChips";
 import CategoryToggle from "@/components/CategoryToggle";
+import PageHeader from "@/components/PageHeader";
 import CommunityPanel from "@/components/CommunityPanel";
 import WeeklyChallenge from "@/components/WeeklyChallenge";
 import EventsPanel from "@/components/EventsPanel";
@@ -22,9 +23,9 @@ import { ROUTE_TAGS } from "@/lib/routeTags";
 import { traitLabel } from "@/lib/vehicleTraits";
 import { paintParams, paintOptions, paintActive } from "@/lib/paintFilter";
 import { useAuth } from "@/context/AuthContext";
+import { useSignupPrompt } from "@/context/SignupPromptContext";
 import { useSettings } from "@/context/SettingsContext";
 import { toast } from "sonner";
-import SignUpNudge from "@/components/SignUpNudge";
 import DiscordIcon from "@/components/DiscordIcon";
 import { DISCORD_URL } from "@/lib/discord";
 
@@ -137,6 +138,7 @@ export default function FeedPage() {
   const [followingOnly, setFollowingOnly] = useState(false);
   const fetchedFlagsRef = useRef(new Set());
   const { setUser, user } = useAuth();
+  const { promptSignup } = useSignupPrompt();
   const { settings } = useSettings();
   const [me, setMe] = useState(null);
   const [locating, setLocating] = useState(false);
@@ -378,18 +380,12 @@ export default function FeedPage() {
 
   return (
     <div data-testid="feed-page">
-      <div className="mb-3 flex items-center gap-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
-          <Users className="h-5 w-5" />
-        </span>
-        <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-          Community
-        </h1>
-      </div>
-      <p className="mb-6 max-w-2xl font-nunito text-base text-muted-foreground">
-        See what the community is spotting right now — fresh sprites and routes in the <b>Feed</b>, plus
-        the live pulse, trending vibes and leaderboards under <b>Discover</b>.
-      </p>
+      <PageHeader
+        icon={Users}
+        title="Community"
+        subtitle="Fresh sprites, routes, meetups and leaderboards from drivers everywhere."
+        testid="community-header"
+      />
 
       <a
         href={DISCORD_URL}
@@ -409,19 +405,6 @@ export default function FeedPage() {
         </div>
         <ExternalLink className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
       </a>
-
-      {user?.is_guest && (
-        <div
-          data-testid="community-sample-flag"
-          className="mb-6 flex items-center gap-2 rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 px-4 py-2.5"
-        >
-          <Sparkles className="h-4 w-4 shrink-0 text-primary" />
-          <p className="font-nunito text-sm text-foreground">
-            You're browsing the <strong>live community</strong> in read-only demo mode. Sign up free
-            to react, host events and add your own rides.
-          </p>
-        </div>
-      )}
 
       <div
         data-testid="community-view-toggle"
@@ -534,7 +517,7 @@ export default function FeedPage() {
         <RoutesGrid mine={false} search={routeSearch} sort={routeSort} source={routeSource} tag={routeTag} following={followingOnly} lat={routeSort === "nearest" ? me?.lat ?? null : null} lng={routeSort === "nearest" ? me?.lng ?? null : null} />
       ) : (
         <>
-      <AdSlot slot="" testid="ad-feed-top" className="mb-6" />
+      {items && items.length > 0 && <AdSlot slot="" testid="ad-feed-top" className="mb-6" />}
 
       {items === null ? (
         <div className="flex justify-center py-20">
@@ -542,9 +525,12 @@ export default function FeedPage() {
         </div>
       ) : items.length === 0 ? (
         searching ? (
-          <div className="card-cozy p-16 text-center font-nunito text-sm text-muted-foreground">
-            No scans match “{debouncedSearch}”.
-          </div>
+          <EmptyState
+            testid="feed-search-empty"
+            variant="filtered"
+            title="No matches"
+            description={`No scans match “${debouncedSearch}”.`}
+          />
         ) : (
           <EmptyState
             testid="feed-empty"
@@ -552,12 +538,13 @@ export default function FeedPage() {
             description="No rides have been scanned yet. Be the first to put a pixel-art vehicle on the board — every scan you share shows up right here for the whole community."
           >
             {user?.is_guest ? (
-              <SignUpNudge
-                testid="feed-empty-nudge"
-                className="mt-2 w-full max-w-md"
-                message="Sign up free to add the very first ride."
-                cta="Create free account"
-              />
+              <button
+                data-testid="feed-empty-signup"
+                onClick={() => promptSignup("Sign up free to add the very first ride.")}
+                className="btn-primary-cozy mt-2 px-6 py-3"
+              >
+                Create free account
+              </button>
             ) : (
               <button
                 data-testid="feed-empty-scan-cta"
