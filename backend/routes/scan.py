@@ -71,7 +71,9 @@ async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
     # Log the credit-consuming recognition for monthly usage tracking (independent
     # of whether the scan is later collected).
     await db.scan_events.insert_one(
-        {"user_id": user["user_id"], "created_at": datetime.now(timezone.utc).isoformat()}
+        {"user_id": user["user_id"],
+         "created_at": datetime.now(timezone.utc).isoformat(),
+         "ts": datetime.now(timezone.utc)}
     )
 
     vtype = str(car.get("vehicle_type", "") or "").strip()

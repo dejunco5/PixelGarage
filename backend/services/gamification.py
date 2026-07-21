@@ -26,8 +26,8 @@ async def apply_badges(user: dict):
     ) or {}
     records = await db.car_records.find(
         {"user_id": user_id, "collected": {"$ne": False}}, _REC_FIELDS
-    ).to_list(2000)
-    routes = await db.routes.find({"user_id": user_id}, _ROUTE_FIELDS).to_list(2000)
+    ).to_list(20000)
+    routes = await db.routes.find({"user_id": user_id}, _ROUTE_FIELDS).to_list(20000)
 
     events_created = await db.events.count_documents(
         {"creator_id": user_id, "status": {"$ne": "hidden"}}

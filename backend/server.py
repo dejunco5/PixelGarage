@@ -134,6 +134,9 @@ async def startup():
     await db.login_attempts.create_index("identifier")
     await db.routes.create_index("user_id")
     await db.routes.create_index("created_at")
+    # Prune old recognition events (kept only for monthly quota counting) after
+    # ~100 days so the collection can't grow unbounded. TTL needs a BSON Date.
+    await db.scan_events.create_index("ts", expireAfterSeconds=100 * 24 * 3600)
     await db.routes.create_index(
         [("user_id", 1), ("created_at", -1)], name="routes_user_recent"
     )
