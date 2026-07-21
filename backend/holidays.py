@@ -61,8 +61,8 @@ HOLIDAYS = [
     {"id": "hanami",      "label": "Cherry Blossom",       "effect": "petals",   "region": "Japan"},
     {"id": "diwali",      "label": "Diwali",               "effect": "embers",   "region": "India"},
     {"id": "muertos",     "label": "Día de los Muertos",   "effect": "petals",   "region": "Mexico"},
-    {"id": "oktoberfest", "label": "Oktoberfest",          "effect": "none",     "region": "Germany"},
     {"id": "midautumn",   "label": "Mid-Autumn Festival",  "effect": "lanterns", "region": "China"},
+    {"id": "oktoberfest", "label": "Oktoberfest",          "effect": "none",     "region": "Germany"},
     {"id": "midsummer",   "label": "Midsummer",            "effect": "petals",   "region": "Scandinavia"},
     {"id": "halloween",   "label": "Halloween",            "effect": "bats",     "region": "Global"},
 ]
@@ -121,6 +121,58 @@ def active_holiday(dt: datetime | None = None):
 def active_badge_ids(dt: datetime) -> set:
     """Holiday badge ids whose window contains `dt` (for badge evaluation)."""
     return {f"hol_{h['id']}" for h in HOLIDAYS if holiday_active(h["id"], dt)}
+
+
+_MONTHS = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+           "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+
+def holiday_calendar(year: int | None = None, dt: datetime | None = None) -> list[dict]:
+    """Chronological calendar of holiday windows for a given year. Variable
+    holidays are resolved from the per-year tables, so the calendar refreshes
+    automatically each year (and marks entries as 'unknown' once the tables run
+    out — a cue to extend `_VARIABLE`). `priority` is the theme-overlap winner
+    order (lower wins); `active` reflects whether it's live right now."""
+    dt = dt or datetime.now(timezone.utc)
+    year = year or dt.year
+    rows = []
+    for idx, h in enumerate(HOLIDAYS):
+        hid = h["id"]
+        variable = hid in _VARIABLE
+        win = _window_for(hid, year)
+        entry = {
+            "id": hid,
+            "label": h["label"],
+            "region": h["region"],
+            "effect": h["effect"],
+            "type": "variable" if variable else "fixed",
+            "priority": idx + 1,
+            "active": holiday_active(hid, dt) if year == dt.year else False,
+        }
+        if win:
+            sm, sd, em, ed = win
+            wraps = (sm, sd) > (em, ed)
+            end_year = year + 1 if wraps else year
+            entry.update({
+                "start": f"{year:04d}-{sm:02d}-{sd:02d}",
+                "end": f"{end_year:04d}-{em:02d}-{ed:02d}",
+                "start_label": f"{_MONTHS[sm]} {sd}",
+                "end_label": f"{_MONTHS[em]} {ed}",
+                "known": True,
+                "_sort": (sm, sd),
+            })
+        else:
+            entry.update({
+                "start": None, "end": None,
+                "start_label": "TBD", "end_label": "TBD",
+                "known": False,
+                "_sort": (13, 0),  # push unknown dates to the end
+            })
+        rows.append(entry)
+    rows.sort(key=lambda r: r["_sort"])
+    for r in rows:
+        r.pop("_sort", None)
+    return rows
 
 
 

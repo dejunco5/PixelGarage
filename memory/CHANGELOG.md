@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-07-21 — Admin Holiday Calendar tab + Mid-Autumn priority fix
+- Added `holiday_calendar(year)` to `backend/holidays.py`: chronological windows for a given year, resolving variable holidays from the per-year tables so the calendar auto-refreshes annually; entries whose tables have run out are flagged `known:false` (TBD).
+- New admin endpoint `GET /api/admin/holiday-calendar?year=` (require_admin) returns holidays (with date labels, region, effect, priority, active flag), `active_id`, and coverage status.
+- New AdminPage "Holidays" tab (`data-testid="admin-holidays"`): year prev/next + "This year", coverage-refresh warning banner, and per-holiday cards (dates, region, effect, priority, "Live now" badge). Chronological order.
+- Reordered HOLIDAYS priority so **Mid-Autumn (priority 12) wins over Oktoberfest (13)** on the Sep 23–27 overlap (was reversed).
+- Verified: endpoint tested via cookie-auth curl (2026 + out-of-table 2031 → TBD), screenshot of tab confirmed.
+
+
 ## 2026-07-20 — Personas fully retired (dead code removed)
 - User confirmed personas will never be used again. Removed all persona logic from live code:
   - `core/feeds.py`: dropped `persona` from known/route/user filters (kept guest exclusion).
