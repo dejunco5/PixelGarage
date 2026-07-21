@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-07-21 — Garage Whisperer badge + secret-theme renames
+- New badge `garage_whisperer` ("Garage Whisperer", Wrench icon, gold) — earned by warming up the garage (banner tap easter egg). `evaluate_badges` now takes `secret_progress` and awards it from the `garage_warmed` flag; `apply_badges` passes it and is invoked right after a `warm_garage` event so the badge (and XP) land immediately. Added `Wrench` to `BadgeCard` icon map.
+- Secret-theme label renames (ids unchanged, so unlock state/CSS intact): Japanese Garage → **Cozy Garage** (`jgarage`), Game Boy DMG → **Retro Ride** (`gameboy`), Arcade Noir → **Getaway Car** (`noir`). Updated `lib/themes.js` labels + backend `THEME_META`.
+- Verified: warm_garage now grants `garage_whisperer` (checked in DB); renamed labels render in Settings → Secret. Demo account restored to clean state.
+
+
 ## 2026-07-21 — New secret theme "Japanese Garage" (banner-tap unlock)
 - New secret theme `jgarage` (dark) inspired by the Tanaka Motors banner: warm charcoal-brown bg, amber-lantern primary, neon-teal accent, cozy lantern-glow backdrop. Added to `lib/themes.js` (secret) + `[data-theme="jgarage"]` block & `body::after` backdrop in `index.css`.
 - Unlock: **tap the Home banner 5× ("warm up the garage")** — each tap plays a new `rev` chiptune SFX + a subtle shake (reduced-motion safe); the 5th fires `fireThemeEvent("warm_garage")`. Implemented in `HomeBanner.jsx`.
