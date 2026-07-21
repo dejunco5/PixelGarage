@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-07-21 — Added April Fools' Day holiday (full parity)
+- New holiday `aprilfools`, active only **April 1** (`_FIXED (4,1,4,1)`), added to `HOLIDAYS` (effect confetti, region Global) in `backend/holidays.py`.
+- Badge `hol_aprilfools` ("Prankster's Parade", PartyPopper, gold) in `backend/badges.py` — counts toward Globetrotter.
+- Theme `aprilfools` (light, season) in `lib/themes.js` (playful magenta/cyan/yellow) + `HOLIDAY_EFFECT: confetti`; CSS `[data-theme="aprilfools"]` variable block + festive tiled app background in `index.css`.
+- Banner set: `public/banners/holidays/aprilfools/{dawn,day,sunset,night}.webp`, generated as **edits of the exact base Tanaka Motors scene** (per requirement) with prank decorations (googly-eyed lanterns, jester bunting, rubber chicken, "SALE ¥1" gag, jester-hatted mechanic, confetti); registered in `HOLIDAY_BANNERS`.
+- Verified via `PG_HOLIDAY_OVERRIDE=aprilfools` (temporary): theme, confetti, background pattern, and banner all render; override removed afterward. Auto-applies on Apr 1 like other holidays.
+
+
 ## 2026-07-21 — Admin Holiday Calendar tab + Mid-Autumn priority fix
 - Added `holiday_calendar(year)` to `backend/holidays.py`: chronological windows for a given year, resolving variable holidays from the per-year tables so the calendar auto-refreshes annually; entries whose tables have run out are flagged `known:false` (TBD).
 - New admin endpoint `GET /api/admin/holiday-calendar?year=` (require_admin) returns holidays (with date labels, region, effect, priority, active flag), `active_id`, and coverage status.

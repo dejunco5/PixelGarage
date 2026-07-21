@@ -45,6 +45,7 @@ _FIXED = {
     "midsummer":   (6, 19, 6, 25),
     "nye":         (12, 31, 1, 1),
     "stpatricks":  (3, 15, 3, 17),
+    "aprilfools":  (4, 1, 4, 1),
 }
 
 # Priority order — the first active holiday in this list wins for theme
@@ -59,6 +60,7 @@ HOLIDAYS = [
     {"id": "holi",        "label": "Holi",                 "effect": "confetti", "region": "India"},
     {"id": "stpatricks",  "label": "St. Patrick's Day",    "effect": "clovers",  "region": "Ireland"},
     {"id": "hanami",      "label": "Cherry Blossom",       "effect": "petals",   "region": "Japan"},
+    {"id": "aprilfools",  "label": "April Fools' Day",     "effect": "confetti", "region": "Global"},
     {"id": "diwali",      "label": "Diwali",               "effect": "embers",   "region": "India"},
     {"id": "muertos",     "label": "Día de los Muertos",   "effect": "petals",   "region": "Mexico"},
     {"id": "midautumn",   "label": "Mid-Autumn Festival",  "effect": "lanterns", "region": "China"},

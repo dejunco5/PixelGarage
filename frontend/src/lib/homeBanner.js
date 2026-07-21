@@ -15,7 +15,7 @@ export function timeBucket(d = new Date()) {
 export const HOLIDAY_BANNERS = new Set([
   "lunar", "diwali", "muertos", "christmas", "eid", "hanami", "carnival",
   "oktoberfest", "kwanzaa", "halloween", "holi", "midautumn", "midsummer",
-  "nye", "stpatricks",
+  "nye", "stpatricks", "aprilfools",
 ]);
 
 export function resolveBanner({ holidayId = null, now = new Date() } = {}) {
