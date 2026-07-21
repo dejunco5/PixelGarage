@@ -1,5 +1,6 @@
 import uuid
 import logging
+import asyncio
 from datetime import datetime, timezone
 
 from fastapi import FastAPI, APIRouter
@@ -30,6 +31,7 @@ from routes.avatars import router as avatars_router
 from routes.events import router as events_router
 from routes.hunts import router as hunts_router
 from routes.spotlights import router as spotlights_router
+from routes.media import router as media_router
 from core.backup import start_backup_scheduler
 from core.digest import start_engagement_scheduler
 
@@ -49,7 +51,7 @@ for r in (auth_router, scan_router, garage_router, profile_router,
           vehicle_router, community_router, payments_router, trips_router,
           share_router, support_router, admin_router, quests_router,
           notifications_router, geo_router, themes_router, avatars_router, events_router,
-          push_router, social_router, hunts_router, spotlights_router):
+          push_router, social_router, hunts_router, spotlights_router, media_router):
     api_router.include_router(r)
 
 app.include_router(api_router)
@@ -103,6 +105,12 @@ async def demo_readonly(request, call_next):
 
 @app.on_event("startup")
 async def startup():
+    try:
+        from services.storage import init_storage
+        await asyncio.to_thread(init_storage)
+        logger.info("Object storage initialized")
+    except Exception as e:
+        logger.error(f"Object storage init failed: {e}")
     await db.users.create_index("email", unique=True)
     await db.users.create_index("user_id", unique=True)
     await db.user_sessions.create_index("session_token", unique=True)
