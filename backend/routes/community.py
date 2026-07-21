@@ -91,11 +91,22 @@ async def get_feed(
     if tm and tm != "all":
         query["trim"] = {"$nin": [None, ""]} if tm == "__any__" else tm
     if sort == "nearest" and lat is not None and lng is not None:
-        # Distance sort needs the whole matching set (located pins first, then
-        # unlocated), computed in Python for stable pagination across pages.
-        rows = await db.car_records.find(query, {"_id": 0}).limit(2000).to_list(2000)
-        rows.sort(key=lambda d: distance_km(lat, lng, d.get("lat"), d.get("lng")))
-        docs = rows[skip:skip + limit]
+        # Distance sort needs the whole matching set, but we only load the light
+        # fields required to rank + paginate — never the heavy base64 image
+        # payloads for every candidate row. Images are fetched only for the page
+        # actually returned (≤50 docs), keeping the response shape identical.
+        light = await db.car_records.find(
+            query, {"_id": 0, "id": 1, "lat": 1, "lng": 1}
+        ).limit(3000).to_list(3000)
+        light.sort(key=lambda d: distance_km(lat, lng, d.get("lat"), d.get("lng")))
+        page_ids = [d["id"] for d in light[skip:skip + limit] if d.get("id")]
+        if not page_ids:
+            return []
+        found = await db.car_records.find(
+            {**query, "id": {"$in": page_ids}}, {"_id": 0}
+        ).to_list(len(page_ids))
+        by_id = {d["id"]: d for d in found}
+        docs = [by_id[i] for i in page_ids if i in by_id]
     else:
         field, direction = _FEED_SORTS.get(sort, _FEED_SORTS["newest"])
         cursor = db.car_records.find(query, {"_id": 0})
@@ -255,6 +266,11 @@ _UNKNOWN = ["", "Unknown", "unknown", None]
 
 @router.get("/community/stats")
 async def community_stats(user: dict = Depends(current_user)):
+    from core.cache import cached
+    return await cached("community:stats", 60, lambda: _compute_community_stats(user))
+
+
+async def _compute_community_stats(user):
     week = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
     known = known_filter(user)
     rfilter = route_filter(user)
@@ -350,6 +366,14 @@ async def community_stats(user: dict = Depends(current_user)):
 
 
 async def _leaderboard_rows(user):
+    """Cached wrapper. Board rows are viewer-independent (known/route/user
+    filters ignore identity), so they're cached globally for a short TTL; the
+    per-user rank is computed from these cached rows by the caller."""
+    from core.cache import cached
+    return await cached("community:leaderboard_rows", 60, lambda: _compute_leaderboard_rows(user))
+
+
+async def _compute_leaderboard_rows(user):
     """The 6 community leaderboard aggregations as sorted (rows, rounding) pairs.
     Shared by the leaderboards endpoint and per-user standings."""
     known = known_filter(user)
