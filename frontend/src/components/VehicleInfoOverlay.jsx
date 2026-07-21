@@ -33,7 +33,7 @@ function Spec({ label, value, testid, Icon, accent }) {
 
 export default function VehicleInfoOverlay({ records, startId, spotlight = {}, onClose, onNotesSaved, onOwnedSaved, onTraitsSaved, onDelete }) {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const { fireThemeEvent } = useSettings();
   const confirm = useConfirm();
   const { openRoute } = useRouteDrawer();
@@ -48,6 +48,12 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
   }, [fireThemeEvent]);
   const item = records[index];
   const flags = item ? spotlight[item.id] : null;
+
+  // Guests: sign-up intent flow (mirrors SignUpNudge) for the locked encyclopedia CTA.
+  const signUp = useCallback(async () => {
+    localStorage.setItem("pg-signup-intent", "1");
+    await logout();
+  }, [logout]);
 
   // How many distinct generations of THIS make+model the user has collected.
   const generationsCollected = useMemo(() => {
@@ -485,14 +491,23 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
           {info?.guest_locked && (
             <div
               data-testid="info-guest-locked"
-              className={`card-cozy flex items-start gap-3 border-l-4 border-primary/60 p-4 ${bodyType ? "mt-4" : ""}`}
+              className={`card-cozy flex flex-col gap-3 border-l-4 border-primary/60 p-4 ${bodyType ? "mt-4" : ""}`}
             >
-              <BookOpen className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
-              <p className="font-nunito text-sm leading-relaxed text-foreground">
-                Full specs, summary and Garage Lore for this ride are put together
-                just for signed-in drivers. Create a free account to unlock the
-                complete encyclopedia entry.
-              </p>
+              <div className="flex items-start gap-3">
+                <BookOpen className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
+                <p className="font-nunito text-sm leading-relaxed text-foreground">
+                  Full specs, summary and Garage Lore for this ride are put together
+                  just for signed-in drivers. Create a free account to unlock the
+                  complete encyclopedia entry.
+                </p>
+              </div>
+              <button
+                data-testid="info-guest-locked-signup-btn"
+                onClick={signUp}
+                className="btn-primary-cozy self-start px-4 py-2 text-xs"
+              >
+                Create free account
+              </button>
             </div>
           )}
           {info !== null && filteredSpecs.length > 0 && (
