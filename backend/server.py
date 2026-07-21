@@ -137,6 +137,8 @@ async def startup():
     # Prune old recognition events (kept only for monthly quota counting) after
     # ~100 days so the collection can't grow unbounded. TTL needs a BSON Date.
     await db.scan_events.create_index("ts", expireAfterSeconds=100 * 24 * 3600)
+    await db.scan_jobs.create_index("id", unique=True)
+    await db.scan_jobs.create_index("ts", expireAfterSeconds=24 * 3600)
     await db.routes.create_index(
         [("user_id", 1), ("created_at", -1)], name="routes_user_recent"
     )
