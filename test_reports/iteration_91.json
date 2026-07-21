@@ -1,0 +1,22 @@
+{
+  "summary": "Frontend-only verification of the new post-scan Go Pro nudge on ScanPage (iter 91). All required outcomes for both the FREE user (demo@pixelgarage.app) and the GUEST (Demo Mode) flows are working correctly at the public REACT_APP_BACKEND_URL. FREE user pre-scan: [data-testid=scan-usage] shows '19 of 20 free scans left this month' with a 'Go unlimited' link, and [data-testid=scan-limit-nudge] is NOT in the DOM. Uploaded /app/test_reports/car.jpg via [data-testid=file-input] → checked upload-rights → clicked [data-testid=analyze-btn]; POST /api/recognize returned an identified Porsche Panamera (Legendary) in ~44s. Post-scan: [data-testid=scan-usage] is fully removed from the DOM (count=0) AND [data-testid=scan-limit-nudge] is rendered above the ResultView (DOM compareDocumentPosition == 4, i.e. nudge precedes result-view). Nudge contents verified: leading Crown icon (svg.lucide-crown found ×2 — one for the badge, one on the button), primary bold headline '18 free scans left this month', subtext 'Go Pro for unlimited scans, zero ads, and members-only perks.', and [data-testid=scan-nudge-pro-btn] labelled 'Go Pro'. Clicking scan-nudge-pro-btn navigated to /pro and [data-testid=pro-page] mounted. Cleanup: the scan was left UNCOLLECTED (never clicked Collect); /api/garage returns 0 items for the demo user (verified via authenticated fetch from the browser), so no scan is left in the demo garage — only the free-tier counter went 19→18 as expected (task explicitly allows one real AI scan). GUEST regression: logged out, entered demo mode via [data-testid=demo-mode-btn], navigated to /scan — [data-testid=scan-usage]=0 and [data-testid=scan-limit-nudge]=0 (guest is excluded by the showScanCount gate), demo sprite is pre-loaded (capture-preview present), demo-banner persistent. Ran a demo scan (static DEMO_SCAN_CAR 'Sunset Cruiser', Epic) — nudge still not shown, no scan-usage bar. No non-401 console errors on Scan in either mode; the single 401 seen is the pre-existing benign push-subscription probe already documented in iterations 84–90.",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "handleScanAgain issues DELETE /api/garage/{id} to discard an uncollected scan, but if the user navigates away from /scan (as clicking scan-nudge-pro-btn does) the ScanPage state is dropped and the uncollected record remains. In practice the record does not appear in /api/garage (which only returns collected items), so the demo garage stays clean, but the underlying scan row is still in the DB. Consider a server-side auto-purge of uncollected scans older than N minutes, or delete-on-unmount, if that becomes an issue.",
+    "The nudge headline says 'That was your last free scan this month' only when scansLeft === 0, so 'scansLeft === 0' is treated as the last-scan messaging state but the free-tier counter has already been decremented for that scan on the server — copy is accurate here; just noting the coupling."
+  ],
+  "updated_files": [],
+  "success_rate": { "backend": "n/a (skipped by request)", "frontend": "100% (7/7 required outcomes verified — free-user pre-scan bar, upload+analyze, top bar hidden post-scan, nudge rendered above ResultView with Crown+text+subtext+Go Pro button, nudge Go Pro → /pro navigation, guest regression: no nudge + demo sprite, no console errors)" },
+  "test_credentials": "demo@pixelgarage.app / Demo1234! (verified working)",
+  "seed_data_creation": "One real AI recognize call was performed (Porsche Panamera) — this consumed 1 of the demo account's free scans (19→18). The scan was NOT collected (Collect button never clicked), so it does not show up in /api/garage (garage list length == 0 after cleanup probe).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Iter 91 verified the ScanPage 'scan-limit-nudge' feature end-to-end for both FREE (real API) and GUEST (demo API) users. If retesting, note that the demo account free-tier counter has moved to 18/20 due to this run. The Porsche scan does not appear in /api/garage because it was not collected — do not treat that as a bug. If a stricter cleanup is needed, either extend the ScanPage to auto-delete uncollected scans on unmount or add a server-side prune."
+}
