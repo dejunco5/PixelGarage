@@ -132,6 +132,10 @@ async def startup():
         name="record_text",
     )
     await db.login_attempts.create_index("identifier")
+    # Registration throttle records auto-expire after their window (+buffer).
+    from core.config import REGISTER_WINDOW_MIN as _rw
+    await db.register_attempts.create_index("ip")
+    await db.register_attempts.create_index("ts", expireAfterSeconds=_rw * 60 + 600)
     await db.routes.create_index("user_id")
     await db.routes.create_index("created_at")
     # Prune old recognition events (kept only for monthly quota counting) after

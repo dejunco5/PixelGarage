@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Request, Response, Depends
 import auth as auth_mod
 from core.db import db
 from core.deps import current_user
-from core.config import MAX_FAILED, LOCKOUT_MIN, FREE_SCAN_LIMIT, TRUSTED_PROXY_HOPS
+from core.config import MAX_FAILED, LOCKOUT_MIN, FREE_SCAN_LIMIT, TRUSTED_PROXY_HOPS, REGISTER_MAX_PER_IP, REGISTER_WINDOW_MIN
 from models.schemas import RegisterRequest, LoginRequest, GoogleSessionRequest
 from services.users import public_user, scans_this_month
 from services.gamification import apply_badges
@@ -67,7 +67,23 @@ async def demo_login(response: Response):
 
 
 @router.post("/auth/register")
-async def register(req: RegisterRequest, response: Response):
+async def register(req: RegisterRequest, request: Request, response: Response):
+    # Per-IP registration throttle: mitigates scripted mass sign-ups (each new
+    # account otherwise gets its own free AI allowance). Reservation-first (insert
+    # then count) so concurrent requests from one IP can't slip past the window.
+    ip = _client_ip(request)
+    now = datetime.now(timezone.utc)
+    await db.register_attempts.insert_one({"ip": ip, "created_at": now.isoformat(), "ts": now})
+    window_start = (now - timedelta(minutes=REGISTER_WINDOW_MIN)).isoformat()
+    recent = await db.register_attempts.count_documents(
+        {"ip": ip, "created_at": {"$gte": window_start}}
+    )
+    if recent > REGISTER_MAX_PER_IP:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many sign-ups from this network. Please try again later.",
+        )
+
     email = req.email.lower().strip()
     if await db.users.find_one({"email": email}):
         raise HTTPException(status_code=409, detail="An account with this email already exists.")
