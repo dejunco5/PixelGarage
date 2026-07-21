@@ -6,12 +6,17 @@ const stripPrefix = (dataUrl) => dataUrl.split(",")[1] || dataUrl;
 
 const RIGHTS_KEY = "pg-upload-rights";
 
+// On mobile we prefer the OS camera app (real zoom/flash/focus) over the
+// in-browser webcam. Detected once at module load.
+const IS_MOBILE =
+  typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
 // Generic, license-free demo car shown pre-loaded for demo-mode visitors.
 const DEMO_PHOTO =
   "https://static.prod-images.emergentagent.com/jobs/2a839995-1bc2-4028-83b8-caa0eddbde65/images/3e151905e1efe0e3cc7cac5bd2d60272468d2877e92db917f9d19bad9e1623c9.png";
 
 export default function CapturePanel({ onImage, demo = false }) {
-  const [mode, setMode] = useState("upload");
+  const [mode, setMode] = useState(IS_MOBILE ? "camera" : "upload");
   const [preview, setPreview] = useState(demo ? DEMO_PHOTO : null);
   const [camReady, setCamReady] = useState(false);
   const [rightsAccepted, setRightsAccepted] = useState(() => {
@@ -23,6 +28,7 @@ export default function CapturePanel({ onImage, demo = false }) {
   });
   const webcamRef = useRef(null);
   const fileRef = useRef(null);
+  const nativeCamRef = useRef(null);
 
   const toggleRights = (checked) => {
     setRightsAccepted(checked);
@@ -94,9 +100,20 @@ export default function CapturePanel({ onImage, demo = false }) {
             setPreview(null);
           }}
         >
-          {demo ? <Lock className="h-4 w-4" /> : <Camera className="h-4 w-4" />} Live Camera
+          {demo ? <Lock className="h-4 w-4" /> : <Camera className="h-4 w-4" />} {IS_MOBILE ? "Camera" : "Live Camera"}
         </button>
       </div>
+
+      {/* Native camera capture (mobile): opens the OS camera app for a single photo. */}
+      <input
+        ref={nativeCamRef}
+        data-testid="native-camera-input"
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        onChange={(e) => readFile(e.target.files?.[0])}
+      />
 
       {demo && (
         <p data-testid="demo-camera-note" className="-mt-3 mb-4 flex items-center gap-1.5 font-nunito text-xs text-muted-foreground">
@@ -150,6 +167,29 @@ export default function CapturePanel({ onImage, demo = false }) {
               onChange={(e) => readFile(e.target.files?.[0])}
             />
           </div>
+        ) : IS_MOBILE ? (
+          <div
+            data-testid="native-camera-panel"
+            className="m-4 flex min-h-[320px] flex-col items-center justify-center gap-4 rounded-2xl border-4 border-dashed border-border bg-muted/50 p-10 text-center"
+          >
+            <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+              <Camera className="h-8 w-8" />
+            </span>
+            <p className="font-fredoka text-xl font-semibold text-foreground">
+              Open your camera
+            </p>
+            <p className="font-vt323 text-base uppercase tracking-widest text-muted-foreground">
+              Native controls · zoom · flash · focus
+            </p>
+            <button
+              type="button"
+              data-testid="open-native-camera"
+              onClick={() => nativeCamRef.current?.click()}
+              className="btn-primary-cozy flex items-center gap-2 px-6 py-3 text-base"
+            >
+              <Camera className="h-4 w-4" /> Open Camera
+            </button>
+          </div>
         ) : (
           <div className="relative min-h-[320px]">
             <Webcam
@@ -198,7 +238,7 @@ export default function CapturePanel({ onImage, demo = false }) {
             >
               <Aperture className="h-4 w-4" /> Scan &amp; Analyze
             </button>
-          ) : mode === "camera" ? (
+          ) : mode === "camera" && !IS_MOBILE ? (
             <button
               data-testid="capture-btn"
               disabled={!camReady}

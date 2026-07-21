@@ -84,7 +84,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
       const { data } = await api.post("/routes", payload);
       toast.success("Route saved to your Garage");
       announceBadges(data.new_badges);
-      announceQuests(data.completed_quests);
+      announceQuests(data.completed_quests, data.quest_streak_milestone);
       announceLevelUp(data.level_up);
       onOpenChange(false);
       openRoute(data.id);

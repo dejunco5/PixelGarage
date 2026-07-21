@@ -175,7 +175,7 @@ export default function ScanPage() {
       playSfx("collect");
       toast.success(`Collected: ${result.make} ${result.model}`);
       announceBadges(data.new_badges);
-      announceQuests(data.completed_quests);
+      announceQuests(data.completed_quests, data.quest_streak_milestone);
       announceLevelUp(data.level_up);
       if (thenScan) {
         setResult(null);

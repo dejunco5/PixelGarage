@@ -44,6 +44,27 @@ HUNT_DEFS = {
             {"id": "glow", "text": "Collect a yellow or orange vehicle", "kind": "color", "params": ["yellow", "orange"], "target": 1},
         ],
     },
+    "lunar": {
+        "title": "Lunar Parade",
+        "steps": [
+            {"id": "fortune", "text": "Collect 2 red vehicles", "kind": "color", "params": ["red"], "target": 2},
+            {"id": "reunion", "text": "Collect any 3 vehicles", "kind": "any", "params": [], "target": 3},
+        ],
+    },
+    "oktoberfest": {
+        "title": "Autobahn Fest",
+        "steps": [
+            {"id": "prost", "text": "Collect 2 German marques", "kind": "marque", "params": ["german"], "target": 2},
+            {"id": "convoy", "text": "Collect any 3 vehicles", "kind": "any", "params": [], "target": 3},
+        ],
+    },
+    "nye": {
+        "title": "Countdown Cruise",
+        "steps": [
+            {"id": "sparkle", "text": "Collect 2 white or silver vehicles", "kind": "color", "params": ["white", "silver"], "target": 2},
+            {"id": "midnight", "text": "Collect any 3 vehicles", "kind": "any", "params": [], "target": 3},
+        ],
+    },
 }
 
 HUNT_HOLIDAY_IDS = set(HUNT_DEFS.keys())

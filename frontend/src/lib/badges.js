@@ -53,6 +53,17 @@ export function celebrate() {
   confetti({ ...opts, particleCount: 80, origin: { x: 0.8, y: 0.7 }, angle: 120 });
 }
 
+// A bigger, multi-stage burst for special milestones (e.g. streak milestones).
+export function celebrateBig() {
+  if (document.documentElement.classList.contains("reduce-motion")) return;
+  const opts = { spread: 90, startVelocity: 55, ticks: 260, zIndex: 9999 };
+  const fire = (x, angle) => confetti({ ...opts, particleCount: 140, origin: { x, y: 0.7 }, angle });
+  fire(0.15, 55);
+  fire(0.85, 125);
+  setTimeout(() => { fire(0.3, 70); fire(0.7, 110); }, 220);
+  setTimeout(() => confetti({ ...opts, particleCount: 120, spread: 130, origin: { x: 0.5, y: 0.4 } }), 420);
+}
+
 // Celebrate freshly-earned badges: persist a "new" cue, fire confetti, and toast.
 export function announceBadges(badges) {
   if (!badges || !badges.length) return;

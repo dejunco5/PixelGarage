@@ -85,7 +85,8 @@ async def collect_record(
         doc["traits"] = traits_val
 
     # Recompute badges over the user's collected records + routes.
-    completed_quests = await evaluate_quests(user, "scan", doc)
+    quest_res = await evaluate_quests(user, "scan", doc)
+    completed_quests = quest_res["completed"]
     hunt_result = None
     if not was_collected:
         hunt_result = await evaluate_hunt(user, doc)
@@ -100,6 +101,7 @@ async def collect_record(
     return {
         "record": doc, "new_badges": new_badges, "completed_quests": completed_quests,
         "level_up": level_up,
+        "quest_streak_milestone": quest_res["streak_milestone"],
         "hunt_completed": bool(hunt_result and hunt_result.get("just_completed")),
     }
 

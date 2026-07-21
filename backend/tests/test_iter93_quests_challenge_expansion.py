@@ -183,12 +183,13 @@ class TestGuestReadOnly:
         assert "id" in d and "title" in d and "icon" in d
 
     def test_guest_evaluate_quests_returns_empty(self):
-        """evaluate_quests(user) short-circuits to [] for guests — a direct
-        Python check (avoids a live write against the demo user)."""
+        """evaluate_quests(user) short-circuits for guests — returns
+        {'completed': [], 'streak_milestone': None} (contract expanded in
+        iter94; previously returned a bare [])."""
         import asyncio
         from services.quests import evaluate_quests
         result = asyncio.run(evaluate_quests({"is_guest": True, "user_id": "g"}, "scan", {"make": "toyota"}))
-        assert result == []
+        assert result == {"completed": [], "streak_milestone": None}
 
     def test_guest_quests_today_endpoint_returns_200_or_401(self, guest_client):
         r = guest_client.get(f"{BASE_URL}/api/quests/today")

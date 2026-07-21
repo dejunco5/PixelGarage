@@ -204,6 +204,10 @@ _add("quest_25", "Quest Master", "Complete 25 daily quests.", "Crosshair", "gold
 _add("quest_50", "Quest Champion", "Complete 50 daily quests.", "Trophy", "platinum")
 _add("quest_100", "Quest Legend", "Complete 100 daily quests.", "Crown", "diamond")
 
+# Daily-quest streak milestones (keepsake — earned on hitting the streak, kept forever)
+_add("quest_streak_7", "Streak Keeper", "Keep a 7-day daily-quest streak.", "Flame", "gold")
+_add("quest_streak_30", "Streak Legend", "Keep a 30-day daily-quest streak.", "Crown", "diamond")
+
 # Events — hosting
 _add("host_1", "Event Host", "Host your first event.", "CalendarPlus", "bronze")
 _add("host_5", "Community Organizer", "Host 5 events.", "CalendarDays", "gold")
@@ -568,7 +572,7 @@ def _generation_badges(known):
     return earned
 
 
-def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, checkins=0, rarities=None, secret_progress=None, hunts_completed=0, spotlight_hits=0):
+def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, checkins=0, rarities=None, secret_progress=None, hunts_completed=0, spotlight_hits=0, quest_streak_best=0):
     """records + routes (list of dicts) + quests_completed -> set of earned badge ids."""
     routes = routes or []
     known = _known_records(records)
@@ -606,6 +610,10 @@ def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, 
         earned.add("holiday_hunter")
     if int(spotlight_hits or 0) >= 1:
         earned.add("spotlight_spotter")
+    if int(quest_streak_best or 0) >= 7:
+        earned.add("quest_streak_7")
+    if int(quest_streak_best or 0) >= 30:
+        earned.add("quest_streak_30")
     return earned
 
 
@@ -632,6 +640,7 @@ _PROGRESS_SPECS = {
     "dist_500": ("distance", 500), "dist_1000": ("distance", 1000),
     "quest_1": ("quests", 1), "quest_10": ("quests", 10), "quest_25": ("quests", 25),
     "quest_50": ("quests", 50), "quest_100": ("quests", 100),
+    "quest_streak_7": ("quest_streak", 7), "quest_streak_30": ("quest_streak", 30),
     "host_1": ("events", 1), "host_5": ("events", 5), "host_10": ("events", 10),
     "checkin_1": ("checkins", 1), "checkin_5": ("checkins", 5), "checkin_15": ("checkins", 15),
     "rarity_legendary_1": ("legendary", 1), "rarity_legendary_3": ("legendary", 3),
@@ -639,7 +648,7 @@ _PROGRESS_SPECS = {
 }
 
 
-def _badge_metrics(records, routes, quests_completed, events_created, checkins, rarities):
+def _badge_metrics(records, routes, quests_completed, events_created, checkins, rarities, quest_streak_best=0):
     known = _known_records(records)
     located = [r for r in known if r.get("lat") is not None and r.get("lng") is not None]
     liveries = [
@@ -672,6 +681,7 @@ def _badge_metrics(records, routes, quests_completed, events_created, checkins, 
         "routes": len(routes),
         "distance": int(sum((r.get("distance_km") or 0) for r in routes)),
         "quests": int(quests_completed or 0),
+        "quest_streak": int(quest_streak_best or 0),
         "events": int(events_created or 0),
         "checkins": int(checkins or 0),
         "legendary": sum(1 for rr in (rarities or []) if rr and rr.get("tier") == "legendary"),
@@ -679,9 +689,9 @@ def _badge_metrics(records, routes, quests_completed, events_created, checkins, 
     }
 
 
-def badge_progress(records, routes, quests_completed, events_created, checkins, rarities):
+def badge_progress(records, routes, quests_completed, events_created, checkins, rarities, quest_streak_best=0):
     """Return {badge_id: {current, target}} for count-based badges."""
-    m = _badge_metrics(records, routes, quests_completed, events_created, checkins, rarities)
+    m = _badge_metrics(records, routes, quests_completed, events_created, checkins, rarities, quest_streak_best)
     out = {}
     for bid, (metric, target) in _PROGRESS_SPECS.items():
         out[bid] = {"current": int(m.get(metric, 0)), "target": target}
