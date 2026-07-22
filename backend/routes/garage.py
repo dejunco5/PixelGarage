@@ -4,12 +4,14 @@ import base64
 
 import httpx
 from fastapi import APIRouter, HTTPException, Depends, Query
+from pydantic import BaseModel
 
 from core.db import db
 from core.deps import current_user
 from models.schemas import CarRecord, NotesUpdate, CollectRequest, OwnedUpdate
-from services.ai import strip_data_url, generate_vehicle_blurb, generate_sprite
+from services.ai import strip_data_url, generate_vehicle_blurb, generate_sprite, moderate_scene_prompt
 from services.storage import store_value, store_if, load_bytes_sync
+from services.backgrounds import validate_background
 import asyncio
 from services.gamification import apply_badges
 from services.quests import evaluate_quests
@@ -148,16 +150,30 @@ async def update_owned(record_id: str, req: OwnedUpdate, user: dict = Depends(cu
     return {"id": record_id, "owned": bool(req.owned)}
 
 
+class ReforgeRequest(BaseModel):
+    background: Optional[dict] = None
+
+
 @router.post("/garage/{record_id}/regenerate-sprite")
-async def regenerate_sprite(record_id: str, user: dict = Depends(current_user)):
+async def regenerate_sprite(record_id: str, req: ReforgeRequest = ReforgeRequest(), user: dict = Depends(current_user)):
     """Owner-only. Re-forge the sprite from the stored original photo through the
-    current pixel-art pipeline (regenerates the AI render on its neutral background)."""
+    current pixel-art pipeline. An optional background lets the owner re-roll just
+    the background (e.g. try another AI scene) without re-scanning the photo."""
     doc = await db.car_records.find_one({"id": record_id, "user_id": user["user_id"]})
     if not doc:
         raise HTTPException(status_code=404, detail="Record not found")
     original = doc.get("original_image")
     if not original:
         raise HTTPException(status_code=400, detail="No original photo is stored for this vehicle, so it can't be re-forged.")
+
+    try:
+        background = validate_background(req.background)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if background.get("mode") == "scene" and background.get("prompt"):
+        allowed, reason = await moderate_scene_prompt(background["prompt"])
+        if not allowed:
+            raise HTTPException(status_code=400, detail=reason)
 
     try:
         raw = await asyncio.to_thread(load_bytes_sync, original)
@@ -167,7 +183,7 @@ async def regenerate_sprite(record_id: str, user: dict = Depends(current_user)):
     except Exception:
         raise HTTPException(status_code=400, detail="Couldn't fetch the original photo to re-forge.")
 
-    sprite = await generate_sprite(clean, doc)
+    sprite = await generate_sprite(clean, doc, background)
     if not sprite or not sprite.get("sprite"):
         raise HTTPException(status_code=502, detail="Couldn't re-forge the sprite right now. Please try again.")
 
@@ -176,9 +192,9 @@ async def regenerate_sprite(record_id: str, user: dict = Depends(current_user)):
     sprite_url = await store_if(collected, f"sprites/{uid}", sprite["sprite"])
     await db.car_records.update_one(
         {"id": record_id},
-        {"$set": {"sprite_image": sprite_url}},
+        {"$set": {"sprite_image": sprite_url, "bg_mode": background.get("mode", "default")}},
     )
-    return {"sprite_image": sprite_url}
+    return {"sprite_image": sprite_url, "bg_mode": background.get("mode", "default")}
 
 
 @router.get("/garage", response_model=List[CarRecord])

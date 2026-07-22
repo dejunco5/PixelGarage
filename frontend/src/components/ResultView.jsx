@@ -1,11 +1,14 @@
 import { useState, useEffect } from "react";
-import { RotateCcw, Car, Check, Repeat, Loader2, Key, Share2, PenLine, Tag } from "lucide-react";
+import { RotateCcw, Car, Check, Repeat, Loader2, Key, Share2, PenLine, Tag, Wand2 } from "lucide-react";
 import { shareSprite } from "@/lib/share";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import RarityBadge from "@/components/RarityBadge";
-import api from "@/lib/api";
+import api, { formatApiError } from "@/lib/api";
 import { celebrate } from "@/lib/badges";
 import { toast } from "sonner";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import BackgroundPicker from "@/components/BackgroundPicker";
+import { pushRecentBackground } from "@/lib/bgRecents";
 
 import { formatColorLivery, formatTrim } from "@/lib/mapUtils";
 import { VehicleTraitSelector } from "@/components/VehicleTraits";
@@ -42,6 +45,31 @@ export default function ResultView({
   const unknown = !vt || ["none", "unknown", "n/a"].includes(vt);
   const trim = formatTrim(result);
   const [rarity, setRarity] = useState(null);
+  const [spriteOverride, setSpriteOverride] = useState(null);
+  const [showBg, setShowBg] = useState(false);
+  const [bg, setBg] = useState({ mode: "default" });
+  const [reforging, setReforging] = useState(false);
+
+  useEffect(() => {
+    setSpriteOverride(null);
+  }, [result.id]);
+
+  const applyBackground = async () => {
+    setReforging(true);
+    try {
+      const { data } = await api.post(`/garage/${result.id}/regenerate-sprite`, { background: bg });
+      setSpriteOverride(data.sprite_image);
+      result.sprite_image = data.sprite_image;
+      result.bg_mode = data.bg_mode;
+      if (bg.mode === "color" || bg.mode === "gradient") pushRecentBackground(bg);
+      setShowBg(false);
+      toast.success("Fresh background applied! ✨");
+    } catch (e) {
+      toast.error(formatApiError(e, "Couldn't apply that background. Try another."));
+    } finally {
+      setReforging(false);
+    }
+  };
 
   useEffect(() => {
     if (unknown || !result.make) {
@@ -80,7 +108,7 @@ export default function ResultView({
       cancelled = true;
     };
   }, [unknown, result.make, result.model, result.vehicle_type, result.livery]);
-  const spriteSrc = result.sprite_image;
+  const spriteSrc = spriteOverride || result.sprite_image;
 
   return (
     <section data-testid="result-view">
@@ -228,6 +256,16 @@ export default function ResultView({
               testid="share-sprite-btn"
               className="flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70"
             />
+            {!unknown && (
+              <button
+                type="button"
+                data-testid="reroll-bg-btn"
+                onClick={() => setShowBg(true)}
+                className="flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70"
+              >
+                <Wand2 className="h-4 w-4" /> Try another background
+              </button>
+            )}
           </div>
         )}
         {result.sprite_image && !unknown && (
@@ -330,6 +368,50 @@ export default function ResultView({
           />
         </div>
       )}
+
+      <Dialog open={showBg} onOpenChange={(o) => !reforging && setShowBg(o)}>
+        <DialogContent
+          data-testid="reroll-bg-dialog"
+          className="max-h-[88vh] overflow-y-auto sm:max-w-lg"
+        >
+          <DialogHeader>
+            <DialogTitle className="font-fredoka">Try another background</DialogTitle>
+          </DialogHeader>
+          <p className="font-nunito text-sm text-muted-foreground">
+            Re-roll just the background — your vehicle sprite is re-forged from the same photo, no
+            re-scan needed.
+          </p>
+          <BackgroundPicker value={bg} onChange={setBg} />
+          <DialogFooter>
+            <button
+              type="button"
+              data-testid="reroll-cancel-btn"
+              onClick={() => setShowBg(false)}
+              disabled={reforging}
+              className="btn-ghost-cozy px-5 py-2.5 disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              data-testid="reroll-apply-btn"
+              onClick={applyBackground}
+              disabled={reforging}
+              className="btn-primary-cozy flex items-center justify-center gap-2 px-5 py-2.5 disabled:opacity-60"
+            >
+              {reforging ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" /> Forging…
+                </>
+              ) : (
+                <>
+                  <Wand2 className="h-4 w-4" /> Apply background
+                </>
+              )}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

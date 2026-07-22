@@ -180,6 +180,7 @@ async def _process_scan(job_id: str, user: dict, req_data: dict):
             hint=(str(car.get("hint")).strip() or None) if not is_vehicle and car.get("hint") else None,
             original_image=original_data_url,
             sprite_image=sprite_full,
+            bg_mode=(req_data.get("background") or {}).get("mode", "default"),
             lat=lat_s,
             lng=lng_s,
             location_precision=prec,
