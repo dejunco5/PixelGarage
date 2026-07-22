@@ -452,6 +452,31 @@ export default function NotificationBell() {
     await api.delete("/notifications").catch(() => {});
   };
 
+  // Dismiss every notification within one date section at once.
+  const clearGroup = async (groupItems, label) => {
+    const ok = await confirm({
+      title: `Clear "${label}" notifications?`,
+      description: "This removes every notification in this section. This can't be undone.",
+      confirmText: "Clear",
+    });
+    if (!ok) return;
+    const ids = new Set(groupItems.map((x) => x.id));
+    const unreadInGroup = groupItems.filter((x) => !x.read);
+    setItems((prev) => (prev || []).filter((x) => !ids.has(x.id)));
+    setTotal((t) => Math.max(0, t - groupItems.length));
+    if (unreadInGroup.length) {
+      setUnread((u) => Math.max(0, u - unreadInGroup.length));
+      setByType((prev) => {
+        const next = { ...prev };
+        unreadInGroup.forEach((x) => {
+          next[x.type] = Math.max(0, (next[x.type] || 0) - 1);
+        });
+        return next;
+      });
+    }
+    groupItems.forEach((x) => api.delete(`/notifications/${x.id}`).catch(() => {}));
+  };
+
   if (!isReal) return null;
 
   const trigger = (
@@ -585,6 +610,15 @@ export default function NotificationBell() {
                   >
                     {group.items.length}
                   </span>
+                  {isCollapsed && groupUnread === 0 && (
+                    <span
+                      data-testid={`notif-group-allread-${group.key}`}
+                      title="All read"
+                      className="flex items-center gap-0.5 text-primary/70"
+                    >
+                      <CheckCheck className="h-3.5 w-3.5" />
+                    </span>
+                  )}
                 </button>
                 {groupUnread > 0 && (
                   <button
@@ -598,6 +632,16 @@ export default function NotificationBell() {
                     <CheckCheck className="h-3.5 w-3.5" /> Read
                   </button>
                 )}
+                <button
+                  type="button"
+                  data-testid={`notif-group-clear-${group.key}`}
+                  onClick={() => clearGroup(group.items, group.label)}
+                  title={`Clear ${group.label}`}
+                  aria-label={`Clear ${group.label}`}
+                  className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-0.5 font-fredoka text-[10px] font-semibold uppercase tracking-wide text-muted-foreground transition-colors hover:bg-destructive hover:text-destructive-foreground"
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Clear
+                </button>
               </div>
               {!isCollapsed && (
                 <ul className="flex flex-col">
