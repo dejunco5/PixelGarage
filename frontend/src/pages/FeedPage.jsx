@@ -4,7 +4,7 @@ import {
   Rss, Loader2, User, Users, Compass, LocateFixed, Award,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
   Zap, Forklift, Mountain, CalendarDays,
-  Radio, MousePointerClick, Upload, ExternalLink,
+  Radio, MousePointerClick, Upload, ExternalLink, Sparkles,
 } from "lucide-react";
 import api from "@/lib/api";
 import SearchBox from "@/components/SearchBox";
@@ -128,6 +128,7 @@ export default function FeedPage() {
   const [filterTrim, setFilterTrim] = useState("all");
   const [trimCounts, setTrimCounts] = useState({});
   const [trimTotal, setTrimTotal] = useState(0);
+  const [filterScene, setFilterScene] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -241,16 +242,17 @@ export default function FeedPage() {
   }, []);
 
   const load = useCallback(
-    async (skip, searchTerm, type, sort, trait, livery, color, trim, reqId, meLoc, following) => {
+    async (skip, searchTerm, type, sort, trait, livery, color, trim, reqId, meLoc, following, scene) => {
       try {
         const geo = sort === "nearest" && meLoc ? `&lat=${meLoc.lat}&lng=${meLoc.lng}` : "";
         const foll = following ? "&following=true" : "";
+        const sc = scene ? "&scene=true" : "";
         const { data } = await api.get(
           `/feed?limit=${PAGE}&skip=${skip}&q=${encodeURIComponent(
             searchTerm || ""
           )}&type=${encodeURIComponent(type)}&sort=${sort}&trait=${encodeURIComponent(
             trait || "all"
-          )}&livery=${encodeURIComponent(livery || "all")}&color=${encodeURIComponent(color || "all")}&trim=${encodeURIComponent(trim || "all")}${geo}${foll}`
+          )}&livery=${encodeURIComponent(livery || "all")}&color=${encodeURIComponent(color || "all")}&trim=${encodeURIComponent(trim || "all")}${geo}${foll}${sc}`
         );
         if (reqId != null && reqId !== reqRef.current) return; // stale response
         setHasMore(data.length === PAGE);
@@ -270,9 +272,9 @@ export default function FeedPage() {
   useEffect(() => {
     const id = ++reqRef.current;
     const p = paintParams(filterPaint);
-    load(0, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color, filterTrim, id, me, followingOnly);
+    load(0, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color, filterTrim, id, me, followingOnly, filterScene === "scene");
     loadCounts(debouncedSearch);
-  }, [debouncedSearch, filterType, sortBy, filterTrait, filterPaint, filterTrim, load, loadCounts, me, followingOnly]);
+  }, [debouncedSearch, filterType, sortBy, filterTrait, filterPaint, filterTrim, filterScene, load, loadCounts, me, followingOnly]);
 
   // Scroll to + highlight a card when arriving from the map ("view in feed").
   // If the card isn't on the loaded page, fetch it once and prepend it.
@@ -315,7 +317,7 @@ export default function FeedPage() {
   const loadMore = async () => {
     setLoadingMore(true);
     const p = paintParams(filterPaint);
-    await load(items.length, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color, filterTrim, ++reqRef.current, me, followingOnly);
+    await load(items.length, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color, filterTrim, ++reqRef.current, me, followingOnly, filterScene === "scene");
     setLoadingMore(false);
   };
 
@@ -369,6 +371,17 @@ export default function FeedPage() {
           ],
         }]
       : []),
+    {
+      key: "scene",
+      label: "Background",
+      value: filterScene,
+      onChange: setFilterScene,
+      defaultId: "all",
+      options: [
+        { id: "all", label: "All" },
+        { id: "scene", label: "Scenes", Icon: Sparkles },
+      ],
+    },
     { key: "sort", label: "Sort", value: sortBy, onChange: handleVehicleSort, defaultId: "newest", options: FEED_SORTS },
   ];
 
@@ -495,7 +508,7 @@ export default function FeedPage() {
           {category === "vehicles" ? (
             <FilterSortMenu
               testid="feed-filter-sort"
-              activeCount={(filterType !== "all" ? 1 : 0) + (filterTrait !== "all" ? 1 : 0) + paintActive(filterPaint) + (filterTrim !== "all" ? 1 : 0)}
+              activeCount={(filterType !== "all" ? 1 : 0) + (filterTrait !== "all" ? 1 : 0) + paintActive(filterPaint) + (filterTrim !== "all" ? 1 : 0) + (filterScene !== "all" ? 1 : 0)}
               sections={feedVehicleSections}
             />
           ) : (

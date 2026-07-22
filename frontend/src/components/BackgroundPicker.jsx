@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { HexColorPicker } from "react-colorful";
 import { Square, Palette, Blend, Sparkles, Image as ImageIcon } from "lucide-react";
+import { getRecentColors, getRecentGradients } from "@/lib/bgRecents";
 
 // Presets — keys MUST match backend services/backgrounds.py.
 const SETTINGS = [
@@ -53,6 +54,8 @@ export default function BackgroundPicker({ value, onChange }) {
   const [setting, setSetting] = useState(value?.setting || null);
   const [vibe, setVibe] = useState(value?.vibe || null);
   const [prompt, setPrompt] = useState(value?.prompt || "");
+  const [recentColors] = useState(getRecentColors);
+  const [recentGrads] = useState(getRecentGradients);
 
   const pick = (m) => {
     if (m === "default") onChange({ mode: "default" });
@@ -73,6 +76,11 @@ export default function BackgroundPicker({ value, onChange }) {
       setGBottom(c);
       onChange({ mode: "gradient", color_top: gTop, color_bottom: c });
     }
+  };
+  const applyRecentGradient = (g) => {
+    setGTop(g.top);
+    setGBottom(g.bottom);
+    onChange({ mode: "gradient", color_top: g.top, color_bottom: g.bottom });
   };
   const updateScene = (patch) => {
     const next = { setting, vibe, prompt, ...patch };
@@ -141,20 +149,40 @@ export default function BackgroundPicker({ value, onChange }) {
           <div className="pg-colorwheel">
             <HexColorPicker color={color} onChange={setColorVal} />
           </div>
-          <label className="flex items-center gap-2 font-fredoka text-xs font-semibold text-muted-foreground">
-            HEX
-            <input
-              data-testid="bg-color-hex"
-              value={color}
-              onChange={(e) => {
-                const v = e.target.value;
-                setColor(v);
-                if (HEX_RE.test(v)) setColorVal(v);
-              }}
-              maxLength={7}
-              className="w-28 rounded-lg border-2 border-border bg-card px-2 py-1 font-mono text-sm uppercase text-foreground outline-none focus:border-primary"
-            />
-          </label>
+          <div className="flex flex-col gap-3">
+            <label className="flex items-center gap-2 font-fredoka text-xs font-semibold text-muted-foreground">
+              HEX
+              <input
+                data-testid="bg-color-hex"
+                value={color}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setColor(v);
+                  if (HEX_RE.test(v)) setColorVal(v);
+                }}
+                maxLength={7}
+                className="w-28 rounded-lg border-2 border-border bg-card px-2 py-1 font-mono text-sm uppercase text-foreground outline-none focus:border-primary"
+              />
+            </label>
+            {recentColors.length > 0 && (
+              <div data-testid="bg-recent-colors">
+                <p className="mb-1.5 font-vt323 text-xs uppercase tracking-widest text-muted-foreground">Recent</p>
+                <div className="flex flex-wrap gap-2">
+                  {recentColors.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      data-testid={`bg-recent-color-${c.replace("#", "")}`}
+                      onClick={() => setColorVal(c)}
+                      title={c}
+                      className="h-7 w-7 rounded-lg border-2 border-border transition-transform hover:scale-110"
+                      style={{ background: c }}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -185,6 +213,24 @@ export default function BackgroundPicker({ value, onChange }) {
             >
               <span className="h-4 w-4 rounded border border-border" style={{ background: gBottom }} /> Bottom {gBottom}
             </button>
+            {recentGrads.length > 0 && (
+              <div data-testid="bg-recent-gradients" className="mt-1">
+                <p className="mb-1.5 font-vt323 text-xs uppercase tracking-widest text-muted-foreground">Recent</p>
+                <div className="flex flex-wrap gap-2">
+                  {recentGrads.map((g, i) => (
+                    <button
+                      key={`${g.top}-${g.bottom}-${i}`}
+                      type="button"
+                      data-testid={`bg-recent-gradient-${i}`}
+                      onClick={() => applyRecentGradient(g)}
+                      title={`${g.top} → ${g.bottom}`}
+                      className="h-7 w-7 rounded-lg border-2 border-border transition-transform hover:scale-110"
+                      style={{ background: `linear-gradient(to bottom, ${g.top}, ${g.bottom})` }}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

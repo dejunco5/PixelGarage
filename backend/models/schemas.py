@@ -35,6 +35,7 @@ class CarRecord(BaseModel):
     hint: Optional[str] = None  # friendly guidance shown when a scan is rejected
     original_image: str  # data URL
     sprite_image: Optional[str] = None  # data URL / media ref — the AI sprite on its neutral background
+    bg_mode: Optional[str] = "default"  # sprite background chosen at scan: default|color|gradient|scene
     lat: Optional[float] = None
     lng: Optional[float] = None
     location_precision: Optional[str] = None

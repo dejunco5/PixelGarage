@@ -17,6 +17,7 @@ import { playSfx } from "@/lib/sfx";
 import DailyQuests from "@/components/DailyQuests";
 import PageHeader from "@/components/PageHeader";
 import BackgroundPicker from "@/components/BackgroundPicker";
+import { pushRecentBackground } from "@/lib/bgRecents";
 
 const AF_GAG_KEY = "pg-april-gag";
 
@@ -88,7 +89,10 @@ export default function ScanPage() {
     }
 
     const payload = { image_base64: base64 };
-    if (background && background.mode !== "default") payload.background = background;
+    if (background && background.mode !== "default") {
+      payload.background = background;
+      pushRecentBackground(background);
+    }
     if (locEnabled && location) {
       payload.lat = location.lat;
       payload.lng = location.lng;
