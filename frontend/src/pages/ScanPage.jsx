@@ -16,6 +16,7 @@ import { announceQuests } from "@/lib/quests";
 import { playSfx } from "@/lib/sfx";
 import DailyQuests from "@/components/DailyQuests";
 import PageHeader from "@/components/PageHeader";
+import BackgroundPicker from "@/components/BackgroundPicker";
 
 const AF_GAG_KEY = "pg-april-gag";
 
@@ -26,6 +27,7 @@ export default function ScanPage() {
   const [owned, setOwned] = useState(false);
   const [notes, setNotes] = useState("");
   const [traits, setTraits] = useState([]);
+  const [background, setBackground] = useState({ mode: "default" });
   const { user, checkAuth, logout } = useAuth();
   const { settings, fireThemeEvent } = useSettings();
   const { holiday } = useTheme();
@@ -86,6 +88,7 @@ export default function ScanPage() {
     }
 
     const payload = { image_base64: base64 };
+    if (background && background.mode !== "default") payload.background = background;
     if (locEnabled && location) {
       payload.lat = location.lat;
       payload.lng = location.lng;
@@ -292,6 +295,9 @@ export default function ScanPage() {
         <>
           <DailyQuests className="mb-6" only="scan" />
           <CapturePanel onImage={handleImage} demo={user?.is_guest} />
+          {!user?.is_guest && (
+            <BackgroundPicker value={background} onChange={setBackground} />
+          )}
           {!user?.is_guest && settings.locationEnabled && (
             <LocationPicker
               location={location}

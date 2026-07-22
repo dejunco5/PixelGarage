@@ -991,3 +991,15 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 ## Consolidated support email (2026-07-22)
 - SupportPage.jsx now uses a single SUPPORT_EMAIL = dev@pixelgarage.net for all contact links (removed the old info@ general and dmca@ copyright addresses). Copy updated so the one email covers general questions, bug reports, and copyright notices. Verified: only mailto:dev@pixelgarage.net renders on /support.
 - Note: backend/.env VAPID_SUBJECT is still mailto:info@pixelgarage.net — that's a technical push-service contact, not a user-facing support address, so left unchanged.
+
+## Sprite background rebuild — chosen at scan time, one AI call (2026-07-22)
+- New user-facing feature: before submitting a scan, users pick a sprite background. It's baked into the single sprite-generation AI call (vehicle-rendering rules unchanged), so it flows everywhere sprite_image appears (garage, feed, profile, share) with zero new storage/fields.
+- Modes: Default (unchanged neutral studio grey) / Color (solid, freeform react-colorful wheel + hex, scrim added) / Gradient (vertical, two color stops, scrim) / AI Scene (setting + vibe presets + audited free text; vehicle placed at realistic scale/orientation with contact shadow).
+- Files:
+  - backend/services/backgrounds.py (NEW): presets (6 settings, 6 vibes), validate_background(), build_background_clause() -> (framing, background) prompt clauses. Scene forces square 1:1 composition to avoid letterbox bars.
+  - backend/services/ai.py: generate_sprite(image_b64, car, background=None) now composes framing+background clauses dynamically; added moderate_scene_prompt() (Gemini text classify for obscenity + relevance, fails open).
+  - backend/routes/scan.py: /recognize accepts background, validates it and moderates custom scene text BEFORE reserving quota; passes through job -> generate_sprite. garage regenerate-sprite unchanged (default bg).
+  - backend/models/schemas.py: RecognizeRequest.background: Optional[dict].
+  - frontend/src/components/BackgroundPicker.jsx (NEW) + wired into ScanPage.jsx (non-guest only); index.css color-wheel sizing. react-colorful added.
+- Verified: picker UI across all 4 modes (screenshots); validate_background + build_background_clause unit tests; moderation (clean allowed, obscene/gore rejected); FULL end-to-end scene scan -> recognized Audi TT, generated a cel-shaded pixel sprite correctly placed on a coastal road w/ lighthouse at golden hour, realistic scale + shadow. Default/color/gradient share the same verified pipeline (clause-level verified, not each image-generated to save scan quota).
+- Note: scene moderation only runs when custom free-text is present; presets are trusted.
