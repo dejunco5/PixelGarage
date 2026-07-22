@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Sparkles, ChevronRight, User } from "lucide-react";
 import api from "@/lib/api";
 import SpriteVignette from "@/components/SpriteVignette";
-import ScenePopout from "@/components/ScenePopout";
+import MediaPopout from "@/components/MediaPopout";
 
 // Highlights the most recent AI-scene sprites from the community as a horizontal
 // showcase strip. Tapping a card opens the sprite popout; tapping the driver
@@ -107,7 +107,7 @@ export default function SceneGallery({ onOpenScenes }) {
         ))}
       </div>
 
-      <ScenePopout scene={popScene} onClose={() => setPopScene(null)} />
+      <MediaPopout item={popScene} open={Boolean(popScene)} onClose={() => setPopScene(null)} />
     </section>
   );
 }

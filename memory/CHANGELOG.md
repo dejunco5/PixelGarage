@@ -1029,3 +1029,10 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - Frontend: new components/ScenePopout.jsx = sprite zoom dialog (mirrors FeedCard image popout). Tapping a scene card (both Scenes of the Week and Recent Scenes) opens it; avatar/name click stops propagation and navigates to the driver's public profile.
 - Frontend: SceneGallery.jsx cards now open the popout on tap and show driver avatars next to names.
 - Verified (agent): API returns 3 items, correct tie-break by newest, avatars present, winner notif deduped (1 after repeat calls). UI screenshots confirm top-3 grid with Featured badge + avatars, no Recent Scenes in Discover, and scene popout opens with sprite + driver row. Seed data cleaned.
+
+## Unified media popout + inline scene reactions + strip layout (2026-07-22)
+- New components/MediaPopout.jsx = single shared popout for vehicle & scene sprites: zoomed image (+ Sprite/Photo toggle when both exist), driver avatar+name (tap -> public profile, stops propagation), and an inline ReactionBar so drivers can heart straight from the popout.
+- FeedCard image dialog replaced by MediaPopout (now also shows driver avatar+name + reactions, matching scenes). Passes its shared mode/setMode so card and popout stay in sync. Deleted old ScenePopout.jsx.
+- SceneShowcase "Scenes of the Week" reworked into a horizontal scroll strip that mirrors Recent Scenes (same w-36 cards) instead of the 3-col grid; keeps Featured badge on #1 + heart chip + driver avatar.
+- MediaPopout derives display mode each render (sprite if available else photo) to avoid stale init when opened with a null item.
+- Verified (agent, preview): strip layout renders; scene popout shows image + driver + inline reactions and heart toggles live (2->3, persisted); feed card popout shows Sprite/Photo toggle + driver + reactions. Seed data + test reactions cleaned.
