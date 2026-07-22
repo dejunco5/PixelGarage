@@ -1076,3 +1076,8 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - Explicitly instructs to keep everything in the SAME cel-shaded pixel-art style — stylised, NOT photorealistic — so styling is unaffected.
 - All other rules (style clause, angle/facing, framing, glass, mirrors, background) unchanged.
 - Verified: real AI render of a blue McLaren 570S matched paint, wheels, side intake, skirt, taillights and proportions, kept correct left facing, and retained full pixel-art styling.
+
+## New background option: "From Photo" (environment-inspired scene) (2026-07-22)
+- backgrounds.py: added mode "photo" to validate_background ({"mode":"photo"}, no params) and a build_background_clause branch that recreates the real-world environment visible in the reference photo (setting, surroundings, time of day, lighting) as a cohesive cel-shaded pixel-art scene around the vehicle — square 1:1 edge-to-edge, no people/text/logos/plates copied, vehicle drawing unchanged. Uses scene-style realistic framing. Padding falls back to corner-average (same as scene/default).
+- BackgroundPicker.jsx: added a "From Photo" mode tab (Camera icon), preview swatch and description; pick() emits {mode:"photo"}. No extra controls needed.
+- Verified: real AI render (blue McLaren) recreated the photo's building/lot environment in matching pixel-art style with correct color/wheels/left-facing, square edge-to-edge; validate/clause unit-checked; UI shows and selects the new tab on /scan.

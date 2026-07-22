@@ -44,11 +44,14 @@ def validate_background(bg):
     if not isinstance(bg, dict):
         return {"mode": "default"}
     mode = str(bg.get("mode") or "default").lower()
-    if mode not in ("default", "color", "gradient", "scene"):
+    if mode not in ("default", "color", "gradient", "scene", "photo"):
         raise ValueError("Invalid background mode.")
 
     if mode == "default":
         return {"mode": "default"}
+
+    if mode == "photo":
+        return {"mode": "photo"}
 
     if mode == "color":
         color = str(bg.get("color") or "").strip()
@@ -137,6 +140,24 @@ def build_background_clause(vt: str, bg: dict) -> tuple[str, str]:
             f"composition that fills the whole frame edge to edge (no letterbox bars). Do NOT change how "
             f"the vehicle itself is drawn — only add the surrounding scene around it. Keep it a single "
             f"vehicle, no watermark, no text."
+        )
+        return framing, clause
+
+    if mode == "photo":
+        framing = (
+            f"The {vt} is the clear focal subject, prominently framed but sitting at a REALISTIC "
+            f"scale and orientation within the scene, resting naturally on the ground/surface with "
+            f"believable perspective and contact shadow — as if it truly belongs there. "
+        )
+        clause = (
+            f"Recreate the real-world ENVIRONMENT visible in the reference photo as the background — the "
+            f"same kind of setting, surroundings, time of day and lighting mood that appear around the "
+            f"vehicle in the original image (e.g. the street, buildings, landscape, sky). Reimagine it in "
+            f"the SAME cel-shaded pixel-art style as the vehicle (matching outlines, flat color bands and "
+            f"crisp pixel edges) so it feels cohesive. Do NOT copy any people, readable text, logos or "
+            f"license plates from the photo. Frame the entire illustration as a SQUARE 1:1 composition that "
+            f"fills the whole frame edge to edge (no letterbox bars). Do NOT change how the vehicle itself is "
+            f"drawn — only build the surrounding scene around it. Keep it a single vehicle, no watermark, no text."
         )
         return framing, clause
 
