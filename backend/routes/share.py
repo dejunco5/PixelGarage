@@ -144,6 +144,29 @@ def _rounded(im: "Image.Image", radius: int) -> "Image.Image":
     return out
 
 
+def _apply_sprite_vignette(photo: "Image.Image") -> "Image.Image":
+    """Bake the same soft radial vignette used by the in-app sprite frames onto the
+    neutral-grey sprite so the share snap matches (CSS: radial-gradient(120% 100%
+    at 50% 42%, transparent 56%, rgba(18,16,28,.18) 100%) + a faint inner ring)."""
+    import numpy as np
+    rgb = photo.convert("RGB")
+    w, h = rgb.size
+    arr = np.asarray(rgb).astype(np.float32)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    cx, cy = 0.5 * w, 0.42 * h
+    rx, ry = 1.20 * w, 1.00 * h
+    d = np.sqrt(((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2)
+    a = np.clip((d - 0.56) / (1.0 - 0.56), 0.0, 1.0) * 0.18
+    a = a[..., None]
+    tint = np.array([18.0, 16.0, 28.0], dtype=np.float32)
+    out = arr * (1.0 - a) + tint * a
+    result = Image.fromarray(np.clip(out, 0, 255).astype("uint8"), "RGB")
+    # faint 1px inner ring (matches the CSS inset white highlight)
+    dd = ImageDraw.Draw(result, "RGBA")
+    dd.rectangle([0, 0, w - 1, h - 1], outline=(255, 255, 255, 22), width=1)
+    return result
+
+
 def _render_polaroid(sprite_bytes: bytes, make, model, year, vtype) -> bytes:
     PH = 860
     photo = _sprite_image(sprite_bytes)
@@ -169,12 +192,16 @@ def _render_polaroid(sprite_bytes: bytes, make, model, year, vtype) -> bytes:
 
     ox, oy = b, b
     px, py = ox + m_side, oy + m_top
-    d.rectangle([px - 5, py - 5, px + PH + 4, py + PH + 4], fill=POLA_INK)   # photo keyline
-    card.paste(photo, (px, py))
-    cs = 16
-    for cx, cy in [(px - 5, py - 5), (px + PH + 5 - cs, py - 5),
-                   (px - 5, py + PH + 5 - cs), (px + PH + 5 - cs, py + PH + 5 - cs)]:
-        d.rectangle([cx, cy, cx + cs - 1, cy + cs - 1], fill=POLA_CORAL)
+    # On-brand rounded frame + soft vignette so the share snap matches the in-app sprite cards.
+    photo = _apply_sprite_vignette(photo)
+    PHOTO_R = 44
+    photo_round = _rounded(photo, PHOTO_R)
+    d.rounded_rectangle([px - 6, py - 6, px + PH + 5, py + PH + 5],
+                        radius=PHOTO_R + 6, fill=POLA_INK)   # rounded photo keyline
+    card_rgba = card.convert("RGBA")
+    card_rgba.alpha_composite(photo_round, (px, py))
+    card = card_rgba.convert("RGB")
+    d = ImageDraw.Draw(card)
 
     # caption title (auto-shrink to fit)
     title = f"{(make or '').strip()} {(model or '').strip()}".strip() or "Mystery Ride"

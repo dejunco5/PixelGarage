@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Loader2, Sparkles, ScanLine, ArrowRight, Trophy, Car } from "lucide-react";
 import api from "@/lib/api";
+import { LOGO_SRC } from "@/lib/appEnv";
 
 export default function GarageSharePage() {
   const { shareId } = useParams();
@@ -48,7 +49,7 @@ export default function GarageSharePage() {
       <div className="mx-auto max-w-3xl">
         {/* Brand */}
         <div className="mb-8 flex items-center justify-center gap-2">
-          <img src="/logo-header.png" alt="PixelGarage" className="h-8 w-auto" />
+          <img src={LOGO_SRC} alt="PixelGarage" className="h-8 w-auto" />
         </div>
 
         {/* Collage card */}
