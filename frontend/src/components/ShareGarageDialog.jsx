@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Loader2, Check, Share2, ExternalLink, Image as ImageIcon, ImageOff } from "lucide-react";
 import { toast } from "sonner";
-import api from "@/lib/api";
+import api, { formatApiError } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import ShareOptions, { ShareMenuItem } from "@/components/ShareOptions";
 import {
@@ -57,7 +57,7 @@ export function ShareGarageDialog({ open, onOpenChange }) {
       }
     } catch (err) {
       if (!(err?.response?.status === 403 && err?.response?.data?.code === "demo_readonly")) {
-        toast.error(err?.response?.data?.detail || "Couldn't create a share link. Please try again.");
+        toast.error(formatApiError(err?.response?.data?.detail ?? "Couldn't create a share link. Please try again."));
       }
     } finally {
       setSharing(false);

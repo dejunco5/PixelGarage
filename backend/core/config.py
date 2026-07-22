@@ -54,3 +54,8 @@ IMAGE_MODEL = "gemini-3.1-flash-image-preview"
 # give consistent vehicle make/model detection while minimizing token cost.
 LLM_MAX_EDGE = 512
 LLM_JPEG_QUALITY = 70
+
+# A scan job stuck "processing" beyond this (e.g. the worker died mid-flight)
+# is failed on the next status poll and its reserved quota refunded. Kept under
+# the frontend's 150s poll cap so the refund fires while the user is still waiting.
+SCAN_JOB_TIMEOUT_SEC = int(os.environ.get('SCAN_JOB_TIMEOUT_SEC', '130'))
