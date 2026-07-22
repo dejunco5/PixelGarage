@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Key, MapPin, Route as RouteIcon, Clock, Share2, Tag, Trash2, GitBranch, Image as ImageIcon, ImageOff, Camera } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Key, MapPin, Route as RouteIcon, Clock, Share2, Tag, Trash2, GitBranch, Camera } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import SpotlightPills from "@/components/SpotlightPills";
@@ -75,7 +75,6 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
   const effectiveSprite = item?.sprite_image;
   const hasSprite = Boolean(effectiveSprite);
   const [mode, setMode] = useState(hasSprite ? "sprite" : "photo");
-  const [bgOn, setBgOn] = useState(true); // view-only background toggle (non-persistent)
   const [info, setInfo] = useState(null); // null = loading
   const [blurb, setBlurb] = useState(null); // null = loading, "" = none, text = show
   const blurbCache = useRef({});
@@ -93,7 +92,6 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
   // Reset image mode + notes draft when the vehicle changes.
   useEffect(() => {
     setMode(item?.sprite_image ? "sprite" : "photo");
-    setBgOn(true);
     setNoteText(item?.notes || "");
     setTraitDraft(item?.traits || []);
   }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -202,11 +200,8 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
 
   if (!item) return null;
 
-  const hasTransparent = Boolean(item.sprite_transparent);
   const src =
-    mode === "sprite" && hasSprite
-      ? (!bgOn && hasTransparent ? item.sprite_transparent : effectiveSprite)
-      : item.original_image;
+    mode === "sprite" && hasSprite ? effectiveSprite : item.original_image;
   const colorLivery = formatColorLivery(item);
   const trimText = formatTrim(item);
   // Photo-based (recognized) values are authoritative in the overlay.
@@ -328,18 +323,6 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
               <CardMediaToggle mode={mode} setMode={setMode} testid="info-toggle" />
             </div>
           )}
-          {hasSprite && mode === "sprite" && hasTransparent && (
-            <button
-              data-testid="info-bg-toggle"
-              onClick={() => setBgOn((v) => !v)}
-              title={bgOn ? "Hide background" : "Show background"}
-              className={`absolute left-4 top-14 flex h-7 items-center gap-1 rounded-full border-2 border-border px-2.5 font-fredoka text-xs font-semibold backdrop-blur-sm transition-colors duration-150 ${
-                bgOn ? "bg-primary text-primary-foreground" : "bg-card/90 text-foreground hover:bg-muted"
-              }`}
-            >
-              {bgOn ? <ImageIcon className="h-3.5 w-3.5" /> : <ImageOff className="h-3.5 w-3.5" />} BG
-            </button>
-          )}
         </div>
 
         {((hasSprite && !isGuest) || (flags && (flags.rarest || flags.top_liked))) && (
@@ -349,7 +332,6 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
                 recordId={item.id}
                 make={item.make}
                 model={item.model}
-                noBg={mode === "sprite" && !bgOn && hasTransparent}
                 label="Share sprite"
                 testid="info-share-btn"
                 iconClassName="h-3.5 w-3.5"

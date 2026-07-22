@@ -23,10 +23,7 @@ class ShareReq(BaseModel):
 
 
 def _shared_src(doc: dict) -> str | None:
-    """Which sprite image a share should use: the transparent (no-background)
-    cutout when the owner shared with backgrounds OFF, else the composited one."""
-    if doc.get("share_no_bg") and doc.get("sprite_transparent"):
-        return doc.get("sprite_transparent")
+    """Which sprite image a share should use (the sprite on its neutral background)."""
     return doc.get("sprite_image")
 
 
@@ -67,13 +64,12 @@ async def create_share_link(record_id: str, request: Request,
         raise HTTPException(status_code=400, detail="Only vehicles with a pixel sprite can be shared.")
 
     # Only honour "no background" when a transparent cutout actually exists.
-    no_bg = bool(body.no_bg) if body else False
-    no_bg = no_bg and bool(doc.get("sprite_transparent"))
+    no_bg = False
 
     share_id = doc.get("share_id") or secrets.token_urlsafe(8)
     await db.car_records.update_one(
         {"id": record_id, "user_id": user["user_id"]},
-        {"$set": {"share_id": share_id, "shared": True, "share_no_bg": no_bg}},
+        {"$set": {"share_id": share_id, "shared": True, "share_no_bg": False}},
     )
 
     base = _base_url(request)
@@ -338,11 +334,8 @@ async def _user_by_garage_share(share_id: str):
     return await db.users.find_one({"garage_share_id": share_id}, {"_id": 0})
 
 
-def _collage_src(rec: dict, no_bg: bool) -> str | None:
-    """Transparent (background-free) sprite when the collage was shared with
-    backgrounds OFF and a cutout exists, else the composited sprite."""
-    if no_bg and rec.get("sprite_transparent"):
-        return rec.get("sprite_transparent")
+def _collage_src(rec: dict, no_bg: bool = False) -> str | None:
+    """Sprite image (on its neutral background)."""
     return rec.get("sprite_image")
 
 

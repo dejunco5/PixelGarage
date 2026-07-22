@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, useMap } from "react-leaflet";
-import { MapPin, User, Image as ImageIcon, ImageOff } from "lucide-react";
+import { MapPin, User } from "lucide-react";
 import { API } from "@/lib/api";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import ReactionBar from "@/components/ReactionBar";
@@ -56,7 +56,6 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
   const [descTruncated, setDescTruncated] = useState(false);
   const [showFullDesc, setShowFullDesc] = useState(false);
   const [showImage, setShowImage] = useState(false);
-  const [dlgBgOn, setDlgBgOn] = useState(true); // view-only bg toggle in the pop-out viewer
 
   useEffect(() => {
     const el = descRef.current;
@@ -69,11 +68,7 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
     setFlipped((f) => !f);
   };
   const img = mode === "sprite" && hasSprite ? item.sprite_image : item.original_image;
-  const hasTransparent = Boolean(item.sprite_transparent);
-  const dialogImg =
-    mode === "sprite" && hasSprite && !dlgBgOn && hasTransparent
-      ? item.sprite_transparent
-      : img;
+  const dialogImg = img;
 
   const hasLoc = item.lat != null && item.lng != null;
   const obscured = item.location_precision === "obscured";
@@ -126,7 +121,6 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
               data-testid={`feed-image-${item.id}`}
               onClick={(e) => {
                 e.stopPropagation();
-                setDlgBgOn(true);
                 setShowImage(true);
               }}
               className="h-full w-full cursor-zoom-in object-cover animate-in fade-in duration-300"
@@ -332,18 +326,6 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
               <div className="absolute left-3 top-3">
                 <CardMediaToggle mode={mode} setMode={setMode} testid={`feed-overlay-toggle-${item.id}`} />
               </div>
-            )}
-            {hasSprite && mode === "sprite" && hasTransparent && (
-              <button
-                data-testid={`feed-bg-toggle-${item.id}`}
-                onClick={(e) => { e.stopPropagation(); setDlgBgOn((v) => !v); }}
-                title={dlgBgOn ? "Hide background" : "Show background"}
-                className={`absolute left-3 top-12 flex h-7 items-center gap-1 rounded-full border-2 border-border px-2.5 font-fredoka text-xs font-semibold backdrop-blur-sm transition-colors duration-150 ${
-                  dlgBgOn ? "bg-primary text-primary-foreground" : "bg-card/90 text-foreground hover:bg-muted"
-                }`}
-              >
-                {dlgBgOn ? <ImageIcon className="h-3.5 w-3.5" /> : <ImageOff className="h-3.5 w-3.5" />} BG
-              </button>
             )}
           </div>
         </DialogContent>

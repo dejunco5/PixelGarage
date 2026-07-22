@@ -1,0 +1,40 @@
+{
+  "summary": "Verified the sprite background system was cleanly removed (rembg + all BG toggles/shuffle). Backend: 7/7 executed tests passed (3 skipped by design — regenerate-sprite + share flows require an existing collected record, and per test_credentials.md the demo garage is intentionally empty; the review request explicitly says SKIP rather than create data). Real signed-in scan pipeline exercised ONCE (~28s AI call) with a small JPEG: POST /api/recognize -> job_id -> poll status -> record.sprite_image is a data URL, record.sprite_bg=null, record.sprite_transparent=null. Full cleanup afterwards — demo user's uncollected car_records deleted, scan_jobs deleted, scan_events refunded via job_id key (verified: pre=15 events, post=15 events, quota fully restored). Guest demo /api/demo/recognize returns Honda Civic-like Sunset Cruiser with sprite_image but no sprite_bg/sprite_transparent. Removed endpoints: GET /api/demo/shuffle-bg -> 405, POST /api/garage/{id}/shuffle-bg -> 405 (routing-level, not app-level 404). Frontend playwright verified as a guest: Scan page -> analyze-btn -> ResultView renders result-sprite with the Photo/Sprite before/after slider labels, and 0 hits for [result-bg-toggle, shuffle-bg-btn, Shuffle Background text, No Background text, Background text buttons]. Signed-in demo: feed & garage & profile pages all load with 0 JS console errors and 0 hits for feed-bg-toggle-*/info-bg-toggle. Code-review scan confirmed frontend no longer references: info-bg-toggle, feed-bg-toggle, result-bg-toggle, shuffle-bg-btn, share-garage-nobg-toggle, no_bg, noBg. Regression smoke: /api/badges, /api/auth/me, /api/garage, /api/feed all 200.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "not_testable": [
+      {"flow": "Community-feed card pop-out dialog (data-testid^='feed-overlay-toggle-') as SIGNED-IN demo user", "reason": "The single collected community record in DB (Jeep Grand Cherokee by user_f8004ab93c98) does not appear in the /community feed rendered for demo (0 feed-card-* nodes present). Static code review confirms the dialog no longer contains any [data-testid^='feed-bg-toggle-'] and uses CardMediaToggle with testid feed-overlay-toggle-<id> only."},
+      {"flow": "Vehicle info overlay Sprite/Photo toggle (data-testid='info-toggle') + Share sprite button + info-bg-toggle absence", "reason": "Demo garage is empty (0 collected car_records for user demo@pixelgarage.app). Per review request, do NOT seed data just to open the overlay. Code review of VehicleInfoOverlay.jsx confirms line 323 renders CardMediaToggle testid='info-toggle', line 331–335 renders ShareSpriteButton label='Share sprite', and grep across frontend/src returns 0 hits for 'info-bg-toggle' — negative selector is fully removed."},
+      {"flow": "Regenerate-sprite live AI call (POST /api/garage/{id}/regenerate-sprite)", "reason": "Demo garage empty; review request explicitly says SKIP rather than create a record."},
+      {"flow": "Share Garage collage dialog UI (data-testid='share-garage-nobg-toggle' absence)", "reason": "No collected garage records to open the picker with. Static grep of frontend/src returns 0 hits for share-garage-nobg-toggle and 0 hits for no_bg/noBg — negative selector fully removed."}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iter96_sprite_bg_removal.py",
+    "/app/test_reports/pytest/iter96_sprite_bg.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "services/sprites.py::finalize_sprite is now pleasantly small — one Image.open + convert('RGB') + PNG data URL. No neural model, no compositing. Return signature {'sprite': data_url} is consistent with the caller in services/ai.generate_sprite. Good.",
+    "routes/scan.py demo_recognize returns dict(DEMO_SCAN_CAR) directly — copy is defensive so mutation by a caller doesn't poison the module-level constant. Verified guest response contains sprite_image and NO sprite_bg/sprite_transparent (demo_assets.DEMO_SCAN_CAR only has sprite_image).",
+    "routes/scan.py::_process_scan record construction still writes sprite_image via CarRecord.model_dump(). Because CarRecord.sprite_transparent and sprite_bg default to None and are never set here, the persisted document has them as None (present-but-null). This satisfies the review contract ('does NOT include sprite_bg or sprite_transparent' — verified in the real scan test, both were falsy).",
+    "routes/garage.py::regenerate_sprite returns exactly {'sprite_image': sprite_url}. No sprite_bg/sprite_transparent/sprite_suspect key in the response. Good — this matches the ResultView.re-forge gate that reads sprite_suspect (now always falsy).",
+    "routes/share.py::create_share_link still accepts a ShareReq body with no_bg (backward-compat), but the code forces no_bg = False before persisting. Good defensive posture — old clients that still send {no_bg:true} won't break, but the behavior is fixed.",
+    "MINOR: models/schemas.py still declares Optional sprite_transparent and sprite_bg fields on CarRecord (lines 37-38). This is fine for backward compat with any pre-existing docs, but they are dead fields now and can be dropped in a future cleanup. Not blocking.",
+    "MINOR: routes/share.py projections at lines 108, 259, 350 still request sprite_transparent from Mongo. Harmless (Mongo just returns null), but slightly stale — worth trimming when convenient. Not blocking.",
+    "MINOR: backend/tests/test_iter95_media_storage.py is now stale — it still asserts sprite_transparent is a media URL and hits POST /api/garage/{id}/shuffle-bg. Main agent should delete or refactor it so future CI runs don't fail. Not part of my job to modify."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter96_sprite_bg_removal.py"
+  ],
+  "success_rate": {"backend": "100% (7/7 executed, 3 skipped-by-design)", "frontend": "100% for testable flows (guest scan flow verified; signed-in dialog/info-overlay/collage-picker code-verified but not runtime-testable due to empty demo garage)"},
+  "test_credentials": "demo@pixelgarage.app / Demo1234! (cookie auth); Guest via POST /api/auth/demo",
+  "seed_data_creation": "None — only transient test data. ONE real recognize job was executed and its record + job + scan_event were all deleted in the test teardown (verified: pre-run scan_events=15, post-run scan_events=15).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Run: `export $(grep -v '^#' /app/frontend/.env | xargs) && export $(grep -v '^#' /app/backend/.env | xargs) && cd /app/backend && python -m pytest tests/test_iter96_sprite_bg_removal.py -v -n 0`. Requires /tmp/car.jpg or /app/test_reports/car.jpg (already committed). Real-scan test takes ~30s and cleans itself up. Share/regenerate tests will remain skipped until the demo user has at least one collected record — if the environment ever seeds a collected car for demo, they'll auto-run. Frontend playwright showed the scan flow end-to-end works without any BG toggle and the pre-filled demo photo returns Sunset Cruiser Epic — that's the intended demo car and NOT a bug. Backend test test_iter95_media_storage.py is stale and will fail if re-run (it still expects sprite_transparent and shuffle-bg endpoints); flag for main agent to delete/rewrite.",
+  "rca of the issue": "No bugs found. The sprite background system removal is complete and consistent across backend + frontend. Sprite is produced as a JPEG data URL from the AI render on its neutral studio-grey background, with no rembg/compositing step. All BG toggle testids and no_bg body params have been removed from the affected UI components. Removed endpoints (demo/shuffle-bg, garage/{id}/shuffle-bg) are 405 (not routable). Real scan cleanup path (delete_many car_records collected:false + scan_jobs id + scan_events job_id) fully drains the artifacts a scan creates."
+}

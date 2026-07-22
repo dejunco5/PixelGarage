@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Loader2, Check, Share2, ExternalLink, Image as ImageIcon, ImageOff } from "lucide-react";
+import { Loader2, Check, Share2, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import api, { formatApiError } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -15,14 +15,12 @@ export function ShareGarageDialog({ open, onOpenChange }) {
   const [items, setItems] = useState(null);
   const [selected, setSelected] = useState([]);
   const [sharing, setSharing] = useState(false);
-  const [noBg, setNoBg] = useState(false); // share the background-free cutouts
   const [minted, setMinted] = useState(null); // { shareUrl, pageUrl }
 
   useEffect(() => {
     if (!open) return;
     setItems(null);
     setSelected([]);
-    setNoBg(false);
     setMinted(null);
     api
       .get("/garage/shareable")
@@ -47,7 +45,7 @@ export function ShareGarageDialog({ open, onOpenChange }) {
     if (!selected.length) return;
     setSharing(true);
     try {
-      const { data } = await api.post("/garage/share-collage", { record_ids: selected, no_bg: noBg });
+      const { data } = await api.post("/garage/share-collage", { record_ids: selected });
       setMinted({ shareUrl: data.share_url, pageUrl: data.page_url });
       const title = user?.name ? `${user.name}'s pixel garage · PixelGarage` : "My pixel garage · PixelGarage";
       if (navigator.share) {
@@ -108,7 +106,7 @@ export function ShareGarageDialog({ open, onOpenChange }) {
                   >
                     <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-muted">
                       <img
-                        src={noBg && it.sprite_transparent ? it.sprite_transparent : it.sprite_image}
+                        src={it.sprite_image}
                         alt={`${it.make} ${it.model}`}
                         className="h-full w-full object-contain"
                       />
@@ -155,27 +153,9 @@ export function ShareGarageDialog({ open, onOpenChange }) {
           </div>
         ) : (
           <div className="flex items-center justify-between gap-3 border-t-2 border-border/60 p-5">
-            <div className="flex flex-col gap-2">
-              <span className="font-vt323 text-base uppercase tracking-wider text-muted-foreground">
-                {selected.length}/{MAX} selected
-              </span>
-              {(items || []).some((it) => it.sprite_transparent) && (
-                <button
-                  type="button"
-                  data-testid="share-garage-nobg-toggle"
-                  onClick={() => { setNoBg((v) => !v); setMinted(null); }}
-                  aria-pressed={!noBg}
-                  className={`flex w-fit items-center gap-1.5 rounded-full border-2 px-3 py-1 font-fredoka text-xs font-semibold transition-colors duration-150 ${
-                    !noBg
-                      ? "border-primary bg-primary/15 text-primary"
-                      : "border-border bg-card text-muted-foreground hover:bg-muted"
-                  }`}
-                >
-                  {noBg ? <ImageOff className="h-3.5 w-3.5" /> : <ImageIcon className="h-3.5 w-3.5" />}
-                  {noBg ? "No background" : "With background"}
-                </button>
-              )}
-            </div>
+            <span className="font-vt323 text-base uppercase tracking-wider text-muted-foreground">
+              {selected.length}/{MAX} selected
+            </span>
             <button
               type="button"
               data-testid="share-garage-confirm"

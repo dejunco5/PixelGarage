@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { RotateCcw, Car, Check, Repeat, Loader2, Key, Share2, PenLine, Tag, Shuffle, Wand2, Image as ImageIcon, ImageOff } from "lucide-react";
+import { RotateCcw, Car, Check, Repeat, Loader2, Key, Share2, PenLine, Tag, Wand2 } from "lucide-react";
 import { shareSprite } from "@/lib/share";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import RarityBadge from "@/components/RarityBadge";
@@ -37,17 +37,14 @@ export default function ResultView({
   setTraits,
   demo = false,
   onSignup,
-  onShuffleBg,
   onReforge,
 }) {
   const vt = (result.vehicle_type || "").toLowerCase();
   const unknown = !vt || ["none", "unknown", "n/a"].includes(vt);
   const trim = formatTrim(result);
   const confirm = useConfirm();
-  const [shuffling, setShuffling] = useState(false);
   const [reforging, setReforging] = useState(false);
   const [rarity, setRarity] = useState(null);
-  const [bgOn, setBgOn] = useState(true); // view-only background toggle (non-persistent)
 
   useEffect(() => {
     if (unknown || !result.make) {
@@ -86,18 +83,7 @@ export default function ResultView({
       cancelled = true;
     };
   }, [unknown, result.make, result.model, result.vehicle_type, result.livery]);
-  const hasTransparent = Boolean(result.sprite_transparent);
-  const spriteSrc = !bgOn && hasTransparent ? result.sprite_transparent : result.sprite_image;
-
-  const shuffleBg = async () => {
-    if (shuffling || !onShuffleBg) return;
-    setShuffling(true);
-    try {
-      await onShuffleBg();
-    } finally {
-      setShuffling(false);
-    }
-  };
+  const spriteSrc = result.sprite_image;
 
   const reforge = async () => {
     if (reforging || !onReforge) return;
@@ -283,46 +269,16 @@ export default function ResultView({
           </div>
         )}
 
-        {result.sprite_image && (
+        {result.sprite_image && !demo && result.id && (
           <div className="mt-3 flex flex-wrap items-center gap-5">
-            {!unknown && hasTransparent && (
-              <button
-                data-testid="result-bg-toggle"
-                onClick={() => setBgOn((v) => !v)}
-                title={bgOn ? "Hide background" : "Show background"}
-                aria-pressed={bgOn}
-                className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 font-fredoka text-sm font-semibold transition-colors duration-150 ${
-                  bgOn
-                    ? "border-primary bg-primary/15 text-primary"
-                    : "border-border bg-card text-muted-foreground hover:bg-muted"
-                }`}
-              >
-                {bgOn ? <ImageIcon className="h-4 w-4" /> : <ImageOff className="h-4 w-4" />}
-                {bgOn ? "Background" : "No Background"}
-              </button>
-            )}
-            {!unknown && onShuffleBg && (
-              <button
-                data-testid="shuffle-bg-btn"
-                onClick={shuffleBg}
-                disabled={shuffling}
-                className="flex items-center gap-2 font-fredoka text-sm font-semibold text-foreground transition-opacity hover:opacity-70 disabled:opacity-50"
-              >
-                {shuffling ? <Loader2 className="h-4 w-4 animate-spin" /> : <Shuffle className="h-4 w-4" />}
-                Shuffle Background
-              </button>
-            )}
-            {!demo && result.id && (
-              <ShareSpriteButton
-                recordId={result.id}
-                make={result.make}
-                model={result.model}
-                noBg={!bgOn && hasTransparent}
-                label="Share Sprite"
-                testid="share-sprite-btn"
-                className="flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70"
-              />
-            )}
+            <ShareSpriteButton
+              recordId={result.id}
+              make={result.make}
+              model={result.model}
+              label="Share Sprite"
+              testid="share-sprite-btn"
+              className="flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70"
+            />
           </div>
         )}
         {result.sprite_image && !unknown && (
