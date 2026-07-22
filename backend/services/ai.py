@@ -176,28 +176,13 @@ async def recognize_car(image_b64: str) -> dict:
     return data
 
 
-# Types whose identity reads best from a side-biased 3/4 view (long/profile shapes)
-# rather than the default front-facing 3/4 used for face-forward vehicles.
-_SPRITE_SIDE_PROFILE = {"bicycle", "boat", "airplane", "helicopter"}
-# Flat/oddball rides that read best from a top-down hero angle.
-_SPRITE_TOP_HERO = {"other"}
-
-
 def _sprite_angle_clause(t: str) -> str:
-    """Type-aware camera angle so each vehicle is framed from its most recognizable view."""
-    if t in _SPRITE_SIDE_PROFILE:
-        return (
-            f"Render it from a three-quarter (3/4) FRONT-SIDE angle viewed slightly from ABOVE, "
-            f"emphasizing its full side profile and length while still showing the front of the {t}. "
-        )
-    if t in _SPRITE_TOP_HERO:
-        return (
-            f"Render it from a three-quarter (3/4) top-down hero angle viewed from ABOVE, "
-            f"showing the overall shape of the {t} clearly. "
-        )
+    """Match the sprite's camera angle to the reference photo instead of forcing
+    a fixed per-type view — the submitted photo drives the orientation."""
     return (
-        f"Render it from a three-quarter (3/4) FRONT angle viewed slightly from ABOVE "
-        f"(looking down at the front-left corner), showing the front face of the {t}. "
+        f"Render the {t} from the SAME camera angle, orientation and viewpoint as it "
+        f"appears in the reference photo — match the direction it faces and how it is framed "
+        f"in the original image (do NOT rotate it to a different angle or invent a new viewpoint). "
     )
 
 async def moderate_scene_prompt(text: str) -> tuple[bool, str]:
