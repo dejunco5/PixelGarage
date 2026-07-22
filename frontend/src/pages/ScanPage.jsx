@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Crown, ScanLine, PartyPopper, X } from "lucide-react";
-import api from "@/lib/api";
+import api, { formatApiError } from "@/lib/api";
 import CapturePanel from "@/components/CapturePanel";
 import ProcessingOverlay from "@/components/ProcessingOverlay";
 import ResultView from "@/components/ResultView";
@@ -156,7 +156,7 @@ export default function ScanPage() {
       setResult((r) => ({ ...r, sprite_image: data.sprite_image, sprite_bg: data.sprite_bg, sprite_suspect: data.sprite_suspect }));
       toast.success("Sprite re-forged! 🎨");
     } catch (e) {
-      toast.error(e?.response?.data?.detail || "Couldn't re-forge the sprite. Please try again.");
+      toast.error(formatApiError(e?.response?.data?.detail ?? "Couldn't re-forge the sprite. Please try again."));
     }
   };
 

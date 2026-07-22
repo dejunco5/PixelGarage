@@ -1,7 +1,6 @@
 import re
 import io
 import json
-import base64
 import zipfile
 from datetime import datetime, timezone
 

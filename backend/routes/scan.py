@@ -1,4 +1,3 @@
-import base64
 import uuid
 import asyncio
 import logging
@@ -8,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Depends
 
 from core.db import db
 from core.deps import current_user
-from core.config import EMERGENT_LLM_KEY, FREE_SCAN_LIMIT
+from core.config import EMERGENT_LLM_KEY, FREE_SCAN_LIMIT, SCAN_JOB_TIMEOUT_SEC
 from models.schemas import RecognizeRequest, CarRecord
 from services.users import user_is_pro, scans_this_month
 from services.ai import downscale_for_llm, recognize_car, generate_sprite, fuzz_coord
@@ -112,6 +111,26 @@ async def recognize_status(job_id: str, user: dict = Depends(current_user)):
         return {"status": "done", "record": rec, "new_badges": []}
     if status == "error":
         return {"status": "error", "detail": job.get("error") or "Recognition failed. Try another image."}
+    # Stuck-job guard: if a job has been processing far longer than any real scan
+    # takes (worker restarted mid-flight), fail it and refund the reserved quota
+    # so it never silently counts against the user's monthly allowance.
+    ts = job.get("ts")
+    if isinstance(ts, str):
+        try:
+            ts = datetime.fromisoformat(ts)
+        except Exception:
+            ts = None
+    if ts is not None:
+        if ts.tzinfo is None:
+            ts = ts.replace(tzinfo=timezone.utc)
+        if (datetime.now(timezone.utc) - ts).total_seconds() > SCAN_JOB_TIMEOUT_SEC:
+            r = await db.scan_jobs.update_one(
+                {"id": job_id, "status": "processing"},
+                {"$set": {"status": "error", "error": "Recognition timed out. Please try again."}},
+            )
+            if r.modified_count == 1:
+                await db.scan_events.delete_one({"job_id": job_id})
+            return {"status": "error", "detail": "Recognition timed out. Please try again."}
     return {"status": "processing"}
 
 
@@ -174,7 +193,7 @@ async def _process_scan(job_id: str, user: dict, req_data: dict):
         )
         await db.car_records.insert_one(record.model_dump())
         await db.scan_jobs.update_one(
-            {"id": job_id},
+            {"id": job_id, "status": "processing"},
             {"$set": {"status": "done", "record_id": record.id}},
         )
     except Exception as e:

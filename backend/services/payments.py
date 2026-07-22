@@ -50,9 +50,15 @@ async def process_paid_session(session_id: str):
     txn = await db.payment_transactions.find_one({"session_id": session_id})
     if not txn or txn.get("payment_status") == "paid":
         return
-    await db.payment_transactions.update_one(
-        {"session_id": session_id}, {"$set": {"payment_status": "paid", "status": "complete"}}
+    # Atomic compare-and-swap: only the first caller to flip the status "wins" and
+    # grants the tier. Prevents the webhook + status-poll race from double-granting
+    # (which would stack _extend_window and give 2x the purchased days).
+    res = await db.payment_transactions.update_one(
+        {"session_id": session_id, "payment_status": {"$ne": "paid"}},
+        {"$set": {"payment_status": "paid", "status": "complete"}},
     )
+    if res.modified_count != 1:
+        return
     uid = txn.get("user_id")
     if not uid:
         return

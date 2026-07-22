@@ -6,7 +6,7 @@ import {
   Milestone, Sparkles, Radio, MousePointerClick, Upload, Key, Check, Loader2,
   ChevronRight, RefreshCw,
 } from "lucide-react";
-import api from "@/lib/api";
+import api, { formatApiError } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { QUESTS_REFRESH_EVENT } from "@/lib/quests";
 import { markScrollTop } from "@/lib/scrollIntent";
@@ -115,7 +115,7 @@ export default function DailyQuests({ className = "", only }) {
       setData((d) => ({ ...(d || {}), quests: res.quests, reroll_used: res.reroll_used }));
       toast.success("Quest swapped!", { description: "Here's a fresh one to chase." });
     } catch (e) {
-      toast.error(e?.response?.data?.detail || "Couldn't reroll right now.");
+      toast.error(formatApiError(e?.response?.data?.detail ?? "Couldn't reroll right now."));
     } finally {
       setRerolling(false);
     }

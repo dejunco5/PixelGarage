@@ -1,4 +1,3 @@
-import base64
 import html
 import os
 import asyncio
@@ -6,7 +5,6 @@ import secrets
 from io import BytesIO
 from typing import List
 
-import httpx
 from fastapi import APIRouter, HTTPException, Depends, Request
 from pydantic import BaseModel
 from starlette.responses import Response, HTMLResponse

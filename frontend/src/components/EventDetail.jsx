@@ -5,7 +5,7 @@ import {
   Loader2, MapPin, Calendar, Users, Star, Link as LinkIcon, Flag,
   Pencil, Trash2, User, Repeat, CalendarPlus, MapPinCheck, CheckCircle2, ShieldCheck,
 } from "lucide-react";
-import api from "@/lib/api";
+import api, { formatApiError } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { announceBadges } from "@/lib/badges";
 import { eventWhenLong, eventStart, eventEnd, recurrenceLabel, eventTypeIcon } from "@/lib/eventUtils";
@@ -74,7 +74,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
         await fetchEvent();
         onChanged?.();
       } catch (e) {
-        toast.error(e?.response?.data?.detail || "Couldn't check in. Try again.");
+        toast.error(formatApiError(e?.response?.data?.detail ?? "Couldn't check in. Try again."));
       } finally {
         setChecking(false);
       }

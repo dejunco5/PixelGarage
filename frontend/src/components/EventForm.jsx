@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { Loader2, MapPin, X, Search, MapPinned, Crosshair, EyeOff } from "lucide-react";
-import api from "@/lib/api";
+import api, { formatApiError } from "@/lib/api";
 import { placeLabelFromAddress } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
@@ -167,7 +167,7 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
       onSaved?.(data);
       onOpenChange(false);
     } catch (err) {
-      toast.error(err.response?.data?.detail || "Couldn't save the event.");
+      toast.error(formatApiError(err.response?.data?.detail ?? "Couldn't save the event."));
     } finally {
       setSaving(false);
     }
