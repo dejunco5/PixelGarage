@@ -172,7 +172,6 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
               )}
             </div>
             <div
-              onClick={(e) => e.stopPropagation()}
               className="mt-auto flex flex-col items-center gap-1.5 border-t-2 border-dashed border-border pt-2"
             >
               {(spotlight?.rarest || spotlight?.top_liked) && (

@@ -128,8 +128,8 @@ export default function HomeBanner({ firstName }) {
         </div>
       )}
 
-      {/* Welcome greeting — anchored to the TOP, leaving the lower art clear */}
-      <div className="absolute inset-0 z-40 flex flex-col justify-start p-5 pt-14 sm:p-8 sm:pt-16">
+      {/* Welcome greeting — top row, in line with the level/streak badges */}
+      <div className="absolute inset-0 z-40 flex flex-col justify-start px-5 pt-4 sm:px-8">
         <span className="mb-2 inline-flex w-fit items-center gap-2 rounded-full border-2 border-white/25 bg-black/30 px-3 py-1 font-vt323 text-xs uppercase tracking-widest text-white/90 backdrop-blur-sm">
           <Sparkles className="h-3.5 w-3.5" /> {greeting.badge}
         </span>
