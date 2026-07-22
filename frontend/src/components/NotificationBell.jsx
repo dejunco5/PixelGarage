@@ -405,7 +405,7 @@ export default function NotificationBell() {
   );
 
   const header = (
-    <div className="flex items-center justify-between gap-2 border-b-2 border-border px-4 py-3">
+    <div className="flex shrink-0 items-center justify-between gap-2 border-b-2 border-border px-4 py-3">
       <h3 className="font-fredoka text-base font-bold text-foreground">Notifications</h3>
       <div className="flex items-center gap-1">
         <button
@@ -433,7 +433,7 @@ export default function NotificationBell() {
   const filterBar = (
     <div
       data-testid="notif-filter-bar"
-      className="flex gap-1.5 overflow-x-auto border-b-2 border-border px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="flex shrink-0 gap-1.5 overflow-x-auto border-b-2 border-border px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {FILTERS.map((f) => {
         const active = filter === f.key;
@@ -550,7 +550,7 @@ export default function NotificationBell() {
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={setOpen} modal>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
         align="end"

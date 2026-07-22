@@ -951,3 +951,7 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - **Fix** (`NotificationBell.jsx` desktop Popover): added `overscroll-contain` to the PopoverContent container (a scroll container via overflow-hidden) and to the list div. Scroll is now contained even when content fits.
 - **Verified** (desktop, 2 notifications, list not scrollable): wheeling over the popover left page scrollY unchanged (no chaining).
 - Note: user decided NOT to move the rarity celebration toast into the result card.
+
+## Fix: iOS notif popover scroll passthrough (real fix) + filter-badge compression (2026-07-22)
+- **Scroll passthrough (iOS)**: `overscroll-contain` alone didn't hold on iOS Safari (not honored on non-scrollable elements). Made the notification `Popover` `modal` — Radix wraps it in react-remove-scroll which reliably locks the background on iOS. Verified: body overflow visible→hidden(open)→visible(closed), background scroll locked while open, page scrollable again after close, no stuck pointer-events after clear-all (ConfirmContext restore still covers the confirm-over-modal case).
+- **Filter badges compressed**: with a long list, flexbox shrank the header + filter-badge row. Added `shrink-0` to both `header` and `filterBar` in `NotificationBell.jsx` so only the list scrolls. Verified at 844x390 (iPhone landscape): filter bar stays 46px (badges full size), popover fits viewport, list scrolls.
