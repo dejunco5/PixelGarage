@@ -200,8 +200,46 @@ def _sprite_angle_clause(t: str) -> str:
         f"(looking down at the front-left corner), showing the front face of the {t}. "
     )
 
+async def moderate_scene_prompt(text: str) -> tuple[bool, str]:
+    """Audit a user's free-text scene prompt for obscenity/NSFW content and
+    relevance (must describe a vehicle background/scene). Returns (allowed, reason).
+    Fails OPEN on classifier error so a transient AI hiccup doesn't block scans."""
+    text = (text or "").strip()
+    if not text:
+        return True, ""
+    chat = LlmChat(
+        api_key=EMERGENT_LLM_KEY,
+        session_id=f"scenemod-{uuid.uuid4()}",
+        system_message=(
+            "You are a strict content moderator for a family-friendly vehicle app. Users describe a "
+            "background SCENE/SETTING for a pixel-art vehicle sprite. Respond ONLY with strict JSON."
+        ),
+    ).with_model("gemini", VISION_MODEL)
+    prompt = (
+        f'Evaluate this user scene description: "{text}"\n'
+        "Reject it if it contains sexual/NSFW content, nudity, gore, hate, harassment, slurs, "
+        "violence against people, illegal content, or is otherwise obscene. Also reject it if it is "
+        "NOT relevant as a background/environment for a vehicle (e.g. it tries to change the vehicle "
+        "itself, contains gibberish, or is off-topic). Allow ordinary places, weather, times of day, "
+        "moods and scenery.\n"
+        'Respond ONLY with JSON: {"allowed": true|false, "reason": "<short user-facing reason if rejected>"}'
+    )
+    try:
+        resp = await chat.send_message(UserMessage(text=prompt))
+        data = extract_json(resp if isinstance(resp, str) else str(resp))
+        allowed = bool(data.get("allowed"))
+        reason = str(data.get("reason") or "").strip() or "That scene description can't be used. Try another."
+        return allowed, ("" if allowed else reason)
+    except Exception as e:
+        logger.error(f"Scene prompt moderation failed (failing open): {e}")
+        return True, ""
 
-async def generate_sprite(image_b64: str, car: dict, bg_id: Optional[str] = None) -> Optional[dict]:
+
+
+
+async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] = None) -> Optional[dict]:
+    from services.backgrounds import build_background_clause
+
     chat = LlmChat(
         api_key=EMERGENT_LLM_KEY,
         session_id=f"sprite-{uuid.uuid4()}",
@@ -225,6 +263,8 @@ async def generate_sprite(image_b64: str, car: dict, bg_id: Optional[str] = None
     else:
         livery_clause = ""
 
+    framing_clause, background_clause = build_background_clause(vt, background or {"mode": "default"})
+
     prompt = (
         f"Create a clean, high-definition retro pixel art sprite of this exact {vt} (a {descriptor}). "
         f"{_sprite_angle_clause(vt)}"
@@ -232,16 +272,12 @@ async def generate_sprite(image_b64: str, car: dict, bg_id: Optional[str] = None
         f"distinct shades, hard-edged specular highlights, crisp aliased pixel edges (not photorealistic, "
         f"no smooth gradients), vibrant colors matching the real vehicle. "
         f"{livery_clause}"
-        f"The {vt} fills roughly 85% of the frame, centered, as a single clearly-defined subject. Render "
+        f"{framing_clause}Render "
         f"the vehicle's glass — windshield and windows — as realistic stylized glass: tinted and reflective "
         f"with cel-shaded highlights and a subtle hint of the interior (seats/dashboard) or sky reflection "
-        f"showing through, so it reads as real see-through glass — NOT as flat opaque panels. The glass must "
-        f"still be rendered as an actual glass surface and must NEVER show the plain studio background "
-        f"through it. Render the side mirrors as solid body-coloured housings (at most a small reflective "
-        f"mirror face) — NOT as tinted window glass. Place the {vt} on a COMPLETELY FLAT, UNIFORM, SOLID plain studio "
-        f"background in a single even neutral light-grey color — with NO gradient, texture, pattern, "
-        f"scenery, ground line, shadow or reflection — so the subject stands out cleanly for background "
-        f"removal. No watermark, single vehicle."
+        f"showing through, so it reads as real see-through glass — NOT as flat opaque panels. Render the "
+        f"side mirrors as solid body-coloured housings (at most a small reflective "
+        f"mirror face) — NOT as tinted window glass. {background_clause}"
     )
     msg = UserMessage(text=prompt, file_contents=[ImageContent(image_b64)])
     try:

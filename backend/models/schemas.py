@@ -10,6 +10,7 @@ class RecognizeRequest(BaseModel):
     lat: Optional[float] = None
     lng: Optional[float] = None
     location_precision: Optional[str] = "exact"  # "exact" | "obscured"
+    background: Optional[dict] = None  # sprite background chosen at scan time
 
 
 class CarRecord(BaseModel):

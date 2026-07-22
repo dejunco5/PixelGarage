@@ -38,6 +38,19 @@ async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
     # Validate + bound the image at the server boundary before doing any work (SEC-003).
     clean_b64 = validate_image(req.image_base64, "photo")
 
+    # Validate the chosen background and, for AI scenes with custom text, audit it
+    # for obscenity/relevance BEFORE reserving quota or dispatching the paid work.
+    from services.backgrounds import validate_background
+    from services.ai import moderate_scene_prompt
+    try:
+        background = validate_background(req.background)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if background.get("mode") == "scene" and background.get("prompt"):
+        allowed, reason = await moderate_scene_prompt(background["prompt"])
+        if not allowed:
+            raise HTTPException(status_code=400, detail=reason)
+
     # Clean up any previous uncollected scans for this user so they never accumulate.
     await db.car_records.delete_many({"user_id": user["user_id"], "collected": False})
 
@@ -75,6 +88,7 @@ async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
         "clean_b64": clean_b64,
         "lat": req.lat, "lng": req.lng,
         "location_precision": req.location_precision,
+        "background": background,
     }
     # Fire-and-forget; result is persisted to scan_jobs so any worker/replica can
     # serve the status poll from the DB.
@@ -134,7 +148,7 @@ async def _process_scan(job_id: str, user: dict, req_data: dict):
 
         sprite = None
         if is_vehicle:
-            sprite = await generate_sprite(clean_b64, car)
+            sprite = await generate_sprite(clean_b64, car, req_data.get("background"))
 
         lat_s, lng_s, prec = None, None, None
         if req_data.get("lat") is not None and req_data.get("lng") is not None:
