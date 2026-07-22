@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -7,8 +7,9 @@ import { playSfx } from "@/lib/sfx";
 
 // Compact reaction bar for community vehicle & route cards. Sits in the card
 // footer only (never over the vehicle image or route minimap). Stops click
-// propagation so it never triggers the card's flip/navigate.
-export default function ReactionBar({ targetType, targetId, counts, myReaction, testidPrefix }) {
+// propagation so it never triggers the card's flip/navigate. Optionally lifts
+// state via `onChange` so sibling bars (e.g. card + popout) stay in sync.
+export default function ReactionBar({ targetType, targetId, counts, myReaction, testidPrefix, onChange }) {
   const { user } = useAuth();
   const isGuest = user?.is_guest;
   const [state, setState] = useState({
@@ -17,6 +18,18 @@ export default function ReactionBar({ targetType, targetId, counts, myReaction, 
   });
   const [busy, setBusy] = useState(false);
   const [pop, setPop] = useState(null);
+
+  // Re-sync when the controlled props change (keeps card + popout bars aligned).
+  useEffect(() => {
+    setState((prev) => {
+      const nextCounts = counts || EMPTY_COUNTS;
+      const nextMine = myReaction || null;
+      if (JSON.stringify(prev.counts) === JSON.stringify(nextCounts) && prev.mine === nextMine) {
+        return prev;
+      }
+      return { counts: nextCounts, mine: nextMine };
+    });
+  }, [counts, myReaction]);
 
   const react = async (e, key) => {
     e.stopPropagation();
@@ -33,6 +46,7 @@ export default function ReactionBar({ targetType, targetId, counts, myReaction, 
         reaction: key,
       });
       setState({ counts: data.counts, mine: data.my_reaction });
+      onChange?.(data.counts, data.my_reaction);
       if (data.my_reaction === key) {
         setPop(key);
         playSfx("react");

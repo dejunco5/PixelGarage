@@ -1036,3 +1036,10 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - SceneShowcase "Scenes of the Week" reworked into a horizontal scroll strip that mirrors Recent Scenes (same w-36 cards) instead of the 3-col grid; keeps Featured badge on #1 + heart chip + driver avatar.
 - MediaPopout derives display mode each render (sprite if available else photo) to avoid stale init when opened with a null item.
 - Verified (agent, preview): strip layout renders; scene popout shows image + driver + inline reactions and heart toggles live (2->3, persisted); feed card popout shows Sprite/Photo toggle + driver + reactions. Seed data + test reactions cleaned.
+
+## Real-time reaction sync between card and popout (2026-07-22)
+- ReactionBar now accepts optional onChange(counts, mine) and re-syncs its internal state from controlled counts/myReaction props (JSON-compared to avoid clobbering optimistic updates). Backward compatible for all existing usages.
+- FeedCard lifts reaction state (reactions/my_reaction) and shares it with both the card-front ReactionBar and the MediaPopout, so reacting in either place updates the other instantly.
+- MediaPopout accepts reactions/myReaction/onReactionChange overrides and forwards them to its ReactionBar.
+- SceneShowcase & SceneGallery update both the scenes list and the open popScene on reaction, so the Scenes-of-the-Week heart chip updates live.
+- Verified (agent, preview): hearted the Taycan in its popout -> card chip updated to 1 immediately on close. Seed data + test reactions cleaned.
