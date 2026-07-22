@@ -4,7 +4,7 @@ import {
   Bell, Award, Target, Flame, Gem, Heart, Trophy, Crown, AlarmClock, CheckCheck, Trash2,
   Loader2, ScanLine, Route as RouteIcon, KeyRound, Palette, Sparkles, Radio,
   MousePointerClick, Upload, Key, Car, Milestone, Circle, CircleDot, Calendar, MapPinCheck,
-  UserPlus, TrendingUp,
+  UserPlus, TrendingUp, ChevronRight,
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -43,6 +43,8 @@ const FILTERS = [
 const PAGE = 20;
 const SWIPE_THRESHOLD = 84;
 const HINT_KEY = "pg-notif-swipe-hint-seen";
+// Re-show the swipe hint for drivers who haven't opened notifications in a week.
+const HINT_TTL = 7 * 24 * 60 * 60 * 1000;
 
 function timeAgo(iso) {
   const d = new Date(iso);
@@ -248,6 +250,7 @@ export default function NotificationBell() {
   const [filter, setFilter] = useState("all");
   const [loadingMore, setLoadingMore] = useState(false);
   const [byType, setByType] = useState({});
+  const [collapsed, setCollapsed] = useState({});
 
   // Lock background scroll while the desktop/landscape popover is open.
   // NOTE: we deliberately do NOT set overflow:hidden on <html>. Doing so turns
@@ -339,12 +342,16 @@ export default function NotificationBell() {
     if (open) load(0);
   }, [open, load]);
 
-  // First time the drawer opens on mobile, play a one-shot swipe hint.
+  // First time the drawer opens on mobile — or the first open after being away
+  // for a while — play a one-shot swipe hint. Every open records the timestamp
+  // so "away for a while" is measured from the last time notifications were seen.
   useEffect(() => {
-    if (!open || !isMobile) return;
-    if (localStorage.getItem(HINT_KEY)) return;
+    if (!open || !isMobile) return undefined;
+    const last = Number(localStorage.getItem(HINT_KEY) || 0);
+    const away = !last || Date.now() - last >= HINT_TTL;
+    localStorage.setItem(HINT_KEY, String(Date.now()));
+    if (!away) return undefined;
     setHint(true);
-    localStorage.setItem(HINT_KEY, "1");
     const t = setTimeout(() => setHint(false), 2600);
     return () => clearTimeout(t);
   }, [open, isMobile]);
@@ -518,26 +525,50 @@ export default function NotificationBell() {
       </div>
     ) : (
       <>
-        {groupByDate(items).map((group) => (
-          <div key={group.key} data-testid={`notif-group-${group.key}`}>
-            <div className="sticky top-0 z-20 bg-card px-4 py-1.5 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground backdrop-blur">
-              {group.label}
-            </div>
-            <ul className="flex flex-col">
-              {group.items.map((n) => (
-                <NotificationRow
-                  key={n.id}
-                  n={n}
-                  isMobile={isMobile}
-                  hint={hint && n.id === firstId}
-                  onOpen={onItemClick}
-                  onToggle={toggleRead}
-                  onDismiss={dismissOne}
+        {groupByDate(items).map((group) => {
+          const isCollapsed = !!collapsed[group.key];
+          return (
+            <div key={group.key} data-testid={`notif-group-${group.key}`}>
+              <button
+                type="button"
+                data-testid={`notif-group-toggle-${group.key}`}
+                aria-expanded={!isCollapsed}
+                onClick={() =>
+                  setCollapsed((c) => ({ ...c, [group.key]: !c[group.key] }))
+                }
+                className="sticky top-0 z-20 flex w-full items-center gap-2 bg-card px-4 py-1.5 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground backdrop-blur transition-colors hover:text-foreground"
+              >
+                <ChevronRight
+                  className={`h-3 w-3 shrink-0 transition-transform duration-200 ${
+                    isCollapsed ? "" : "rotate-90"
+                  }`}
                 />
-              ))}
-            </ul>
-          </div>
-        ))}
+                <span>{group.label}</span>
+                <span
+                  data-testid={`notif-group-count-${group.key}`}
+                  className="ml-auto flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-muted px-1 font-fredoka text-[10px] font-bold text-muted-foreground"
+                >
+                  {group.items.length}
+                </span>
+              </button>
+              {!isCollapsed && (
+                <ul className="flex flex-col">
+                  {group.items.map((n) => (
+                    <NotificationRow
+                      key={n.id}
+                      n={n}
+                      isMobile={isMobile}
+                      hint={hint && n.id === firstId}
+                      onOpen={onItemClick}
+                      onToggle={toggleRead}
+                      onDismiss={dismissOne}
+                    />
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        })}
         {items.length < total && (
           <div className="p-3">
             <button
