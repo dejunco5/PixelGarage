@@ -146,7 +146,6 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
 
         {showReactions && (
           <div
-            onClick={(e) => e.stopPropagation()}
             className="mt-2 flex justify-center border-t-2 border-dashed border-border pt-2.5"
           >
             <ReactionBar
