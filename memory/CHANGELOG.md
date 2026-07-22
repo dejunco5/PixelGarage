@@ -1103,3 +1103,8 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 ## OpenAI moderation now ACTIVE (billing enabled) (2026-07-22)
 - User enabled billing on the OpenAI account; /v1/moderations now returns 200.
 - Verified end-to-end: OpenAI layer flags nsfw (sexual), gore (violence), hate -> rejected; Gemini layer still catches off-topic ("change the vehicle") and gibberish; clean scenes pass both. Two-layer moderation (safety via OpenAI + relevance via Gemini) fully operational.
+
+## Branded PixelGarage plate replaces obscured plate in sprites (2026-07-22)
+- fidelity_clause updated: instead of rendering the license plate as an illegible pixelated smudge, the sprite now REPLACES the registration characters with the clean stylised text "PIXELGARAGE" (branded plate), keeping the plate's shape/colours/position. Real number never seen (sprite still generated from the plate-blurred photo) or shown.
+- Stored original photo still gets the pixelated plate blur (privacy) — only the sprite gets the branded plate.
+- Verified: real render of a VW Golf shows a legible "PIXELGARAGE" plate in place of the real one. Applies to newly scanned vehicles.

@@ -360,8 +360,9 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
         f"headlight/taillight shapes. Do NOT add features it doesn't have or omit ones it clearly does. "
         f"Faithfully render any text, decals, badges, sponsor markings or livery lettering on the vehicle, "
         f"EXCEPT on its LICENSE / NUMBER PLATE: draw each license plate in its correct shape, colours and "
-        f"position, but OBSCURE the plate's characters — render them as illegible blurred/smudged/scrambled "
-        f"marks so the plate number cannot be read. Keep ALL of this rendered in the SAME cel-shaded "
+        f"position, but REPLACE the registration characters with the clean, legible, stylised text "
+        f"\"PIXELGARAGE\" as a fun branded plate — never show the real plate number. "
+        f"Keep ALL of this rendered in the SAME cel-shaded "
         f"pixel-art style described above — stay stylised and NOT photorealistic. "
     )
 
