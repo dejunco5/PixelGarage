@@ -979,3 +979,6 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 ## Notification preferences audit (2026-07-22)
 - Already exist and are solid: SettingsPage has 8 category toggles (reactions, follows, spotlight, leaderboard, badges, quests, streaks, digest) + a browser Push on/off (PushToggle). Backend gates BOTH in-app + push per category via PREF_KEY/_allowed in services/notifications.py.
 - Gaps/opportunities (not yet built, pending user choice): quiet hours (mute push during set times); separate in-app vs push control per category; the "pro" notif type has a backend pref key but no UI toggle.
+
+## All-read tick on expanded sections too (2026-07-22)
+- Dropped the `isCollapsed` condition — the "all read" CheckCheck tick now shows on any fully-read section header, expanded or collapsed. Verified visible on an expanded all-read Today section.
