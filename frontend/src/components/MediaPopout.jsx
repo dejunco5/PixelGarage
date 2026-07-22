@@ -10,7 +10,7 @@ import ReactionBar from "@/components/ReactionBar";
 // a photo/sprite toggle when both exist), the driver's avatar + name (tap ->
 // public profile), and an inline reaction bar so drivers can heart without
 // leaving the feed/showcase. Shared by FeedCard, SceneGallery and SceneShowcase.
-export default function MediaPopout({ item, open, onClose, mode: modeProp, setMode: setModeProp }) {
+export default function MediaPopout({ item, open, onClose, mode: modeProp, setMode: setModeProp, reactions, myReaction, onReactionChange }) {
   const navigate = useNavigate();
   const hasSprite = Boolean(item?.sprite_image);
   const hasPhoto = Boolean(item?.original_image);
@@ -83,8 +83,9 @@ export default function MediaPopout({ item, open, onClose, mode: modeProp, setMo
               <ReactionBar
                 targetType="vehicle"
                 targetId={item.id}
-                counts={item.reactions}
-                myReaction={item.my_reaction}
+                counts={reactions ?? item.reactions}
+                myReaction={myReaction ?? item.my_reaction}
+                onChange={onReactionChange}
                 testidPrefix={`media-popout-${item.id}`}
               />
             </div>

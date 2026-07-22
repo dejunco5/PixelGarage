@@ -58,6 +58,12 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
   const [descTruncated, setDescTruncated] = useState(false);
   const [showFullDesc, setShowFullDesc] = useState(false);
   const [showImage, setShowImage] = useState(false);
+  const [reactions, setReactions] = useState(item.reactions);
+  const [myReaction, setMyReaction] = useState(item.my_reaction);
+  const handleReactionChange = (counts, mine) => {
+    setReactions(counts);
+    setMyReaction(mine);
+  };
 
   useEffect(() => {
     const el = descRef.current;
@@ -188,8 +194,9 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
               <ReactionBar
                 targetType="vehicle"
                 targetId={item.id}
-                counts={item.reactions}
-                myReaction={item.my_reaction}
+                counts={reactions}
+                myReaction={myReaction}
+                onChange={handleReactionChange}
                 testidPrefix={`feed-${item.id}`}
               />
             </div>
@@ -311,6 +318,9 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
         onClose={() => setShowImage(false)}
         mode={mode}
         setMode={setMode}
+        reactions={reactions}
+        myReaction={myReaction}
+        onReactionChange={handleReactionChange}
       />
 
       <Dialog open={showFullDesc} onOpenChange={setShowFullDesc}>
