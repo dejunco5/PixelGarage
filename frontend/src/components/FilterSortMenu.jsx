@@ -1,8 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, cloneElement } from "react";
 import { SlidersHorizontal, RotateCcw } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import {
-  Drawer, DrawerTrigger, DrawerContent, DrawerHeader, DrawerTitle,
+  Drawer, DrawerContent, DrawerHeader, DrawerTitle,
 } from "@/components/ui/drawer";
 
 // Simple matchMedia hook so mobile gets a bottom sheet, desktop a popover.
@@ -24,6 +24,7 @@ function useIsMobile(breakpoint = 640) {
 // sections: [{ key, label, options:[{id,label,count?,Icon?}], value, onChange, defaultId? }]
 export default function FilterSortMenu({ sections, activeCount = 0, testid = "filter-sort" }) {
   const isMobile = useIsMobile();
+  const [open, setOpen] = useState(false);
   const dirty = sections.some((s) => s.defaultId != null && s.value !== s.defaultId);
   const resetAll = () => {
     sections.forEach((s) => {
@@ -95,18 +96,20 @@ export default function FilterSortMenu({ sections, activeCount = 0, testid = "fi
 
   if (isMobile) {
     return (
-      <Drawer>
-        <DrawerTrigger asChild>{trigger}</DrawerTrigger>
-        <DrawerContent data-no-ptr data-testid={`${testid}-panel`} className="max-h-[85vh]">
-          <DrawerHeader className="flex flex-row items-center justify-between px-4 pb-2 pt-0">
-            <DrawerTitle className="font-fredoka text-lg font-bold text-foreground">
-              Filter &amp; Sort
-            </DrawerTitle>
-            {resetBtn}
-          </DrawerHeader>
-          <div data-no-ptr className="overflow-y-auto overscroll-contain px-4 pb-8">{body}</div>
-        </DrawerContent>
-      </Drawer>
+      <>
+        {cloneElement(trigger, { onClick: () => setOpen(true) })}
+        <Drawer open={open} onOpenChange={setOpen}>
+          <DrawerContent data-no-ptr data-testid={`${testid}-panel`} className="max-h-[85vh]">
+            <DrawerHeader className="flex flex-row items-center justify-between px-4 pb-2 pt-0">
+              <DrawerTitle className="font-fredoka text-lg font-bold text-foreground">
+                Filter &amp; Sort
+              </DrawerTitle>
+              {resetBtn}
+            </DrawerHeader>
+            <div data-no-ptr className="overflow-y-auto overscroll-contain px-4 pb-8">{body}</div>
+          </DrawerContent>
+        </Drawer>
+      </>
     );
   }
 
