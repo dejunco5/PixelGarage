@@ -3,7 +3,6 @@ storage, and MongoDB now stores compact media URLs like /api/media/pixelgarage/â
 instead of base64 data URLs. This suite exercises the end-to-end contract:
 
 - POST /api/recognize returns media-URL images (not data:) that resolve via /api/media
-- POST /api/garage/{id}/shuffle-bg returns a fresh media-URL sprite
 - POST /api/garage/{id}/share + GET /s/{id}/sprite.png works with media URLs
 - GET /api/account/export decodes media-URL images back to bytes in the zip
 - Backward compat: a legacy data: base64 record still exports and shares fine
@@ -74,15 +73,13 @@ class TestScanMediaRoundTrip:
     def test_scan_returns_media_urls(self, scan_result):
         assert _is_media_url(scan_result.get("original_image")), \
             f"original_image is not a media URL: {scan_result.get('original_image', '')[:80]!r}"
-        # sprite_image / sprite_transparent should be media URLs when vehicle recognized.
+        # sprite_image should be a media URL when a vehicle is recognized.
         if scan_result.get("vehicle_type") not in (None, "None"):
             assert _is_media_url(scan_result.get("sprite_image")), \
                 f"sprite_image is not a media URL: {str(scan_result.get('sprite_image', ''))[:80]!r}"
-            assert _is_media_url(scan_result.get("sprite_transparent")), \
-                f"sprite_transparent is not a media URL: {str(scan_result.get('sprite_transparent', ''))[:80]!r}"
 
     def test_no_base64_leakage_in_record(self, scan_result):
-        for field in ("original_image", "sprite_image", "sprite_transparent"):
+        for field in ("original_image", "sprite_image"):
             v = scan_result.get(field)
             if v is None:
                 continue
@@ -109,38 +106,6 @@ class TestScanMediaRoundTrip:
         assert r.status_code == 200
         assert r.headers.get("Content-Type", "").startswith("image/")
         assert r.content[:8] == b"\x89PNG\r\n\x1a\n", "sprite bytes are not PNG"
-
-
-# ---------------------------------------------------------------------------
-# Shuffle background â€” no AI, just re-composite from transparent cutout
-# ---------------------------------------------------------------------------
-class TestShuffleBackground:
-    def test_shuffle_bg_returns_new_media_url(self, demo_session, car_image_b64):
-        # Fresh scan to work with (deleted after).
-        r = demo_session.post(f"{demo_session.base}/api/recognize",
-                              json={"image_base64": car_image_b64})
-        assert r.status_code == 200
-        rec = r.json()["record"]
-        if not _is_media_url(rec.get("sprite_transparent")):
-            demo_session.delete(f"{demo_session.base}/api/garage/{rec['id']}")
-            pytest.skip("scan didn't produce a transparent cutout")
-
-        try:
-            original_sprite = rec["sprite_image"]
-            r2 = demo_session.post(f"{demo_session.base}/api/garage/{rec['id']}/shuffle-bg")
-            assert r2.status_code == 200, f"shuffle-bg failed: {r2.status_code} {r2.text[:300]}"
-            body = r2.json()
-            new_sprite = body.get("sprite_image")
-            assert _is_media_url(new_sprite), f"shuffle-bg didn't return a media URL: {new_sprite!r}"
-            assert new_sprite != original_sprite, "shuffle-bg returned the same URL"
-
-            # And the new sprite is fetchable.
-            r3 = demo_session.get(f"{demo_session.base}{new_sprite}")
-            assert r3.status_code == 200
-            assert r3.headers.get("Content-Type", "").startswith("image/")
-            assert r3.content[:8] == b"\x89PNG\r\n\x1a\n"
-        finally:
-            demo_session.delete(f"{demo_session.base}/api/garage/{rec['id']}")
 
 
 # ---------------------------------------------------------------------------
@@ -173,8 +138,7 @@ class TestCollectAndShare:
             assert rid in ids, "just-collected record missing from /api/garage"
 
             # Share
-            rs = demo_session.post(f"{demo_session.base}/api/garage/{rid}/share",
-                                   json={"no_bg": False})
+            rs = demo_session.post(f"{demo_session.base}/api/garage/{rid}/share")
             assert rs.status_code == 200, rs.text[:300]
             share_id = rs.json()["share_id"]
 
@@ -239,7 +203,7 @@ class TestAccountExport:
 class TestLegacyBase64BackwardCompat:
     """Directly exercises services.storage.load_bytes_sync with a legacy data URL,
     since a live legacy record may not be present in this DB. This is the same
-    resolver used by /api/account/export, /api/s/{id}/sprite.png, and shuffle-bg.
+    resolver used by /api/account/export and /api/s/{id}/sprite.png.
     """
     def test_data_url_still_decodes(self):
         # 1x1 transparent PNG
