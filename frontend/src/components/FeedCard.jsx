@@ -324,6 +324,7 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
               data-testid={`feed-image-full-${item.id}`}
               className="max-h-[72vh] w-full object-contain"
             />
+            {mode === "sprite" && hasSprite && <SpriteVignette testid={`feed-image-vignette-${item.id}`} />}
             {hasSprite && (
               <div className="absolute left-3 top-3">
                 <CardMediaToggle mode={mode} setMode={setMode} testid={`feed-overlay-toggle-${item.id}`} />
