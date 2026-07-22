@@ -926,3 +926,11 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
   - New `lib/drawerScrollLock.js`: a single MutationObserver locks page scroll with plain `overflow:hidden` on <html>+<body> (scrollbar-width compensated) ONLY while an open `[data-vaul-drawer][data-state="open"]` exists, releasing on close. Jump-free (scroll position stays put), works for controlled + uncontrolled drawers. Initialised once via `initDrawerScrollLock()` in `App.js`.
   - PullToRefresh already skips while a drawer is open (vaul still emits `data-vaul-drawer`), so no PTR interference.
 - **Verified (mobile Chromium)**: open preserves scroll (y stayed 450, no jump), lock engages only while open and releases on close, body/html overflow toggles cleanly, row toggle + in-drawer scroll + uncontrolled Filter&Sort drawer all work. NOTE: the exact iOS-Safari toolbar jump can't be reproduced in the Chromium screenshot tool — the offending mechanism (position:fixed) is removed, but the user should confirm on their iPhone. Repro scan artifacts + seeded notifications cleaned up.
+
+## Reverted the drawer/scroll-lock changes (2026-07-22)
+- Per user report ("made app behavior substantially worse"), reverted everything done after the toast-height/offset fix:
+  - `components/ui/drawer.jsx`: back to stock (`shouldScaleBackground=true`, no `noBodyStyles`, original `DrawerContent`).
+  - `App.js`: removed `initDrawerScrollLock` import + effect.
+  - Deleted `lib/drawerScrollLock.js`.
+- KEPT: the sonner Toaster `offset`/`mobileOffset` (keeps the rarity toast off the header bell).
+- Net state: drawer behavior is back to how it was before the iOS scroll-lock experiment. The iOS Scan-page drawer jump/interaction issue remains OPEN and needs a different approach.
