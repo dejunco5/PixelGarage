@@ -176,6 +176,7 @@ export default function ResultView({
               slide to reveal your sprite
             </p>
             <BeforeAfterSlider
+              className="mx-auto max-w-md"
               before={result.original_image}
               after={spriteSrc}
               beforeLabel="Photo"
@@ -191,13 +192,13 @@ export default function ResultView({
             <p className="mb-2 font-vt323 text-base uppercase tracking-widest text-muted-foreground">
               {result.sprite_image ? "rendered pixel sprite" : "source photo"}
             </p>
-            <div className="card-cozy overflow-hidden p-0">
+            <div className="card-cozy mx-auto max-w-md overflow-hidden p-0">
               {result.sprite_image ? (
                 <img
                   src={spriteSrc}
                   alt="sprite"
                   data-testid="result-sprite"
-                  className="max-h-[420px] w-full bg-muted object-contain"
+                  className="aspect-square w-full bg-muted object-contain"
                 />
               ) : result.original_image ? (
                 <img
