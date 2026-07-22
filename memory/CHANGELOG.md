@@ -1066,3 +1066,7 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - Removed type-specific camera-angle logic in services/ai.py (_SPRITE_SIDE_PROFILE, _SPRITE_TOP_HERO and the branching in _sprite_angle_clause). The function now returns a single clause instructing the AI to match the SAME camera angle/orientation/viewpoint as the vehicle in the reference photo (no forced 3/4 front / side / top-hero per type).
 - All other sprite rendering rules (cel-shaded pixel-art style, ~85% centered framing, glass, mirrors, backgrounds) are unchanged.
 - Verified: real AI run on a pure side-profile Lamborghini photo now produces a side-profile sprite (previously the default 'Car' type forced a 3/4 front angle). Style/framing preserved.
+
+## Sprite angle: explicitly preserve left/right facing (2026-07-22)
+- User saw the AI mirror a side-profile vehicle (left->right). Strengthened _sprite_angle_clause to explicitly preserve the exact LEFT/RIGHT facing direction and forbid mirroring/flipping/reversing, on top of matching the photo's camera angle.
+- Verified: 2 real AI runs on a left-facing Lamborghini photo both produced left-facing sprites (no flip). Style/framing/background unchanged.
