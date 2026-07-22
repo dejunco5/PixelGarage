@@ -610,7 +610,7 @@ export default function NotificationBell() {
                   >
                     {group.items.length}
                   </span>
-                  {isCollapsed && groupUnread === 0 && (
+                  {groupUnread === 0 && (
                     <span
                       data-testid={`notif-group-allread-${group.key}`}
                       title="All read"
