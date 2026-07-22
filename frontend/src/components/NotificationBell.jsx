@@ -366,10 +366,16 @@ export default function NotificationBell() {
     const last = Number(localStorage.getItem(HINT_KEY) || 0);
     const away = !last || Date.now() - last >= HINT_TTL;
     localStorage.setItem(HINT_KEY, String(Date.now()));
-    if (!away) return undefined;
+    if (!away) {
+      setHint(false);
+      return undefined;
+    }
     setHint(true);
     const t = setTimeout(() => setHint(false), 2600);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(t);
+      setHint(false);
+    };
   }, [open, isMobile]);
 
   const onItemClick = async (n) => {
