@@ -945,3 +945,9 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 ## Fix: notification popover runs off-screen on iPhone landscape (2026-07-22)
 - **Cause**: in landscape, iPhone width >= 768px so the bell uses the desktop Popover (not the drawer). Its list had a fixed `max-h-[24rem]` (384px), taller than the short landscape viewport (~390px), so with >4 notifications it overran the bottom.
 - **Fix** (`NotificationBell.jsx` desktop Popover): capped the popover at `max-h-[min(32rem,var(--radix-popover-content-available-height))]`, made it a flex column, and changed the list to `flex-1 min-h-0 overflow-y-auto` so it fills the available space and scrolls internally. Verified at 844x390: popover height 335px, bottom within viewport, list scrollable, all notifications reachable.
+
+## Fix: notification popover scroll chaining (2026-07-22)
+- **Issue**: when the popover content fit (not scrollable), wheel/touch scroll passed through to the page behind.
+- **Fix** (`NotificationBell.jsx` desktop Popover): added `overscroll-contain` to the PopoverContent container (a scroll container via overflow-hidden) and to the list div. Scroll is now contained even when content fits.
+- **Verified** (desktop, 2 notifications, list not scrollable): wheeling over the popover left page scrollY unchanged (no chaining).
+- Note: user decided NOT to move the rarity celebration toast into the result card.
