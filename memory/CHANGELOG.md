@@ -970,3 +970,12 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 ## Notification group memory + per-group "mark read" (2026-07-22)
 - **Group memory**: collapsed date sections now persist to localStorage (`pg-notif-collapsed`), so Today/This week/Earlier stay collapsed across panel opens and sessions. Initialized from storage; written on every toggle. Verified persist-through-reopen.
 - **Per-group mark-read**: each group header shows a "Read" shortcut (CheckCheck icon) when the section has unread items; tapping it marks every unread item in that section read (optimistic state + per-item POST /notifications/{id}/read), updates the unread badge, and the shortcut hides once the section is fully read. Header restructured to a flex row so the toggle and read buttons aren't nested. testid `notif-group-read-{key}`. Verified: 10->0 unread, badge cleared, button hides.
+
+## Section bulk-clear + all-read tick (2026-07-22)
+- **Per-group clear**: each date-section header now has a "Clear" shortcut (Trash icon) that dismisses every notification in that section after a confirm dialog. Optimistic removal + per-item DELETE (mirrors clearAll/dismissOne). testid `notif-group-clear-{key}`. Verified: confirm dialog opens, cancel preserves rows, no stuck pointer-events.
+- **All-read tick**: when a section is collapsed AND fully read, its header shows a subtle CheckCheck tick (primary/70). testid `notif-group-allread-{key}`. Verified visible on collapsed all-read section; per-group "Read" button hides when nothing unread.
+- Note: confirm dialog (AlertDialog) closes the non-modal popover behind it — same pre-existing behavior as global Clear all; acceptable.
+
+## Notification preferences audit (2026-07-22)
+- Already exist and are solid: SettingsPage has 8 category toggles (reactions, follows, spotlight, leaderboard, badges, quests, streaks, digest) + a browser Push on/off (PushToggle). Backend gates BOTH in-app + push per category via PREF_KEY/_allowed in services/notifications.py.
+- Gaps/opportunities (not yet built, pending user choice): quiet hours (mute push during set times); separate in-app vs push control per category; the "pro" notif type has a backend pref key but no UI toggle.
