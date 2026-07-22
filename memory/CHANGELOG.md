@@ -1049,3 +1049,8 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - ReactionBar now reads/writes this store (falling back to its initial props until an entry exists), so the SAME vehicle/scene shown in the feed grid, Recent Scenes, Scene of the Week and any popout all reflect the same counts + my_reaction instantly after a react — no refresh, no per-component drift.
 - SceneShowcase heart chip reads the store too. Removed the now-redundant per-component onReactionChange/lifted-state plumbing from FeedCard, SceneShowcase, SceneGallery and MediaPopout.
 - Verified (agent, preview): hearted a scene in its Scene-of-the-Week popout -> SoW card chip = 1 AND the same record's feed-card reaction bar = 1 after switching tabs, with no reload. Seed data + reactions cleaned.
+
+## Reaction store seeding on fetch (2026-07-22)
+- ReactionsContext gained seedReactions(records, targetType="vehicle") — first-write-wins batch seed that never clobbers an existing entry.
+- Feed list (FeedPage load), Recent Scenes (SceneGallery) and Scenes of the Week (SceneShowcase) now seed the store when their data arrives, so counts are already unified on first paint even when two lists loaded seconds apart (no tap required). Effects depend on the stable seedReactions ref to avoid refetch loops.
+- Verified (agent, preview): a seeded Porsche 911 with 2 hearts showed "2" on BOTH its feed-card reaction bar and its Scene-of-the-Week chip with no clicks/refresh. Seed data cleaned.

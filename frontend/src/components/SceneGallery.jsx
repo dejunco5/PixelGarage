@@ -4,6 +4,7 @@ import { Sparkles, ChevronRight, User } from "lucide-react";
 import api from "@/lib/api";
 import SpriteVignette from "@/components/SpriteVignette";
 import MediaPopout from "@/components/MediaPopout";
+import { useReactionStore } from "@/context/ReactionsContext";
 
 // Highlights the most recent AI-scene sprites from the community as a horizontal
 // showcase strip. Tapping a card opens the sprite popout; tapping the driver
@@ -12,17 +13,23 @@ export default function SceneGallery({ onOpenScenes }) {
   const [scenes, setScenes] = useState(null);
   const [popScene, setPopScene] = useState(null);
   const navigate = useNavigate();
+  const { seedReactions } = useReactionStore();
 
   useEffect(() => {
     let alive = true;
     api
       .get("/feed?scene=true&sort=newest&limit=12")
-      .then(({ data }) => alive && setScenes(Array.isArray(data) ? data : []))
+      .then(({ data }) => {
+        if (!alive) return;
+        const list = Array.isArray(data) ? data : [];
+        seedReactions(list);
+        setScenes(list);
+      })
       .catch(() => alive && setScenes([]));
     return () => {
       alive = false;
     };
-  }, []);
+  }, [seedReactions]);
 
   if (!scenes || scenes.length === 0) return null;
 

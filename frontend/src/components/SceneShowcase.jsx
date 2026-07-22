@@ -15,17 +15,23 @@ export default function SceneShowcase() {
   const [popScene, setPopScene] = useState(null);
   const navigate = useNavigate();
   const store = useReactionStore();
+  const seedReactions = store?.seedReactions;
 
   useEffect(() => {
     let alive = true;
     api
       .get("/community/scene-of-week")
-      .then(({ data }) => alive && setScenes(Array.isArray(data?.scenes) ? data.scenes : []))
+      .then(({ data }) => {
+        if (!alive) return;
+        const list = Array.isArray(data?.scenes) ? data.scenes : [];
+        seedReactions?.(list);
+        setScenes(list);
+      })
       .catch(() => alive && setScenes([]));
     return () => {
       alive = false;
     };
-  }, []);
+  }, [seedReactions]);
 
   if (!scenes || scenes.length === 0) return null;
 
