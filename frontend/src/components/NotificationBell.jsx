@@ -697,7 +697,7 @@ export default function NotificationBell() {
               {header}
               {filterBar}
             </DrawerHeader>
-            <div data-no-ptr className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <div data-no-ptr className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-8">
               {listContent}
             </div>
           </DrawerContent>
@@ -716,7 +716,7 @@ export default function NotificationBell() {
       >
         {header}
         {filterBar}
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{listContent}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4">{listContent}</div>
       </PopoverContent>
     </Popover>
   );

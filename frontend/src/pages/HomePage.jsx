@@ -46,7 +46,7 @@ export default function HomePage() {
       </div>
 
       {/* Primary actions */}
-      <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-10 grid grid-cols-1 gap-6 border-t-2 border-dashed border-border/50 pt-10 sm:grid-cols-2 lg:grid-cols-3">
         <ChoiceCard
           to="/scan"
           testid="home-scan-card"
