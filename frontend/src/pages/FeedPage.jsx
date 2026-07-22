@@ -17,6 +17,7 @@ import WeeklyChallenge from "@/components/WeeklyChallenge";
 import EventsPanel from "@/components/EventsPanel";
 import FeedCard from "@/components/FeedCard";
 import SceneGallery from "@/components/SceneGallery";
+import SceneShowcase from "@/components/SceneShowcase";
 import EmptyState from "@/components/EmptyState";
 import RoutesGrid from "@/components/RoutesGrid";
 import AdSlot from "@/components/AdSlot";
@@ -450,6 +451,9 @@ export default function FeedPage() {
       <div className={view === "discover" ? "" : "hidden"}>
         <div className="mb-6">
           <WeeklyChallenge />
+        </div>
+        <div className="mb-8">
+          <SceneShowcase />
         </div>
         <CommunityPanel onVibeClick={handleVibeClick} onTraitClick={handleTraitClick} onTypeClick={handleTypeClick} />
       </div>

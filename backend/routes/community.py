@@ -687,6 +687,47 @@ async def top_hearts(limit: int = 6, user: dict = Depends(current_user)):
     return await _top_hearts_items(limit, user)
 
 
+_SCENE_PROJ = {
+    "_id": 0, "id": 1, "make": 1, "model": 1, "year": 1, "color": 1,
+    "sprite_image": 1, "user_id": 1, "user_name": 1, "vehicle_type": 1,
+    "created_at": 1, "bg_mode": 1,
+}
+
+
+@router.get("/community/scene-of-week")
+async def scene_of_week(user: dict = Depends(current_user)):
+    """Featured AI-scene sprite: most-reacted scene in the last 7 days, falling
+    back to the newest. Returns null (+ total) until the community has a few scenes."""
+    base = {**known_filter(user), "bg_mode": "scene", "sprite_image": {"$ne": None}}
+    total = await db.car_records.count_documents(base)
+    if total < 3:
+        return {"featured": None, "total": total}
+
+    scene_ids = await db.car_records.distinct("id", base)
+    since = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+    featured_id = None
+    if scene_ids:
+        rows = await db.reactions.aggregate([
+            {"$match": {"target_type": "vehicle", "target_id": {"$in": scene_ids}, "created_at": {"$gte": since}}},
+            {"$group": {"_id": "$target_id", "c": {"$sum": 1}}},
+            {"$sort": {"c": -1}},
+            {"$limit": 1},
+        ]).to_list(1)
+        if rows:
+            featured_id = rows[0]["_id"]
+
+    if featured_id:
+        doc = await db.car_records.find_one({**base, "id": featured_id}, _SCENE_PROJ)
+    else:
+        doc = await db.car_records.find_one(base, _SCENE_PROJ, sort=[("created_at", -1)])
+    if not doc:
+        return {"featured": None, "total": total}
+
+    await attach("vehicle", [doc], user.get("user_id"))
+    return {"featured": doc, "total": total}
+
+
+
 async def _top_hearts_items(limit: int = 6, user=None):
     limit = max(1, min(limit, 12))
     rows = await db.reactions.aggregate([

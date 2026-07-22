@@ -1015,3 +1015,9 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - **"forge/forging" -> "render"**: ResultView label, ScanPage/ProcessingOverlay/Share/GarageShare copy, homeBanner, and share.py OG descriptions. (Left "fire-and-forget" untouched.)
 - **Scene Gallery**: new components/SceneGallery.jsx — a "Recent Scenes" horizontal showcase at the top of the Community vehicles feed, fetching /feed?scene=true&sort=newest&limit=12; self-hides when empty; thumbnails link to the owner's profile; "See all" flips the feed's Background filter to Scenes. Hidden when already filtering scenes or searching.
 - Verified: scan button at bottom + disabled state + old button gone; no 'forge' text on feed; scene gallery renders (incl. a real user's live scene); backend imports clean; frontend compiles.
+
+## Scene of the Week + cohesive Discover Scenes module (2026-07-22)
+- Backend: GET /community/scene-of-week -> most-reacted scene (bg_mode=scene) in the last 7 days via db.reactions aggregate, fallback newest; returns {featured (with reaction counts via attach), total}; returns featured=null until >=3 scenes exist.
+- Frontend: new components/SceneShowcase.jsx = "Scene of the Week" hero (FEATURED ribbon, name, creator, heart count, tap->owner profile) stacked directly above the REUSED SceneGallery "Recent Scenes" strip, so it reads as one cohesive module. Hidden entirely until total>=3 scenes.
+- Placement per user: SceneShowcase added to the Community DISCOVER tab (above CommunityPanel). The Vehicles feed keeps its existing standalone Recent Scenes strip unchanged.
+- Verified: endpoint picks most-reacted (seeded Mazda RX-7 w/ 3 hearts over newer Honda NSX; total 5); Discover renders hero + strip cohesively (incl. a real user's live neon-scene Jeep). Seed records + reactions cleaned up.
