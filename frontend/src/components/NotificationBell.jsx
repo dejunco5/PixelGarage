@@ -248,6 +248,25 @@ export default function NotificationBell() {
   const [filter, setFilter] = useState("all");
   const [loadingMore, setLoadingMore] = useState(false);
   const [byType, setByType] = useState({});
+
+  // Lock background scroll while the desktop/landscape popover is open — jump-free
+  // (plain overflow:hidden, no react-remove-scroll) so taps/scroll inside the
+  // popover (e.g. the filter pills) are never intercepted.
+  useEffect(() => {
+    if (isMobile || !open || typeof document === "undefined") return undefined;
+    const html = document.documentElement;
+    const body = document.body;
+    const prev = { htmlOv: html.style.overflow, bodyOv: body.style.overflow, pr: body.style.paddingRight };
+    const scrollbar = window.innerWidth - html.clientWidth;
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    if (scrollbar > 0) body.style.paddingRight = `${scrollbar}px`;
+    return () => {
+      html.style.overflow = prev.htmlOv;
+      body.style.overflow = prev.bodyOv;
+      body.style.paddingRight = prev.pr;
+    };
+  }, [open, isMobile]);
   const [hint, setHint] = useState(false);
 
   const isReal = user && !user.is_guest;
@@ -550,7 +569,7 @@ export default function NotificationBell() {
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen} modal>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
         align="end"
