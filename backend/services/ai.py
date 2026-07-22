@@ -157,10 +157,11 @@ async def recognize_car(image_b64: str) -> dict:
         "wheels!'; for a random object: 'That's not a ride — point me at a car, bike, boat, or plane!'). "
         "When the subject IS an eligible vehicle, set 'hint' to an empty string \"\". "
         "'plate_boxes' is an ARRAY locating every visible vehicle LICENSE / NUMBER PLATE (front or rear) "
-        "in the image, for privacy blurring. Each entry is an object {\"x0\":,\"y0\":,\"x1\":,\"y1\":} giving "
-        "the tight rectangle around one plate, as fractions of the image width/height in the range 0.0-1.0 "
-        "with the top-left corner as origin (x0<x1, y0<y1). Include partial or angled plates. If NO license "
-        "plate is visible, set 'plate_boxes' to an empty array []."
+        "in the image, for privacy blurring. Each entry is an object {\"box_2d\": [ymin, xmin, ymax, xmax]} "
+        "where the four values are INTEGER coordinates normalized to a 0-1000 grid (0 at the top/left edge, "
+        "1000 at the bottom/right edge), in the exact order [ymin, xmin, ymax, xmax]. Draw the box tightly "
+        "around each plate and include partial or angled plates. If NO license plate is visible, set "
+        "'plate_boxes' to an empty array []."
     )
     msg = UserMessage(text=prompt, file_contents=[ImageContent(image_b64)])
     try:
@@ -182,12 +183,23 @@ async def recognize_car(image_b64: str) -> dict:
 
 
 def sanitize_plate_boxes(raw) -> list:
-    """Clamp/normalize the model's plate_boxes into a list of (x0,y0,x1,y1)
-    tuples in 0..1. Tolerates missing/garbled entries."""
+    """Normalize the model's plate_boxes into a list of (x0,y0,x1,y1) tuples in
+    0..1. Accepts Gemini's native box_2d = [ymin, xmin, ymax, xmax] on a 0-1000
+    grid (primary), a bare 4-number list, or legacy {x0,y0,x1,y1}. Tolerates
+    missing/garbled entries by skipping them."""
     boxes = []
     for p in (raw or []):
         try:
-            x0, y0, x1, y1 = float(p["x0"]), float(p["y0"]), float(p["x1"]), float(p["y1"])
+            if isinstance(p, dict) and "box_2d" in p:
+                ymin, xmin, ymax, xmax = (float(v) for v in p["box_2d"])
+                x0, y0, x1, y1 = xmin / 1000.0, ymin / 1000.0, xmax / 1000.0, ymax / 1000.0
+            elif isinstance(p, (list, tuple)) and len(p) == 4:
+                ymin, xmin, ymax, xmax = (float(v) for v in p)
+                x0, y0, x1, y1 = xmin / 1000.0, ymin / 1000.0, xmax / 1000.0, ymax / 1000.0
+            else:
+                x0, y0, x1, y1 = float(p["x0"]), float(p["y0"]), float(p["x1"]), float(p["y1"])
+                if max(x0, y0, x1, y1) > 1.0:  # legacy 0-1000 values slipped in
+                    x0, y0, x1, y1 = x0 / 1000.0, y0 / 1000.0, x1 / 1000.0, y1 / 1000.0
         except (KeyError, TypeError, ValueError):
             continue
         x0, x1 = sorted((max(0.0, min(1.0, x0)), max(0.0, min(1.0, x1))))
@@ -207,7 +219,7 @@ def blur_plate_regions(clean_b64: str, boxes: list) -> str:
     try:
         img = Image.open(io.BytesIO(base64.b64decode(clean_b64))).convert("RGB")
         w, h = img.size
-        pad = 0.08  # expand a little so the whole plate + border is covered
+        pad = 0.12  # expand generously so the whole plate + border is covered
         for (x0, y0, x1, y1) in boxes:
             bw, bh = (x1 - x0), (y1 - y0)
             px0 = max(0, int((x0 - bw * pad) * w))
