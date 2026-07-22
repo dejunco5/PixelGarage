@@ -4,6 +4,7 @@ import { MapContainer, TileLayer, Marker, useMap } from "react-leaflet";
 import { MapPin, User } from "lucide-react";
 import { API } from "@/lib/api";
 import CardMediaToggle from "@/components/CardMediaToggle";
+import SpriteVignette from "@/components/SpriteVignette";
 import ReactionBar from "@/components/ReactionBar";
 import SpotlightPills from "@/components/SpotlightPills";
 import { formatWhen, carIcon, formatColorLivery, formatTrim, placeLabelFromAddress } from "@/lib/mapUtils";
@@ -125,6 +126,7 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
               }}
               className="h-full w-full cursor-zoom-in object-cover animate-in fade-in duration-300"
             />
+            {mode === "sprite" && hasSprite && <SpriteVignette testid={`feed-vignette-${item.id}`} />}
             {hasSprite && overlayVisible && (
               <div className="absolute left-2 top-2">
                 <CardMediaToggle mode={mode} setMode={setMode} testid={`feed-toggle-${item.id}`} />

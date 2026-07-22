@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
-import { RotateCcw, Car, Check, Repeat, Loader2, Key, Share2, PenLine, Tag, Wand2 } from "lucide-react";
+import { RotateCcw, Car, Check, Repeat, Loader2, Key, Share2, PenLine, Tag } from "lucide-react";
 import { shareSprite } from "@/lib/share";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import RarityBadge from "@/components/RarityBadge";
 import api from "@/lib/api";
 import { celebrate } from "@/lib/badges";
 import { toast } from "sonner";
-import { useConfirm } from "@/context/ConfirmContext";
+
 import { formatColorLivery, formatTrim } from "@/lib/mapUtils";
 import { VehicleTraitSelector } from "@/components/VehicleTraits";
 import SignUpNudge from "@/components/SignUpNudge";
@@ -37,13 +37,10 @@ export default function ResultView({
   setTraits,
   demo = false,
   onSignup,
-  onReforge,
 }) {
   const vt = (result.vehicle_type || "").toLowerCase();
   const unknown = !vt || ["none", "unknown", "n/a"].includes(vt);
   const trim = formatTrim(result);
-  const confirm = useConfirm();
-  const [reforging, setReforging] = useState(false);
   const [rarity, setRarity] = useState(null);
 
   useEffect(() => {
@@ -84,22 +81,6 @@ export default function ResultView({
     };
   }, [unknown, result.make, result.model, result.vehicle_type, result.livery]);
   const spriteSrc = result.sprite_image;
-
-  const reforge = async () => {
-    if (reforging || !onReforge) return;
-    const ok = await confirm({
-      title: "Re-forge this sprite?",
-      description: "Re-runs pixel-art generation from your photo (a few seconds) and replaces the current sprite. Use this if the sprite came out wrong — e.g. a coloured vehicle rendered blank.",
-      confirmText: "Re-forge",
-    });
-    if (!ok) return;
-    setReforging(true);
-    try {
-      await onReforge();
-    } finally {
-      setReforging(false);
-    }
-  };
 
   return (
     <section data-testid="result-view">
@@ -182,18 +163,6 @@ export default function ResultView({
                 >
                   <Repeat className="h-4 w-4" /> Collect &amp; Scan Another
                 </button>
-                {result.sprite_image && result.id && result.sprite_suspect && onReforge && (
-                  <button
-                    data-testid="reforge-sprite-btn"
-                    onClick={reforge}
-                    disabled={collecting || reforging}
-                    title="Re-forge sprite from your photo"
-                    className="btn-ghost-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-50"
-                  >
-                    {reforging ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
-                    {reforging ? "Re-forging…" : "Re-forge"}
-                  </button>
-                )}
               </>
             )
           )}
@@ -201,26 +170,6 @@ export default function ResultView({
       </div>
 
       <div className="mx-auto max-w-3xl">
-        {result.sprite_image && !unknown && result.sprite_suspect && onReforge && (
-          <div
-            data-testid="sprite-suspect-nudge"
-            className="mb-4 flex items-center gap-3 rounded-xl border-2 border-b-4 border-border bg-muted p-3"
-          >
-            <Wand2 className="h-5 w-5 shrink-0 text-primary" />
-            <p className="flex-1 font-nunito text-sm text-foreground">
-              This sprite looks incomplete — part of the vehicle may not have rendered. Try re-forging it.
-            </p>
-            <button
-              data-testid="reforge-nudge-btn"
-              onClick={reforge}
-              disabled={reforging}
-              className="btn-primary-cozy flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs disabled:opacity-60"
-            >
-              {reforging ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
-              {reforging ? "Re-forging…" : "Re-forge"}
-            </button>
-          </div>
-        )}
         {result.sprite_image && result.original_image && !unknown ? (
           <>
             <p className="mb-2 font-vt323 text-base uppercase tracking-widest text-muted-foreground">

@@ -33,10 +33,7 @@ class CarRecord(BaseModel):
     generation: Optional[str] = None  # short generation label (e.g. "1st generation", "S650")
     hint: Optional[str] = None  # friendly guidance shown when a scan is rejected
     original_image: str  # data URL
-    sprite_image: Optional[str] = None  # data URL (cutout composited on a background)
-    sprite_transparent: Optional[str] = None  # data URL, transparent PNG cutout (no background)
-    sprite_bg: Optional[str] = None  # id of the composited background
-    sprite_suspect: Optional[bool] = None  # sprite may be mis-keyed (interior hole) -> suggest re-forge
+    sprite_image: Optional[str] = None  # data URL / media ref — the AI sprite on its neutral background
     lat: Optional[float] = None
     lng: Optional[float] = None
     location_precision: Optional[str] = None

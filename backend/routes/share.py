@@ -18,10 +18,6 @@ router = APIRouter()
 MAX_COLLAGE = 6
 
 
-class ShareReq(BaseModel):
-    no_bg: bool = False
-
-
 def _shared_src(doc: dict) -> str | None:
     """Which sprite image a share should use (the sprite on its neutral background)."""
     return doc.get("sprite_image")
@@ -51,10 +47,8 @@ def _decode_data_url(data_url: str):
 
 @router.post("/garage/{record_id}/share")
 async def create_share_link(record_id: str, request: Request,
-                            body: ShareReq | None = None,
                             user: dict = Depends(current_user)):
-    """Owner-only. Mints (idempotently) a public share id for a record's SPRITE.
-    `no_bg` shares the transparent (background-free) sprite instead."""
+    """Owner-only. Mints (idempotently) a public share id for a record's SPRITE."""
     doc = await db.car_records.find_one(
         {"id": record_id, "user_id": user["user_id"]}, {"_id": 0}
     )
@@ -63,19 +57,15 @@ async def create_share_link(record_id: str, request: Request,
     if not doc.get("sprite_image"):
         raise HTTPException(status_code=400, detail="Only vehicles with a pixel sprite can be shared.")
 
-    # Only honour "no background" when a transparent cutout actually exists.
-    no_bg = False
-
     share_id = doc.get("share_id") or secrets.token_urlsafe(8)
     await db.car_records.update_one(
         {"id": record_id, "user_id": user["user_id"]},
-        {"$set": {"share_id": share_id, "shared": True, "share_no_bg": False}},
+        {"$set": {"share_id": share_id, "shared": True}},
     )
 
     base = _base_url(request)
     return {
         "share_id": share_id,
-        "no_bg": no_bg,
         "share_url": f"{base}/api/s/{share_id}",   # OG-rich link (share this)
         "page_url": f"{base}/s/{share_id}",         # direct React page
     }
@@ -96,7 +86,6 @@ async def get_shared_sprite(share_id: str):
         "body_type": doc.get("body_type"),
         "vehicle_type": doc.get("vehicle_type") or "Car",
         "sprite_image": _shared_src(doc),
-        "no_bg": bool(doc.get("share_no_bg")),
         "owner_name": doc.get("user_name"),
     }
 
@@ -105,7 +94,7 @@ async def get_shared_sprite(share_id: str):
 async def shared_sprite_image(share_id: str):
     """PUBLIC. Raw sprite bytes for OG/Twitter image previews."""
     doc = await db.car_records.find_one(
-        {"share_id": share_id}, {"_id": 0, "sprite_image": 1, "sprite_transparent": 1, "share_no_bg": 1}
+        {"share_id": share_id}, {"_id": 0, "sprite_image": 1}
     )
     if not doc or not doc.get("sprite_image"):
         raise HTTPException(status_code=404, detail="Shared sprite not found")
@@ -256,7 +245,7 @@ async def shared_polaroid_image(share_id: str):
     """PUBLIC. Branded pixel-art Polaroid of the shared sprite (OG + downloads)."""
     doc = await db.car_records.find_one(
         {"share_id": share_id},
-        {"_id": 0, "sprite_image": 1, "sprite_transparent": 1, "share_no_bg": 1,
+        {"_id": 0, "sprite_image": 1,
          "make": 1, "model": 1, "year": 1, "vehicle_type": 1},
     )
     if not doc or not doc.get("sprite_image"):
@@ -327,14 +316,13 @@ async def shared_sprite_page(share_id: str, request: Request):
 
 class GarageShareRequest(BaseModel):
     record_ids: List[str]
-    no_bg: bool = False
 
 
 async def _user_by_garage_share(share_id: str):
     return await db.users.find_one({"garage_share_id": share_id}, {"_id": 0})
 
 
-def _collage_src(rec: dict, no_bg: bool = False) -> str | None:
+def _collage_src(rec: dict) -> str | None:
     """Sprite image (on its neutral background)."""
     return rec.get("sprite_image")
 
@@ -347,7 +335,7 @@ async def _collage_records(user: dict):
     docs = await db.car_records.find(
         {"id": {"$in": ids}, "user_id": user["user_id"], "sprite_image": {"$ne": None}},
         {"_id": 0, "id": 1, "make": 1, "model": 1, "year": 1, "vehicle_type": 1,
-         "color": 1, "sprite_image": 1, "sprite_transparent": 1},
+         "color": 1, "sprite_image": 1},
     ).to_list(MAX_COLLAGE * 2)
     by_id = {d["id"]: d for d in docs}
     return [by_id[i] for i in ids if i in by_id][:MAX_COLLAGE]
@@ -373,8 +361,7 @@ async def create_garage_share(req: GarageShareRequest, request: Request,
     share_id = user.get("garage_share_id") or secrets.token_urlsafe(8)
     await db.users.update_one(
         {"user_id": user["user_id"]},
-        {"$set": {"garage_share_id": share_id, "garage_share_records": ordered,
-                  "garage_share_no_bg": bool(req.no_bg)}},
+        {"$set": {"garage_share_id": share_id, "garage_share_records": ordered}},
     )
 
     base = _base_url(request)
@@ -396,7 +383,6 @@ async def get_garage_share(share_id: str):
     if not records:
         raise HTTPException(status_code=404, detail="Shared garage not found")
 
-    no_bg = bool(user.get("garage_share_no_bg"))
     total = await db.car_records.count_documents(
         {"user_id": user["user_id"], "sprite_image": {"$ne": None}}
     )
@@ -406,7 +392,6 @@ async def get_garage_share(share_id: str):
         "owner_picture": user.get("picture"),
         "total_sprites": total,
         "badges": len(user.get("earned_badges") or []),
-        "no_bg": no_bg,
         "sprites": [
             {
                 "id": r["id"],
@@ -415,7 +400,7 @@ async def get_garage_share(share_id: str):
                 "year": r.get("year"),
                 "vehicle_type": r.get("vehicle_type") or "Car",
                 "color": r.get("color"),
-                "sprite_image": _collage_src(r, no_bg),
+                "sprite_image": _collage_src(r),
             }
             for r in records
         ],
@@ -524,9 +509,8 @@ async def garage_collage_image(share_id: str):
     records = await _collage_records(user)
     if not records:
         raise HTTPException(status_code=404, detail="Shared garage not found")
-    no_bg = bool(user.get("garage_share_no_bg"))
     for rec in records:
-        rec["_sprite_bytes"] = await _resolve_sprite_bytes(_collage_src(rec, no_bg))
+        rec["_sprite_bytes"] = await _resolve_sprite_bytes(_collage_src(rec))
     png = _render_collage(records, user.get("name"))
     return Response(content=png, media_type="image/png",
                     headers={"Cache-Control": "public, max-age=3600"})
