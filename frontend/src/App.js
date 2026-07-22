@@ -2,7 +2,6 @@ import "@/App.css";
 import { useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Toaster } from "sonner";
-import { initDrawerScrollLock } from "@/lib/drawerScrollLock";
 import { AuthProvider } from "@/context/AuthContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -75,11 +74,6 @@ function AppRouter() {
 }
 
 function App() {
-  // Jump-free scroll lock for drawers (avoids vaul's iOS position:fixed jump).
-  useEffect(() => {
-    initDrawerScrollLock();
-  }, []);
-
   // Gentle parallax drift on the fixed vehicle-sprite background.
   useEffect(() => {
     let raf = 0;
