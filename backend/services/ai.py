@@ -254,12 +254,23 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
 
     framing_clause, background_clause = build_background_clause(vt, background or {"mode": "default"})
 
+    fidelity_clause = (
+        f"Faithfully reproduce the SPECIFIC {vt} shown in the reference photo — not a generic "
+        f"{vt}: match its exact body shape, proportions and stance, its exact paint colour and "
+        f"finish (gloss, matte or metallic, including any two-tone), and its distinctive details such "
+        f"as wheel/rim design, spoiler or body kit, roof type (e.g. coupe vs convertible), grille and "
+        f"headlight/taillight shapes. Do NOT add features it doesn't have or omit ones it clearly does, "
+        f"and omit any license-plate text. Keep ALL of this rendered in the SAME cel-shaded pixel-art "
+        f"style described above — stay stylised and NOT photorealistic. "
+    )
+
     prompt = (
         f"Create a clean, high-definition retro pixel art sprite of this exact {vt} (a {descriptor}). "
         f"{_sprite_angle_clause(vt)}"
         f"Strong cel-shaded video-game style: bold outlines, flat cel-shaded color bands with only a few "
         f"distinct shades, hard-edged specular highlights, crisp aliased pixel edges (not photorealistic, "
         f"no smooth gradients), vibrant colors matching the real vehicle. "
+        f"{fidelity_clause}"
         f"{livery_clause}"
         f"{framing_clause}Render "
         f"the vehicle's glass — windshield and windows — as realistic stylized glass: tinted and reflective "

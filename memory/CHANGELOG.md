@@ -1070,3 +1070,9 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 ## Sprite angle: explicitly preserve left/right facing (2026-07-22)
 - User saw the AI mirror a side-profile vehicle (left->right). Strengthened _sprite_angle_clause to explicitly preserve the exact LEFT/RIGHT facing direction and forbid mirroring/flipping/reversing, on top of matching the photo's camera angle.
 - Verified: 2 real AI runs on a left-facing Lamborghini photo both produced left-facing sprites (no flip). Style/framing/background unchanged.
+
+## Sprite fidelity clause for exact vehicle matching (2026-07-22)
+- Added a fidelity_clause to generate_sprite: reproduce the SPECIFIC vehicle in the photo (not a generic model) — exact body shape/proportions/stance, exact paint colour & finish (gloss/matte/metallic/two-tone), and distinctive details (wheel/rim design, spoiler/body kit, roof type, grille, head/taillight shapes); don't add/omit features; omit license-plate text.
+- Explicitly instructs to keep everything in the SAME cel-shaded pixel-art style — stylised, NOT photorealistic — so styling is unaffected.
+- All other rules (style clause, angle/facing, framing, glass, mirrors, background) unchanged.
+- Verified: real AI render of a blue McLaren 570S matched paint, wheels, side intake, skirt, taillights and proportions, kept correct left facing, and retained full pixel-art styling.
