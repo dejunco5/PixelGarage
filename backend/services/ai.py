@@ -288,7 +288,7 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
         return None
     if images:
         raw = base64.b64decode(images[0]["data"])
-        return finalize_sprite(raw)
+        return finalize_sprite(raw, background=background or {"mode": "default"})
     logger.error(f"Sprite gen returned no image. Response head: {str(_)[:300]}")
     return None
 

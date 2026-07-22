@@ -94,7 +94,9 @@ def build_background_clause(vt: str, bg: dict) -> tuple[str, str]:
         clause = (
             f"Place the {vt} on a COMPLETELY FLAT, UNIFORM, SOLID background in the single "
             f"solid color {bg['color']} — with NO gradient, texture, pattern, scenery or ground "
-            f"line. Add a subtle soft drop shadow beneath the {vt} and a gentle darkening "
+            f"line. The solid color MUST fill the ENTIRE frame edge to edge as a SQUARE 1:1 "
+            f"composition — absolutely NO white borders, margins, panels or letterbox bars anywhere. "
+            f"Add a subtle soft drop shadow beneath the {vt} and a gentle darkening "
             f"vignette toward the edges so the vehicle always stays clearly distinguishable "
             f"against the background. No watermark, single vehicle."
         )
@@ -104,7 +106,9 @@ def build_background_clause(vt: str, bg: dict) -> tuple[str, str]:
         clause = (
             f"Place the {vt} on a smooth VERTICAL linear gradient background transitioning from "
             f"{bg['color_top']} at the top to {bg['color_bottom']} at the bottom — with NO texture, "
-            f"pattern, scenery or ground line, just the clean gradient. Add a subtle soft drop "
+            f"pattern, scenery or ground line, just the clean gradient. The gradient MUST fill the "
+            f"ENTIRE frame edge to edge as a SQUARE 1:1 composition — absolutely NO white borders, "
+            f"margins, panels or letterbox bars anywhere. Add a subtle soft drop "
             f"shadow beneath the {vt} and a gentle scrim so the vehicle always stays clearly "
             f"distinguishable against the background. No watermark, single vehicle."
         )

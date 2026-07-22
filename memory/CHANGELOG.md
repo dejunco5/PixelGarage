@@ -1054,3 +1054,10 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - ReactionsContext gained seedReactions(records, targetType="vehicle") — first-write-wins batch seed that never clobbers an existing entry.
 - Feed list (FeedPage load), Recent Scenes (SceneGallery) and Scenes of the Week (SceneShowcase) now seed the store when their data arrives, so counts are already unified on first paint even when two lists loaded seconds apart (no tap required). Effects depend on the stable seedReactions ref to avoid refetch loops.
 - Verified (agent, preview): a seeded Porsche 911 with 2 hearts showed "2" on BOTH its feed-card reaction bar and its Scene-of-the-Week chip with no clicks/refresh. Seed data cleaned.
+
+## Fix: color/gradient sprite backgrounds now fill the whole frame (2026-07-22)
+- Root cause: services/sprites.py _pad_to_square filled the square padding with the render's corner-average color, which was white when the AI left light margins -> white bars (horizontal or vertical depending on the photo's orientation). The result slider also letterboxed the square sprite.
+- Backend: _pad_to_square now fills padding with the EXACT chosen background — solid hex for color mode, a reconstructed vertical gradient for gradient mode (row-aligned so portrait renders blend seamlessly); default/scene keep corner-average. finalize_sprite takes the validated `background` (passed from generate_sprite). Added _hex_rgb/_bg_canvas helpers.
+- Backend prompt (backgrounds.py): color & gradient clauses now demand the background fill the ENTIRE frame edge-to-edge as a SQUARE 1:1 composition with NO white borders/margins/panels/letterbox.
+- Frontend: BeforeAfterSlider images + ResultView sprite are now aspect-square (max-w-md) so a square sprite fills with no cream (bg-muted) letterbox bars.
+- Verified: unit test (color pad = exact hex on all corners; gradient pad = correct top/bottom; default unchanged; square untouched) AND real AI end-to-end — color sprite 1024² with purple corners (intended edge vignette), gradient sprite 1024² blue->navy top/bottom, both edge-to-edge with no white bars.

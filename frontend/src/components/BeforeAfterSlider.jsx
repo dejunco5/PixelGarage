@@ -86,7 +86,7 @@ export function BeforeAfterSlider({
         alt={afterAlt}
         data-testid={afterTestid}
         draggable={false}
-        className="block h-[300px] w-full bg-muted object-contain sm:h-[420px]"
+        className="block aspect-square w-full bg-muted object-contain"
       />
       {/* Before (photo) — overlay clipped to the handle position */}
       <div
@@ -98,7 +98,7 @@ export function BeforeAfterSlider({
           alt={beforeAlt}
           data-testid={beforeTestid}
           draggable={false}
-          className="block h-[300px] w-full bg-muted object-contain sm:h-[420px]"
+          className="block aspect-square w-full bg-muted object-contain"
         />
       </div>
 
