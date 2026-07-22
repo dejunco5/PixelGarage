@@ -47,7 +47,7 @@ const TIME_GREETING = {
   night: {
     badge: "Burning the midnight oil",
     title: (n) => `Night shift, ${n}?`,
-    subtitle: "The garage glows after dark — reforge a sprite or plan tomorrow's drive.",
+    subtitle: "The garage glows after dark — render a sprite or plan tomorrow's drive.",
   },
 };
 

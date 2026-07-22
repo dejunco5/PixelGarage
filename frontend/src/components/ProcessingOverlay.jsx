@@ -67,7 +67,7 @@ export default function ProcessingOverlay() {
         </div>
       </div>
       <p className="mt-4 font-nunito text-sm text-muted-foreground">
-        This can take 10-25 seconds while we identify it and forge your sprite.
+        This can take 10-25 seconds while we identify it and render your sprite.
       </p>
     </section>
   );

@@ -16,6 +16,7 @@ import CommunityPanel from "@/components/CommunityPanel";
 import WeeklyChallenge from "@/components/WeeklyChallenge";
 import EventsPanel from "@/components/EventsPanel";
 import FeedCard from "@/components/FeedCard";
+import SceneGallery from "@/components/SceneGallery";
 import EmptyState from "@/components/EmptyState";
 import RoutesGrid from "@/components/RoutesGrid";
 import AdSlot from "@/components/AdSlot";
@@ -530,6 +531,9 @@ export default function FeedPage() {
         <RoutesGrid mine={false} search={routeSearch} sort={routeSort} source={routeSource} tag={routeTag} following={followingOnly} lat={routeSort === "nearest" ? me?.lat ?? null : null} lng={routeSort === "nearest" ? me?.lng ?? null : null} />
       ) : (
         <>
+      {filterScene !== "scene" && !searching && (
+        <SceneGallery onOpenScenes={() => setFilterScene("scene")} />
+      )}
       {items && items.length > 0 && <AdSlot slot="" testid="ad-feed-top" className="mb-6" />}
 
       {items === null ? (

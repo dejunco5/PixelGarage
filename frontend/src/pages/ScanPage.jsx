@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Crown, ScanLine, PartyPopper, X } from "lucide-react";
+import { Crown, ScanLine, PartyPopper, X, Aperture } from "lucide-react";
 import api, { formatApiError } from "@/lib/api";
 import CapturePanel from "@/components/CapturePanel";
 import ProcessingOverlay from "@/components/ProcessingOverlay";
@@ -29,6 +29,13 @@ export default function ScanPage() {
   const [notes, setNotes] = useState("");
   const [traits, setTraits] = useState([]);
   const [background, setBackground] = useState({ mode: "default" });
+  const [captureImage, setCaptureImage] = useState(null);
+  const [canScan, setCanScan] = useState(false);
+
+  const handleCaptureChange = ({ image, canScan: ready }) => {
+    setCaptureImage(image);
+    setCanScan(ready);
+  };
   const { user, checkAuth, logout } = useAuth();
   const { settings, fireThemeEvent } = useSettings();
   const { holiday } = useTheme();
@@ -193,7 +200,7 @@ export default function ScanPage() {
       <PageHeader
         icon={ScanLine}
         title="Scan"
-        subtitle="Point your camera at any vehicle and the AI forges it into a pixel-art sprite."
+        subtitle="Point your camera at any vehicle and the AI renders it into a pixel-art sprite."
         testid="scan-header"
       />
       {aprilFools && !gagDismissed && status !== "processing" && (
@@ -298,7 +305,7 @@ export default function ScanPage() {
       ) : (
         <>
           <DailyQuests className="mb-6" only="scan" />
-          <CapturePanel onImage={handleImage} demo={user?.is_guest} />
+          <CapturePanel onChange={handleCaptureChange} demo={user?.is_guest} />
           {!user?.is_guest && (
             <BackgroundPicker value={background} onChange={setBackground} />
           )}
@@ -312,6 +319,21 @@ export default function ScanPage() {
               setEnabled={setLocEnabled}
             />
           )}
+          <div className="mt-6">
+            <button
+              data-testid="scan-analyze-btn"
+              disabled={!canScan}
+              onClick={() => captureImage && handleImage(captureImage)}
+              className="btn-primary-cozy flex w-full items-center justify-center gap-2 px-6 py-3.5 text-base disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Aperture className="h-4 w-4" /> Scan &amp; Analyze
+            </button>
+            {!canScan && (
+              <p className="mt-2 text-center font-nunito text-xs text-muted-foreground">
+                Add a photo{!user?.is_guest && " and confirm image rights"} to scan.
+              </p>
+            )}
+          </div>
         </>
       )}
 

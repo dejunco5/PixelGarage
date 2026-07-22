@@ -300,7 +300,7 @@ async def shared_sprite_page(share_id: str, request: Request):
     name = f'{doc.get("make") or ""} {doc.get("model") or ""}'.strip() or "A vehicle"
     year = doc.get("year")
     title = f"{name}" + (f" ({year})" if year else "") + " · PixelGarage"
-    desc = f"{name} — spotted and pixel-forged into a cel-shaded sprite on PixelGarage. Scan any vehicle to build your own pixel garage."
+    desc = f"{name} — spotted and pixel-rendered into a cel-shaded sprite on PixelGarage. Scan any vehicle to build your own pixel garage."
     img = f"{base}/api/s/{share_id}/polaroid.png"
     page = f"{base}/s/{share_id}"
 
@@ -554,7 +554,7 @@ async def garage_share_page(share_id: str, request: Request):
     base = _base_url(request)
     owner = user.get("name") or "A driver"
     title = f"{owner}'s pixel garage · PixelGarage"
-    desc = f"{owner} pixel-forged {len(records)} vehicle{'s' if len(records) != 1 else ''} on PixelGarage. Scan any vehicle to build your own pixel garage."
+    desc = f"{owner} pixel-rendered {len(records)} vehicle{'s' if len(records) != 1 else ''} on PixelGarage. Scan any vehicle to build your own pixel garage."
     img = f"{base}/api/gs/{share_id}/collage.png"
     page = f"{base}/gs/{share_id}"
 
