@@ -941,3 +941,7 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - **Issue 1 (Badge Vault handle missing)**: the drag-handle grabber rendered with height 0 — in Badge Vault's tall flex column (163 badges under max-h) flexbox shrank it away. Added `shrink-0` to the handle in `components/ui/drawer.jsx` (global, safe). Verified handle now 100x8px and visible.
 - **Issue 2 (notif popover overrun)**: desktop notification dropdown had rounded corners but square rows overran the bottom. Added `overflow-hidden` to the PopoverContent so the last row is clipped to the rounded corners. Verified overflow:hidden + 16px radius.
 - No changes reintroduced from the reverted iOS scroll-lock experiment; the vaul body handling is stock. (The separate iOS toolbar-jump concern, if any remains, is independent of this trigger fix.)
+
+## Fix: notification popover runs off-screen on iPhone landscape (2026-07-22)
+- **Cause**: in landscape, iPhone width >= 768px so the bell uses the desktop Popover (not the drawer). Its list had a fixed `max-h-[24rem]` (384px), taller than the short landscape viewport (~390px), so with >4 notifications it overran the bottom.
+- **Fix** (`NotificationBell.jsx` desktop Popover): capped the popover at `max-h-[min(32rem,var(--radix-popover-content-available-height))]`, made it a flex column, and changed the list to `flex-1 min-h-0 overflow-y-auto` so it fills the available space and scrolls internally. Verified at 844x390: popover height 335px, bottom within viewport, list scrollable, all notifications reachable.
