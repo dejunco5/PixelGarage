@@ -10,9 +10,7 @@ import DiscordIcon from "@/components/DiscordIcon";
 import PageHeader from "@/components/PageHeader";
 import { DISCORD_URL } from "@/lib/discord";
 
-const CONTACT_EMAIL = "info@pixelgarage.net";
-const DEV_EMAIL = "dev@pixelgarage.net";
-const DMCA_EMAIL = "dmca@pixelgarage.net";
+const SUPPORT_EMAIL = "dev@pixelgarage.net";
 
 const CATEGORIES = [
   { value: "feature", label: "Feature request" },
@@ -174,7 +172,7 @@ export default function SupportPage() {
         testid="support-header"
       />
       <p className="-mt-4 mb-8 max-w-2xl font-nunito text-sm text-muted-foreground">
-        Prefer email? Reach us any time at {mailto(CONTACT_EMAIL, "support-contact-email")}.
+        Prefer email? Reach us any time at {mailto(SUPPORT_EMAIL, "support-contact-email")}.
       </p>
 
       {/* Action buttons */}
@@ -240,9 +238,8 @@ export default function SupportPage() {
       </div>
 
       <p className="max-w-2xl font-nunito text-sm text-muted-foreground">
-        Prefer email? Reach us at {mailto(CONTACT_EMAIL, "contact-email-link")} for general questions,{" "}
-        {mailto(DEV_EMAIL, "bug-email-link")} for bugs, or {mailto(DMCA_EMAIL, "dmca-email-link")} for
-        copyright notices.
+        Prefer email? Reach us any time at {mailto(SUPPORT_EMAIL, "contact-email-link")} for general
+        questions, bug reports, or copyright notices.
       </p>
 
       {/* ---------- Contact modal ---------- */}
