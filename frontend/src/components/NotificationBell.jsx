@@ -45,6 +45,8 @@ const SWIPE_THRESHOLD = 84;
 const HINT_KEY = "pg-notif-swipe-hint-seen";
 // Re-show the swipe hint for drivers who haven't opened notifications in a week.
 const HINT_TTL = 7 * 24 * 60 * 60 * 1000;
+// Persist which date sections the driver collapsed, across opens/sessions.
+const COLLAPSE_KEY = "pg-notif-collapsed";
 
 function timeAgo(iso) {
   const d = new Date(iso);
@@ -250,7 +252,21 @@ export default function NotificationBell() {
   const [filter, setFilter] = useState("all");
   const [loadingMore, setLoadingMore] = useState(false);
   const [byType, setByType] = useState({});
-  const [collapsed, setCollapsed] = useState({});
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(COLLAPSE_KEY)) || {};
+    } catch {
+      return {};
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(COLLAPSE_KEY, JSON.stringify(collapsed));
+    } catch {
+      /* ignore quota / private-mode errors */
+    }
+  }, [collapsed]);
 
   // Lock background scroll while the desktop/landscape popover is open.
   // NOTE: we deliberately do NOT set overflow:hidden on <html>. Doing so turns
@@ -405,6 +421,23 @@ export default function NotificationBell() {
     await api.post("/notifications/read-all").catch(() => {});
   };
 
+  // Mark every unread item within one date section (Today / This week / Earlier).
+  const markGroupRead = (groupItems) => {
+    const unreadItems = groupItems.filter((x) => !x.read);
+    if (unreadItems.length === 0) return;
+    const ids = new Set(unreadItems.map((x) => x.id));
+    setItems((prev) => (prev || []).map((x) => (ids.has(x.id) ? { ...x, read: true } : x)));
+    setUnread((u) => Math.max(0, u - unreadItems.length));
+    setByType((prev) => {
+      const next = { ...prev };
+      unreadItems.forEach((x) => {
+        next[x.type] = Math.max(0, (next[x.type] || 0) - 1);
+      });
+      return next;
+    });
+    unreadItems.forEach((x) => api.post(`/notifications/${x.id}/read`).catch(() => {}));
+  };
+
   const clearAll = async () => {
     const ok = await confirm({
       title: "Clear all notifications?",
@@ -527,30 +560,45 @@ export default function NotificationBell() {
       <>
         {groupByDate(items).map((group) => {
           const isCollapsed = !!collapsed[group.key];
+          const groupUnread = group.items.filter((x) => !x.read).length;
           return (
             <div key={group.key} data-testid={`notif-group-${group.key}`}>
-              <button
-                type="button"
-                data-testid={`notif-group-toggle-${group.key}`}
-                aria-expanded={!isCollapsed}
-                onClick={() =>
-                  setCollapsed((c) => ({ ...c, [group.key]: !c[group.key] }))
-                }
-                className="sticky top-0 z-20 flex w-full items-center gap-2 bg-card px-4 py-1.5 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground backdrop-blur transition-colors hover:text-foreground"
-              >
-                <ChevronRight
-                  className={`h-3 w-3 shrink-0 transition-transform duration-200 ${
-                    isCollapsed ? "" : "rotate-90"
-                  }`}
-                />
-                <span>{group.label}</span>
-                <span
-                  data-testid={`notif-group-count-${group.key}`}
-                  className="ml-auto flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-muted px-1 font-fredoka text-[10px] font-bold text-muted-foreground"
+              <div className="sticky top-0 z-20 flex w-full items-center gap-2 bg-card px-4 py-1.5 backdrop-blur">
+                <button
+                  type="button"
+                  data-testid={`notif-group-toggle-${group.key}`}
+                  aria-expanded={!isCollapsed}
+                  onClick={() =>
+                    setCollapsed((c) => ({ ...c, [group.key]: !c[group.key] }))
+                  }
+                  className="flex min-w-0 flex-1 items-center gap-2 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  {group.items.length}
-                </span>
-              </button>
+                  <ChevronRight
+                    className={`h-3 w-3 shrink-0 transition-transform duration-200 ${
+                      isCollapsed ? "" : "rotate-90"
+                    }`}
+                  />
+                  <span>{group.label}</span>
+                  <span
+                    data-testid={`notif-group-count-${group.key}`}
+                    className="flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-muted px-1 font-fredoka text-[10px] font-bold text-muted-foreground"
+                  >
+                    {group.items.length}
+                  </span>
+                </button>
+                {groupUnread > 0 && (
+                  <button
+                    type="button"
+                    data-testid={`notif-group-read-${group.key}`}
+                    onClick={() => markGroupRead(group.items)}
+                    title={`Mark ${group.label} as read`}
+                    aria-label={`Mark ${group.label} as read`}
+                    className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-0.5 font-fredoka text-[10px] font-semibold uppercase tracking-wide text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    <CheckCheck className="h-3.5 w-3.5" /> Read
+                  </button>
+                )}
+              </div>
               {!isCollapsed && (
                 <ul className="flex flex-col">
                   {group.items.map((n) => (
