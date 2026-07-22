@@ -1061,3 +1061,8 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - Backend prompt (backgrounds.py): color & gradient clauses now demand the background fill the ENTIRE frame edge-to-edge as a SQUARE 1:1 composition with NO white borders/margins/panels/letterbox.
 - Frontend: BeforeAfterSlider images + ResultView sprite are now aspect-square (max-w-md) so a square sprite fills with no cream (bg-muted) letterbox bars.
 - Verified: unit test (color pad = exact hex on all corners; gradient pad = correct top/bottom; default unchanged; square untouched) AND real AI end-to-end — color sprite 1024² with purple corners (intended edge vignette), gradient sprite 1024² blue->navy top/bottom, both edge-to-edge with no white bars.
+
+## Sprite angle now follows the submitted photo (2026-07-22)
+- Removed type-specific camera-angle logic in services/ai.py (_SPRITE_SIDE_PROFILE, _SPRITE_TOP_HERO and the branching in _sprite_angle_clause). The function now returns a single clause instructing the AI to match the SAME camera angle/orientation/viewpoint as the vehicle in the reference photo (no forced 3/4 front / side / top-hero per type).
+- All other sprite rendering rules (cel-shaded pixel-art style, ~85% centered framing, glass, mirrors, backgrounds) are unchanged.
+- Verified: real AI run on a pure side-profile Lamborghini photo now produces a side-profile sprite (previously the default 'Car' type forced a 3/4 front angle). Style/framing preserved.
