@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Sparkles, ChevronRight } from "lucide-react";
+import { Sparkles, ChevronRight, User } from "lucide-react";
 import api from "@/lib/api";
 import SpriteVignette from "@/components/SpriteVignette";
+import ScenePopout from "@/components/ScenePopout";
 
 // Highlights the most recent AI-scene sprites from the community as a horizontal
-// showcase strip. Self-hides when there are no scenes yet.
+// showcase strip. Tapping a card opens the sprite popout; tapping the driver
+// opens their profile. Self-hides when there are no scenes yet.
 export default function SceneGallery({ onOpenScenes }) {
   const [scenes, setScenes] = useState(null);
+  const [popScene, setPopScene] = useState(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -43,13 +46,20 @@ export default function SceneGallery({ onOpenScenes }) {
 
       <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
         {scenes.map((item) => (
-          <button
+          <div
             key={item.id}
-            type="button"
+            role="button"
+            tabIndex={0}
             data-testid={`scene-gallery-item-${item.id}`}
-            onClick={() => item.user_id && navigate(`/u/${item.user_id}`)}
+            onClick={() => setPopScene(item)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setPopScene(item);
+              }
+            }}
             title={`${item.make || ""} ${item.model || ""}`.trim()}
-            className="group relative w-36 shrink-0 overflow-hidden rounded-xl border-2 border-border bg-card transition-transform hover:-translate-y-1 hover:border-primary"
+            className="group relative w-36 shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 border-border bg-card transition-transform hover:-translate-y-1 hover:border-primary"
           >
             <div className="relative aspect-square w-full overflow-hidden bg-muted">
               {item.sprite_image && (
@@ -62,17 +72,42 @@ export default function SceneGallery({ onOpenScenes }) {
               )}
               <SpriteVignette />
             </div>
-            <div className="truncate px-2 py-1.5 text-left">
+            <div className="px-2 py-1.5 text-left">
               <p className="truncate font-fredoka text-xs font-bold text-foreground">
                 {item.make} {item.model}
               </p>
-              <p className="truncate font-nunito text-[11px] text-muted-foreground">
-                {item.user_name || "A driver"}
-              </p>
+              <button
+                type="button"
+                data-testid={`scene-gallery-driver-${item.id}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (item.user_id) navigate(`/u/${item.user_id}`);
+                }}
+                disabled={!item.user_id}
+                className="mt-0.5 flex max-w-full items-center gap-1.5 transition-opacity hover:opacity-70 disabled:cursor-default disabled:opacity-100"
+                title={item.user_id ? "View driver profile" : undefined}
+              >
+                {item.user_picture ? (
+                  <img
+                    src={item.user_picture}
+                    alt="driver"
+                    className="h-4 w-4 shrink-0 rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+                    <User className="h-2.5 w-2.5" />
+                  </span>
+                )}
+                <span className="truncate font-nunito text-[11px] text-muted-foreground">
+                  {item.user_name || "A driver"}
+                </span>
+              </button>
             </div>
-          </button>
+          </div>
         ))}
       </div>
+
+      <ScenePopout scene={popScene} onClose={() => setPopScene(null)} />
     </section>
   );
 }
