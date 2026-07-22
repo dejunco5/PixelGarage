@@ -12,6 +12,7 @@ from services.rarity import compute_rarity
 from services.notifications import (
     notify_reaction, notify_most_loved_top, notify_rarest_find,
     notify_most_loved_overtaken, notify_most_loved_reclaimed,
+    notify_scene_of_week,
 )
 
 router = APIRouter()
@@ -689,42 +690,62 @@ async def top_hearts(limit: int = 6, user: dict = Depends(current_user)):
 
 _SCENE_PROJ = {
     "_id": 0, "id": 1, "make": 1, "model": 1, "year": 1, "color": 1,
-    "sprite_image": 1, "user_id": 1, "user_name": 1, "vehicle_type": 1,
-    "created_at": 1, "bg_mode": 1,
+    "sprite_image": 1, "user_id": 1, "user_name": 1, "user_picture": 1,
+    "vehicle_type": 1, "created_at": 1, "bg_mode": 1,
 }
 
 
 @router.get("/community/scene-of-week")
 async def scene_of_week(user: dict = Depends(current_user)):
-    """Featured AI-scene sprite: most-reacted scene in the last 7 days, falling
-    back to the newest. Returns null (+ total) until the community has a few scenes."""
+    """Scenes of the Week: the top 3 AI-scene sprites ranked by reactions in the
+    last 7 days (ties broken by newest), falling back to the newest scenes when
+    there aren't enough reacted ones. Also nudges the #1 driver once per week."""
     base = {**known_filter(user), "bg_mode": "scene", "sprite_image": {"$ne": None}}
     total = await db.car_records.count_documents(base)
-    if total < 3:
-        return {"featured": None, "total": total}
+    if total == 0:
+        return {"scenes": [], "total": 0}
 
     scene_ids = await db.car_records.distinct("id", base)
     since = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
-    featured_id = None
+    counts = {}
     if scene_ids:
         rows = await db.reactions.aggregate([
             {"$match": {"target_type": "vehicle", "target_id": {"$in": scene_ids}, "created_at": {"$gte": since}}},
             {"$group": {"_id": "$target_id", "c": {"$sum": 1}}},
-            {"$sort": {"c": -1}},
-            {"$limit": 1},
-        ]).to_list(1)
-        if rows:
-            featured_id = rows[0]["_id"]
+        ]).to_list(1000)
+        counts = {r["_id"]: r["c"] for r in rows}
 
-    if featured_id:
-        doc = await db.car_records.find_one({**base, "id": featured_id}, _SCENE_PROJ)
-    else:
-        doc = await db.car_records.find_one(base, _SCENE_PROJ, sort=[("created_at", -1)])
-    if not doc:
-        return {"featured": None, "total": total}
+    chosen = []
+    if counts:
+        reacted = await db.car_records.find(
+            {**base, "id": {"$in": list(counts.keys())}}, _SCENE_PROJ
+        ).to_list(1000)
+        reacted.sort(key=lambda d: (counts.get(d["id"], 0), d.get("created_at") or ""), reverse=True)
+        chosen = reacted[:3]
 
-    await attach("vehicle", [doc], user.get("user_id"))
-    return {"featured": doc, "total": total}
+    seen = {d["id"] for d in chosen}
+    if len(chosen) < 3:
+        fill = await db.car_records.find(
+            {**base, "id": {"$nin": list(seen)}}, _SCENE_PROJ
+        ).sort("created_at", -1).limit(3 - len(chosen)).to_list(3)
+        chosen.extend(fill)
+
+    await attach("vehicle", chosen, user.get("user_id"))
+    if chosen:
+        await _maybe_notify_scene_winner(chosen[0])
+    return {"scenes": chosen, "total": total}
+
+
+async def _maybe_notify_scene_winner(doc):
+    """Nudge the #1 Scene of the Week driver, deduped once per ISO week. Skips
+    guest/persona-owned scenes."""
+    owner_id, label = await _resolve_spotlight_owner(doc["id"])
+    if not owner_id:
+        return
+    week = datetime.now(timezone.utc).strftime("%G-W%V")
+    await notify_scene_of_week(
+        owner_id, label, doc["id"], dedupe_key=f"scene_week:{doc['id']}:{week}"
+    )
 
 
 

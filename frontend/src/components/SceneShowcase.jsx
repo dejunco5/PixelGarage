@@ -1,76 +1,112 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Trophy, Heart } from "lucide-react";
+import { Trophy, Heart, User } from "lucide-react";
 import api from "@/lib/api";
 import SpriteVignette from "@/components/SpriteVignette";
-import SceneGallery from "@/components/SceneGallery";
+import ScenePopout from "@/components/ScenePopout";
 
-// Discover-tab Scenes module: a "Scene of the Week" hero (most-reacted scene of
-// the last 7 days, else newest) sitting directly above the reused Recent Scenes
-// strip, so the whole thing reads as one cohesive feature. Hidden until the
-// community has at least a few scenes.
+// Discover-tab "Scenes of the Week": the top 3 scenes ranked by reactions over
+// the last 7 days (falling back to newest). Tapping a card opens the sprite
+// popout; tapping the driver opens their profile. Self-hides with no scenes.
 export default function SceneShowcase() {
-  const [data, setData] = useState(null);
+  const [scenes, setScenes] = useState(null);
+  const [popScene, setPopScene] = useState(null);
   const navigate = useNavigate();
 
   useEffect(() => {
     let alive = true;
     api
       .get("/community/scene-of-week")
-      .then(({ data }) => alive && setData(data))
-      .catch(() => alive && setData({ featured: null, total: 0 }));
+      .then(({ data }) => alive && setScenes(Array.isArray(data?.scenes) ? data.scenes : []))
+      .catch(() => alive && setScenes([]));
     return () => {
       alive = false;
     };
   }, []);
 
-  if (!data || !data.featured || (data.total || 0) < 3) return null;
-  const f = data.featured;
-  const hearts = f.reactions?.heart || 0;
-  const name = `${f.make || ""} ${f.model || ""}`.trim() || "Vehicle";
+  if (!scenes || scenes.length === 0) return null;
 
   return (
-    <section data-testid="scene-showcase" className="space-y-5">
-      <div>
-        <h2 className="mb-3 flex items-center gap-2 font-fredoka text-base font-bold text-foreground">
-          <Trophy className="h-4 w-4 text-amber-500" /> Scene of the Week
-        </h2>
-        <button
-          type="button"
-          data-testid="scene-of-week-hero"
-          onClick={() => f.user_id && navigate(`/u/${f.user_id}`)}
-          className="card-cozy flex w-full items-center gap-4 p-4 text-left transition-transform hover:-translate-y-0.5 hover:border-primary"
-        >
-          <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-xl border-2 border-border bg-muted sm:h-36 sm:w-36">
-            {f.sprite_image && (
-              <img
-                src={f.sprite_image}
-                alt={name}
-                loading="lazy"
-                className="h-full w-full object-cover"
-              />
-            )}
-            <SpriteVignette />
-            <span className="absolute left-1.5 top-1.5 flex items-center gap-1 rounded-full bg-amber-500 px-2 py-0.5 font-fredoka text-[10px] font-bold uppercase tracking-wide text-white shadow">
-              <Trophy className="h-3 w-3" /> Featured
-            </span>
-          </div>
-          <div className="min-w-0 flex-1">
-            <h3 className="truncate font-fredoka text-lg font-bold text-foreground">{name}</h3>
-            <p className="mt-0.5 truncate font-nunito text-sm text-muted-foreground">
-              by {f.user_name || "a driver"}
-            </p>
-            {hearts > 0 && (
-              <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-muted px-2 py-1 font-fredoka text-xs font-semibold text-foreground">
-                <Heart className="h-3.5 w-3.5 text-rose-500" /> {hearts}
-              </span>
-            )}
-            <p className="mt-2 font-nunito text-xs text-primary">Tap to view {f.user_name ? `${f.user_name}'s` : "the"} garage →</p>
-          </div>
-        </button>
+    <section data-testid="scene-showcase" className="space-y-3">
+      <h2 className="flex items-center gap-2 font-fredoka text-base font-bold text-foreground">
+        <Trophy className="h-4 w-4 text-amber-500" /> Scenes of the Week
+      </h2>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {scenes.map((s, i) => {
+          const hearts = s.reactions?.heart || 0;
+          const name = `${s.make || ""} ${s.model || ""}`.trim() || "Vehicle";
+          return (
+            <div
+              key={s.id}
+              role="button"
+              tabIndex={0}
+              data-testid={`scene-of-week-item-${s.id}`}
+              onClick={() => setPopScene(s)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setPopScene(s);
+                }
+              }}
+              className="card-cozy flex cursor-pointer flex-col overflow-hidden p-0 text-left transition-transform hover:-translate-y-0.5 hover:border-primary"
+            >
+              <div className="relative aspect-square w-full overflow-hidden bg-muted">
+                {s.sprite_image && (
+                  <img
+                    src={s.sprite_image}
+                    alt={name}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                )}
+                <SpriteVignette />
+                {i === 0 && (
+                  <span className="absolute left-1.5 top-1.5 flex items-center gap-1 rounded-full bg-amber-500 px-2 py-0.5 font-fredoka text-[10px] font-bold uppercase tracking-wide text-white shadow">
+                    <Trophy className="h-3 w-3" /> Featured
+                  </span>
+                )}
+                {hearts > 0 && (
+                  <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 font-fredoka text-[11px] font-semibold text-white backdrop-blur-sm">
+                    <Heart className="h-3 w-3 text-rose-400" /> {hearts}
+                  </span>
+                )}
+              </div>
+              <div className="px-3 py-2">
+                <p className="truncate font-fredoka text-sm font-bold text-foreground">{name}</p>
+                <button
+                  type="button"
+                  data-testid={`scene-of-week-driver-${s.id}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (s.user_id) navigate(`/u/${s.user_id}`);
+                  }}
+                  disabled={!s.user_id}
+                  className="mt-1 flex max-w-full items-center gap-1.5 transition-opacity hover:opacity-70 disabled:cursor-default disabled:opacity-100"
+                  title={s.user_id ? "View driver profile" : undefined}
+                >
+                  {s.user_picture ? (
+                    <img
+                      src={s.user_picture}
+                      alt="driver"
+                      className="h-5 w-5 shrink-0 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+                      <User className="h-3 w-3" />
+                    </span>
+                  )}
+                  <span className="truncate font-nunito text-xs text-muted-foreground">
+                    {s.user_name || "a driver"}
+                  </span>
+                </button>
+              </div>
+            </div>
+          );
+        })}
       </div>
 
-      <SceneGallery />
+      <ScenePopout scene={popScene} onClose={() => setPopScene(null)} />
     </section>
   );
 }

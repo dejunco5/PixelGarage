@@ -1021,3 +1021,11 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - Frontend: new components/SceneShowcase.jsx = "Scene of the Week" hero (FEATURED ribbon, name, creator, heart count, tap->owner profile) stacked directly above the REUSED SceneGallery "Recent Scenes" strip, so it reads as one cohesive module. Hidden entirely until total>=3 scenes.
 - Placement per user: SceneShowcase added to the Community DISCOVER tab (above CommunityPanel). The Vehicles feed keeps its existing standalone Recent Scenes strip unchanged.
 - Verified: endpoint picks most-reacted (seeded Mazda RX-7 w/ 3 hearts over newer Honda NSX; total 5); Discover renders hero + strip cohesively (incl. a real user's live neon-scene Jeep). Seed records + reactions cleaned up.
+
+## Scenes of the Week refactor — top 3 + winner notification + scene popout (2026-07-22)
+- Backend: GET /community/scene-of-week now returns {scenes: [top 3], total}. Ranked by reactions in the last 7 days (ties broken by newest created_at), filled with newest scenes when fewer than 3 reacted ones exist. _SCENE_PROJ now includes user_picture. Shows as few as 1 scene (threshold dropped from >=3).
+- Backend: new notify_scene_of_week() + _maybe_notify_scene_winner() nudges the #1 scene driver, deduped once per ISO week (dedupe_key scene_week:{id}:{week}). Fires lazily on Discover load (matches existing spotlight pattern; no scheduler). Skips guest/persona owners.
+- Frontend: SceneShowcase.jsx rewritten -> "Scenes of the Week" top-3 grid (Featured badge on #1 only, heart count chip, driver avatar+name). Removed the embedded SceneGallery so Recent Scenes lives ONLY on the Vehicles feed.
+- Frontend: new components/ScenePopout.jsx = sprite zoom dialog (mirrors FeedCard image popout). Tapping a scene card (both Scenes of the Week and Recent Scenes) opens it; avatar/name click stops propagation and navigates to the driver's public profile.
+- Frontend: SceneGallery.jsx cards now open the popout on tap and show driver avatars next to names.
+- Verified (agent): API returns 3 items, correct tie-break by newest, avatars present, winner notif deduped (1 after repeat calls). UI screenshots confirm top-3 grid with Featured badge + avatars, no Recent Scenes in Discover, and scene popout opens with sprite + driver row. Seed data cleaned.

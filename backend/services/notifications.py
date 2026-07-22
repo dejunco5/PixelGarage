@@ -288,6 +288,17 @@ async def notify_most_loved_reclaimed(user_id, vehicle_label, vehicle_id, dedupe
     )
 
 
+async def notify_scene_of_week(user_id, vehicle_label, vehicle_id, dedupe_key=None):
+    await notify(
+        user_id, "spotlight",
+        "Scene of the Week winner! 🏆",
+        f"Your {vehicle_label} scene is the community's Scene of the Week. Nice shot!",
+        "Trophy",
+        link="/feed?view=discover",
+        dedupe_key=dedupe_key,
+    )
+
+
 async def notify_leaderboard(user_id, rank, dedupe_key=None):
     await notify(
         user_id, "leaderboard",
