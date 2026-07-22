@@ -19,9 +19,10 @@ import HolidayEffects from "@/components/HolidayEffects";
 import HolidayBanner from "@/components/HolidayBanner";
 import HolidayTableReminder from "@/components/HolidayTableReminder";
 import {
-  Drawer, DrawerTrigger, DrawerContent, DrawerHeader, DrawerTitle,
+  Drawer, DrawerContent, DrawerHeader, DrawerTitle,
 } from "@/components/ui/drawer";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { useIsTouch } from "@/hooks/useIsTouch";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -51,6 +52,10 @@ export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
   const isMobile = useIsMobile();
+  const isTouch = useIsTouch();
+  // Touch devices (incl. iPhone landscape, which is past the mobile width) use
+  // the tap-friendly account Drawer — Radix dropdowns need two taps on touch.
+  const useDrawerMenu = isMobile || isTouch;
   const isGuest = user?.is_guest;
 
   // Guests explore read-only; personal (write) destinations nudge to sign up
@@ -171,30 +176,29 @@ export default function Layout() {
 
             <NotificationBell />
 
-            {isMobile ? (
+            {useDrawerMenu ? (
               <Drawer open={menuOpen} onOpenChange={setMenuOpen}>
-                <DrawerTrigger asChild>
-                  <button
-                    data-testid="user-menu-btn"
-                    title="Account menu"
-                    className="relative flex items-center gap-1 rounded-xl border-2 border-b-4 border-border bg-card py-1 pl-1 pr-1.5 text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
-                  >
-                    {user?.picture ? (
-                      <img src={user.picture} alt="" className="h-7 w-7 rounded-lg object-cover" />
-                    ) : (
-                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/15 text-primary">
-                        <User className="h-4 w-4" />
-                      </span>
-                    )}
-                    <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-                    {adminUnread > 0 && (
-                      <span
-                        data-testid="user-menu-admin-dot"
-                        className="absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-card bg-destructive"
-                      />
-                    )}
-                  </button>
-                </DrawerTrigger>
+                <button
+                  data-testid="user-menu-btn"
+                  title="Account menu"
+                  onClick={() => setMenuOpen(true)}
+                  className="relative flex items-center gap-1 rounded-xl border-2 border-b-4 border-border bg-card py-1 pl-1 pr-1.5 text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+                >
+                  {user?.picture ? (
+                    <img src={user.picture} alt="" className="h-7 w-7 rounded-lg object-cover" />
+                  ) : (
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/15 text-primary">
+                      <User className="h-4 w-4" />
+                    </span>
+                  )}
+                  <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                  {adminUnread > 0 && (
+                    <span
+                      data-testid="user-menu-admin-dot"
+                      className="absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-card bg-destructive"
+                    />
+                  )}
+                </button>
                 <DrawerContent data-no-ptr data-testid="user-menu" className="max-h-[85vh] font-fredoka">
                   <DrawerHeader className="px-4 pb-2 pt-0 text-left">
                     <DrawerTitle className="truncate text-base font-bold text-foreground">
