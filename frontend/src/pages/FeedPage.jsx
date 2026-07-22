@@ -27,6 +27,7 @@ import { paintParams, paintOptions, paintActive } from "@/lib/paintFilter";
 import { useAuth } from "@/context/AuthContext";
 import { useSignupPrompt } from "@/context/SignupPromptContext";
 import { useSettings } from "@/context/SettingsContext";
+import { useReactionStore } from "@/context/ReactionsContext";
 import { toast } from "sonner";
 import DiscordIcon from "@/components/DiscordIcon";
 import { DISCORD_URL } from "@/lib/discord";
@@ -143,6 +144,7 @@ export default function FeedPage() {
   const { setUser, user } = useAuth();
   const { promptSignup } = useSignupPrompt();
   const { settings } = useSettings();
+  const { seedReactions } = useReactionStore();
   const [me, setMe] = useState(null);
   const [locating, setLocating] = useState(false);
   const navigate = useNavigate();
@@ -257,6 +259,7 @@ export default function FeedPage() {
           )}&livery=${encodeURIComponent(livery || "all")}&color=${encodeURIComponent(color || "all")}&trim=${encodeURIComponent(trim || "all")}${geo}${foll}${sc}`
         );
         if (reqId != null && reqId !== reqRef.current) return; // stale response
+        seedReactions(data);
         setHasMore(data.length === PAGE);
         setItems((prev) => (skip === 0 ? data : [...(prev || []), ...data]));
       } catch (err) {
@@ -268,7 +271,7 @@ export default function FeedPage() {
         setItems([]);
       }
     },
-    [navigate, setUser]
+    [navigate, setUser, seedReactions]
   );
 
   useEffect(() => {
