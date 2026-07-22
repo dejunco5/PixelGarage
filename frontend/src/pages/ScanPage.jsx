@@ -136,17 +136,6 @@ export default function ScanPage() {
     }
   };
 
-  const handleReforge = async () => {
-    if (!result?.id) return;
-    try {
-      const { data } = await api.post(`/garage/${result.id}/regenerate-sprite`);
-      setResult((r) => ({ ...r, sprite_image: data.sprite_image }));
-      toast.success("Sprite re-forged! 🎨");
-    } catch (e) {
-      toast.error(formatApiError(e?.response?.data?.detail ?? "Couldn't re-forge the sprite. Please try again."));
-    }
-  };
-
   const handleScanAgain = async () => {
     // Discard the uncollected scan so it never accumulates (real users only).
     if (!user?.is_guest && result?.id) {
@@ -295,7 +284,6 @@ export default function ScanPage() {
           setTraits={setTraits}
           demo={user?.is_guest}
           onSignup={goSignup}
-          onReforge={user?.is_guest ? undefined : handleReforge}
         />
         </>
       ) : status === "processing" ? (

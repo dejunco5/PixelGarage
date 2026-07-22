@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Trash2, MapPin, Key } from "lucide-react";
 import CardMediaToggle from "@/components/CardMediaToggle";
+import SpriteVignette from "@/components/SpriteVignette";
 import SpotlightPills from "@/components/SpotlightPills";
 import RarityBadge from "@/components/RarityBadge";
 import { formatWhen, formatColorLivery, formatTrim, placeLabelFromAddress } from "@/lib/mapUtils";
@@ -63,6 +64,7 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
           alt={`${item.make} ${item.model}`}
           className="h-full w-full object-cover animate-in fade-in duration-300"
         />
+        {mode === "sprite" && hasSprite && <SpriteVignette testid={`gallery-vignette-${item.id}`} />}
         {spotlight?.rarity && (
           <div className="absolute bottom-2 right-2">
             <RarityBadge rarity={spotlight.rarity} testid={`gallery-rarity-${item.id}`} />

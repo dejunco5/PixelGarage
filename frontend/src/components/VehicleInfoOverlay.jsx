@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Key, MapPin, Route as RouteIcon, Clock, Share2, Tag, Trash2, GitBranch, Camera } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
+import SpriteVignette from "@/components/SpriteVignette";
 import SpotlightPills from "@/components/SpotlightPills";
 import RarityBadge from "@/components/RarityBadge";
 import SignUpNudge from "@/components/SignUpNudge";
@@ -318,6 +319,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
             data-testid="info-image"
             className="max-h-[62vh] w-auto max-w-full rounded-xl object-contain animate-in fade-in duration-300"
           />
+          {mode === "sprite" && hasSprite && <SpriteVignette className="rounded-2xl" testid="info-vignette" />}
           {hasSprite && (
             <div className="absolute left-4 top-4">
               <CardMediaToggle mode={mode} setMode={setMode} testid="info-toggle" />
