@@ -4,10 +4,18 @@ import { Drawer as DrawerPrimitive } from "vaul"
 import { cn } from "@/lib/utils"
 
 const Drawer = ({
-  shouldScaleBackground = true,
+  shouldScaleBackground = false,
   ...props
 }) => (
-  <DrawerPrimitive.Root shouldScaleBackground={shouldScaleBackground} {...props} />
+  // noBodyStyles: prevent vaul from setting `position: fixed` on <body>. On iOS
+  // Safari that offset recomputes as the toolbar shows/hides during drag/scroll,
+  // making the background jump. We lock scroll jump-free via overflow:hidden in
+  // DrawerContent instead.
+  <DrawerPrimitive.Root
+    shouldScaleBackground={shouldScaleBackground}
+    noBodyStyles
+    {...props}
+  />
 )
 Drawer.displayName = "Drawer"
 
