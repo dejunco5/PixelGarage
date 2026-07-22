@@ -555,11 +555,11 @@ export default function NotificationBell() {
       <PopoverContent
         align="end"
         data-testid="notif-panel"
-        className="flex max-h-[min(32rem,var(--radix-popover-content-available-height))] w-[22rem] max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-2xl border-2 border-border p-0 font-nunito"
+        className="flex max-h-[min(32rem,var(--radix-popover-content-available-height))] w-[22rem] max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden overscroll-contain rounded-2xl border-2 border-border p-0 font-nunito"
       >
         {header}
         {filterBar}
-        <div className="min-h-0 flex-1 overflow-y-auto">{listContent}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{listContent}</div>
       </PopoverContent>
     </Popover>
   );
