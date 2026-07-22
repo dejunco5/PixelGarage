@@ -177,12 +177,16 @@ async def recognize_car(image_b64: str) -> dict:
 
 
 def _sprite_angle_clause(t: str) -> str:
-    """Match the sprite's camera angle to the reference photo instead of forcing
-    a fixed per-type view — the submitted photo drives the orientation."""
+    """Match the sprite's camera angle AND left/right facing direction to the
+    reference photo instead of forcing a fixed per-type view. Explicitly forbids
+    horizontal mirroring, which the model otherwise tends to do."""
     return (
-        f"Render the {t} from the SAME camera angle, orientation and viewpoint as it "
-        f"appears in the reference photo — match the direction it faces and how it is framed "
-        f"in the original image (do NOT rotate it to a different angle or invent a new viewpoint). "
+        f"Render the {t} from the SAME camera angle, orientation and viewing direction as it "
+        f"appears in the reference photo. Critically, preserve the exact LEFT/RIGHT facing "
+        f"direction: if the {t} faces left in the photo it MUST face left in the sprite, and if it "
+        f"faces right it MUST face right. Do NOT mirror, flip, rotate or reverse it, and do not "
+        f"invent a new viewpoint — the sprite must point the same way the vehicle points in the "
+        f"original image. "
     )
 
 async def moderate_scene_prompt(text: str) -> tuple[bool, str]:
