@@ -11,6 +11,7 @@ import { formatWhen, carIcon, formatColorLivery, formatTrim, placeLabelFromAddre
 import { traitLabel } from "@/lib/vehicleTraits";
 import { useSettings } from "@/context/SettingsContext";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import MediaPopout from "@/components/MediaPopout";
 
 // Refresh Leaflet's size once the flipped face becomes visible.
 function InvalidateSize() {
@@ -69,7 +70,6 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
     setFlipped((f) => !f);
   };
   const img = mode === "sprite" && hasSprite ? item.sprite_image : item.original_image;
-  const dialogImg = img;
 
   const hasLoc = item.lat != null && item.lng != null;
   const obscured = item.location_precision === "obscured";
@@ -305,33 +305,13 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
         </div>
       </div>
 
-      <Dialog open={showImage} onOpenChange={setShowImage}>
-        <DialogContent
-          onClick={(e) => e.stopPropagation()}
-          data-testid={`feed-image-dialog-${item.id}`}
-          className="max-w-2xl p-3"
-        >
-          <DialogHeader>
-            <DialogTitle className="font-fredoka">
-              {item.make} <span className="text-primary">{item.model}</span>
-            </DialogTitle>
-          </DialogHeader>
-          <div className="relative overflow-hidden rounded-xl border-2 border-border bg-muted">
-            <img
-              src={dialogImg}
-              alt={`${item.make} ${item.model}`}
-              data-testid={`feed-image-full-${item.id}`}
-              className="max-h-[72vh] w-full object-contain"
-            />
-            {mode === "sprite" && hasSprite && <SpriteVignette testid={`feed-image-vignette-${item.id}`} />}
-            {hasSprite && (
-              <div className="absolute left-3 top-3">
-                <CardMediaToggle mode={mode} setMode={setMode} testid={`feed-overlay-toggle-${item.id}`} />
-              </div>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+      <MediaPopout
+        item={item}
+        open={showImage}
+        onClose={() => setShowImage(false)}
+        mode={mode}
+        setMode={setMode}
+      />
 
       <Dialog open={showFullDesc} onOpenChange={setShowFullDesc}>
         <DialogContent
