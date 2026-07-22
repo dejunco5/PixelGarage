@@ -13,15 +13,6 @@ export default function SceneGallery({ onOpenScenes }) {
   const [popScene, setPopScene] = useState(null);
   const navigate = useNavigate();
 
-  const handleReactionChange = (counts, mine) => {
-    if (!popScene) return;
-    const id = popScene.id;
-    setScenes((prev) =>
-      prev ? prev.map((x) => (x.id === id ? { ...x, reactions: counts, my_reaction: mine } : x)) : prev
-    );
-    setPopScene((p) => (p ? { ...p, reactions: counts, my_reaction: mine } : p));
-  };
-
   useEffect(() => {
     let alive = true;
     api
@@ -120,9 +111,6 @@ export default function SceneGallery({ onOpenScenes }) {
         item={popScene}
         open={Boolean(popScene)}
         onClose={() => setPopScene(null)}
-        reactions={popScene?.reactions}
-        myReaction={popScene?.my_reaction}
-        onReactionChange={handleReactionChange}
       />
     </section>
   );

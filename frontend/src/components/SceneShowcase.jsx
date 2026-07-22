@@ -4,6 +4,7 @@ import { Trophy, Heart, User } from "lucide-react";
 import api from "@/lib/api";
 import SpriteVignette from "@/components/SpriteVignette";
 import MediaPopout from "@/components/MediaPopout";
+import { useReactionStore, reactionKey } from "@/context/ReactionsContext";
 
 // Discover-tab "Scenes of the Week": the top 3 scenes ranked by reactions over
 // the last 7 days (falling back to newest). Rendered as a horizontal strip that
@@ -13,15 +14,7 @@ export default function SceneShowcase() {
   const [scenes, setScenes] = useState(null);
   const [popScene, setPopScene] = useState(null);
   const navigate = useNavigate();
-
-  const handleReactionChange = (counts, mine) => {
-    if (!popScene) return;
-    const id = popScene.id;
-    setScenes((prev) =>
-      prev ? prev.map((x) => (x.id === id ? { ...x, reactions: counts, my_reaction: mine } : x)) : prev
-    );
-    setPopScene((p) => (p ? { ...p, reactions: counts, my_reaction: mine } : p));
-  };
+  const store = useReactionStore();
 
   useEffect(() => {
     let alive = true;
@@ -46,7 +39,8 @@ export default function SceneShowcase() {
 
       <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
         {scenes.map((s, i) => {
-          const hearts = s.reactions?.heart || 0;
+          const entry = store?.map[reactionKey("vehicle", s.id)];
+          const hearts = entry ? entry.counts?.heart || 0 : s.reactions?.heart || 0;
           const name = `${s.make || ""} ${s.model || ""}`.trim() || "Vehicle";
           return (
             <div
@@ -125,9 +119,6 @@ export default function SceneShowcase() {
         item={popScene}
         open={Boolean(popScene)}
         onClose={() => setPopScene(null)}
-        reactions={popScene?.reactions}
-        myReaction={popScene?.my_reaction}
-        onReactionChange={handleReactionChange}
       />
     </section>
   );
