@@ -15,6 +15,7 @@ from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent
 
 from core.config import (
     EMERGENT_LLM_KEY, VISION_MODEL, IMAGE_MODEL, LLM_MAX_EDGE, LLM_JPEG_QUALITY,
+    OPENAI_API_KEY,
 )
 from services.sprites import finalize_sprite
 
@@ -254,13 +255,45 @@ def _sprite_angle_clause(t: str) -> str:
         f"original image. "
     )
 
+async def _openai_moderation_flagged(text: str) -> tuple[bool, str]:
+    """Safety check via OpenAI's free moderation endpoint (omni-moderation).
+    Returns (flagged, user_reason). Fails OPEN on any error/missing key so a
+    transient outage never blocks a scan; the Gemini check below is the backup."""
+    if not OPENAI_API_KEY:
+        return False, ""
+    try:
+        import httpx
+        async with httpx.AsyncClient(timeout=10) as client:
+            resp = await client.post(
+                "https://api.openai.com/v1/moderations",
+                headers={"Authorization": f"Bearer {OPENAI_API_KEY}"},
+                json={"model": "omni-moderation-latest", "input": text},
+            )
+            resp.raise_for_status()
+            result = (resp.json().get("results") or [{}])[0]
+            if result.get("flagged"):
+                logger.info(
+                    "Scene prompt rejected by OpenAI moderation: %s",
+                    [k for k, v in (result.get("categories") or {}).items() if v],
+                )
+                return True, "That scene description isn't allowed. Please try a different one."
+            return False, ""
+    except Exception as e:
+        logger.error(f"OpenAI moderation failed (failing open): {e}")
+        return False, ""
+
+
 async def moderate_scene_prompt(text: str) -> tuple[bool, str]:
-    """Audit a user's free-text scene prompt for obscenity/NSFW content and
-    relevance (must describe a vehicle background/scene). Returns (allowed, reason).
-    Fails OPEN on classifier error so a transient AI hiccup doesn't block scans."""
+    """Audit a user's free-text scene prompt. Two layers: (1) OpenAI moderation
+    for content SAFETY (obscenity/NSFW/hate/violence...), then (2) a Gemini check
+    for RELEVANCE (must describe a vehicle background/scene, not change the vehicle
+    or be gibberish). Returns (allowed, reason). Both layers fail OPEN on error."""
     text = (text or "").strip()
     if not text:
         return True, ""
+    flagged, reason = await _openai_moderation_flagged(text)
+    if flagged:
+        return False, reason
     chat = LlmChat(
         api_key=EMERGENT_LLM_KEY,
         session_id=f"scenemod-{uuid.uuid4()}",
