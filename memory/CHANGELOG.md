@@ -1043,3 +1043,9 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - MediaPopout accepts reactions/myReaction/onReactionChange overrides and forwards them to its ReactionBar.
 - SceneShowcase & SceneGallery update both the scenes list and the open popScene on reaction, so the Scenes-of-the-Week heart chip updates live.
 - Verified (agent, preview): hearted the Taycan in its popout -> card chip updated to 1 immediately on close. Seed data + test reactions cleaned.
+
+## App-wide reaction sync across all locations (2026-07-22)
+- New context/ReactionsContext.jsx = global reaction store keyed by `${targetType}:${targetId}` (ReactionsProvider wraps the app in App.js). Server was already consistent; this keeps every on-screen copy in sync client-side.
+- ReactionBar now reads/writes this store (falling back to its initial props until an entry exists), so the SAME vehicle/scene shown in the feed grid, Recent Scenes, Scene of the Week and any popout all reflect the same counts + my_reaction instantly after a react — no refresh, no per-component drift.
+- SceneShowcase heart chip reads the store too. Removed the now-redundant per-component onReactionChange/lifted-state plumbing from FeedCard, SceneShowcase, SceneGallery and MediaPopout.
+- Verified (agent, preview): hearted a scene in its Scene-of-the-Week popout -> SoW card chip = 1 AND the same record's feed-card reaction bar = 1 after switching tabs, with no reload. Seed data + reactions cleaned.

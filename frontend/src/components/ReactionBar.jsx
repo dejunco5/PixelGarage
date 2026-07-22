@@ -1,37 +1,32 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { REACTIONS, EMPTY_COUNTS } from "@/lib/reactions";
 import { playSfx } from "@/lib/sfx";
+import { useReactionStore, reactionKey } from "@/context/ReactionsContext";
 
 // Compact reaction bar for community vehicle & route cards. Sits in the card
 // footer only (never over the vehicle image or route minimap). Stops click
-// propagation so it never triggers the card's flip/navigate. Optionally lifts
-// state via `onChange` so sibling bars (e.g. card + popout) stay in sync.
+// propagation so it never triggers the card's flip/navigate.
+//
+// Reads/writes an app-wide reaction store keyed by `${targetType}:${targetId}`
+// so every on-screen copy of the same record (feed, Recent Scenes, Scene of
+// the Week, popouts) stays in sync after a react. Falls back to the initial
+// props until a store entry exists. `onChange` still fires for local consumers.
 export default function ReactionBar({ targetType, targetId, counts, myReaction, testidPrefix, onChange }) {
   const { user } = useAuth();
   const isGuest = user?.is_guest;
-  const [state, setState] = useState({
-    counts: counts || EMPTY_COUNTS,
-    mine: myReaction || null,
-  });
+  const store = useReactionStore();
   const [busy, setBusy] = useState(false);
   const [pop, setPop] = useState(null);
 
-  // Re-sync when the controlled props change (keeps card + popout bars aligned).
-  useEffect(() => {
-    setState((prev) => {
-      const nextCounts = counts || EMPTY_COUNTS;
-      const nextMine = myReaction || null;
-      if (JSON.stringify(prev.counts) === JSON.stringify(nextCounts) && prev.mine === nextMine) {
-        return prev;
-      }
-      return { counts: nextCounts, mine: nextMine };
-    });
-  }, [counts, myReaction]);
+  const key = reactionKey(targetType, targetId);
+  const entry = store?.map[key];
+  const stateCounts = entry ? entry.counts : counts || EMPTY_COUNTS;
+  const stateMine = entry ? entry.mine : myReaction || null;
 
-  const react = async (e, key) => {
+  const react = async (e, rkey) => {
     e.stopPropagation();
     if (isGuest) {
       toast.info("Create a free account to react to community posts.");
@@ -43,12 +38,12 @@ export default function ReactionBar({ targetType, targetId, counts, myReaction, 
       const { data } = await api.post("/community/react", {
         target_type: targetType,
         target_id: targetId,
-        reaction: key,
+        reaction: rkey,
       });
-      setState({ counts: data.counts, mine: data.my_reaction });
+      store?.setReaction(key, data.counts, data.my_reaction);
       onChange?.(data.counts, data.my_reaction);
-      if (data.my_reaction === key) {
-        setPop(key);
+      if (data.my_reaction === rkey) {
+        setPop(rkey);
         playSfx("react");
         setTimeout(() => setPop(null), 420);
       }
@@ -66,8 +61,8 @@ export default function ReactionBar({ targetType, targetId, counts, myReaction, 
       className="flex items-center gap-1.5"
     >
       {REACTIONS.map((r) => {
-        const active = state.mine === r.key;
-        const n = state.counts?.[r.key] || 0;
+        const active = stateMine === r.key;
+        const n = stateCounts?.[r.key] || 0;
         return (
           <button
             key={r.key}

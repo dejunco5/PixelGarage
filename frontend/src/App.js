@@ -32,6 +32,7 @@ import { ConfirmProvider } from "@/context/ConfirmContext";
 import { RouteDrawerProvider } from "@/context/RouteDrawerContext";
 import { EventDrawerProvider } from "@/context/EventDrawerContext";
 import { SignupPromptProvider } from "@/context/SignupPromptContext";
+import { ReactionsProvider } from "@/context/ReactionsContext";
 
 function AppRouter() {
   const location = useLocation();
@@ -117,9 +118,11 @@ function App() {
                 <RouteDrawerProvider>
                   <EventDrawerProvider>
                     <SignupPromptProvider>
+                      <ReactionsProvider>
                       <NavigationManager />
                       <AppRouter />
                       <ConsentBanner />
+                      </ReactionsProvider>
                     </SignupPromptProvider>
                   </EventDrawerProvider>
                 </RouteDrawerProvider>
