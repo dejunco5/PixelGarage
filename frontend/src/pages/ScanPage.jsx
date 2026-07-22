@@ -136,24 +136,11 @@ export default function ScanPage() {
     }
   };
 
-  const handleShuffleBg = async () => {
-    if (!result?.sprite_image) return;
-    try {
-      const url = user?.is_guest
-        ? `/demo/shuffle-bg${result.sprite_bg ? `?exclude=${result.sprite_bg}` : ""}`
-        : `/garage/${result.id}/shuffle-bg`;
-      const { data } = user?.is_guest ? await api.get(url) : await api.post(url);
-      setResult((r) => ({ ...r, sprite_image: data.sprite_image, sprite_bg: data.sprite_bg }));
-    } catch {
-      toast.error("Couldn't shuffle the background. Please try again.");
-    }
-  };
-
   const handleReforge = async () => {
     if (!result?.id) return;
     try {
       const { data } = await api.post(`/garage/${result.id}/regenerate-sprite`);
-      setResult((r) => ({ ...r, sprite_image: data.sprite_image, sprite_bg: data.sprite_bg, sprite_suspect: data.sprite_suspect }));
+      setResult((r) => ({ ...r, sprite_image: data.sprite_image }));
       toast.success("Sprite re-forged! 🎨");
     } catch (e) {
       toast.error(formatApiError(e?.response?.data?.detail ?? "Couldn't re-forge the sprite. Please try again."));
@@ -308,7 +295,6 @@ export default function ScanPage() {
           setTraits={setTraits}
           demo={user?.is_guest}
           onSignup={goSignup}
-          onShuffleBg={handleShuffleBg}
           onReforge={user?.is_guest ? undefined : handleReforge}
         />
         </>

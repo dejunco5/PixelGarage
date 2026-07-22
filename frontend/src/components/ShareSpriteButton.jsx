@@ -29,7 +29,7 @@ async function tryNativeImageShare(polaroidUrl, name) {
 // A share control that shares the branded Polaroid of a sprite: native share
 // sheet (with the image file) on mobile, the unified share menu on desktop.
 export function ShareSpriteButton({
-  recordId, make, model, noBg = false,
+  recordId, make, model,
   className = "flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70",
   label = "Share sprite",
   iconClassName = "h-4 w-4",
@@ -47,19 +47,14 @@ export function ShareSpriteButton({
     return () => document.removeEventListener("mousedown", onDown);
   }, [open]);
 
-  // The share snap depends on the background toggle — bust the cached link so a
-  // fresh mint (and fresh Polaroid) is produced whenever it changes.
-  useEffect(() => { linksRef.current = null; }, [noBg]);
-
   const name = [make, model].filter(Boolean).join(" ") || "my vehicle";
 
   const mint = async () => {
     if (linksRef.current) return linksRef.current;
-    const { data } = await api.post(`/garage/${recordId}/share`, { no_bg: noBg });
-    const bust = data.no_bg ? "0" : "1";
+    const { data } = await api.post(`/garage/${recordId}/share`, {});
     linksRef.current = {
       pageUrl: data.page_url,
-      polaroidUrl: `${ORIGIN}/api/s/${data.share_id}/polaroid.png?bg=${bust}`,
+      polaroidUrl: `${ORIGIN}/api/s/${data.share_id}/polaroid.png`,
     };
     return linksRef.current;
   };

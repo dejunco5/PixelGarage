@@ -21,26 +21,10 @@ logger = logging.getLogger("scan")
 @router.get("/demo/recognize")
 async def demo_recognize(user: dict = Depends(current_user)):
     """Return the fixed generic demo car (matches the pre-filled Scan photo) so
-    guests experience the scan flow without any AI call. The sprite is the
-    pre-seeded transparent cutout composited on a random cozy background."""
+    guests experience the scan flow without any AI call. Includes a pre-rendered
+    sprite on its neutral background."""
     from demo_assets import DEMO_SCAN_CAR
-    from services.sprites import composite_demo
-    car = dict(DEMO_SCAN_CAR)
-    try:
-        sprite, bg = composite_demo()
-        car["sprite_image"] = sprite
-        car["sprite_bg"] = bg
-    except Exception:
-        pass
-    return car
-
-
-@router.get("/demo/shuffle-bg")
-async def demo_shuffle_bg(exclude: str | None = None, user: dict = Depends(current_user)):
-    """Re-composite the demo cutout on a fresh random background (no AI, no write)."""
-    from services.sprites import composite_demo
-    sprite, bg = composite_demo(exclude=exclude)
-    return {"sprite_image": sprite, "sprite_bg": bg}
+    return dict(DEMO_SCAN_CAR)
 
 
 @router.post("/recognize")
@@ -161,7 +145,6 @@ async def _process_scan(job_id: str, user: dict, req_data: dict):
                 lat_s, lng_s = req_data["lat"], req_data["lng"]
 
         sprite_full = (sprite or {}).get("sprite") if sprite else None
-        sprite_cut = (sprite or {}).get("sprite_transparent") if sprite else None
 
         record = CarRecord(
             user_id=user["user_id"],
@@ -183,9 +166,6 @@ async def _process_scan(job_id: str, user: dict, req_data: dict):
             hint=(str(car.get("hint")).strip() or None) if not is_vehicle and car.get("hint") else None,
             original_image=original_data_url,
             sprite_image=sprite_full,
-            sprite_transparent=sprite_cut,
-            sprite_bg=(sprite or {}).get("sprite_bg") if sprite else None,
-            sprite_suspect=(sprite or {}).get("suspect") if sprite else None,
             lat=lat_s,
             lng=lng_s,
             location_precision=prec,

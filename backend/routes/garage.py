@@ -68,10 +68,9 @@ async def collect_record(
         # Persist images to object storage now that this scan is permanent — keeps
         # MongoDB documents small and avoids orphaning objects for churned scans.
         uid = user["user_id"]
-        original_url, sprite_url, transparent_url = await asyncio.gather(
+        original_url, sprite_url = await asyncio.gather(
             store_value(f"originals/{uid}", doc.get("original_image")),
             store_value(f"sprites/{uid}", doc.get("sprite_image")),
-            store_value(f"sprites/{uid}", doc.get("sprite_transparent")),
         )
         await db.car_records.update_one(
             {"id": record_id, "user_id": user["user_id"]},
@@ -79,14 +78,12 @@ async def collect_record(
                 "collected": True, "owned": owned,
                 "original_image": original_url,
                 "sprite_image": sprite_url,
-                "sprite_transparent": transparent_url,
             }},
         )
         doc["collected"] = True
         doc["owned"] = owned
         doc["original_image"] = original_url
         doc["sprite_image"] = sprite_url
-        doc["sprite_transparent"] = transparent_url
 
     # Notes + traits entered on the scan-results page carry through to the garage record.
     if req and req.notes is not None:
@@ -154,8 +151,7 @@ async def update_owned(record_id: str, req: OwnedUpdate, user: dict = Depends(cu
 @router.post("/garage/{record_id}/regenerate-sprite")
 async def regenerate_sprite(record_id: str, user: dict = Depends(current_user)):
     """Owner-only. Re-forge the sprite from the stored original photo through the
-    current keying pipeline — repairs sprites keyed with an older/buggy cutout
-    (e.g. a green vehicle whose body was erased). Keeps the existing background."""
+    current pixel-art pipeline (regenerates the AI render on its neutral background)."""
     doc = await db.car_records.find_one({"id": record_id, "user_id": user["user_id"]})
     if not doc:
         raise HTTPException(status_code=404, detail="Record not found")
@@ -171,54 +167,18 @@ async def regenerate_sprite(record_id: str, user: dict = Depends(current_user)):
     except Exception:
         raise HTTPException(status_code=400, detail="Couldn't fetch the original photo to re-forge.")
 
-    sprite = await generate_sprite(clean, doc, bg_id=doc.get("sprite_bg"))
+    sprite = await generate_sprite(clean, doc)
     if not sprite or not sprite.get("sprite"):
         raise HTTPException(status_code=502, detail="Couldn't re-forge the sprite right now. Please try again.")
 
     uid = doc.get("user_id")
     collected = bool(doc.get("collected"))
-    sprite_url, transparent_url = await asyncio.gather(
-        store_if(collected, f"sprites/{uid}", sprite["sprite"]),
-        store_if(collected, f"sprites/{uid}", sprite["sprite_transparent"]),
-    )
+    sprite_url = await store_if(collected, f"sprites/{uid}", sprite["sprite"])
     await db.car_records.update_one(
         {"id": record_id},
-        {"$set": {
-            "sprite_image": sprite_url,
-            "sprite_transparent": transparent_url,
-            "sprite_bg": sprite["sprite_bg"],
-            "sprite_suspect": sprite.get("suspect"),
-        }},
+        {"$set": {"sprite_image": sprite_url}},
     )
-    return {
-        "sprite_image": sprite_url,
-        "sprite_bg": sprite["sprite_bg"],
-        "sprite_suspect": sprite.get("suspect"),
-    }
-
-
-@router.post("/garage/{record_id}/shuffle-bg")
-async def shuffle_background(record_id: str, user: dict = Depends(current_user)):
-    """Re-roll the sprite's background from the stored transparent cutout.
-    Allowed only before the scan is collected (backgrounds lock on collect).
-    No AI call — just a fresh composite."""
-    from services.sprites import composite_on_background, _decode
-    doc = await db.car_records.find_one({"id": record_id, "user_id": user["user_id"]})
-    if not doc:
-        raise HTTPException(status_code=404, detail="Record not found")
-    if doc.get("collected"):
-        raise HTTPException(status_code=409, detail="Background is locked once the vehicle is collected.")
-    cutout = doc.get("sprite_transparent")
-    if not cutout:
-        raise HTTPException(status_code=400, detail="This sprite has no background to shuffle.")
-    data_url, bg = composite_on_background(_decode(cutout), vtype=doc.get("vehicle_type"), exclude=doc.get("sprite_bg"))
-    # shuffle-bg is pre-collect only (blocked once collected above), so the sprite
-    # stays inline here — it's uploaded to storage at collect time.
-    await db.car_records.update_one(
-        {"id": record_id}, {"$set": {"sprite_image": data_url, "sprite_bg": bg}}
-    )
-    return {"sprite_image": data_url, "sprite_bg": bg}
-
+    return {"sprite_image": sprite_url}
 
 
 @router.get("/garage", response_model=List[CarRecord])
@@ -381,7 +341,7 @@ async def garage_shareable(user: dict = Depends(current_user)):
         {"user_id": user["user_id"], "collected": {"$ne": False},
          "sprite_image": {"$nin": [None, ""]}},
         {"_id": 0, "id": 1, "make": 1, "model": 1, "year": 1,
-         "vehicle_type": 1, "color": 1, "sprite_image": 1, "sprite_transparent": 1},
+         "vehicle_type": 1, "color": 1, "sprite_image": 1},
     ).sort("created_at", -1).to_list(200)
     return docs
 
