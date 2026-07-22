@@ -359,10 +359,14 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
         f"as wheel/rim design, spoiler or body kit, roof type (e.g. coupe vs convertible), grille and "
         f"headlight/taillight shapes. Do NOT add features it doesn't have or omit ones it clearly does. "
         f"Faithfully render any text, decals, badges, sponsor markings or livery lettering on the vehicle, "
-        f"EXCEPT on its LICENSE / NUMBER PLATE: draw each license plate in its correct shape, colours and "
-        f"position, but REPLACE the registration characters with the clean, legible, stylised text "
-        f"\"PIXELGARAGE\" as a fun branded plate — never show the real plate number. "
-        f"Keep ALL of this rendered in the SAME cel-shaded "
+        f"EXCEPT on its LICENSE / NUMBER PLATE, which becomes a fun branded PixelGarage plate. KEEP the real "
+        f"plate's outline, size, aspect ratio, shape and mounting position so it fits naturally (whether a "
+        f"wide US plate, a long European plate, a square/JDM plate or a small motorcycle plate), but restyle "
+        f"its FACE as a PixelGarage plate: a cream / off-white background with a thin terracotta-orange border, "
+        f"the bold terracotta-orange plate text \"PIXELGARAGE\" (stacked as \"PIXEL\" over \"GARAGE\" when the "
+        f"plate is short or square), and a small pixel-art garage emblem — a little house/garage with a "
+        f"terracotta roof and a roll-up door, matching the brand logo — at the left end like a registration "
+        f"seal. NEVER show the real registration number. Keep ALL of this rendered in the SAME cel-shaded "
         f"pixel-art style described above — stay stylised and NOT photorealistic. "
     )
 

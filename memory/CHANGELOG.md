@@ -1108,3 +1108,7 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - fidelity_clause updated: instead of rendering the license plate as an illegible pixelated smudge, the sprite now REPLACES the registration characters with the clean stylised text "PIXELGARAGE" (branded plate), keeping the plate's shape/colours/position. Real number never seen (sprite still generated from the plate-blurred photo) or shown.
 - Stored original photo still gets the pixelated plate blur (privacy) — only the sprite gets the branded plate.
 - Verified: real render of a VW Golf shows a legible "PIXELGARAGE" plate in place of the real one. Applies to newly scanned vehicles.
+
+## Stylized branded PixelGarage plate (colors + logo, shape-adaptive) (2026-07-22)
+- fidelity_clause plate design upgraded: keep the real plate's outline/size/aspect/shape/mounting position (adapts to US wide, EU long, square/JDM, motorcycle plates) but restyle the FACE as a PixelGarage plate — cream/off-white base, thin terracotta-orange border, bold terracotta-orange "PIXELGARAGE" text (stacked "PIXEL"/"GARAGE" when short/square), and a small pixel-art garage emblem (house + terracotta roll-up door, matching the app logo) at the left like a registration seal. Real number never shown. Stays cel-shaded pixel-art.
+- Verified: real renders — VW Golf shows single-line PIXELGARAGE + emblem on a wide plate; BMW shows stacked PIXEL/GARAGE + emblem on a compact plate (shape-adaptive confirmed).
