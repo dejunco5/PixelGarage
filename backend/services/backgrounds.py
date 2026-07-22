@@ -154,8 +154,9 @@ def build_background_clause(vt: str, bg: dict) -> tuple[str, str]:
             f"same kind of setting, surroundings, time of day and lighting mood that appear around the "
             f"vehicle in the original image (e.g. the street, buildings, landscape, sky). Reimagine it in "
             f"the SAME cel-shaded pixel-art style as the vehicle (matching outlines, flat color bands and "
-            f"crisp pixel edges) so it feels cohesive. Do NOT copy any people, readable text, logos or "
-            f"license plates from the photo. Frame the entire illustration as a SQUARE 1:1 composition that "
+            f"crisp pixel edges) so it feels cohesive. Do NOT reproduce recognizable real people, and "
+            f"obscure any license/number-plate characters so they cannot be read. Frame the entire "
+            f"illustration as a SQUARE 1:1 composition that "
             f"fills the whole frame edge to edge (no letterbox bars). Do NOT change how the vehicle itself is "
             f"drawn — only build the surrounding scene around it. Keep it a single vehicle, no watermark, no text."
         )

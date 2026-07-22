@@ -10,7 +10,7 @@ from core.deps import current_user
 from core.config import EMERGENT_LLM_KEY, FREE_SCAN_LIMIT, SCAN_JOB_TIMEOUT_SEC
 from models.schemas import RecognizeRequest, CarRecord
 from services.users import user_is_pro, scans_this_month
-from services.ai import downscale_for_llm, recognize_car, generate_sprite, fuzz_coord
+from services.ai import downscale_for_llm, recognize_car, generate_sprite, fuzz_coord, blur_plate_regions
 from services.images import validate_image
 from services.vehicle_types import normalize_vehicle_type
 
@@ -139,7 +139,12 @@ async def _process_scan(job_id: str, user: dict, req_data: dict):
         clean_b64 = req_data["clean_b64"]
         llm_b64 = downscale_for_llm(clean_b64)
         car = await recognize_car(llm_b64)
-        original_data_url = f"data:image/jpeg;base64,{clean_b64}"
+        # Privacy: blur any detected license plates on the STORED/DISPLAYED photo.
+        # Boxes come from the same recognition call (no extra AI call); the sprite
+        # is still generated from the un-blurred photo so the AI can render the
+        # plate's colours while obscuring its characters per the sprite prompt.
+        stored_b64 = blur_plate_regions(clean_b64, car.get("plate_boxes"))
+        original_data_url = f"data:image/jpeg;base64,{stored_b64}"
 
         vtype = str(car.get("vehicle_type", "") or "").strip()
         is_vehicle = vtype.lower() not in ("", "none", "unknown", "n/a", "null")

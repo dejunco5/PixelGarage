@@ -91,7 +91,7 @@ async def recognize_car(image_b64: str) -> dict:
 
     prompt = (
         "Identify the vehicle in this image. Respond ONLY with a JSON object using exactly these keys: "
-        '"vehicle_type", "make", "model", "trim", "year", "color", "livery", "body_type", "confidence", "description", "photo_description", "year_range", "generation", "hint". '
+        '"vehicle_type", "make", "model", "trim", "year", "color", "livery", "body_type", "confidence", "description", "photo_description", "year_range", "generation", "hint", "plate_boxes". '
         '"vehicle_type" MUST be one of exactly: '
         '"Car", "Motorcycle", "Scooter", "Bicycle", "Truck", "Bus", "Van", "Airplane", '
         '"Helicopter", "Train", "Boat", "Tractor", "Utility", "Recreation", "Other". '
@@ -155,7 +155,12 @@ async def recognize_car(image_b64: str) -> dict:
         "(e.g. for a horse: 'That's a horse — try a horse-drawn carriage or a surrey instead!'; for a "
         "skateboard deck with no trucks/wheels: 'Looks like a bare deck — scan a full skateboard with "
         "wheels!'; for a random object: 'That's not a ride — point me at a car, bike, boat, or plane!'). "
-        "When the subject IS an eligible vehicle, set 'hint' to an empty string \"\"."
+        "When the subject IS an eligible vehicle, set 'hint' to an empty string \"\". "
+        "'plate_boxes' is an ARRAY locating every visible vehicle LICENSE / NUMBER PLATE (front or rear) "
+        "in the image, for privacy blurring. Each entry is an object {\"x0\":,\"y0\":,\"x1\":,\"y1\":} giving "
+        "the tight rectangle around one plate, as fractions of the image width/height in the range 0.0-1.0 "
+        "with the top-left corner as origin (x0<x1, y0<y1). Include partial or angled plates. If NO license "
+        "plate is visible, set 'plate_boxes' to an empty array []."
     )
     msg = UserMessage(text=prompt, file_contents=[ImageContent(image_b64)])
     try:
@@ -174,6 +179,54 @@ async def recognize_car(image_b64: str) -> dict:
     if not data:
         raise HTTPException(status_code=502, detail="Could not identify the vehicle from the image.")
     return data
+
+
+def sanitize_plate_boxes(raw) -> list:
+    """Clamp/normalize the model's plate_boxes into a list of (x0,y0,x1,y1)
+    tuples in 0..1. Tolerates missing/garbled entries."""
+    boxes = []
+    for p in (raw or []):
+        try:
+            x0, y0, x1, y1 = float(p["x0"]), float(p["y0"]), float(p["x1"]), float(p["y1"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        x0, x1 = sorted((max(0.0, min(1.0, x0)), max(0.0, min(1.0, x1))))
+        y0, y1 = sorted((max(0.0, min(1.0, y0)), max(0.0, min(1.0, y1))))
+        if x1 > x0 and y1 > y0:
+            boxes.append((x0, y0, x1, y1))
+    return boxes
+
+
+def blur_plate_regions(clean_b64: str, boxes: list) -> str:
+    """Pixelate the given normalized boxes on the full-res photo (no AI). Returns
+    base64 JPEG (no data-url prefix). Returns the input unchanged if there are no
+    boxes or on any failure, so a detection miss never breaks the scan."""
+    boxes = sanitize_plate_boxes(boxes)
+    if not boxes:
+        return clean_b64
+    try:
+        img = Image.open(io.BytesIO(base64.b64decode(clean_b64))).convert("RGB")
+        w, h = img.size
+        pad = 0.08  # expand a little so the whole plate + border is covered
+        for (x0, y0, x1, y1) in boxes:
+            bw, bh = (x1 - x0), (y1 - y0)
+            px0 = max(0, int((x0 - bw * pad) * w))
+            py0 = max(0, int((y0 - bh * pad) * h))
+            px1 = min(w, int((x1 + bw * pad) * w))
+            py1 = min(h, int((y1 + bh * pad) * h))
+            if px1 <= px0 or py1 <= py0:
+                continue
+            region = img.crop((px0, py0, px1, py1))
+            small = region.resize(
+                (max(1, region.width // 20), max(1, region.height // 20)), Image.NEAREST
+            )
+            img.paste(small.resize(region.size, Image.NEAREST), (px0, py0))
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG", quality=90, optimize=True)
+        return base64.b64encode(buf.getvalue()).decode("utf-8")
+    except Exception as e:
+        logger.error(f"Plate blur failed: {e}")
+        return clean_b64
 
 
 def _sprite_angle_clause(t: str) -> str:
@@ -259,9 +312,12 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
         f"{vt}: match its exact body shape, proportions and stance, its exact paint colour and "
         f"finish (gloss, matte or metallic, including any two-tone), and its distinctive details such "
         f"as wheel/rim design, spoiler or body kit, roof type (e.g. coupe vs convertible), grille and "
-        f"headlight/taillight shapes. Do NOT add features it doesn't have or omit ones it clearly does, "
-        f"and omit any license-plate text. Keep ALL of this rendered in the SAME cel-shaded pixel-art "
-        f"style described above — stay stylised and NOT photorealistic. "
+        f"headlight/taillight shapes. Do NOT add features it doesn't have or omit ones it clearly does. "
+        f"Faithfully render any text, decals, badges, sponsor markings or livery lettering on the vehicle, "
+        f"EXCEPT on its LICENSE / NUMBER PLATE: draw each license plate in its correct shape, colours and "
+        f"position, but OBSCURE the plate's characters — render them as illegible blurred/smudged/scrambled "
+        f"marks so the plate number cannot be read. Keep ALL of this rendered in the SAME cel-shaded "
+        f"pixel-art style described above — stay stylised and NOT photorealistic. "
     )
 
     prompt = (
