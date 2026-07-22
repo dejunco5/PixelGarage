@@ -982,3 +982,8 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 
 ## All-read tick on expanded sections too (2026-07-22)
 - Dropped the `isCollapsed` condition — the "all read" CheckCheck tick now shows on any fully-read section header, expanded or collapsed. Verified visible on an expanded all-read Today section.
+
+## Three mobile UI fixes (2026-07-22)
+- **Home section divider**: added a subtle dashed top divider (`border-t-2 border-dashed border-border/50 pt-10`) above the three CTA tiles in HomePage.jsx, visually separating them from the Quests/Challenges/Holiday engagement section.
+- **Back-to-top position**: bumped BackToTop.jsx from `bottom-24` to `bottom-32` on mobile (md:bottom-6 unchanged) so it no longer overlaps the bottom tab bar on narrow screens (~60px clearance verified at 390x700).
+- **Notification drawer collapse**: added bottom padding to the scroll area (`pb-8` mobile drawer, `pb-4` desktop popover) so collapsing the bottom date section no longer jams its header + Read/Clear buttons against the screen bottom edge (verified: earlier header bottom moved from 692 to 660 in a 700px viewport → 39px gap).
