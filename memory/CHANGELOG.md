@@ -1099,3 +1099,7 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - moderate_scene_prompt is now two-layer: (1) OpenAI omni-moderation-latest for content SAFETY, then (2) existing Gemini check for RELEVANCE. Both fail OPEN on error so a scan is never blocked by an outage.
 - Added OPENAI_API_KEY to backend/.env and core/config.py; _openai_moderation_flagged() calls https://api.openai.com/v1/moderations via httpx.
 - STATUS: code verified working (auth OK), but the provided OpenAI key returns persistent HTTP 429 "Too Many Requests" (no rate-limit headers) => the OpenAI account has no active billing/quota. The endpoint is free but OpenAI requires billing set up to allow API access. Until billing is enabled, the OpenAI layer fails open and the Gemini layer handles moderation (verified: Gemini correctly rejects nsfw/gore/hate/off-topic/gibberish). Once the account has quota, the OpenAI layer activates automatically with no code change.
+
+## OpenAI moderation now ACTIVE (billing enabled) (2026-07-22)
+- User enabled billing on the OpenAI account; /v1/moderations now returns 200.
+- Verified end-to-end: OpenAI layer flags nsfw (sexual), gore (violence), hate -> rejected; Gemini layer still catches off-topic ("change the vehicle") and gibberish; clean scenes pass both. Two-layer moderation (safety via OpenAI + relevance via Gemini) fully operational.
