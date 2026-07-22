@@ -3,6 +3,7 @@ import { Navigate, useSearchParams } from "react-router-dom";
 import { Loader2, PlayCircle } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { formatApiError } from "@/lib/api";
+import { LOGO_SRC } from "@/lib/appEnv";
 
 export default function AuthPage() {
   const { user, login, register, loginWithGoogle, startDemo } = useAuth();
@@ -59,7 +60,7 @@ export default function AuthPage() {
       <div className="w-full max-w-md">
         <div className="mb-8 flex items-center gap-2">
           <img
-            src="/logo-header.png"
+            src={LOGO_SRC}
             alt="PixelGarage"
             className="h-10 w-10 rounded-xl border-2 border-border object-cover"
           />

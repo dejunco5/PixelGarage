@@ -3,6 +3,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "leaflet/dist/leaflet.css";
 import "@/index.css";
 import App from "@/App";
+import { applyTestBranding } from "@/lib/appEnv";
+
+// Swap in the distinct TEST-build icon/title when running in preview/dev.
+applyTestBranding();
 
 // Silence two benign, dev-only errors that otherwise pop the CRA/WDS error
 // overlay: (1) AdSense's async "No slot size for availableWidth=0" TagError, and

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Loader2, Download, Sparkles, ScanLine, ArrowRight } from "lucide-react";
 import api from "@/lib/api";
+import { LOGO_SRC } from "@/lib/appEnv";
 
 const ORIGIN = (process.env.REACT_APP_BACKEND_URL || "").replace(/\/$/, "");
 
@@ -58,7 +59,7 @@ export default function SharePage() {
       <div className="mx-auto max-w-2xl">
         {/* Brand */}
         <div className="mb-8 flex items-center justify-center gap-2">
-          <img src="/logo-header.png" alt="PixelGarage" className="h-8 w-auto" />
+          <img src={LOGO_SRC} alt="PixelGarage" className="h-8 w-auto" />
         </div>
 
         {/* Snap */}

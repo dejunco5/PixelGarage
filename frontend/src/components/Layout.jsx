@@ -7,6 +7,7 @@ import { useSignupPrompt } from "@/context/SignupPromptContext";
 import api from "@/lib/api";
 import { CORE_LINKS } from "@/lib/nav";
 import { markScrollTop } from "@/lib/scrollIntent";
+import { LOGO_SRC } from "@/lib/appEnv";
 import BackToTop from "@/components/BackToTop";
 import DemoBanner from "@/components/DemoBanner";
 import DemoTour from "@/components/DemoTour";
@@ -118,7 +119,7 @@ export default function Layout() {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-8">
           <Link to="/home" data-testid="header-logo-link" onClick={markScrollTop} className="flex items-center gap-2">
             <img
-              src="/logo-header.png"
+              src={LOGO_SRC}
               alt="PixelGarage"
               onClick={handleLogoTap}
               data-testid="header-logo-img"
