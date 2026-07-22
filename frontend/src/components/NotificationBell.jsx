@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, cloneElement } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   Bell, Award, Target, Flame, Gem, Heart, Trophy, Crown, AlarmClock, CheckCheck, Trash2,
@@ -15,7 +15,7 @@ import {
   Popover, PopoverTrigger, PopoverContent,
 } from "@/components/ui/popover";
 import {
-  Drawer, DrawerTrigger, DrawerContent, DrawerHeader, DrawerTitle,
+  Drawer, DrawerContent, DrawerHeader, DrawerTitle,
 } from "@/components/ui/drawer";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
@@ -531,19 +531,21 @@ export default function NotificationBell() {
 
   if (isMobile) {
     return (
-      <Drawer open={open} onOpenChange={setOpen}>
-        <DrawerTrigger asChild>{trigger}</DrawerTrigger>
-        <DrawerContent data-no-ptr data-testid="notif-panel" className="max-h-[85vh] font-nunito">
-          <DrawerHeader className="p-0">
-            <DrawerTitle className="sr-only">Notifications</DrawerTitle>
-            {header}
-            {filterBar}
-          </DrawerHeader>
-          <div data-no-ptr className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            {listContent}
-          </div>
-        </DrawerContent>
-      </Drawer>
+      <>
+        {cloneElement(trigger, { onClick: () => setOpen(true) })}
+        <Drawer open={open} onOpenChange={setOpen}>
+          <DrawerContent data-no-ptr data-testid="notif-panel" className="max-h-[85vh] font-nunito">
+            <DrawerHeader className="p-0">
+              <DrawerTitle className="sr-only">Notifications</DrawerTitle>
+              {header}
+              {filterBar}
+            </DrawerHeader>
+            <div data-no-ptr className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              {listContent}
+            </div>
+          </DrawerContent>
+        </Drawer>
+      </>
     );
   }
 
@@ -553,7 +555,7 @@ export default function NotificationBell() {
       <PopoverContent
         align="end"
         data-testid="notif-panel"
-        className="w-[22rem] max-w-[calc(100vw-1.5rem)] rounded-2xl border-2 border-border p-0 font-nunito"
+        className="w-[22rem] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border-2 border-border p-0 font-nunito"
       >
         {header}
         {filterBar}

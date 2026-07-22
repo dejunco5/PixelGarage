@@ -934,3 +934,10 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
   - Deleted `lib/drawerScrollLock.js`.
 - KEPT: the sonner Toaster `offset`/`mobileOffset` (keeps the rarity toast off the header bell).
 - Net state: drawer behavior is back to how it was before the iOS scroll-lock experiment. The iOS Scan-page drawer jump/interaction issue remains OPEN and needs a different approach.
+
+## Fix: drawers broken when page scrolled + badge-vault handle + notif popover clip (2026-07-22)
+- **Root cause (main bug)**: drawers opened via vaul's `DrawerTrigger` (Notification bell, Filter & Sort) broke when the page was scrolled down from the top — vaul mishandles the trigger press/position under scroll. Drawers opened via a controlled `open` prop (New Route, Profile Edit, Badge Vault) were unaffected.
+- **Fix**: converted NotificationBell + FilterSortMenu mobile drawers to the controlled pattern — dropped `DrawerTrigger`, render the trigger button with `onClick={() => setOpen(true)}` and drive the Drawer via `open`/`onOpenChange` (FilterSortMenu gained local `open` state). Desktop Popover paths unchanged. Verified on feed while scrolled 500-600px: both drawers open and are fully interactive (toggle row / pick option).
+- **Issue 1 (Badge Vault handle missing)**: the drag-handle grabber rendered with height 0 — in Badge Vault's tall flex column (163 badges under max-h) flexbox shrank it away. Added `shrink-0` to the handle in `components/ui/drawer.jsx` (global, safe). Verified handle now 100x8px and visible.
+- **Issue 2 (notif popover overrun)**: desktop notification dropdown had rounded corners but square rows overran the bottom. Added `overflow-hidden` to the PopoverContent so the last row is clipped to the rounded corners. Verified overflow:hidden + 16px radius.
+- No changes reintroduced from the reverted iOS scroll-lock experiment; the vaul body handling is stock. (The separate iOS toolbar-jump concern, if any remains, is independent of this trigger fix.)
