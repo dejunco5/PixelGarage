@@ -140,9 +140,11 @@ async def _process_scan(job_id: str, user: dict, req_data: dict):
         llm_b64 = downscale_for_llm(clean_b64)
         car = await recognize_car(llm_b64)
         # Privacy: blur any detected license plates on the STORED/DISPLAYED photo.
-        # Boxes come from the same recognition call (no extra AI call); the sprite
-        # is still generated from the un-blurred photo so the AI can render the
-        # plate's colours while obscuring its characters per the sprite prompt.
+        # Boxes come from the same recognition call (no extra AI call). We ALSO
+        # generate the sprite from this plate-blurred photo so the model never
+        # sees the real plate characters and cannot reproduce them — the blurred
+        # region still carries the plate's approximate colour/shape, so the sprite
+        # draws a plausible but illegible plate.
         stored_b64 = blur_plate_regions(clean_b64, car.get("plate_boxes"))
         original_data_url = f"data:image/jpeg;base64,{stored_b64}"
 
@@ -153,7 +155,7 @@ async def _process_scan(job_id: str, user: dict, req_data: dict):
 
         sprite = None
         if is_vehicle:
-            sprite = await generate_sprite(clean_b64, car, req_data.get("background"))
+            sprite = await generate_sprite(stored_b64, car, req_data.get("background"))
 
         lat_s, lng_s, prec = None, None, None
         if req_data.get("lat") is not None and req_data.get("lng") is not None:
