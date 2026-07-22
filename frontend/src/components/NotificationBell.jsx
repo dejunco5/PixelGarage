@@ -249,22 +249,31 @@ export default function NotificationBell() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [byType, setByType] = useState({});
 
-  // Lock background scroll while the desktop/landscape popover is open — jump-free
-  // (plain overflow:hidden, no react-remove-scroll) so taps/scroll inside the
-  // popover (e.g. the filter pills) are never intercepted.
+  // Lock background scroll while the desktop/landscape popover is open.
+  // NOTE: we deliberately do NOT set overflow:hidden on <html>. Doing so turns
+  // the document element into a broken clipping context and corrupts Radix/
+  // Floating-UI collision detection — the popover then flips far above the
+  // sticky header when the page is scrolled (rendered as if at scroll 0).
+  // Desktop: body overflow:hidden is enough. iOS (the scroller is <html>):
+  // we block background touch-scroll with a passive:false touchmove guard that
+  // still allows every touch inside the panel (list scroll, filter bar, pills,
+  // swipe gestures — nothing is intercepted, unlike react-remove-scroll).
   useEffect(() => {
     if (isMobile || !open || typeof document === "undefined") return undefined;
     const html = document.documentElement;
     const body = document.body;
-    const prev = { htmlOv: html.style.overflow, bodyOv: body.style.overflow, pr: body.style.paddingRight };
+    const prev = { bodyOv: body.style.overflow, pr: body.style.paddingRight };
     const scrollbar = window.innerWidth - html.clientWidth;
-    html.style.overflow = "hidden";
     body.style.overflow = "hidden";
     if (scrollbar > 0) body.style.paddingRight = `${scrollbar}px`;
+    const blockBg = (e) => {
+      if (!e.target.closest?.("[data-testid=notif-panel]")) e.preventDefault();
+    };
+    document.addEventListener("touchmove", blockBg, { passive: false });
     return () => {
-      html.style.overflow = prev.htmlOv;
       body.style.overflow = prev.bodyOv;
       body.style.paddingRight = prev.pr;
+      document.removeEventListener("touchmove", blockBg, { passive: false });
     };
   }, [open, isMobile]);
   const [hint, setHint] = useState(false);
