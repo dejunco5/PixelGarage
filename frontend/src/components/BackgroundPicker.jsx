@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { HexColorPicker } from "react-colorful";
-import { Square, Palette, Blend, Sparkles, Image as ImageIcon } from "lucide-react";
+import { Square, Palette, Blend, Sparkles, Image as ImageIcon, Camera } from "lucide-react";
 import { getRecentColors, getRecentGradients } from "@/lib/bgRecents";
 
 // Presets — keys MUST match backend services/backgrounds.py.
@@ -25,6 +25,7 @@ const MODES = [
   { key: "color", label: "Color", Icon: Palette },
   { key: "gradient", label: "Gradient", Icon: Blend },
   { key: "scene", label: "AI Scene", Icon: Sparkles },
+  { key: "photo", label: "From Photo", Icon: Camera },
 ];
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const MAX_PROMPT = 200;
@@ -61,6 +62,7 @@ export default function BackgroundPicker({ value, onChange }) {
     if (m === "default") onChange({ mode: "default" });
     else if (m === "color") onChange({ mode: "color", color });
     else if (m === "gradient") onChange({ mode: "gradient", color_top: gTop, color_bottom: gBottom });
+    else if (m === "photo") onChange({ mode: "photo" });
     else onChange({ mode: "scene", setting, vibe, prompt });
   };
 
@@ -97,6 +99,8 @@ export default function BackgroundPicker({ value, onChange }) {
       ? { background: `linear-gradient(to bottom, ${gTop}, ${gBottom})` }
       : mode === "scene"
       ? { background: "linear-gradient(135deg, #1f2937, #0ea5e9 120%)" }
+      : mode === "photo"
+      ? { background: "linear-gradient(135deg, #334155, #f59e0b 130%)" }
       : { background: "linear-gradient(180deg, #e9e9ee, #d7d7de)" };
 
   return (
@@ -140,6 +144,7 @@ export default function BackgroundPicker({ value, onChange }) {
           {mode === "color" && "Your sprite is generated on this solid color, with a scrim so it stays crisp."}
           {mode === "gradient" && "A vertical gradient background, generated with your sprite."}
           {mode === "scene" && "The AI places your vehicle in a scene at a realistic scale."}
+          {mode === "photo" && "The AI recreates the environment from your photo as a matching pixel-art scene."}
         </p>
       </div>
 
