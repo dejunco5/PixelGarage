@@ -47,6 +47,32 @@ export function ConfirmProvider({ children }) {
   // Cleanup any in-flight hold animation on unmount.
   useEffect(() => stopHold, [stopHold]);
 
+  // Radix's dismissable-layer tracks the pre-modal <body> pointer-events in a
+  // single module-level variable shared by ALL layers (incl. vaul's Radix-based
+  // Drawer). When this confirm dialog is opened ON TOP of another modal layer
+  // (e.g. the notifications Drawer) and then closes, that shared bookkeeping can
+  // leave `body { pointer-events: none }` stuck — making the whole app (header +
+  // bottom nav) unclickable until a refresh. Once the dialog has closed, ensure
+  // the body is interactive again across the close-animation window.
+  useEffect(() => {
+    if (state.open || typeof document === "undefined") return undefined;
+    const clear = () => {
+      if (document.body.style.pointerEvents === "none") {
+        document.body.style.pointerEvents = "";
+      }
+    };
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(clear);
+    });
+    const t = setTimeout(clear, 400);
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+      clearTimeout(t);
+    };
+  }, [state.open]);
+
   const { open, opts } = state;
   const {
     title = "Are you sure?",
