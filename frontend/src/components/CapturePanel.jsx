@@ -1,6 +1,6 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import Webcam from "react-webcam";
-import { Upload, Camera, Aperture, X, ImageUp, Lock } from "lucide-react";
+import { Upload, Camera, X, ImageUp, Lock } from "lucide-react";
 
 const stripPrefix = (dataUrl) => dataUrl.split(",")[1] || dataUrl;
 
@@ -15,7 +15,7 @@ const IS_MOBILE =
 const DEMO_PHOTO =
   "https://static.prod-images.emergentagent.com/jobs/2a839995-1bc2-4028-83b8-caa0eddbde65/images/3e151905e1efe0e3cc7cac5bd2d60272468d2877e92db917f9d19bad9e1623c9.png";
 
-export default function CapturePanel({ onImage, demo = false }) {
+export default function CapturePanel({ onChange, demo = false }) {
   const [mode, setMode] = useState(IS_MOBILE ? "camera" : "upload");
   const [preview, setPreview] = useState(demo ? DEMO_PHOTO : null);
   const [camReady, setCamReady] = useState(false);
@@ -29,6 +29,17 @@ export default function CapturePanel({ onImage, demo = false }) {
   const webcamRef = useRef(null);
   const fileRef = useRef(null);
   const nativeCamRef = useRef(null);
+
+  // Lift the selected image + scan-readiness to the parent so the single
+  // "Scan & Analyze" button can live at the bottom, after all the choices.
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  useEffect(() => {
+    onChangeRef.current?.({
+      image: preview ? stripPrefix(preview) : null,
+      canScan: !!preview && (rightsAccepted || demo),
+    });
+  }, [preview, rightsAccepted, demo]);
 
   const toggleRights = (checked) => {
     setRightsAccepted(checked);
@@ -56,10 +67,6 @@ export default function CapturePanel({ onImage, demo = false }) {
     const shot = webcamRef.current?.getScreenshot();
     if (shot) setPreview(shot);
   }, []);
-
-  const confirm = () => {
-    if (preview && (rightsAccepted || demo)) onImage(stripPrefix(preview));
-  };
 
   return (
     <section data-testid="capture-panel">
@@ -228,17 +235,7 @@ export default function CapturePanel({ onImage, demo = false }) {
         )}
 
         <div className="flex flex-wrap gap-3">
-          {preview ? (
-            <button
-              data-testid="analyze-btn"
-              onClick={confirm}
-              disabled={!rightsAccepted && !demo}
-              title={!rightsAccepted && !demo ? "Please confirm image rights to continue" : undefined}
-              className="btn-primary-cozy flex items-center gap-2 px-6 py-3 text-base disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Aperture className="h-4 w-4" /> Scan &amp; Analyze
-            </button>
-          ) : mode === "camera" && !IS_MOBILE ? (
+          {!preview && mode === "camera" && !IS_MOBILE ? (
             <button
               data-testid="capture-btn"
               disabled={!camReady}
