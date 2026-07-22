@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-07 — Sprite framing + mirror-material fixes — user-verified
+- **Square framing restored.** `services/sprites.py::finalize_sprite` now centers each AI render on a square canvas, padding with the render's own studio-grey (sampled from the corners). Fixes non-square renders getting cropped by the `object-cover` square card containers. Vehicle rendering untouched.
+- **Side mirrors no longer rendered as tinted glass.** The sprite prompt (`services/ai.py`) previously told the model to render "windshield, windows and mirrors" all as glass; removed mirrors from the glass clause and added: "Render the side mirrors as solid body-coloured housings (at most a small reflective mirror face) — NOT as tinted window glass." Only mirror material changes; framing/angle/style unchanged.
+- User tested and verified both on preview.
+
+
 ## 2026-07 — Sprite background system redesign (fixes production OOM) — agent-tested (iter 96, 0 issues)
 The scan/sprite pipeline used to render the car on a plain grey studio background, then run the **rembg / BiRefNet neural model (~224 MB, onnxruntime)** to key it out and composite it onto a pre-made "cozy" background. That model OOM-killed the production pod on scan (Cloudflare 520). Per user direction, the whole background system was removed and the AI render is now used **as-is on its neutral studio-grey background** — sprite generation (model, prompt, framing, angle) is UNCHANGED.
 - **Removed rembg + onnxruntime** (uninstalled; dropped from requirements) → fixes the production OOM/520 and slims the image.
