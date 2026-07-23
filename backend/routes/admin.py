@@ -474,3 +474,12 @@ async def admin_clear_reports(req: ReportClearRequest, _: dict = Depends(require
         {"$set": {"archived": True}},
     )
     return {"cleared": r.modified_count}
+
+
+@router.post("/admin/reports/reopen")
+async def admin_reopen_reports(req: ReportClearRequest, _: dict = Depends(require_admin)):
+    r = await db.content_reports.update_many(
+        {"target_type": req.target_type, "target_id": req.target_id, "archived": True},
+        {"$set": {"archived": False}},
+    )
+    return {"reopened": r.modified_count}

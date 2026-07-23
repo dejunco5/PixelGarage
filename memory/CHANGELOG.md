@@ -1385,3 +1385,8 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - NAV MENU: the existing Admin nav badge + always-visible avatar dot (Layout.jsx, fed by /admin/counts total) now reflect pending reports automatically — admins see a count without opening the Reports tab.
 - REPORTS TAB: AdminPage.jsx tab strip shows a per-tab count badge (data-testid admin-tab-badge-{id}); Reports tab shows its open-report count. Clearing/deleting a report refreshes counts + pokes the nav badge (pokeBadge).
 - VERIFIED: aggregation returns distinct open groups; screenshot confirmed avatar red dot + "Admin 1" in the user menu + "Reports 1" tab badge. Test data cleaned up (no throwaway admin / test reports remain).
+
+## 2026-07-24 (cont.) — Report history (reopen cleared reports)
+- BACKEND: new POST /api/admin/reports/reopen (un-archives all reports for a target). GET /api/admin/reports?archived=true lists cleared reports.
+- ADMIN UI: Reports tab now has an Open/Cleared toggle (data-testid admin-reports-filter-active / admin-reports-filter-archived). Cleared items show a "Reopen" button (data-testid admin-report-reopen-{id}) instead of "Clear reports"; Delete content still available. Reopen refreshes counts + nav badge.
+- VERIFIED: curl (reopen moves cleared→open, counts reflect it) + screenshots of both Open and Cleared views. Test data cleaned up.
