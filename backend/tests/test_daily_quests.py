@@ -150,7 +150,7 @@ class TestRouteQuestCompletion:
         else:
             # Already done previously — completing again should NOT re-award or increment.
             assert body["completed_quests"] == []
-            after = _today_endpoke(demo_client) if False else _today_endpoint(demo_client)
+            after = _today_endpoint(demo_client)
             assert after["total_completed"] == prev_total
 
 
