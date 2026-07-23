@@ -6,6 +6,7 @@ import {
   Trash2, Check, Circle, Archive, ArchiveRestore, CheckCheck, Inbox, Bug, Gem,
   CalendarDays, EyeOff, Eye, Ban, Flag, MapPin, Activity, UserPlus, Heart,
   PartyPopper, ChevronLeft, ChevronRight, AlertTriangle, Sparkles, Globe, Wrench,
+  Lock, Unlock,
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -264,6 +265,31 @@ export default function AdminPage() {
 
   if (user && !user.is_admin) return <Navigate to="/home" replace />;
 
+  const setLock = async (u, lock) => {
+    if (lock) {
+      const ok = await confirm({
+        title: `Lock ${u.name || u.email}?`,
+        description:
+          "They'll be signed out immediately and won't be able to log in. Their vehicles, routes and events are hidden from the community until you unlock them. Their data is kept.",
+        confirmText: "Lock account",
+        destructive: true,
+        holdToConfirm: true,
+      });
+      if (!ok) return;
+    }
+    setBusyEmail(u.email);
+    try {
+      const { data } = await api.post(`/admin/users/${lock ? "lock" : "unlock"}`, { email: u.email });
+      setUsers((list) => list.map((x) => (x.email === u.email ? data : x)));
+      toast.success(lock ? `Locked ${u.email}` : `Unlocked ${u.email}`);
+    } catch (err) {
+      const detail = err.response?.data?.detail;
+      toast.error(typeof detail === "string" ? detail : "Couldn't complete that action. Please try again.");
+    } finally {
+      setBusyEmail(null);
+    }
+  };
+
   const setRole = async (email, grant) => {
     setBusyEmail(email);
     try {
@@ -294,9 +320,9 @@ export default function AdminPage() {
   const runCleanup = async () => {
     const count = cleanupPreview?.account_count ?? 0;
     const ok = await confirm({
-      title: "Delete demo & guest accounts?",
-      description: `This permanently deletes ${count} account${count === 1 ? "" : "s"} (the demo account + all guest accounts) and their data. Real users and your founder account are never touched. This can't be undone.`,
-      confirmText: "Delete them",
+      title: "Clean up the database?",
+      description: `This permanently removes ${count} guest account${count === 1 ? "" : "s"} and their data, plus any orphaned records shown in the preview. Real users and your founder account are never touched. This can't be undone.`,
+      confirmText: "Clean up now",
       destructive: true,
       holdToConfirm: true,
     });
@@ -305,7 +331,8 @@ export default function AdminPage() {
     try {
       const { data } = await api.post("/admin/cleanup-demo-accounts?dry_run=false");
       setCleanupPreview(data);
-      toast.success(`Removed ${data.deleted?.users ?? 0} account(s). ${data.remaining_users} user(s) remain.`);
+      const removed = Object.values(data.deleted || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+      toast.success(`Cleanup complete — removed ${removed} record(s). ${data.remaining_users} user(s) remain.`);
       loadUsers(search, segment);
       loadUserStats();
     } catch {
@@ -496,6 +523,14 @@ export default function AdminPage() {
                       </span>
                     )}
                     {u.is_admin && <Badge tone="primary">Admin</Badge>}
+                    {u.is_locked && (
+                      <span
+                        data-testid={`admin-locked-badge-${u.user_id}`}
+                        className="rounded-full border-2 border-destructive/50 bg-destructive/10 px-2.5 py-0.5 font-vt323 text-xs uppercase tracking-wider text-destructive"
+                      >
+                        <Lock className="mr-1 inline h-3 w-3 align-[-1px]" />Locked
+                      </span>
+                    )}
                     {u.is_pro && (
                       <Badge tone="secondary">
                         <Crown className="mr-1 inline h-3 w-3 align-[-1px]" />Pro
@@ -522,6 +557,27 @@ export default function AdminPage() {
                         Make admin
                       </button>
                     ))}
+                    {!u.is_bootstrap && !u.is_founder && (
+                      <button
+                        data-testid={`admin-lock-${u.user_id}`}
+                        onClick={() => setLock(u, !u.is_locked)}
+                        disabled={busyEmail === u.email}
+                        className={`flex items-center gap-1.5 rounded-lg border-2 px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors disabled:opacity-50 ${
+                          u.is_locked
+                            ? "border-primary/50 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground"
+                            : "border-destructive/50 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground"
+                        }`}
+                      >
+                        {busyEmail === u.email ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : u.is_locked ? (
+                          <Unlock className="h-3.5 w-3.5" />
+                        ) : (
+                          <Lock className="h-3.5 w-3.5" />
+                        )}
+                        {u.is_locked ? "Unlock" : "Lock"}
+                      </button>
+                    )}
                   </div>
                 </div>
               ))
@@ -537,9 +593,9 @@ export default function AdminPage() {
               <h2 className="font-fredoka text-lg font-bold text-foreground">Maintenance</h2>
             </div>
             <p className="mb-4 max-w-2xl font-nunito text-sm text-muted-foreground">
-              Remove the legacy <span className="font-mono text-xs">demo@pixelgarage.app</span> account and every
-              guest account (and their data). Real users and your founder account are never affected. Use this once
-              on production to clear out the old demo/test accounts. Preview first to see exactly what will be deleted.
+              Clean up the database: removes all guest accounts and their data, plus orphaned
+              records whose owning user or target content no longer exists. Real users and your
+              founder account are never affected. Preview first to see exactly what will be removed.
             </p>
             <div className="flex flex-wrap gap-2">
               <button
@@ -554,26 +610,33 @@ export default function AdminPage() {
               <button
                 data-testid="admin-cleanup-run"
                 onClick={runCleanup}
-                disabled={cleanupBusy || !cleanupPreview || (cleanupPreview?.account_count ?? 0) === 0}
+                disabled={cleanupBusy || !cleanupPreview || (!(cleanupPreview.account_count > 0) && Object.keys(cleanupPreview.deleted || {}).length === 0)}
                 className="flex items-center gap-2 rounded-xl border-2 border-destructive/50 bg-destructive/10 px-4 py-2 font-fredoka text-sm font-semibold text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground disabled:opacity-40"
               >
                 {cleanupBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-                Delete demo & guest accounts
+                Clean up now
               </button>
             </div>
             {cleanupPreview && (
               <div data-testid="admin-cleanup-result" className="mt-4 rounded-xl border-2 border-dashed border-border bg-muted/40 p-3">
                 <p className="mb-1 font-fredoka text-sm font-semibold text-foreground">
-                  {cleanupPreview.dry_run ? "Preview — would remove" : "Done — removed"}: {cleanupPreview.account_count} account(s)
+                  {cleanupPreview.dry_run ? "Preview — would remove" : "Done — removed"}: {cleanupPreview.account_count} guest account(s)
                 </p>
                 {cleanupPreview.accounts?.length > 0 && (
                   <ul className="mb-2 max-h-32 overflow-y-auto font-mono text-xs text-muted-foreground">
                     {cleanupPreview.accounts.map((e) => <li key={e}>{e}</li>)}
                   </ul>
                 )}
+                {Object.keys(cleanupPreview.deleted || {}).length > 0 && (
+                  <ul className="mb-2 grid grid-cols-2 gap-x-4 font-mono text-xs text-muted-foreground sm:grid-cols-3">
+                    {Object.entries(cleanupPreview.deleted).map(([k, v]) => (
+                      <li key={k}>{k}: <strong>{v}</strong></li>
+                    ))}
+                  </ul>
+                )}
                 <p className="font-nunito text-xs text-muted-foreground">
                   Remaining users after {cleanupPreview.dry_run ? "cleanup" : "this run"}: <strong>{cleanupPreview.remaining_users}</strong>
-                  {cleanupPreview.dry_run && (cleanupPreview.account_count ?? 0) > 0 && " — click “Delete demo & guest accounts” to confirm."}
+                  {cleanupPreview.dry_run && (cleanupPreview.account_count > 0 || Object.keys(cleanupPreview.deleted || {}).length > 0) && " — click “Clean up now” to confirm."}
                 </p>
               </div>
             )}

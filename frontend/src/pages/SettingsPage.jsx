@@ -89,6 +89,7 @@ export default function SettingsPage() {
   const [exporting, setExporting] = useState(false);
   const [resettingData, setResettingData] = useState(false);
   const [resettingProgress, setResettingProgress] = useState(false);
+  const [startingFresh, setStartingFresh] = useState(false);
   const [notifPrefs, setNotifPrefs] = useState(() => user?.preferences?.notifPrefs || {});
 
   const toggleNotif = (key, v) => {
@@ -173,6 +174,44 @@ export default function SettingsPage() {
       toast.error("Couldn't reset your progress. Please try again.");
     } finally {
       setResettingProgress(false);
+    }
+  };
+
+  const handleStartFresh = async () => {
+    const ok = await confirm({
+      title: "Start fresh?",
+      description:
+        "This wipes EVERYTHING for a brand-new experience: deletes all your vehicles, routes and events, AND resets your badges, level, streaks and progress. You'll be taken back to the welcome flow. Your account stays. This cannot be undone.",
+      confirmText: "Start fresh",
+      destructive: true,
+      holdToConfirm: true,
+      holdMs: 6000,
+    });
+    if (!ok) return;
+    setStartingFresh(true);
+    try {
+      await api.post("/account/start-fresh");
+      setUser((u) =>
+        u
+          ? {
+              ...u,
+              onboarded: false,
+              earned_badges: [],
+              xp: 0,
+              total_quests_completed: 0,
+              quest_streak: { count: 0, last_date: null },
+              quest_streak_best: 0,
+              hunts_completed: 0,
+              spotlight_hits: 0,
+            }
+          : u
+      );
+      toast.success("Fresh start ready — welcome back!");
+      navigate("/home");
+    } catch {
+      toast.error("Couldn't start fresh. Please try again.");
+    } finally {
+      setStartingFresh(false);
     }
   };
 
@@ -508,6 +547,30 @@ export default function SettingsPage() {
             >
               {resettingProgress ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
               {resettingProgress ? "Resetting…" : "Reset progress"}
+            </button>
+          </div>
+          <div className="mt-4 flex flex-col gap-3 border-t-2 border-dashed border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary/15 text-secondary">
+                <Sparkles className="h-5 w-5" />
+              </span>
+              <div>
+                <h3 className="font-fredoka text-base font-bold text-foreground">Start fresh</h3>
+                <p className="max-w-md font-nunito text-sm text-muted-foreground">
+                  A brand-new experience in one step — deletes all your content AND resets your progress,
+                  then drops you back on the welcome flow. Your account stays.
+                </p>
+              </div>
+            </div>
+            <button
+              data-testid="start-fresh-btn"
+              onClick={handleStartFresh}
+              disabled={isGuest || startingFresh}
+              title={isGuest ? "Available after signing up" : undefined}
+              className="flex shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-b-4 border-secondary bg-secondary px-4 py-2 font-fredoka text-sm font-semibold text-secondary-foreground transition-transform duration-150 hover:opacity-90 active:translate-y-1 active:border-b-2 disabled:pointer-events-none disabled:opacity-70"
+            >
+              {startingFresh ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+              {startingFresh ? "Starting…" : "Start fresh"}
             </button>
           </div>
         </div>

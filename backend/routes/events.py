@@ -237,7 +237,7 @@ async def list_events(
     user: dict = Depends(optional_user),
 ):
     viewer_id = user["user_id"] if user else None
-    q: dict = {"status": "active"}
+    q: dict = {"status": "active", "owner_locked": {"$ne": True}}
     if scope == "mine":
         if not viewer_id:
             return {"events": []}
@@ -284,7 +284,7 @@ async def events_map(user: dict = Depends(optional_user)):
     """Lightweight upcoming-event pins for the map (recurrence-aware)."""
     now = datetime.now(timezone.utc)
     docs = await db.events.find(
-        {"status": "active"},
+        {"status": "active", "owner_locked": {"$ne": True}},
         {"_id": 0, "id": 1, "title": 1, "type": 1, "location": 1,
          "start_at": 1, "end_at": 1, "recurrence": 1, "recurrence_until": 1},
     ).limit(500).to_list(500)

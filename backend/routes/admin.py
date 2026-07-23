@@ -43,6 +43,7 @@ def _user_row(u: dict) -> dict:
         "is_pro": user_is_pro(u),
         "is_supporter": user_is_supporter(u),
         "is_guest": bool(u.get("is_guest")),
+        "is_locked": bool(u.get("is_locked")),
         "is_bootstrap": (u.get("email") or "").lower().strip() == BOOTSTRAP_ADMIN_EMAIL,
         "created_at": u.get("created_at"),
     }
@@ -198,10 +199,44 @@ class ItemUpdate(BaseModel):
     archived: bool | None = None
 
 
-# --- One-time maintenance: purge the legacy demo account + all guest accounts ---
-# Safe: never removes the founder or any real (non-guest) user. Reuses the same
-# logic as /app/scripts/cleanup_demo_accounts.py so it can be run on production
-# from the admin UI without shell/DB access.
+@router.post("/admin/users/lock")
+async def lock_user(req: AdminEmailRequest, _: dict = Depends(require_admin)):
+    email = str(req.email).lower().strip()
+    if BOOTSTRAP_ADMIN_EMAIL and email == BOOTSTRAP_ADMIN_EMAIL:
+        raise HTTPException(status_code=400, detail="The founder account can't be locked.")
+    user = await db.users.find_one({"email": email})
+    if not user:
+        raise HTTPException(status_code=404, detail="No account found with that email.")
+    uid = user["user_id"]
+    await db.users.update_one({"user_id": uid}, {"$set": {"is_locked": True}})
+    # Kill active sessions immediately and hide their content from the community.
+    await db.user_sessions.delete_many({"user_id": uid})
+    await db.car_records.update_many({"user_id": uid}, {"$set": {"owner_locked": True}})
+    await db.routes.update_many({"user_id": uid}, {"$set": {"owner_locked": True}})
+    await db.events.update_many({"creator_id": uid}, {"$set": {"owner_locked": True}})
+    fresh = await db.users.find_one({"user_id": uid}, {"_id": 0, "password_hash": 0})
+    return _user_row(fresh)
+
+
+@router.post("/admin/users/unlock")
+async def unlock_user(req: AdminEmailRequest, _: dict = Depends(require_admin)):
+    email = str(req.email).lower().strip()
+    user = await db.users.find_one({"email": email})
+    if not user:
+        raise HTTPException(status_code=404, detail="No account found with that email.")
+    uid = user["user_id"]
+    await db.users.update_one({"user_id": uid}, {"$set": {"is_locked": False}})
+    await db.car_records.update_many({"user_id": uid}, {"$unset": {"owner_locked": ""}})
+    await db.routes.update_many({"user_id": uid}, {"$unset": {"owner_locked": ""}})
+    await db.events.update_many({"creator_id": uid}, {"$unset": {"owner_locked": ""}})
+    fresh = await db.users.find_one({"user_id": uid}, {"_id": 0, "password_hash": 0})
+    return _user_row(fresh)
+
+
+# --- Maintenance: purge guest accounts + orphaned data ---
+# Safe: never removes the founder or any real (non-guest) user. Removes all guest
+# accounts and their data, plus data whose owning user or target content no longer
+# exists. Runnable from the admin UI (dry-run first) with no shell/DB access.
 _CLEANUP_DEMO_EMAILS = {"demo@pixelgarage.app"}
 _CLEANUP_USER_ID_COLLECTIONS = [
     "notifications", "car_records", "user_sessions", "reactions",
@@ -214,45 +249,68 @@ _CLEANUP_USER_ID_COLLECTIONS = [
 @router.post("/admin/cleanup-demo-accounts")
 async def cleanup_demo_accounts(dry_run: bool = False, _: dict = Depends(require_admin)):
     founder = (BOOTSTRAP_ADMIN_EMAIL or "").lower().strip()
+    existing = set(await db.list_collection_names())
+    result = {"dry_run": dry_run, "accounts": [], "account_count": 0, "deleted": {}}
+
+    # 1) Guest (and legacy demo) accounts + their data.
     query = {"$or": [{"is_guest": True}, {"email": {"$in": list(_CLEANUP_DEMO_EMAILS)}}]}
     if founder:
         query = {"$and": [query, {"email": {"$ne": founder}}]}
-
     targets = await db.users.find(query, {"_id": 0, "user_id": 1, "email": 1}).to_list(None)
     target_ids = [t["user_id"] for t in targets]
-    result = {
-        "dry_run": dry_run,
-        "accounts": [t.get("email") for t in targets],
-        "account_count": len(target_ids),
-        "deleted": {},
-    }
-    if not target_ids:
-        result["remaining_users"] = await db.users.count_documents({})
-        return result
+    result["accounts"] = [t.get("email") for t in targets]
+    result["account_count"] = len(target_ids)
 
-    existing = set(await db.list_collection_names())
-    for coll in _CLEANUP_USER_ID_COLLECTIONS:
+    if target_ids:
+        for coll in _CLEANUP_USER_ID_COLLECTIONS:
+            if coll not in existing:
+                continue
+            q = {"user_id": {"$in": target_ids}}
+            n = await db[coll].count_documents(q) if dry_run else (await db[coll].delete_many(q)).deleted_count
+            if n:
+                result["deleted"][coll] = n
+        if "follows" in existing:
+            fq = {"$or": [{"follower_id": {"$in": target_ids}}, {"following_id": {"$in": target_ids}}]}
+            n = await db.follows.count_documents(fq) if dry_run else (await db.follows.delete_many(fq)).deleted_count
+            if n:
+                result["deleted"]["follows"] = n
+        result["deleted"]["users"] = (
+            len(target_ids) if dry_run
+            else (await db.users.delete_many({"user_id": {"$in": target_ids}})).deleted_count
+        )
+
+    # 2) Orphaned data — owning user gone, or target content gone.
+    # (In dry-run, guests aren't deleted yet so they still count as valid owners;
+    #  their data is already reported in section 1.)
+    valid_users = set(await db.users.distinct("user_id"))
+
+    async def _purge(coll, field, valid_set, key):
         if coll not in existing:
-            continue
-        n = await db[coll].count_documents({"user_id": {"$in": target_ids}})
-        if not n:
-            continue
-        if not dry_run:
-            n = (await db[coll].delete_many({"user_id": {"$in": target_ids}})).deleted_count
-        result["deleted"][coll] = n
-
-    if "follows" in existing:
-        fq = {"$or": [{"follower_id": {"$in": target_ids}}, {"following_id": {"$in": target_ids}}]}
-        n = await db.follows.count_documents(fq)
+            return
+        vals = set(await db[coll].distinct(field))
+        orphans = [v for v in vals if v is not None and v not in valid_set]
+        if not orphans:
+            return
+        q = {field: {"$in": orphans}}
+        n = await db[coll].count_documents(q) if dry_run else (await db[coll].delete_many(q)).deleted_count
         if n:
-            if not dry_run:
-                n = (await db.follows.delete_many(fq)).deleted_count
-            result["deleted"]["follows"] = n
+            result["deleted"][key] = result["deleted"].get(key, 0) + n
 
-    result["deleted"]["users"] = (
-        len(target_ids) if dry_run
-        else (await db.users.delete_many({"user_id": {"$in": target_ids}})).deleted_count
+    for coll in _CLEANUP_USER_ID_COLLECTIONS:
+        await _purge(coll, "user_id", valid_users, f"orphan_{coll}")
+    await _purge("events", "creator_id", valid_users, "orphan_events")
+
+    # Reactions / event child docs pointing at content that no longer exists.
+    valid_targets = (
+        set(await db.car_records.distinct("id"))
+        | set(await db.routes.distinct("id"))
+        | set(await db.events.distinct("id"))
     )
+    await _purge("reactions", "target_id", valid_targets, "orphan_reactions_targets")
+    valid_events = set(await db.events.distinct("id"))
+    for coll in ("event_checkins", "event_interest", "event_reports"):
+        await _purge(coll, "event_id", valid_events, f"orphan_{coll}")
+
     result["remaining_users"] = await db.users.count_documents({})
     return result
 
