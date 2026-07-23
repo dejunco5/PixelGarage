@@ -148,7 +148,7 @@ def validate_background(bg):
     if not isinstance(bg, dict):
         return {"mode": "default"}
     mode = str(bg.get("mode") or "default").lower()
-    if mode not in ("default", "color", "gradient", "scene", "photo", "pattern"):
+    if mode not in ("default", "color", "gradient", "scene", "photo", "pattern", "custom"):
         raise ValueError("Invalid background mode.")
 
     # Finish (post-effect) is applied on top of ANY background mode.
@@ -175,6 +175,15 @@ def validate_background(bg):
         if pattern not in PATTERNS:
             raise ValueError("Please pick a valid pattern.")
         return {"mode": "pattern", "pattern": pattern, **fin}
+
+    if mode == "custom":
+        prompt = str(bg.get("prompt") or "").strip()
+        if len(prompt) > MAX_PROMPT_LEN:
+            prompt = prompt[:MAX_PROMPT_LEN]
+        prompt = re.sub(r"\s+", " ", re.sub(r"[^\w\s,.\-'&/]", "", prompt)).strip()
+        if not prompt:
+            raise ValueError("Describe your custom background.")
+        return {"mode": "custom", "prompt": prompt, **fin}
 
     if mode == "color":
         color = str(bg.get("color") or "").strip()
@@ -258,6 +267,23 @@ def build_background_clause(vt: str, bg: dict) -> tuple[str, str]:
             f"subtle soft drop shadow beneath the {vt} and a gentle scrim so it stays clearly distinguishable."
         )
         return default_framing, clause
+
+    if mode == "custom":
+        desc = bg.get("prompt") or "a fitting background for the vehicle"
+        framing = (
+            f"The {vt} is the clear focal subject. If the background below describes a place or scene, "
+            f"position the {vt} naturally within it at a realistic scale, resting on the ground with a "
+            f"believable contact shadow; otherwise keep the {vt} centered and prominent. "
+        )
+        clause = (
+            f"Build the background from this user description: \"{desc}\". If it describes a place, setting "
+            f"or scene, create that environment around the vehicle; if it describes a colour, gradient, "
+            f"pattern or texture, fill the whole frame edge to edge with it and add a soft drop shadow and "
+            f"gentle scrim beneath the {vt}. Render EVERYTHING in the SAME cel-shaded pixel-art style as the "
+            f"vehicle (matching outlines, flat colour bands and crisp pixel edges) so it feels cohesive. Do "
+            f"NOT change how the vehicle itself is drawn — only build the background."
+        )
+        return framing, clause
 
     if mode == "scene":
         setting_txt = SETTINGS.get(bg.get("setting")) if bg.get("setting") else None

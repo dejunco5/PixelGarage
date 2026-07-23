@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { HexColorPicker } from "react-colorful";
 import {
   Square, Palette, Blend, Sparkles, Camera, Grid3x3, Contrast, CreditCard,
-  PartyPopper, Flame, Wand2, ChevronDown, Pencil,
+  PartyPopper, Flame, Wand2, ChevronDown, Pencil, Type,
 } from "lucide-react";
 import { getRecentColors, getRecentGradients } from "@/lib/bgRecents";
 import api from "@/lib/api";
@@ -27,17 +27,17 @@ const SETTINGS = [
   { key: "countryside", label: "Countryside" },
 ];
 const VIBES = [
-  { key: "golden_hour", label: "Golden hour", css: "linear-gradient(135deg,#f6b45a,#e8743f)" },
-  { key: "neon", label: "Neon", css: "linear-gradient(135deg,#5b2be0,#ff3db0)" },
-  { key: "moody", label: "Moody", css: "linear-gradient(135deg,#5b6472,#2b323d)" },
-  { key: "vintage_film", label: "Vintage film", css: "linear-gradient(135deg,#c8a06a,#7a5a3a)" },
-  { key: "studio", label: "Studio", css: "linear-gradient(135deg,#f0f0f2,#c9cdd4)" },
-  { key: "snowy", label: "Snowy", css: "linear-gradient(135deg,#cfe4f2,#8fb8d6)" },
-  { key: "blue_hour", label: "Blue hour", css: "linear-gradient(135deg,#33507e,#1a2340)" },
-  { key: "rainy", label: "Rainy", css: "linear-gradient(135deg,#6b7f92,#3a4a5a)" },
-  { key: "foggy", label: "Foggy", css: "linear-gradient(135deg,#c4ccd2,#8f9aa2)" },
-  { key: "autumn", label: "Autumn", css: "linear-gradient(135deg,#e08a3c,#a83f2a)" },
-  { key: "cyberpunk_rain", label: "Cyberpunk rain", css: "linear-gradient(135deg,#0ea5e9,#ff2db0)" },
+  { key: "golden_hour", label: "Golden hour" },
+  { key: "neon", label: "Neon" },
+  { key: "moody", label: "Moody" },
+  { key: "vintage_film", label: "Vintage film" },
+  { key: "studio", label: "Studio" },
+  { key: "snowy", label: "Snowy" },
+  { key: "blue_hour", label: "Blue hour" },
+  { key: "rainy", label: "Rainy" },
+  { key: "foggy", label: "Foggy" },
+  { key: "autumn", label: "Autumn" },
+  { key: "cyberpunk_rain", label: "Cyberpunk rain" },
 ];
 const PATTERNS = [
   { key: "carbon_fiber", label: "Carbon fiber", style: { background: "repeating-linear-gradient(45deg,#2f2f2f 0 6px,#151515 6px 12px)" } },
@@ -60,7 +60,8 @@ const BG_MODES = [
   { key: "color", label: "Color", Icon: Palette },
   { key: "gradient", label: "Gradient", Icon: Blend },
   { key: "pattern", label: "Pattern", Icon: Grid3x3 },
-  { key: "scene", label: "AI Scene", Icon: Sparkles },
+  { key: "scene", label: "Scenes", Icon: Sparkles },
+  { key: "custom", label: "Custom", Icon: Type },
   { key: "photo", label: "From Photo", Icon: Camera },
 ];
 const FINISHES = [
@@ -147,8 +148,9 @@ export default function BackgroundPicker({ value, onChange }) {
     if (mode === "color") return { mode: "color", color, ...fin };
     if (mode === "gradient") return { mode: "gradient", color_top: gTop, color_bottom: gBottom, ...fin };
     if (mode === "pattern") return { mode: "pattern", pattern, ...fin };
+    if (mode === "custom") return { mode: "custom", prompt, ...fin };
     if (mode === "photo") return { mode: "photo", ...fin };
-    if (mode === "scene") return { mode: "scene", setting, vibe, prompt, tod, weather, ...fin };
+    if (mode === "scene") return { mode: "scene", setting, vibe, tod, weather, ...fin };
     return { mode: "default", ...fin };
   };
 
@@ -174,6 +176,7 @@ export default function BackgroundPicker({ value, onChange }) {
     : mode === "gradient" ? { background: `linear-gradient(to bottom, ${gTop}, ${gBottom})` }
     : mode === "pattern" ? (PATTERNS.find((p) => p.key === pattern)?.style || {})
     : mode === "scene" ? { background: "linear-gradient(135deg, #1f2937, #0ea5e9 120%)" }
+    : mode === "custom" ? { background: "linear-gradient(135deg, #e2744f, #5823cd 130%)" }
     : mode === "photo" ? { background: "linear-gradient(135deg, #334155, #f59e0b 130%)" }
     : { background: "linear-gradient(180deg, #e9e9ee, #d7d7de)" };
 
@@ -314,7 +317,7 @@ export default function BackgroundPicker({ value, onChange }) {
               <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
                 {VIBES.map((v) => (
                   <Tile key={v.key} testid={`bg-vibe-${v.key}`} active={vibe === v.key}
-                    onClick={() => setVibe(vibe === v.key ? null : v.key)} label={v.label} style={{ background: v.css }} />
+                    onClick={() => setVibe(vibe === v.key ? null : v.key)} label={v.label} img={`/bg-thumbs/vibe-${v.key}.jpg`} />
                 ))}
                 {activeHoliday && (
                   <button type="button" data-testid="bg-vibe-holiday"
@@ -356,16 +359,20 @@ export default function BackgroundPicker({ value, onChange }) {
                     </div>
                   </div>
                 </div>
-                <div>
-                  <label htmlFor="bg-scene-prompt" className="mb-2 block font-vt323 text-sm uppercase tracking-widest text-secondary">Describe your own scene (optional)</label>
-                  <textarea id="bg-scene-prompt" data-testid="bg-scene-prompt" value={prompt}
-                    onChange={(e) => setPrompt(e.target.value.slice(0, MAX_PROMPT))} rows={2} maxLength={MAX_PROMPT}
-                    placeholder="e.g. parked outside a neon-lit diner in the rain"
-                    className="w-full resize-y rounded-xl border-2 border-border bg-card p-3 font-nunito text-sm text-foreground outline-none focus:border-primary" />
-                  <p className="mt-1 text-right font-nunito text-[11px] text-muted-foreground">{prompt.length}/{MAX_PROMPT} · checked for safety before generating</p>
-                </div>
               </CollapsibleContent>
             </Collapsible>
+          </TabsContent>
+
+          <TabsContent value="custom" className="mt-4">
+            <label htmlFor="bg-custom-prompt" className="mb-2 block font-vt323 text-sm uppercase tracking-widest text-secondary">Describe your background</label>
+            <textarea id="bg-custom-prompt" data-testid="bg-scene-prompt" value={prompt}
+              onChange={(e) => setPrompt(e.target.value.slice(0, MAX_PROMPT))} rows={3} maxLength={MAX_PROMPT}
+              placeholder="e.g. a neon-lit diner in the rain, a peach-to-lavender sunset gradient, or a bold tartan pattern"
+              className="w-full resize-y rounded-xl border-2 border-border bg-card p-3 font-nunito text-sm text-foreground outline-none focus:border-primary" />
+            <p className="mt-1.5 font-nunito text-xs text-muted-foreground">
+              Describe any background — a scene, colour, gradient, or pattern not covered by the other tabs.
+            </p>
+            <p className="mt-1 text-right font-nunito text-[11px] text-muted-foreground">{prompt.length}/{MAX_PROMPT} · checked for safety before generating</p>
           </TabsContent>
         </Tabs>
       </div>
