@@ -7,6 +7,9 @@
 - Ad frequency: per user decision, NO code-side page exclusions — ad load is tuned via the AdSense dashboard slider.
 - Verified: nudge shows for non-Pro/hidden for Pro+guests, dismiss+snooze persists, AutoAds still 1 script for non-Pro/guest & 0 for Pro, no console errors.
 
+## 2026-07-24 — Pro Nudge timing gate — agent-tested (API)
+- `ProNudge.jsx`: added `MIN_SCANS = 3` gate — nudge now only shows for logged-in non-Pro users once `user.scans_used >= 3` (scans this month, from `/auth/me`). Feels earned, not pushy. Verified via API that scans_used flows to 3 and eligibility flips True; hidden below threshold. NOTE: `scans_used` = scans in the current month (resets monthly, by design).
+
 
 ## 2026-07-24 — AdSense Auto Ads migration — agent-tested (iteration 106, 100% pass)
 - **New** `frontend/src/components/AutoAds.jsx`: global loader mounted once in `Layout.jsx`. Injects the AdSense Auto Ads script (`client=ca-pub-4129938210289885`, matches `REACT_APP_ADSENSE_CLIENT` + `public/ads.txt`) exactly once, gated on `user !== null && !user.is_pro`. Guests/logged-out (non-Pro) see ads; Pro users stay ad-free. Uses `id="adsbygoogle-init"` for dedup + `data-ad-client` (Google-recommended format).

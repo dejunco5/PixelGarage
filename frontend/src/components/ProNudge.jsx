@@ -5,9 +5,11 @@ import { useAuth } from "@/context/AuthContext";
 
 const KEY = "pg-pro-nudge-dismissed";
 const SNOOZE_DAYS = 3;
+const MIN_SCANS = 3;
 
 // Subtle dismissible "Remove ads — Go Pro" pill shown to logged-in non-Pro
-// users only (never guests or Pro members). Comes back a few days after dismiss.
+// users who have already scanned a few vehicles (so it feels earned, not pushy).
+// Never shown to guests or Pro members. Comes back a few days after dismiss.
 export default function ProNudge() {
   const { user } = useAuth();
 
@@ -16,7 +18,11 @@ export default function ProNudge() {
     return ts > 0 && Date.now() - ts < SNOOZE_DAYS * 24 * 60 * 60 * 1000;
   });
 
-  const eligible = !!user && !user.is_guest && !user.is_pro;
+  const eligible =
+    !!user &&
+    !user.is_guest &&
+    !user.is_pro &&
+    (user.scans_used || 0) >= MIN_SCANS;
   if (!eligible || hidden) return null;
 
   const dismiss = () => {
