@@ -6,7 +6,7 @@ import {
   Trash2, Check, Circle, Archive, ArchiveRestore, CheckCheck, Inbox, Bug, Gem,
   CalendarDays, EyeOff, Eye, Ban, Flag, MapPin, Activity, UserPlus, Heart,
   PartyPopper, ChevronLeft, ChevronRight, AlertTriangle, Sparkles, Globe, Wrench,
-  Lock, Unlock,
+  Lock, Unlock, UserX,
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -354,6 +354,44 @@ export default function AdminPage() {
     }
   };
 
+  const grantPro = async (u) => {
+    setBusyEmail(u.email);
+    try {
+      const { data } = await api.post("/admin/users/grant-pro", { email: u.email });
+      setUsers((list) => list.map((x) => (x.email === u.email ? data : x)));
+      toast.success(`Granted 30 days of Pro to ${u.email}`);
+    } catch (err) {
+      const detail = err.response?.data?.detail;
+      toast.error(typeof detail === "string" ? detail : "Couldn't grant Pro. Please try again.");
+    } finally {
+      setBusyEmail(null);
+    }
+  };
+
+  const deleteUser = async (u) => {
+    const ok = await confirm({
+      title: `Delete ${u.name || u.email}?`,
+      description:
+        "This permanently deletes their account and ALL of their content — vehicles, routes, events, reactions, check-ins and reports. This can't be undone.",
+      confirmText: "Delete account",
+      destructive: true,
+      holdToConfirm: true,
+    });
+    if (!ok) return;
+    setBusyEmail(u.email);
+    try {
+      await api.post("/admin/users/delete", { email: u.email });
+      setUsers((list) => list.filter((x) => x.email !== u.email));
+      toast.success(`Deleted ${u.email}`);
+      loadUserStats();
+    } catch (err) {
+      const detail = err.response?.data?.detail;
+      toast.error(typeof detail === "string" ? detail : "Couldn't delete that account. Please try again.");
+    } finally {
+      setBusyEmail(null);
+    }
+  };
+
   const previewCleanup = async () => {
     setCleanupBusy(true);
     try {
@@ -636,6 +674,30 @@ export default function AdminPage() {
                           <Lock className="h-3.5 w-3.5" />
                         )}
                         {u.is_locked ? "Unlock" : "Lock"}
+                      </button>
+                    )}
+                    {!u.is_guest && !u.is_admin && (
+                      <button
+                        data-testid={`admin-grant-pro-${u.user_id}`}
+                        onClick={() => grantPro(u)}
+                        disabled={busyEmail === u.email}
+                        className="flex items-center gap-1.5 rounded-lg border-2 border-amber-400/60 bg-amber-400/10 px-3 py-1.5 font-fredoka text-xs font-semibold text-amber-600 transition-colors hover:bg-amber-400 hover:text-white disabled:opacity-50 dark:text-amber-400"
+                        title="Grant 30 days of Pro"
+                      >
+                        {busyEmail === u.email ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Crown className="h-3.5 w-3.5" />}
+                        Grant Pro
+                      </button>
+                    )}
+                    {!u.is_bootstrap && !u.is_founder && u.user_id !== user?.user_id && (
+                      <button
+                        data-testid={`admin-delete-user-${u.user_id}`}
+                        onClick={() => deleteUser(u)}
+                        disabled={busyEmail === u.email}
+                        className="flex items-center gap-1.5 rounded-lg border-2 border-destructive/50 bg-destructive/10 px-3 py-1.5 font-fredoka text-xs font-semibold text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground disabled:opacity-50"
+                        title="Delete account and all content"
+                      >
+                        {busyEmail === u.email ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UserX className="h-3.5 w-3.5" />}
+                        Delete
                       </button>
                     )}
                   </div>
