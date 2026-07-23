@@ -159,6 +159,28 @@ async def startup():
     await db.events.create_index("creator_id")
     await db.events.create_index("status")
     await db.event_interest.create_index([("event_id", 1), ("user_id", 1)], unique=True)
+    # Content lookups by public `id` are used everywhere (report create, admin
+    # report summaries, detail pages). Without these, find_one({id}) scans.
+    await db.car_records.create_index("id", name="car_records_id")
+    await db.routes.create_index("id", name="routes_id")
+    await db.events.create_index("id", name="events_id")
+    # Content reports (vehicles/routes/events). Empty at first, but every query
+    # shape needs an index once flags accumulate:
+    #  - dedupe upsert + clear/reopen match on (target_type,target_id,reporter_id)
+    #  - admin list + counts filter by archived, newest-first
+    #  - cascade delete (account removal) matches target_id or reporter_id alone
+    await db.content_reports.create_index(
+        [("target_type", 1), ("target_id", 1), ("reporter_id", 1)],
+        name="report_dedupe", unique=True,
+    )
+    await db.content_reports.create_index([("archived", 1), ("created_at", -1)], name="report_open")
+    await db.content_reports.create_index("target_id", name="report_target")
+    await db.content_reports.create_index("reporter_id", name="report_reporter")
+    # Sessions grow with every login; lock/delete-user delete_many({user_id}).
+    await db.user_sessions.create_index("user_id", name="sessions_user")
+    # delete-user cascade purges these by user_id.
+    await db.payment_transactions.create_index("user_id", name="payments_user")
+    await db.event_checkins.create_index("user_id", name="checkins_user")
     # Reactions grow fast (every heart/rock/eyes). Index the hot query shapes:
     # counts/summarize match (target_type,target_id); toggle + my-reaction add user_id.
     await db.reactions.create_index(
@@ -166,6 +188,9 @@ async def startup():
     )
     # Most-Loved aggregates all "heart" reactions grouped by target.
     await db.reactions.create_index([("reaction", 1)], name="reaction_kind")
+    # delete-user / demo cleanup remove a user's reactions by user_id, which the
+    # (target_type,target_id,user_id) index can't serve (user_id isn't a prefix).
+    await db.reactions.create_index("user_id", name="reaction_user")
     # Monthly quota counting: count scan_events by user within the current month.
     await db.scan_events.create_index(
         [("user_id", 1), ("created_at", 1)], name="scan_events_user_month"

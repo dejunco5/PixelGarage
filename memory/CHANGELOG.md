@@ -1399,3 +1399,12 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 ## 2026-07-24 (cont.) — Admin: Pro expiry column
 - _user_row now returns pro_until + supporter_until. Users list shows the Pro end-date next to the Pro badge ("until MMM D, YYYY", data-testid admin-pro-until-{user_id}); auto-Pro accounts show "(admin)"/"(supporter)" instead of a date.
 - VERIFIED: screenshot — granted user shows "Pro · until Aug 22, 2026"; admins/founder show "(admin)". Test data cleaned up.
+
+## 2026-07-24 (cont.) — Scalability pass (indexes for recent features)
+- Added missing indexes exposed by the reporting + admin user-management features (all verified via explain → IXSCAN):
+  - content_reports: report_dedupe (target_type,target_id,reporter_id UNIQUE), report_open (archived,created_at desc), report_target (target_id), report_reporter (reporter_id). Previously only _id → every report create/list/count/clear/reopen/cascade-delete was a full scan.
+  - car_records/routes/events: single-field `id` index. find_one({id}) is used everywhere (report create, admin report summaries, detail pages); routes/events had no id index → full scans (the admin summary fires up to 500 id lookups per load).
+  - user_sessions.user_id (sessions_user): lock/delete-user delete_many({user_id}) on a fast-growing collection.
+  - reactions.user_id (reaction_user): delete-user/demo-cleanup remove a user's reactions by user_id — the (target_type,target_id,user_id) index couldn't serve it.
+  - payment_transactions.user_id, event_checkins.user_id: delete-user cascade.
+- NOTES (acceptable, not changed): admin_list_reports does one indexed id-lookup per grouped report (bounded to 500, admin-only, now O(log n)); admin small-collection count queries (dmca/contact/bug unread) are low-volume; user_sessions has no TTL (pre-existing — sessions rely on session_token checks, orphans cleaned on user delete).
