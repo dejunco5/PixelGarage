@@ -140,6 +140,14 @@ async def update_profile(req: ProfileUpdate, user: dict = Depends(current_user))
         updates["bio"] = req.bio.strip()
     if req.dream_car is not None:
         updates["dream_car"] = req.dream_car.model_dump()
+    if req.dream_ride is not None:
+        ride = req.dream_ride.strip()
+        if ride:
+            from services.ai import moderate_profile_text
+            allowed, reason = await moderate_profile_text(ride)
+            if not allowed:
+                raise HTTPException(status_code=400, detail=reason)
+        updates["dream_ride"] = ride or None
     if req.home_location is not None:
         updates["home_location"] = req.home_location.model_dump()
 
@@ -201,6 +209,7 @@ async def public_profile(user_id: str, _: dict = Depends(current_user)):
         "is_founder": user_is_founder(u),
         "is_supporter": user_is_supporter(u),
         "dream_car": u.get("dream_car"),
+        "dream_ride": u.get("dream_ride"),
         "home_location": {"name": home.get("name")} if home and home.get("name") else None,
         "created_at": u.get("created_at"),
         "badges": badges,

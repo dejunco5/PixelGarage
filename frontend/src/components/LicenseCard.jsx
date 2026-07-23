@@ -76,6 +76,7 @@ export default function LicenseCard({
   statusUser,
   bio,
   dreamCar,
+  dreamRide,
   location,
   userId,
   issued,
@@ -85,7 +86,9 @@ export default function LicenseCard({
   editDisabled = false,
   editTitle,
 }) {
-  const dream = dreamCar?.make
+  const dream = (dreamRide && dreamRide.trim())
+    ? dreamRide.trim()
+    : dreamCar?.make
     ? `${dreamCar.make}${dreamCar.model ? ` ${dreamCar.model}` : ""}`
     : "";
   const cls = classLabel(statusUser);

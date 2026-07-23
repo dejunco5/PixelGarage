@@ -163,6 +163,7 @@ export default function ProfilePage() {
           statusUser={authUser}
           bio={user.bio}
           dreamCar={user.dream_car}
+          dreamRide={user.dream_ride}
           location={user.home_location?.name}
           userId={user.user_id}
           issued={user.created_at}

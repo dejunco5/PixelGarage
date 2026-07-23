@@ -341,6 +341,21 @@ async def openai_moderate_image_flagged(image_b64: str) -> bool:
         return False
 
 
+async def moderate_profile_text(text: str) -> tuple[bool, str]:
+    """Safety-only moderation for short free-text profile fields (e.g. Dream Ride).
+    Uses OpenAI moderation for obscenity/NSFW/hate/violence. Returns (allowed,
+    reason). Fails OPEN on error/missing key. No relevance check — any dream
+    vehicle, real or fictional, is fine."""
+    text = (text or "").strip()
+    if not text:
+        return True, ""
+    flagged, _ = await _openai_moderation_flagged(text)
+    if flagged:
+        return False, "That dream ride isn't allowed. Please try something else."
+    return True, ""
+
+
+
 async def moderate_scene_prompt(text: str) -> tuple[bool, str]:
     """Audit a user's free-text scene prompt. Two layers: (1) OpenAI moderation
     for content SAFETY (obscenity/NSFW/hate/violence...), then (2) a Gemini check

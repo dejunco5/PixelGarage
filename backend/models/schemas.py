@@ -88,6 +88,7 @@ class ProfileUpdate(BaseModel):
     picture: Optional[str] = None  # avatar path (/avatars/..) or base64 data URL
     bio: Optional[str] = Field(default=None, max_length=250)
     dream_car: Optional[DreamCar] = None
+    dream_ride: Optional[str] = Field(default=None, max_length=60)
     home_location: Optional[HomeLocation] = None
     email: Optional[EmailStr] = None
     current_password: Optional[str] = None

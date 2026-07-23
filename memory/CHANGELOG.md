@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-06 — Dream Ride: free-text + moderation — agent-tested
+- **Frontend** (`ProfileEditor.jsx`): replaced the two make/model dropdowns with a single free-text "Dream ride" input (`dream-ride-input`, 60 char max). Pre-fills from legacy `dream_car` for existing users. `LicenseCard.jsx` now prefers a new `dreamRide` prop (falls back to legacy `dream_car`); passed from ProfilePage + PublicProfilePage. Removed unused `CAR_MAKES` import.
+- **Backend**: `ProfileUpdate.dream_ride: Optional[str]` (max 60). `PUT /api/profile` moderates it via new `services/ai.py::moderate_profile_text` (OpenAI omni-moderation, safety-only, fails open, no relevance check so any real/fictional dream vehicle is fine) → HTTP 400 on unsafe text. `dream_ride` added to profile serializers (`services/users.py::public_user`, `routes/profile.py` public profile).
+- Verified via curl: safe value ("1967 Shelby GT500") saves; unsafe text rejected with 400; UI shows the text field (no dropdowns) and the value renders on the license card.
+
+
 ## 2026-06 — "car"→"ride" terminology + full emoji removal — applied
 - **Terminology**: replaced generic user-facing "car"/"cars" with "ride"/"rides" — ProfilePage & LicenseCard & ProfileEditor ("Dream Car"→"Dream Ride"), ProfileStandings & CommunityPanel (leaderboard unit "cars"→"rides"), WelcomeTour ("cars you spot", "Scan your first car"), SupportPage placeholder. **Kept "Car"** where it's the specific vehicle TYPE (VehicleInfoOverlay default type, "car, bike, boat, plane" type enumerations in Scan/Home/ResultView, "kei cars" category, "Cars & Coffee" event name, and the `Car` lucide icon / `dream-car` testids).
 - **Emoji removal**: eliminated ALL user-facing pictographic emoji app-wide — frontend toasts/copy (🔓 unlocks, 💛 supporter, 🦆 April Fools, 🎉 collage/event/checkin, 👑/✨ rarity finds) and backend notification templates (🎉💛🔥🥇🏆👑). Typographic arrows (→) left as-is (not emoji). Verified zero remaining across frontend (jsx/js) and backend (py).

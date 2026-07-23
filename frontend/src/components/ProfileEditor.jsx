@@ -22,7 +22,6 @@ import {
 } from "@/components/ui/select";
 import api, { API } from "@/lib/api";
 import { placeLabelFromAddress } from "@/lib/mapUtils";
-import { CAR_MAKES } from "@/lib/carData";
 import { SPECIAL_AVATARS } from "@/lib/avatars";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
@@ -38,8 +37,12 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [picture, setPicture] = useState(user.picture || "");
   const [bio, setBio] = useState(user.bio || "");
-  const [dcMake, setDcMake] = useState(user.dream_car?.make || "");
-  const [dcModel, setDcModel] = useState(user.dream_car?.model || "");
+  const [dcRide, setDcRide] = useState(
+    user.dream_ride ||
+      (user.dream_car?.make
+        ? `${user.dream_car.make}${user.dream_car.model ? ` ${user.dream_car.model}` : ""}`
+        : "")
+  );
   const [home, setHome] = useState(user.home_location || null);
   const [saving, setSaving] = useState(false);
   const fileRef = useRef(null);
@@ -102,7 +105,6 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
     reader.readAsDataURL(file);
   };
 
-  const models = dcMake ? CAR_MAKES[dcMake] || [] : [];
   const specialAvatars = SPECIAL_AVATARS.filter((a) => {
     if (a.gate === "founder") return authUser?.is_founder;
     if (a.gate === "admin") return authUser?.is_admin;
@@ -129,7 +131,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
         name: name.trim(),
         picture: picture || null,
         bio,
-        dream_car: { make: dcMake || null, model: dcModel || null },
+        dream_ride: dcRide.trim(),
         home_location: home,
       };
       if (emailChanged) {
@@ -287,41 +289,17 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
             />
           </div>
 
-          {/* Dream car */}
+          {/* Dream ride */}
           <div className="flex flex-col gap-2">
             <span className={label}>Dream ride</span>
-            <div className="grid grid-cols-2 gap-3">
-              <Select
-                value={dcMake}
-                onValueChange={(v) => {
-                  setDcMake(v);
-                  setDcModel("");
-                }}
-              >
-                <SelectTrigger data-testid="dream-make" className="input-cozy">
-                  <SelectValue placeholder="Make" />
-                </SelectTrigger>
-                <SelectContent className="max-h-64">
-                  {Object.keys(CAR_MAKES).map((m) => (
-                    <SelectItem key={m} value={m}>
-                      {m}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select value={dcModel} onValueChange={setDcModel} disabled={!dcMake}>
-                <SelectTrigger data-testid="dream-model" className="input-cozy">
-                  <SelectValue placeholder={dcMake ? "Model" : "Pick make first"} />
-                </SelectTrigger>
-                <SelectContent className="max-h-64">
-                  {models.map((m) => (
-                    <SelectItem key={m} value={m}>
-                      {m}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            <input
+              data-testid="dream-ride-input"
+              className="input-cozy"
+              value={dcRide}
+              maxLength={60}
+              onChange={(e) => setDcRide(e.target.value)}
+              placeholder="e.g. 1967 Shelby GT500, or a flying DeLorean"
+            />
           </div>
 
           {/* Home location */}
