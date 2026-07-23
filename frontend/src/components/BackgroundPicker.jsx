@@ -6,8 +6,8 @@ import {
 } from "lucide-react";
 import { getRecentColors, getRecentGradients } from "@/lib/bgRecents";
 import api from "@/lib/api";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } from "@/components/ui/drawer";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
@@ -419,14 +419,18 @@ export default function BackgroundPicker({ value, onChange }) {
       {isDesktop ? (
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto" data-testid="background-overlay">
-            <DialogHeader><DialogTitle className="font-fredoka">Sprite background</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle className="font-fredoka">Sprite background</DialogTitle>
+              <DialogDescription className="sr-only">Choose the background and finish for your generated pixel-art sprite.</DialogDescription>
+            </DialogHeader>
             {body}
           </DialogContent>
         </Dialog>
       ) : (
         <Drawer open={open} onOpenChange={setOpen}>
           <DrawerContent className="max-h-[92vh]" data-testid="background-overlay">
-            <DrawerHeader><DrawerTitle className="font-fredoka">Sprite background</DrawerTitle></DrawerHeader>
+            <DrawerHeader><DrawerTitle className="font-fredoka">Sprite background</DrawerTitle>
+              <DrawerDescription className="sr-only">Choose the background and finish for your generated pixel-art sprite.</DrawerDescription>
+            </DrawerHeader>
             <div className="overflow-y-auto px-4 pb-8">{body}</div>
           </DrawerContent>
         </Drawer>
