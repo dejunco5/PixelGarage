@@ -1,0 +1,32 @@
+{
+  "summary": "Regression tests for the community feed scalability refactor (keyset pagination for newest sort, cached filter-count + Discover aggregations, streamed account export). All 23 backend pytest cases PASS. Frontend UI verified: Feed loads with cards (4 items in sparse demo DB), search filters results, all 3 community tabs (Feed/Discover/Events) navigate, Discover shows Weekly Challenge + Scenes of Week + Rarest/Loved/Leaderboards, Home/Garage/Map/Profile all load cleanly, /api/account/export downloads a valid application/zip (634 bytes) via cookie auth. No regressions detected.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iter102_feed_scalability.py",
+    "/app/test_reports/pytest/iter102_scalability.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "community.py is now 926 lines — approaching the split threshold. Consider splitting the file into feed.py (feed/counts/suggest), discover.py (rarest/top-hearts/spotlight_flags/rarity), stats.py (community stats + leaderboards + seasonal), and reactions_bridge.py in a future refactor.",
+    "Keyset pagination in /feed uses `id: {\"$lt\": before_id or \"\"}` as the tie-break — string comparison works for UUIDs but assumes all record ids sort lexicographically consistently. Acceptable given uuid4 hex ids, but worth an inline note.",
+    "cached() wrappers on the count endpoints use `q.strip().lower()` as the cache key — good normalization. Note: cache does NOT include the viewer identity because known_filter is viewer-agnostic today (matches the leaderboard_rows comment). If future viewer-specific filtering is added, these caches must include the user_id in the key or they'll leak across users."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter102_feed_scalability.py"
+  ],
+  "success_rate": {"backend": "100% (23/23)", "frontend": "100% (feed loads, sort/search/filter menu works, Discover/Events/Home/Garage/Map/Profile navigate, export downloads)"},
+  "test_credentials": "demo@pixelgarage.app / Demo1234! — used successfully via cookie auth",
+  "seed_data_creation": "None — used the existing 4-item demo DB",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Iter 102 verified scalability improvements. Backend pytest suite at /app/backend/tests/test_iter102_feed_scalability.py covers: keyset newest pagination (no id overlap across pages), sort=newest/oldest/make/nearest, feed/type|trait|livery|color|trim-counts, /community/rarest, /community/top-hearts (NOT /loved), /community/stats, /community/leaderboards, /account/export (validates real zipfile), /map/points, /feed/suggest. Demo DB is small (4 vehicle records) so pagination exhausts after page 1 — the tests treat that as legitimate empty page-2 and just assert no duplicate ids. If you need to test deep pagination in future, seed >30 car_records before running. The only console 401 seen (auth/me) is the pre-login anonymous probe and is not a bug.",
+  "rca of the issue": "N/A — no issues found. The scalability refactor (keyset newest sort, cached counts/aggregations, streamed export, new geo/keyset indexes) is functioning correctly with no regressions to any tested endpoint or UI flow."
+}

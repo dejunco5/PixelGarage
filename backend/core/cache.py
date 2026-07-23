@@ -46,6 +46,14 @@ def _local_get(key):
 
 
 def _local_set(key, ttl, value):
+    # Bound the in-process store so a fallback (no Redis) can't grow unbounded.
+    if len(_store) > 500:
+        now = time.monotonic()
+        for k in [k for k, v in _store.items() if v[0] <= now]:
+            _store.pop(k, None)
+        if len(_store) > 500:
+            for k in list(_store.keys())[: len(_store) - 400]:
+                _store.pop(k, None)
     _store[key] = (time.monotonic() + ttl, value)
 
 

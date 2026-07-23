@@ -266,13 +266,15 @@ def _decode_data_url(s):
 @router.get("/account/export")
 async def export_account(user: dict = Depends(current_user)):
     uid = user["user_id"]
-    scans = await db.car_records.find({"user_id": uid}, {"_id": 0}).to_list(10000)
-    routes = await db.routes.find({"user_id": uid}, {"_id": 0}).to_list(10000)
 
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        # Stream scans one at a time: write each image straight into the zip so we
+        # never hold every base64 payload in memory at once, and no 10k row cap.
         meta_scans = []
-        for s in scans:
+        scan_count = 0
+        async for s in db.car_records.find({"user_id": uid}, {"_id": 0}).batch_size(50):
+            scan_count += 1
             meta = {k: v for k, v in s.items() if k not in ("original_image", "sprite_image")}
             files = {}
             sid = s.get("id") or "scan"
@@ -289,12 +291,14 @@ async def export_account(user: dict = Depends(current_user)):
             meta["files"] = files
             meta_scans.append(meta)
 
+        routes = [r async for r in db.routes.find({"user_id": uid}, {"_id": 0}).batch_size(100)]
+
         data = {
             "exported_at": datetime.now(timezone.utc).isoformat(),
             "account": public_user(user),
             "scans": meta_scans,
             "routes": routes,
-            "counts": {"scans": len(scans), "routes": len(routes)},
+            "counts": {"scans": scan_count, "routes": len(routes)},
             "note": "Sprite and photo image files are in the scans/ folder; each scan's 'files' maps to them.",
         }
         z.writestr("data.json", json.dumps(data, indent=2, default=str))

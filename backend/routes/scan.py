@@ -257,7 +257,10 @@ async def _process_scan(job_id: str, user: dict, req_data: dict):
             location_precision=prec,
             collected=False,
         )
-        await db.car_records.insert_one(record.model_dump())
+        doc = record.model_dump()
+        if lat_s is not None and lng_s is not None:
+            doc["geo"] = {"type": "Point", "coordinates": [lng_s, lat_s]}
+        await db.car_records.insert_one(doc)
         await db.scan_jobs.update_one(
             {"id": job_id, "status": "processing"},
             {"$set": {"status": "done", "record_id": record.id}},
