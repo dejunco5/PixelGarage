@@ -10,7 +10,8 @@ Modes:
               vehicle sits within at realistic scale/orientation
 """
 import re
-from datetime import datetime, timezone
+
+from holidays import active_holiday as _canonical_active_holiday, HOLIDAY_MAP
 
 HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 
@@ -34,62 +35,44 @@ VIBES = {
     "snowy": "in a crisp snowy winter setting with cool light",
 }
 
-# Holiday windows (recurring yearly, month/day inclusive). When "today" falls in
-# a window, the special "holiday" vibe becomes available and injects this theming.
-HOLIDAYS = {
-    "new_year": {
-        "label": "New Year", "start": (12, 29), "end": (1, 2),
-        "theme": "decked out in a festive New Year's celebration mood with fireworks, "
-                 "sparkles and confetti in the sky",
-    },
-    "valentines": {
-        "label": "Valentine's", "start": (2, 10), "end": (2, 14),
-        "theme": "with a warm Valentine's Day mood — soft rosy light, hearts and "
-                 "pink/red romantic accents around the scene",
-    },
-    "st_patricks": {
-        "label": "St. Patrick's", "start": (3, 14), "end": (3, 17),
-        "theme": "with a lively St. Patrick's Day mood — lush greens, shamrocks and "
-                 "gold accents",
-    },
-    "independence": {
-        "label": "July 4th", "start": (7, 1), "end": (7, 5),
-        "theme": "with a festive Fourth of July mood — red, white and blue accents "
-                 "and fireworks in the sky",
-    },
-    "halloween": {
-        "label": "Halloween", "start": (10, 24), "end": (11, 1),
-        "theme": "with a spooky Halloween mood — carved jack-o'-lantern pumpkins, "
-                 "cobwebs, autumn leaves and an eerie moonlit glow",
-    },
-    "thanksgiving": {
-        "label": "Thanksgiving", "start": (11, 20), "end": (11, 28),
-        "theme": "with a cozy autumn Thanksgiving mood — warm fall foliage, pumpkins "
-                 "and golden harvest light",
-    },
-    "christmas": {
-        "label": "Christmas", "start": (12, 18), "end": (12, 26),
-        "theme": "with a festive Christmas mood — snow, string lights, wreaths and "
-                 "holiday decorations around the scene",
-    },
+# Pixel-art scene theming for the special "holiday" vibe, keyed by the CANONICAL
+# holiday id from backend/holidays.py (the single source of truth for windows,
+# labels, badges and effects). Detection/labels/dates come from there — only the
+# scene wording lives here. Holidays not listed fall back to a generic phrase.
+HOLIDAY_SCENE_THEMES = {
+    "nye": "decked out in a festive New Year's Eve mood — fireworks, sparkles and confetti in the night sky",
+    "christmas": "with a festive Christmas mood — snow, string lights, wreaths and holiday decorations around the scene",
+    "kwanzaa": "with a warm Kwanzaa mood — candlelight and red, black and green festive accents",
+    "lunar": "with a festive Lunar New Year mood — red lanterns, gold accents and fireworks",
+    "carnival": "with a vibrant Rio Carnival mood — colorful confetti, streamers and festive energy",
+    "eid": "with a serene Eid mood — a crescent moon, stars and warm lantern light",
+    "holi": "with a joyful Holi mood — vivid splashes of colored powder drifting through the air",
+    "stpatricks": "with a lively St. Patrick's Day mood — lush greens, shamrocks and gold accents",
+    "hanami": "with a soft cherry-blossom mood — pink petals drifting on a gentle spring breeze",
+    "aprilfools": "with a playful, whimsical April Fools' mood — quirky, lighthearted festive touches",
+    "diwali": "with a glowing Diwali mood — rows of oil lamps (diyas), warm embers and string lights",
+    "muertos": "with a colorful Día de los Muertos mood — marigold petals, papel picado bunting and candlelight",
+    "midautumn": "with a serene Mid-Autumn Festival mood — glowing lanterns and a bright full moon",
+    "oktoberfest": "with a festive Oktoberfest mood — Bavarian bunting and warm autumn light",
+    "midsummer": "with a bright Scandinavian midsummer mood — flower garlands and soft golden late-night light",
+    "halloween": "with a spooky Halloween mood — carved jack-o'-lantern pumpkins, cobwebs, autumn leaves and an eerie moonlit glow",
 }
 
 
-def _in_window(today, start, end):
-    cur = (today.month, today.day)
-    if start <= end:
-        return start <= cur <= end
-    # window wraps the year boundary (e.g. Dec 29 -> Jan 2)
-    return cur >= start or cur <= end
+def _holiday_theme(hid, label="holiday"):
+    return HOLIDAY_SCENE_THEMES.get(hid) or (
+        f"with a festive {label} mood and celebratory seasonal decorations around the scene"
+    )
 
 
-def get_active_holiday(today=None):
-    """Return {key,label,theme} for the holiday whose window contains today, else None."""
-    today = today or datetime.now(timezone.utc).date()
-    for key, h in HOLIDAYS.items():
-        if _in_window(today, h["start"], h["end"]):
-            return {"key": key, "label": h["label"], "theme": h["theme"]}
-    return None
+def get_active_holiday(dt=None):
+    """Wrap the canonical registry: return {key,label,theme} for the currently
+    active holiday (honoring PG_HOLIDAY_OVERRIDE), or None. Windows/labels come
+    from backend/holidays.py so this always mirrors the rest of the app."""
+    h = _canonical_active_holiday(dt)
+    if not h:
+        return None
+    return {"key": h["id"], "label": h["label"], "theme": _holiday_theme(h["id"], h["label"])}
 
 
 MAX_PROMPT_LEN = 200
@@ -184,8 +167,8 @@ def build_background_clause(vt: str, bg: dict) -> tuple[str, str]:
         setting_txt = SETTINGS.get(bg.get("setting")) if bg.get("setting") else None
         vibe_key = bg.get("vibe")
         if vibe_key == "holiday":
-            h = HOLIDAYS.get(bg.get("holiday"))
-            vibe_txt = h["theme"] if h else None
+            hid = bg.get("holiday")
+            vibe_txt = _holiday_theme(hid, HOLIDAY_MAP.get(hid, {}).get("label", "holiday")) if hid else None
         else:
             vibe_txt = VIBES.get(vibe_key) if vibe_key else None
         custom = bg.get("prompt")
