@@ -133,7 +133,7 @@ export function ShareGarageDialog({ open, onOpenChange }) {
         {minted ? (
           <div className="border-t-2 border-border/60 p-5" data-testid="share-garage-ready">
             <p className="mb-3 font-fredoka text-sm font-semibold text-foreground">
-              Your collage link is ready — share it anywhere 🎉
+              Your collage link is ready — share it anywhere
             </p>
             <div className="rounded-xl border-2 border-border bg-card p-1">
               <ShareOptions

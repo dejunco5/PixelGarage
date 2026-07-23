@@ -188,7 +188,7 @@ export default function LicenseCard({
           <div className="grid grid-cols-2 gap-x-4 gap-y-3">
             <Field label="Class" value={cls} />
             <Field label="License No." value={licenseNumber(userId)} mono />
-            <Field label="Dream Car" value={dream} icon={Star} testid={`${testidPrefix}-dream-car`} />
+            <Field label="Dream Ride" value={dream} icon={Star} testid={`${testidPrefix}-dream-car`} />
             <Field label="Garage" value={location} icon={MapPin} testid={`${testidPrefix}-home`} />
             <Field label="Issued" value={fmtDate(issued)} testid={`${testidPrefix}-issued`} mono />
             <Field label="Expires" value={fmtDate(expires)} testid={`${testidPrefix}-expires`} mono />

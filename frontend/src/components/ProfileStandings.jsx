@@ -6,7 +6,7 @@ import { formatDistance } from "@/lib/routeUtils";
 import RetroLoader from "@/components/RetroLoader";
 
 const LB_META = [
-  { id: "collectors", label: "Collectors", Icon: Layers, unit: "cars", singular: "car" },
+  { id: "collectors", label: "Collectors", Icon: Layers, unit: "rides", singular: "ride" },
   { id: "explorers", label: "Explorers", Icon: Compass, distance: true },
   { id: "diverse", label: "Most Diverse", Icon: Shapes, unit: "makes", singular: "make" },
   { id: "spotters", label: "Brand Spotters", Icon: Sticker, unit: "liveries", singular: "livery" },

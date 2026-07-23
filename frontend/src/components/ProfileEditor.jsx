@@ -289,7 +289,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
 
           {/* Dream car */}
           <div className="flex flex-col gap-2">
-            <span className={label}>Dream car</span>
+            <span className={label}>Dream ride</span>
             <div className="grid grid-cols-2 gap-3">
               <Select
                 value={dcMake}

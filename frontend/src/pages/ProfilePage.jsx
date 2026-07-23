@@ -188,7 +188,7 @@ export default function ProfilePage() {
         <SignUpNudge
           testid="profile-nudge"
           className="mb-6"
-          message="This is a sample demo profile. Create a free account to build your own — customize your name, avatar, dream car, and show off the vehicles you've collected."
+          message="This is a sample demo profile. Create a free account to build your own — customize your name, avatar, dream ride, and show off the vehicles you've collected."
         />
       )}
 

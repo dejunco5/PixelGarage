@@ -112,7 +112,7 @@ export default function ManageMembership() {
           </span>
           <div>
             <h3 className="font-fredoka text-base font-bold text-foreground">
-              Supporter <span data-testid="membership-plan-label" style={{ color: "#b07d00" }}>· thank you! 💛</span>
+              Supporter <span data-testid="membership-plan-label" style={{ color: "#b07d00" }}>· thank you!</span>
             </h3>
             <p className="max-w-md font-nunito text-sm text-muted-foreground">
               Every Pro perk, plus the Golden Cruiser avatar, gold ring and Supporter badge.

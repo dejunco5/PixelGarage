@@ -65,7 +65,7 @@ export default function ResultView({
         if (r && (r.tier === "epic" || r.tier === "legendary")) {
           celebrate();
           toast.success(
-            r.tier === "legendary" ? "Legendary find! 👑" : "Epic find! ✨",
+            r.tier === "legendary" ? "Legendary find!" : "Epic find!",
             {
               description: `Your ${result.make} ${result.model} is ${
                 r.tier === "legendary" ? "a Legendary" : "an Epic"

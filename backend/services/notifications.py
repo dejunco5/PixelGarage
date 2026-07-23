@@ -191,8 +191,8 @@ async def notify_reaction(target_type, target_id, reactor_id):
 
 
 _PRO_COPY = {
-    "welcome": ("Welcome to Pro! 🎉", "Unlimited scans and an ad-free garage are unlocked. Enjoy the ride!", "Sparkles"),
-    "supporter_welcome": ("You're a Supporter! 💛", "Thank you for fueling PixelGarage! Your Golden Cruiser avatar, gold ring and Supporter badge are unlocked — plus every Pro perk.", "Heart"),
+    "welcome": ("Welcome to Pro!", "Unlimited scans and an ad-free garage are unlocked. Enjoy the ride!", "Sparkles"),
+    "supporter_welcome": ("You're a Supporter!", "Thank you for fueling PixelGarage! Your Golden Cruiser avatar, gold ring and Supporter badge are unlocked — plus every Pro perk.", "Heart"),
     "expiring": ("Your Pro is expiring soon", "Renew to keep unlimited scans and an ad-free garage.", "AlarmClock"),
     "expired": ("Your Pro has expired", "Your Pro perks have ended — renew anytime to unlock them again.", "KeyRound"),
 }
@@ -208,7 +208,7 @@ async def notify_pro(user_id, kind, dedupe_key=None):
 async def notify_trending_route(user_id, route_name, route_id, dedupe_key=None):
     await notify(
         user_id, "trending",
-        "Trending route! 🔥",
+        "Trending route!",
         f'Your route "{route_name}" is the community\'s trending route this week.',
         "Route",
         link=f"/routes/{route_id}",
@@ -219,7 +219,7 @@ async def notify_trending_route(user_id, route_name, route_id, dedupe_key=None):
 async def notify_rarest_find(user_id, vehicle_label, vehicle_id, dedupe_key=None):
     await notify(
         user_id, "spotlight",
-        "New rarest find! 🥇",
+        "New rarest find!",
         f"Your {vehicle_label} just landed in the community's Rarest Finds.",
         "Gem",
         link="/feed?view=discover&panel=rarest",
@@ -230,7 +230,7 @@ async def notify_rarest_find(user_id, vehicle_label, vehicle_id, dedupe_key=None
 async def notify_most_loved_top(user_id, vehicle_label, vehicle_id, dedupe_key=None):
     await notify(
         user_id, "spotlight",
-        "You're #1 in Most Loved! 🏆",
+        "You're #1 in Most Loved!",
         f"Your {vehicle_label} is the community's most-loved ride right now.",
         "Trophy",
         link="/feed?view=discover&panel=loved",
@@ -280,7 +280,7 @@ async def notify_most_loved_closecall(user_id, vehicle_label, vehicle_id, gap, d
 async def notify_most_loved_reclaimed(user_id, vehicle_label, vehicle_id, dedupe_key=None):
     await notify(
         user_id, "spotlight",
-        "You reclaimed the Most Loved crown! 👑",
+        "You reclaimed the Most Loved crown!",
         f"Your {vehicle_label} is back on top as the community's most-loved ride. Welcome back to #1!",
         "Crown",
         link="/feed?view=discover&panel=loved",
@@ -291,7 +291,7 @@ async def notify_most_loved_reclaimed(user_id, vehicle_label, vehicle_id, dedupe
 async def notify_scene_of_week(user_id, vehicle_label, vehicle_id, dedupe_key=None):
     await notify(
         user_id, "spotlight",
-        "Scene of the Week winner! 🏆",
+        "Scene of the Week winner!",
         f"Your {vehicle_label} scene is the community's Scene of the Week. Nice shot!",
         "Trophy",
         link="/feed?view=discover",
