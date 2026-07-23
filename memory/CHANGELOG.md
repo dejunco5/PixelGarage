@@ -1310,3 +1310,16 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 
 ## Rarest/Most-Loved stagger (2026-06 fork)
 - Applied `.stagger-children` to the Discover "Rarest finds" and "Most loved" grids (components/CommunityPanel.jsx) for full staggered-reveal consistency. Compiles clean.
+
+## Scalability audit + index hardening (2026-06 fork)
+- AUDIT of DB access, caching, pagination, N+1 patterns.
+- FIXED (zero-risk, applied): added missing indexes on fast-growing collections in server.py —
+  reactions: (target_type,target_id,user_id) + (reaction); scan_events: (user_id,created_at) + (job_id).
+  Previously reactions counts/summarize/toggle and monthly-quota counts did full-collection scans.
+- Verified indexes created; backend healthy.
+- OPEN RECOMMENDATIONS (need approval — behavior/API changes):
+  1. Cache community rarest + Most-Loved aggregations (60s) like stats/leaderboards already are.
+  2. Feed "nearest" sort loads up to 3000 docs and paginates in Python — cap breaks past 3000; add 2dsphere + $near.
+  3. Skip-based feed pagination is O(skip); switch to keyset (created_at cursor) for deep pages.
+  4. Process-local cache has no max-size/eviction; invalidate() clears local only (Redis relies on TTL). Provision REDIS_URL before horizontal scaling.
+  5. profile export loads to_list(10000) scans/routes; batch/stream for very large accounts.
