@@ -661,7 +661,7 @@ html[data-theme="jgarage"] body::after {
         --primary: 354 70% 52%; --primary-foreground: 40 55% 97%;
         --secondary: 140 45% 45%; --secondary-foreground: 160 30% 9%;
         --muted: 160 16% 20%; --muted-foreground: 40 22% 78%;
-        --accent: 140 45% 45%; --accent-foreground: 40 55% 97%;
+        --accent: 140 45% 45%; --accent-foreground: 160 30% 9%;
         --destructive: 354 70% 52%; --destructive-foreground: 40 55% 97%;
         --border: 160 18% 32%; --input: 160 18% 32%; --ring: 354 70% 52%;
         --radius: 1rem; --sprite-bg: 160 24% 20%; --route-pin: 140 55% 50%; --event-pin: 354 70% 56%;
@@ -670,7 +670,7 @@ html[data-theme="jgarage"] body::after {
         --background: 160 40% 8%; --foreground: 45 60% 96%;
         --card: 162 30% 13%; --card-foreground: 45 60% 96%;
         --popover: 162 30% 13%; --popover-foreground: 45 60% 96%;
-        --primary: 158 60% 42%; --primary-foreground: 45 60% 97%;
+        --primary: 158 60% 42%; --primary-foreground: 160 40% 8%;
         --secondary: 45 85% 60%; --secondary-foreground: 160 40% 8%;
         --muted: 160 22% 18%; --muted-foreground: 45 24% 78%;
         --accent: 45 85% 60%; --accent-foreground: 160 40% 8%;

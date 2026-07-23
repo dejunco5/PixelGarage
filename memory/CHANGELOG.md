@@ -1279,3 +1279,15 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - Dark holiday themes: lunar, diwali, muertos, christmas, eid, carnival, kwanzaa, halloween, midautumn, nye + secret jgarage.
 - Left as-is: neon/blueprint/noir (already Δ16-19); gameboy (intentional monochrome LCD, border deliberately darker than card); all light themes.
 - Verified in deepsea dark: card edges + Discord card now show clear tactile depth.
+
+## Skeleton rollout (remaining surfaces) + dark-theme contrast QA (2026-06 fork)
+### Skeletons applied to all remaining content loaders
+- RoutesGrid, GaragePage (vehicles + inner grid), EventsPanel, ProfileStandings (2-col rows), NotificationBell list, EventDetail, RouteDetailContent, TypeExplorer, ProfilePage, PublicProfilePage.
+- Added `SkeletonProfile` (header + stat tiles + collection grid) to components/Skeleton.jsx.
+- KEPT spinners where appropriate (not converted): all inline button/action spinners (Save, reroll, locate, check-in, share, delete, export…), RetroLoader on MapPage (map canvas) and ProtectedRoute (app-boot/auth gate), plus AuthCallback/Admin/Share landings.
+- Verified: Garage skeleton grid renders (throttled screenshot); frontend compiles clean.
+
+### Dark-theme contrast QA pass
+- Computed WCAG ratios for all 20 dark themes. Text-on-card is healthy everywhere: foreground/card ≥ 9.99:1, muted-foreground/card ≥ 6.68:1. Accent-colored text on cards ≥ 3:1 (bold/large usage) — no changes needed.
+- Button color pairs surfaced 2 genuine readability failures (light text on medium-color bg): eid primary CTA (2.79) and christmas accent (2.92). Fixed by darkening ONLY the respective *-foreground → 6.0 and 5.6 (accent-text-on-card unaffected).
+- Left as-is: gameboy (intentional monochrome LCD, low-contrast greens are authentic); destructive button pairs (3.5-4.48, pass AA for bold text).

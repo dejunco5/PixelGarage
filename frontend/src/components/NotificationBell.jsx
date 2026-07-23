@@ -7,6 +7,7 @@ import {
   UserPlus, TrendingUp, ChevronRight,
 } from "lucide-react";
 import api from "@/lib/api";
+import { SkeletonRows } from "@/components/Skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
 import { NOTIF_REFRESH_EVENT } from "@/lib/notifications";
@@ -569,9 +570,7 @@ export default function NotificationBell() {
 
   const listContent =
     items === null ? (
-      <div className="flex h-28 items-center justify-center">
-        <Loader2 className="h-5 w-5 animate-spin text-primary" />
-      </div>
+      <div className="p-2"><SkeletonRows count={4} /></div>
     ) : items.length === 0 ? (
       <div
         data-testid="notif-empty"

@@ -8,6 +8,7 @@ import {
   UserPlus, UserCheck, Users, TrendingUp,
 } from "lucide-react";
 import api from "@/lib/api";
+import { SkeletonProfile } from "@/components/Skeleton";
 import { tierColor } from "@/lib/badges";
 import { useAuth } from "@/context/AuthContext";
 import { refreshNotifications } from "@/lib/notifications";
@@ -150,11 +151,7 @@ export default function PublicProfilePage() {
     );
   }
   if (!data) {
-    return (
-      <div className="flex min-h-[50vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
+    return <SkeletonProfile />;
   }
 
   return (

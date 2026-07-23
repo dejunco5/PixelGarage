@@ -17,7 +17,7 @@ import CategoryToggle from "@/components/CategoryToggle";
 import PageHeader from "@/components/PageHeader";
 import RoutesGrid from "@/components/RoutesGrid";
 import NewRouteButton from "@/components/NewRouteButton";
-import RetroLoader from "@/components/RetroLoader";
+import { SkeletonFeedGrid } from "@/components/Skeleton";
 import EmptyState from "@/components/EmptyState";
 import AdSlot from "@/components/AdSlot";
 import { ROUTE_TAGS } from "@/lib/routeTags";
@@ -481,9 +481,7 @@ export default function GaragePage() {
       ) : (
       <>
       {grandTotal == null ? (
-        <div className="flex justify-center py-20">
-          <RetroLoader label="Loading garage" size="lg" />
-        </div>
+        <SkeletonFeedGrid count={6} />
       ) : grandTotal === 0 ? (
         user?.is_guest ? (
           <EmptyState
@@ -518,9 +516,7 @@ export default function GaragePage() {
       ) : (
         <>
           {items === null ? (
-            <div className="flex justify-center py-16">
-              <RetroLoader size="lg" />
-            </div>
+            <SkeletonFeedGrid count={6} />
           ) : items.length === 0 ? (
             <EmptyState
               testid="garage-filter-empty"
