@@ -116,6 +116,7 @@ async def startup():
     await db.user_sessions.create_index("session_token", unique=True)
     await db.car_records.create_index("user_id")
     await db.car_records.create_index("created_at")
+    await db.car_records.create_index([("created_at", -1), ("id", -1)], name="feed_keyset")
     # Compound indexes for the hottest query shapes (feed/garage/community).
     await db.car_records.create_index(
         [("guest", 1), ("collected", 1), ("created_at", -1)], name="feed_recent"
@@ -170,6 +171,16 @@ async def startup():
         [("user_id", 1), ("created_at", 1)], name="scan_events_user_month"
     )
     await db.scan_events.create_index("job_id", name="scan_events_job")
+    # Backfill a GeoJSON point from lat/lng, then a 2dsphere index so the feed's
+    # "nearest" sort can use $geoNear instead of scanning + sorting in Python.
+    try:
+        await db.car_records.update_many(
+            {"lat": {"$ne": None}, "lng": {"$ne": None}, "geo": {"$exists": False}},
+            [{"$set": {"geo": {"type": "Point", "coordinates": ["$lng", "$lat"]}}}],
+        )
+    except Exception:
+        pass
+    await db.car_records.create_index([("geo", "2dsphere")], name="car_geo")
     # Seed a demo email/password account for testing.
     if ADMIN_EMAIL and ADMIN_PASSWORD:
         existing = await db.users.find_one({"email": ADMIN_EMAIL.lower()})

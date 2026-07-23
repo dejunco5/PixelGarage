@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from core.db import db
 from core.deps import current_user
 from core.feeds import known_filter, route_filter, user_filter, distance_km
+from core.cache import cached
 from holidays import active_window_range, SEASONAL_METRIC
 from services.search import suggest_terms
 from services.reactions import REACTIONS, TARGET_TYPES, toggle, attach
@@ -64,6 +65,8 @@ async def get_feed(
     scene: bool = False,
     lat: float = None,
     lng: float = None,
+    before: str = None,
+    before_id: str = None,
     user: dict = Depends(current_user),
 ):
     limit = max(1, min(limit, 50))
@@ -95,28 +98,57 @@ async def get_feed(
     if tm and tm != "all":
         query["trim"] = {"$nin": [None, ""]} if tm == "__any__" else tm
     if sort == "nearest" and lat is not None and lng is not None:
-        # Distance sort needs the whole matching set, but we only load the light
-        # fields required to rank + paginate — never the heavy base64 image
-        # payloads for every candidate row. Images are fetched only for the page
-        # actually returned (≤50 docs), keeping the response shape identical.
-        light = await db.car_records.find(
-            query, {"_id": 0, "id": 1, "lat": 1, "lng": 1}
-        ).limit(3000).to_list(3000)
-        light.sort(key=lambda d: distance_km(lat, lng, d.get("lat"), d.get("lng")))
-        page_ids = [d["id"] for d in light[skip:skip + limit] if d.get("id")]
-        if not page_ids:
-            return []
-        found = await db.car_records.find(
-            {**query, "id": {"$in": page_ids}}, {"_id": 0}
-        ).to_list(len(page_ids))
-        by_id = {d["id"]: d for d in found}
-        docs = [by_id[i] for i in page_ids if i in by_id]
+        if sf:
+            # $text search can't share a pipeline with $geoNear (both must be the
+            # first stage), so this rare combo keeps the bounded light-scan path.
+            light = await db.car_records.find(
+                query, {"_id": 0, "id": 1, "lat": 1, "lng": 1}
+            ).limit(3000).to_list(3000)
+            light.sort(key=lambda d: distance_km(lat, lng, d.get("lat"), d.get("lng")))
+            page_ids = [d["id"] for d in light[skip:skip + limit] if d.get("id")]
+            if not page_ids:
+                return []
+            found = await db.car_records.find(
+                {**query, "id": {"$in": page_ids}}, {"_id": 0, "geo": 0}
+            ).to_list(len(page_ids))
+            by_id = {d["id"]: d for d in found}
+            docs = [by_id[i] for i in page_ids if i in by_id]
+        else:
+            # Indexed geo sort: $geoNear uses the 2dsphere index (car_geo) and only
+            # returns the requested page. Records without a location are excluded.
+            docs = await db.car_records.aggregate([
+                {"$geoNear": {
+                    "near": {"type": "Point", "coordinates": [lng, lat]},
+                    "distanceField": "_dist",
+                    "query": {**query, "geo": {"$exists": True}},
+                    "spherical": True,
+                }},
+                {"$skip": skip},
+                {"$limit": limit},
+                {"$project": {"_id": 0, "geo": 0, "_dist": 0}},
+            ]).to_list(limit)
     else:
         field, direction = _FEED_SORTS.get(sort, _FEED_SORTS["newest"])
-        cursor = db.car_records.find(query, {"_id": 0})
-        if sort == "make":
-            cursor = cursor.collation({"locale": "en", "strength": 2})  # case-insensitive A–Z
-        docs = await cursor.sort(field, direction).skip(skip).limit(limit).to_list(limit)
+        if sort == "newest" and before:
+            # Keyset pagination: page by (created_at, id) instead of skip so deep
+            # scrolls stay O(page) as the feed grows. Frontend sends the last
+            # loaded item's created_at + id as the cursor.
+            keyset = {"$or": [
+                {"created_at": {"$lt": before}},
+                {"created_at": before, "id": {"$lt": before_id or ""}},
+            ]}
+            docs = await db.car_records.find(
+                {"$and": [query, keyset]}, {"_id": 0, "geo": 0}
+            ).sort([("created_at", -1), ("id", -1)]).limit(limit).to_list(limit)
+        else:
+            cursor = db.car_records.find(query, {"_id": 0, "geo": 0})
+            if sort == "make":
+                cursor = cursor.collation({"locale": "en", "strength": 2})  # case-insensitive A–Z
+            if sort == "newest":
+                cursor = cursor.sort([("created_at", -1), ("id", -1)])
+            else:
+                cursor = cursor.sort(field, direction)
+            docs = await cursor.skip(skip).limit(limit).to_list(limit)
     # Normalize legacy records that predate the location/user_name fields.
     for d in docs:
         d.setdefault("user_name", None)
@@ -131,22 +163,25 @@ async def get_feed(
 @router.get("/feed/type-counts")
 async def feed_type_counts(q: str = "", user: dict = Depends(current_user)):
     """Per-vehicle-type counts across the public feed (respects search)."""
-    match = known_filter(user)
-    sf = _feed_search(q)
-    if sf:
-        match.update(sf)
-    pipeline = [
-        {"$match": match},
-        {"$group": {"_id": {"$ifNull": ["$vehicle_type", "Car"]}, "count": {"$sum": 1}}},
-    ]
-    rows = await db.car_records.aggregate(pipeline).to_list(100)
-    counts = {}
-    total = 0
-    for r in rows:
-        key = r["_id"] or "Car"
-        counts[key] = counts.get(key, 0) + r["count"]
-        total += r["count"]
-    return {"total": total, "counts": counts}
+    async def _compute():
+        match = known_filter(user)
+        sf = _feed_search(q)
+        if sf:
+            match.update(sf)
+        pipeline = [
+            {"$match": match},
+            {"$group": {"_id": {"$ifNull": ["$vehicle_type", "Car"]}, "count": {"$sum": 1}}},
+        ]
+        rows = await db.car_records.aggregate(pipeline).to_list(100)
+        counts = {}
+        total = 0
+        for r in rows:
+            key = r["_id"] or "Car"
+            counts[key] = counts.get(key, 0) + r["count"]
+            total += r["count"]
+        return {"total": total, "counts": counts}
+
+    return await cached(f"feed:type-counts:{(q or '').strip().lower()}", 60, _compute)
 
 
 @router.get("/feed/suggest")
@@ -157,61 +192,73 @@ async def feed_suggest(q: str = "", user: dict = Depends(current_user)):
 @router.get("/feed/trait-counts")
 async def feed_trait_counts(q: str = "", user: dict = Depends(current_user)):
     """Per-trait counts across the public feed (respects search)."""
-    match = {**known_filter(user), "traits": {"$exists": True, "$ne": []}}
-    sf = _feed_search(q)
-    if sf:
-        match.update(sf)
-    rows = await db.car_records.aggregate([
-        {"$match": match},
-        {"$unwind": "$traits"},
-        {"$group": {"_id": "$traits", "count": {"$sum": 1}}},
-    ]).to_list(500)
-    counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
-    total = await db.car_records.count_documents(match)
-    return {"total": total, "counts": counts}
+    async def _compute():
+        match = {**known_filter(user), "traits": {"$exists": True, "$ne": []}}
+        sf = _feed_search(q)
+        if sf:
+            match.update(sf)
+        rows = await db.car_records.aggregate([
+            {"$match": match},
+            {"$unwind": "$traits"},
+            {"$group": {"_id": "$traits", "count": {"$sum": 1}}},
+        ]).to_list(500)
+        counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
+        total = await db.car_records.count_documents(match)
+        return {"total": total, "counts": counts}
+
+    return await cached(f"feed:trait-counts:{(q or '').strip().lower()}", 60, _compute)
 
 
 @router.get("/feed/livery-counts")
 async def feed_livery_counts(q: str = "", user: dict = Depends(current_user)):
-    match = {**known_filter(user), "livery": {"$nin": [None, ""]}}
-    sf = _feed_search(q)
-    if sf:
-        match.update(sf)
-    rows = await db.car_records.aggregate([
-        {"$match": match},
-        {"$group": {"_id": "$livery", "count": {"$sum": 1}}},
-    ]).to_list(500)
-    counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
-    return {"total": sum(counts.values()), "counts": counts}
+    async def _compute():
+        match = {**known_filter(user), "livery": {"$nin": [None, ""]}}
+        sf = _feed_search(q)
+        if sf:
+            match.update(sf)
+        rows = await db.car_records.aggregate([
+            {"$match": match},
+            {"$group": {"_id": "$livery", "count": {"$sum": 1}}},
+        ]).to_list(500)
+        counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
+        return {"total": sum(counts.values()), "counts": counts}
+
+    return await cached(f"feed:livery-counts:{(q or '').strip().lower()}", 60, _compute)
 
 
 @router.get("/feed/color-counts")
 async def feed_color_counts(q: str = "", user: dict = Depends(current_user)):
-    match = {**known_filter(user), "color": {"$nin": [None, "", "Unknown", "unknown", "N/A", "n/a"]}}
-    sf = _feed_search(q)
-    if sf:
-        match.update(sf)
-    rows = await db.car_records.aggregate([
-        {"$match": match},
-        {"$group": {"_id": "$color", "count": {"$sum": 1}}},
-    ]).to_list(500)
-    counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
-    return {"total": sum(counts.values()), "counts": counts}
+    async def _compute():
+        match = {**known_filter(user), "color": {"$nin": [None, "", "Unknown", "unknown", "N/A", "n/a"]}}
+        sf = _feed_search(q)
+        if sf:
+            match.update(sf)
+        rows = await db.car_records.aggregate([
+            {"$match": match},
+            {"$group": {"_id": "$color", "count": {"$sum": 1}}},
+        ]).to_list(500)
+        counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
+        return {"total": sum(counts.values()), "counts": counts}
+
+    return await cached(f"feed:color-counts:{(q or '').strip().lower()}", 60, _compute)
 
 
 @router.get("/feed/trim-counts")
 async def feed_trim_counts(q: str = "", user: dict = Depends(current_user)):
     """Per-trim counts across the public feed (respects search)."""
-    match = {**known_filter(user), "trim": {"$nin": [None, "", "Unknown", "unknown", "N/A", "n/a"]}}
-    sf = _feed_search(q)
-    if sf:
-        match.update(sf)
-    rows = await db.car_records.aggregate([
-        {"$match": match},
-        {"$group": {"_id": "$trim", "count": {"$sum": 1}}},
-    ]).to_list(500)
-    counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
-    return {"total": sum(counts.values()), "counts": counts}
+    async def _compute():
+        match = {**known_filter(user), "trim": {"$nin": [None, "", "Unknown", "unknown", "N/A", "n/a"]}}
+        sf = _feed_search(q)
+        if sf:
+            match.update(sf)
+        rows = await db.car_records.aggregate([
+            {"$match": match},
+            {"$group": {"_id": "$trim", "count": {"$sum": 1}}},
+        ]).to_list(500)
+        counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
+        return {"total": sum(counts.values()), "counts": counts}
+
+    return await cached(f"feed:trim-counts:{(q or '').strip().lower()}", 60, _compute)
 
 
 @router.get("/community/rarest")
@@ -222,26 +269,30 @@ async def community_rarest(limit: int = 6, user: dict = Depends(current_user)):
 
 async def _rarest_rows(limit: int = 6, user=None):
     limit = max(1, min(limit, 12))
-    rows = await db.car_records.aggregate([
-        {"$match": {**known_filter(user), "sprite_image": {"$nin": [None, ""]}}},
-        {"$sort": {"created_at": -1}},
-        {"$group": {
-            "_id": {"mk": "$make", "md": "$model"},
-            "count": {"$sum": 1},
-            "id": {"$first": "$id"},
-            "make": {"$first": "$make"},
-            "model": {"$first": "$model"},
-            "year": {"$first": "$year"},
-            "sprite_image": {"$first": "$sprite_image"},
-        }},
-        {"$sort": {"count": 1, "_id": 1}},
-        {"$limit": limit},
-    ]).to_list(limit)
-    return [
-        {"id": r["id"], "make": r["make"], "model": r["model"],
-         "year": r.get("year"), "sprite_image": r["sprite_image"], "count": r["count"]}
-        for r in rows
-    ]
+
+    async def _compute():
+        rows = await db.car_records.aggregate([
+            {"$match": {**known_filter(user), "sprite_image": {"$nin": [None, ""]}}},
+            {"$sort": {"created_at": -1}},
+            {"$group": {
+                "_id": {"mk": "$make", "md": "$model"},
+                "count": {"$sum": 1},
+                "id": {"$first": "$id"},
+                "make": {"$first": "$make"},
+                "model": {"$first": "$model"},
+                "year": {"$first": "$year"},
+                "sprite_image": {"$first": "$sprite_image"},
+            }},
+            {"$sort": {"count": 1, "_id": 1}},
+            {"$limit": limit},
+        ]).to_list(limit)
+        return [
+            {"id": r["id"], "make": r["make"], "model": r["model"],
+             "year": r.get("year"), "sprite_image": r["sprite_image"], "count": r["count"]}
+            for r in rows
+        ]
+
+    return await cached(f"community:rarest:{limit}", 60, _compute)
 
 
 @router.get("/map/points")
@@ -750,6 +801,15 @@ async def _maybe_notify_scene_winner(doc):
 
 
 async def _top_hearts_items(limit: int = 6, user=None):
+    limit = max(1, min(limit, 12))
+
+    async def _compute():
+        return await _top_hearts_items_uncached(limit, user)
+
+    return await cached(f"community:loved:{limit}", 60, _compute)
+
+
+async def _top_hearts_items_uncached(limit: int = 6, user=None):
     limit = max(1, min(limit, 12))
     rows = await db.reactions.aggregate([
         {"$match": {"reaction": "heart"}},

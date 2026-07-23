@@ -247,17 +247,23 @@ export default function FeedPage() {
   }, []);
 
   const load = useCallback(
-    async (skip, searchTerm, type, sort, trait, livery, color, trim, reqId, meLoc, following, scene) => {
+    async (skip, searchTerm, type, sort, trait, livery, color, trim, reqId, meLoc, following, scene, cursor) => {
       try {
         const geo = sort === "nearest" && meLoc ? `&lat=${meLoc.lat}&lng=${meLoc.lng}` : "";
         const foll = following ? "&following=true" : "";
         const sc = scene ? "&scene=true" : "";
+        // Keyset pagination for the default "newest" sort: page by the last item's
+        // (created_at, id) so deep scrolls stay fast. Other sorts use skip.
+        const ks =
+          sort === "newest" && cursor?.before
+            ? `&before=${encodeURIComponent(cursor.before)}&before_id=${encodeURIComponent(cursor.beforeId || "")}`
+            : "";
         const { data } = await api.get(
           `/feed?limit=${PAGE}&skip=${skip}&q=${encodeURIComponent(
             searchTerm || ""
           )}&type=${encodeURIComponent(type)}&sort=${sort}&trait=${encodeURIComponent(
             trait || "all"
-          )}&livery=${encodeURIComponent(livery || "all")}&color=${encodeURIComponent(color || "all")}&trim=${encodeURIComponent(trim || "all")}${geo}${foll}${sc}`
+          )}&livery=${encodeURIComponent(livery || "all")}&color=${encodeURIComponent(color || "all")}&trim=${encodeURIComponent(trim || "all")}${geo}${foll}${sc}${ks}`
         );
         if (reqId != null && reqId !== reqRef.current) return; // stale response
         seedReactions(data);
@@ -323,7 +329,10 @@ export default function FeedPage() {
   const loadMore = async () => {
     setLoadingMore(true);
     const p = paintParams(filterPaint);
-    await load(items.length, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color, filterTrim, ++reqRef.current, me, followingOnly, filterScene === "scene");
+    const last = items && items.length ? items[items.length - 1] : null;
+    const cursor =
+      sortBy === "newest" && last ? { before: last.created_at, beforeId: last.id } : null;
+    await load(items.length, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color, filterTrim, ++reqRef.current, me, followingOnly, filterScene === "scene", cursor);
     setLoadingMore(false);
   };
 
