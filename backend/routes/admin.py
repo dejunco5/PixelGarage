@@ -233,6 +233,85 @@ async def unlock_user(req: AdminEmailRequest, _: dict = Depends(require_admin)):
     return _user_row(fresh)
 
 
+@router.post("/admin/users/grant-pro")
+async def grant_pro(req: AdminEmailRequest, _: dict = Depends(require_admin)):
+    """Grant a 30-day Pro pass. Extends from the user's current expiry when they
+    already have active Pro, so a paid subscription is never shortened."""
+    from datetime import datetime, timezone, timedelta
+
+    email = str(req.email).lower().strip()
+    user = await db.users.find_one({"email": email})
+    if not user:
+        raise HTTPException(status_code=404, detail="No account found with that email.")
+    if user.get("is_guest"):
+        raise HTTPException(status_code=400, detail="Cannot grant Pro to a demo/guest account.")
+    now = datetime.now(timezone.utc)
+    base = now
+    cur = user.get("pro_until")
+    if cur:
+        try:
+            cur_dt = datetime.fromisoformat(cur)
+            if cur_dt.tzinfo is None:
+                cur_dt = cur_dt.replace(tzinfo=timezone.utc)
+            if cur_dt > now:
+                base = cur_dt
+        except Exception:
+            pass
+    new_until = (base + timedelta(days=30)).isoformat()
+    await db.users.update_one({"user_id": user["user_id"]}, {"$set": {"pro_until": new_until}})
+    fresh = await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0, "password_hash": 0})
+    return _user_row(fresh)
+
+
+@router.post("/admin/users/delete")
+async def delete_user(req: AdminEmailRequest, admin: dict = Depends(require_admin)):
+    """Permanently delete a user and every trace of their content."""
+    email = str(req.email).lower().strip()
+    if BOOTSTRAP_ADMIN_EMAIL and email == BOOTSTRAP_ADMIN_EMAIL:
+        raise HTTPException(status_code=400, detail="The founder account can't be deleted.")
+    user = await db.users.find_one({"email": email})
+    if not user:
+        raise HTTPException(status_code=404, detail="No account found with that email.")
+    uid = user["user_id"]
+    if uid == admin.get("user_id"):
+        raise HTTPException(status_code=400, detail="You can't delete your own account here.")
+
+    # Ids of this user's content, so we can also purge things that point AT it.
+    car_ids = await db.car_records.distinct("id", {"user_id": uid})
+    route_ids = await db.routes.distinct("id", {"user_id": uid})
+    event_ids = await db.events.distinct("id", {"creator_id": uid})
+    content_ids = car_ids + route_ids + event_ids
+
+    existing = set(await db.list_collection_names())
+
+    # Everything keyed by the user themselves.
+    for coll in _CLEANUP_USER_ID_COLLECTIONS:
+        if coll in existing:
+            await db[coll].delete_many({"user_id": uid})
+    await db.events.delete_many({"creator_id": uid})
+    if "follows" in existing:
+        await db.follows.delete_many({"$or": [{"follower_id": uid}, {"following_id": uid}]})
+    if "login_attempts" in existing and email:
+        await db.login_attempts.delete_many({"identifier": {"$regex": f":{re.escape(email)}$"}})
+
+    # Everything pointing at the user's now-deleted content.
+    if content_ids:
+        if "reactions" in existing:
+            await db.reactions.delete_many({"target_id": {"$in": content_ids}})
+        if "content_reports" in existing:
+            await db.content_reports.delete_many({"target_id": {"$in": content_ids}})
+    if event_ids:
+        for coll in ("event_checkins", "event_interest", "event_reports"):
+            if coll in existing:
+                await db[coll].delete_many({"event_id": {"$in": event_ids}})
+    # Reports this user filed on others' content.
+    if "content_reports" in existing:
+        await db.content_reports.delete_many({"reporter_id": uid})
+
+    await db.users.delete_one({"user_id": uid})
+    return {"deleted": True, "email": email, "vehicles": len(car_ids), "routes": len(route_ids), "events": len(event_ids)}
+
+
 # --- Maintenance: purge guest accounts + orphaned data ---
 # Safe: never removes the founder or any real (non-guest) user. Removes all guest
 # accounts and their data, plus data whose owning user or target content no longer
