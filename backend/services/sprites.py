@@ -181,10 +181,10 @@ def finalize_sprite(render_src, vtype: str | None = None, background: dict | Non
                 raise ValueError("cannot decode sprite source")
             img = Image.open(io.BytesIO(raw))
         sq = _pad_to_square(img, background)
-        mode = (background or {}).get("mode")
-        if mode == "duotone":
+        finish = (background or {}).get("finish")
+        if finish == "duotone":
             sq = _apply_duotone(sq, (background or {}).get("palette"))
-        elif mode == "card":
+        elif finish == "card":
             sq = _render_card(sq, card_meta or {})
         return {"sprite": _to_png_data_url(sq)}
     except Exception as e:
