@@ -17,7 +17,7 @@ import { useRouteDrawer } from "@/context/RouteDrawerContext";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 const LB_TABS = [
-  { id: "collectors", label: "Collectors", Icon: Layers, unit: "cars" },
+  { id: "collectors", label: "Collectors", Icon: Layers, unit: "rides" },
   { id: "explorers", label: "Explorers", Icon: Compass, distance: true },
   { id: "diverse", label: "Most Diverse", Icon: Shapes, unit: "makes" },
   { id: "spotters", label: "Brand Spotters", Icon: Sticker, unit: "liveries", singular: "livery" },

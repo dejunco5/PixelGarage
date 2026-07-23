@@ -69,7 +69,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
     const send = async (coords) => {
       try {
         const { data } = await api.post(`/events/${ev.id}/checkin`, coords || {});
-        toast.success(data.verified ? "Checked in — verified on-site! 🎉" : "Checked in! You're on the list.");
+        toast.success(data.verified ? "Checked in — verified on-site!" : "Checked in! You're on the list.");
         announceBadges(data.new_badges);
         await fetchEvent();
         onChanged?.();

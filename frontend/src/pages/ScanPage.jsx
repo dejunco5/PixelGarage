@@ -218,7 +218,7 @@ export default function ScanPage() {
             <p className="font-nunito text-sm text-muted-foreground">
               Due to a rare cosmic glitch, any vehicle you scan today may be legally
               reclassified as a rubber duck. Our lawyers are quacking on it. Scan responsibly!
-              <span className="ml-1 font-semibold text-primary">Happy April Fools' 🦆</span>
+              <span className="ml-1 font-semibold text-primary">Happy April Fools'</span>
             </p>
           </div>
           <button

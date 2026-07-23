@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-06 — "car"→"ride" terminology + full emoji removal — applied
+- **Terminology**: replaced generic user-facing "car"/"cars" with "ride"/"rides" — ProfilePage & LicenseCard & ProfileEditor ("Dream Car"→"Dream Ride"), ProfileStandings & CommunityPanel (leaderboard unit "cars"→"rides"), WelcomeTour ("cars you spot", "Scan your first car"), SupportPage placeholder. **Kept "Car"** where it's the specific vehicle TYPE (VehicleInfoOverlay default type, "car, bike, boat, plane" type enumerations in Scan/Home/ResultView, "kei cars" category, "Cars & Coffee" event name, and the `Car` lucide icon / `dream-car` testids).
+- **Emoji removal**: eliminated ALL user-facing pictographic emoji app-wide — frontend toasts/copy (🔓 unlocks, 💛 supporter, 🦆 April Fools, 🎉 collage/event/checkin, 👑/✨ rarity finds) and backend notification templates (🎉💛🔥🥇🏆👑). Typographic arrows (→) left as-is (not emoji). Verified zero remaining across frontend (jsx/js) and backend (py).
+- Both services healthy (200/200).
+
+
 ## 2026-06 — App-wide text/language consistency audit — applied
 Audited user-facing copy (toasts, placeholders, empty states, headings, terminology, brand, emoji) across all pages/components.
 - **Clean already**: no "Forge/Forging" leftovers (all "Render"), support email consistent (dev@pixelgarage.net), brand consistent ("PixelGarage"), no stale "AI Scene" (now "Scenes"), no orphaned removed-feature copy.

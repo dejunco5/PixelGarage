@@ -11,7 +11,7 @@ import DiscordIcon from "@/components/DiscordIcon";
 import { DISCORD_URL } from "@/lib/discord";
 
 const STEPS = [
-  { Icon: Sparkles, title: "Welcome to PixelGarage", body: "Turn the cars you spot in the wild into crisp, collectible pixel-art sprites. Here's the 20-second tour of how it works." },
+  { Icon: Sparkles, title: "Welcome to PixelGarage", body: "Turn the rides you spot in the wild into crisp, collectible pixel-art sprites. Here's the 20-second tour of how it works." },
   { Icon: Camera, title: "Scan any vehicle", body: "Snap or upload a photo — AI identifies the make & model and renders a cel-shaded sprite straight into your garage." },
   { Icon: Trophy, title: "Collect & level up", body: "Grow your garage, earn badges, tackle daily quests, and climb the community leaderboards." },
   { Icon: Users, title: "Community, Map & Routes", body: "Share your catches, discover trending vibes, and explore located scans and driving routes on the world map." },
@@ -103,7 +103,7 @@ export default function WelcomeTour() {
               onClick={() => (last ? finish({ scan: true }) : setI(i + 1))}
               className="btn-primary-cozy flex items-center gap-1.5 px-5 py-2 text-sm"
             >
-              {last ? "Scan your first car" : "Next"} {!last && <ArrowRight className="h-4 w-4" />}
+              {last ? "Scan your first ride" : "Next"} {!last && <ArrowRight className="h-4 w-4" />}
             </button>
           </div>
         </div>

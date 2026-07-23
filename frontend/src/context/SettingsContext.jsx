@@ -148,7 +148,7 @@ export function SettingsProvider({ children }) {
         setUnlockedAvatars(data.unlocked || []);
         (data.newly || []).forEach((id) => {
           const label = AVATAR_MAP[id]?.label || "Special avatar";
-          toast.success(`🔓 Secret avatar unlocked: ${label}!`, {
+          toast.success(`Secret avatar unlocked: ${label}!`, {
             description: "Choose it in Edit profile → Special avatars.",
           });
         });
@@ -167,7 +167,7 @@ export function SettingsProvider({ children }) {
           setUnlockedThemes(data.unlocked || []);
           (data.newly || []).forEach((id) => {
             const label = THEME_MAP[id]?.label || "Secret theme";
-            toast.success(`🔓 Secret theme unlocked: ${label}!`, {
+            toast.success(`Secret theme unlocked: ${label}!`, {
               description: "Find it in Settings → Appearance.",
             });
           });

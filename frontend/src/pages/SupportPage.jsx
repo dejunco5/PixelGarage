@@ -339,7 +339,7 @@ export default function SupportPage() {
             <Field label="What happened / steps to reproduce">
               <textarea
                 data-testid="bug-steps" value={bug.steps} onChange={setB("steps")} required rows={5} maxLength={5000}
-                placeholder="1. Scanned a car  2. Tapped Download Sprite  3. Nothing happened…"
+                placeholder="1. Scanned a ride  2. Tapped Download Sprite  3. Nothing happened…"
                 className={`${inputCls} resize-y leading-relaxed`}
               />
             </Field>

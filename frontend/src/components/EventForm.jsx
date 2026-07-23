@@ -163,7 +163,7 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
       const { data } = editing
         ? await api.put(`/events/${event.id}`, payload)
         : await api.post("/events", payload);
-      toast.success(editing ? "Event updated!" : "Event published! 🎉");
+      toast.success(editing ? "Event updated!" : "Event published!");
       onSaved?.(data);
       onOpenChange(false);
     } catch (err) {
