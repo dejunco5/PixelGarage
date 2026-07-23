@@ -1333,3 +1333,9 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - CACHE: process-local store now has a 500-entry cap with expiry-based eviction.
 - Verified: testing agent iter102 — backend 23/23, frontend 100%, no regressions. Keyset pages have no duplicate ids; $geoNear orders near-before-far; export returns valid zip.
 - DEPLOYMENT NOTE: set REDIS_URL in the deploy env before running multiple backend pods (cache.py falls back to process-local otherwise; correct but not shared across replicas).
+
+## 2026-07-23 — Security audit (focus: sensitive user data storage)
+- AUDIT: read-only security_audit_agent run. Location privacy CONFIRMED SOUND — server-side coordinate fuzzing (~0.5km) on "approx"; exact coords never stored or returned. Passwords bcrypt+salt; session cookies HttpOnly/Secure/SameSite; account export scoped to session user only; ownership checks on all garage/route/event mutations; Stripe server-priced + webhook-signed + idempotent; CORS explicit allowlist.
+- FIX (SEC-001, HIGH): owner-private `notes` field was returned to all viewers via /api/feed, /api/map/points, and /api/public/scan/{id}. Now excluded from all cross-user projections in routes/community.py; public/scan returns notes only to the owner (user_id match). Owner still sees/edits notes via /garage endpoints (scoped by user_id, unaffected).
+- Verified via curl+DB seed: notes absent from feed/map-points and from public/scan for non-owner; garage owner path unchanged.
+- OPEN (P3, not fixed — awaiting user decision): SEC-002 unlisted-route GPS track readable by anyone with the random uuid link (by-design link-share; no `private` visibility exists); moderation fails-open on API error; seeded demo login present in prod; no CSRF token (mitigated by SameSite=Lax); /api/media proxy is public (safe via random UUID paths — don't store truly private media there).
