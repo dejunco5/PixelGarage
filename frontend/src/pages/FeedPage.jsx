@@ -588,7 +588,7 @@ export default function FeedPage() {
               <>
                 <div
                   data-testid="feed-grid"
-                  className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
+                  className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 stagger-children"
                 >
                   {items.slice(0, splitAt).map((item, i) => (
                     <FeedCard key={item.id} item={item} spotlight={spotlight[item.id]} hint={showHint && i === 0} />
@@ -597,7 +597,7 @@ export default function FeedPage() {
                 {showMidAd && (
                   <>
                     <AdSlot slot="" testid="ad-feed-mid" nudge className="my-6" />
-                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 stagger-children">
                       {items.slice(splitAt).map((item) => (
                         <FeedCard key={item.id} item={item} spotlight={spotlight[item.id]} />
                       ))}

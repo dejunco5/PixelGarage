@@ -8,40 +8,37 @@ const api = axios.create({
   withCredentials: true,
 });
 
-// ---- TEMP DEV TOOL: force loading state to inspect skeletons app-wide ----
-// Currently UNIVERSALLY ON: every non-auth GET is held ~2 min so all skeletons
-// stay visible on every page/session. Turn OFF with ?forceLoading=0 (persists).
-// Turn back ON with ?forceLoading=1. Auth/session calls are excluded so you stay
-// logged in and pages still render. Remove this whole block when done testing.
-const FORCE_LOADING_DEFAULT = true;
+// ---- DEV TOOL: artificial loading delay to preview skeletons + entrance anims ----
+// OFF by default. Enable per-browser with ?loadingDelay=2500 (milliseconds, persists),
+// so every non-auth GET is delayed that long — you'll see the skeleton, then watch the
+// staggered fade-in as real content arrives. Turn off with ?loadingDelay=0.
 try {
   const p = new URLSearchParams(window.location.search);
-  if (p.has("forceLoading")) {
-    if (p.get("forceLoading") === "0") localStorage.setItem("pg-force-skeletons", "0");
-    else localStorage.setItem("pg-force-skeletons", "1");
+  if (p.has("loadingDelay")) {
+    const ms = parseInt(p.get("loadingDelay"), 10);
+    if (!ms || ms <= 0) localStorage.removeItem("pg-loading-delay");
+    else localStorage.setItem("pg-loading-delay", String(Math.min(ms, 15000)));
   }
 } catch {
   /* ignore */
 }
-const forceSkeletons = () => {
+const loadingDelayMs = () => {
   try {
-    const v = localStorage.getItem("pg-force-skeletons");
-    if (v === "0") return false;
-    if (v === "1") return true;
-    return FORCE_LOADING_DEFAULT;
+    return parseInt(localStorage.getItem("pg-loading-delay") || "0", 10) || 0;
   } catch {
-    return FORCE_LOADING_DEFAULT;
+    return 0;
   }
 };
 api.interceptors.request.use((config) => {
   const url = config.url || "";
   const isGet = (config.method || "get").toLowerCase() === "get";
-  if (forceSkeletons() && isGet && !url.startsWith("/auth")) {
-    return new Promise((resolve) => setTimeout(() => resolve(config), 120000));
+  const d = loadingDelayMs();
+  if (d > 0 && isGet && !url.startsWith("/auth")) {
+    return new Promise((resolve) => setTimeout(() => resolve(config), d));
   }
   return config;
 });
-// ---- END TEMP DEV TOOL ----
+// ---- END DEV TOOL ----
 
 // Nudge demo/guest users toward signing up when they attempt a write (throttled).
 let _lastDemoToast = 0;

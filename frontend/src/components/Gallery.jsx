@@ -154,7 +154,7 @@ export default function Gallery({ items, onDelete, onOpen, hintFirst = false, sp
   return (
     <div
       data-testid="gallery-grid"
-      className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
+      className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 stagger-children"
     >
       {items.map((item, i) => (
         <GalleryCard

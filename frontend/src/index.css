@@ -961,6 +961,27 @@ html[data-theme="jgarage"] body::after {
         @apply rounded-2xl border-2 border-border bg-card text-card-foreground;
         box-shadow: 0 4px 0 0 hsl(var(--border));
     }
+    /* Staggered entrance for grid/list items as real content replaces skeletons. */
+    @keyframes pg-card-in {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: none; }
+    }
+    .stagger-children > * {
+        animation: pg-card-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .stagger-children > *:nth-child(1) { animation-delay: 0ms; }
+    .stagger-children > *:nth-child(2) { animation-delay: 45ms; }
+    .stagger-children > *:nth-child(3) { animation-delay: 90ms; }
+    .stagger-children > *:nth-child(4) { animation-delay: 135ms; }
+    .stagger-children > *:nth-child(5) { animation-delay: 180ms; }
+    .stagger-children > *:nth-child(6) { animation-delay: 225ms; }
+    .stagger-children > *:nth-child(7) { animation-delay: 270ms; }
+    .stagger-children > *:nth-child(8) { animation-delay: 315ms; }
+    .stagger-children > *:nth-child(9) { animation-delay: 360ms; }
+    .stagger-children > *:nth-child(10) { animation-delay: 405ms; }
+    .stagger-children > *:nth-child(11) { animation-delay: 450ms; }
+    .stagger-children > *:nth-child(n+12) { animation-delay: 480ms; }
+
     .btn-primary-cozy {
         @apply rounded-xl border-2 border-b-4 border-primary/70 bg-primary font-fredoka font-semibold tracking-wide text-primary-foreground transition-transform duration-150 hover:brightness-105 active:translate-y-1 active:border-b-2;
     }
