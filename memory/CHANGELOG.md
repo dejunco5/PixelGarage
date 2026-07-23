@@ -1112,3 +1112,9 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 ## Stylized branded PixelGarage plate (colors + logo, shape-adaptive) (2026-07-22)
 - fidelity_clause plate design upgraded: keep the real plate's outline/size/aspect/shape/mounting position (adapts to US wide, EU long, square/JDM, motorcycle plates) but restyle the FACE as a PixelGarage plate — cream/off-white base, thin terracotta-orange border, bold terracotta-orange "PIXELGARAGE" text (stacked "PIXEL"/"GARAGE" when short/square), and a small pixel-art garage emblem (house + terracotta roll-up door, matching the app logo) at the left like a registration seal. Real number never shown. Stays cel-shaded pixel-art.
 - Verified: real renders — VW Golf shows single-line PIXELGARAGE + emblem on a wide plate; BMW shows stacked PIXEL/GARAGE + emblem on a compact plate (shape-adaptive confirmed).
+
+## Exact logo + exact brand colors on the PixelGarage plate (2026-07-22)
+- Bundled the app logo at backend/assets/pixelgarage_logo.png; get_pg_logo_b64() loads+caches a ~256px PNG.
+- generate_sprite now passes the logo as a SECOND reference image (same call, ~fraction-of-a-cent extra input tokens, NO new AI call). logo_clause instructs the model to reproduce that exact logo at the left of the plate like a registration seal (falls back to a described emblem if the asset is missing).
+- Plate now uses EXACT sampled hex: cream base #FBEFD9, terracotta border + text #E2744F, dark brown text outline #4D3939. Still shape-adaptive (stacks PIXEL/GARAGE when short/square) and cel-shaded.
+- Verified: real VW render shows the actual PixelGarage garage emblem + PIXELGARAGE text in exact brand colors. Applies to newly scanned vehicles.

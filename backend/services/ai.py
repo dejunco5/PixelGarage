@@ -59,6 +59,29 @@ def downscale_for_llm(clean_b64: str) -> str:
         return clean_b64
 
 
+_PG_LOGO_B64 = None  # cached base64 of the PixelGarage logo reference image
+
+
+def get_pg_logo_b64():
+    """Load + cache a small base64 PNG of the PixelGarage logo, used as a
+    reference image so the sprite plate shows the exact brand logo. Returns None
+    if the asset is missing (falls back to a described emblem in the prompt)."""
+    global _PG_LOGO_B64
+    if _PG_LOGO_B64 is not None:
+        return _PG_LOGO_B64 or None
+    try:
+        path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "assets", "pixelgarage_logo.png")
+        img = Image.open(path).convert("RGB")
+        img.thumbnail((256, 256), Image.LANCZOS)
+        buf = io.BytesIO()
+        img.save(buf, format="PNG", optimize=True)
+        _PG_LOGO_B64 = base64.b64encode(buf.getvalue()).decode("utf-8")
+    except Exception as e:
+        logger.error(f"PixelGarage logo load failed: {e}")
+        _PG_LOGO_B64 = ""
+    return _PG_LOGO_B64 or None
+
+
 def extract_json(text: str) -> dict:
     match = re.search(r"\{.*\}", text, re.DOTALL)
     if not match:
@@ -352,6 +375,19 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
 
     framing_clause, background_clause = build_background_clause(vt, background or {"mode": "default"})
 
+    pg_logo_b64 = get_pg_logo_b64()
+    if pg_logo_b64:
+        logo_clause = (
+            "At the LEFT end of the plate, like a registration seal, place the PixelGarage logo EXACTLY as "
+            "shown in the SECOND reference image provided (a little pixel-art house/garage with a terracotta "
+            "roof and roll-up door on a cream tile) — reproduce that logo faithfully, do not redesign it. "
+        )
+    else:
+        logo_clause = (
+            "At the LEFT end of the plate, like a registration seal, place a small pixel-art garage emblem — a "
+            "little house/garage with a terracotta roof (#E2744F) and a roll-up door on a cream tile. "
+        )
+
     fidelity_clause = (
         f"Faithfully reproduce the SPECIFIC {vt} shown in the reference photo — not a generic "
         f"{vt}: match its exact body shape, proportions and stance, its exact paint colour and "
@@ -362,11 +398,11 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
         f"EXCEPT on its LICENSE / NUMBER PLATE, which becomes a fun branded PixelGarage plate. KEEP the real "
         f"plate's outline, size, aspect ratio, shape and mounting position so it fits naturally (whether a "
         f"wide US plate, a long European plate, a square/JDM plate or a small motorcycle plate), but restyle "
-        f"its FACE as a PixelGarage plate: a cream / off-white background with a thin terracotta-orange border, "
-        f"the bold terracotta-orange plate text \"PIXELGARAGE\" (stacked as \"PIXEL\" over \"GARAGE\" when the "
-        f"plate is short or square), and a small pixel-art garage emblem — a little house/garage with a "
-        f"terracotta roof and a roll-up door, matching the brand logo — at the left end like a registration "
-        f"seal. NEVER show the real registration number. Keep ALL of this rendered in the SAME cel-shaded "
+        f"its FACE as a PixelGarage plate: a cream / off-white background (#FBEFD9) with a thin terracotta-"
+        f"orange border (#E2744F), and the bold plate text \"PIXELGARAGE\" in that same terracotta-orange "
+        f"(#E2744F) with a dark brown outline (#4D3939), stacked as \"PIXEL\" over \"GARAGE\" when the plate "
+        f"is short or square. {logo_clause}NEVER show the real registration number. Keep ALL of this rendered "
+        f"in the SAME cel-shaded "
         f"pixel-art style described above — stay stylised and NOT photorealistic. "
     )
 
@@ -385,7 +421,10 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
         f"side mirrors as solid body-coloured housings (at most a small reflective "
         f"mirror face) — NOT as tinted window glass. {background_clause}"
     )
-    msg = UserMessage(text=prompt, file_contents=[ImageContent(image_b64)])
+    file_contents = [ImageContent(image_b64)]
+    if pg_logo_b64:
+        file_contents.append(ImageContent(pg_logo_b64))
+    msg = UserMessage(text=prompt, file_contents=file_contents)
     try:
         async with _AI_SEMAPHORE:
             _, images = await chat.send_message_multimodal_response(msg)
