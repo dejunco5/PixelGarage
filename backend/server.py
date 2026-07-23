@@ -178,6 +178,17 @@ async def startup():
     await db.content_reports.create_index("reporter_id", name="report_reporter")
     # Sessions grow with every login; lock/delete-user delete_many({user_id}).
     await db.user_sessions.create_index("user_id", name="sessions_user")
+    # Backfill a BSON Date mirror of expires_at on legacy sessions, then a TTL
+    # index so MongoDB auto-deletes expired sessions (expireAfterSeconds=0 uses
+    # the date itself as the threshold). App-level expiry check stays authoritative.
+    try:
+        await db.user_sessions.update_many(
+            {"expires_at_ts": {"$exists": False}, "expires_at": {"$type": "string"}},
+            [{"$set": {"expires_at_ts": {"$toDate": "$expires_at"}}}],
+        )
+    except Exception:
+        pass
+    await db.user_sessions.create_index("expires_at_ts", expireAfterSeconds=0, name="sessions_ttl")
     # delete-user cascade purges these by user_id.
     await db.payment_transactions.create_index("user_id", name="payments_user")
     await db.event_checkins.create_index("user_id", name="checkins_user")

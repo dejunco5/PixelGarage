@@ -28,6 +28,9 @@ async def create_session(db, user_id: str, token: str = None):
         "user_id": user_id,
         "session_token": token,
         "expires_at": expires.isoformat(),
+        # BSON Date mirror of expires_at, used by the MongoDB TTL index for
+        # background cleanup of stale sessions (app still enforces expiry lazily).
+        "expires_at_ts": expires,
         "created_at": datetime.now(timezone.utc).isoformat(),
     })
     return token
