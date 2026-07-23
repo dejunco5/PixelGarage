@@ -1254,3 +1254,12 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - Frontend: `lib/eventUtils.js` EVENT_TYPES + EVENT_TYPE_ICONS (new lucide imports). EventForm type picker + EventsPanel type filter consume EVENT_TYPES, so both update automatically.
 - Backend: extended `EventType` Literal in `models/schemas.py`.
 - Verified: created a "Bike Night" event (200, type persisted), invalid type rejected (422), cleaned up. Frontend compiles.
+
+## Design/UI audit + polish pass (2026-06 fork)
+- Ran a comprehensive design/UI audit (design_agent). Blueprint saved to /app/design_guidelines.json (audit_blueprint, P0/P1/P2).
+- Finding: the app's "Cozy Retro Game" system already satisfied most P0/P1 items (card-cozy, btn-*-cozy, cozy EmptyState, drawer drag handle, safe-area bottom bar, standardized PageHeader). Implemented the genuine net-new gaps:
+  - Global keyboard `:focus-visible` ring for all interactive elements (index.css) using `--ring`.
+  - Chunky toast styling (App.js Toaster): border-bottom 4px + soft shadow to match the tactile identity.
+  - Larger tap targets: notification bell 36px→40px (h-10 w-10); reaction buttons px-2 py-0.5 → px-2.5 py-1.5.
+- Intentionally skipped (recorded in blueprint): collapsible precision toggle (user wants it visible), Garage filter-pill conversion (deliberate compact menu), bulk hex removal (remaining inline colors are intentional semantic map/rarity/medal colors).
+- Verified: testing agent iter100 — frontend 100%, zero issues. Bell 40x40, reactions 47x30, focus ring = 2px --ring, cozy identity intact in light + Deep Sea dark, mobile 390x844 clean.
