@@ -14,8 +14,12 @@ export default function ProNudge() {
   const { user } = useAuth();
 
   const [hidden, setHidden] = useState(() => {
-    const ts = Number(localStorage.getItem(KEY) || 0);
-    return ts > 0 && Date.now() - ts < SNOOZE_DAYS * 24 * 60 * 60 * 1000;
+    try {
+      const ts = Number(localStorage.getItem(KEY) || 0);
+      return ts > 0 && Date.now() - ts < SNOOZE_DAYS * 24 * 60 * 60 * 1000;
+    } catch {
+      return false;
+    }
   });
 
   const eligible =
