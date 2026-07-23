@@ -122,6 +122,12 @@ async def update_profile(req: ProfileUpdate, user: dict = Depends(current_user))
         name = req.name.strip()
         if not name:
             raise HTTPException(status_code=400, detail="Driver name cannot be empty.")
+        from services.ai import moderate_user_text
+        allowed, reason = await moderate_user_text(
+            name, "That display name isn't allowed. Please choose another."
+        )
+        if not allowed:
+            raise HTTPException(status_code=400, detail=reason)
         updates["name"] = name
     if req.picture is not None:
         # Custom avatar uploads arrive as base64 data URLs; validate + push them to
@@ -137,7 +143,15 @@ async def update_profile(req: ProfileUpdate, user: dict = Depends(current_user))
             pic = _validate_picture_ref(pic, user)
         updates["picture"] = pic
     if req.bio is not None:
-        updates["bio"] = req.bio.strip()
+        bio = req.bio.strip()
+        if bio:
+            from services.ai import moderate_user_text
+            allowed, reason = await moderate_user_text(
+                bio, "That bio isn't allowed. Please edit it and try again."
+            )
+            if not allowed:
+                raise HTTPException(status_code=400, detail=reason)
+        updates["bio"] = bio
     if req.dream_car is not None:
         updates["dream_car"] = req.dream_car.model_dump()
     if req.dream_ride is not None:

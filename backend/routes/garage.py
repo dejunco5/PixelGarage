@@ -88,6 +88,13 @@ async def collect_record(
     # Notes + traits entered on the scan-results page carry through to the garage record.
     if req and req.notes is not None:
         notes_val = (req.notes or "").strip() or None
+        if notes_val:
+            from services.ai import moderate_user_text
+            allowed, reason = await moderate_user_text(
+                notes_val, "That note isn't allowed. Please edit it and try again."
+            )
+            if not allowed:
+                raise HTTPException(status_code=400, detail=reason)
         await db.car_records.update_one(
             {"id": record_id, "user_id": user["user_id"]}, {"$set": {"notes": notes_val}}
         )
@@ -125,7 +132,15 @@ async def collect_record(
 async def update_notes(record_id: str, req: NotesUpdate, user: dict = Depends(current_user)):
     update = {}
     if req.notes is not None:
-        update["notes"] = (req.notes or "").strip() or None
+        notes_val = (req.notes or "").strip() or None
+        if notes_val:
+            from services.ai import moderate_user_text
+            allowed, reason = await moderate_user_text(
+                notes_val, "That note isn't allowed. Please edit it and try again."
+            )
+            if not allowed:
+                raise HTTPException(status_code=400, detail=reason)
+        update["notes"] = notes_val
     if req.traits is not None:
         update["traits"] = _clean_traits(req.traits)
     if not update:
