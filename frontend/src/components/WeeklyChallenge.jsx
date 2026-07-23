@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import RetroLoader from "@/components/RetroLoader";
+import { Skeleton } from "@/components/Skeleton";
 
 const ICONS = {
   Flame, Leaf, Bike, Palette, Truck, Route: RouteIcon, MapPinned, Mountain, Zap, Cog, Trophy,
@@ -66,11 +66,17 @@ export default function WeeklyChallenge({ compact = false, className = "" }) {
 
   if (loading) {
     return (
-      <div
-        data-testid="weekly-challenge-loading"
-        className="card-cozy flex h-32 items-center justify-center p-5"
-      >
-        <RetroLoader size="sm" />
+      <div data-testid="weekly-challenge-loading" className="card-cozy p-5">
+        <div className="flex items-center gap-3">
+          <Skeleton className="h-10 w-10 shrink-0 rounded-2xl" />
+          <div className="min-w-0 flex-1">
+            <Skeleton className="mb-2 h-3 w-40" />
+            <Skeleton className="h-5 w-56" />
+          </div>
+          <Skeleton className="h-6 w-20 rounded-full" />
+        </div>
+        <Skeleton className="mt-4 h-3 w-full" />
+        <Skeleton className="mt-3 h-3 w-24" />
       </div>
     );
   }

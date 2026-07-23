@@ -46,8 +46,8 @@
         --accent-foreground: 270 16% 12%;
         --destructive: 0 62% 52%;
         --destructive-foreground: 42 45% 98%;
-        --border: 280 15% 28%;
-        --input: 280 15% 28%;
+        --border: 280 15% 34%;
+        --input: 280 15% 34%;
         --ring: 27 87% 67%;
         --radius: 1rem;
         --sprite-bg: 120 58% 14%;
@@ -175,8 +175,8 @@
         --accent-foreground: 215 42% 9%;
         --destructive: 0 62% 52%;
         --destructive-foreground: 200 30% 95%;
-        --border: 214 26% 26%;
-        --input: 214 26% 26%;
+        --border: 214 26% 32%;
+        --input: 214 26% 32%;
         --ring: 195 85% 55%;
         --radius: 1rem;
         --sprite-bg: 200 60% 12%;
@@ -200,8 +200,8 @@
         --accent-foreground: 150 22% 8%;
         --destructive: 0 62% 52%;
         --destructive-foreground: 120 15% 92%;
-        --border: 150 14% 23%;
-        --input: 150 14% 23%;
+        --border: 150 14% 30%;
+        --input: 150 14% 30%;
         --ring: 140 62% 48%;
         --radius: 1rem;
         --sprite-bg: 140 50% 10%;
@@ -225,8 +225,8 @@
         --accent-foreground: 20 24% 10%;
         --destructive: 0 68% 52%;
         --destructive-foreground: 35 40% 94%;
-        --border: 20 16% 25%;
-        --input: 20 16% 25%;
+        --border: 20 16% 31%;
+        --input: 20 16% 31%;
         --ring: 25 90% 58%;
         --radius: 1rem;
         --sprite-bg: 25 45% 13%;
@@ -250,8 +250,8 @@
         --accent-foreground: 260 22% 9%;
         --destructive: 0 68% 54%;
         --destructive-foreground: 300 15% 94%;
-        --border: 262 14% 25%;
-        --input: 262 14% 25%;
+        --border: 262 14% 31%;
+        --input: 262 14% 31%;
         --ring: 345 80% 60%;
         --radius: 1rem;
         --sprite-bg: 320 40% 14%;
@@ -428,8 +428,8 @@
         --accent-foreground: 28 30% 10%;
         --destructive: 6 72% 56%;
         --destructive-foreground: 36 44% 94%;
-        --border: 28 18% 28%;
-        --input: 28 18% 28%;
+        --border: 28 18% 34%;
+        --input: 28 18% 34%;
         --ring: 32 92% 60%;
         --radius: 1rem;
         --sprite-bg: 28 20% 22%;
@@ -627,7 +627,7 @@ html[data-theme="jgarage"] body::after {
         --muted: 0 22% 22%; --muted-foreground: 40 30% 78%;
         --accent: 45 90% 58%; --accent-foreground: 0 40% 12%;
         --destructive: 0 72% 55%; --destructive-foreground: 40 60% 97%;
-        --border: 0 28% 26%; --input: 0 28% 26%; --ring: 45 90% 58%;
+        --border: 0 28% 32%; --input: 0 28% 32%; --ring: 45 90% 58%;
         --radius: 1rem; --sprite-bg: 0 35% 22%; --route-pin: 45 90% 55%; --event-pin: 0 78% 58%;
     }
     html[data-theme="diwali"] {
@@ -639,7 +639,7 @@ html[data-theme="jgarage"] body::after {
         --muted: 280 18% 22%; --muted-foreground: 40 24% 78%;
         --accent: 300 60% 62%; --accent-foreground: 280 30% 10%;
         --destructive: 0 72% 55%; --destructive-foreground: 40 60% 97%;
-        --border: 285 20% 28%; --input: 285 20% 28%; --ring: 32 95% 55%;
+        --border: 285 20% 33%; --input: 285 20% 33%; --ring: 32 95% 55%;
         --radius: 1rem; --sprite-bg: 285 26% 24%; --route-pin: 32 92% 58%; --event-pin: 300 62% 62%;
     }
     html[data-theme="muertos"] {
@@ -651,7 +651,7 @@ html[data-theme="jgarage"] body::after {
         --muted: 250 18% 22%; --muted-foreground: 40 26% 78%;
         --accent: 315 70% 60%; --accent-foreground: 250 30% 10%;
         --destructive: 0 72% 55%; --destructive-foreground: 40 70% 97%;
-        --border: 255 20% 28%; --input: 255 20% 28%; --ring: 28 92% 56%;
+        --border: 255 20% 33%; --input: 255 20% 33%; --ring: 28 92% 56%;
         --radius: 1rem; --sprite-bg: 255 26% 24%; --route-pin: 165 70% 50%; --event-pin: 315 70% 62%;
     }
     html[data-theme="christmas"] {
@@ -663,7 +663,7 @@ html[data-theme="jgarage"] body::after {
         --muted: 160 16% 20%; --muted-foreground: 40 22% 78%;
         --accent: 140 45% 45%; --accent-foreground: 40 55% 97%;
         --destructive: 354 70% 52%; --destructive-foreground: 40 55% 97%;
-        --border: 160 18% 26%; --input: 160 18% 26%; --ring: 354 70% 52%;
+        --border: 160 18% 32%; --input: 160 18% 32%; --ring: 354 70% 52%;
         --radius: 1rem; --sprite-bg: 160 24% 20%; --route-pin: 140 55% 50%; --event-pin: 354 70% 56%;
     }
     html[data-theme="eid"] {
@@ -675,7 +675,7 @@ html[data-theme="jgarage"] body::after {
         --muted: 160 22% 18%; --muted-foreground: 45 24% 78%;
         --accent: 45 85% 60%; --accent-foreground: 160 40% 8%;
         --destructive: 0 72% 55%; --destructive-foreground: 45 60% 97%;
-        --border: 160 24% 24%; --input: 160 24% 24%; --ring: 158 60% 42%;
+        --border: 160 24% 31%; --input: 160 24% 31%; --ring: 158 60% 42%;
         --radius: 1rem; --sprite-bg: 160 28% 20%; --route-pin: 45 88% 58%; --event-pin: 158 62% 48%;
     }
     html[data-theme="hanami"] {
@@ -699,7 +699,7 @@ html[data-theme="jgarage"] body::after {
         --muted: 280 22% 21%; --muted-foreground: 48 26% 80%;
         --accent: 150 65% 45%; --accent-foreground: 280 40% 9%;
         --destructive: 340 80% 58%; --destructive-foreground: 48 70% 97%;
-        --border: 285 24% 27%; --input: 285 24% 27%; --ring: 48 95% 55%;
+        --border: 285 24% 33%; --input: 285 24% 33%; --ring: 48 95% 55%;
         --radius: 1rem; --sprite-bg: 285 30% 24%; --route-pin: 150 68% 48%; --event-pin: 322 80% 60%;
     }
     html[data-theme="oktoberfest"] {
@@ -723,7 +723,7 @@ html[data-theme="jgarage"] body::after {
         --muted: 0 0% 20%; --muted-foreground: 40 18% 76%;
         --accent: 140 55% 45%; --accent-foreground: 0 0% 8%;
         --destructive: 0 72% 52%; --destructive-foreground: 40 40% 96%;
-        --border: 0 0% 26%; --input: 0 0% 26%; --ring: 140 55% 45%;
+        --border: 0 0% 32%; --input: 0 0% 32%; --ring: 140 55% 45%;
         --radius: 1rem; --sprite-bg: 0 0% 22%; --route-pin: 140 58% 50%; --event-pin: 0 72% 56%;
     }
     html[data-theme="halloween"] {
@@ -735,7 +735,7 @@ html[data-theme="jgarage"] body::after {
         --muted: 270 18% 20%; --muted-foreground: 30 24% 78%;
         --accent: 280 60% 60%; --accent-foreground: 270 30% 8%;
         --destructive: 25 92% 55%; --destructive-foreground: 270 30% 8%;
-        --border: 272 22% 26%; --input: 272 22% 26%; --ring: 25 92% 55%;
+        --border: 272 22% 32%; --input: 272 22% 32%; --ring: 25 92% 55%;
         --radius: 1rem; --sprite-bg: 272 26% 22%; --route-pin: 130 60% 48%; --event-pin: 280 62% 62%;
     }
     html[data-theme="holi"] {
@@ -759,7 +759,7 @@ html[data-theme="jgarage"] body::after {
         --muted: 230 20% 22%; --muted-foreground: 40 24% 78%;
         --accent: 20 80% 55%; --accent-foreground: 230 35% 10%;
         --destructive: 0 72% 55%; --destructive-foreground: 40 60% 97%;
-        --border: 231 22% 28%; --input: 231 22% 28%; --ring: 38 90% 60%;
+        --border: 231 22% 33%; --input: 231 22% 33%; --ring: 38 90% 60%;
         --radius: 1rem; --sprite-bg: 231 28% 24%; --route-pin: 38 92% 60%; --event-pin: 20 82% 58%;
     }
     html[data-theme="midsummer"] {
@@ -783,7 +783,7 @@ html[data-theme="jgarage"] body::after {
         --muted: 240 22% 20%; --muted-foreground: 45 26% 80%;
         --accent: 280 70% 62%; --accent-foreground: 240 40% 8%;
         --destructive: 0 72% 55%; --destructive-foreground: 45 70% 97%;
-        --border: 242 24% 26%; --input: 242 24% 26%; --ring: 45 90% 60%;
+        --border: 242 24% 32%; --input: 242 24% 32%; --ring: 45 90% 60%;
         --radius: 1rem; --sprite-bg: 242 30% 22%; --route-pin: 45 92% 60%; --event-pin: 280 72% 64%;
     }
     html[data-theme="stpatricks"] {

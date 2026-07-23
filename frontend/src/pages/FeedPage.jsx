@@ -19,6 +19,7 @@ import FeedCard from "@/components/FeedCard";
 import SceneGallery from "@/components/SceneGallery";
 import SceneShowcase from "@/components/SceneShowcase";
 import EmptyState from "@/components/EmptyState";
+import { SkeletonFeedGrid } from "@/components/Skeleton";
 import RoutesGrid from "@/components/RoutesGrid";
 import AdSlot from "@/components/AdSlot";
 import { ROUTE_TAGS } from "@/lib/routeTags";
@@ -544,9 +545,7 @@ export default function FeedPage() {
       {items && items.length > 0 && <AdSlot slot="" testid="ad-feed-top" className="mb-6" />}
 
       {items === null ? (
-        <div className="flex justify-center py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        <SkeletonFeedGrid count={6} />
       ) : items.length === 0 ? (
         searching ? (
           <EmptyState
