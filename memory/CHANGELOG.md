@@ -1228,3 +1228,9 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - Added `moderate_user_text` check on the registration name (content-safety only; NO change to auth mechanics — hashing/sessions/throttle/lockout untouched). Unsafe name → 400 "That display name isn't allowed..."; safe name → 200.
 - Confirmed NOT free-text (no moderation needed): `/themes/event` (enum event string), Google OAuth name (trusted provider), vehicle-info make/model (validated/cached). Support/bug/DMCA messages remain intentionally unmoderated (private/internal, per user).
 - Verified live via curl: unsafe reg name → 400, safe reg name → 200; test accounts cleaned up.
+
+## Unified exact/fuzzy location UI across scans & events (2026-06 fork)
+- Extracted a shared `components/PrecisionToggle.jsx` (the events-style control): "How precise should the public location be?" label + Exact (MapPin) / Fuzzy (EyeOff) pill toggle + explanatory helper line. Props allow per-surface testids and help wording.
+- `LocationPicker.jsx` (scan) now uses it — replacing the old two-button ShieldOff/ShieldCheck "Exact/Obscured" toggle. Keeps the scan map's dashed radius circle (primary, ~500 m). Scan-appropriate helper wording ("exact spot" instead of "address"). Toggle now shows only after a pin is placed.
+- `EventForm.jsx` now renders the same shared component (verbatim extraction; testids event-precision-exact/obscured preserved). Its EventLocationPicker dashed circle unchanged.
+- Result: both surfaces present an identical exact/fuzzy control + the dotted radius circle. Verified via screenshot on Scan (Exact = no circle "The exact pin is shown to everyone."; Fuzzy = dashed orange circle + "Only an approximate area (~500 m)..."). Frontend compiled clean.
