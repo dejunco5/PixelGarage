@@ -1,8 +1,31 @@
 import uuid
+import re
 from datetime import datetime, timezone
 from typing import List, Optional, Literal, Dict
 
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field, EmailStr, field_validator
+
+
+def _validate_web_url(v: Optional[str]) -> Optional[str]:
+    """Allow only http(s) links. Prepend https:// for scheme-less input; reject
+    other schemes (javascript:, data:, vbscript:, file:, etc.) to prevent
+    malicious links from being stored and rendered to other users."""
+    if v is None:
+        return None
+    v = v.strip()
+    if not v:
+        return None
+    low = v.lower()
+    if "://" in low:
+        scheme = low.split("://", 1)[0]
+        if scheme not in ("http", "https"):
+            raise ValueError("URL must start with http:// or https://")
+        return v
+    # No "://" — reject opaque schemes like "javascript:..." (dot-free scheme
+    # before a colon); otherwise treat as a scheme-less host and prepend https.
+    if re.match(r"^[a-z][a-z0-9+\-]*:", low):
+        raise ValueError("URL must start with http:// or https://")
+    return f"https://{v}"
 
 
 class RecognizeRequest(BaseModel):
@@ -194,6 +217,8 @@ class EventCreate(BaseModel):
     recurrence: RecurrenceFreq = "none"
     recurrence_until: Optional[str] = None  # ISO date/datetime the series stops repeating
 
+    _v_url = field_validator("url")(_validate_web_url)
+
 
 class EventUpdate(BaseModel):
     title: Optional[str] = Field(default=None, min_length=2, max_length=100)
@@ -206,6 +231,8 @@ class EventUpdate(BaseModel):
     cover_image: Optional[str] = None
     recurrence: Optional[RecurrenceFreq] = None
     recurrence_until: Optional[str] = None
+
+    _v_url = field_validator("url")(_validate_web_url)
 
 
 class EventReport(BaseModel):

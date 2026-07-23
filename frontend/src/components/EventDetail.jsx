@@ -175,7 +175,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
             </button>
           </p>
           <p className="flex items-center gap-2"><Users className="h-4 w-4 text-primary" /> {ev.interested_count} interested</p>
-          {ev.url && (
+          {ev.url && /^https?:\/\//i.test(ev.url) && (
             <p className="flex items-center gap-2"><LinkIcon className="h-4 w-4 text-primary" />
               <a href={ev.url} target="_blank" rel="noreferrer" className="truncate text-primary underline-offset-2 hover:underline">{ev.url}</a>
             </p>

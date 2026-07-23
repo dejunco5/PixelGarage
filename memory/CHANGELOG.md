@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-07-24 — Security audit fix: event URL validation (SEC-001) — agent-tested (API)
+- Audit verdict: CONDITIONAL PASS. Core auth/authz/payments/data-exposure sound; one MEDIUM found.
+- **SEC-001 (stored/reflected malicious link)**: event `url` was stored & rendered as a clickable `<a href>` with no scheme check (`javascript:`/`data:`/etc. possible). Fixed:
+  - `backend/models/schemas.py`: new `_validate_web_url` field validator on `EventCreate.url` + `EventUpdate.url` — allows only http(s), prepends `https://` for scheme-less input, rejects opaque/dangerous schemes (→ 422).
+  - `frontend/src/components/EventDetail.jsx`: render guard `/^https?:\/\//i.test(ev.url)` before linking.
+  - Verified via API: `javascript:alert(1)` → 422; `example.com/e` → 200 normalized to `https://example.com/e`.
+- Deferred P3 hardening (not yet done): throttle anonymous support/DMCA/contact POSTs; remove dead ADMIN_EMAIL/ADMIN_PASSWORD from config/.env; SSRF guard on server-side image fetch (garage.py:388); ensure prod always sets explicit CORS_ORIGINS.
+
+
 ## 2026-07-24 — Pro Nudge + ad-code cleanup — agent-tested (iteration 107, 100% pass)
 - **New** `frontend/src/components/ProNudge.jsx`: subtle dismissible "Remove ads — Go Pro" pill (data-testid `pro-nudge`, link `pro-nudge-link`→/pro, dismiss `pro-nudge-dismiss`). Shown ONLY for logged-in non-Pro users (`!!user && !user.is_guest && !user.is_pro`) — never guests or Pro. Mounted just above `<Outlet/>` in `Layout.jsx`. Dismissal writes timestamp to localStorage `pg-pro-nudge-dismissed`; snoozes 3 days then returns.
 - **Deleted** now-unused `AdSlot.jsx` and `StickyAd.jsx` (grep-verified zero references).
