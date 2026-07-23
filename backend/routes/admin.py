@@ -328,7 +328,17 @@ async def admin_counts(_: dict = Depends(require_admin)):
     dmca = await db.dmca_requests.count_documents(unread)
     contact = await db.support_requests.count_documents(unread)
     bug = await db.bug_reports.count_documents(unread)
-    return {"dmca": dmca, "contact": contact, "bug": bug, "total": dmca + contact + bug}
+    # Content reports: count distinct flagged items still open (grouped by content).
+    open_targets = await db.content_reports.aggregate([
+        {"$match": {"archived": {"$ne": True}}},
+        {"$group": {"_id": {"t": "$target_type", "id": "$target_id"}}},
+        {"$count": "n"},
+    ]).to_list(1)
+    reports = open_targets[0]["n"] if open_targets else 0
+    return {
+        "dmca": dmca, "contact": contact, "bug": bug, "reports": reports,
+        "total": dmca + contact + bug + reports,
+    }
 
 
 @router.get("/admin/bug")
