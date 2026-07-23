@@ -630,9 +630,27 @@ export default function AdminPage() {
                       </span>
                     )}
                     {u.is_pro && (
-                      <Badge tone="secondary">
-                        <Crown className="mr-1 inline h-3 w-3 align-[-1px]" />Pro
-                      </Badge>
+                      <span className="flex items-center gap-1.5">
+                        <Badge tone="secondary">
+                          <Crown className="mr-1 inline h-3 w-3 align-[-1px]" />Pro
+                        </Badge>
+                        {u.pro_until && new Date(u.pro_until) > new Date() ? (
+                          <span
+                            data-testid={`admin-pro-until-${u.user_id}`}
+                            className="font-nunito text-xs text-muted-foreground"
+                            title={`Pro until ${new Date(u.pro_until).toLocaleString()}`}
+                          >
+                            until {new Date(u.pro_until).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
+                          </span>
+                        ) : (
+                          <span
+                            data-testid={`admin-pro-until-${u.user_id}`}
+                            className="font-nunito text-xs text-muted-foreground"
+                          >
+                            {u.is_admin ? "(admin)" : u.is_supporter ? "(supporter)" : ""}
+                          </span>
+                        )}
+                      </span>
                     )}
                     {!u.is_bootstrap && (u.is_admin ? (
                       <button

@@ -41,6 +41,8 @@ def _user_row(u: dict) -> dict:
         "is_admin": user_is_admin(u),
         "is_founder": user_is_founder(u),
         "is_pro": user_is_pro(u),
+        "pro_until": u.get("pro_until"),
+        "supporter_until": u.get("supporter_until"),
         "is_supporter": user_is_supporter(u),
         "is_guest": bool(u.get("is_guest")),
         "is_locked": bool(u.get("is_locked")),
