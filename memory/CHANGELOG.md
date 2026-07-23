@@ -1379,3 +1379,9 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - data-testids: report-dialog, report-reason-{spam|inappropriate|wrong-info|offensive|other}; admin-reports-list, admin-report-{type}-{id}, admin-report-view/clear/delete-{id}.
 - VERIFIED: testing-agent iteration_105 — 15/15 backend pytest PASS + frontend UI flows 100% (dialog opens/submits, own-content 400, non-admin 403 + /admin redirect, legacy route 404). No issues found.
 - SEED: tester@pixelgarage.app vehicle recreated (id car_6dc0e6721e1d, cloned "2011 Boeing 747", public) so the user can test non-owner vehicle reporting; tester still owns route "Coastal Sunset Cruise" + event "Saturday Cars & Coffee".
+
+## 2026-07-24 (cont.) — Pending-report badges
+- ADMIN COUNTS: GET /api/admin/counts now returns `reports` (distinct open flagged content items) and includes it in `total` (admin.py).
+- NAV MENU: the existing Admin nav badge + always-visible avatar dot (Layout.jsx, fed by /admin/counts total) now reflect pending reports automatically — admins see a count without opening the Reports tab.
+- REPORTS TAB: AdminPage.jsx tab strip shows a per-tab count badge (data-testid admin-tab-badge-{id}); Reports tab shows its open-report count. Clearing/deleting a report refreshes counts + pokes the nav badge (pokeBadge).
+- VERIFIED: aggregation returns distinct open groups; screenshot confirmed avatar red dot + "Admin 1" in the user menu + "Reports 1" tab badge. Test data cleaned up (no throwaway admin / test reports remain).

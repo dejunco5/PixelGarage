@@ -160,6 +160,7 @@ export default function AdminPage() {
   const [contact, setContact] = useState([]);
   const [bugs, setBugs] = useState([]);
   const [reports, setReports] = useState([]);
+  const [counts, setCounts] = useState({});
   const [busyReport, setBusyReport] = useState(null);
   const [archived, setArchived] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -219,6 +220,15 @@ export default function AdminPage() {
     }
   }, []);
 
+  const loadCounts = useCallback(async () => {
+    try {
+      const { data } = await api.get("/admin/counts");
+      setCounts(data || {});
+    } catch {
+      /* non-blocking */
+    }
+  }, []);
+
   const loadHolidayCal = useCallback(async (year) => {
     setLoading(true);
     try {
@@ -238,6 +248,8 @@ export default function AdminPage() {
       await api.post("/admin/reports/clear", { target_type: r.target_type, target_id: r.target_id });
       setReports((list) => list.filter((x) => `${x.target_type}:${x.target_id}` !== key));
       toast.success("Reports cleared");
+      loadCounts();
+      pokeBadge();
     } catch {
       toast.error("Couldn't clear reports. Please try again.");
     } finally {
@@ -264,6 +276,8 @@ export default function AdminPage() {
       await api.post("/admin/reports/clear", { target_type: r.target_type, target_id: r.target_id });
       setReports((list) => list.filter((x) => `${x.target_type}:${x.target_id}` !== key));
       toast.success(`${r.target_type[0].toUpperCase() + r.target_type.slice(1)} deleted`);
+      loadCounts();
+      pokeBadge();
     } catch {
       toast.error("Couldn't delete that content. Please try again.");
     } finally {
@@ -273,6 +287,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (!user?.is_admin) return;
+    loadCounts();
     if (tab === "users") { loadUsers(search, segment); loadUserStats(); }
     if (tab === "reports") loadReports();
     if (tab === "holidays") loadHolidayCal(calYear);
@@ -438,11 +453,21 @@ export default function AdminPage() {
               setArchived(false);
               setTab(id);
             }}
-            className={`flex items-center gap-2 rounded-xl border-2 px-4 py-2 font-fredoka text-sm font-semibold transition-colors ${
+            className={`relative flex items-center gap-2 rounded-xl border-2 px-4 py-2 font-fredoka text-sm font-semibold transition-colors ${
               tab === id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"
             }`}
           >
             <Icon className="h-4 w-4" /> {label}
+            {counts[id] > 0 && (
+              <span
+                data-testid={`admin-tab-badge-${id}`}
+                className={`ml-0.5 inline-flex min-w-[1.25rem] items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold leading-none ${
+                  tab === id ? "bg-primary-foreground text-primary" : "bg-destructive text-white"
+                }`}
+              >
+                {counts[id] > 99 ? "99+" : counts[id]}
+              </span>
+            )}
           </button>
         ))}
       </div>
