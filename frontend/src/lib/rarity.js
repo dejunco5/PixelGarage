@@ -1,30 +1,31 @@
 // Rarity tiers use fixed, semantic game colors (like medal colors) that stay
-// consistent across all themes.
+// consistent across all themes. Solid fills + white text keep them legible when
+// the badge sits on top of a busy scene/photo background (e.g. gallery cards).
 export const RARITY_TIERS = {
   common: {
     label: "Common",
     icon: "Circle",
-    cls: "border-slate-400/40 bg-slate-400/15 text-slate-500 dark:text-slate-300",
+    cls: "border-white/25 bg-slate-600 text-white",
   },
   uncommon: {
     label: "Uncommon",
     icon: "Gem",
-    cls: "border-emerald-500/40 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+    cls: "border-white/25 bg-emerald-600 text-white",
   },
   rare: {
     label: "Rare",
     icon: "Gem",
-    cls: "border-sky-500/40 bg-sky-500/15 text-sky-600 dark:text-sky-400",
+    cls: "border-white/25 bg-sky-600 text-white",
   },
   epic: {
     label: "Epic",
     icon: "Sparkles",
-    cls: "border-violet-500/40 bg-violet-500/15 text-violet-600 dark:text-violet-400",
+    cls: "border-white/25 bg-violet-600 text-white",
   },
   legendary: {
     label: "Legendary",
     icon: "Crown",
-    cls: "border-amber-500/50 bg-amber-500/15 text-amber-600 dark:text-amber-400",
+    cls: "border-white/30 bg-amber-500 text-white",
   },
 };
 

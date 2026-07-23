@@ -14,7 +14,7 @@ export default function RarityBadge({ rarity, showBlurb = false, size = "sm", te
       <span
         data-testid={testid || `rarity-${rarity.tier}`}
         title={`${meta.label} — ${rarityBlurb(rarity)}`}
-        className={`flex shrink-0 items-center gap-1 rounded-full border-2 font-fredoka font-bold uppercase tracking-wide ${pad} ${meta.cls}`}
+        className={`flex shrink-0 items-center gap-1 rounded-full border-2 font-fredoka font-bold uppercase tracking-wide shadow-md ring-1 ring-black/10 ${pad} ${meta.cls}`}
       >
         <Icon className={iconSz} />
         {meta.label}
