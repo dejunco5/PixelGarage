@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-06 — Background picker redesign — testing-agent verified (19/19 frontend checks)
+Redesigned the Scan-page "Sprite background" element (design blueprint via design agent) to stop it dominating the page.
+- **Collapsed by default**: a compact summary trigger (`customize-background-trigger`, shows e.g. "AI Scene · Duotone") opens an overlay — Dialog on desktop, Drawer on mobile (`background-overlay`). Scan button is no longer pushed far down.
+- **Background vs Finish split**: `services/backgrounds.py` refactored so Duotone/Card are now a separate **finish** (post-effect) composable on top of ANY background mode, not standalone modes. `validate_background` accepts modes default|color|gradient|scene|photo|pattern + finish none|duotone|card (duotone needs palette). `sprites.py::finalize_sprite` applies the finish; scan worker computes card rarity when `finish=="card"`. `ScanPage.jsx` now sends the background when mode≠default OR a finish is set.
+- **Progressive disclosure**: AI Scene keeps Popular + Setting + Vibe primary; Time of day, Weather and free-text are behind a "More options" Collapsible (`bg-more-options`).
+- **Visual thumbnails**: 12 generated cohesive pixel-art SETTING thumbnails in `/frontend/public/bg-thumbs/*.jpg` (~224KB total); Vibe/Pattern/Duotone use CSS tiles.
+- A11y: added sr-only Dialog/Drawer descriptions (silences Radix warning).
+- Verified by testing agent: all 19 checks pass (collapse, overlay, 6 tabs, 12 settings + 11 vibes, progressive disclosure, composable finish, summary reflection, persist on reopen, Surprise me, all thumbnails load). Mobile Drawer variant not explicitly tested by agent (self-verified via media-query path).
+
+
 ## 2026-06 — New background modes + scene modifiers — agent-tested (real renders)
 Added three new background modes and three scene enhancements.
 - **Pattern mode** (`services/backgrounds.py::PATTERNS`): flat pixel-art patterns — carbon fiber, checkered, halftone, retro grid, camo, blueprint. Prompt-based.
