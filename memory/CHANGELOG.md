@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-06 — More scene presets — agent-tested
+Expanded AI Scene background presets in `services/backgrounds.py` (SETTINGS/VIBES) and mirrored the keys/labels in `components/BackgroundPicker.jsx`.
+- **New settings:** forest_road, parking_garage, gas_station, industrial, alpine_village, countryside (now 12 total).
+- **New vibes:** blue_hour, rainy, foggy, autumn, cyberpunk_rain (now 11 total).
+- Verified: new keys validate, inject into the scene clause, and render as chips (screenshot).
+
+
 ## 2026-06 — Holiday vibe (seasonal AI Scene theming) — agent-tested
 Added a special **Holiday** vibe to the AI Scene background picker that only appears during an active holiday window and injects that holiday's theming into the sprite scene. **Uses the canonical `backend/holidays.py` registry** (the app-wide source of truth for windows/labels/badges/effects) rather than a private table, so it stays in sync with the rest of the app (badges, hunts, themes, seasonal leaderboards) and honors `PG_HOLIDAY_OVERRIDE` for founder preview.
 - `services/backgrounds.py`: `get_active_holiday()` now wraps `holidays.active_holiday()`. Added `HOLIDAY_SCENE_THEMES` keyed by canonical holiday id (nye, christmas, kwanzaa, lunar, carnival, eid, holi, stpatricks, hanami, aprilfools, diwali, muertos, midautumn, oktoberfest, midsummer, halloween) — pixel-art scene wording only; unlisted ids get a generic festive fallback. `validate_background` accepts `vibe="holiday"`, resolves the active holiday and stores its canonical id (`holiday`), or drops the vibe if the window has closed. `build_background_clause` injects the resolved theme.

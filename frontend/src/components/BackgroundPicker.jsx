@@ -12,6 +12,12 @@ const SETTINGS = [
   { key: "desert_highway", label: "Desert highway" },
   { key: "racetrack", label: "Racetrack" },
   { key: "showroom", label: "Showroom" },
+  { key: "forest_road", label: "Forest road" },
+  { key: "parking_garage", label: "Parking garage" },
+  { key: "gas_station", label: "Gas station" },
+  { key: "industrial", label: "Industrial" },
+  { key: "alpine_village", label: "Alpine village" },
+  { key: "countryside", label: "Countryside" },
 ];
 const VIBES = [
   { key: "golden_hour", label: "Golden hour" },
@@ -20,6 +26,11 @@ const VIBES = [
   { key: "vintage_film", label: "Vintage film" },
   { key: "studio", label: "Studio" },
   { key: "snowy", label: "Snowy" },
+  { key: "blue_hour", label: "Blue hour" },
+  { key: "rainy", label: "Rainy" },
+  { key: "foggy", label: "Foggy" },
+  { key: "autumn", label: "Autumn" },
+  { key: "cyberpunk_rain", label: "Cyberpunk rain" },
 ];
 const MODES = [
   { key: "default", label: "Default", Icon: Square },

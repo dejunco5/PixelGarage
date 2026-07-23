@@ -23,6 +23,12 @@ SETTINGS = {
     "desert_highway": "a wide-open desert highway under a big sky",
     "racetrack": "a professional race track with kerbs and run-off",
     "showroom": "a sleek, clean indoor showroom / studio garage",
+    "forest_road": "a winding forest road lined with tall trees and dappled light",
+    "parking_garage": "a multi-level concrete parking garage with pillars and overhead strip lighting",
+    "gas_station": "a classic roadside gas station and diner with retro Americana signage",
+    "industrial": "an industrial warehouse district with loading docks, roller doors and graffiti",
+    "alpine_village": "a snowy alpine village street with chalets and a mountain backdrop",
+    "countryside": "a quiet countryside lane winding through rolling green fields and hills",
 }
 
 # Preset vibe -> mood/lighting clause.
@@ -33,6 +39,11 @@ VIBES = {
     "vintage_film": "with nostalgic, slightly faded vintage-film color tones",
     "studio": "with clean, bright, even studio lighting",
     "snowy": "in a crisp snowy winter setting with cool light",
+    "blue_hour": "in deep-blue twilight blue-hour light with the headlights glowing",
+    "rainy": "on rain-slicked ground with wet reflections and a freshly-rained atmosphere",
+    "foggy": "wrapped in soft atmospheric fog and misty haze",
+    "autumn": "amid warm autumn foliage in orange, red and gold tones",
+    "cyberpunk_rain": "in a rain-soaked cyberpunk night lit by vivid neon reflections",
 }
 
 # Pixel-art scene theming for the special "holiday" vibe, keyed by the CANONICAL
