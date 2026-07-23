@@ -1413,3 +1413,10 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - auth.create_session now also writes expires_at_ts (a BSON Date mirror of the ISO expires_at string). SESSION_DAYS=7 unchanged.
 - server.py startup: backfills expires_at_ts on legacy sessions via $toDate pipeline, then creates a TTL index `sessions_ttl` on expires_at_ts with expireAfterSeconds=0 — MongoDB now auto-deletes sessions once expired (~60s TTL-monitor granularity). App-level lazy expiry in get_current_user() is unchanged and remains authoritative (per integration_expert playbook).
 - VERIFIED: TTL index present ({expires_at_ts:1}, expireAfterSeconds 0); new session doc stores expires_at_ts as a real datetime 7d out; all 5 existing sessions backfilled (0 legacy missing the field). Auth flow untouched. Probe/test data cleaned up.
+
+## 2026-07-24 (cont.) — Security audit of recent features + fixes
+- Audit (recent additions: reporting, admin reports/user-mgmt, session TTL, indexes): CONDITIONAL PASS. Authorization/injection/data-exposure/session-TTL all sound (require_admin everywhere; target_type is a pydantic Literal so no NoSQL-op injection/KeyError; founder+self delete-guards; grant-pro server-derived + guest-blocked; TTL uses future date so active sessions safe; cookies HttpOnly/Secure/SameSite=lax).
+- FIXED SEC-001 (MEDIUM, report-bombing): /report now explicitly rejects guests (403; middleware already blocked, now defense-in-depth) AND enforces a per-reporter throttle (max 30 reports/60min → 429). Dedupe already caps 1 report per (reporter,item).
+- FIXED SEC-002 (LOW, dedupe race): create_report wraps the upsert in try/except DuplicateKeyError → treated as success (no 500 on concurrent first-time report against the unique index).
+- VERIFIED via curl: normal report 200; guest 403; invalid target_type 422 (no 500); at-cap report 429. Test data cleaned up.
+- NOT CHANGED (accepted P3): report `reason` (fixed picker, 500-char cap, admin-only + React-escaped) not run through moderate_user_text; /report existence signal (404/400/200) low-impact given random UUIDs; any admin can lock/delete another non-founder admin (all admins trusted).
