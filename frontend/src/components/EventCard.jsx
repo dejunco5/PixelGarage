@@ -1,5 +1,5 @@
 import { Star, MapPin, Users, Calendar, Repeat } from "lucide-react";
-import { eventDateBadge, eventTime, fmtMiles, eventStart, recurrenceLabel, eventTypeIcon } from "@/lib/eventUtils";
+import { eventDateBadge, eventTime, fmtDistanceAway, eventStart, recurrenceLabel, eventTypeIcon } from "@/lib/eventUtils";
 
 export default function EventCard({ event, distanceKm, onOpen, onToggleInterested, busy }) {
   const past = event.is_past;
@@ -54,7 +54,7 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
         <p className="mt-1.5 flex items-center gap-1.5 font-nunito text-sm text-muted-foreground">
           <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
           <span className="truncate">{event.location?.name}</span>
-          {distanceKm != null && <span className="shrink-0 text-foreground/70">· {fmtMiles(distanceKm)}</span>}
+          {distanceKm != null && <span className="shrink-0 text-foreground/70">· {fmtDistanceAway(distanceKm)}</span>}
         </p>
         {event.location?.address && (
           <p className="mt-0.5 truncate pl-5 font-nunito text-xs text-foreground/60">{event.location.address}</p>

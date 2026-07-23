@@ -1240,3 +1240,11 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - Renamed the toggle's second option "Fuzzy" → "Approx." to match the Settings "Default scan location" wording.
 - Scan now RESPECTS the saved `defaultPrecision` setting even when it arrives via async account hydration after the page mounts (added a `useEffect` syncing precision to `settings.defaultPrecision`). Events already read it on form-open. Both location surfaces also stay gated by `locationEnabled` (scan picker + events near-me/browse) as before.
 - Verified e2e: set Settings default to Approx → Scan opened with Approx pre-selected + dashed circle + "Only an approximate area is shared — the exact spot stays private." Demo account default reset to exact.
+
+## Unit-of-measure audit — dynamic distance/temperature everywhere (2026-06 fork)
+- Audited every distance/temperature display. `formatDistance`/`formatTemp` (lib/routeUtils.js) already read the persisted `pg-distance-unit` / `pg-temp-unit` settings, so all route cards, route detail/record, profile stats, community distance stat + seasonal board, vehicle-overlay routes, map route popup, and Near-Me distances were already dynamic.
+- Fixed 2 hardcoded spots:
+  - MapPage trending-routes board showed raw `${t.distance_km} km` → now `formatDistance(t.distance_km)` (respects km/mi + rounds).
+  - Event "distance away" formatter was miles-only (`fmtMiles`) → rewrote + renamed to `fmtDistanceAway` (lib/eventUtils.js) to honor the km/mi setting; updated EventCard import/usage.
+- All weather temperatures already flow through `formatTemp` (°C/°F). Verified formatter output for both units.
+- INTENTIONALLY LEFT in km (fixed goal/threshold copy, not user data): badge descriptions ("Drive 100 km total."), the distance quest text ("Log a route of {d} km or more"), and the Trailhog avatar hint ("Log 100 km of routes."). Converting these to non-round mi values would misrepresent fixed thresholds — flagged to user as a separate decision.
