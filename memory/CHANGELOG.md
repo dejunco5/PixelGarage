@@ -1301,3 +1301,6 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - New opt-in dev tool (frontend/src/lib/api.js), OFF by default: `?loadingDelay=<ms>` delays every non-auth GET by that many ms (persists; cap 15s), so you can watch skeleton -> staggered fade-in on each navigation. Turn off with `?loadingDelay=0`. Auth calls excluded.
 - Added staggered entrance animation: `pg-card-in` keyframe + `.stagger-children` (nth-child animation-delay up to ~480ms) in index.css. Applied to content grids: Community feed (both halves), Garage vehicle Gallery, RoutesGrid, and Events (happening + upcoming). Auto-disabled under global `.reduce-motion`.
 - Verified: garage shows skeleton during a 1.5s delay then content/empty-state; `?loadingDelay=0` clears the flag; compiles clean.
+
+## Removed loading-delay dev tool (2026-06 fork)
+- Stripped the temporary `?loadingDelay` dev block from frontend/src/lib/api.js. Normal instant loading restored; no leftover references. The staggered fade-in (`.stagger-children`) and skeleton components remain as shipped features. Verified Home loads content instantly; compiles clean.
