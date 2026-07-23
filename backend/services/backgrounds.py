@@ -76,6 +76,26 @@ def _holiday_theme(hid, label="holiday"):
     )
 
 
+# Curated fallback presets used when there isn't enough real usage data yet.
+DEFAULT_SCENE_PRESETS = [
+    {"setting": "coastal_road", "vibe": "golden_hour"},
+    {"setting": "city_night", "vibe": "neon"},
+    {"setting": "mountain_pass", "vibe": "snowy"},
+    {"setting": "racetrack", "vibe": "studio"},
+    {"setting": "forest_road", "vibe": "foggy"},
+]
+
+
+def preset_is_valid(p):
+    """A scene preset must reference known keys and carry at least a setting or vibe."""
+    s, v = p.get("setting"), p.get("vibe")
+    if s and s not in SETTINGS:
+        return False
+    if v and v not in VIBES:
+        return False
+    return bool(s or v)
+
+
 def get_active_holiday(dt=None):
     """Wrap the canonical registry: return {key,label,theme} for the currently
     active holiday (honoring PG_HOLIDAY_OVERRIDE), or None. Windows/labels come

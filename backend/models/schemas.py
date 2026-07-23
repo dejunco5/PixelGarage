@@ -36,6 +36,8 @@ class CarRecord(BaseModel):
     original_image: str  # data URL
     sprite_image: Optional[str] = None  # data URL / media ref — the AI sprite on its neutral background
     bg_mode: Optional[str] = "default"  # sprite background chosen at scan: default|color|gradient|scene
+    bg_setting: Optional[str] = None  # scene setting preset key (when bg_mode=="scene")
+    bg_vibe: Optional[str] = None  # scene vibe preset key (when bg_mode=="scene")
     lat: Optional[float] = None
     lng: Optional[float] = None
     location_precision: Optional[str] = None
