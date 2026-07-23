@@ -2,7 +2,6 @@ import { useParams, useLocation, useNavigate, Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import RouteDetailContent from "@/components/RouteDetailContent";
-import AdSlot from "@/components/AdSlot";
 
 // Full standalone route page — used for direct/shared /routes/:id links and on
 // larger viewports. In-app navigation on mobile uses the bottom drawer instead.
@@ -29,7 +28,6 @@ export default function RouteDetailPage() {
         variant="page"
         onDeleted={() => navigate(backTo)}
       />
-      <AdSlot slot="" testid="ad-route-detail" className="mt-8" />
     </div>
   );
 }
