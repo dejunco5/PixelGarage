@@ -7,9 +7,8 @@ from fastapi import APIRouter, HTTPException, Depends
 
 from core.db import db
 from core.deps import current_user
-from core.config import EMERGENT_LLM_KEY, FREE_SCAN_LIMIT, SCAN_JOB_TIMEOUT_SEC
+from core.config import EMERGENT_LLM_KEY, SCAN_JOB_TIMEOUT_SEC
 from models.schemas import RecognizeRequest, CarRecord
-from services.users import user_is_pro, scans_this_month
 from services.ai import downscale_for_llm, recognize_car, generate_sprite, fuzz_coord, blur_plate_regions, openai_moderate_image_flagged
 from services.images import validate_image
 from services.vehicle_types import normalize_vehicle_type
@@ -98,24 +97,14 @@ async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
     job_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc)
 
-    # Reserve this scan's usage BEFORE dispatching the paid AI work. Inserting the
-    # usage row first (keyed to job_id) and then re-counting closes the concurrent-
-    # request race that previously let many requests slip past the free-tier gate
-    # at once (SEC-002). A failed job refunds the reservation in the worker below.
+    # Record the scan for stats/monthly counting. Scanning is unlimited for all
+    # users — Pro's only benefit is removing ads — so there's no quota gate here.
     await db.scan_events.insert_one({
         "user_id": user["user_id"],
         "created_at": now.isoformat(),
         "ts": now,
         "job_id": job_id,
     })
-    if not user_is_pro(user):
-        used = await scans_this_month(user["user_id"])
-        if used > FREE_SCAN_LIMIT:
-            await db.scan_events.delete_one({"job_id": job_id})
-            raise HTTPException(
-                status_code=402,
-                detail=f"You've used all {FREE_SCAN_LIMIT} free scans this month. Upgrade to Pro for unlimited scans.",
-            )
 
     await db.scan_jobs.insert_one({
         "id": job_id,

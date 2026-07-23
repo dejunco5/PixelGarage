@@ -8,7 +8,6 @@ import PageHeader from "@/components/PageHeader";
 
 const PERKS = [
   "Remove all ads",
-  "Unlimited vehicle scans every month",
   "Support the app's running costs",
   "Priority for future Pro-only sprite styles",
 ];
@@ -37,7 +36,7 @@ export default function ProPage() {
           toast.success(
             data.is_supporter
               ? "You're a PixelGarage Supporter! Thank you — your Golden Cruiser avatar and gold ring are unlocked."
-              : "Welcome to PixelGarage Pro! Ads removed, scans unlimited."
+              : "Welcome to PixelGarage Pro! Ads are now removed."
           );
           setParams({}, { replace: true });
           return;
@@ -85,7 +84,7 @@ export default function ProPage() {
       <PageHeader
         icon={Crown}
         title="PixelGarage Pro"
-        subtitle="Unlimited scans, no ads, and members-only perks."
+        subtitle="An ad-free garage and members-only perks."
         testid="pro-header"
       />
 
@@ -106,7 +105,7 @@ export default function ProPage() {
           </span>
           <p className="font-fredoka text-2xl font-bold text-foreground">You're Pro!</p>
           <p className="font-nunito text-sm text-muted-foreground">
-            Ads are off and your scans are unlimited.
+            Ads are off across the whole app.
             {user.pro_until && (
               <> Your Pro pass is active until{" "}
                 <span className="font-semibold text-foreground">

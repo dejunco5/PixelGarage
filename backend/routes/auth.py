@@ -201,5 +201,6 @@ async def me(user: dict = Depends(current_user)):
     data = public_user(user)
     used = await scans_this_month(user["user_id"])
     data["scans_used"] = used
-    data["scan_limit"] = None if data["is_pro"] else FREE_SCAN_LIMIT
+    # Scanning is unlimited for everyone now (Pro only removes ads).
+    data["scan_limit"] = None
     return data
