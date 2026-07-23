@@ -1348,3 +1348,13 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - PRODUCTION cleanup steps (must be done by user; preview changes don't touch prod DB):
   1. In DEPLOY env vars, remove or blank ADMIN_EMAIL and ADMIN_PASSWORD (else prod re-seeds the demo account on each restart), then redeploy.
   2. Run the cleanup script against the PROD database: from /app/backend, set MONGO_URL + DB_NAME to the PROD values and run `python /app/scripts/cleanup_demo_accounts.py --dry-run` first, then without --dry-run. It only removes demo@pixelgarage.app + guest accounts; real users + founder are preserved.
+
+## 2026-07-23 (cont.) — Admin cleanup endpoint + permanent demo de-seed
+- SERVER: removed the demo-account startup seeding block entirely from server.py (kept BOOTSTRAP_ADMIN_EMAIL founder logic). The demo account can NO LONGER respawn regardless of ADMIN_EMAIL/ADMIN_PASSWORD env values. (integration_expert consulted before the auth-seeding change.)
+- NEW ENDPOINT: POST /api/admin/cleanup-demo-accounts?dry_run=true|false (routes/admin.py, require_admin). Deletes demo@pixelgarage.app + all guest accounts and their data across all user_id collections; NEVER touches the founder or real users. Returns accounts list + per-collection counts + remaining_users. Same logic as scripts/cleanup_demo_accounts.py.
+- ADMIN UI: "Maintenance" card at the bottom of the Users tab (AdminPage.jsx) — data-testid admin-maintenance / admin-cleanup-preview / admin-cleanup-run / admin-cleanup-result. Preview (dry-run) shows exactly what will be deleted; the destructive "Delete demo & guest accounts" button uses a hold-to-confirm dialog and is disabled until a preview shows >0 accounts.
+- VERIFIED: curl — non-admin/guest gets 403; dry-run previews without deleting; real run deletes; user verified the admin UI. Preview DB now holds only the founder.
+- REVISED PROD STEPS (simpler — no DB shell needed):
+  1. Redeploy production (ships the de-seed + the new admin endpoint/button).
+  2. Log in as the founder on the live site, go to /admin -> Users tab -> Maintenance -> "Preview cleanup", review, then "Delete demo & guest accounts".
+  3. (Optional/no longer required) blanking ADMIN_EMAIL/ADMIN_PASSWORD in deploy env is no longer necessary since the seed block was removed, but harmless to do.

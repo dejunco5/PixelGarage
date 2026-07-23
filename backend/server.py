@@ -9,7 +9,7 @@ from starlette.responses import JSONResponse
 
 import auth as auth_mod
 from core.db import client, db
-from core.config import CORS_ORIGINS, ADMIN_EMAIL, ADMIN_PASSWORD, BOOTSTRAP_ADMIN_EMAIL
+from core.config import CORS_ORIGINS, BOOTSTRAP_ADMIN_EMAIL
 from routes.auth import router as auth_router
 from routes.scan import router as scan_router
 from routes.garage import router as garage_router
@@ -181,25 +181,8 @@ async def startup():
     except Exception:
         pass
     await db.car_records.create_index([("geo", "2dsphere")], name="car_geo")
-    # Seed a demo email/password account for testing.
-    if ADMIN_EMAIL and ADMIN_PASSWORD:
-        existing = await db.users.find_one({"email": ADMIN_EMAIL.lower()})
-        if not existing:
-            await db.users.insert_one({
-                "user_id": f"user_{uuid.uuid4().hex[:12]}",
-                "email": ADMIN_EMAIL.lower(),
-                "name": "Demo Driver",
-                "picture": None,
-                "password_hash": auth_mod.hash_password(ADMIN_PASSWORD),
-                "auth_provider": "email",
-                "earned_badges": [],
-                "created_at": datetime.now(timezone.utc).isoformat(),
-            })
-        elif existing.get("password_hash") and not auth_mod.verify_password(ADMIN_PASSWORD, existing["password_hash"]):
-            await db.users.update_one(
-                {"email": ADMIN_EMAIL.lower()},
-                {"$set": {"password_hash": auth_mod.hash_password(ADMIN_PASSWORD)}},
-            )
+    # NOTE: the seeded demo email/password account was removed permanently
+    # (2026-07-23). No demo account is created on startup anymore.
     # Persist admin flag on the bootstrap admin account if it already exists.
     # (Even without this, that email is always treated as admin via user_is_admin.)
     if BOOTSTRAP_ADMIN_EMAIL:

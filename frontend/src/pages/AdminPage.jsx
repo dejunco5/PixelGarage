@@ -5,10 +5,11 @@ import {
   ShieldAlert, Users, ShieldCheck, MessageSquare, Search, Loader2, Crown, UserCog,
   Trash2, Check, Circle, Archive, ArchiveRestore, CheckCheck, Inbox, Bug, Gem,
   CalendarDays, EyeOff, Eye, Ban, Flag, MapPin, Activity, UserPlus, Heart,
-  PartyPopper, ChevronLeft, ChevronRight, AlertTriangle, Sparkles, Globe,
+  PartyPopper, ChevronLeft, ChevronRight, AlertTriangle, Sparkles, Globe, Wrench,
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { useConfirm } from "@/context/ConfirmContext";
 
 const TABS = [
   { id: "users", label: "Users", Icon: Users },
@@ -142,6 +143,7 @@ function ItemActions({ item, kind, onChanged }) {
 export default function AdminPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const [tab, setTab] = useState("users");
   const [search, setSearch] = useState("");
   const [segment, setSegment] = useState("all");
@@ -159,6 +161,8 @@ export default function AdminPage() {
   const [busyEmail, setBusyEmail] = useState(null);
   const [holidayCal, setHolidayCal] = useState(null);
   const [calYear, setCalYear] = useState(new Date().getFullYear());
+  const [cleanupBusy, setCleanupBusy] = useState(false);
+  const [cleanupPreview, setCleanupPreview] = useState(null);
 
   const setterFor = (kind) => (kind === "dmca" ? setDmca : kind === "bug" ? setBugs : setContact);
 
@@ -265,6 +269,43 @@ export default function AdminPage() {
       toast.error(typeof detail === "string" ? detail : "Couldn't complete that action. Please try again.");
     } finally {
       setBusyEmail(null);
+    }
+  };
+
+  const previewCleanup = async () => {
+    setCleanupBusy(true);
+    try {
+      const { data } = await api.post("/admin/cleanup-demo-accounts?dry_run=true");
+      setCleanupPreview(data);
+      if (data.account_count === 0) toast.info("Nothing to clean up — no demo or guest accounts found.");
+    } catch {
+      toast.error("Couldn't run the preview. Please try again.");
+    } finally {
+      setCleanupBusy(false);
+    }
+  };
+
+  const runCleanup = async () => {
+    const count = cleanupPreview?.account_count ?? 0;
+    const ok = await confirm({
+      title: "Delete demo & guest accounts?",
+      description: `This permanently deletes ${count} account${count === 1 ? "" : "s"} (the demo account + all guest accounts) and their data. Real users and your founder account are never touched. This can't be undone.`,
+      confirmText: "Delete them",
+      destructive: true,
+      holdToConfirm: true,
+    });
+    if (!ok) return;
+    setCleanupBusy(true);
+    try {
+      const { data } = await api.post("/admin/cleanup-demo-accounts?dry_run=false");
+      setCleanupPreview(data);
+      toast.success(`Removed ${data.deleted?.users ?? 0} account(s). ${data.remaining_users} user(s) remain.`);
+      loadUsers(search, segment);
+      loadUserStats();
+    } catch {
+      toast.error("Cleanup failed. Please try again.");
+    } finally {
+      setCleanupBusy(false);
     }
   };
 
@@ -478,6 +519,57 @@ export default function AdminPage() {
                   </div>
                 </div>
               ))
+            )}
+          </div>
+
+          {/* One-time maintenance: purge the legacy demo account + all guests. */}
+          <div data-testid="admin-maintenance" className="card-cozy mt-8 p-5">
+            <div className="mb-2 flex items-center gap-2">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-secondary/15 text-secondary">
+                <Wrench className="h-4 w-4" />
+              </span>
+              <h2 className="font-fredoka text-lg font-bold text-foreground">Maintenance</h2>
+            </div>
+            <p className="mb-4 max-w-2xl font-nunito text-sm text-muted-foreground">
+              Remove the legacy <span className="font-mono text-xs">demo@pixelgarage.app</span> account and every
+              guest account (and their data). Real users and your founder account are never affected. Use this once
+              on production to clear out the old demo/test accounts. Preview first to see exactly what will be deleted.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                data-testid="admin-cleanup-preview"
+                onClick={previewCleanup}
+                disabled={cleanupBusy}
+                className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-50"
+              >
+                {cleanupBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}
+                Preview cleanup
+              </button>
+              <button
+                data-testid="admin-cleanup-run"
+                onClick={runCleanup}
+                disabled={cleanupBusy || !cleanupPreview || (cleanupPreview?.account_count ?? 0) === 0}
+                className="flex items-center gap-2 rounded-xl border-2 border-destructive/50 bg-destructive/10 px-4 py-2 font-fredoka text-sm font-semibold text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground disabled:opacity-40"
+              >
+                {cleanupBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                Delete demo & guest accounts
+              </button>
+            </div>
+            {cleanupPreview && (
+              <div data-testid="admin-cleanup-result" className="mt-4 rounded-xl border-2 border-dashed border-border bg-muted/40 p-3">
+                <p className="mb-1 font-fredoka text-sm font-semibold text-foreground">
+                  {cleanupPreview.dry_run ? "Preview — would remove" : "Done — removed"}: {cleanupPreview.account_count} account(s)
+                </p>
+                {cleanupPreview.accounts?.length > 0 && (
+                  <ul className="mb-2 max-h-32 overflow-y-auto font-mono text-xs text-muted-foreground">
+                    {cleanupPreview.accounts.map((e) => <li key={e}>{e}</li>)}
+                  </ul>
+                )}
+                <p className="font-nunito text-xs text-muted-foreground">
+                  Remaining users after {cleanupPreview.dry_run ? "cleanup" : "this run"}: <strong>{cleanupPreview.remaining_users}</strong>
+                  {cleanupPreview.dry_run && (cleanupPreview.account_count ?? 0) > 0 && " — click “Delete demo & guest accounts” to confirm."}
+                </p>
+              </div>
             )}
           </div>
         </div>

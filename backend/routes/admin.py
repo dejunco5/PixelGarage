@@ -198,6 +198,65 @@ class ItemUpdate(BaseModel):
     archived: bool | None = None
 
 
+# --- One-time maintenance: purge the legacy demo account + all guest accounts ---
+# Safe: never removes the founder or any real (non-guest) user. Reuses the same
+# logic as /app/scripts/cleanup_demo_accounts.py so it can be run on production
+# from the admin UI without shell/DB access.
+_CLEANUP_DEMO_EMAILS = {"demo@pixelgarage.app"}
+_CLEANUP_USER_ID_COLLECTIONS = [
+    "notifications", "car_records", "user_sessions", "reactions",
+    "scan_jobs", "payment_transactions", "routes", "scan_events",
+    "push_subscriptions", "event_checkins", "event_interest",
+    "event_reports", "support_requests", "bug_reports",
+]
+
+
+@router.post("/admin/cleanup-demo-accounts")
+async def cleanup_demo_accounts(dry_run: bool = False, _: dict = Depends(require_admin)):
+    founder = (BOOTSTRAP_ADMIN_EMAIL or "").lower().strip()
+    query = {"$or": [{"is_guest": True}, {"email": {"$in": list(_CLEANUP_DEMO_EMAILS)}}]}
+    if founder:
+        query = {"$and": [query, {"email": {"$ne": founder}}]}
+
+    targets = await db.users.find(query, {"_id": 0, "user_id": 1, "email": 1}).to_list(None)
+    target_ids = [t["user_id"] for t in targets]
+    result = {
+        "dry_run": dry_run,
+        "accounts": [t.get("email") for t in targets],
+        "account_count": len(target_ids),
+        "deleted": {},
+    }
+    if not target_ids:
+        result["remaining_users"] = await db.users.count_documents({})
+        return result
+
+    existing = set(await db.list_collection_names())
+    for coll in _CLEANUP_USER_ID_COLLECTIONS:
+        if coll not in existing:
+            continue
+        n = await db[coll].count_documents({"user_id": {"$in": target_ids}})
+        if not n:
+            continue
+        if not dry_run:
+            n = (await db[coll].delete_many({"user_id": {"$in": target_ids}})).deleted_count
+        result["deleted"][coll] = n
+
+    if "follows" in existing:
+        fq = {"$or": [{"follower_id": {"$in": target_ids}}, {"following_id": {"$in": target_ids}}]}
+        n = await db.follows.count_documents(fq)
+        if n:
+            if not dry_run:
+                n = (await db.follows.delete_many(fq)).deleted_count
+            result["deleted"]["follows"] = n
+
+    result["deleted"]["users"] = (
+        len(target_ids) if dry_run
+        else (await db.users.delete_many({"user_id": {"$in": target_ids}})).deleted_count
+    )
+    result["remaining_users"] = await db.users.count_documents({})
+    return result
+
+
 _COLLECTIONS = {
     "dmca": lambda: db.dmca_requests,
     "contact": lambda: db.support_requests,
