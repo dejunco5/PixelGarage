@@ -1447,3 +1447,9 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - STICKY ANCHOR AD: new components/StickyAd.jsx — dismissible fixed bottom bar (data-testid sticky-ad, close=sticky-ad-close, unit=sticky-ad-slot), sits above the mobile bottom nav (bottom-20) / bottom-3 on desktop, z-40. Hidden for Pro / when no ADSENSE client / once dismissed (sessionStorage pg-sticky-ad-dismissed). Mounted globally in Layout. Includes the "Remove ads — Go Pro" nudge.
 - VERIFIED: all files compile; screenshot confirms community ad + sticky anchor render and the sticky ad dismisses (count 1→0) and stays gone for the session.
 - PENDING: user will supply AdSense ad-unit slot IDs; then wire real slot ids (env-driven) into every AdSlot so units actually fill.
+
+## 2026-07-24 (cont.) — Ad placement finalization
+- SLIM STICKY AD: AdSlot gained a `slim` prop (fixed 50px horizontal banner, tighter padding, no min/max stretch). StickyAd now uses slim + label={false} and is repositioned to bottom-[calc(6rem+safe-area)] on mobile so it clears the raised Scan button / bottom nav (previously bottom-20 was partly hidden behind the nav); bottom-3 on desktop.
+- DISCOVER DOUBLE-AD FIX: ad-feed-end (FeedPage) was rendered outside the feed-view div, so it showed on Discover alongside ad-community (two bottom ads). Moved ad-feed-end inside the feed-view div — Discover now shows a single bottom ad (ad-community).
+- GARAGE ROUTES AD: added ad-garage-routes-end after the RoutesGrid (the vehicles grid already had mid+end ads; the Routes tab had none). Verified via screenshot on the Routes tab.
+- Full ad slot inventory (all slot="" pending real IDs, all hidden for Pro): feed top/mid/end, ad-community, scan-bottom, garage mid/end, ad-garage-routes-end, map-bottom, ad-profile, ad-route-detail, ad-event-detail, sticky-ad-slot.

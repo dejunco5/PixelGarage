@@ -634,9 +634,8 @@ export default function FeedPage() {
       )}
         </>
       )}
-      </div>
-
       <AdSlot slot="" testid="ad-feed-end" className="mt-6" />
+      </div>
     </div>
   );
 }

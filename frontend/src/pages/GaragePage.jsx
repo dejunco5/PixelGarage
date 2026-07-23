@@ -477,7 +477,10 @@ export default function GaragePage() {
           }}
         />
       ) : category === "routes" ? (
-        <RoutesGrid mine={true} search={routeSearch} sort={routeSort} source={routeSource} tag={routeTag} />
+        <>
+          <RoutesGrid mine={true} search={routeSearch} sort={routeSort} source={routeSource} tag={routeTag} />
+          <AdSlot slot="" testid="ad-garage-routes-end" className="mt-8" />
+        </>
       ) : (
       <>
       {grandTotal == null ? (
