@@ -113,7 +113,7 @@ export default function EventsPanel({ autoHost = false }) {
         )
       );
     } catch {
-      toast.error("Couldn't update. Try again.");
+      toast.error("Couldn't update. Please try again.");
     } finally {
       setBusyId(null);
     }

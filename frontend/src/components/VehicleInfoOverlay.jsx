@@ -234,7 +234,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
       onNotesSaved?.(item.id, data.notes);
       toast.success("Notes saved");
     } catch {
-      toast.error("Couldn't save your notes");
+      toast.error("Couldn't save your notes. Please try again.");
     } finally {
       setSavingNote(false);
     }
@@ -250,7 +250,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
       onTraitsSaved?.(item.id, data.traits);
       toast.success("Traits saved");
     } catch {
-      toast.error("Couldn't save traits");
+      toast.error("Couldn't save your traits. Please try again.");
     } finally {
       setSavingTraits(false);
     }
@@ -263,7 +263,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
       onOwnedSaved?.(item.id, data.owned);
       toast.success(data.owned ? "Marked as owned" : "Removed owned mark");
     } catch {
-      toast.error("Couldn't update ownership");
+      toast.error("Couldn't update ownership. Please try again.");
     } finally {
       setSavingOwned(false);
     }

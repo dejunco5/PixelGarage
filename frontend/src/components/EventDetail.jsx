@@ -44,7 +44,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
       setEv((e) => ({ ...e, is_interested: data.is_interested, interested_count: data.interested_count }));
       onChanged?.();
     } catch {
-      toast.error("Couldn't update. Try again.");
+      toast.error("Couldn't update. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -109,7 +109,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
     if (!window.confirm("Delete this event? This can't be undone.")) return;
     try {
       await api.delete(`/events/${ev.id}`);
-      toast.success("Event deleted.");
+      toast.success("Event deleted");
       onChanged?.();
       if (onClose) onClose();
       else navigate("/feed?view=events");

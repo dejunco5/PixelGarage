@@ -310,7 +310,7 @@ export default function GaragePage() {
       loadCounts(debouncedSearch);
       toast.success("Removed from your garage");
     } catch {
-      toast.error("Delete failed");
+      toast.error("Couldn't delete that. Please try again.");
     }
   };
 
