@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { HexColorPicker } from "react-colorful";
-import { Square, Palette, Blend, Sparkles, Image as ImageIcon, Camera, PartyPopper, Flame } from "lucide-react";
+import { Square, Palette, Blend, Sparkles, Image as ImageIcon, Camera, PartyPopper, Flame, Grid3x3, Contrast, CreditCard, Wand2 } from "lucide-react";
 import { getRecentColors, getRecentGradients } from "@/lib/bgRecents";
 import api from "@/lib/api";
 
@@ -36,8 +36,35 @@ const MODES = [
   { key: "default", label: "Default", Icon: Square },
   { key: "color", label: "Color", Icon: Palette },
   { key: "gradient", label: "Gradient", Icon: Blend },
+  { key: "pattern", label: "Pattern", Icon: Grid3x3 },
+  { key: "duotone", label: "Duotone", Icon: Contrast },
   { key: "scene", label: "AI Scene", Icon: Sparkles },
   { key: "photo", label: "From Photo", Icon: Camera },
+  { key: "card", label: "Card", Icon: CreditCard },
+];
+const PATTERNS = [
+  { key: "carbon_fiber", label: "Carbon fiber" },
+  { key: "checkered_flag", label: "Checkered" },
+  { key: "halftone", label: "Halftone" },
+  { key: "retro_grid", label: "Retro grid" },
+  { key: "camo", label: "Camo" },
+  { key: "blueprint", label: "Blueprint" },
+];
+const DUOTONES = [
+  { key: "synthwave", label: "Synthwave", css: "linear-gradient(135deg,#2b0c54,#ff6ec7)" },
+  { key: "blueprint", label: "Blueprint", css: "linear-gradient(135deg,#081a4a,#c8e1ff)" },
+  { key: "sepia", label: "Sepia", css: "linear-gradient(135deg,#362412,#f5e2be)" },
+  { key: "noir", label: "Noir", css: "linear-gradient(135deg,#0c0c10,#eeeef4)" },
+];
+const TOD = [
+  { key: "day", label: "Day" },
+  { key: "dusk", label: "Dusk" },
+  { key: "night", label: "Night" },
+];
+const WEATHER = [
+  { key: "rain", label: "Rain" },
+  { key: "snow", label: "Snow" },
+  { key: "fog", label: "Fog" },
 ];
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const MAX_PROMPT = 200;
@@ -67,6 +94,10 @@ export default function BackgroundPicker({ value, onChange }) {
   const [setting, setSetting] = useState(value?.setting || null);
   const [vibe, setVibe] = useState(value?.vibe || null);
   const [prompt, setPrompt] = useState(value?.prompt || "");
+  const [tod, setTod] = useState(value?.tod || null);
+  const [weather, setWeather] = useState(value?.weather || null);
+  const [pattern, setPattern] = useState(value?.pattern || "carbon_fiber");
+  const [palette, setPalette] = useState(value?.palette || "synthwave");
   const [recentColors] = useState(getRecentColors);
   const [recentGrads] = useState(getRecentGradients);
   const [activeHoliday, setActiveHoliday] = useState(null);
@@ -95,8 +126,20 @@ export default function BackgroundPicker({ value, onChange }) {
     if (m === "default") onChange({ mode: "default" });
     else if (m === "color") onChange({ mode: "color", color });
     else if (m === "gradient") onChange({ mode: "gradient", color_top: gTop, color_bottom: gBottom });
+    else if (m === "pattern") onChange({ mode: "pattern", pattern });
+    else if (m === "duotone") onChange({ mode: "duotone", palette });
+    else if (m === "card") onChange({ mode: "card" });
     else if (m === "photo") onChange({ mode: "photo" });
-    else onChange({ mode: "scene", setting, vibe, prompt });
+    else onChange({ mode: "scene", setting, vibe, prompt, tod, weather });
+  };
+
+  const setPatternVal = (p) => {
+    setPattern(p);
+    onChange({ mode: "pattern", pattern: p });
+  };
+  const setPaletteVal = (p) => {
+    setPalette(p);
+    onChange({ mode: "duotone", palette: p });
   };
 
   const setColorVal = (c) => {
@@ -118,11 +161,18 @@ export default function BackgroundPicker({ value, onChange }) {
     onChange({ mode: "gradient", color_top: g.top, color_bottom: g.bottom });
   };
   const updateScene = (patch) => {
-    const next = { setting, vibe, prompt, ...patch };
+    const next = { setting, vibe, prompt, tod, weather, ...patch };
     setSetting(next.setting);
     setVibe(next.vibe);
     setPrompt(next.prompt);
+    setTod(next.tod);
+    setWeather(next.weather);
     onChange({ mode: "scene", ...next });
+  };
+  const surpriseMe = () => {
+    const s = SETTINGS[Math.floor(Math.random() * SETTINGS.length)].key;
+    const v = VIBES[Math.floor(Math.random() * VIBES.length)].key;
+    updateScene({ setting: s, vibe: v });
   };
 
   const previewStyle =
@@ -130,6 +180,12 @@ export default function BackgroundPicker({ value, onChange }) {
       ? { background: color }
       : mode === "gradient"
       ? { background: `linear-gradient(to bottom, ${gTop}, ${gBottom})` }
+      : mode === "pattern"
+      ? { background: "repeating-linear-gradient(45deg,#3a3a3a 0 8px,#141414 8px 16px)" }
+      : mode === "duotone"
+      ? { background: DUOTONES.find((d) => d.key === palette)?.css }
+      : mode === "card"
+      ? { background: "#FBEFD9", border: "3px solid #E2744F" }
       : mode === "scene"
       ? { background: "linear-gradient(135deg, #1f2937, #0ea5e9 120%)" }
       : mode === "photo"
@@ -176,6 +232,9 @@ export default function BackgroundPicker({ value, onChange }) {
           {mode === "default" && "Renders on the classic neutral studio background."}
           {mode === "color" && "Your sprite is generated on this solid color, with a scrim so it stays crisp."}
           {mode === "gradient" && "A vertical gradient background, generated with your sprite."}
+          {mode === "pattern" && "Your sprite sits on a bold pixel-art pattern."}
+          {mode === "duotone" && "A striking two-tone finish across the whole sprite."}
+          {mode === "card" && "Frames your sprite as a PixelGarage trading card with its name and rarity."}
           {mode === "scene" && "The AI places your vehicle in a scene at a realistic scale."}
           {mode === "photo" && "The AI recreates the environment from your photo as a matching pixel-art scene."}
         </p>
@@ -273,6 +332,59 @@ export default function BackgroundPicker({ value, onChange }) {
         </div>
       )}
 
+      {/* Pattern */}
+      {mode === "pattern" && (
+        <div className="mt-4">
+          <p className="mb-2 font-vt323 text-sm uppercase tracking-widest text-secondary">Pattern</p>
+          <div className="flex flex-wrap gap-2">
+            {PATTERNS.map((p) => (
+              <Chip
+                key={p.key}
+                testid={`bg-pattern-${p.key}`}
+                active={pattern === p.key}
+                onClick={() => setPatternVal(p.key)}
+              >
+                {p.label}
+              </Chip>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Duotone */}
+      {mode === "duotone" && (
+        <div className="mt-4">
+          <p className="mb-2 font-vt323 text-sm uppercase tracking-widest text-secondary">Palette</p>
+          <div className="flex flex-wrap gap-3">
+            {DUOTONES.map((d) => (
+              <button
+                key={d.key}
+                type="button"
+                data-testid={`bg-duotone-${d.key}`}
+                onClick={() => setPaletteVal(d.key)}
+                className={`flex flex-col items-center gap-1.5 rounded-xl border-2 p-2 transition-transform hover:scale-105 ${
+                  palette === d.key ? "border-primary" : "border-border"
+                }`}
+              >
+                <span className="h-8 w-14 rounded-md border border-border" style={{ background: d.css }} />
+                <span className="font-fredoka text-[11px] font-semibold text-foreground">{d.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Card */}
+      {mode === "card" && (
+        <div
+          data-testid="bg-card-note"
+          className="mt-4 rounded-xl border-2 border-dashed border-border bg-muted/40 p-4 font-nunito text-xs text-muted-foreground"
+        >
+          Your sprite is framed as a PixelGarage trading card — with the vehicle's name and a rarity
+          badge baked right in. Nothing to configure; just scan.
+        </div>
+      )}
+
       {/* Scene */}
       {mode === "scene" && (
         <div className="mt-4 space-y-4">
@@ -347,6 +459,46 @@ export default function BackgroundPicker({ value, onChange }) {
               )}
             </div>
           </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <p className="mb-2 font-vt323 text-sm uppercase tracking-widest text-secondary">Time of day</p>
+              <div className="flex flex-wrap gap-2">
+                {TOD.map((t) => (
+                  <Chip
+                    key={t.key}
+                    testid={`bg-tod-${t.key}`}
+                    active={tod === t.key}
+                    onClick={() => updateScene({ tod: tod === t.key ? null : t.key })}
+                  >
+                    {t.label}
+                  </Chip>
+                ))}
+              </div>
+            </div>
+            <div>
+              <p className="mb-2 font-vt323 text-sm uppercase tracking-widest text-secondary">Weather</p>
+              <div className="flex flex-wrap gap-2">
+                {WEATHER.map((w) => (
+                  <Chip
+                    key={w.key}
+                    testid={`bg-weather-${w.key}`}
+                    active={weather === w.key}
+                    onClick={() => updateScene({ weather: weather === w.key ? null : w.key })}
+                  >
+                    {w.label}
+                  </Chip>
+                ))}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            data-testid="bg-surprise-me"
+            onClick={surpriseMe}
+            className="flex items-center gap-1.5 rounded-full border-2 border-b-4 border-secondary bg-secondary px-4 py-1.5 font-fredoka text-xs font-bold text-secondary-foreground transition-transform active:translate-y-0.5 active:border-b-2"
+          >
+            <Wand2 className="h-3.5 w-3.5" /> Surprise me
+          </button>
           <div>
             <label
               htmlFor="bg-scene-prompt"

@@ -206,7 +206,18 @@ async def _process_scan(job_id: str, user: dict, req_data: dict):
 
         sprite = None
         if is_vehicle:
-            sprite = await generate_sprite(stored_b64, car, req_data.get("background"))
+            _bg = req_data.get("background") or {}
+            card_meta = None
+            if _bg.get("mode") == "card":
+                from services.rarity import compute_rarity
+                mk, md = str(car.get("make", "")), str(car.get("model", ""))
+                cnt = await db.car_records.count_documents({"make": mk, "model": md}) + 1
+                rarity = compute_rarity(cnt, mk, vtype, car.get("livery"))
+                name = " ".join(p for p in [
+                    str(car.get("year")) if car.get("year") else "", mk, md,
+                ] if p and p.lower() not in ("none", "unknown")).strip()
+                card_meta = {"name": name or f"{mk} {md}".strip(), "tier": rarity["tier"]}
+            sprite = await generate_sprite(stored_b64, car, _bg, card_meta=card_meta)
 
         lat_s, lng_s, prec = None, None, None
         if req_data.get("lat") is not None and req_data.get("lng") is not None:

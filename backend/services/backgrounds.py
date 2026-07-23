@@ -46,6 +46,37 @@ VIBES = {
     "cyberpunk_rain": "in a rain-soaked cyberpunk night lit by vivid neon reflections",
 }
 
+# Scene add-on modifiers (optional, layer on top of a setting/vibe).
+TOD = {
+    "day": "in bright midday daylight",
+    "dusk": "at dusk with warm low sunlight and long shadows",
+    "night": "at night under a dark sky lit by artificial light",
+}
+WEATHER = {
+    "rain": "with light rain and wet, reflective surfaces",
+    "snow": "with light snow falling and a soft dusting of snow on surfaces",
+    "fog": "with a soft atmospheric fog drifting through",
+}
+
+# Flat pixel-art pattern backgrounds (mode="pattern").
+PATTERNS = {
+    "carbon_fiber": "a tightly-woven carbon-fibre weave pattern in dark charcoal",
+    "checkered_flag": "a bold black-and-white checkered racing-flag pattern",
+    "halftone": "a retro comic-book halftone dot pattern in warm tones",
+    "retro_grid": "a neon synthwave perspective grid receding to the horizon on a dark background",
+    "camo": "a military camouflage pattern in muted greens and tan",
+    "blueprint": "a technical blueprint grid of thin white lines on deep blue",
+}
+
+# Duotone finishes (mode="duotone") — a two-colour luminance map applied to the
+# WHOLE render in post (see services/sprites.py). (shadow_rgb, highlight_rgb).
+DUOTONES = {
+    "synthwave": {"label": "Synthwave", "dark": (43, 12, 84), "light": (255, 110, 199)},
+    "blueprint": {"label": "Blueprint", "dark": (8, 26, 74), "light": (200, 225, 255)},
+    "sepia": {"label": "Sepia", "dark": (54, 36, 18), "light": (245, 226, 190)},
+    "noir": {"label": "Noir", "dark": (12, 12, 16), "light": (238, 238, 244)},
+}
+
 # Pixel-art scene theming for the special "holiday" vibe, keyed by the CANONICAL
 # holiday id from backend/holidays.py (the single source of truth for windows,
 # labels, badges and effects). Detection/labels/dates come from there — only the
@@ -117,7 +148,7 @@ def validate_background(bg):
     if not isinstance(bg, dict):
         return {"mode": "default"}
     mode = str(bg.get("mode") or "default").lower()
-    if mode not in ("default", "color", "gradient", "scene", "photo"):
+    if mode not in ("default", "color", "gradient", "scene", "photo", "pattern", "duotone", "card"):
         raise ValueError("Invalid background mode.")
 
     if mode == "default":
@@ -125,6 +156,21 @@ def validate_background(bg):
 
     if mode == "photo":
         return {"mode": "photo"}
+
+    if mode == "card":
+        return {"mode": "card"}
+
+    if mode == "pattern":
+        pattern = str(bg.get("pattern") or "").strip().lower()
+        if pattern not in PATTERNS:
+            raise ValueError("Please pick a valid pattern.")
+        return {"mode": "pattern", "pattern": pattern}
+
+    if mode == "duotone":
+        palette = str(bg.get("palette") or "").strip().lower()
+        if palette not in DUOTONES:
+            raise ValueError("Please pick a valid duotone palette.")
+        return {"mode": "duotone", "palette": palette}
 
     if mode == "color":
         color = str(bg.get("color") or "").strip()
@@ -158,9 +204,16 @@ def validate_background(bg):
         prompt = prompt[:MAX_PROMPT_LEN]
     # Keep only reasonable printable characters; collapse whitespace.
     prompt = re.sub(r"\s+", " ", re.sub(r"[^\w\s,.\-'&/]", "", prompt)).strip()
-    if not setting and not vibe and not prompt:
+    tod = str(bg.get("tod") or "").strip().lower() or None
+    weather = str(bg.get("weather") or "").strip().lower() or None
+    if tod and tod not in TOD:
+        raise ValueError("Invalid time of day.")
+    if weather and weather not in WEATHER:
+        raise ValueError("Invalid weather.")
+    if not setting and not vibe and not prompt and not tod and not weather:
         raise ValueError("Choose a setting, a vibe, or describe your scene.")
-    result = {"mode": "scene", "setting": setting, "vibe": vibe, "prompt": prompt}
+    result = {"mode": "scene", "setting": setting, "vibe": vibe, "prompt": prompt,
+              "tod": tod, "weather": weather}
     if holiday_key:
         result["holiday"] = holiday_key
     return result
@@ -194,6 +247,14 @@ def build_background_clause(vt: str, bg: dict) -> tuple[str, str]:
         )
         return default_framing, clause
 
+    if mode == "pattern":
+        clause = (
+            f"Place the {vt} on a flat, stylised pixel-art background of {PATTERNS[bg['pattern']]}, "
+            f"filling the whole frame edge to edge (a repeating pattern, NOT a real-world scene). Add a "
+            f"subtle soft drop shadow beneath the {vt} and a gentle scrim so it stays clearly distinguishable."
+        )
+        return default_framing, clause
+
     if mode == "scene":
         setting_txt = SETTINGS.get(bg.get("setting")) if bg.get("setting") else None
         vibe_key = bg.get("vibe")
@@ -209,14 +270,15 @@ def build_background_clause(vt: str, bg: dict) -> tuple[str, str]:
         if custom:
             parts.append(custom)
         scene_desc = "; ".join(parts) if parts else "a fitting environment for the vehicle"
-        vibe_clause = f", {vibe_txt}" if vibe_txt else ""
+        mods = [m for m in (vibe_txt, TOD.get(bg.get("tod")), WEATHER.get(bg.get("weather"))) if m]
+        mod_clause = ("" if not mods else ", " + ", ".join(mods))
         framing = (
             f"The {vt} is the clear focal subject, prominently framed but sitting at a REALISTIC "
             f"scale and orientation within the scene, resting naturally on the ground/surface with "
             f"believable perspective and contact shadow — as if it truly belongs there. "
         )
         clause = (
-            f"Set the {vt} within {scene_desc}{vibe_clause}. Render the surrounding scene in the "
+            f"Set the {vt} within {scene_desc}{mod_clause}. Render the surrounding scene in the "
             f"SAME cel-shaded pixel-art style as the vehicle (matching outlines, flat colour bands and "
             f"crisp pixel edges) so it feels cohesive. Do NOT change how the vehicle itself is "
             f"drawn — only add the surrounding scene around it."

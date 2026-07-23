@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-06 — New background modes + scene modifiers — agent-tested (real renders)
+Added three new background modes and three scene enhancements.
+- **Pattern mode** (`services/backgrounds.py::PATTERNS`): flat pixel-art patterns — carbon fiber, checkered, halftone, retro grid, camo, blueprint. Prompt-based.
+- **Duotone mode** (`DUOTONES`): a two-colour luminance map (synthwave, blueprint, sepia, noir) applied to the WHOLE render in post via `services/sprites.py::_apply_duotone` (AI renders on neutral bg, then filtered).
+- **Card mode**: AI renders on a neutral bg, then `sprites.py::_render_card` wraps it in a PixelGarage trading-card frame (terracotta border, cream matte, nameplate with year/make/model + rarity pill). Rarity computed in the scan worker via `services/rarity.py::compute_rarity` (community count of make+model) and passed as `card_meta` through `generate_sprite` → `finalize_sprite`. Output stays square.
+- **Scene modifiers**: optional **Time of day** (`TOD`: day/dusk/night) and **Weather** (`WEATHER`: rain/snow/fog) layer onto any setting/vibe in the scene clause. **Surprise me** button (frontend) picks a random setting+vibe.
+- `models/schemas.py`/`routes/scan.py`: `validate_background` handles the new modes/modifiers; scan worker computes card rarity.
+- `components/BackgroundPicker.jsx`: new mode tabs (Pattern, Duotone with swatches, Card note), Time-of-day + Weather chip rows, and Surprise-me button.
+- Verified: backend validation/rejection + clause generation for all new modes; real AI renders for pattern (checkered), duotone (synthwave), and card (nameplate + EPIC pill); and UI renders/interacts (screenshots).
+
+
 ## 2026-06 — Popular scene presets (one-tap) — agent-tested
 Surface the most-used setting+vibe combos as one-tap presets in the AI Scene picker.
 - `models/schemas.py` + `routes/scan.py`: scans now persist `bg_setting` / `bg_vibe` on the CarRecord (scene mode only) so combos are aggregatable.
