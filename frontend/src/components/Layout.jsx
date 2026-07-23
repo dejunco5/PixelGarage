@@ -16,6 +16,7 @@ import NotificationBell from "@/components/NotificationBell";
 import PullToRefresh from "@/components/PullToRefresh";
 import BottomTabBar from "@/components/BottomTabBar";
 import AutoAds from "@/components/AutoAds";
+import ProNudge from "@/components/ProNudge";
 import HolidayEffects from "@/components/HolidayEffects";
 import HolidayBanner from "@/components/HolidayBanner";
 import HolidayTableReminder from "@/components/HolidayTableReminder";
@@ -399,6 +400,7 @@ export default function Layout() {
       <main className="relative z-10 mx-auto max-w-6xl px-4 pb-28 pt-10 sm:px-8 md:pb-24">
         <HolidayTableReminder />
         <HolidayBanner />
+        <ProNudge />
         <Outlet />
       </main>
 
