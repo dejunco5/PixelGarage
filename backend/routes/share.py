@@ -1,5 +1,6 @@
 import html
 import os
+import re
 import asyncio
 import secrets
 from io import BytesIO
@@ -24,11 +25,17 @@ def _shared_src(doc: dict) -> str | None:
 
 
 def _base_url(request: Request) -> str:
-    """Absolute external origin (honors proxy forwarded proto/host)."""
+    """Absolute external origin (honors proxy forwarded proto/host). The
+    forwarded host is client-influenced, so we accept only valid host
+    characters and drop anything else back to the request's own netloc —
+    this prevents a crafted Host header from injecting into the share HTML."""
     fwd_proto = request.headers.get("x-forwarded-proto")
     fwd_host = request.headers.get("x-forwarded-host")
     scheme = (fwd_proto.split(",")[0].strip() if fwd_proto else request.url.scheme)
     host = (fwd_host.split(",")[0].strip() if fwd_host else request.url.netloc)
+    if not host or not re.match(r"^[A-Za-z0-9.\-:]+$", host):
+        host = request.url.netloc
+    scheme = scheme if scheme in ("http", "https") else "https"
     return f"{scheme}://{host}"
 
 

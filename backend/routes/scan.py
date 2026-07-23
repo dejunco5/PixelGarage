@@ -3,10 +3,11 @@ import asyncio
 import logging
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Request
 
 from core.db import db
 from core.deps import current_user
+from core.ratelimit import enforce_ai_rate
 from core.config import EMERGENT_LLM_KEY, SCAN_JOB_TIMEOUT_SEC
 from models.schemas import RecognizeRequest, CarRecord
 from services.ai import downscale_for_llm, recognize_car, generate_sprite, fuzz_coord, blur_plate_regions, openai_moderate_image_flagged
@@ -68,12 +69,13 @@ async def popular_scenes():
 
 
 @router.post("/recognize")
-async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
+async def recognize(req: RecognizeRequest, request: Request, user: dict = Depends(current_user)):
     """Kick off an async recognition job and return its id immediately, so the
     slow AI work (recognize + sprite generation, ~30-40s) runs in the background
     instead of holding the request/worker. Poll GET /recognize/status/{job_id}."""
     if not EMERGENT_LLM_KEY:
         raise HTTPException(status_code=500, detail="LLM key not configured")
+    await enforce_ai_rate(user["user_id"], request)
 
     # Validate + bound the image at the server boundary before doing any work (SEC-003).
     clean_b64 = validate_image(req.image_base64, "photo")

@@ -1,0 +1,44 @@
+from datetime import datetime, timezone, timedelta
+
+from fastapi import HTTPException, Request
+
+from core.db import db
+from core.config import TRUSTED_PROXY_HOPS
+
+# Anti-abuse throttle for expensive AI endpoints (recognize, vehicle-info,
+# blurb, sprite regen). This is NOT a product quota — the caps are generous
+# enough that normal use never hits them; it only stops a single account/IP
+# from looping the paid AI calls and running up cost / starving the shared queue.
+AI_WINDOW_MIN = 10
+AI_MAX_PER_USER = 20
+AI_MAX_PER_IP = 40
+
+
+def client_ip(request: Request) -> str:
+    """Client IP behind the ingress. Reads TRUSTED_PROXY_HOPS from the RIGHT of
+    X-Forwarded-For so a client-supplied leftmost value can't spoof it."""
+    if request is None:
+        return "unknown"
+    xff = request.headers.get("x-forwarded-for", "")
+    parts = [p.strip() for p in xff.split(",") if p.strip()]
+    if parts:
+        idx = max(0, len(parts) - TRUSTED_PROXY_HOPS)
+        return parts[idx]
+    return request.client.host if request.client else "unknown"
+
+
+async def enforce_ai_rate(user_id: str, request: Request):
+    """Record an AI call and reject (429) if the user or their IP has exceeded
+    the rolling-window burst cap. Events auto-expire via the ai_rate_events TTL
+    index created at startup."""
+    now = datetime.now(timezone.utc)
+    window = now - timedelta(minutes=AI_WINDOW_MIN)
+    ip = client_ip(request)
+    user_calls = await db.ai_rate_events.count_documents({"user_id": user_id, "ts": {"$gte": window}})
+    if user_calls >= AI_MAX_PER_USER:
+        raise HTTPException(status_code=429, detail="You're doing that a bit too fast — please wait a moment and try again.")
+    if ip and ip != "unknown":
+        ip_calls = await db.ai_rate_events.count_documents({"ip": ip, "ts": {"$gte": window}})
+        if ip_calls >= AI_MAX_PER_IP:
+            raise HTTPException(status_code=429, detail="You're doing that a bit too fast — please wait a moment and try again.")
+    await db.ai_rate_events.insert_one({"user_id": user_id, "ip": ip, "ts": now})
