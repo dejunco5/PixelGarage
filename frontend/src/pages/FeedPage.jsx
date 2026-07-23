@@ -21,7 +21,6 @@ import SceneShowcase from "@/components/SceneShowcase";
 import EmptyState from "@/components/EmptyState";
 import { SkeletonFeedGrid } from "@/components/Skeleton";
 import RoutesGrid from "@/components/RoutesGrid";
-import AdSlot from "@/components/AdSlot";
 import { ROUTE_TAGS } from "@/lib/routeTags";
 import { traitLabel } from "@/lib/vehicleTraits";
 import { paintParams, paintOptions, paintActive } from "@/lib/paintFilter";
@@ -469,7 +468,6 @@ export default function FeedPage() {
           <SceneShowcase />
         </div>
         <CommunityPanel onVibeClick={handleVibeClick} onTraitClick={handleTraitClick} onTypeClick={handleTypeClick} />
-        <AdSlot slot="" testid="ad-community" nudge className="mt-8" />
       </div>
 
       {view === "events" && <EventsPanel autoHost={searchParams.get("host") === "1"} />}
@@ -552,7 +550,6 @@ export default function FeedPage() {
       {filterScene !== "scene" && !searching && (
         <SceneGallery onOpenScenes={() => setFilterScene("scene")} />
       )}
-      {items && items.length > 0 && <AdSlot slot="" testid="ad-feed-top" className="mb-6" />}
 
       {items === null ? (
         <SkeletonFeedGrid count={6} />
@@ -591,32 +588,14 @@ export default function FeedPage() {
         )
       ) : (
         <>
-          {(() => {
-            const showMidAd = !user?.is_pro && items.length > 6;
-            const splitAt = showMidAd ? Math.ceil(items.length / 2) : items.length;
-            return (
-              <>
-                <div
-                  data-testid="feed-grid"
-                  className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 stagger-children"
-                >
-                  {items.slice(0, splitAt).map((item, i) => (
-                    <FeedCard key={item.id} item={item} spotlight={spotlight[item.id]} hint={showHint && i === 0} />
-                  ))}
-                </div>
-                {showMidAd && (
-                  <>
-                    <AdSlot slot="" testid="ad-feed-mid" nudge className="my-6" />
-                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 stagger-children">
-                      {items.slice(splitAt).map((item) => (
-                        <FeedCard key={item.id} item={item} spotlight={spotlight[item.id]} />
-                      ))}
-                    </div>
-                  </>
-                )}
-              </>
-            );
-          })()}
+          <div
+            data-testid="feed-grid"
+            className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 stagger-children"
+          >
+            {items.map((item, i) => (
+              <FeedCard key={item.id} item={item} spotlight={spotlight[item.id]} hint={showHint && i === 0} />
+            ))}
+          </div>
           {hasMore && (
             <div className="mt-8 flex justify-center">
               <button
@@ -634,7 +613,6 @@ export default function FeedPage() {
       )}
         </>
       )}
-      <AdSlot slot="" testid="ad-feed-end" className="mt-6" />
       </div>
     </div>
   );
