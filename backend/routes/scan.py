@@ -36,6 +36,38 @@ async def active_holiday():
     return {"holiday": {"key": h["key"], "label": h["label"]} if h else None}
 
 
+@router.get("/backgrounds/popular")
+async def popular_scenes():
+    """Most-used setting+vibe scene combos across all scans, for one-tap presets
+    on the Scan page. Falls back to curated defaults when usage data is thin."""
+    from services.backgrounds import DEFAULT_SCENE_PRESETS, preset_is_valid
+    pipeline = [
+        {"$match": {"bg_mode": "scene", "bg_vibe": {"$ne": "holiday"}}},
+        {"$group": {"_id": {"setting": "$bg_setting", "vibe": "$bg_vibe"}, "count": {"$sum": 1}}},
+        {"$sort": {"count": -1}},
+        {"$limit": 12},
+    ]
+    rows = await db.car_records.aggregate(pipeline).to_list(12)
+    presets, seen = [], set()
+    for r in rows:
+        p = {"setting": (r["_id"] or {}).get("setting"), "vibe": (r["_id"] or {}).get("vibe")}
+        if not preset_is_valid(p):
+            continue
+        key = (p["setting"], p["vibe"])
+        if key in seen:
+            continue
+        seen.add(key)
+        presets.append(p)
+    for p in DEFAULT_SCENE_PRESETS:
+        if len(presets) >= 5:
+            break
+        key = (p["setting"], p["vibe"])
+        if key not in seen:
+            seen.add(key)
+            presets.append(p)
+    return {"presets": presets[:5]}
+
+
 @router.post("/recognize")
 async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
     """Kick off an async recognition job and return its id immediately, so the
@@ -207,6 +239,8 @@ async def _process_scan(job_id: str, user: dict, req_data: dict):
             original_image=original_data_url,
             sprite_image=sprite_full,
             bg_mode=(req_data.get("background") or {}).get("mode", "default"),
+            bg_setting=(req_data.get("background") or {}).get("setting") if (req_data.get("background") or {}).get("mode") == "scene" else None,
+            bg_vibe=(req_data.get("background") or {}).get("vibe") if (req_data.get("background") or {}).get("mode") == "scene" else None,
             lat=lat_s,
             lng=lng_s,
             location_precision=prec,

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { HexColorPicker } from "react-colorful";
-import { Square, Palette, Blend, Sparkles, Image as ImageIcon, Camera, PartyPopper } from "lucide-react";
+import { Square, Palette, Blend, Sparkles, Image as ImageIcon, Camera, PartyPopper, Flame } from "lucide-react";
 import { getRecentColors, getRecentGradients } from "@/lib/bgRecents";
 import api from "@/lib/api";
 
@@ -70,6 +70,7 @@ export default function BackgroundPicker({ value, onChange }) {
   const [recentColors] = useState(getRecentColors);
   const [recentGrads] = useState(getRecentGradients);
   const [activeHoliday, setActiveHoliday] = useState(null);
+  const [popular, setPopular] = useState([]);
 
   useEffect(() => {
     let ok = true;
@@ -77,10 +78,18 @@ export default function BackgroundPicker({ value, onChange }) {
       .get("/backgrounds/active-holiday")
       .then((r) => ok && setActiveHoliday(r.data?.holiday || null))
       .catch(() => {});
+    api
+      .get("/backgrounds/popular")
+      .then((r) => ok && setPopular(r.data?.presets || []))
+      .catch(() => {});
     return () => {
       ok = false;
     };
   }, []);
+
+  const settingLabel = (k) => SETTINGS.find((s) => s.key === k)?.label;
+  const vibeLabel = (k) => VIBES.find((v) => v.key === k)?.label;
+  const presetLabel = (p) => [settingLabel(p.setting), vibeLabel(p.vibe)].filter(Boolean).join(" · ");
 
   const pick = (m) => {
     if (m === "default") onChange({ mode: "default" });
@@ -267,6 +276,33 @@ export default function BackgroundPicker({ value, onChange }) {
       {/* Scene */}
       {mode === "scene" && (
         <div className="mt-4 space-y-4">
+          {popular.length > 0 && (
+            <div>
+              <p className="mb-2 flex items-center gap-1.5 font-vt323 text-sm uppercase tracking-widest text-secondary">
+                <Flame className="h-3.5 w-3.5" /> Popular
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {popular.map((p) => {
+                  const active = (setting || null) === (p.setting || null) && (vibe || null) === (p.vibe || null);
+                  return (
+                    <button
+                      key={`${p.setting || ""}-${p.vibe || ""}`}
+                      type="button"
+                      data-testid={`bg-popular-${p.setting || "none"}-${p.vibe || "none"}`}
+                      onClick={() => updateScene({ setting: p.setting || null, vibe: p.vibe || null })}
+                      className={`flex items-center gap-1.5 rounded-full border-2 border-b-4 px-3 py-1.5 font-fredoka text-xs font-semibold transition-transform active:translate-y-0.5 active:border-b-2 ${
+                        active
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-card text-foreground hover:bg-muted"
+                      }`}
+                    >
+                      {presetLabel(p)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           <div>
             <p className="mb-2 font-vt323 text-sm uppercase tracking-widest text-secondary">Setting</p>
             <div className="flex flex-wrap gap-2">

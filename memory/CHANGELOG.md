@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-06 — Popular scene presets (one-tap) — agent-tested
+Surface the most-used setting+vibe combos as one-tap presets in the AI Scene picker.
+- `models/schemas.py` + `routes/scan.py`: scans now persist `bg_setting` / `bg_vibe` on the CarRecord (scene mode only) so combos are aggregatable.
+- `routes/scan.py`: new `GET /api/backgrounds/popular` — Mongo aggregation over scene scans grouped by (setting, vibe), sorted by count, holiday scenes excluded; fills up to 5 with curated defaults (`services/backgrounds.py::DEFAULT_SCENE_PRESETS`) when usage is thin. `preset_is_valid` drops combos referencing removed keys.
+- `components/BackgroundPicker.jsx`: fetches `/backgrounds/popular` and renders a "Popular" chip row (flame icon) above Setting; tapping a preset applies its setting+vibe in one tap.
+- Verified: endpoint returns defaults cold, real combos rank by usage ahead of defaults with holiday excluded + dedup (temp-record test), and the row renders + applies in the UI (screenshot).
+
+
 ## 2026-06 — More scene presets — agent-tested
 Expanded AI Scene background presets in `services/backgrounds.py` (SETTINGS/VIBES) and mirrored the keys/labels in `components/BackgroundPicker.jsx`.
 - **New settings:** forest_road, parking_garage, gas_station, industrial, alpine_village, countryside (now 12 total).
