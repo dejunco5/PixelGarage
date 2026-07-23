@@ -6,6 +6,7 @@ from core.db import db
 from core.config import BOOTSTRAP_ADMIN_EMAIL
 from core.deps import require_admin
 from services.users import user_is_admin, user_is_pro, user_is_founder, user_is_supporter
+from models.schemas import ReportClear
 from holidays import holiday_calendar, coverage_status, active_holiday
 
 router = APIRouter()
@@ -499,11 +500,6 @@ async def read_all_contact(_: dict = Depends(require_admin)):
 
 # ---- Unified content reports (vehicles / routes / events) ----
 
-class ReportClearRequest(BaseModel):
-    target_type: str
-    target_id: str
-
-
 _RPT_COLL = {"vehicle": "car_records", "route": "routes", "event": "events"}
 
 
@@ -549,7 +545,7 @@ async def admin_list_reports(archived: bool = False, _: dict = Depends(require_a
 
 
 @router.post("/admin/reports/clear")
-async def admin_clear_reports(req: ReportClearRequest, _: dict = Depends(require_admin)):
+async def admin_clear_reports(req: ReportClear, _: dict = Depends(require_admin)):
     r = await db.content_reports.update_many(
         {"target_type": req.target_type, "target_id": req.target_id, "archived": {"$ne": True}},
         {"$set": {"archived": True}},
@@ -558,7 +554,7 @@ async def admin_clear_reports(req: ReportClearRequest, _: dict = Depends(require
 
 
 @router.post("/admin/reports/reopen")
-async def admin_reopen_reports(req: ReportClearRequest, _: dict = Depends(require_admin)):
+async def admin_reopen_reports(req: ReportClear, _: dict = Depends(require_admin)):
     r = await db.content_reports.update_many(
         {"target_type": req.target_type, "target_id": req.target_id, "archived": True},
         {"$set": {"archived": False}},

@@ -414,6 +414,8 @@ async def delete_record(record_id: str, user: dict = Depends(current_user)):
     res = await db.car_records.delete_one(q)
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Record not found")
+    # Clear any open flags on the now-deleted vehicle so admin report counts stay accurate.
+    await db.content_reports.delete_many({"target_type": "vehicle", "target_id": record_id})
     # Recompute badges after deletion.
     await apply_badges(user)
     return {"deleted": True}

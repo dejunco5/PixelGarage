@@ -433,6 +433,8 @@ async def delete_event(event_id: str, user: dict = Depends(current_user)):
     await db.events.delete_one({"id": event_id})
     await db.event_interest.delete_many({"event_id": event_id})
     await db.event_checkins.delete_many({"event_id": event_id})
+    # Clear any open flags on the now-deleted event so admin report counts stay accurate.
+    await db.content_reports.delete_many({"target_type": "event", "target_id": event_id})
     return {"deleted": True}
 
 

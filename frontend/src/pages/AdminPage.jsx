@@ -313,6 +313,15 @@ export default function AdminPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, archived, segment, calYear, user?.is_admin]);
 
+  // Keep tab badges in sync whenever any admin action pokes the count (report
+  // handlers, inbox read/archive, mark-all-read all dispatch this event).
+  useEffect(() => {
+    if (!user?.is_admin) return;
+    const refresh = () => loadCounts();
+    window.addEventListener("admin:refresh-counts", refresh);
+    return () => window.removeEventListener("admin:refresh-counts", refresh);
+  }, [user?.is_admin, loadCounts]);
+
   if (user && !user.is_admin) return <Navigate to="/home" replace />;
 
   const setLock = async (u, lock) => {
