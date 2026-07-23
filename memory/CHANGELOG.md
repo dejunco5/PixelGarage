@@ -1323,3 +1323,13 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
   3. Skip-based feed pagination is O(skip); switch to keyset (created_at cursor) for deep pages.
   4. Process-local cache has no max-size/eviction; invalidate() clears local only (Redis relies on TTL). Provision REDIS_URL before horizontal scaling.
   5. profile export loads to_list(10000) scans/routes; batch/stream for very large accounts.
+
+## Scalability improvements implemented (2026-06 fork)
+- CACHING (60s, viewer-agnostic keys): feed count endpoints (type/trait/livery/color/trim-counts, keyed by search q), community Rarest (_rarest_rows) and Most-Loved (_top_hearts_items). Cuts repeated heavy aggregations, incl. per-batch spotlight_flags calls.
+- KEYSET PAGINATION: feed "newest" sort now pages by (created_at,id) cursor via before/before_id params instead of skip (O(page) deep scroll). Backend + FeedPage.jsx updated; other sorts keep skip. New index car_records (created_at,-1),(id,-1) 'feed_keyset'.
+- GEO SORT: feed "nearest" now uses $geoNear on a 2dsphere index ('car_geo') instead of loading 3000 rows + Python sort. New scans write a GeoJSON 'geo' point; startup backfills geo from lat/lng. Text-search + nearest combo keeps bounded light-scan fallback (can't combine $text + $geoNear).
+- INDEXES: reactions (target_type,target_id,user_id)+(reaction); scan_events (user_id,created_at)+(job_id).
+- EXPORT: /account/export streams scans one-at-a-time (no all-images-in-memory) and removed the silent 10k-row cap.
+- CACHE: process-local store now has a 500-entry cap with expiry-based eviction.
+- Verified: testing agent iter102 — backend 23/23, frontend 100%, no regressions. Keyset pages have no duplicate ids; $geoNear orders near-before-far; export returns valid zip.
+- DEPLOYMENT NOTE: set REDIS_URL in the deploy env before running multiple backend pods (cache.py falls back to process-local otherwise; correct but not shared across replicas).
