@@ -10,7 +10,7 @@ from core.deps import current_user
 from core.config import EMERGENT_LLM_KEY, FREE_SCAN_LIMIT, SCAN_JOB_TIMEOUT_SEC
 from models.schemas import RecognizeRequest, CarRecord
 from services.users import user_is_pro, scans_this_month
-from services.ai import downscale_for_llm, recognize_car, generate_sprite, fuzz_coord, blur_plate_regions
+from services.ai import downscale_for_llm, recognize_car, generate_sprite, fuzz_coord, blur_plate_regions, openai_moderate_image_flagged
 from services.images import validate_image
 from services.vehicle_types import normalize_vehicle_type
 
@@ -138,6 +138,16 @@ async def _process_scan(job_id: str, user: dict, req_data: dict):
     try:
         clean_b64 = req_data["clean_b64"]
         llm_b64 = downscale_for_llm(clean_b64)
+        # Safety: OpenAI image moderation on the submitted photo (rejects explicit/
+        # unsafe uploads). Fails open on error so legit scans aren't blocked.
+        if await openai_moderate_image_flagged(llm_b64):
+            await db.scan_events.delete_one({"job_id": job_id})
+            await db.scan_jobs.update_one(
+                {"id": job_id, "status": "processing"},
+                {"$set": {"status": "error",
+                          "error": "This photo can't be used. Please submit a safe photo of a vehicle."}},
+            )
+            return
         car = await recognize_car(llm_b64)
         # Privacy: blur any detected license plates on the STORED/DISPLAYED photo.
         # Boxes come from the same recognition call (no extra AI call). We ALSO
