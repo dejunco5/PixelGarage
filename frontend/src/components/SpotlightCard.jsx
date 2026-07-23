@@ -4,13 +4,14 @@ import { Star, Sparkles, ArrowRight } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { QUESTS_REFRESH_EVENT } from "@/lib/quests";
+import { SkeletonSpotlight } from "@/components/Skeleton";
 
 // Rotating weekly category spotlight ("Vehicle of the Week"). Tapping it heads
 // to Scan (the goal is to scan a matching ride); a match earns the Spotlight
 // Spotter badge + bonus XP. Icon-left layout works full-width or in a grid cell.
 export default function SpotlightCard({ className = "" }) {
   const { user } = useAuth();
-  const [spot, setSpot] = useState(null);
+  const [spot, setSpot] = useState(undefined);
 
   const load = useCallback(() => {
     api
@@ -25,6 +26,7 @@ export default function SpotlightCard({ className = "" }) {
     return () => window.removeEventListener(QUESTS_REFRESH_EVENT, load);
   }, [load]);
 
+  if (spot === undefined) return <SkeletonSpotlight className={className} />;
   if (!spot) return null;
 
   const isGuest = !user || user.is_guest;

@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import api from "@/lib/api";
 import RoutePreview from "@/components/RoutePreview";
-import RetroLoader from "@/components/RetroLoader";
+import { SkeletonStatGrid, SkeletonRows, SkeletonCard } from "@/components/Skeleton";
 import FeedCard from "@/components/FeedCard";
 import { formatDistance } from "@/lib/routeUtils";
 import { ROUTE_TAG_MAP } from "@/lib/routeTags";
@@ -308,9 +308,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
       </div>
 
       {!stats ? (
-        <div className="flex h-40 items-center justify-center">
-          <RetroLoader label="Loading" />
-        </div>
+        <SkeletonStatGrid count={5} />
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {cards.map((c) => (
@@ -595,9 +593,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
         </div>
 
         {!boards ? (
-          <div className="flex h-24 items-center justify-center">
-            <RetroLoader label="Loading" size="sm" />
-          </div>
+          <SkeletonRows count={5} />
         ) : rows.length === 0 ? (
           <p className="py-6 text-center font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
             No rankings yet — be the first!
@@ -693,9 +689,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
                 onSpotlightNavigate={() => setPreviewOpen(false)}
               />
             ) : (
-              <div className="flex h-80 items-center justify-center rounded-2xl border-2 border-border bg-card">
-                <RetroLoader label="Loading" />
-              </div>
+              <SkeletonCard className="min-h-80" />
             )}
           </div>
         </DialogContent>

@@ -1263,3 +1263,19 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
   - Larger tap targets: notification bell 36px→40px (h-10 w-10); reaction buttons px-2 py-0.5 → px-2.5 py-1.5.
 - Intentionally skipped (recorded in blueprint): collapsible precision toggle (user wants it visible), Garage filter-pill conversion (deliberate compact menu), bulk hex removal (remaining inline colors are intentional semantic map/rarity/medal colors).
 - Verified: testing agent iter100 — frontend 100%, zero issues. Bell 40x40, reactions 47x30, focus ring = 2px --ring, cozy identity intact in light + Deep Sea dark, mobile 390x844 clean.
+
+## Skeleton loaders + dark-theme contrast sweep (2026-06 fork)
+### Skeleton loaders (replaced spinners/RetroLoader with chunky pulse skeletons)
+- New `components/Skeleton.jsx`: Skeleton, SkeletonStatGrid, SkeletonRows, SkeletonCard, SkeletonFeedGrid, SkeletonSpotlight. `animate-pulse` auto-disabled under global `.reduce-motion`.
+- Home spotlight (`SpotlightCard`): distinguishes loading (undefined) vs no-spotlight (null); shows SkeletonSpotlight while loading.
+- Home dailies: `DailyQuests` + `WeeklyChallenge` loaders → skeletons.
+- Community: Feed grid (`FeedPage`) → SkeletonFeedGrid; `CommunityPanel` Pulse stats → SkeletonStatGrid, Leaderboards → SkeletonRows, spotlight dialog → SkeletonCard.
+- RetroLoader left in place on out-of-scope surfaces (Profile, Garage, Map, RoutesGrid, ProfileStandings).
+- Verified via throttled screenshots: Feed grid, Discover Pulse + Leaderboards skeletons render correctly.
+
+### Dark-theme contrast sweep (border depth)
+- Lifted `--border`/`--input` LIGHTNESS (hue+saturation unchanged, so no palette change) so the chunky border-b-4 depth reads clearly.
+- Main dark themes: midnight, deepsea, terminal, campfire, crimson (Δ ~11-12 → ~17).
+- Dark holiday themes: lunar, diwali, muertos, christmas, eid, carnival, kwanzaa, halloween, midautumn, nye + secret jgarage.
+- Left as-is: neon/blueprint/noir (already Δ16-19); gameboy (intentional monochrome LCD, border deliberately darker than card); all light themes.
+- Verified in deepsea dark: card edges + Discord card now show clear tactile depth.
