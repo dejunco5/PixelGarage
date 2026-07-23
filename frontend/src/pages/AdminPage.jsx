@@ -14,7 +14,7 @@ import { useConfirm } from "@/context/ConfirmContext";
 
 const TABS = [
   { id: "users", label: "Users", Icon: Users },
-  { id: "events", label: "Events", Icon: CalendarDays },
+  { id: "reports", label: "Reports", Icon: Flag },
   { id: "holidays", label: "Holidays", Icon: PartyPopper },
   { id: "dmca", label: "DMCA requests", Icon: ShieldAlert },
   { id: "contact", label: "Messages", Icon: MessageSquare },
@@ -159,10 +159,8 @@ export default function AdminPage() {
   const [dmca, setDmca] = useState([]);
   const [contact, setContact] = useState([]);
   const [bugs, setBugs] = useState([]);
-  const [events, setEvents] = useState([]);
-  const [eventReports, setEventReports] = useState({});
-  const [eventStatus, setEventStatus] = useState("");
-  const [busyEvent, setBusyEvent] = useState(null);
+  const [reports, setReports] = useState([]);
+  const [busyReport, setBusyReport] = useState(null);
   const [archived, setArchived] = useState(false);
   const [loading, setLoading] = useState(false);
   const [busyEmail, setBusyEmail] = useState(null);
@@ -209,20 +207,13 @@ export default function AdminPage() {
     }
   }, []);
 
-  const loadEvents = useCallback(async (status) => {    setLoading(true);
+  const loadReports = useCallback(async () => {
+    setLoading(true);
     try {
-      const [{ data: evData }, { data: repData }] = await Promise.all([
-        api.get(`/admin/events?status=${status}`),
-        api.get(`/admin/event-reports?archived=false`),
-      ]);
-      setEvents(evData.events || []);
-      const grouped = {};
-      (repData.reports || []).forEach((r) => {
-        (grouped[r.event_id] = grouped[r.event_id] || []).push(r);
-      });
-      setEventReports(grouped);
+      const { data } = await api.get(`/admin/reports?archived=false`);
+      setReports(data.reports || []);
     } catch {
-      toast.error("Couldn't load events.");
+      toast.error("Couldn't load reports.");
     } finally {
       setLoading(false);
     }
@@ -240,28 +231,56 @@ export default function AdminPage() {
     }
   }, []);
 
-  const setEventStatusFor = async (id, status) => {    setBusyEvent(id);
+  const clearReports = async (r) => {
+    const key = `${r.target_type}:${r.target_id}`;
+    setBusyReport(key);
     try {
-      await api.post("/admin/events/status", { id, status });
-      setEvents((list) => list.map((e) => (e.id === id ? { ...e, status } : e)));
-      toast.success(`Event ${status === "active" ? "restored" : status}`);
+      await api.post("/admin/reports/clear", { target_type: r.target_type, target_id: r.target_id });
+      setReports((list) => list.filter((x) => `${x.target_type}:${x.target_id}` !== key));
+      toast.success("Reports cleared");
     } catch {
-      toast.error("Couldn't complete that action. Please try again.");
+      toast.error("Couldn't clear reports. Please try again.");
     } finally {
-      setBusyEvent(null);
+      setBusyReport(null);
+    }
+  };
+
+  const deleteReported = async (r) => {
+    const key = `${r.target_type}:${r.target_id}`;
+    const label = r.content?.title || `this ${r.target_type}`;
+    const owner = r.content?.owner_name ? ` from ${r.content.owner_name}'s account` : "";
+    const ok = await confirm({
+      title: `Delete this ${r.target_type}?`,
+      description: `“${label}” will be permanently deleted${owner}. This can't be undone.`,
+      confirmText: "Delete",
+      destructive: true,
+      holdToConfirm: true,
+    });
+    if (!ok) return;
+    setBusyReport(key);
+    const path = r.target_type === "vehicle" ? `/garage/${r.target_id}` : r.target_type === "route" ? `/routes/${r.target_id}` : `/events/${r.target_id}`;
+    try {
+      await api.delete(path);
+      await api.post("/admin/reports/clear", { target_type: r.target_type, target_id: r.target_id });
+      setReports((list) => list.filter((x) => `${x.target_type}:${x.target_id}` !== key));
+      toast.success(`${r.target_type[0].toUpperCase() + r.target_type.slice(1)} deleted`);
+    } catch {
+      toast.error("Couldn't delete that content. Please try again.");
+    } finally {
+      setBusyReport(null);
     }
   };
 
   useEffect(() => {
     if (!user?.is_admin) return;
     if (tab === "users") { loadUsers(search, segment); loadUserStats(); }
-    if (tab === "events") loadEvents(eventStatus);
+    if (tab === "reports") loadReports();
     if (tab === "holidays") loadHolidayCal(calYear);
     if (tab === "dmca") loadInbox("dmca", archived);
     if (tab === "contact") loadInbox("contact", archived);
     if (tab === "bug") loadInbox("bug", archived);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, archived, eventStatus, segment, calYear, user?.is_admin]);
+  }, [tab, archived, segment, calYear, user?.is_admin]);
 
   if (user && !user.is_admin) return <Navigate to="/home" replace />;
 
@@ -642,102 +661,80 @@ export default function AdminPage() {
             )}
           </div>
         </div>
-      ) : tab === "events" ? (
-        <div>
-          <div className="mb-4 flex rounded-xl border-2 border-border bg-card p-1">
-            {EVENT_STATUSES.map((s) => (
-              <button
-                key={s.id || "all"}
-                data-testid={`admin-events-filter-${s.id || "all"}`}
-                onClick={() => setEventStatus(s.id)}
-                className={`rounded-lg px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors ${
-                  eventStatus === s.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
-                }`}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-          <div data-testid="admin-events-list" className="flex flex-col gap-3">
-            {events.length === 0 ? (
-              <p className="font-nunito text-sm text-muted-foreground">No events found.</p>
-            ) : (
-              events.map((e) => {
-                const reports = eventReports[e.id] || [];
-                return (
-                  <div
-                    key={e.id}
-                    data-testid={`admin-event-${e.id}`}
-                    className={`rounded-xl border-2 bg-card p-4 ${reports.length > 0 ? "border-l-4 border-l-destructive border-border" : "border-border"}`}
-                  >
-                    <div className="mb-2 flex flex-wrap items-center gap-2">
-                      <span className="inline-block h-2.5 w-2.5 rotate-45 rounded-[2px]" style={{ background: "hsl(var(--event-pin))" }} />
-                      <Badge tone="secondary">{e.type}</Badge>
-                      {e.status !== "active" && <Badge>{e.status}</Badge>}
-                      {e.recurrence && e.recurrence !== "none" && <Badge>repeats {e.recurrence}</Badge>}
-                      {reports.length > 0 && (
-                        <span
-                          data-testid={`admin-event-reports-${e.id}`}
-                          className="flex items-center gap-1 rounded-full border-2 border-destructive/50 bg-destructive/10 px-2.5 py-0.5 font-vt323 text-xs uppercase tracking-wider text-destructive"
-                        >
-                          <Flag className="h-3 w-3" /> {reports.length} report{reports.length > 1 ? "s" : ""}
-                        </span>
-                      )}
-                    </div>
-                    <p className="font-fredoka text-sm font-semibold text-foreground">{e.title}</p>
-                    <p className="mt-0.5 font-nunito text-xs text-muted-foreground">
-                      {new Date(e.start_at).toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
-                      {" · "}by {e.creator_name}
-                      {" · "}{e.interested_count} interested
-                    </p>
-                    <p className="mt-0.5 flex items-center gap-1 font-nunito text-xs text-muted-foreground">
-                      <MapPin className="h-3 w-3" /> {e.location?.address || e.location?.name}
-                    </p>
-                    {reports.length > 0 && (
-                      <ul className="mt-2 space-y-1 rounded-lg border-2 border-dashed border-destructive/40 bg-destructive/5 p-2.5">
-                        {reports.map((r) => (
-                          <li key={r.id} className="font-nunito text-xs text-foreground/80">
-                            <span className="text-muted-foreground">{r.created_at?.slice(0, 10)}:</span> {r.reason || "(no reason given)"}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    <div className="mt-3 flex flex-wrap gap-2 border-t-2 border-dashed border-border pt-3">
-                      {e.status === "active" ? (
-                        <>
-                          <button
-                            data-testid={`admin-event-hide-${e.id}`}
-                            disabled={busyEvent === e.id}
-                            onClick={() => setEventStatusFor(e.id, "hidden")}
-                            className="flex items-center gap-1.5 rounded-lg border-2 border-border bg-card px-2.5 py-1.5 font-fredoka text-xs font-semibold text-muted-foreground hover:bg-muted disabled:opacity-50"
-                          >
-                            <EyeOff className="h-3.5 w-3.5" /> Hide
-                          </button>
-                          <button
-                            data-testid={`admin-event-cancel-${e.id}`}
-                            disabled={busyEvent === e.id}
-                            onClick={() => setEventStatusFor(e.id, "cancelled")}
-                            className="flex items-center gap-1.5 rounded-lg border-2 border-destructive/50 bg-destructive/10 px-2.5 py-1.5 font-fredoka text-xs font-semibold text-destructive hover:bg-destructive hover:text-destructive-foreground disabled:opacity-50"
-                          >
-                            <Ban className="h-3.5 w-3.5" /> Cancel
-                          </button>
-                        </>
-                      ) : (
-                        <button
-                          data-testid={`admin-event-restore-${e.id}`}
-                          disabled={busyEvent === e.id}
-                          onClick={() => setEventStatusFor(e.id, "active")}
-                          className="flex items-center gap-1.5 rounded-lg border-2 border-primary/50 bg-primary/10 px-2.5 py-1.5 font-fredoka text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground disabled:opacity-50"
-                        >
-                          <Eye className="h-3.5 w-3.5" /> Restore
-                        </button>
-                      )}
-                    </div>
+      ) : tab === "reports" ? (
+        <div data-testid="admin-reports-list" className="flex flex-col gap-3">
+          {reports.length === 0 ? (
+            <p className="font-nunito text-sm text-muted-foreground">No open reports. 🎉</p>
+          ) : (
+            reports.map((r) => {
+              const key = `${r.target_type}:${r.target_id}`;
+              const c = r.content;
+              const link = c
+                ? (r.target_type === "vehicle" ? `/u/${c.owner_id}` : r.target_type === "route" ? `/routes/${r.target_id}` : `/feed?view=events`)
+                : null;
+              return (
+                <div
+                  key={key}
+                  data-testid={`admin-report-${r.target_type}-${r.target_id}`}
+                  className="rounded-xl border-2 border-l-4 border-border border-l-destructive bg-card p-4"
+                >
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                    <Badge tone="secondary">{r.target_type}</Badge>
+                    <span className="flex items-center gap-1 rounded-full border-2 border-destructive/50 bg-destructive/10 px-2.5 py-0.5 font-vt323 text-xs uppercase tracking-wider text-destructive">
+                      <Flag className="h-3 w-3" /> {r.count} report{r.count > 1 ? "s" : ""}
+                    </span>
+                    <span className="font-nunito text-xs text-muted-foreground">last {r.last_reported?.slice(0, 10)}</span>
                   </div>
-                );
-              })
-            )}
-          </div>
+                  {c ? (
+                    <>
+                      <p className="font-fredoka text-sm font-semibold text-foreground">{c.title}</p>
+                      <p className="mt-0.5 font-nunito text-xs text-muted-foreground">by {c.owner_name || "Unknown"}</p>
+                    </>
+                  ) : (
+                    <p className="font-nunito text-sm italic text-muted-foreground">Content no longer exists (already deleted).</p>
+                  )}
+                  {r.reasons.length > 0 && (
+                    <ul className="mt-2 space-y-1 rounded-lg border-2 border-dashed border-destructive/40 bg-destructive/5 p-2.5">
+                      {r.reasons.map((x, i) => (
+                        <li key={i} className="font-nunito text-xs text-foreground/80">
+                          <span className="text-muted-foreground">{x.at?.slice(0, 10)}:</span> {x.reason}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <div className="mt-3 flex flex-wrap gap-2 border-t-2 border-dashed border-border pt-3">
+                    {link && c && (
+                      <a
+                        href={link}
+                        data-testid={`admin-report-view-${r.target_id}`}
+                        className="flex items-center gap-1.5 rounded-lg border-2 border-border bg-card px-2.5 py-1.5 font-fredoka text-xs font-semibold text-muted-foreground hover:bg-muted"
+                      >
+                        <Eye className="h-3.5 w-3.5" /> View
+                      </a>
+                    )}
+                    <button
+                      data-testid={`admin-report-clear-${r.target_id}`}
+                      disabled={busyReport === key}
+                      onClick={() => clearReports(r)}
+                      className="flex items-center gap-1.5 rounded-lg border-2 border-border bg-card px-2.5 py-1.5 font-fredoka text-xs font-semibold text-muted-foreground hover:bg-muted disabled:opacity-50"
+                    >
+                      {busyReport === key ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />} Clear reports
+                    </button>
+                    {c && (
+                      <button
+                        data-testid={`admin-report-delete-${r.target_id}`}
+                        disabled={busyReport === key}
+                        onClick={() => deleteReported(r)}
+                        className="flex items-center gap-1.5 rounded-lg border-2 border-destructive/50 bg-destructive/10 px-2.5 py-1.5 font-fredoka text-xs font-semibold text-destructive hover:bg-destructive hover:text-destructive-foreground disabled:opacity-50"
+                      >
+                        {busyReport === key ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />} Delete content
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
         </div>
       ) : tab === "holidays" ? (
         <div data-testid="admin-holidays">

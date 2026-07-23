@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from datetime import datetime, timedelta, timezone
+import uuid
 
 from core.db import db
 from core.deps import current_user
@@ -10,6 +11,7 @@ from holidays import active_window_range, SEASONAL_METRIC
 from services.search import suggest_terms
 from services.reactions import REACTIONS, TARGET_TYPES, toggle, attach
 from services.rarity import compute_rarity
+from models.schemas import ReportCreate
 from services.notifications import (
     notify_reaction, notify_most_loved_top, notify_rarest_find,
     notify_most_loved_overtaken, notify_most_loved_reclaimed,
@@ -17,6 +19,31 @@ from services.notifications import (
 )
 
 router = APIRouter()
+
+_REPORT_COLLECTIONS = {"vehicle": "car_records", "route": "routes", "event": "events"}
+_REPORT_OWNER_FIELD = {"vehicle": "user_id", "route": "user_id", "event": "creator_id"}
+
+
+@router.post("/report")
+async def create_report(req: ReportCreate, user: dict = Depends(current_user)):
+    coll = _REPORT_COLLECTIONS[req.target_type]
+    owner_field = _REPORT_OWNER_FIELD[req.target_type]
+    target = await db[coll].find_one({"id": req.target_id}, {"_id": 0, owner_field: 1})
+    if not target:
+        raise HTTPException(status_code=404, detail="That content no longer exists.")
+    if target.get(owner_field) == user["user_id"]:
+        raise HTTPException(status_code=400, detail="You can't report your own content.")
+    now = datetime.now(timezone.utc).isoformat()
+    # Dedupe: one report per reporter per item. Re-reporting refreshes/resurfaces it.
+    await db.content_reports.update_one(
+        {"target_type": req.target_type, "target_id": req.target_id, "reporter_id": user["user_id"]},
+        {
+            "$set": {"reason": (req.reason or "").strip() or None, "read": False, "archived": False, "created_at": now},
+            "$setOnInsert": {"id": f"rep_{uuid.uuid4().hex[:12]}"},
+        },
+        upsert=True,
+    )
+    return {"reported": True}
 
 # Any collected record that produced a sprite is a recognized vehicle.
 # guest clones are excluded so they never leak into community feeds/stats.
