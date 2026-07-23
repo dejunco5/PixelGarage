@@ -722,7 +722,7 @@ export default function AdminPage() {
           </div>
           <div data-testid="admin-reports-list" className="flex flex-col gap-3">
           {reports.length === 0 ? (
-            <p className="font-nunito text-sm text-muted-foreground">{archived ? "No cleared reports yet." : "No open reports. 🎉"}</p>
+            <p className="font-nunito text-sm text-muted-foreground">{archived ? "No cleared reports yet." : "No open reports."}</p>
           ) : (
             reports.map((r) => {
               const key = `${r.target_type}:${r.target_id}`;
