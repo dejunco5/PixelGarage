@@ -426,7 +426,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
               Rarest finds
             </span>
           </div>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 stagger-children">
             {rarest.map((r) => (
               <button
                 key={r.id}
@@ -461,7 +461,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
               Most loved
             </span>
           </div>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 stagger-children">
             {topHearts.map((t) => (
               <button
                 key={`${t.kind}-${t.id}`}
