@@ -4,17 +4,17 @@
     "headings": {
       "font": "Fredoka",
       "classes": "font-bold tracking-tight text-foreground",
-      "usage": "Drawer/Dialog titles, section headings"
+      "usage": "Drawer/Dialog titles, section headings, empty state titles"
     },
     "eyebrow_labels": {
       "font": "VT323",
       "classes": "uppercase tracking-widest text-muted-foreground",
-      "usage": "Section labels, small tags, sub-headings (e.g., 'BACKGROUND', 'FINISH')"
+      "usage": "Section labels, small tags, sub-headings (e.g., 'BACKGROUND', 'FINISH'), collapsible triggers"
     },
     "body": {
       "font": "Nunito",
       "classes": "text-base text-foreground leading-relaxed",
-      "usage": "Descriptions, paragraphs, general text"
+      "usage": "Descriptions, paragraphs, general text, form inputs"
     }
   },
   "colors": {
@@ -24,7 +24,8 @@
     "card": "bg-card text-card-foreground",
     "muted": "bg-muted text-muted-foreground",
     "border": "border-border",
-    "background": "bg-background text-foreground"
+    "background": "bg-background text-foreground",
+    "map_specific": "Start=green-500, End=red-500 mapped via CSS vars to preserve semantic intent without hardcoding hexes."
   },
   "visual_enhancers": {
     "cozy_chunky_style": {
@@ -86,10 +87,88 @@
       "vibes_examples": "golden-hour, neon-synth, moody-rain, lofi-chill, sunny-day."
     }
   },
+  "audit_blueprint": {
+    "priorities": {
+      "P0_CONSISTENCY": [
+        {
+          "issue": "Inconsistent corner radii and borders across bento cards and interactive elements.",
+          "target_files": ["FeedCard", "Garage", "EventCard", "BadgeCard"],
+          "fix": "Standardize all outer cards to `rounded-2xl border-2 border-b-4 border-border`. Standardize inner thumbnails/elements to `rounded-xl`. Remove stray `rounded-md` or `rounded-lg`."
+        },
+        {
+          "issue": "Heading and text hierarchy mismatch, plus eyebrow misusage.",
+          "target_files": ["Home", "Scan", "Garage", "CommunityPanel"],
+          "fix": "Enforce Fredoka `text-3xl` for main page titles, `text-xl` for card titles. Enforce VT323 `text-sm tracking-widest text-muted-foreground uppercase` for all eyebrows. Eradicate Nunito from headings."
+        },
+        {
+          "issue": "Hardcoded colors bypassing the semantic 10-theme system.",
+          "target_files": ["All pages/components, especially Map and Events"],
+          "fix": "Audit and remove all arbitrary hex/rgb values. Use strictly semantic tokens (e.g., `text-foreground`). Preserve Map route-pin/event-pin semantic colors by routing them through CSS variables in index.css, not inline hexes."
+        },
+        {
+          "issue": "Button variant inconsistencies (stray outlines/ghosts).",
+          "target_files": ["DailyQuests", "Profile", "Settings"],
+          "fix": "Map button variants strictly: Primary = chunky (`border-2 border-b-4 bg-primary text-primary-foreground`); Ghost = `hover:bg-muted text-foreground`. Remove default thin-outline styles."
+        },
+        {
+          "issue": "Unstandardized Empty States and Toasts.",
+          "target_files": ["Garage", "Leaderboards", "Toasts"],
+          "fix": "Create a consistent cozy empty state component (120px illustration + Fredoka title + Nunito body). Ensure Toasts use the chunky `border-2 border-b-4` style instead of generic flat Shadcn defaults."
+        }
+      ],
+      "P1_POLISH": [
+        {
+          "issue": "Missing tactile feedback on interactive cards.",
+          "target_files": ["FeedCard", "RouteCard", "VehicleInfoOverlay", "BadgeVault"],
+          "fix": "Apply `transition-transform active:translate-y-1 active:border-b-2` to all clickable bento cards and list items. Apply global `focus-visible:ring-2 focus-visible:ring-primary`."
+        },
+        {
+          "issue": "Abrupt loading and missing staggered entrance.",
+          "target_files": ["Home (Spotlight)", "Community/Feed (Rarest Finds)"],
+          "fix": "Replace generic spinners with chunky `rounded-2xl` pulse skeletons. Implement `staggerChildren` framer-motion variants for lists/grids, strictly wrapped in `prefers-reduced-motion` checks."
+        },
+        {
+          "issue": "Mobile bottom-bar and safe-area collision.",
+          "target_files": ["Layout (BottomTabBar)", "Scan FAB"],
+          "fix": "Add `pb-[calc(4.5rem+env(safe-area-inset-bottom))]` to main scrollable containers. Ensure the central Scan FAB has a pronounced chunky drop-shadow and cleanly overlaps the bar."
+        },
+        {
+          "issue": "Drawer ergonomics and missing drag handles.",
+          "target_files": ["BackgroundPicker", "EventForm (Mobile)"],
+          "fix": "Ensure all Vaul drawers use generous `p-6` padding. Keep `repositionInputs={false}`. Add a visible `w-12 h-1.5 bg-muted rounded-full` drag handle at the top of every drawer."
+        }
+      ],
+      "P2_EASE_OF_USE": [
+        {
+          "issue": "Filter discoverability and horizontal scroll affordances.",
+          "target_files": ["Garage (Filters: type/livery/traits/vibe)"],
+          "fix": "Convert hidden/text filters into chunky pill toggles (`rounded-full border-2 border-b-4`). If overflowing horizontally, add a gradient-fade mask on the right edge to signal scrollability."
+        },
+        {
+          "issue": "Form ergonomics and progressive disclosure.",
+          "target_files": ["EventForm", "Scan (Background picker advanced settings)", "Route record"],
+          "fix": "Increase input tap targets to `h-12` or `h-14` with chunky borders. Hide advanced settings (like exact/approx location precision) behind a VT323 collapsible trigger."
+        },
+        {
+          "issue": "Tap-target sizes on secondary actions.",
+          "target_files": ["NotificationBell", "ReactionBar", "Map pins"],
+          "fix": "Enforce a strict `min-h-[44px] min-w-[44px]` touch target across all interactive icons, reactions, and map pins."
+        },
+        {
+          "issue": "Contrast checks across the 10 themes.",
+          "target_files": ["All dark themes (midnight, deepsea, terminal, etc.)"],
+          "fix": "Ensure text over `bg-card` meets 4.5:1. In dark themes, verify `border-border` is light enough to maintain the tactile 'chunky' visual depth, tweaking the CSS variable if necessary."
+        }
+      ]
+    }
+  },
   "component_path": {
     "main_picker": "/app/frontend/src/components/BackgroundPicker.jsx"
   },
   "instructions_to_main_agent": [
+    "Execute the prioritized 'audit_blueprint' (P0, P1, P2) in small, safe, functional batches.",
+    "Do NOT introduce new fonts, new color hexes, or a new design system. Strictly rely on the existing tokens.",
+    "Ensure the 'cozy retro game' identity (Fredoka, VT323, Nunito, and chunky tactile elements) is consistently applied.",
     "Replace the inline BackgroundPicker with a collapsed trigger button on the Scan page.",
     "Implement a responsive Drawer (mobile) / Dialog (desktop) to house the picker content.",
     "Inside the overlay, create two main structural blocks: '1. BACKGROUND' and '2. FINISH'.",
@@ -103,7 +182,7 @@
   "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
     "Avoid generic, 'on distribution' outputs. In frontend design, this creates what users call the 'AI slop' aesthetic.",
     "Create depth through layered design elements with z-index hierarchy and tactile borders.",
-    "NEVER use AI assistant Emoji characters (like \ud83e\udd16\ud83e\udde0) for icons.",
+    "NEVER use AI assistant Emoji characters (like 🤖🧠) for icons. Use lucide-react.",
     "Every interaction needs micro-animations - hover states, active states (button press). Static = dead.",
     "Use 2-3x more spacing than feels comfortable. Cramped designs look cheap.",
     "Prioritize using pre-existing components from src/components/ui when applicable.",
