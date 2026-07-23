@@ -444,32 +444,6 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
               <Trash2 className="h-4 w-4" />
             </button>
           )}
-          {!isGuest && user?.is_admin && item.user_id && item.user_id !== user?.user_id && (
-            <button
-              data-testid="info-admin-delete-btn"
-              onClick={async () => {
-                const ok = await confirm({
-                  title: "Delete this vehicle? (admin)",
-                  description: `${item.make} ${item.model} will be permanently deleted from ${item.user_name || "this user"}'s garage. This can't be undone.`,
-                  confirmText: "Delete",
-                  destructive: true,
-                  holdToConfirm: true,
-                });
-                if (!ok) return;
-                try {
-                  await api.delete(`/garage/${item.id}`);
-                  toast.success("Vehicle deleted");
-                  if (onDelete) onDelete(item.id);
-                  onClose();
-                } catch {
-                  toast.error("Couldn't delete this vehicle.");
-                }
-              }}
-              className="flex items-center gap-1.5 rounded-full border-2 border-b-4 border-destructive bg-destructive/10 px-4 py-2 font-fredoka text-sm font-semibold text-destructive transition-transform duration-150 hover:bg-destructive hover:text-destructive-foreground active:translate-y-1 active:border-b-2"
-            >
-              <Trash2 className="h-4 w-4" /> Delete (admin)
-            </button>
-          )}
         </div>
 
         {isGuest && (

@@ -1,8 +1,11 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, useMap } from "react-leaflet";
-import { MapPin, User } from "lucide-react";
-import { API } from "@/lib/api";
+import { MapPin, User, Trash2, Loader2 } from "lucide-react";
+import api, { API } from "@/lib/api";
+import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
+import { useConfirm } from "@/context/ConfirmContext";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import SpriteVignette from "@/components/SpriteVignette";
 import ReactionBar from "@/components/ReactionBar";
@@ -46,6 +49,10 @@ function shortenToSentences(text, maxChars = 150) {
 export default function FeedCard({ item, hint = false, spotlight, onSpotlightNavigate }) {
   const navigate = useNavigate();
   const { settings } = useSettings();
+  const { user } = useAuth();
+  const confirm = useConfirm();
+  const [deleting, setDeleting] = useState(false);
+  const [deleted, setDeleted] = useState(false);
   const hasSprite = Boolean(item.sprite_image);
   const [mode, setMode] = useState(
     hasSprite && settings.defaultMedia === "sprite" ? "sprite" : "photo"
@@ -96,6 +103,31 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
   const placeText = !hasLoc
     ? "No location available"
     : place || `${obscured ? "≈ " : ""}${item.lat.toFixed(3)}, ${item.lng.toFixed(3)}`;
+
+  const canAdminDelete = Boolean(user?.is_admin) && !user?.is_guest;
+
+  const adminDelete = async (e) => {
+    e.stopPropagation();
+    const ok = await confirm({
+      title: "Delete this vehicle? (admin)",
+      description: `${item.make || "This vehicle"}${item.model ? " " + item.model : ""} will be permanently deleted from ${item.user_name || "this driver"}'s garage. This can't be undone.`,
+      confirmText: "Delete",
+      destructive: true,
+      holdToConfirm: true,
+    });
+    if (!ok) return;
+    setDeleting(true);
+    try {
+      await api.delete(`/garage/${item.id}`);
+      toast.success("Vehicle deleted");
+      setDeleted(true);
+    } catch {
+      toast.error("Couldn't delete this vehicle.");
+      setDeleting(false);
+    }
+  };
+
+  if (deleted) return null;
 
   return (
     <div
@@ -258,6 +290,17 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
                   </button>
                 )}
               </div>
+            )}
+            {canAdminDelete && (
+              <button
+                data-testid={`feed-admin-delete-${item.id}`}
+                onClick={adminDelete}
+                disabled={deleting}
+                className="mt-auto flex shrink-0 items-center justify-center gap-1.5 rounded-lg border-2 border-destructive/50 bg-destructive/10 px-3 py-1.5 font-fredoka text-xs font-semibold text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground disabled:opacity-60"
+              >
+                {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                Delete (admin)
+              </button>
             )}
           </div>
           <div className="flex min-h-0 flex-1 flex-col gap-1.5">
