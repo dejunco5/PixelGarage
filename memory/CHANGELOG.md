@@ -1123,3 +1123,10 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - generate_sprite prompt now forbids ANY people/humans (drivers, passengers, pedestrians, bystanders; seats left empty) in both sprites AND scenes; ANIMALS explicitly allowed. Verified: neon parking-garage scene rendered with no people (a cat appeared - animals OK).
 - Added openai_moderate_image_flagged() (omni-moderation image_url input) on the SUBMITTED photo. Runs in the scan worker before recognition; if flagged, the job is set to error ("This photo can't be used...") and the reserved scan quota is refunded. Fails open on error. This is in ADDITION to the existing Gemini relevance gate (recognize_car -> vehicle_type=None rejects non-vehicles).
 - Verified: safe car + benign beach photos pass image moderation; endpoint returns results without error (text NSFW/gore already confirmed flagged earlier).
+
+## AI call review — P1/P2 optimizations (2026-07-22)
+- Added TEXT_FAST_MODEL="gemini-3.5-flash" (config). Verified via integration_expert + empirical test that gemini-3.5-flash, .with_params(temperature=...) and extra_body generationConfig.response_mime_type=application/json all work through emergentintegrations.
+- P1 (cheaper model for lightweight calls): moderate_scene_prompt relevance check -> gemini-3.5-flash; generate_vehicle_blurb -> gemini-3.5-flash. (generate_vehicle_blurb is already lazy/cached via stored vehicle_blurb; only the fallback path now uses Flash. generate_vehicle_info stays Pro but is Mongo-cached.)
+- P2 (determinism + JSON reliability): recognize_car and generate_vehicle_info now use temperature=0.2 + response_mime_type application/json; moderate_scene_prompt uses temperature=0.1 + JSON mime. Reduces field drift and JSON parse failures (extract_json kept as backstop).
+- Verified end-to-end: recognize returns valid JSON + correct plate box; scene mod allows clean / rejects nsfw (OpenAI) + off-topic (Flash); blurb quality intact on Flash; vehicle_info returns 8 specs/summary/3 facts. Backend healthy.
+- P3 (sprite prompt length/priority) intentionally deferred per user — to revisit next.

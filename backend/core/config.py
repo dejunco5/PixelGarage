@@ -49,6 +49,7 @@ REGISTER_WINDOW_MIN = int(os.environ.get('REGISTER_WINDOW_MIN', '60'))
 
 # AI models
 VISION_MODEL = "gemini-3.1-pro-preview"
+TEXT_FAST_MODEL = "gemini-3.5-flash"
 IMAGE_MODEL = "gemini-3.1-flash-image-preview"
 
 # Longest-edge target and JPEG quality tuned to the lowest settings that still
