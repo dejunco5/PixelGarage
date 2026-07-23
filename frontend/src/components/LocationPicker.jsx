@@ -133,7 +133,7 @@ export default function LocationPicker({
                 precision={precision}
                 setPrecision={setPrecision}
                 exactHelp="The exact pin is shown to everyone."
-                fuzzyHelp="Only an approximate area (~500 m) is shared — the exact spot stays private."
+                fuzzyHelp="Only an approximate area is shared — the exact spot stays private."
               />
             </div>
           )}

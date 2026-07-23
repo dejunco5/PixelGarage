@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Crown, ScanLine, PartyPopper, X, Aperture } from "lucide-react";
@@ -64,6 +64,12 @@ export default function ScanPage() {
   const [locEnabled, setLocEnabled] = useState(false);
   const [location, setLocation] = useState(null);
   const [precision, setPrecision] = useState(settings.defaultPrecision);
+
+  // Respect the user's saved default precision, including when it arrives via
+  // async account hydration after this page has already mounted.
+  useEffect(() => {
+    setPrecision(settings.defaultPrecision);
+  }, [settings.defaultPrecision]);
 
   const goSignup = async () => {
     localStorage.setItem("pg-signup-intent", "1");
