@@ -182,6 +182,20 @@ def _apply_precision(loc: dict) -> dict:
 async def create_event(req: EventCreate, user: dict = Depends(current_user)):
     start_iso, end_iso = _validate_times(req.start_at, req.end_at)
     now = datetime.now(timezone.utc).isoformat()
+    ev_title = req.title.strip()
+    ev_desc = (req.description or "").strip() or None
+    from services.ai import moderate_user_text
+    allowed, reason = await moderate_user_text(
+        ev_title, "That event title isn't allowed. Please edit it and try again."
+    )
+    if not allowed:
+        raise HTTPException(status_code=400, detail=reason)
+    if ev_desc:
+        allowed, reason = await moderate_user_text(
+            ev_desc, "Those event details aren't allowed. Please edit them and try again."
+        )
+        if not allowed:
+            raise HTTPException(status_code=400, detail=reason)
     until_iso = None
     if req.recurrence and req.recurrence != "none" and req.recurrence_until:
         d = _dt(req.recurrence_until)
@@ -191,8 +205,8 @@ async def create_event(req: EventCreate, user: dict = Depends(current_user)):
         "creator_id": user["user_id"],
         "creator_name": user.get("name") or "A driver",
         "creator_picture": user.get("picture"),
-        "title": req.title.strip(),
-        "description": (req.description or "").strip() or None,
+        "title": ev_title,
+        "description": ev_desc,
         "type": req.type,
         "location": _apply_precision(req.location.model_dump()),
         "start_at": start_iso,
@@ -321,7 +335,16 @@ async def update_event(event_id: str, req: EventUpdate, user: dict = Depends(cur
             v = data[f]
             if f == "cover_image":
                 v = await _store_cover(user["user_id"], v)
-            updates[f] = v.strip() if isinstance(v, str) else v
+            v = v.strip() if isinstance(v, str) else v
+            if f in ("title", "description") and isinstance(v, str) and v:
+                from services.ai import moderate_user_text
+                msg = ("That event title isn't allowed. Please edit it and try again."
+                       if f == "title" else
+                       "Those event details aren't allowed. Please edit them and try again.")
+                allowed, reason = await moderate_user_text(v, msg)
+                if not allowed:
+                    raise HTTPException(status_code=400, detail=reason)
+            updates[f] = v
     if "start_at" in data or "end_at" in data:
         start_iso, end_iso = _validate_times(
             data.get("start_at", doc["start_at"]), data.get("end_at", doc.get("end_at"))

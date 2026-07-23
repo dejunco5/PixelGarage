@@ -69,6 +69,22 @@ async def create_route(req: RouteCreate, user: dict = Depends(current_user)):
     points = [{"lat": p.lat, "lng": p.lng} for p in req.points]
     distance_km = path_distance_km(points)
 
+    # Moderate user-authored free text before persisting.
+    route_name = req.name.strip()
+    route_desc = (req.description or "").strip() or None
+    from services.ai import moderate_user_text
+    allowed, reason = await moderate_user_text(
+        route_name, "That route name isn't allowed. Please edit it and try again."
+    )
+    if not allowed:
+        raise HTTPException(status_code=400, detail=reason)
+    if route_desc:
+        allowed, reason = await moderate_user_text(
+            route_desc, "Those route notes aren't allowed. Please edit them and try again."
+        )
+        if not allowed:
+            raise HTTPException(status_code=400, detail=reason)
+
     # Optional vehicle attachment (must be the user's own collected vehicle).
     vehicle = None
     if req.vehicle_id:
@@ -90,8 +106,8 @@ async def create_route(req: RouteCreate, user: dict = Depends(current_user)):
         "user_id": user["user_id"],
         "user_name": user.get("name") or user.get("email"),
         "user_picture": user.get("picture"),
-        "name": req.name.strip(),
-        "description": (req.description or "").strip() or None,
+        "name": route_name,
+        "description": route_desc,
         "points": points,
         "distance_km": distance_km,
         "duration_sec": req.duration_sec,
@@ -393,6 +409,13 @@ async def update_route_visibility(
 @router.put("/routes/{route_id}/notes")
 async def update_route_notes(route_id: str, req: RouteNotesUpdate, user: dict = Depends(current_user)):
     notes = (req.notes or "").strip() or None
+    if notes:
+        from services.ai import moderate_user_text
+        allowed, reason = await moderate_user_text(
+            notes, "Those route notes aren't allowed. Please edit them and try again."
+        )
+        if not allowed:
+            raise HTTPException(status_code=400, detail=reason)
     update = {"description": notes}
     if req.tags is not None:
         update["tags"] = _clean_tags(req.tags)
