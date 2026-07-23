@@ -95,25 +95,19 @@ def build_background_clause(vt: str, bg: dict) -> tuple[str, str]:
 
     if mode == "color":
         clause = (
-            f"Place the {vt} on a COMPLETELY FLAT, UNIFORM, SOLID background in the single "
-            f"solid color {bg['color']} — with NO gradient, texture, pattern, scenery or ground "
-            f"line. The solid color MUST fill the ENTIRE frame edge to edge as a SQUARE 1:1 "
-            f"composition — absolutely NO white borders, margins, panels or letterbox bars anywhere. "
-            f"Add a subtle soft drop shadow beneath the {vt} and a gentle darkening "
-            f"vignette toward the edges so the vehicle always stays clearly distinguishable "
-            f"against the background. No watermark, single vehicle."
+            f"Place the {vt} on a COMPLETELY FLAT, UNIFORM, SOLID background in the single solid "
+            f"colour {bg['color']} — no gradient, texture, pattern, scenery or ground line — and let "
+            f"that colour reach every edge of the frame. Add a subtle soft drop shadow beneath the "
+            f"{vt} and a gentle darkening vignette toward the edges so it stays clearly distinguishable."
         )
         return default_framing, clause
 
     if mode == "gradient":
         clause = (
-            f"Place the {vt} on a smooth VERTICAL linear gradient background transitioning from "
-            f"{bg['color_top']} at the top to {bg['color_bottom']} at the bottom — with NO texture, "
-            f"pattern, scenery or ground line, just the clean gradient. The gradient MUST fill the "
-            f"ENTIRE frame edge to edge as a SQUARE 1:1 composition — absolutely NO white borders, "
-            f"margins, panels or letterbox bars anywhere. Add a subtle soft drop "
-            f"shadow beneath the {vt} and a gentle scrim so the vehicle always stays clearly "
-            f"distinguishable against the background. No watermark, single vehicle."
+            f"Place the {vt} on a smooth VERTICAL linear gradient transitioning from {bg['color_top']} "
+            f"at the top to {bg['color_bottom']} at the bottom — no texture, pattern, scenery or ground "
+            f"line, just the clean gradient reaching every edge of the frame. Add a subtle soft drop "
+            f"shadow beneath the {vt} and a gentle scrim so it stays clearly distinguishable."
         )
         return default_framing, clause
 
@@ -135,11 +129,9 @@ def build_background_clause(vt: str, bg: dict) -> tuple[str, str]:
         )
         clause = (
             f"Set the {vt} within {scene_desc}{vibe_clause}. Render the surrounding scene in the "
-            f"SAME cel-shaded pixel-art style as the vehicle (matching outlines, flat color bands and "
-            f"crisp pixel edges) so it feels cohesive. Frame the entire illustration as a SQUARE 1:1 "
-            f"composition that fills the whole frame edge to edge (no letterbox bars). Do NOT change how "
-            f"the vehicle itself is drawn — only add the surrounding scene around it. Keep it a single "
-            f"vehicle, no watermark, no text."
+            f"SAME cel-shaded pixel-art style as the vehicle (matching outlines, flat colour bands and "
+            f"crisp pixel edges) so it feels cohesive. Do NOT change how the vehicle itself is "
+            f"drawn — only add the surrounding scene around it."
         )
         return framing, clause
 
@@ -151,21 +143,18 @@ def build_background_clause(vt: str, bg: dict) -> tuple[str, str]:
         )
         clause = (
             f"Recreate the real-world ENVIRONMENT visible in the reference photo as the background — the "
-            f"same kind of setting, surroundings, time of day and lighting mood that appear around the "
-            f"vehicle in the original image (e.g. the street, buildings, landscape, sky). Reimagine it in "
-            f"the SAME cel-shaded pixel-art style as the vehicle (matching outlines, flat color bands and "
-            f"crisp pixel edges) so it feels cohesive. Do NOT reproduce recognizable real people, and "
-            f"obscure any license/number-plate characters so they cannot be read. Frame the entire "
-            f"illustration as a SQUARE 1:1 composition that "
-            f"fills the whole frame edge to edge (no letterbox bars). Do NOT change how the vehicle itself is "
-            f"drawn — only build the surrounding scene around it. Keep it a single vehicle, no watermark, no text."
+            f"same kind of setting, surroundings, time of day and lighting mood around the "
+            f"vehicle (e.g. the street, buildings, landscape, sky). Reimagine it in the SAME cel-shaded "
+            f"pixel-art style as the vehicle so it feels cohesive. Do NOT reproduce recognizable real "
+            f"people, and obscure any plate characters so they cannot be read. Do NOT change how the "
+            f"vehicle itself is drawn — only build the surrounding scene around it."
         )
         return framing, clause
 
     # default
     clause = (
         f"Place the {vt} on a COMPLETELY FLAT, UNIFORM, SOLID plain studio background in a single "
-        f"even neutral light-grey color — with NO gradient, texture, pattern, scenery, ground line, "
-        f"shadow or reflection — so the subject stands out cleanly. No watermark, single vehicle."
+        f"even neutral light-grey colour — no gradient, texture, pattern, scenery, ground line, "
+        f"shadow or reflection — so the subject stands out cleanly."
     )
     return default_framing, clause
