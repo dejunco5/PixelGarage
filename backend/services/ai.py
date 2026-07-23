@@ -385,7 +385,8 @@ async def moderate_scene_prompt(text: str) -> tuple[bool, str]:
 
 
 
-async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] = None) -> Optional[dict]:
+async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] = None,
+                          card_meta: Optional[dict] = None) -> Optional[dict]:
     from services.backgrounds import build_background_clause
 
     chat = LlmChat(
@@ -492,7 +493,7 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
         return None
     if images:
         raw = base64.b64decode(images[0]["data"])
-        return finalize_sprite(raw, background=background or {"mode": "default"})
+        return finalize_sprite(raw, background=background or {"mode": "default"}, card_meta=card_meta)
     logger.error(f"Sprite gen returned no image. Response head: {str(_)[:300]}")
     return None
 
