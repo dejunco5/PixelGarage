@@ -7,7 +7,6 @@ import CapturePanel from "@/components/CapturePanel";
 import ProcessingOverlay from "@/components/ProcessingOverlay";
 import ResultView from "@/components/ResultView";
 import LocationPicker from "@/components/LocationPicker";
-import AdSlot from "@/components/AdSlot";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
 import { useTheme } from "@/context/ThemeContext";
@@ -342,8 +341,6 @@ export default function ScanPage() {
           </div>
         </>
       )}
-
-      <AdSlot slot="" testid="ad-scan-bottom" className="mt-8" />
     </div>
   );
 }

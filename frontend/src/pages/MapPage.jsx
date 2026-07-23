@@ -11,7 +11,6 @@ import PageHeader from "@/components/PageHeader";
 import EmptyState from "@/components/EmptyState";
 import { formatDistance, formatDuration, formatTemp, weatherIcon } from "@/lib/routeUtils";
 import { eventDateBadge, eventTime } from "@/lib/eventUtils";
-import AdSlot from "@/components/AdSlot";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
@@ -695,8 +694,6 @@ export default function MapPage() {
           )}
         </div>
       )}
-
-      <AdSlot slot="" testid="ad-map-bottom" className="mt-6" />
     </div>
   );
 }
