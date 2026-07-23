@@ -306,6 +306,38 @@ async def _openai_moderation_flagged(text: str) -> tuple[bool, str]:
         return False, ""
 
 
+async def openai_moderate_image_flagged(image_b64: str) -> bool:
+    """Safety check for a SUBMITTED PHOTO via OpenAI omni-moderation (image input).
+    Returns True if the image is flagged (nsfw/gore/etc.). Fails OPEN on any
+    error/missing key so a transient outage never blocks a legit scan."""
+    if not OPENAI_API_KEY:
+        return False
+    try:
+        import httpx
+        async with httpx.AsyncClient(timeout=15) as client:
+            resp = await client.post(
+                "https://api.openai.com/v1/moderations",
+                headers={"Authorization": f"Bearer {OPENAI_API_KEY}"},
+                json={
+                    "model": "omni-moderation-latest",
+                    "input": [{"type": "image_url",
+                               "image_url": {"url": f"data:image/jpeg;base64,{image_b64}"}}],
+                },
+            )
+            resp.raise_for_status()
+            result = (resp.json().get("results") or [{}])[0]
+            if result.get("flagged"):
+                logger.info(
+                    "Submitted photo rejected by OpenAI moderation: %s",
+                    [k for k, v in (result.get("categories") or {}).items() if v],
+                )
+                return True
+            return False
+    except Exception as e:
+        logger.error(f"OpenAI image moderation failed (failing open): {e}")
+        return False
+
+
 async def moderate_scene_prompt(text: str) -> tuple[bool, str]:
     """Audit a user's free-text scene prompt. Two layers: (1) OpenAI moderation
     for content SAFETY (obscenity/NSFW/hate/violence...), then (2) a Gemini check
@@ -420,6 +452,8 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
         f"showing through, so it reads as real see-through glass — NOT as flat opaque panels. Render the "
         f"side mirrors as solid body-coloured housings (at most a small reflective "
         f"mirror face) — NOT as tinted window glass. {background_clause}"
+        f" Do NOT include any people or humans anywhere in the image — no drivers, passengers, pedestrians "
+        f"or bystanders, and leave the seats empty; ANIMALS are allowed."
     )
     file_contents = [ImageContent(image_b64)]
     if pg_logo_b64:

@@ -1118,3 +1118,8 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - generate_sprite now passes the logo as a SECOND reference image (same call, ~fraction-of-a-cent extra input tokens, NO new AI call). logo_clause instructs the model to reproduce that exact logo at the left of the plate like a registration seal (falls back to a described emblem if the asset is missing).
 - Plate now uses EXACT sampled hex: cream base #FBEFD9, terracotta border + text #E2744F, dark brown text outline #4D3939. Still shape-adaptive (stacks PIXEL/GARAGE when short/square) and cel-shaded.
 - Verified: real VW render shows the actual PixelGarage garage emblem + PIXELGARAGE text in exact brand colors. Applies to newly scanned vehicles.
+
+## Moderation: no-people rendering + OpenAI photo moderation (2026-07-22)
+- generate_sprite prompt now forbids ANY people/humans (drivers, passengers, pedestrians, bystanders; seats left empty) in both sprites AND scenes; ANIMALS explicitly allowed. Verified: neon parking-garage scene rendered with no people (a cat appeared - animals OK).
+- Added openai_moderate_image_flagged() (omni-moderation image_url input) on the SUBMITTED photo. Runs in the scan worker before recognition; if flagged, the job is set to error ("This photo can't be used...") and the reserved scan quota is refunded. Fails open on error. This is in ADDITION to the existing Gemini relevance gate (recognize_car -> vehicle_type=None rejects non-vehicles).
+- Verified: safe car + benign beach photos pass image moderation; endpoint returns results without error (text NSFW/gore already confirmed flagged earlier).
