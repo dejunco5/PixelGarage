@@ -1,11 +1,12 @@
 # Changelog
 
 ## 2026-06 — Holiday vibe (seasonal AI Scene theming) — agent-tested
-Added a special **Holiday** vibe to the AI Scene background picker that only appears during an active holiday window and injects that holiday's theming into the sprite scene.
-- `services/backgrounds.py`: new `HOLIDAYS` table (New Year, Valentine's, St. Patrick's, July 4th, Halloween, Thanksgiving, Christmas) with recurring month/day windows (year-wrap handled for New Year) + `get_active_holiday()`. `validate_background` accepts `vibe="holiday"`, resolves the active holiday and stores its key (`holiday`), or silently drops the vibe if the window has closed. `build_background_clause` injects the resolved holiday theme in place of a normal vibe clause.
-- `routes/scan.py`: new public `GET /api/backgrounds/active-holiday` → `{holiday: {key,label}|null}`.
-- `components/BackgroundPicker.jsx`: fetches the active holiday on mount and renders a distinct **Holiday** chip (party-popper icon, secondary accent) after the standard vibes ONLY when one is active; selecting it sets `vibe="holiday"`.
-- Verified: window logic across dates, theme injection into the scene clause, endpoint returns null out-of-window (June), and the chip renders + selects (screenshot with simulated Halloween window). No AI render regressions.
+Added a special **Holiday** vibe to the AI Scene background picker that only appears during an active holiday window and injects that holiday's theming into the sprite scene. **Uses the canonical `backend/holidays.py` registry** (the app-wide source of truth for windows/labels/badges/effects) rather than a private table, so it stays in sync with the rest of the app (badges, hunts, themes, seasonal leaderboards) and honors `PG_HOLIDAY_OVERRIDE` for founder preview.
+- `services/backgrounds.py`: `get_active_holiday()` now wraps `holidays.active_holiday()`. Added `HOLIDAY_SCENE_THEMES` keyed by canonical holiday id (nye, christmas, kwanzaa, lunar, carnival, eid, holi, stpatricks, hanami, aprilfools, diwali, muertos, midautumn, oktoberfest, midsummer, halloween) — pixel-art scene wording only; unlisted ids get a generic festive fallback. `validate_background` accepts `vibe="holiday"`, resolves the active holiday and stores its canonical id (`holiday`), or drops the vibe if the window has closed. `build_background_clause` injects the resolved theme.
+- `routes/scan.py`: new public `GET /api/backgrounds/active-holiday` → `{holiday:{key,label}|null}`.
+- `components/BackgroundPicker.jsx`: fetches the active holiday on mount and renders a Holiday chip (party-popper icon) after the standard vibes ONLY when one is active; selecting it sets `vibe="holiday"`.
+- Verified: canonical detection + override (Halloween/Diwali) inject correct theming into the scene clause, endpoint returns null out-of-window, and the chip renders + selects (screenshot with simulated window).
+
 
 
 ## 2026-06 — Sprite prompt restructured by priority (fixes AI ignoring rules) — agent-tested (real renders)
