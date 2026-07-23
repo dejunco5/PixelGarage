@@ -1,89 +1,114 @@
 {
-  "theme_context": {
-    "vibe": "Cozy, lofi, pixel-art vehicle-recognition + community app. Warm, retro-game 'cozy garage' aesthetic.",
-    "app_type": "hybrid_fullstack (Logged-in Home/dashboard surface)",
-    "constraints": "Semantic HSL theme tokens ONLY. No hardcoded colors to support seasonal/secret themes. Reduced-motion must be respected. Kebab-case data-testid required for ALL interactive elements."
-  },
+  "theme": "light",
   "typography": {
     "headings": {
       "font": "Fredoka",
-      "usage": "Main section titles, card titles, prominent numeric stats. Keep bold and rounded.",
-      "classes": "font-fredoka font-bold text-foreground"
+      "classes": "font-bold tracking-tight text-foreground",
+      "usage": "Drawer/Dialog titles, section headings"
     },
     "eyebrow_labels": {
       "font": "VT323",
-      "usage": "Uppercase pixel labels above section headings or inside badges to emphasize the retro game feel.",
-      "classes": "font-vt323 uppercase tracking-widest text-muted-foreground"
+      "classes": "uppercase tracking-widest text-muted-foreground",
+      "usage": "Section labels, small tags, sub-headings (e.g., 'BACKGROUND', 'FINISH')"
     },
     "body": {
       "font": "Nunito",
-      "usage": "Paragraphs, descriptions, generic card text.",
-      "classes": "font-nunito text-foreground leading-relaxed"
+      "classes": "text-base text-foreground leading-relaxed",
+      "usage": "Descriptions, paragraphs, general text"
     }
   },
   "colors": {
-    "rules": "ONLY use semantic CSS variables. NEVER use hardcoded hex or tailwind default colors (like bg-blue-500).",
-    "primary": "bg-primary text-primary-foreground (Warm amber/orange aesthetic default, applies to Holiday Hunt and primary CTAs)",
-    "secondary": "bg-secondary text-secondary-foreground (Teal aesthetic default, applies to Spotlight Card)",
-    "surfaces": "bg-card text-card-foreground",
-    "borders": "border-border",
-    "muted": "bg-muted text-muted-foreground"
+    "semantic_tokens_only": true,
+    "primary": "bg-primary text-primary-foreground",
+    "secondary": "bg-secondary text-secondary-foreground",
+    "card": "bg-card text-card-foreground",
+    "muted": "bg-muted text-muted-foreground",
+    "border": "border-border",
+    "background": "bg-background text-foreground"
+  },
+  "visual_enhancers": {
+    "cozy_chunky_style": {
+      "classes": "rounded-2xl border-2 border-b-4 border-border transition-transform active:translate-y-1 active:border-b-2",
+      "description": "Applies a tactile, retro-game 'cozy garage' feel to interactive elements like cards, buttons, and summary triggers."
+    },
+    "pixel_art_aesthetic": "Use crisp edges for thumbnails, pixelated fonts for labels, and warm lighting representations."
   },
   "layouts": {
-    "page_structure": [
-      "1. StreakRiskBanner (Top-level conditional alert, sits above the banner so it isn't missed)",
-      "2. HomeBanner (Hero pixel-art scene)",
-      "3. Seasonal Section (Wrapper containing HolidayHunt + SpotlightCard)",
-      "4. Daily & Weekly Section (Wrapper containing DailyQuests + WeeklyChallenge)",
-      "5. CTA Tiles (3-up grid)"
-    ],
-    "container": "max-w-4xl mx-auto px-4 sm:px-6 w-full flex flex-col gap-8 pb-12",
-    "section_wrapper": "flex flex-col gap-4 mt-4"
-  },
-  "component_instructions": {
-    "section_headers": {
-      "structure": "A vertical stack: VT323 eyebrow -> Fredoka title with an inline lucide-react icon.",
-      "classes": "flex flex-col gap-1 mb-2",
-      "eyebrow_example": "<span className=\"font-vt323 text-lg text-muted-foreground uppercase tracking-wider\">Seasonal Events</span>",
-      "title_example": "<div className=\"flex items-center gap-3\"><Sparkles className=\"w-6 h-6 text-primary\" /><h2 className=\"font-fredoka text-3xl font-bold text-foreground\">What's in Season</h2></div>",
-      "divider": "Optional: A subtle dashed or dotted border-b-2 border-border/50 pb-2 to anchor the header without being too heavy."
+    "trigger_summary": {
+      "structure": "A compact, full-width chunky button on the Scan page.",
+      "content": "Left: VT323 label 'BACKGROUND' + Fredoka current value (e.g., 'AI Scene'). Right: '▸ Customize' or Edit icon.",
+      "classes": "w-full flex justify-between items-center p-4 bg-card rounded-2xl border-2 border-b-4 border-border hover:bg-muted/50 cursor-pointer"
     },
-    "streak_risk_banner": {
-      "placement": "Absolute top of the layout, above the HomeBanner.",
-      "styling": "Thin conditional alert. bg-primary/10 border-2 border-primary text-primary rounded-xl px-4 py-2 font-nunito font-bold flex items-center justify-between"
+    "overlay_type": {
+      "mobile": "Drawer (bottom sheet) for easy thumb reach, preventing navigation disruption.",
+      "desktop": "Centered Dialog. Use a responsive wrapper (Dialog on md+ screens, Drawer on small screens).",
+      "behavior": "Dims the background without fully obscuring the scan page context."
     },
-    "seasonal_section": {
-      "label": "Seasonal Events / What's in Season",
-      "conditional_behavior": {
-        "active_hunt": "When Holiday Hunt IS active: Render a 2-column grid on desktop (grid-cols-1 md:grid-cols-2 gap-6). Holiday Hunt takes the left slot (using --primary accents), Spotlight Card takes the right slot (using --secondary accents).",
-        "inactive_hunt": "When Holiday Hunt IS NOT active: Do not render an empty space. The Spotlight Card (always present) spans full width (col-span-full). To prevent awkward stretching on desktop, style the Spotlight Card with an internal flex-row layout (image left, content right) on md+ screens."
+    "mental_model_split": {
+      "structure": "Two distinct sections stacked vertically inside the overlay, separated by a visual divider.",
+      "section_1_background": "Uses Shadcn Tabs for the 6 modes (Default, Color, Gradient, Pattern, AI Scene, From Photo).",
+      "section_2_finish": "A horizontal group of 3 chunky toggle buttons (None, Duotone, Card) acting as post-effects."
+    },
+    "ai_scene_progressive_disclosure": {
+      "visible_by_default": "Popular (horizontal scroll), Setting (thumbnail grid), Vibe (thumbnail grid).",
+      "hidden_by_default": "Time of day, Weather, Custom text area.",
+      "toggle": "Shadcn Collapsible component triggered by a 'More options' button with a chevron icon."
+    },
+    "thumbnail_grids": {
+      "pattern": {
+        "type": "Pure CSS",
+        "implementation": "Use repeating-linear-gradient for grid/checkered, radial-gradient for halftone. CSS patterns are fast and resolution-independent.",
+        "size": "w-12 h-12 rounded-xl",
+        "grid": "grid-cols-3 sm:grid-cols-4 gap-3"
+      },
+      "setting_and_vibe": {
+        "type": "Pixel-art images",
+        "implementation": "Generated pixel-art assets representing the scene/lighting visually.",
+        "size": "aspect-[4/3] w-full rounded-xl object-cover",
+        "grid": "grid-cols-2 sm:grid-cols-3 gap-3"
       }
-    },
-    "daily_weekly_section": {
-      "label": "Your Dailies / Daily & Weekly Quests",
-      "layout": "grid grid-cols-1 md:grid-cols-2 gap-6",
-      "content": "Left side: Daily Quests card. Right side: Weekly Challenge card. Both use standard card-cozy classes."
-    },
-    "cards_general": {
-      "base_classes": "bg-card rounded-2xl border-2 border-b-4 border-border p-6 flex flex-col gap-4 transition-transform hover:-translate-y-1 hover:shadow-lg",
-      "note": "Maintain the 'card-cozy' chunky bottom border aesthetic strictly."
     }
   },
   "motion": {
-    "rules": "Must be reduced-motion safe.",
-    "entrance": "Use framer-motion for a subtle staggered fade-in + slight slide-up (y: 10 -> 0) on the section wrappers.",
-    "accessibility": "Wrap motion configurations with useReducedMotion hook checks or Tailwind's motion-safe: prefix. If reduced motion is preferred, fallback to simple opacity transitions (opacity: 0 -> 1) with no y-axis translation.",
-    "hover": "Interactive cards should have a subtle motion-safe:hover:-translate-y-1 and transition-all duration-200."
+    "safe_animations": "Use transform transitions for button presses (translate-y). Ensure all animations respect prefers-reduced-motion via Tailwind's motion-safe/motion-reduce variants.",
+    "drawer_transition": "Smooth slide-up from bottom (Drawer default)."
   },
+  "accessibility": {
+    "data_testids": "Every interactive element MUST have a kebab-case data-testid (e.g., 'customize-background-trigger', 'tab-ai-scene', 'select-finish-duotone').",
+    "focus": "Clear focus rings (focus-visible:ring-2 focus-visible:ring-primary) on all buttons, tabs, and inputs.",
+    "aria": "Use aria-expanded on the 'More options' toggle. Tabs must have appropriate aria roles."
+  },
+  "media": {
+    "thumbnail_asset_spec": {
+      "format": "PNG with crisp nearest-neighbor scaling (if scaling up) to preserve pixel-art look.",
+      "dimensions": "160x120px (4:3 aspect ratio) to keep asset size small while maintaining chunkiness.",
+      "settings_examples": "coastal-road, city-night, mountain-pass, forest-trail, desert-highway.",
+      "vibes_examples": "golden-hour, neon-synth, moody-rain, lofi-chill, sunny-day."
+    }
+  },
+  "component_path": {
+    "main_picker": "/app/frontend/src/components/BackgroundPicker.jsx"
+  },
+  "instructions_to_main_agent": [
+    "Replace the inline BackgroundPicker with a collapsed trigger button on the Scan page.",
+    "Implement a responsive Drawer (mobile) / Dialog (desktop) to house the picker content.",
+    "Inside the overlay, create two main structural blocks: '1. BACKGROUND' and '2. FINISH'.",
+    "For 'BACKGROUND', use shadcn Tabs to navigate between Default, Color, Gradient, Pattern, AI Scene, and From Photo.",
+    "For 'FINISH', use a simple horizontal flex container with 3 chunky buttons (None, Duotone, Card).",
+    "In the 'AI Scene' tab, implement Shadcn Collapsible. Put Popular, Setting, and Vibe outside the CollapsibleContent, and Time, Weather, and Custom Text Area inside it.",
+    "Replace text chips for Setting, Vibe, and Pattern with visual grids as defined in the layouts section.",
+    "Ensure the 'card-cozy' chunky style (rounded-2xl border-2 border-b-4 border-border) is applied to thumbnails, cards, and primary buttons.",
+    "Strictly use semantic HSL tokens (e.g., bg-primary, bg-card). Do NOT use hardcoded hex colors."
+  ],
   "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
-    "You tend to converge toward generic, 'on distribution' outputs. In frontend design, this creates what users call the 'AI slop' aesthetic. Avoid this: make creative, distinctive frontends that surprise and delight.",
-    "CRITICAL: DO NOT use complete `transparent` background in header, overlays, any surface that has content under it.",
-    "All interactive and key informational elements MUST include a `data-testid` attribute to facilitate robust automated testing. Format: kebab-case, role-based (e.g., data-testid='daily-quest-claim-button').",
-    "You MUST NOT apply universal transition. Eg: `transition: all`. Always add transitions for specific properties like transform, colors.",
-    "You MUST NOT center align the app container, ie do not add `.App { text-align: center; }` in the css file. This disrupts the human natural reading flow of text.",
-    "Every interaction needs micro-animations - hover states, focus states, and transitions. Static = dead.",
+    "Avoid generic, 'on distribution' outputs. In frontend design, this creates what users call the 'AI slop' aesthetic.",
+    "Create depth through layered design elements with z-index hierarchy and tactile borders.",
+    "NEVER use AI assistant Emoji characters (like \ud83e\udd16\ud83e\udde0) for icons.",
+    "Every interaction needs micro-animations - hover states, active states (button press). Static = dead.",
     "Use 2-3x more spacing than feels comfortable. Cramped designs look cheap.",
-    "Do not invent new Tailwind arbitrary colors (like bg-[#ffcc00]). ONLY use the HSL variables.",
-    "Do not use Shadcn for core creative layouts if it breaks the retro chunky aesthetic. Construct raw HTML+Tailwind for the structural cards using the 'card-cozy' borders."
+    "Prioritize using pre-existing components from src/components/ui when applicable.",
+    "You MUST NOT center align the app container, i.e., do not add `.App { text-align: center; }` in the css file.",
+    "Ensure all buttons use the modern chunky pixel-art style defined for the app.",
+    "All interactive and key informational elements MUST include a `data-testid` attribute to facilitate robust automated testing."
   ]
 }
