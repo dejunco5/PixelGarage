@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Route as RouteIcon, Loader2, Trash2, Flame,
-  Globe, Lock, User, Radio, MousePointerClick, Upload, Navigation, Download, MapPinned, PenLine,
+  Globe, Lock, EyeOff, User, Radio, MousePointerClick, Upload, Navigation, Download, MapPinned, PenLine,
 } from "lucide-react";
 import api from "@/lib/api";
 import { SkeletonCard } from "@/components/Skeleton";
@@ -14,6 +14,18 @@ import ReactionBar from "@/components/ReactionBar";
 import { RouteTagSelector, RouteTagChips } from "@/components/RouteTags";
 import SignUpNudge from "@/components/SignUpNudge";
 import ShareMenu from "@/components/ShareMenu";
+
+// Owner cycles Private → Unlisted → Public → Private.
+const VIS_META = {
+  private: { label: "Private", Icon: EyeOff, next: "unlisted" },
+  unlisted: { label: "Unlisted", Icon: Lock, next: "public" },
+  public: { label: "Public", Icon: Globe, next: "private" },
+};
+const VIS_TOAST = {
+  private: "Route is now private — only you can see it",
+  unlisted: "Route is now unlisted — shareable by link",
+  public: "Route is now public",
+};
 
 const SOURCE_META = {
   live: { label: "Recorded", Icon: Radio },
@@ -43,13 +55,13 @@ export default function RouteDetailContent({ id, variant = "page", onClose, onDe
 
   const toggleVisibility = async () => {
     if (togglingVis) return;
-    const next = route.visibility === "public" ? "unlisted" : "public";
+    const next = (VIS_META[route.visibility] || VIS_META.private).next;
     const prev = route.visibility;
     setTogglingVis(true);
     setRoute((r) => ({ ...r, visibility: next }));
     try {
       await api.put(`/routes/${id}/visibility`, { visibility: next });
-      toast.success(next === "public" ? "Route is now public" : "Route is now unlisted");
+      toast.success(VIS_TOAST[next]);
     } catch {
       setRoute((r) => ({ ...r, visibility: prev }));
       toast.error("Couldn't update visibility. Please try again.");
@@ -220,11 +232,7 @@ ${trkpts}
                   data-testid="route-visibility-toggle"
                   onClick={toggleVisibility}
                   disabled={togglingVis}
-                  title={
-                    route.visibility === "public"
-                      ? "Public — tap to make unlisted"
-                      : "Unlisted — tap to make public"
-                  }
+                  title={`${(VIS_META[route.visibility] || VIS_META.private).label} — tap to change`}
                   className={`flex items-center gap-1 rounded-full border-2 px-2 py-0.5 font-fredoka text-[11px] font-semibold transition-colors disabled:opacity-60 ${
                     route.visibility === "public"
                       ? "border-primary/40 bg-primary/10 text-primary hover:bg-primary/20"
@@ -233,12 +241,13 @@ ${trkpts}
                 >
                   {togglingVis ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
-                  ) : route.visibility === "public" ? (
-                    <Globe className="h-3 w-3" />
                   ) : (
-                    <Lock className="h-3 w-3" />
+                    (() => {
+                      const I = (VIS_META[route.visibility] || VIS_META.private).Icon;
+                      return <I className="h-3 w-3" />;
+                    })()
                   )}
-                  {route.visibility === "public" ? "Public" : "Unlisted"}
+                  {(VIS_META[route.visibility] || VIS_META.private).label}
                 </button>
               ) : (
                 <span
@@ -248,8 +257,11 @@ ${trkpts}
                       : "border-border bg-muted text-muted-foreground"
                   }`}
                 >
-                  {route.visibility === "public" ? <Globe className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
-                  {route.visibility === "public" ? "Public" : "Unlisted"}
+                  {(() => {
+                    const I = (VIS_META[route.visibility] || VIS_META.private).Icon;
+                    return <I className="h-3 w-3" />;
+                  })()}
+                  {(VIS_META[route.visibility] || VIS_META.private).label}
                 </span>
               )}
               <span className="flex items-center gap-1 rounded-full border-2 border-border bg-muted px-2 py-0.5 font-fredoka text-[11px] font-semibold text-muted-foreground">

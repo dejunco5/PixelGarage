@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Route as RouteIcon, Clock, CalendarDays, User, Car, Globe, Lock, MapPinned, Trash2,
+  Route as RouteIcon, Clock, CalendarDays, User, Car, Globe, Lock, EyeOff, MapPinned, Trash2,
 } from "lucide-react";
 import RoutePreview from "@/components/RoutePreview";
 import ReactionBar from "@/components/ReactionBar";
@@ -58,8 +58,8 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
               : "border-border bg-card text-muted-foreground"
           }`}
         >
-          {isPublic ? <Globe className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
-          {isPublic ? "Public" : "Unlisted"}
+          {isPublic ? <Globe className="h-3 w-3" /> : r.visibility === "private" ? <EyeOff className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
+          {isPublic ? "Public" : r.visibility === "private" ? "Private" : "Unlisted"}
         </span>
       </div>
 

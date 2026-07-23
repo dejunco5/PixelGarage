@@ -140,7 +140,7 @@ class RouteNotesUpdate(BaseModel):
 
 
 class RouteVisibilityUpdate(BaseModel):
-    visibility: Literal["public", "unlisted"]
+    visibility: Literal["public", "unlisted", "private"]
 
 
 class CollectRequest(BaseModel):
@@ -165,7 +165,7 @@ class RouteCreate(BaseModel):
     duration_sec: Optional[int] = None
     source: Literal["live", "manual", "gpx"] = "live"
     vehicle_id: Optional[str] = None
-    visibility: Literal["public", "unlisted"] = "unlisted"
+    visibility: Literal["public", "unlisted", "private"] = "private"
     driven_at: Optional[str] = None
     tags: Optional[List[str]] = None
 
