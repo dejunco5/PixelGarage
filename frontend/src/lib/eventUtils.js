@@ -103,8 +103,17 @@ export function isoToLocalInput(iso) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export function fmtMiles(km) {
+export function fmtDistanceAway(km) {
   if (km == null) return null;
-  const mi = km * 0.621371;
-  return mi < 10 ? `${mi.toFixed(1)} mi away` : `${Math.round(mi)} mi away`;
+  let unit = "km";
+  try {
+    if (localStorage.getItem("pg-distance-unit") === "mi") unit = "mi";
+  } catch {
+    /* ignore */
+  }
+  if (unit === "mi") {
+    const mi = km * 0.621371;
+    return mi < 10 ? `${mi.toFixed(1)} mi away` : `${Math.round(mi)} mi away`;
+  }
+  return km < 10 ? `${km.toFixed(1)} km away` : `${Math.round(km)} km away`;
 }

@@ -521,7 +521,7 @@ export default function MapPage() {
                     </p>
                     <p className="truncate font-nunito text-xs text-muted-foreground">
                       by {t.user_name || "Anon"}
-                      {t.distance_km ? ` · ${t.distance_km} km` : ""}
+                      {t.distance_km ? ` · ${formatDistance(t.distance_km)}` : ""}
                     </p>
                   </div>
                   <span className="flex shrink-0 items-center gap-1 rounded-full bg-muted px-2.5 py-1 font-fredoka text-sm font-bold text-foreground">
