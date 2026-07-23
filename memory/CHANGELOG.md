@@ -1234,3 +1234,9 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - `LocationPicker.jsx` (scan) now uses it — replacing the old two-button ShieldOff/ShieldCheck "Exact/Obscured" toggle. Keeps the scan map's dashed radius circle (primary, ~500 m). Scan-appropriate helper wording ("exact spot" instead of "address"). Toggle now shows only after a pin is placed.
 - `EventForm.jsx` now renders the same shared component (verbatim extraction; testids event-precision-exact/obscured preserved). Its EventLocationPicker dashed circle unchanged.
 - Result: both surfaces present an identical exact/fuzzy control + the dotted radius circle. Verified via screenshot on Scan (Exact = no circle "The exact pin is shown to everyone."; Fuzzy = dashed orange circle + "Only an approximate area (~500 m)..."). Frontend compiled clean.
+
+## Precision toggle copy + settings-respect (2026-06 fork)
+- Removed "(~500 m)" from the approximate-location helper text in both scan and event pickers.
+- Renamed the toggle's second option "Fuzzy" → "Approx." to match the Settings "Default scan location" wording.
+- Scan now RESPECTS the saved `defaultPrecision` setting even when it arrives via async account hydration after the page mounts (added a `useEffect` syncing precision to `settings.defaultPrecision`). Events already read it on form-open. Both location surfaces also stay gated by `locationEnabled` (scan picker + events near-me/browse) as before.
+- Verified e2e: set Settings default to Approx → Scan opened with Approx pre-selected + dashed circle + "Only an approximate area is shared — the exact spot stays private." Demo account default reset to exact.
