@@ -55,7 +55,7 @@ function Badge({ children, tone = "muted" }) {
   );
 }
 
-function Sparkline({ data, testid }) {
+function Sparkline({ data, testid, className = "" }) {
   if (!data || data.length < 2) return null;
   const w = 64, h = 24, pad = 2;
   const max = Math.max(...data), min = Math.min(...data);
@@ -70,10 +70,10 @@ function Sparkline({ data, testid }) {
   const area = `${line} L${pts[pts.length - 1][0].toFixed(1)},${h - pad} L${pts[0][0].toFixed(1)},${h - pad} Z`;
   const [lx, ly] = pts[pts.length - 1];
   return (
-    <svg data-testid={testid} width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="shrink-0 overflow-visible" aria-hidden="true">
+    <svg data-testid={testid} viewBox={`0 0 ${w} ${h}`} className={`overflow-visible ${className}`} aria-hidden="true">
       <path d={area} fill="hsl(var(--primary))" fillOpacity="0.12" />
-      <path d={line} fill="none" stroke="hsl(var(--primary))" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx={lx} cy={ly} r="2.2" fill="hsl(var(--primary))" />
+      <path d={line} fill="none" stroke="hsl(var(--primary))" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      <circle cx={lx} cy={ly} r="2.2" fill="hsl(var(--primary))" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
@@ -87,16 +87,22 @@ function StatCard({ Icon, label, value, testid, trend, onClick, active }) {
       role={clickable ? "button" : undefined}
       tabIndex={clickable ? 0 : undefined}
       onKeyDown={clickable ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } } : undefined}
-      className={`card-cozy flex items-center gap-3 p-4 ${clickable ? "cursor-pointer transition-colors hover:border-primary/60" : ""} ${active ? "border-primary ring-2 ring-primary/30" : ""}`}
+      className={`card-cozy flex flex-col gap-2 p-4 lg:flex-row lg:items-center lg:gap-3 ${clickable ? "cursor-pointer transition-colors hover:border-primary/60" : ""} ${active ? "border-primary ring-2 ring-primary/30" : ""}`}
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
-        <Icon className="h-5 w-5" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="font-fredoka text-2xl font-bold leading-none text-foreground">{value ?? "—"}</p>
-        <p className="mt-1 font-vt323 text-xs uppercase tracking-wider text-muted-foreground">{label}</p>
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+          <Icon className="h-5 w-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-fredoka text-2xl font-bold leading-none text-foreground">{value ?? "—"}</p>
+          <p className="mt-1 truncate font-vt323 text-xs uppercase tracking-wider text-muted-foreground">{label}</p>
+        </div>
       </div>
-      {trend && trend.length >= 2 && <Sparkline data={trend} testid={testid ? `${testid}-spark` : undefined} />}
+      {trend && trend.length >= 2 && (
+        <span className="lg:ml-auto lg:shrink-0">
+          <Sparkline data={trend} className="h-9 w-24 lg:h-6 lg:w-16" testid={testid ? `${testid}-spark` : undefined} />
+        </span>
+      )}
     </div>
   );
 }
