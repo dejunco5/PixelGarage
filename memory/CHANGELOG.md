@@ -1408,3 +1408,8 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
   - reactions.user_id (reaction_user): delete-user/demo-cleanup remove a user's reactions by user_id — the (target_type,target_id,user_id) index couldn't serve it.
   - payment_transactions.user_id, event_checkins.user_id: delete-user cascade.
 - NOTES (acceptable, not changed): admin_list_reports does one indexed id-lookup per grouped report (bounded to 500, admin-only, now O(log n)); admin small-collection count queries (dmca/contact/bug unread) are low-volume; user_sessions has no TTL (pre-existing — sessions rely on session_token checks, orphans cleaned on user delete).
+
+## 2026-07-24 (cont.) — Session TTL (auto-expire old sessions)
+- auth.create_session now also writes expires_at_ts (a BSON Date mirror of the ISO expires_at string). SESSION_DAYS=7 unchanged.
+- server.py startup: backfills expires_at_ts on legacy sessions via $toDate pipeline, then creates a TTL index `sessions_ttl` on expires_at_ts with expireAfterSeconds=0 — MongoDB now auto-deletes sessions once expired (~60s TTL-monitor granularity). App-level lazy expiry in get_current_user() is unchanged and remains authoritative (per integration_expert playbook).
+- VERIFIED: TTL index present ({expires_at_ts:1}, expireAfterSeconds 0); new session doc stores expires_at_ts as a real datetime 7d out; all 5 existing sessions backfilled (0 legacy missing the field). Auth flow untouched. Probe/test data cleaned up.
