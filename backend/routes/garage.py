@@ -3,10 +3,11 @@ import re
 import base64
 
 import httpx
-from fastapi import APIRouter, HTTPException, Depends, Query
+from fastapi import APIRouter, HTTPException, Depends, Query, Request
 
 from core.db import db
 from core.deps import current_user
+from core.ratelimit import enforce_ai_rate
 from models.schemas import CarRecord, NotesUpdate, CollectRequest, OwnedUpdate
 from services.ai import strip_data_url, generate_vehicle_blurb, generate_sprite
 from services.storage import store_value, store_if, load_bytes_sync
@@ -165,9 +166,10 @@ async def update_owned(record_id: str, req: OwnedUpdate, user: dict = Depends(cu
 
 
 @router.post("/garage/{record_id}/regenerate-sprite")
-async def regenerate_sprite(record_id: str, user: dict = Depends(current_user)):
+async def regenerate_sprite(record_id: str, request: Request, user: dict = Depends(current_user)):
     """Owner-only. Re-render the sprite from the stored original photo through the
     current pixel-art pipeline (default background)."""
+    await enforce_ai_rate(user["user_id"], request)
     doc = await db.car_records.find_one({"id": record_id, "user_id": user["user_id"]})
     if not doc:
         raise HTTPException(status_code=404, detail="Record not found")
@@ -364,7 +366,7 @@ async def garage_shareable(user: dict = Depends(current_user)):
 
 
 @router.get("/garage/{record_id}/blurb")
-async def vehicle_blurb(record_id: str, user: dict = Depends(current_user)):
+async def vehicle_blurb(record_id: str, request: Request, user: dict = Depends(current_user)):
     """Lazily generate (and cache) a short paragraph about THIS specific vehicle,
     from its scanned photo. Independent of the /vehicle-info summary."""
     doc = await db.car_records.find_one(
@@ -393,6 +395,7 @@ async def vehicle_blurb(record_id: str, user: dict = Depends(current_user)):
     if not clean_b64:
         return {"blurb": ""}
 
+    await enforce_ai_rate(user["user_id"], request)
     blurb = await generate_vehicle_blurb(clean_b64, doc)
     if blurb:
         await db.car_records.update_one({"id": record_id}, {"$set": {"vehicle_blurb": blurb}})

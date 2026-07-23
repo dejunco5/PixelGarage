@@ -1453,3 +1453,11 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - DISCOVER DOUBLE-AD FIX: ad-feed-end (FeedPage) was rendered outside the feed-view div, so it showed on Discover alongside ad-community (two bottom ads). Moved ad-feed-end inside the feed-view div — Discover now shows a single bottom ad (ad-community).
 - GARAGE ROUTES AD: added ad-garage-routes-end after the RoutesGrid (the vehicles grid already had mid+end ads; the Routes tab had none). Verified via screenshot on the Routes tab.
 - Full ad slot inventory (all slot="" pending real IDs, all hidden for Pro): feed top/mid/end, ad-community, scan-bottom, garage mid/end, ad-garage-routes-end, map-bottom, ad-profile, ad-route-detail, ad-event-detail, sticky-ad-slot.
+
+## 2026-07-24 (cont.) — Pre-publish security audit + fixes
+- Audit verdict: CONDITIONAL PASS. Core model sound (require_admin on all admin routes, founder/self delete guards w/ normalized email, Stripe webhook sig + server pricing, IDOR/owner scoping, coord fuzzing, path-traversal/SSRF guards, report throttle). No critical/high.
+- FIXED (SEC-001, Medium — was launch-relevant): removed scan quota left AI endpoints unthrottled. Added core/ratelimit.py enforce_ai_rate (per-user 20 / per-IP 40 per rolling 10min → 429 "doing that too fast"); events in ai_rate_events with TTL (1800s) + user/ip indexes. Wired into POST /recognize, POST /vehicle-info, GET /garage/{id}/blurb (after cache/guest early-return, only when it would call AI), POST /garage/{id}/regenerate-sprite. This is an ABUSE throttle, not the removed monthly quota — normal use never hits it.
+- FIXED (P3): /public/scan/{id} (community.py) now 404s a collected record whose owner is locked/guest for non-owners (matches feed/map exclusions). Verified: other→404, normal→200.
+- FIXED (P3): share.py _base_url now sanitizes the X-Forwarded-Host to valid host chars (falls back to request netloc), neutralizing Host reflection into share HTML/OG tags without pinning to an allowlist (avoids breaking prod share URLs).
+- NOT changed (accepted P3): support/bug/DMCA intake anonymous+unthrottled (add captcha later); registration 409 email enumeration.
+- VERIFIED via curl: AI 429 at cap; locked-owner scan hidden; normal scan 200. Test data cleaned (founder-only DB).

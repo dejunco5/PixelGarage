@@ -192,6 +192,10 @@ async def startup():
     # delete-user cascade purges these by user_id.
     await db.payment_transactions.create_index("user_id", name="payments_user")
     await db.event_checkins.create_index("user_id", name="checkins_user")
+    # Anti-abuse throttle events for AI endpoints; auto-expire after the window.
+    await db.ai_rate_events.create_index([("user_id", 1), ("ts", -1)], name="ai_rate_user")
+    await db.ai_rate_events.create_index([("ip", 1), ("ts", -1)], name="ai_rate_ip")
+    await db.ai_rate_events.create_index("ts", expireAfterSeconds=1800, name="ai_rate_ttl")
     # Reactions grow fast (every heart/rock/eyes). Index the hot query shapes:
     # counts/summarize match (target_type,target_id); toggle + my-reaction add user_id.
     await db.reactions.create_index(

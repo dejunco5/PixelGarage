@@ -1,10 +1,11 @@
 import re
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 from core.db import db
 from core.deps import current_user
+from core.ratelimit import enforce_ai_rate
 from models.schemas import VehicleInfoRequest
 from services.ai import generate_vehicle_info
 
@@ -44,7 +45,8 @@ def _payload(doc, from_cache):
 
 
 @router.post("/vehicle-info")
-async def vehicle_info(req: VehicleInfoRequest, user: dict = Depends(current_user)):
+async def vehicle_info(req: VehicleInfoRequest, request: Request, user: dict = Depends(current_user)):
+    await enforce_ai_rate(user["user_id"], request)
     make = (req.make or "").strip()
     model = (req.model or "").strip()
     mm_key = f"{make}|{model}".lower()

@@ -359,8 +359,13 @@ async def public_scan(record_id: str, user: dict = Depends(current_user)):
     doc = await db.car_records.find_one({"id": record_id, "collected": {"$ne": False}}, {"_id": 0})
     if not doc:
         raise HTTPException(status_code=404, detail="Scan not found")
+    is_owner = doc.get("user_id") == user.get("user_id")
+    # Hide content from locked/guest owners from everyone but the owner
+    # themselves, matching the feed/map exclusions.
+    if not is_owner and (doc.get("owner_locked") or doc.get("guest")):
+        raise HTTPException(status_code=404, detail="Scan not found")
     # `notes` is owner-private; only the owner sees it on their shared scan.
-    if doc.get("user_id") != user.get("user_id"):
+    if not is_owner:
         doc.pop("notes", None)
     return doc
 
