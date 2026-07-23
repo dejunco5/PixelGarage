@@ -9,14 +9,15 @@ const api = axios.create({
 });
 
 // ---- TEMP DEV TOOL: force loading state to inspect skeletons app-wide ----
-// Enable:  add ?forceLoading=1 to any URL (persists). Disable: ?forceLoading=0
-// While active, all non-auth GET requests are held for ~2 min so every list/
-// card/page stays in its skeleton state. Auth/session calls are excluded so
-// you stay logged in and pages still render. Remove this block when done.
+// Currently UNIVERSALLY ON: every non-auth GET is held ~2 min so all skeletons
+// stay visible on every page/session. Turn OFF with ?forceLoading=0 (persists).
+// Turn back ON with ?forceLoading=1. Auth/session calls are excluded so you stay
+// logged in and pages still render. Remove this whole block when done testing.
+const FORCE_LOADING_DEFAULT = true;
 try {
   const p = new URLSearchParams(window.location.search);
   if (p.has("forceLoading")) {
-    if (p.get("forceLoading") === "0") localStorage.removeItem("pg-force-skeletons");
+    if (p.get("forceLoading") === "0") localStorage.setItem("pg-force-skeletons", "0");
     else localStorage.setItem("pg-force-skeletons", "1");
   }
 } catch {
@@ -24,9 +25,12 @@ try {
 }
 const forceSkeletons = () => {
   try {
-    return localStorage.getItem("pg-force-skeletons") === "1";
+    const v = localStorage.getItem("pg-force-skeletons");
+    if (v === "0") return false;
+    if (v === "1") return true;
+    return FORCE_LOADING_DEFAULT;
   } catch {
-    return false;
+    return FORCE_LOADING_DEFAULT;
   }
 };
 api.interceptors.request.use((config) => {
