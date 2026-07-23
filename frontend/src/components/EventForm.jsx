@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { Loader2, MapPin, X, Search, MapPinned, Crosshair, EyeOff } from "lucide-react";
+import { Loader2, MapPin, X, Search, MapPinned, Crosshair } from "lucide-react";
 import api, { formatApiError } from "@/lib/api";
 import { placeLabelFromAddress } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
 import EventLocationPicker from "@/components/EventLocationPicker";
+import PrecisionToggle from "@/components/PrecisionToggle";
 import { EVENT_TYPES, RECURRENCE_OPTIONS, isoToLocalInput } from "@/lib/eventUtils";
 import {
   Dialog,
@@ -256,27 +257,13 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
         )}
 
         {loc && (
-          <div className="mt-1 flex flex-col gap-1.5">
-            <span className="font-nunito text-xs text-muted-foreground">How precise should the public location be?</span>
-            <div className="inline-flex w-fit gap-1 rounded-xl border-2 border-border bg-card p-1">
-              <button type="button" data-testid="event-precision-exact" onClick={() => setPrecision("exact")}
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors ${
-                  precision === "exact" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
-                }`}>
-                <MapPin className="h-3.5 w-3.5" /> Exact
-              </button>
-              <button type="button" data-testid="event-precision-obscured" onClick={() => setPrecision("obscured")}
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors ${
-                  precision === "obscured" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
-                }`}>
-                <EyeOff className="h-3.5 w-3.5" /> Fuzzy
-              </button>
-            </div>
-            <span className="font-nunito text-xs text-muted-foreground">
-              {precision === "obscured"
-                ? "Only an approximate area (~500 m) is shared — the exact address stays private."
-                : "The exact pin and address are shown to everyone."}
-            </span>
+          <div className="mt-1">
+            <PrecisionToggle
+              precision={precision}
+              setPrecision={setPrecision}
+              exactTestId="event-precision-exact"
+              fuzzyTestId="event-precision-obscured"
+            />
           </div>
         )}
       </div>

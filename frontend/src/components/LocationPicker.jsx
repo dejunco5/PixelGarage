@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { MapContainer, TileLayer, Marker, Circle, useMapEvents, useMap } from "react-leaflet";
-import { MapPin, LocateFixed, ShieldCheck, ShieldOff } from "lucide-react";
+import { MapPin, LocateFixed } from "lucide-react";
 import { carIcon, themeColor } from "@/lib/mapUtils";
+import PrecisionToggle from "@/components/PrecisionToggle";
 
 function ClickHandler({ onPick }) {
   useMapEvents({
@@ -50,20 +51,6 @@ export default function LocationPicker({
       { enableHighAccuracy: true, timeout: 10000 }
     );
   };
-
-  const precisionBtn = (val, label, Icon) => (
-    <button
-      type="button"
-      data-testid={`precision-${val}`}
-      onClick={() => setPrecision(val)}
-      className={`flex items-center gap-2 px-3 py-2 text-sm ${
-        precision === val ? "btn-primary-cozy" : "btn-ghost-cozy"
-      }`}
-    >
-      <Icon className="h-3.5 w-3.5" />
-      {label}
-    </button>
-  );
 
   return (
     <div data-testid="location-picker" className="card-cozy mt-5 p-4">
@@ -136,15 +123,20 @@ export default function LocationPicker({
             </MapContainer>
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-            <p className="font-nunito text-sm text-muted-foreground">
-              {status || "Tap the map or drag the pin to adjust."}
-            </p>
-            <div className="flex gap-2">
-              {precisionBtn("exact", "Exact", ShieldOff)}
-              {precisionBtn("obscured", "Obscured", ShieldCheck)}
+          <p className="mt-3 font-nunito text-sm text-muted-foreground">
+            {status || "Tap the map or drag the pin to adjust."}
+          </p>
+
+          {location && (
+            <div className="mt-3">
+              <PrecisionToggle
+                precision={precision}
+                setPrecision={setPrecision}
+                exactHelp="The exact pin is shown to everyone."
+                fuzzyHelp="Only an approximate area (~500 m) is shared — the exact spot stays private."
+              />
             </div>
-          </div>
+          )}
         </>
       )}
     </div>
