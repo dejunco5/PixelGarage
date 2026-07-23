@@ -469,6 +469,7 @@ export default function FeedPage() {
           <SceneShowcase />
         </div>
         <CommunityPanel onVibeClick={handleVibeClick} onTraitClick={handleTraitClick} onTypeClick={handleTypeClick} />
+        <AdSlot slot="" testid="ad-community" nudge className="mt-8" />
       </div>
 
       {view === "events" && <EventsPanel autoHost={searchParams.get("host") === "1"} />}

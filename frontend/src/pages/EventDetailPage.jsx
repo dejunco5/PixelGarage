@@ -1,6 +1,7 @@
 import { useParams, useLocation, useNavigate, Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import EventDetail from "@/components/EventDetail";
+import AdSlot from "@/components/AdSlot";
 
 // Full standalone event page — used for direct/shared /events/:id links and on
 // larger viewports. In-app navigation on mobile uses the bottom drawer instead.
@@ -19,6 +20,7 @@ export default function EventDetailPage() {
         <ArrowLeft className="h-4 w-4" /> Back to Events
       </Link>
       <EventDetail key={id} eventId={id} onChanged={() => {}} />
+      <AdSlot slot="" testid="ad-event-detail" className="mt-8" />
     </div>
   );
 }

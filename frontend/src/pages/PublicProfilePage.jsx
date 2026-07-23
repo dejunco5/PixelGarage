@@ -15,6 +15,7 @@ import { refreshNotifications } from "@/lib/notifications";
 import ProfileStandings from "@/components/ProfileStandings";
 import TierPills from "@/components/TierPills";
 import LicenseCard from "@/components/LicenseCard";
+import AdSlot from "@/components/AdSlot";
 import { ringClass } from "@/lib/tier";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
@@ -313,6 +314,7 @@ export default function PublicProfilePage() {
           </div>
         )}
       </div>
+      <AdSlot slot="" testid="ad-profile" className="mt-8" />
     </div>
   );
 }
