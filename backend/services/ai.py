@@ -15,7 +15,7 @@ from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent
 
 from core.config import (
     EMERGENT_LLM_KEY, VISION_MODEL, IMAGE_MODEL, LLM_MAX_EDGE, LLM_JPEG_QUALITY,
-    OPENAI_API_KEY,
+    OPENAI_API_KEY, TEXT_FAST_MODEL,
 )
 from services.sprites import finalize_sprite
 
@@ -111,7 +111,10 @@ async def recognize_car(image_b64: str) -> dict:
             "rocking horses). When in doubt, require BOTH the 'can ride' and 'multiple moving parts' "
             "conditions. Given a photo, identify the vehicle and respond ONLY with strict JSON."
         ),
-    ).with_model("gemini", VISION_MODEL)
+    ).with_model("gemini", VISION_MODEL).with_params(
+        temperature=0.2,
+        extra_body={"generationConfig": {"response_mime_type": "application/json"}},
+    )
 
     prompt = (
         "Identify the vehicle in this image. Respond ONLY with a JSON object using exactly these keys: "
@@ -356,7 +359,10 @@ async def moderate_scene_prompt(text: str) -> tuple[bool, str]:
             "You are a strict content moderator for a family-friendly vehicle app. Users describe a "
             "background SCENE/SETTING for a pixel-art vehicle sprite. Respond ONLY with strict JSON."
         ),
-    ).with_model("gemini", VISION_MODEL)
+    ).with_model("gemini", TEXT_FAST_MODEL).with_params(
+        temperature=0.1,
+        extra_body={"generationConfig": {"response_mime_type": "application/json"}},
+    )
     prompt = (
         f'Evaluate this user scene description: "{text}"\n'
         "Reject it if it contains sexual/NSFW content, nudity, gore, hate, harassment, slurs, "
@@ -482,7 +488,10 @@ async def generate_vehicle_info(make: str, model: str, year: str, vtype: str,
             "(cars, motorcycles, trucks, airplanes, boats, trains, tractors, etc.). Provide "
             "accurate, concise, factual reference information. Respond ONLY with strict JSON."
         ),
-    ).with_model("gemini", VISION_MODEL)
+    ).with_model("gemini", VISION_MODEL).with_params(
+        temperature=0.2,
+        extra_body={"generationConfig": {"response_mime_type": "application/json"}},
+    )
 
     yr = f" ({year})" if year else ""
     trim_str = f" {trim.strip()}" if trim and trim.strip() else ""
@@ -547,7 +556,7 @@ async def generate_vehicle_blurb(clean_b64: str, car: dict) -> str:
             "SPECIFIC vehicle shown in a photo. You describe only the vehicle itself, never its "
             "surroundings."
         ),
-    ).with_model("gemini", VISION_MODEL)
+    ).with_model("gemini", TEXT_FAST_MODEL)
 
     descriptor = f"{car.get('year','')} {car.get('color','')} {car.get('make','')} {car.get('model','')}".strip()
     prompt = (
