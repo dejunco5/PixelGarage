@@ -1295,3 +1295,9 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 ## Skeleton rollout — regression verified (2026-06 fork)
 - Testing agent iter101: frontend 100%, zero console errors, no regressions. Every page (Home, Scan, Community Feed/Discover/Events, Map, Garage Vehicles/Routes/Types, Profile, Settings) renders; skeletons transition to real content or valid empty-states (no stuck skeletons); notification popover + vehicle/route/event detail dialogs load; Deep Sea dark theme good contrast; mobile 390x844 no overflow.
 - Note: "Midnight" = base `.dark` (picker label differs); all dark themes verified working.
+
+## Staggered fade-in + delay-based loading dev tool (2026-06 fork)
+- Removed the universal always-on force-loading hack.
+- New opt-in dev tool (frontend/src/lib/api.js), OFF by default: `?loadingDelay=<ms>` delays every non-auth GET by that many ms (persists; cap 15s), so you can watch skeleton -> staggered fade-in on each navigation. Turn off with `?loadingDelay=0`. Auth calls excluded.
+- Added staggered entrance animation: `pg-card-in` keyframe + `.stagger-children` (nth-child animation-delay up to ~480ms) in index.css. Applied to content grids: Community feed (both halves), Garage vehicle Gallery, RoutesGrid, and Events (happening + upcoming). Auto-disabled under global `.reduce-motion`.
+- Verified: garage shows skeleton during a 1.5s delay then content/empty-state; `?loadingDelay=0` clears the flag; compiles clean.

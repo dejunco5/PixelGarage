@@ -269,7 +269,7 @@ export default function EventsPanel({ autoHost = false }) {
                 <h3 className="font-fredoka text-base font-bold text-foreground">Happening now</h3>
                 <span className="rounded-full bg-primary/15 px-2 py-0.5 font-vt323 text-xs uppercase tracking-widest text-primary">{happening.length} live</span>
               </div>
-              <div data-testid="events-happening-grid" className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              <div data-testid="events-happening-grid" className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 stagger-children">
                 {happening.map((ev) => (
                   <EventCard
                     key={ev.id}
@@ -284,7 +284,7 @@ export default function EventsPanel({ autoHost = false }) {
             </div>
           )}
           {gridEvents.length > 0 && (
-            <div data-testid="events-grid" className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div data-testid="events-grid" className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 stagger-children">
               {gridEvents.map((ev) => (
                 <EventCard
                   key={ev.id}
