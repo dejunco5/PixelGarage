@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, useMap } from "react-leaflet";
-import { MapPin, User, Trash2, Loader2 } from "lucide-react";
+import { MapPin, User, Trash2, Loader2, Flag } from "lucide-react";
 import api, { API } from "@/lib/api";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
+import ReportDialog from "@/components/ReportDialog";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import SpriteVignette from "@/components/SpriteVignette";
 import ReactionBar from "@/components/ReactionBar";
@@ -53,6 +54,7 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
   const confirm = useConfirm();
   const [deleting, setDeleting] = useState(false);
   const [deleted, setDeleted] = useState(false);
+  const [showReport, setShowReport] = useState(false);
   const hasSprite = Boolean(item.sprite_image);
   const [mode, setMode] = useState(
     hasSprite && settings.defaultMedia === "sprite" ? "sprite" : "photo"
@@ -105,6 +107,7 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
     : place || `${obscured ? "≈ " : ""}${item.lat.toFixed(3)}, ${item.lng.toFixed(3)}`;
 
   const canAdminDelete = Boolean(user?.is_admin) && !user?.is_guest;
+  const canReport = Boolean(user) && !user?.is_guest && item.user_id && item.user_id !== user?.user_id;
 
   const adminDelete = async (e) => {
     e.stopPropagation();
@@ -291,16 +294,29 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
                 )}
               </div>
             )}
-            {canAdminDelete && (
-              <button
-                data-testid={`feed-admin-delete-${item.id}`}
-                onClick={adminDelete}
-                disabled={deleting}
-                className="mt-auto flex shrink-0 items-center justify-center gap-1.5 rounded-lg border-2 border-destructive/50 bg-destructive/10 px-3 py-1.5 font-fredoka text-xs font-semibold text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground disabled:opacity-60"
-              >
-                {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-                Delete (admin)
-              </button>
+            {(canReport || canAdminDelete) && (
+              <div className="mt-auto flex shrink-0 flex-wrap gap-1.5">
+                {canReport && (
+                  <button
+                    data-testid={`feed-report-${item.id}`}
+                    onClick={(e) => { e.stopPropagation(); setShowReport(true); }}
+                    className="flex items-center justify-center gap-1.5 rounded-lg border-2 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-muted-foreground transition-colors hover:border-destructive/50 hover:text-destructive"
+                  >
+                    <Flag className="h-3.5 w-3.5" /> Report
+                  </button>
+                )}
+                {canAdminDelete && (
+                  <button
+                    data-testid={`feed-admin-delete-${item.id}`}
+                    onClick={adminDelete}
+                    disabled={deleting}
+                    className="flex items-center justify-center gap-1.5 rounded-lg border-2 border-destructive/50 bg-destructive/10 px-3 py-1.5 font-fredoka text-xs font-semibold text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground disabled:opacity-60"
+                  >
+                    {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                    Delete (admin)
+                  </button>
+                )}
+              </div>
             )}
           </div>
           <div className="flex min-h-0 flex-1 flex-col gap-1.5">
@@ -372,6 +388,14 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
           </p>
         </DialogContent>
       </Dialog>
+
+      <ReportDialog
+        open={showReport}
+        onClose={() => setShowReport(false)}
+        targetType="vehicle"
+        targetId={item.id}
+        targetLabel={[item.make, item.model].filter(Boolean).join(" ")}
+      />
     </div>
   );
 }

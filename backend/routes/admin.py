@@ -404,3 +404,63 @@ async def read_all_dmca(_: dict = Depends(require_admin)):
 async def read_all_contact(_: dict = Depends(require_admin)):
     r = await db.support_requests.update_many({"read": False, "archived": {"$ne": True}}, {"$set": {"read": True}})
     return {"updated": r.modified_count}
+
+
+# ---- Unified content reports (vehicles / routes / events) ----
+
+class ReportClearRequest(BaseModel):
+    target_type: str
+    target_id: str
+
+
+_RPT_COLL = {"vehicle": "car_records", "route": "routes", "event": "events"}
+
+
+async def _report_content_summary(target_type: str, target_id: str):
+    if target_type == "vehicle":
+        d = await db.car_records.find_one({"id": target_id}, {"_id": 0, "user_id": 1, "user_name": 1, "make": 1, "model": 1, "year": 1, "sprite_image": 1})
+        if not d:
+            return None
+        return {"title": " ".join(str(x) for x in [d.get("year"), d.get("make"), d.get("model")] if x) or "Vehicle",
+                "owner_id": d.get("user_id"), "owner_name": d.get("user_name"), "thumb": d.get("sprite_image")}
+    if target_type == "route":
+        d = await db.routes.find_one({"id": target_id}, {"_id": 0, "user_id": 1, "user_name": 1, "name": 1, "visibility": 1})
+        if not d:
+            return None
+        return {"title": d.get("name") or "Route", "owner_id": d.get("user_id"), "owner_name": d.get("user_name"), "status": d.get("visibility")}
+    d = await db.events.find_one({"id": target_id}, {"_id": 0, "creator_id": 1, "creator_name": 1, "title": 1, "status": 1})
+    if not d:
+        return None
+    return {"title": d.get("title") or "Event", "owner_id": d.get("creator_id"), "owner_name": d.get("creator_name"), "status": d.get("status")}
+
+
+@router.get("/admin/reports")
+async def admin_list_reports(archived: bool = False, _: dict = Depends(require_admin)):
+    docs = await db.content_reports.find({"archived": archived}, {"_id": 0}).sort("created_at", -1).limit(500).to_list(500)
+    groups = {}
+    for r in docs:
+        key = (r["target_type"], r["target_id"])
+        g = groups.get(key)
+        if not g:
+            g = {"target_type": r["target_type"], "target_id": r["target_id"], "count": 0, "reasons": [], "last_reported": r["created_at"], "content": None}
+            groups[key] = g
+        g["count"] += 1
+        if r.get("reason"):
+            g["reasons"].append({"reason": r["reason"], "at": r["created_at"]})
+        if r["created_at"] > g["last_reported"]:
+            g["last_reported"] = r["created_at"]
+    out = []
+    for g in groups.values():
+        g["content"] = await _report_content_summary(g["target_type"], g["target_id"])
+        out.append(g)
+    out.sort(key=lambda x: x["last_reported"], reverse=True)
+    return {"reports": out}
+
+
+@router.post("/admin/reports/clear")
+async def admin_clear_reports(req: ReportClearRequest, _: dict = Depends(require_admin)):
+    r = await db.content_reports.update_many(
+        {"target_type": req.target_type, "target_id": req.target_id, "archived": {"$ne": True}},
+        {"$set": {"archived": True}},
+    )
+    return {"cleared": r.modified_count}

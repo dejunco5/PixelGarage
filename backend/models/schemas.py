@@ -212,6 +212,17 @@ class EventReport(BaseModel):
     reason: Optional[str] = Field(default=None, max_length=500)
 
 
+class ReportCreate(BaseModel):
+    target_type: Literal["vehicle", "route", "event"]
+    target_id: str
+    reason: Optional[str] = Field(default=None, max_length=500)
+
+
+class ReportClear(BaseModel):
+    target_type: Literal["vehicle", "route", "event"]
+    target_id: str
+
+
 class EventStatusUpdate(BaseModel):
     id: str
     status: Literal["active", "hidden", "cancelled"]

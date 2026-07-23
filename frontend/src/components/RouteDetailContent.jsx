@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Route as RouteIcon, Loader2, Trash2, Flame,
-  Globe, Lock, EyeOff, User, Radio, MousePointerClick, Upload, Navigation, Download, MapPinned, PenLine,
+  Globe, Lock, EyeOff, User, Radio, MousePointerClick, Upload, Navigation, Download, MapPinned, PenLine, Flag,
 } from "lucide-react";
 import api from "@/lib/api";
 import { SkeletonCard } from "@/components/Skeleton";
@@ -14,6 +14,7 @@ import ReactionBar from "@/components/ReactionBar";
 import { RouteTagSelector, RouteTagChips } from "@/components/RouteTags";
 import SignUpNudge from "@/components/SignUpNudge";
 import ShareMenu from "@/components/ShareMenu";
+import ReportDialog from "@/components/ReportDialog";
 
 // Owner cycles Private → Unlisted → Public → Private.
 const VIS_META = {
@@ -46,6 +47,7 @@ export default function RouteDetailContent({ id, variant = "page", onClose, onDe
   const [tagsSel, setTagsSel] = useState([]);
   const [savingNote, setSavingNote] = useState(false);
   const [togglingVis, setTogglingVis] = useState(false);
+  const [showReport, setShowReport] = useState(false);
 
   const isDrawer = variant === "drawer";
   const go = (to) => {
@@ -337,6 +339,15 @@ ${trkpts}
               {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
             </button>
           )}
+          {!isOwner && !isGuest && user && (
+            <button
+              data-testid="route-report-btn"
+              onClick={() => setShowReport(true)}
+              className="flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2.5 font-fredoka text-sm font-semibold text-muted-foreground transition-transform hover:border-destructive/50 hover:text-destructive active:translate-y-1 active:border-b-2"
+            >
+              <Flag className="h-4 w-4" /> Report
+            </button>
+          )}
           {!isOwner && user?.is_admin && !isGuest && (
             <button
               data-testid="route-admin-delete-btn"
@@ -470,6 +481,13 @@ ${trkpts}
           </span>
         </button>
       </div>
+      <ReportDialog
+        open={showReport}
+        onClose={() => setShowReport(false)}
+        targetType="route"
+        targetId={route.id}
+        targetLabel={route.name}
+      />
     </div>
   );
 }

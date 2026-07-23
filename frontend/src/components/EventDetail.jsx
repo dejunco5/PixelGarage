@@ -13,6 +13,7 @@ import { announceBadges } from "@/lib/badges";
 import { eventWhenLong, eventStart, eventEnd, recurrenceLabel, eventTypeIcon } from "@/lib/eventUtils";
 import EventForm from "@/components/EventForm";
 import ShareMenu from "@/components/ShareMenu";
+import ReportDialog from "@/components/ReportDialog";
 
 export default function EventDetail({ eventId, onChanged, onClose }) {
   const { user } = useAuth();
@@ -23,6 +24,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [showReport, setShowReport] = useState(false);
   const isGuest = user?.is_guest;
   const go = (to) => { onClose?.(); navigate(to); };
 
@@ -98,14 +100,9 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
     window.open(`${base}/api/events/${ev.id}/ics`, "_blank", "noopener,noreferrer");
   };
 
-  const report = async () => {
+  const report = () => {
     if (isGuest) return toast.info("Sign up to report events.");
-    try {
-      await api.post(`/events/${ev.id}/report`, { reason: "" });
-      toast.success("Thanks — we'll take a look.");
-    } catch {
-      toast.error("Couldn't submit report.");
-    }
+    setShowReport(true);
   };
 
   const remove = async () => {
@@ -271,6 +268,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
       </div>
 
       <EventForm open={editing} onOpenChange={setEditing} event={ev} onSaved={(d) => { setEv(d); onChanged?.(); }} />
+      <ReportDialog open={showReport} onClose={() => setShowReport(false)} targetType="event" targetId={ev.id} targetLabel={ev.title} />
     </div>
   );
 }
