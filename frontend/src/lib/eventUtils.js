@@ -5,10 +5,16 @@ export const EVENT_TYPES = [
   "Track Day",
   "Auction",
   "Cruise",
+  "Bike Night",
+  "Group Ride",
+  "Off-Road",
+  "Fly-In",
+  "On the Water",
+  "Rally",
   "Other",
 ];
 
-import { Coffee, Trophy, Users, Flag, Gavel, Route, CalendarDays } from "lucide-react";
+import { Coffee, Trophy, Users, Flag, Gavel, Route, CalendarDays, Bike, Waypoints, Mountain, Plane, Sailboat, Timer } from "lucide-react";
 
 export const EVENT_TYPE_ICONS = {
   "Cars & Coffee": Coffee,
@@ -17,6 +23,12 @@ export const EVENT_TYPE_ICONS = {
   "Track Day": Flag,
   Auction: Gavel,
   Cruise: Route,
+  "Bike Night": Bike,
+  "Group Ride": Waypoints,
+  "Off-Road": Mountain,
+  "Fly-In": Plane,
+  "On the Water": Sailboat,
+  Rally: Timer,
   Other: CalendarDays,
 };
 

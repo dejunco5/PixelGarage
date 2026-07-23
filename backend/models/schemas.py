@@ -170,7 +170,7 @@ class RouteCreate(BaseModel):
     tags: Optional[List[str]] = None
 
 
-EventType = Literal["Cars & Coffee", "Show", "Meet", "Track Day", "Auction", "Cruise", "Other"]
+EventType = Literal["Cars & Coffee", "Show", "Meet", "Track Day", "Auction", "Cruise", "Bike Night", "Group Ride", "Off-Road", "Fly-In", "On the Water", "Rally", "Other"]
 RecurrenceFreq = Literal["none", "daily", "weekly", "biweekly", "monthly"]
 
 

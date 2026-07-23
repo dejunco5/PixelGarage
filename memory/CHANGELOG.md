@@ -1248,3 +1248,9 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
   - Event "distance away" formatter was miles-only (`fmtMiles`) → rewrote + renamed to `fmtDistanceAway` (lib/eventUtils.js) to honor the km/mi setting; updated EventCard import/usage.
 - All weather temperatures already flow through `formatTemp` (°C/°F). Verified formatter output for both units.
 - INTENTIONALLY LEFT in km (fixed goal/threshold copy, not user data): badge descriptions ("Drive 100 km total."), the distance quest text ("Log a route of {d} km or more"), and the Trailhog avatar hint ("Log 100 km of routes."). Converting these to non-round mi values would misrepresent fixed thresholds — flagged to user as a separate decision.
+
+## Non-car event types (2026-06 fork)
+- Added 6 event types covering vehicle types beyond cars: **Bike Night** (Bike icon), **Group Ride** (Waypoints), **Off-Road** (Mountain), **Fly-In** (Plane), **On the Water** (Sailboat), **Rally** (Timer). Inserted after Cruise, before Other.
+- Frontend: `lib/eventUtils.js` EVENT_TYPES + EVENT_TYPE_ICONS (new lucide imports). EventForm type picker + EventsPanel type filter consume EVENT_TYPES, so both update automatically.
+- Backend: extended `EventType` Literal in `models/schemas.py`.
+- Verified: created a "Bike Night" event (200, type persisted), invalid type rejected (422), cleaned up. Frontend compiles.
