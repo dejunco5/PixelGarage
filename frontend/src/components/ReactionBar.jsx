@@ -71,7 +71,7 @@ export default function ReactionBar({ targetType, targetId, counts, myReaction, 
             disabled={busy}
             aria-pressed={active}
             title={isGuest ? "Sign in to react" : r.label}
-            className={`flex items-center gap-1 rounded-full border-2 px-2 py-0.5 font-fredoka text-xs transition-transform hover:-translate-y-0.5 active:scale-95 disabled:opacity-60 ${
+            className={`flex items-center gap-1 rounded-full border-2 px-2.5 py-1.5 font-fredoka text-xs transition-transform hover:-translate-y-0.5 active:scale-95 disabled:opacity-60 ${
               active
                 ? "border-primary bg-primary/15 text-primary"
                 : "border-border bg-card text-muted-foreground hover:text-foreground"
