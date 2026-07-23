@@ -308,6 +308,60 @@ async def export_account(user: dict = Depends(current_user)):
     return Response(content=buf.getvalue(), media_type="application/zip", headers=headers)
 
 
+@router.post("/account/reset-data")
+async def reset_data(user: dict = Depends(current_user)):
+    """Delete all of the user's content — vehicles, routes and events (plus their
+    photos/sprites, check-ins, interest and reactions). Account + progress kept."""
+    uid = user["user_id"]
+    vehicle_ids = [d["id"] async for d in db.car_records.find({"user_id": uid}, {"_id": 0, "id": 1})]
+    route_ids = [d["id"] async for d in db.routes.find({"user_id": uid}, {"_id": 0, "id": 1})]
+    event_ids = [d["id"] async for d in db.events.find({"creator_id": uid}, {"_id": 0, "id": 1})]
+
+    res_v = await db.car_records.delete_many({"user_id": uid})
+    res_r = await db.routes.delete_many({"user_id": uid})
+    res_e = await db.events.delete_many({"creator_id": uid})
+    await db.scan_events.delete_many({"user_id": uid})
+    if event_ids:
+        await db.event_interest.delete_many({"event_id": {"$in": event_ids}})
+        await db.event_checkins.delete_many({"event_id": {"$in": event_ids}})
+        await db.event_reports.delete_many({"event_id": {"$in": event_ids}})
+    target_ids = vehicle_ids + route_ids + event_ids
+    if target_ids:
+        await db.reactions.delete_many({"target_id": {"$in": target_ids}})
+    return {"deleted": {
+        "vehicles": res_v.deleted_count,
+        "routes": res_r.deleted_count,
+        "events": res_e.deleted_count,
+    }}
+
+
+@router.post("/account/reset-progress")
+async def reset_progress(user: dict = Depends(current_user)):
+    """Wipe earned progress — badges, XP/level, quest streaks & completions,
+    hunts, spotlight hits and secret progress. Vehicles/routes/events are kept.
+    (Badges/XP derived from content you keep may re-accrue as you use the app.)"""
+    uid = user["user_id"]
+    await db.event_checkins.delete_many({"user_id": uid})
+    await db.users.update_one(
+        {"user_id": uid},
+        {
+            "$set": {
+                "earned_badges": [],
+                "xp": 0,
+                "level": level_from_xp(0),
+                "total_quests_completed": 0,
+                "rare_quests_completed": 0,
+                "hunts_completed": 0,
+                "spotlight_hits": 0,
+                "quest_streak": {"count": 0, "last_date": None},
+                "quest_streak_best": 0,
+            },
+            "$unset": {"quest_state": "", "secret_progress": ""},
+        },
+    )
+    return {"reset": True}
+
+
 @router.delete("/account")
 async def delete_account(request: Request, response: Response, user: dict = Depends(current_user)):
     uid = user["user_id"]

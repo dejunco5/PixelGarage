@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import {
   Settings as SettingsIcon, Sun, Moon, Zap, Image, Camera,
   MapPin, EyeOff, Ruler, Thermometer, Trash2, AlertTriangle, Loader2, Download,
-  MonitorSmartphone, LocateFixed, Navigation,
+  MonitorSmartphone, LocateFixed, Navigation, RotateCcw, Eraser,
   Bell, Heart, Gem, Milestone, Award, Target, Flame, Sparkles, KeyRound, PartyPopper, UserPlus,
   Volume2, VolumeX,
 } from "lucide-react";
@@ -87,6 +87,8 @@ export default function SettingsPage() {
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [resettingData, setResettingData] = useState(false);
+  const [resettingProgress, setResettingProgress] = useState(false);
   const [notifPrefs, setNotifPrefs] = useState(() => user?.preferences?.notifPrefs || {});
 
   const toggleNotif = (key, v) => {
@@ -114,6 +116,63 @@ export default function SettingsPage() {
       toast.error("Couldn't export your data. Please try again.");
     } finally {
       setExporting(false);
+    }
+  };
+
+  const handleResetData = async () => {
+    const ok = await confirm({
+      title: "Delete all your content?",
+      description:
+        "This permanently deletes ALL of your vehicles, routes and events — including their photos, sprites, check-ins and reactions. Your account, badges and progress are kept. This cannot be undone.",
+      confirmText: "Delete all content",
+      holdToConfirm: true,
+      holdMs: 5000,
+    });
+    if (!ok) return;
+    setResettingData(true);
+    try {
+      const { data } = await api.post("/account/reset-data");
+      const d = data.deleted || {};
+      toast.success(`Deleted ${d.vehicles || 0} vehicles, ${d.routes || 0} routes, ${d.events || 0} events`);
+    } catch {
+      toast.error("Couldn't delete your content. Please try again.");
+    } finally {
+      setResettingData(false);
+    }
+  };
+
+  const handleResetProgress = async () => {
+    const ok = await confirm({
+      title: "Reset your progress?",
+      description:
+        "This erases your unlocked badges, level & XP, daily-quest streaks and completions, hunts and other earned progress. Your vehicles, routes and events are kept. This cannot be undone.",
+      confirmText: "Reset progress",
+      holdToConfirm: true,
+      holdMs: 5000,
+    });
+    if (!ok) return;
+    setResettingProgress(true);
+    try {
+      await api.post("/account/reset-progress");
+      setUser((u) =>
+        u
+          ? {
+              ...u,
+              earned_badges: [],
+              xp: 0,
+              total_quests_completed: 0,
+              quest_streak: { count: 0, last_date: null },
+              quest_streak_best: 0,
+              hunts_completed: 0,
+              spotlight_hits: 0,
+            }
+          : u
+      );
+      toast.success("Your progress has been reset");
+    } catch {
+      toast.error("Couldn't reset your progress. Please try again.");
+    } finally {
+      setResettingProgress(false);
     }
   };
 
@@ -400,6 +459,58 @@ export default function SettingsPage() {
             Exporting data and deleting your account are available once you create a free account.
           </p>
         )}
+
+        {/* Reset options — keep the account, wipe content and/or progress */}
+        <div className={`card-cozy border-secondary/40 p-5 ${isGuest ? "opacity-50" : ""}`}>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary/15 text-secondary">
+                <Eraser className="h-5 w-5" />
+              </span>
+              <div>
+                <h3 className="font-fredoka text-base font-bold text-foreground">Delete all my content</h3>
+                <p className="max-w-md font-nunito text-sm text-muted-foreground">
+                  Remove every vehicle, route and event you've created (plus their photos, sprites,
+                  check-ins and reactions). Your account, badges and progress stay.
+                </p>
+              </div>
+            </div>
+            <button
+              data-testid="reset-data-btn"
+              onClick={handleResetData}
+              disabled={isGuest || resettingData}
+              title={isGuest ? "Available after signing up" : undefined}
+              className="flex shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-b-4 border-secondary bg-secondary px-4 py-2 font-fredoka text-sm font-semibold text-secondary-foreground transition-transform duration-150 hover:opacity-90 active:translate-y-1 active:border-b-2 disabled:pointer-events-none disabled:opacity-70"
+            >
+              {resettingData ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+              {resettingData ? "Deleting…" : "Delete content"}
+            </button>
+          </div>
+          <div className="mt-4 flex flex-col gap-3 border-t-2 border-dashed border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary/15 text-secondary">
+                <RotateCcw className="h-5 w-5" />
+              </span>
+              <div>
+                <h3 className="font-fredoka text-base font-bold text-foreground">Reset my progress</h3>
+                <p className="max-w-md font-nunito text-sm text-muted-foreground">
+                  Erase unlocked badges, level & XP, quest streaks and completions for a fresh start.
+                  Your vehicles, routes and events are kept — badges tied to content you keep may re-earn as you use the app.
+                </p>
+              </div>
+            </div>
+            <button
+              data-testid="reset-progress-btn"
+              onClick={handleResetProgress}
+              disabled={isGuest || resettingProgress}
+              title={isGuest ? "Available after signing up" : undefined}
+              className="flex shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-b-4 border-secondary bg-secondary px-4 py-2 font-fredoka text-sm font-semibold text-secondary-foreground transition-transform duration-150 hover:opacity-90 active:translate-y-1 active:border-b-2 disabled:pointer-events-none disabled:opacity-70"
+            >
+              {resettingProgress ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
+              {resettingProgress ? "Resetting…" : "Reset progress"}
+            </button>
+          </div>
+        </div>
 
         {/* Danger zone */}
         <div className={`card-cozy border-destructive/40 p-5 ${isGuest ? "opacity-50" : ""}`}>

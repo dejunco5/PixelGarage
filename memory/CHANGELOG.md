@@ -1358,3 +1358,9 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
   1. Redeploy production (ships the de-seed + the new admin endpoint/button).
   2. Log in as the founder on the live site, go to /admin -> Users tab -> Maintenance -> "Preview cleanup", review, then "Delete demo & guest accounts".
   3. (Optional/no longer required) blanking ADMIN_EMAIL/ADMIN_PASSWORD in deploy env is no longer necessary since the seed block was removed, but harmless to do.
+
+## 2026-07-23 (cont.) — Self-service reset options in Settings
+- NEW: POST /api/account/reset-data — deletes the user's vehicles, routes and events (+ cascades: scan_events, event_interest/checkins/reports for own events, reactions targeting deleted items). Keeps account + progress. (routes/profile.py)
+- NEW: POST /api/account/reset-progress — zeroes earned_badges, xp, level, total_quests_completed, rare_quests_completed, hunts_completed, spotlight_hits, quest_streak(+best); unsets quest_state & secret_progress; deletes user's event_checkins. Keeps vehicles/routes/events. Note: badges/XP derived from kept content may re-accrue with future activity.
+- UI: SettingsPage.jsx "Reset options" card (secondary/amber styling) above the red Delete-account danger zone — data-testid reset-data-btn / reset-progress-btn, each hold-to-confirm (5s). Guests blocked (disabled + backend demo_readonly 403).
+- VERIFIED: curl — reset-data cleared all content+cascades; reset-progress zeroed all fields & unset quest_state/secret_progress; guest calls → 403. Frontend compiles.
