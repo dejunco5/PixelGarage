@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-06 — App-wide text/language consistency audit — applied
+Audited user-facing copy (toasts, placeholders, empty states, headings, terminology, brand, emoji) across all pages/components.
+- **Clean already**: no "Forge/Forging" leftovers (all "Render"), support email consistent (dev@pixelgarage.net), brand consistent ("PixelGarage"), no stale "AI Scene" (now "Scenes"), no orphaned removed-feature copy.
+- **Fixed — error toast pattern** normalized to the dominant "Couldn't …. Please try again." across AdminPage ("Action failed"→descriptive), GaragePage ("Delete failed"), RoutesGrid + RouteDetailContent (route delete), EventsPanel + EventDetail ("Try again."→"Please try again."), VehicleInfoOverlay (notes/traits/ownership).
+- **Fixed — success toast punctuation**: "Event deleted." → "Event deleted" to match the no-trailing-period short-confirmation style ("Notes saved", "Traits saved", "Route deleted", "Profile updated").
+- **Left intentionally** (flagged for user): emoji appear only on celebratory/milestone toasts (👑 legendary, ✨ epic, 🎉 published/checked-in, 💛 supporter, 🔓 unlock) — a consistent "delight" pattern, not on mundane confirmations. Terminology "drivers" (people) / "rides"/"cars" (casual) / "vehicles" (system/technical) is largely context-appropriate.
+
+
 ## 2026-06 — Vibe thumbnails + Custom background tab — agent-tested
 - **Vibe thumbnails**: replaced the CSS vibe tiles with 11 generated pixel-art mood thumbnails (`/frontend/public/bg-thumbs/vibe-*.jpg`, ~176KB) matching the setting tiles' polish.
 - **"AI Scene" renamed to "Scenes"** in the picker.

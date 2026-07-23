@@ -101,7 +101,7 @@ export default function RouteDetailContent({ id, variant = "page", onClose, onDe
         navigate(user?.user_id === route?.user_id ? "/garage?tab=routes" : "/feed?tab=routes");
       }
     } catch {
-      toast.error("Couldn't delete this route");
+      toast.error("Couldn't delete this route. Please try again.");
       setDeleting(false);
     }
   };
@@ -114,7 +114,7 @@ export default function RouteDetailContent({ id, variant = "page", onClose, onDe
       setTagsSel(data.tags || []);
       toast.success("Notes saved");
     } catch {
-      toast.error("Couldn't save your notes");
+      toast.error("Couldn't save your notes. Please try again.");
     } finally {
       setSavingNote(false);
     }

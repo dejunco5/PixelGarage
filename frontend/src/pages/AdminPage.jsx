@@ -109,7 +109,7 @@ function ItemActions({ item, kind, onChanged }) {
       onChanged(data);
       pokeBadge();
     } catch {
-      toast.error("Action failed");
+      toast.error("Couldn't complete that action. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -235,7 +235,7 @@ export default function AdminPage() {
       setEvents((list) => list.map((e) => (e.id === id ? { ...e, status } : e)));
       toast.success(`Event ${status === "active" ? "restored" : status}`);
     } catch {
-      toast.error("Action failed");
+      toast.error("Couldn't complete that action. Please try again.");
     } finally {
       setBusyEvent(null);
     }
@@ -262,7 +262,7 @@ export default function AdminPage() {
       toast.success(`${grant ? "Granted" : "Revoked"} admin for ${email}`);
     } catch (err) {
       const detail = err.response?.data?.detail;
-      toast.error(typeof detail === "string" ? detail : "Action failed");
+      toast.error(typeof detail === "string" ? detail : "Couldn't complete that action. Please try again.");
     } finally {
       setBusyEmail(null);
     }
@@ -284,7 +284,7 @@ export default function AdminPage() {
       pokeBadge();
       toast.success("Marked all as read");
     } catch {
-      toast.error("Action failed");
+      toast.error("Couldn't complete that action. Please try again.");
     }
   };
 

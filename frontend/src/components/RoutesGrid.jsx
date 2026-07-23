@@ -92,7 +92,7 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
       setItems((prev) => prev.filter((x) => x.id !== rid));
       toast.success("Route deleted");
     } catch (e) {
-      if (!handle401(e)) toast.error("Couldn't delete this route");
+      if (!handle401(e)) toast.error("Couldn't delete this route. Please try again.");
     }
   };
 
