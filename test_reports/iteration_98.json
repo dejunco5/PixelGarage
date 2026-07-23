@@ -1,0 +1,50 @@
+{
+  "summary": "Frontend-only verification of the redesigned Sprite Background picker on /scan. All 19 behavioural checks passed: collapsed-by-default trigger with 'Default' summary, overlay opens on click via Dialog (desktop 1920x1080), all 6 background mode tabs render, Pattern shows 6 tiles, AI Scene shows 12 setting thumbnails + 11 vibe tiles + Popular row, progressive disclosure hides TOD/Weather/prompt until 'More options' is clicked, Finish section has 3 options with 4 duotone swatches revealed when Duotone is chosen, background+finish are composable, summary reflects 'AI Scene · Duotone' after selection, selections persist across close/reopen, Surprise me picks both a setting and a vibe, and all 12 /bg-thumbs/*.jpg images load (verified naturalWidth>0 and direct fetch of city_night.jpg returns 200 image/jpeg).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Sprite background Dialog", "issues": ["A11y console warning: 'Missing Description or aria-describedby={undefined} for {DialogContent}'. Consider adding <DialogDescription> (Radix a11y). Non-blocking."]}
+    ]
+  },
+  "test_report_links": ["/app/test_reports/bg_picker_final.png"],
+  "action_items": [
+    "Optional: add a <DialogDescription> / DrawerDescription to the Sprite background overlay to silence Radix a11y warning (currently console warning only)."
+  ],
+  "critical_code_review_comments": [
+    "BackgroundPicker.jsx is self-contained and well-organised (~430 lines); constants (SETTINGS/VIBES/PATTERNS/DUOTONES) declared at module scope – good.",
+    "buildValue() correctly composes background + finish + palette; onChange effect gated by firstRef so no spurious initial emit.",
+    "Selections are stateful within the component, so 'preserved across close/reopen' works naturally without explicit persistence. Good UX.",
+    "Minor: 'popular' presets fetched on mount; if that API errors silently there's no fallback UI (currently just hides the Popular row). Acceptable.",
+    "A11y: Dialog/Drawer render without an accessible description – triggers Radix warning. Consider adding a subtle description slot."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (skipped per request)", "frontend": "100% (19/19 checks)"},
+  "test_credentials": "demo@pixelgarage.app / Demo1234! (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Sprite Background picker redesign verified end-to-end on desktop Dialog variant. Mobile Drawer variant NOT explicitly tested (media query switch); if regression testing is needed, run at width<768 and verify the Drawer opens with the same data-testid='background-overlay' and identical inner behaviour. No backend calls tested – GET /api/backgrounds/popular and /active-holiday returned data (popular_count=5, holiday=null) implicitly during the flow.",
+  "checks_executed": {
+    "t1_summary_default": "PASS",
+    "t1_collapsed_by_default": "PASS",
+    "t2_overlay_opens": "PASS",
+    "t3_all_mode_tabs": "PASS",
+    "t3_pattern_6": "PASS",
+    "t3_settings_12": "PASS",
+    "t3_vibes_11": "PASS",
+    "t3_popular_present": "PASS (5 popular presets)",
+    "t4_hidden_before_more_options": "PASS",
+    "t4_shown_after_more_options": "PASS",
+    "t5_all_finish_visible": "PASS",
+    "t5_duotone_4_swatches": "PASS",
+    "t5_composable_bg_plus_finish": "PASS",
+    "t6_summary_reflects_selection": "PASS ('AI Scene · Duotone')",
+    "t6_preserved_on_reopen": "PASS",
+    "t7_surprise_sets_both_setting_and_vibe": "PASS",
+    "t7_surprise_changes_selection": "PASS",
+    "t8_all_12_thumbs_load": "PASS (naturalWidth>0 for all)",
+    "t8_thumbs_path_format_bg-thumbs_key_jpg": "PASS (direct fetch city_night.jpg -> 200 image/jpeg)"
+  }
+}

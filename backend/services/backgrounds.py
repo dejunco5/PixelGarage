@@ -148,42 +148,46 @@ def validate_background(bg):
     if not isinstance(bg, dict):
         return {"mode": "default"}
     mode = str(bg.get("mode") or "default").lower()
-    if mode not in ("default", "color", "gradient", "scene", "photo", "pattern", "duotone", "card"):
+    if mode not in ("default", "color", "gradient", "scene", "photo", "pattern"):
         raise ValueError("Invalid background mode.")
 
+    # Finish (post-effect) is applied on top of ANY background mode.
+    finish = str(bg.get("finish") or "none").lower()
+    if finish not in ("none", "duotone", "card"):
+        raise ValueError("Invalid finish.")
+    fin = {}
+    if finish == "duotone":
+        palette = str(bg.get("palette") or "").strip().lower()
+        if palette not in DUOTONES:
+            raise ValueError("Please pick a valid duotone palette.")
+        fin = {"finish": "duotone", "palette": palette}
+    elif finish == "card":
+        fin = {"finish": "card"}
+
     if mode == "default":
-        return {"mode": "default"}
+        return {"mode": "default", **fin}
 
     if mode == "photo":
-        return {"mode": "photo"}
-
-    if mode == "card":
-        return {"mode": "card"}
+        return {"mode": "photo", **fin}
 
     if mode == "pattern":
         pattern = str(bg.get("pattern") or "").strip().lower()
         if pattern not in PATTERNS:
             raise ValueError("Please pick a valid pattern.")
-        return {"mode": "pattern", "pattern": pattern}
-
-    if mode == "duotone":
-        palette = str(bg.get("palette") or "").strip().lower()
-        if palette not in DUOTONES:
-            raise ValueError("Please pick a valid duotone palette.")
-        return {"mode": "duotone", "palette": palette}
+        return {"mode": "pattern", "pattern": pattern, **fin}
 
     if mode == "color":
         color = str(bg.get("color") or "").strip()
         if not HEX_RE.match(color):
             raise ValueError("Please pick a valid background color.")
-        return {"mode": "color", "color": color.upper()}
+        return {"mode": "color", "color": color.upper(), **fin}
 
     if mode == "gradient":
         top = str(bg.get("color_top") or "").strip()
         bottom = str(bg.get("color_bottom") or "").strip()
         if not HEX_RE.match(top) or not HEX_RE.match(bottom):
             raise ValueError("Please pick two valid gradient colors.")
-        return {"mode": "gradient", "color_top": top.upper(), "color_bottom": bottom.upper()}
+        return {"mode": "gradient", "color_top": top.upper(), "color_bottom": bottom.upper(), **fin}
 
     # scene
     setting = str(bg.get("setting") or "").strip().lower() or None
@@ -213,7 +217,7 @@ def validate_background(bg):
     if not setting and not vibe and not prompt and not tod and not weather:
         raise ValueError("Choose a setting, a vibe, or describe your scene.")
     result = {"mode": "scene", "setting": setting, "vibe": vibe, "prompt": prompt,
-              "tod": tod, "weather": weather}
+              "tod": tod, "weather": weather, **fin}
     if holiday_key:
         result["holiday"] = holiday_key
     return result

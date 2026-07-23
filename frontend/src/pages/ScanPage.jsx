@@ -96,7 +96,7 @@ export default function ScanPage() {
     }
 
     const payload = { image_base64: base64 };
-    if (background && background.mode !== "default") {
+    if (background && (background.mode !== "default" || (background.finish && background.finish !== "none"))) {
       payload.background = background;
       pushRecentBackground(background);
     }

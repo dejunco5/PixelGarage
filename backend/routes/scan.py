@@ -208,7 +208,7 @@ async def _process_scan(job_id: str, user: dict, req_data: dict):
         if is_vehicle:
             _bg = req_data.get("background") or {}
             card_meta = None
-            if _bg.get("mode") == "card":
+            if _bg.get("finish") == "card":
                 from services.rarity import compute_rarity
                 mk, md = str(car.get("make", "")), str(car.get("model", ""))
                 cnt = await db.car_records.count_documents({"make": mk, "model": md}) + 1
