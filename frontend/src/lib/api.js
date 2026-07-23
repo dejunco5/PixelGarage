@@ -9,14 +9,16 @@ const api = axios.create({
 });
 
 // ---- DEV TOOL: artificial loading delay to preview skeletons + entrance anims ----
-// OFF by default. Enable per-browser with ?loadingDelay=2500 (milliseconds, persists),
-// so every non-auth GET is delayed that long — you'll see the skeleton, then watch the
-// staggered fade-in as real content arrives. Turn off with ?loadingDelay=0.
+// Currently UNIVERSALLY ON (default 2000ms): every non-auth GET is delayed so you
+// see the skeleton then the staggered fade-in on every page/session. Override per
+// browser with ?loadingDelay=<ms> (persists). Turn OFF with ?loadingDelay=0.
+// Auth/session calls are excluded so you stay logged in. Remove/zero this when done.
+const DEFAULT_LOADING_DELAY = 2000;
 try {
   const p = new URLSearchParams(window.location.search);
   if (p.has("loadingDelay")) {
     const ms = parseInt(p.get("loadingDelay"), 10);
-    if (!ms || ms <= 0) localStorage.removeItem("pg-loading-delay");
+    if (!ms || ms <= 0) localStorage.setItem("pg-loading-delay", "0");
     else localStorage.setItem("pg-loading-delay", String(Math.min(ms, 15000)));
   }
 } catch {
@@ -24,9 +26,11 @@ try {
 }
 const loadingDelayMs = () => {
   try {
-    return parseInt(localStorage.getItem("pg-loading-delay") || "0", 10) || 0;
+    const v = localStorage.getItem("pg-loading-delay");
+    if (v === null) return DEFAULT_LOADING_DELAY;
+    return parseInt(v, 10) || 0;
   } catch {
-    return 0;
+    return DEFAULT_LOADING_DELAY;
   }
 };
 api.interceptors.request.use((config) => {
