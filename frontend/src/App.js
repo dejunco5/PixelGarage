@@ -104,7 +104,9 @@ function App() {
           style: {
             background: "hsl(var(--card))",
             border: "2px solid hsl(var(--border))",
+            borderBottomWidth: "4px",
             borderRadius: "0.75rem",
+            boxShadow: "0 4px 0 0 hsl(var(--border) / 0.4)",
             fontFamily: "Nunito, sans-serif",
             color: "hsl(var(--card-foreground))",
           },

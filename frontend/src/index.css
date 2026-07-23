@@ -442,6 +442,20 @@
     box-sizing: border-box;
 }
 
+/* Consistent keyboard focus ring across all interactive elements (P1 polish).
+   Mouse/touch clicks are unaffected (:focus-visible only). */
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+    border-radius: 0.5rem;
+}
+
 body {
     margin: 0;
     font-family: "Nunito", sans-serif;
