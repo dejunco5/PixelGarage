@@ -1307,3 +1307,6 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 
 ## Section stagger extended (2026-06 fork)
 - Applied `.stagger-children` to Home Daily Quests list (components/DailyQuests.jsx) and Discover leaderboard `<ol>` (components/CommunityPanel.jsx) so rows reveal with the same staggered rhythm as the content grids. Reduce-motion guarded. Compiles clean.
+
+## Rarest/Most-Loved stagger (2026-06 fork)
+- Applied `.stagger-children` to the Discover "Rarest finds" and "Most loved" grids (components/CommunityPanel.jsx) for full staggered-reveal consistency. Compiles clean.
