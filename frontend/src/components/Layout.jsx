@@ -15,6 +15,7 @@ import WelcomeTour from "@/components/WelcomeTour";
 import NotificationBell from "@/components/NotificationBell";
 import PullToRefresh from "@/components/PullToRefresh";
 import BottomTabBar from "@/components/BottomTabBar";
+import StickyAd from "@/components/StickyAd";
 import HolidayEffects from "@/components/HolidayEffects";
 import HolidayBanner from "@/components/HolidayBanner";
 import HolidayTableReminder from "@/components/HolidayTableReminder";
@@ -413,6 +414,7 @@ export default function Layout() {
       </footer>
 
       <BackToTop />
+      <StickyAd />
       <BottomTabBar />
       <HolidayEffects />
     </div>

@@ -1437,3 +1437,13 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - GUEST COPY: guest accounts are created empty (no seeded vehicles), so "pre-loaded/sample garage" wording was inaccurate. Reworded DemoTour step 1 ("live, read-only demo … sign up to build your own garage"), AuthPage demo blurb ("Browse the live community feed, map & routes. Read-only preview."), and ProfilePage guest nudge ("read-only demo profile"). Code comments describing the demo sample sprite/photo left as-is (accurate, non-user-facing).
 - RARITY BADGE LEGIBILITY: lib/rarity.js tiers now use solid fills + white text (slate/emerald/sky/violet/amber-600ish) instead of 15%-opacity tints with colored text; RarityBadge adds shadow-md + ring-1 ring-black/10. Reads clearly over busy scene/photo backgrounds (Gallery cards) and still looks good in content. Verified via screenshot (RARE chip on Boeing 747 scene).
 - AD REVIEW: see finish summary. Key finding: all AdSlot usages pass slot="" (no REACT_APP_ADSENSE_SLOT), so manual <ins> units can't fill — needs real ad-unit IDs (or Auto Ads) before adding more placements.
+
+## 2026-07-24 (cont.) — Expanded ad placements + sticky anchor ad
+- New AdSlot placements (all hidden for Pro, all currently slot="" pending real ad-unit IDs):
+  - Community page (FeedPage): ad-community after the CommunityPanel/leaderboards block (nudge).
+  - Public profile (PublicProfilePage): ad-profile at page end.
+  - Route detail (RouteDetailPage): ad-route-detail at page end (page variant only, not the mobile drawer).
+  - Event detail (EventDetailPage): ad-event-detail at page end.
+- STICKY ANCHOR AD: new components/StickyAd.jsx — dismissible fixed bottom bar (data-testid sticky-ad, close=sticky-ad-close, unit=sticky-ad-slot), sits above the mobile bottom nav (bottom-20) / bottom-3 on desktop, z-40. Hidden for Pro / when no ADSENSE client / once dismissed (sessionStorage pg-sticky-ad-dismissed). Mounted globally in Layout. Includes the "Remove ads — Go Pro" nudge.
+- VERIFIED: all files compile; screenshot confirms community ad + sticky anchor render and the sticky ad dismisses (count 1→0) and stays gone for the session.
+- PENDING: user will supply AdSense ad-unit slot IDs; then wire real slot ids (env-driven) into every AdSlot so units actually fill.
