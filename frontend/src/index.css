@@ -1154,12 +1154,15 @@ html[data-theme="jgarage"] body::after {
 /* Prevent iOS Safari from auto-zooming into form fields on focus.
    Mobile Safari zooms whenever a focused field's font-size is < 16px, which
    shifts/zooms the whole page. Force >=16px on touch devices only, so desktop
-   sizing is unaffected and pinch-to-zoom (accessibility) stays enabled. */
+   sizing is unaffected and pinch-to-zoom (accessibility) stays enabled.
+   Uses !important because Tailwind's .text-sm/.text-xs utilities have higher
+   specificity than a bare textarea/select selector and would otherwise win. */
 @media (pointer: coarse) {
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
     textarea,
-    select {
-        font-size: 16px;
+    select,
+    [contenteditable="true"] {
+        font-size: 16px !important;
     }
 }
 
