@@ -208,10 +208,10 @@ export default function AdminPage() {
     }
   }, []);
 
-  const loadReports = useCallback(async () => {
+  const loadReports = useCallback(async (arch = false) => {
     setLoading(true);
     try {
-      const { data } = await api.get(`/admin/reports?archived=false`);
+      const { data } = await api.get(`/admin/reports?archived=${arch}`);
       setReports(data.reports || []);
     } catch {
       toast.error("Couldn't load reports.");
@@ -257,6 +257,22 @@ export default function AdminPage() {
     }
   };
 
+  const reopenReports = async (r) => {
+    const key = `${r.target_type}:${r.target_id}`;
+    setBusyReport(key);
+    try {
+      await api.post("/admin/reports/reopen", { target_type: r.target_type, target_id: r.target_id });
+      setReports((list) => list.filter((x) => `${x.target_type}:${x.target_id}` !== key));
+      toast.success("Report reopened");
+      loadCounts();
+      pokeBadge();
+    } catch {
+      toast.error("Couldn't reopen that report. Please try again.");
+    } finally {
+      setBusyReport(null);
+    }
+  };
+
   const deleteReported = async (r) => {
     const key = `${r.target_type}:${r.target_id}`;
     const label = r.content?.title || `this ${r.target_type}`;
@@ -289,7 +305,7 @@ export default function AdminPage() {
     if (!user?.is_admin) return;
     loadCounts();
     if (tab === "users") { loadUsers(search, segment); loadUserStats(); }
-    if (tab === "reports") loadReports();
+    if (tab === "reports") loadReports(archived);
     if (tab === "holidays") loadHolidayCal(calYear);
     if (tab === "dmca") loadInbox("dmca", archived);
     if (tab === "contact") loadInbox("contact", archived);
@@ -687,9 +703,26 @@ export default function AdminPage() {
           </div>
         </div>
       ) : tab === "reports" ? (
-        <div data-testid="admin-reports-list" className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3">
+          <div className="flex rounded-xl border-2 border-border bg-card p-1">
+            <button
+              data-testid="admin-reports-filter-active"
+              onClick={() => setArchived(false)}
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors ${!archived ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+            >
+              <Flag className="h-3.5 w-3.5" /> Open
+            </button>
+            <button
+              data-testid="admin-reports-filter-archived"
+              onClick={() => setArchived(true)}
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors ${archived ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+            >
+              <Archive className="h-3.5 w-3.5" /> Cleared
+            </button>
+          </div>
+          <div data-testid="admin-reports-list" className="flex flex-col gap-3">
           {reports.length === 0 ? (
-            <p className="font-nunito text-sm text-muted-foreground">No open reports. 🎉</p>
+            <p className="font-nunito text-sm text-muted-foreground">{archived ? "No cleared reports yet." : "No open reports. 🎉"}</p>
           ) : (
             reports.map((r) => {
               const key = `${r.target_type}:${r.target_id}`;
@@ -737,14 +770,25 @@ export default function AdminPage() {
                         <Eye className="h-3.5 w-3.5" /> View
                       </a>
                     )}
-                    <button
-                      data-testid={`admin-report-clear-${r.target_id}`}
-                      disabled={busyReport === key}
-                      onClick={() => clearReports(r)}
-                      className="flex items-center gap-1.5 rounded-lg border-2 border-border bg-card px-2.5 py-1.5 font-fredoka text-xs font-semibold text-muted-foreground hover:bg-muted disabled:opacity-50"
-                    >
-                      {busyReport === key ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />} Clear reports
-                    </button>
+                    {archived ? (
+                      <button
+                        data-testid={`admin-report-reopen-${r.target_id}`}
+                        disabled={busyReport === key}
+                        onClick={() => reopenReports(r)}
+                        className="flex items-center gap-1.5 rounded-lg border-2 border-border bg-card px-2.5 py-1.5 font-fredoka text-xs font-semibold text-muted-foreground hover:bg-muted disabled:opacity-50"
+                      >
+                        {busyReport === key ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ArchiveRestore className="h-3.5 w-3.5" />} Reopen
+                      </button>
+                    ) : (
+                      <button
+                        data-testid={`admin-report-clear-${r.target_id}`}
+                        disabled={busyReport === key}
+                        onClick={() => clearReports(r)}
+                        className="flex items-center gap-1.5 rounded-lg border-2 border-border bg-card px-2.5 py-1.5 font-fredoka text-xs font-semibold text-muted-foreground hover:bg-muted disabled:opacity-50"
+                      >
+                        {busyReport === key ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />} Clear reports
+                      </button>
+                    )}
                     {c && (
                       <button
                         data-testid={`admin-report-delete-${r.target_id}`}
@@ -760,6 +804,7 @@ export default function AdminPage() {
               );
             })
           )}
+          </div>
         </div>
       ) : tab === "holidays" ? (
         <div data-testid="admin-holidays">
