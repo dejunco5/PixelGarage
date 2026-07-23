@@ -1215,3 +1215,10 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - P2 (determinism + JSON reliability): recognize_car and generate_vehicle_info now use temperature=0.2 + response_mime_type application/json; moderate_scene_prompt uses temperature=0.1 + JSON mime. Reduces field drift and JSON parse failures (extract_json kept as backstop).
 - Verified end-to-end: recognize returns valid JSON + correct plate box; scene mod allows clean / rejects nsfw (OpenAI) + off-topic (Flash); blurb quality intact on Flash; vehicle_info returns 8 specs/summary/3 facts. Backend healthy.
 - P3 (sprite prompt length/priority) intentionally deferred per user — to revisit next.
+
+## Moderation across remaining text-entry fields (2026-06 fork)
+- Extended the existing safety-moderation pattern (OpenAI `omni-moderation-latest`, fails OPEN on outage/missing key) — previously only on Dream Ride + custom scene/background — to ALL remaining public/persistent user-authored free text.
+- New generic helper `services/ai.py:moderate_user_text(text, reject_message)` (safety-only; `moderate_profile_text` now delegates to it). Each call site guards on non-empty stripped text and returns HTTP 400 with a FIELD-SPECIFIC message on rejection.
+- Wired into: profile **bio** + **display name** (`routes/profile.py`); vehicle **notes** (`routes/garage.py` collect + `PUT /garage/{id}/notes`); route **name** + **notes/description** (`routes/trips.py` create + `PUT /routes/{id}/notes`); event **title** + **details/description** (`routes/events.py` create + `PUT /events/{id}`).
+- Intentionally NOT moderated (private/internal, per user): event report reason, support/DMCA messages.
+- Verified: testing agent iter99 — 11/11 executed pass, 1 skipped by design (vehicle-notes test skipped only because demo garage is empty; code-reviewed identical). Field-specific 400 messages confirmed live for bio/name/note/route name/route notes/event title/event details. Test file: `backend/tests/test_moderation_iter99.py`. All test artifacts cleaned up.
