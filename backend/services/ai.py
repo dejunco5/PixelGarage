@@ -398,21 +398,29 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
     vt = vtype.lower()
     descriptor = f"{car.get('year','')} {car.get('color','')} {car.get('make','')} {car.get('model','')}".strip()
 
-    livery = (car.get("livery") or "").strip()
-    has_livery = bool(livery) and livery.lower() not in ("none", "unknown", "n/a", "null")
-    if has_livery:
-        descriptor = f"{descriptor} in {livery} livery colors"
-        livery_clause = (
-            f"This vehicle wears a distinctive {livery} livery: reproduce that livery's recognizable "
-            f"color scheme and graphic style — its signature colors, stripes, panels and color blocking "
-            f"as seen in the reference photo — so the sprite is instantly recognizable as a {livery} "
-            f"vehicle. "
-        )
-    else:
-        livery_clause = ""
-
     framing_clause, background_clause = build_background_clause(vt, background or {"mode": "default"})
 
+    # 1. EXACT VEHICLE / FIDELITY
+    fidelity_clause = (
+        f"Reproduce the SPECIFIC {vt} shown in the reference photo — NOT a generic {vt}: match its exact body "
+        f"shape, proportions and stance, its exact paint colour and finish (gloss, matte or metallic, including "
+        f"any two-tone), and its distinctive details such as wheel/rim design, spoiler or body kit, roof type "
+        f"(e.g. coupe vs convertible), grille and headlight/taillight shapes. Faithfully render its real badges, "
+        f"decals, sponsor markings and livery lettering. Do NOT add features it doesn't have or omit ones it "
+        f"clearly does."
+    )
+
+    # 2. PIXEL-ART STYLE
+    style_clause = (
+        f"Strong cel-shaded video-game style: bold outlines, flat cel-shaded colour bands with only a few "
+        f"distinct shades, hard-edged specular highlights, crisp aliased pixel edges — NOT photorealistic, no "
+        f"smooth gradients — with vibrant colours matching the real vehicle."
+    )
+
+    # 3. ANGLE & FACING
+    angle_clause = _sprite_angle_clause(vt).strip()
+
+    # 5. LICENSE PLATE (conditional on detection)
     pg_logo_b64 = None
     has_plate = bool(sanitize_plate_boxes(car.get("plate_boxes")))
     if has_plate:
@@ -429,50 +437,47 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
                 "little house/garage with a terracotta roof (#E2744F) and a roll-up door on a cream tile. "
             )
         plate_clause = (
-            f"Faithfully render any text, decals, badges, sponsor markings or livery lettering on the vehicle, "
-            f"EXCEPT on its LICENSE / NUMBER PLATE, which becomes a fun branded PixelGarage plate. KEEP the real "
-            f"plate's outline, size, aspect ratio, shape and mounting position so it fits naturally (whether a "
-            f"wide US plate, a long European plate, a square/JDM plate or a small motorcycle plate), but restyle "
-            f"its FACE as a PixelGarage plate: a cream / off-white background (#FBEFD9) with a thin terracotta-"
-            f"orange border (#E2744F), and the bold plate text \"PIXELGARAGE\" in that same terracotta-orange "
-            f"(#E2744F) with a dark brown outline (#4D3939), stacked as \"PIXEL\" over \"GARAGE\" when the plate "
-            f"is short or square. {logo_clause}NEVER show the real registration number. "
+            f"The vehicle's real number plate becomes a fun branded PixelGarage plate. KEEP the real plate's "
+            f"outline, size, aspect ratio, shape and mounting position so it fits naturally (wide US plate, long "
+            f"European plate, square/JDM plate or small motorcycle plate), but restyle its FACE: a cream / "
+            f"off-white background (#FBEFD9) with a thin terracotta-orange border (#E2744F) and the bold text "
+            f"\"PIXELGARAGE\" in that same terracotta-orange (#E2744F) with a dark brown outline (#4D3939), "
+            f"stacked as \"PIXEL\" over \"GARAGE\" when the plate is short or square. {logo_clause}NEVER show the "
+            f"real registration number."
         )
     else:
         plate_clause = (
-            f"Faithfully render any text, decals, badges, sponsor markings or livery lettering on the vehicle. "
-            f"This {vt} has NO license/number plate in the reference photo — do NOT add, invent, attach or draw "
-            f"any license plate, number plate, registration tag or PixelGarage plate anywhere on it; leave it "
-            f"with no plate at all. "
+            f"This {vt} has NO number plate in the reference photo — do NOT add, invent, attach or draw any "
+            f"license plate, number plate, registration tag or PixelGarage plate anywhere on it; leave it with "
+            f"no plate at all."
         )
 
-    fidelity_clause = (
-        f"Faithfully reproduce the SPECIFIC {vt} shown in the reference photo — not a generic "
-        f"{vt}: match its exact body shape, proportions and stance, its exact paint colour and "
-        f"finish (gloss, matte or metallic, including any two-tone), and its distinctive details such "
-        f"as wheel/rim design, spoiler or body kit, roof type (e.g. coupe vs convertible), grille and "
-        f"headlight/taillight shapes. Do NOT add features it doesn't have or omit ones it clearly does. "
-        f"{plate_clause}"
-        f"Keep ALL of this rendered in the SAME cel-shaded "
-        f"pixel-art style described above — stay stylised and NOT photorealistic. "
+    # 8 + 9. GLASS & MIRRORS (combined)
+    glass_mirror_clause = (
+        f"Render the glass — windshield and windows — as realistic stylized glass: tinted and reflective with "
+        f"cel-shaded highlights and a subtle hint of interior (seats/dashboard) or sky reflection showing "
+        f"through so it reads as real see-through glass, NOT flat opaque panels. Render the side mirrors as "
+        f"solid body-coloured housings (at most a small reflective mirror face), NOT as tinted window glass."
     )
 
+    # Rules ordered by priority (lower number = higher priority).
     prompt = (
-        f"Create a clean, high-definition retro pixel art sprite of this exact {vt} (a {descriptor}). "
-        f"{_sprite_angle_clause(vt)}"
-        f"Strong cel-shaded video-game style: bold outlines, flat cel-shaded color bands with only a few "
-        f"distinct shades, hard-edged specular highlights, crisp aliased pixel edges (not photorealistic, "
-        f"no smooth gradients), vibrant colors matching the real vehicle. "
-        f"{fidelity_clause}"
-        f"{livery_clause}"
-        f"{framing_clause}Render "
-        f"the vehicle's glass — windshield and windows — as realistic stylized glass: tinted and reflective "
-        f"with cel-shaded highlights and a subtle hint of the interior (seats/dashboard) or sky reflection "
-        f"showing through, so it reads as real see-through glass — NOT as flat opaque panels. Render the "
-        f"side mirrors as solid body-coloured housings (at most a small reflective "
-        f"mirror face) — NOT as tinted window glass. {background_clause}"
-        f" Do NOT include any people or humans anywhere in the image — no drivers, passengers, pedestrians "
-        f"or bystanders, and leave the seats empty; ANIMALS are allowed."
+        f"Create a clean, high-definition retro pixel-art sprite of this exact {vt} — a {descriptor}. "
+        f"Follow every rule below IN THIS PRIORITY ORDER (lower numbers matter most; never let a later rule "
+        f"break an earlier one):\n"
+        f"1. EXACT VEHICLE: {fidelity_clause}\n"
+        f"2. PIXEL-ART STYLE: {style_clause}\n"
+        f"3. ANGLE & FACING: {angle_clause}\n"
+        f"4. BACKGROUND: {background_clause}\n"
+        f"5. FRAMING: {framing_clause}\n"
+        f"6. LICENSE PLATE: {plate_clause}\n"
+        f"7. NO PEOPLE: no people or humans anywhere — no drivers, passengers, pedestrians or bystanders; leave "
+        f"the seats empty. ANIMALS are allowed.\n"
+        f"8. GLASS & MIRRORS: {glass_mirror_clause}\n"
+        f"9. HOUSEKEEPING: a single vehicle only, no watermark, no added text or captions, framed as a SQUARE "
+        f"1:1 composition filling the frame edge to edge with no letterbox bars.\n\n"
+        f"ABOVE ALL: it must be THIS exact {descriptor}, rendered in crisp cel-shaded pixel art, facing the "
+        f"SAME direction as the reference photo."
     )
     file_contents = [ImageContent(image_b64)]
     if pg_logo_b64:

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-06 — Sprite prompt restructured by priority (fixes AI ignoring rules) — agent-tested (real renders)
+The sprite prompt in `services/ai.py::generate_sprite` was one long paragraph; the image model (Nano Banana) dropped rules buried in the middle. Rebuilt it as an explicit **numbered priority list** in the user's chosen order, with the top constraints reinforced in a closing "ABOVE ALL" line.
+- **Priority order:** 1 EXACT VEHICLE/fidelity · 2 PIXEL-ART STYLE · 3 ANGLE & FACING · 4 BACKGROUND · 5 FRAMING · 6 LICENSE PLATE (conditional) · 7 NO PEOPLE · 8 GLASS & MIRRORS · 9 HOUSEKEEPING (single vehicle, no watermark/text, square 1:1 edge-to-edge).
+- **Glass + mirrors combined** into one rule (#8).
+- **Livery clause removed** — redundant with fidelity (#1) and plate (#6) per user.
+- **Trimmed duplicated wording** in `services/backgrounds.py::build_background_clause`: removed the repeated "SQUARE 1:1 / no letterbox bars / no watermark / single vehicle" phrasing from every mode clause since rule #9 now covers it globally. Color/gradient modes keep "colour/gradient reaches every edge" (the bar-fix intent).
+- Verified with real renders: plate car (BMW M2) → faithful sprite + branded PixelGarage plate, no people, front-facing; no-plate bike → coastal golden-hour scene, no invented plate, left-facing to match source. Preview only; not yet user-confirmed on device.
+
+## 2026-06 — No-plate sprite fix — user-verified on real scan
+Branded PixelGarage plate instruction was unconditional, so the model invented plates on vehicles with none. Gated plate/logo prompt on `sanitize_plate_boxes(car['plate_boxes'])`: plate detected → branded PixelGarage plate; none detected → explicit "do NOT add/invent any plate". User confirmed fixed via a real scan.
+
+
 ## 2026-07 — Sprite framing + mirror-material fixes — user-verified
 - **Square framing restored.** `services/sprites.py::finalize_sprite` now centers each AI render on a square canvas, padding with the render's own studio-grey (sampled from the corners). Fixes non-square renders getting cropped by the `object-cover` square card containers. Vehicle rendering untouched.
 - **Side mirrors no longer rendered as tinted glass.** The sprite prompt (`services/ai.py`) previously told the model to render "windshield, windows and mirrors" all as glass; removed mirrors from the glass clause and added: "Render the side mirrors as solid body-coloured housings (at most a small reflective mirror face) — NOT as tinted window glass." Only mirror material changes; framing/angle/style unchanged.
