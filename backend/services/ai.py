@@ -413,17 +413,37 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
 
     framing_clause, background_clause = build_background_clause(vt, background or {"mode": "default"})
 
-    pg_logo_b64 = get_pg_logo_b64()
-    if pg_logo_b64:
-        logo_clause = (
-            "At the LEFT end of the plate, like a registration seal, place the PixelGarage logo EXACTLY as "
-            "shown in the SECOND reference image provided (a little pixel-art house/garage with a terracotta "
-            "roof and roll-up door on a cream tile) — reproduce that logo faithfully, do not redesign it. "
+    pg_logo_b64 = None
+    has_plate = bool(sanitize_plate_boxes(car.get("plate_boxes")))
+    if has_plate:
+        pg_logo_b64 = get_pg_logo_b64()
+        if pg_logo_b64:
+            logo_clause = (
+                "At the LEFT end of the plate, like a registration seal, place the PixelGarage logo EXACTLY as "
+                "shown in the SECOND reference image provided (a little pixel-art house/garage with a terracotta "
+                "roof and roll-up door on a cream tile) — reproduce that logo faithfully, do not redesign it. "
+            )
+        else:
+            logo_clause = (
+                "At the LEFT end of the plate, like a registration seal, place a small pixel-art garage emblem — a "
+                "little house/garage with a terracotta roof (#E2744F) and a roll-up door on a cream tile. "
+            )
+        plate_clause = (
+            f"Faithfully render any text, decals, badges, sponsor markings or livery lettering on the vehicle, "
+            f"EXCEPT on its LICENSE / NUMBER PLATE, which becomes a fun branded PixelGarage plate. KEEP the real "
+            f"plate's outline, size, aspect ratio, shape and mounting position so it fits naturally (whether a "
+            f"wide US plate, a long European plate, a square/JDM plate or a small motorcycle plate), but restyle "
+            f"its FACE as a PixelGarage plate: a cream / off-white background (#FBEFD9) with a thin terracotta-"
+            f"orange border (#E2744F), and the bold plate text \"PIXELGARAGE\" in that same terracotta-orange "
+            f"(#E2744F) with a dark brown outline (#4D3939), stacked as \"PIXEL\" over \"GARAGE\" when the plate "
+            f"is short or square. {logo_clause}NEVER show the real registration number. "
         )
     else:
-        logo_clause = (
-            "At the LEFT end of the plate, like a registration seal, place a small pixel-art garage emblem — a "
-            "little house/garage with a terracotta roof (#E2744F) and a roll-up door on a cream tile. "
+        plate_clause = (
+            f"Faithfully render any text, decals, badges, sponsor markings or livery lettering on the vehicle. "
+            f"This {vt} has NO license/number plate in the reference photo — do NOT add, invent, attach or draw "
+            f"any license plate, number plate, registration tag or PixelGarage plate anywhere on it; leave it "
+            f"with no plate at all. "
         )
 
     fidelity_clause = (
@@ -432,15 +452,8 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
         f"finish (gloss, matte or metallic, including any two-tone), and its distinctive details such "
         f"as wheel/rim design, spoiler or body kit, roof type (e.g. coupe vs convertible), grille and "
         f"headlight/taillight shapes. Do NOT add features it doesn't have or omit ones it clearly does. "
-        f"Faithfully render any text, decals, badges, sponsor markings or livery lettering on the vehicle, "
-        f"EXCEPT on its LICENSE / NUMBER PLATE, which becomes a fun branded PixelGarage plate. KEEP the real "
-        f"plate's outline, size, aspect ratio, shape and mounting position so it fits naturally (whether a "
-        f"wide US plate, a long European plate, a square/JDM plate or a small motorcycle plate), but restyle "
-        f"its FACE as a PixelGarage plate: a cream / off-white background (#FBEFD9) with a thin terracotta-"
-        f"orange border (#E2744F), and the bold plate text \"PIXELGARAGE\" in that same terracotta-orange "
-        f"(#E2744F) with a dark brown outline (#4D3939), stacked as \"PIXEL\" over \"GARAGE\" when the plate "
-        f"is short or square. {logo_clause}NEVER show the real registration number. Keep ALL of this rendered "
-        f"in the SAME cel-shaded "
+        f"{plate_clause}"
+        f"Keep ALL of this rendered in the SAME cel-shaded "
         f"pixel-art style described above — stay stylised and NOT photorealistic. "
     )
 
