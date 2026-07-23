@@ -599,7 +599,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
             No rankings yet — be the first!
           </p>
         ) : (
-          <ol data-testid={`lb-list-${tab}`} className="flex flex-col gap-1.5">
+          <ol data-testid={`lb-list-${tab}`} className="flex flex-col gap-1.5 stagger-children">
             {rows.map((r, i) => {
               const isMe = r.user_id && r.user_id === myId;
               return (

@@ -1304,3 +1304,6 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 
 ## Removed loading-delay dev tool (2026-06 fork)
 - Stripped the temporary `?loadingDelay` dev block from frontend/src/lib/api.js. Normal instant loading restored; no leftover references. The staggered fade-in (`.stagger-children`) and skeleton components remain as shipped features. Verified Home loads content instantly; compiles clean.
+
+## Section stagger extended (2026-06 fork)
+- Applied `.stagger-children` to Home Daily Quests list (components/DailyQuests.jsx) and Discover leaderboard `<ol>` (components/CommunityPanel.jsx) so rows reveal with the same staggered rhythm as the content grids. Reduce-motion guarded. Compiles clean.

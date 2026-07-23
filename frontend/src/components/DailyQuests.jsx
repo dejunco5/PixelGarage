@@ -175,7 +175,7 @@ export default function DailyQuests({ className = "", only }) {
           ))}
         </div>
       ) : (
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2.5 stagger-children">
           {quests.map((q) => (
             <QuestRow
               key={q.cat}
