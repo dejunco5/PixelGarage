@@ -1291,3 +1291,7 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - Computed WCAG ratios for all 20 dark themes. Text-on-card is healthy everywhere: foreground/card ≥ 9.99:1, muted-foreground/card ≥ 6.68:1. Accent-colored text on cards ≥ 3:1 (bold/large usage) — no changes needed.
 - Button color pairs surfaced 2 genuine readability failures (light text on medium-color bg): eid primary CTA (2.79) and christmas accent (2.92). Fixed by darkening ONLY the respective *-foreground → 6.0 and 5.6 (accent-text-on-card unaffected).
 - Left as-is: gameboy (intentional monochrome LCD, low-contrast greens are authentic); destructive button pairs (3.5-4.48, pass AA for bold text).
+
+## Skeleton rollout — regression verified (2026-06 fork)
+- Testing agent iter101: frontend 100%, zero console errors, no regressions. Every page (Home, Scan, Community Feed/Discover/Events, Map, Garage Vehicles/Routes/Types, Profile, Settings) renders; skeletons transition to real content or valid empty-states (no stuck skeletons); notification popover + vehicle/route/event detail dialogs load; Deep Sea dark theme good contrast; mobile 390x844 no overflow.
+- Note: "Midnight" = base `.dark` (picker label differs); all dark themes verified working.
