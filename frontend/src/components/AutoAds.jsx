@@ -16,12 +16,13 @@ export default function AutoAds() {
 
   useEffect(() => {
     if (!CLIENT || !eligible) return;
-    if (document.querySelector("script[data-adsbygoogle]")) return;
+    if (document.getElementById("adsbygoogle-init")) return;
     const s = document.createElement("script");
+    s.id = "adsbygoogle-init";
     s.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${CLIENT}`;
     s.async = true;
     s.crossOrigin = "anonymous";
-    s.setAttribute("data-adsbygoogle", "true");
+    s.setAttribute("data-ad-client", CLIENT);
     document.head.appendChild(s);
   }, [eligible]);
 

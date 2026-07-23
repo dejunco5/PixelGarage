@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-07-24 — AdSense Auto Ads migration — agent-tested (iteration 106, 100% pass)
+- **New** `frontend/src/components/AutoAds.jsx`: global loader mounted once in `Layout.jsx`. Injects the AdSense Auto Ads script (`client=ca-pub-4129938210289885`, matches `REACT_APP_ADSENSE_CLIENT` + `public/ads.txt`) exactly once, gated on `user !== null && !user.is_pro`. Guests/logged-out (non-Pro) see ads; Pro users stay ad-free. Uses `id="adsbygoogle-init"` for dedup + `data-ad-client` (Google-recommended format).
+- **Removed** all manual `<AdSlot>` placements from ScanPage, MapPage, PublicProfilePage, RouteDetailPage, EventDetailPage (FeedPage/GaragePage already done) and the global `<StickyAd>` from Layout. `AdSlot.jsx` + `StickyAd.jsx` files kept in repo but unreferenced (per user: leave in place).
+- Verified: 1 script for non-Pro across /home /feed /map /scan /pro (no dup on nav); 0 script for Pro; no `ad-*`/`sticky-ad-slot` elements remain; 5 pages render clean.
+- NOTE: Auto Ads still require enabling in the AdSense dashboard (Ads → By site → pixelgarage.net). Preview changes need redeploy to reach production. Ad FILL depends on AdSense approval/crawl — not verifiable in preview.
+
+
 ## 2026-06 — Dream Ride: free-text + moderation — agent-tested
 - **Frontend** (`ProfileEditor.jsx`): replaced the two make/model dropdowns with a single free-text "Dream ride" input (`dream-ride-input`, 60 char max). Pre-fills from legacy `dream_car` for existing users. `LicenseCard.jsx` now prefers a new `dreamRide` prop (falls back to legacy `dream_car`); passed from ProfilePage + PublicProfilePage. Removed unused `CAR_MAKES` import.
 - **Backend**: `ProfileUpdate.dream_ride: Optional[str]` (max 60). `PUT /api/profile` moderates it via new `services/ai.py::moderate_profile_text` (OpenAI omni-moderation, safety-only, fails open, no relevance check so any real/fictional dream vehicle is fine) → HTTP 400 on unsafe text. `dream_ride` added to profile serializers (`services/users.py::public_user`, `routes/profile.py` public profile).
