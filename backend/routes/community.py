@@ -109,7 +109,7 @@ async def get_feed(
             if not page_ids:
                 return []
             found = await db.car_records.find(
-                {**query, "id": {"$in": page_ids}}, {"_id": 0, "geo": 0}
+                {**query, "id": {"$in": page_ids}}, {"_id": 0, "geo": 0, "notes": 0}
             ).to_list(len(page_ids))
             by_id = {d["id"]: d for d in found}
             docs = [by_id[i] for i in page_ids if i in by_id]
@@ -125,7 +125,7 @@ async def get_feed(
                 }},
                 {"$skip": skip},
                 {"$limit": limit},
-                {"$project": {"_id": 0, "geo": 0, "_dist": 0}},
+                {"$project": {"_id": 0, "geo": 0, "_dist": 0, "notes": 0}},
             ]).to_list(limit)
     else:
         field, direction = _FEED_SORTS.get(sort, _FEED_SORTS["newest"])
@@ -138,10 +138,10 @@ async def get_feed(
                 {"created_at": before, "id": {"$lt": before_id or ""}},
             ]}
             docs = await db.car_records.find(
-                {"$and": [query, keyset]}, {"_id": 0, "geo": 0}
+                {"$and": [query, keyset]}, {"_id": 0, "geo": 0, "notes": 0}
             ).sort([("created_at", -1), ("id", -1)]).limit(limit).to_list(limit)
         else:
-            cursor = db.car_records.find(query, {"_id": 0, "geo": 0})
+            cursor = db.car_records.find(query, {"_id": 0, "geo": 0, "notes": 0})
             if sort == "make":
                 cursor = cursor.collation({"locale": "en", "strength": 2})  # case-insensitive A–Z
             if sort == "newest":
@@ -308,10 +308,13 @@ async def map_points(user: dict = Depends(current_user)):
 
 
 @router.get("/public/scan/{record_id}")
-async def public_scan(record_id: str, _: dict = Depends(current_user)):
+async def public_scan(record_id: str, user: dict = Depends(current_user)):
     doc = await db.car_records.find_one({"id": record_id, "collected": {"$ne": False}}, {"_id": 0})
     if not doc:
         raise HTTPException(status_code=404, detail="Scan not found")
+    # `notes` is owner-private; only the owner sees it on their shared scan.
+    if doc.get("user_id") != user.get("user_id"):
+        doc.pop("notes", None)
     return doc
 
 
