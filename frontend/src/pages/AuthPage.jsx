@@ -176,7 +176,7 @@ export default function AuthPage() {
           Explore the demo — no sign-up needed
         </button>
         <p className="mt-2 text-center font-nunito text-xs text-muted-foreground">
-          Browse a pre-loaded garage, community feed &amp; map. Read-only preview.
+          Browse the live community feed, map &amp; routes. Read-only preview.
         </p>
       </div>
     </div>
