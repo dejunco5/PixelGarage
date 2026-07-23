@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-06 — Holiday vibe (seasonal AI Scene theming) — agent-tested
+Added a special **Holiday** vibe to the AI Scene background picker that only appears during an active holiday window and injects that holiday's theming into the sprite scene.
+- `services/backgrounds.py`: new `HOLIDAYS` table (New Year, Valentine's, St. Patrick's, July 4th, Halloween, Thanksgiving, Christmas) with recurring month/day windows (year-wrap handled for New Year) + `get_active_holiday()`. `validate_background` accepts `vibe="holiday"`, resolves the active holiday and stores its key (`holiday`), or silently drops the vibe if the window has closed. `build_background_clause` injects the resolved holiday theme in place of a normal vibe clause.
+- `routes/scan.py`: new public `GET /api/backgrounds/active-holiday` → `{holiday: {key,label}|null}`.
+- `components/BackgroundPicker.jsx`: fetches the active holiday on mount and renders a distinct **Holiday** chip (party-popper icon, secondary accent) after the standard vibes ONLY when one is active; selecting it sets `vibe="holiday"`.
+- Verified: window logic across dates, theme injection into the scene clause, endpoint returns null out-of-window (June), and the chip renders + selects (screenshot with simulated Halloween window). No AI render regressions.
+
+
 ## 2026-06 — Sprite prompt restructured by priority (fixes AI ignoring rules) — agent-tested (real renders)
 The sprite prompt in `services/ai.py::generate_sprite` was one long paragraph; the image model (Nano Banana) dropped rules buried in the middle. Rebuilt it as an explicit **numbered priority list** in the user's chosen order, with the top constraints reinforced in a closing "ABOVE ALL" line.
 - **Priority order:** 1 EXACT VEHICLE/fidelity · 2 PIXEL-ART STYLE · 3 ANGLE & FACING · 4 BACKGROUND · 5 FRAMING · 6 LICENSE PLATE (conditional) · 7 NO PEOPLE · 8 GLASS & MIRRORS · 9 HOUSEKEEPING (single vehicle, no watermark/text, square 1:1 edge-to-edge).

@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { HexColorPicker } from "react-colorful";
-import { Square, Palette, Blend, Sparkles, Image as ImageIcon, Camera } from "lucide-react";
+import { Square, Palette, Blend, Sparkles, Image as ImageIcon, Camera, PartyPopper } from "lucide-react";
 import { getRecentColors, getRecentGradients } from "@/lib/bgRecents";
+import api from "@/lib/api";
 
 // Presets — keys MUST match backend services/backgrounds.py.
 const SETTINGS = [
@@ -57,6 +58,18 @@ export default function BackgroundPicker({ value, onChange }) {
   const [prompt, setPrompt] = useState(value?.prompt || "");
   const [recentColors] = useState(getRecentColors);
   const [recentGrads] = useState(getRecentGradients);
+  const [activeHoliday, setActiveHoliday] = useState(null);
+
+  useEffect(() => {
+    let ok = true;
+    api
+      .get("/backgrounds/active-holiday")
+      .then((r) => ok && setActiveHoliday(r.data?.holiday || null))
+      .catch(() => {});
+    return () => {
+      ok = false;
+    };
+  }, []);
 
   const pick = (m) => {
     if (m === "default") onChange({ mode: "default" });
@@ -271,6 +284,20 @@ export default function BackgroundPicker({ value, onChange }) {
                   {v.label}
                 </Chip>
               ))}
+              {activeHoliday && (
+                <button
+                  type="button"
+                  data-testid="bg-vibe-holiday"
+                  onClick={() => updateScene({ vibe: vibe === "holiday" ? null : "holiday" })}
+                  className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors ${
+                    vibe === "holiday"
+                      ? "border-secondary bg-secondary/15 text-secondary"
+                      : "border-secondary/60 bg-card text-secondary hover:bg-secondary/10"
+                  }`}
+                >
+                  <PartyPopper className="h-3.5 w-3.5" /> {activeHoliday.label}
+                </button>
+              )}
             </div>
           </div>
           <div>

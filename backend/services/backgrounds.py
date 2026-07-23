@@ -10,6 +10,7 @@ Modes:
               vehicle sits within at realistic scale/orientation
 """
 import re
+from datetime import datetime, timezone
 
 HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 
@@ -32,6 +33,64 @@ VIBES = {
     "studio": "with clean, bright, even studio lighting",
     "snowy": "in a crisp snowy winter setting with cool light",
 }
+
+# Holiday windows (recurring yearly, month/day inclusive). When "today" falls in
+# a window, the special "holiday" vibe becomes available and injects this theming.
+HOLIDAYS = {
+    "new_year": {
+        "label": "New Year", "start": (12, 29), "end": (1, 2),
+        "theme": "decked out in a festive New Year's celebration mood with fireworks, "
+                 "sparkles and confetti in the sky",
+    },
+    "valentines": {
+        "label": "Valentine's", "start": (2, 10), "end": (2, 14),
+        "theme": "with a warm Valentine's Day mood — soft rosy light, hearts and "
+                 "pink/red romantic accents around the scene",
+    },
+    "st_patricks": {
+        "label": "St. Patrick's", "start": (3, 14), "end": (3, 17),
+        "theme": "with a lively St. Patrick's Day mood — lush greens, shamrocks and "
+                 "gold accents",
+    },
+    "independence": {
+        "label": "July 4th", "start": (7, 1), "end": (7, 5),
+        "theme": "with a festive Fourth of July mood — red, white and blue accents "
+                 "and fireworks in the sky",
+    },
+    "halloween": {
+        "label": "Halloween", "start": (10, 24), "end": (11, 1),
+        "theme": "with a spooky Halloween mood — carved jack-o'-lantern pumpkins, "
+                 "cobwebs, autumn leaves and an eerie moonlit glow",
+    },
+    "thanksgiving": {
+        "label": "Thanksgiving", "start": (11, 20), "end": (11, 28),
+        "theme": "with a cozy autumn Thanksgiving mood — warm fall foliage, pumpkins "
+                 "and golden harvest light",
+    },
+    "christmas": {
+        "label": "Christmas", "start": (12, 18), "end": (12, 26),
+        "theme": "with a festive Christmas mood — snow, string lights, wreaths and "
+                 "holiday decorations around the scene",
+    },
+}
+
+
+def _in_window(today, start, end):
+    cur = (today.month, today.day)
+    if start <= end:
+        return start <= cur <= end
+    # window wraps the year boundary (e.g. Dec 29 -> Jan 2)
+    return cur >= start or cur <= end
+
+
+def get_active_holiday(today=None):
+    """Return {key,label,theme} for the holiday whose window contains today, else None."""
+    today = today or datetime.now(timezone.utc).date()
+    for key, h in HOLIDAYS.items():
+        if _in_window(today, h["start"], h["end"]):
+            return {"key": key, "label": h["label"], "theme": h["theme"]}
+    return None
+
 
 MAX_PROMPT_LEN = 200
 
@@ -71,7 +130,14 @@ def validate_background(bg):
     vibe = str(bg.get("vibe") or "").strip().lower() or None
     if setting and setting not in SETTINGS:
         raise ValueError("Invalid scene setting.")
-    if vibe and vibe not in VIBES:
+    holiday_key = None
+    if vibe == "holiday":
+        active = get_active_holiday()
+        if active:
+            holiday_key = active["key"]
+        else:
+            vibe = None  # holiday window closed; quietly drop it
+    elif vibe and vibe not in VIBES:
         raise ValueError("Invalid scene vibe.")
     prompt = str(bg.get("prompt") or "").strip()
     if len(prompt) > MAX_PROMPT_LEN:
@@ -80,7 +146,10 @@ def validate_background(bg):
     prompt = re.sub(r"\s+", " ", re.sub(r"[^\w\s,.\-'&/]", "", prompt)).strip()
     if not setting and not vibe and not prompt:
         raise ValueError("Choose a setting, a vibe, or describe your scene.")
-    return {"mode": "scene", "setting": setting, "vibe": vibe, "prompt": prompt}
+    result = {"mode": "scene", "setting": setting, "vibe": vibe, "prompt": prompt}
+    if holiday_key:
+        result["holiday"] = holiday_key
+    return result
 
 
 def build_background_clause(vt: str, bg: dict) -> tuple[str, str]:
@@ -113,7 +182,12 @@ def build_background_clause(vt: str, bg: dict) -> tuple[str, str]:
 
     if mode == "scene":
         setting_txt = SETTINGS.get(bg.get("setting")) if bg.get("setting") else None
-        vibe_txt = VIBES.get(bg.get("vibe")) if bg.get("vibe") else None
+        vibe_key = bg.get("vibe")
+        if vibe_key == "holiday":
+            h = HOLIDAYS.get(bg.get("holiday"))
+            vibe_txt = h["theme"] if h else None
+        else:
+            vibe_txt = VIBES.get(vibe_key) if vibe_key else None
         custom = bg.get("prompt")
         parts = []
         if setting_txt:
