@@ -13,9 +13,6 @@ OPENAI_API_KEY = os.environ.get('OPENAI_API_KEY')
 STRIPE_API_KEY = os.environ.get('STRIPE_API_KEY')
 CORS_ORIGINS = os.environ.get('CORS_ORIGINS', 'http://localhost:3000').split(',')
 
-ADMIN_EMAIL = os.environ.get('ADMIN_EMAIL')
-ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD')
-
 # Bootstrap admin — always treated as admin (and Pro); can grant admin to others.
 BOOTSTRAP_ADMIN_EMAIL = (os.environ.get('BOOTSTRAP_ADMIN_EMAIL') or '').lower().strip()
 
