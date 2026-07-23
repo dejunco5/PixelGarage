@@ -370,6 +370,11 @@ async def get_route(route_id: str, user: dict = Depends(current_user)):
     doc = await db.routes.find_one({"id": route_id}, {"_id": 0})
     if not doc:
         raise HTTPException(status_code=404, detail="Route not found")
+    # Private routes (incl. their GPS track) are owner-only; hide from everyone else.
+    if doc.get("visibility") == "private":
+        from services.users import user_is_admin
+        if doc.get("user_id") != user.get("user_id") and not user_is_admin(user):
+            raise HTTPException(status_code=404, detail="Route not found")
     await attach("route", [doc], user.get("user_id"))
     # Surface the route's current trending-leaderboard rank (1-3) if it's on it.
     doc["trending_rank"] = None

@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
-import { Loader2, Globe, Lock, Save, X } from "lucide-react";
+import { Loader2, Globe, Lock, EyeOff, Save, X } from "lucide-react";
 import api, { formatApiError } from "@/lib/api";
 import { pathDistanceKm, formatDistance, formatDuration } from "@/lib/routeUtils";
 import { announceBadges, announceLevelUp } from "@/lib/badges";
@@ -39,7 +39,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
   const [vehicleId, setVehicleId] = useState("none");
-  const [visibility, setVisibility] = useState("unlisted");
+  const [visibility, setVisibility] = useState("private");
   const [tags, setTags] = useState([]);
   const [drivenAt, setDrivenAt] = useState(() => new Date().toISOString().slice(0, 10));
   const [vehicles, setVehicles] = useState([]);
@@ -126,6 +126,9 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
           rows={3}
           className="w-full min-w-0"
         />
+        <p className="font-nunito text-xs text-muted-foreground">
+          Route notes are shown to anyone who can see this route (when shared or public).
+        </p>
       </div>
 
       <div className="space-y-1.5">
@@ -164,12 +167,24 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
 
       <div className="space-y-1.5">
         <Label className="font-fredoka">Visibility</Label>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            data-testid="route-vis-private"
+            onClick={() => setVisibility("private")}
+            className={`flex flex-col items-center justify-center gap-1 rounded-xl border-2 px-2 py-2.5 font-fredoka text-xs font-semibold transition-colors ${
+              visibility === "private"
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-card text-muted-foreground hover:bg-muted"
+            }`}
+          >
+            <EyeOff className="h-4 w-4" /> Private
+          </button>
           <button
             type="button"
             data-testid="route-vis-unlisted"
             onClick={() => setVisibility("unlisted")}
-            className={`flex items-center justify-center gap-2 rounded-xl border-2 px-3 py-2.5 font-fredoka text-sm font-semibold transition-colors ${
+            className={`flex flex-col items-center justify-center gap-1 rounded-xl border-2 px-2 py-2.5 font-fredoka text-xs font-semibold transition-colors ${
               visibility === "unlisted"
                 ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-card text-muted-foreground hover:bg-muted"
@@ -181,7 +196,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
             type="button"
             data-testid="route-vis-public"
             onClick={() => setVisibility("public")}
-            className={`flex items-center justify-center gap-2 rounded-xl border-2 px-3 py-2.5 font-fredoka text-sm font-semibold transition-colors ${
+            className={`flex flex-col items-center justify-center gap-1 rounded-xl border-2 px-2 py-2.5 font-fredoka text-xs font-semibold transition-colors ${
               visibility === "public"
                 ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-card text-muted-foreground hover:bg-muted"
@@ -193,7 +208,9 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
         <p className="font-nunito text-xs text-muted-foreground">
           {visibility === "public"
             ? "Anyone can find this in the Explore feed."
-            : "Only people with the link can view this route."}
+            : visibility === "unlisted"
+            ? "Only people with the link can view this route."
+            : "Only you can see this route. Its map and notes stay private."}
         </p>
       </div>
     </div>

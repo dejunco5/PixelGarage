@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Key, MapPin, Route as RouteIcon, Clock, Share2, Tag, Trash2, GitBranch, Camera } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Lock, Key, MapPin, Route as RouteIcon, Clock, Share2, Tag, Trash2, GitBranch, Camera } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import SpriteVignette from "@/components/SpriteVignette";
@@ -639,6 +639,12 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
             <div className="mb-4 flex items-center gap-2">
               <PenLine className="h-5 w-5 text-primary" />
               <h2 className="font-fredoka text-2xl font-bold text-foreground">My Notes</h2>
+            </div>
+            <div
+              data-testid="info-notes-privacy"
+              className="mb-3 inline-flex items-center gap-1.5 rounded-full border-2 border-border bg-muted px-2.5 py-0.5 font-fredoka text-[11px] font-semibold text-muted-foreground"
+            >
+              <Lock className="h-3 w-3" /> Only you can see this
             </div>
             <textarea
               data-testid="info-notes-input"
