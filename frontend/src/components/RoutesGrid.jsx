@@ -3,7 +3,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import RouteCard from "@/components/RouteCard";
-import RetroLoader from "@/components/RetroLoader";
+import { SkeletonFeedGrid } from "@/components/Skeleton";
 import EmptyState from "@/components/EmptyState";
 import { useAuth } from "@/context/AuthContext";
 import { useNavigate } from "react-router-dom";
@@ -97,11 +97,7 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
   };
 
   if (items === null) {
-    return (
-      <div className="flex justify-center py-20">
-        <RetroLoader label="Loading routes" size="lg" />
-      </div>
-    );
+    return <SkeletonFeedGrid count={6} />;
   }
   if (items.length === 0) {
     return (

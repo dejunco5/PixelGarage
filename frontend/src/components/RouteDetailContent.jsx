@@ -6,6 +6,7 @@ import {
   Globe, Lock, User, Radio, MousePointerClick, Upload, Navigation, Download, MapPinned, PenLine,
 } from "lucide-react";
 import api from "@/lib/api";
+import { SkeletonCard } from "@/components/Skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
 import RouteMap from "@/components/RouteMap";
@@ -180,11 +181,7 @@ ${trkpts}
   }
 
   if (!route) {
-    return (
-      <div className="flex justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
+    return <div className="p-2"><SkeletonCard className="min-h-96" /></div>;
   }
 
   const isGuest = user?.is_guest;

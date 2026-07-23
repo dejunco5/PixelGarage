@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Loader2, ScanLine, ArrowRight, Check } from "lucide-react";
 import api from "@/lib/api";
+import { SkeletonFeedGrid } from "@/components/Skeleton";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { VEHICLE_TYPES, VEHICLE_TYPE_COUNT, caughtTypeCount, nextThreshold } from "@/lib/vehicleTypes";
 
@@ -135,9 +136,7 @@ export default function TypeExplorer({ counts = {}, onViewAll }) {
               </div>
 
               {spotVehicles === null ? (
-                <div className="flex justify-center py-8">
-                  <Loader2 className="h-6 w-6 animate-spin text-primary" />
-                </div>
+                <SkeletonFeedGrid count={3} />
               ) : spotVehicles.length > 0 ? (
                 <>
                   <div

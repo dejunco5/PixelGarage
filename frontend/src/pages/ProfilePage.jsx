@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { User, ScanLine, Layers, Car, Award, RotateCcw, Pencil, MapPin, Star, Shapes, Route as RouteIcon, Gauge, Target, Flame, Crown, ShieldCheck } from "lucide-react";
 import api from "@/lib/api";
 import BadgeVault from "@/components/BadgeVault";
-import RetroLoader from "@/components/RetroLoader";
+import { SkeletonProfile } from "@/components/Skeleton";
 import LevelProgress from "@/components/LevelProgress";
 import ProfileEditor from "@/components/ProfileEditor";
 import ProfileStandings from "@/components/ProfileStandings";
@@ -109,11 +109,7 @@ export default function ProfilePage() {
   }, []);
 
   if (data === null) {
-    return (
-      <div className="flex justify-center py-20">
-        <RetroLoader label="Loading profile" size="lg" />
-      </div>
-    );
+    return <SkeletonProfile />;
   }
   if (data === false) {
     return (

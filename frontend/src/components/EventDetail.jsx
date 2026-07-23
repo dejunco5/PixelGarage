@@ -6,6 +6,7 @@ import {
   Pencil, Trash2, User, Repeat, CalendarPlus, MapPinCheck, CheckCircle2, ShieldCheck,
 } from "lucide-react";
 import api, { formatApiError } from "@/lib/api";
+import { SkeletonCard } from "@/components/Skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { announceBadges } from "@/lib/badges";
 import { eventWhenLong, eventStart, eventEnd, recurrenceLabel, eventTypeIcon } from "@/lib/eventUtils";
@@ -118,7 +119,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
     }
   };
 
-  if (loading) return <div className="flex justify-center py-16"><Loader2 className="h-7 w-7 animate-spin text-primary" /></div>;
+  if (loading) return <div className="p-2"><SkeletonCard className="min-h-96" /></div>;
   if (!ev) return <div className="card-cozy p-10 text-center font-nunito text-muted-foreground">Event not found.</div>;
 
   return (

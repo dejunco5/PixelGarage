@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import { Loader2, CalendarPlus, LocateFixed, CalendarClock, History, User as UserIcon, Search, X, Radio } from "lucide-react";
 import api from "@/lib/api";
+import { SkeletonFeedGrid } from "@/components/Skeleton";
 import EventCard from "@/components/EventCard";
 import EventForm from "@/components/EventForm";
 import { EVENT_TYPES } from "@/lib/eventUtils";
@@ -244,7 +245,7 @@ export default function EventsPanel({ autoHost = false }) {
       </div>
 
       {events === null ? (
-        <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
+        <SkeletonFeedGrid count={4} />
       ) : filtered.length === 0 ? (
         <div className="card-cozy p-16 text-center font-nunito text-sm text-muted-foreground">
           {query.trim()
