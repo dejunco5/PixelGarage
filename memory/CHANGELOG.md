@@ -1420,3 +1420,10 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - FIXED SEC-002 (LOW, dedupe race): create_report wraps the upsert in try/except DuplicateKeyError → treated as success (no 500 on concurrent first-time report against the unique index).
 - VERIFIED via curl: normal report 200; guest 403; invalid target_type 422 (no 500); at-cap report 429. Test data cleaned up.
 - NOT CHANGED (accepted P3): report `reason` (fixed picker, 500-char cap, admin-only + React-escaped) not run through moderate_user_text; /report existence signal (404/400/200) low-impact given random UUIDs; any admin can lock/delete another non-founder admin (all admins trusted).
+
+## 2026-07-24 (cont.) — Code review of recent features + fixes
+- Code review verdict: READY WITH FIXES (1 MEDIUM + 2 LOW; no High/Critical). All fixed:
+  - MEDIUM (orphaned reports inflating admin badge): vehicle/route/event DELETE handlers (garage.py, trips.py, events.py) now also content_reports.delete_many({target_type,target_id}), so deleting flagged content via ANY path (owner, FeedCard admin-delete, detail admin-delete) clears its reports. Verified: report count 1→0 after owner delete.
+  - LOW (stale tab badges): AdminPage now listens for the `admin:refresh-counts` event → loadCounts(), so DMCA/Messages/Bug tab badges refresh after read/archive/mark-all-read (previously only report handlers refreshed them).
+  - LOW (dead code / missing validation): removed duplicate ReportClearRequest (plain str) in admin.py; clear/reopen now use the shared models.schemas.ReportClear (Literal target_type). Unused ReportClear import wired up.
+- VERIFIED: frontend parses; backend healthy; delete-clears-reports curl test passes. Test data cleaned up.
