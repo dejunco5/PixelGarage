@@ -174,6 +174,7 @@ export default function PublicProfilePage() {
         statusUser={data}
         bio={data.bio}
         dreamCar={data.dream_car}
+        dreamRide={data.dream_ride}
         location={data.home_location?.name}
         userId={data.user_id}
         issued={data.created_at}

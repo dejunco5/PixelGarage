@@ -78,6 +78,7 @@ def public_user(user: dict) -> dict:
         "created_at": user.get("created_at"),
         "bio": user.get("bio"),
         "dream_car": user.get("dream_car"),
+        "dream_ride": user.get("dream_ride"),
         "home_location": user.get("home_location"),
         "preferences": user.get("preferences") or {},
         "is_guest": is_guest,
