@@ -27,6 +27,15 @@ async def demo_recognize(user: dict = Depends(current_user)):
     return dict(DEMO_SCAN_CAR)
 
 
+@router.get("/backgrounds/active-holiday")
+async def active_holiday():
+    """Return the currently active holiday (if any) so the Scene picker can show
+    a Holiday vibe only during its window. Public; no auth needed."""
+    from services.backgrounds import get_active_holiday
+    h = get_active_holiday()
+    return {"holiday": {"key": h["key"], "label": h["label"]} if h else None}
+
+
 @router.post("/recognize")
 async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
     """Kick off an async recognition job and return its id immediately, so the
