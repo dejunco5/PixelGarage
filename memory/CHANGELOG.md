@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-06 — Vibe thumbnails + Custom background tab — agent-tested
+- **Vibe thumbnails**: replaced the CSS vibe tiles with 11 generated pixel-art mood thumbnails (`/frontend/public/bg-thumbs/vibe-*.jpg`, ~176KB) matching the setting tiles' polish.
+- **"AI Scene" renamed to "Scenes"** in the picker.
+- **New "Custom" background tab**: moved the free-text entry out of Scenes' "More options" into its own tab. Backend adds `mode="custom"` (`services/backgrounds.py`): `validate_background` requires a non-empty prompt; `build_background_clause` renders the described background whether it's a scene, colour, gradient, or pattern (fills frame edge-to-edge for non-scene descriptions, places vehicle naturally for scenes). Scenes mode no longer sends a prompt.
+- **Safety moderation** now runs for BOTH scene and custom prompts (`routes/scan.py` trigger broadened); `moderate_scene_prompt` relevance wording broadened to allow colours/gradients/patterns/textures (still rejects NSFW/unsafe/off-topic). Verified: gradient + pattern descriptions allowed, explicit text rejected.
+- Verified UI: Scenes tab label, Custom tab textarea + helper + char counter, vibe thumbnails load (naturalWidth>0), trigger summary reflects "Custom"/"Scenes".
+
+
 ## 2026-06 — Background picker redesign — testing-agent verified (19/19 frontend checks)
 Redesigned the Scan-page "Sprite background" element (design blueprint via design agent) to stop it dominating the page.
 - **Collapsed by default**: a compact summary trigger (`customize-background-trigger`, shows e.g. "AI Scene · Duotone") opens an overlay — Dialog on desktop, Drawer on mobile (`background-overlay`). Scan button is no longer pushed far down.

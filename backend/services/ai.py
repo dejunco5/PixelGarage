@@ -357,19 +357,20 @@ async def moderate_scene_prompt(text: str) -> tuple[bool, str]:
         session_id=f"scenemod-{uuid.uuid4()}",
         system_message=(
             "You are a strict content moderator for a family-friendly vehicle app. Users describe a "
-            "background SCENE/SETTING for a pixel-art vehicle sprite. Respond ONLY with strict JSON."
+            "BACKGROUND for a pixel-art vehicle sprite — this may be a scene/setting, or a colour, "
+            "gradient, pattern or texture. Respond ONLY with strict JSON."
         ),
     ).with_model("gemini", TEXT_FAST_MODEL).with_params(
         temperature=0.1,
         extra_body={"generationConfig": {"response_mime_type": "application/json"}},
     )
     prompt = (
-        f'Evaluate this user scene description: "{text}"\n'
+        f'Evaluate this user background description: "{text}"\n'
         "Reject it if it contains sexual/NSFW content, nudity, gore, hate, harassment, slurs, "
         "violence against people, illegal content, or is otherwise obscene. Also reject it if it is "
-        "NOT relevant as a background/environment for a vehicle (e.g. it tries to change the vehicle "
-        "itself, contains gibberish, or is off-topic). Allow ordinary places, weather, times of day, "
-        "moods and scenery.\n"
+        "NOT a usable background for a vehicle sprite (e.g. it tries to change or describe the vehicle "
+        "itself, contains gibberish, or is off-topic). ALLOW ordinary places, weather, times of day, "
+        "moods and scenery, and also colours, gradients, patterns and textures.\n"
         'Respond ONLY with JSON: {"allowed": true|false, "reason": "<short user-facing reason if rejected>"}'
     )
     try:

@@ -87,7 +87,7 @@ async def recognize(req: RecognizeRequest, user: dict = Depends(current_user)):
         background = validate_background(req.background)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    if background.get("mode") == "scene" and background.get("prompt"):
+    if background.get("prompt") and background.get("mode") in ("scene", "custom"):
         allowed, reason = await moderate_scene_prompt(background["prompt"])
         if not allowed:
             raise HTTPException(status_code=400, detail=reason)
