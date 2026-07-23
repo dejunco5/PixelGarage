@@ -18,7 +18,7 @@ function ensureScript() {
 }
 
 // Renders a responsive AdSense unit. Hidden for Pro users and when no client id is set.
-export default function AdSlot({ slot = "", className = "", label = true, nudge = false, testid = "ad-slot" }) {
+export default function AdSlot({ slot = "", className = "", label = true, nudge = false, slim = false, testid = "ad-slot" }) {
   const wrapRef = useRef(null);
   const insRef = useRef(null);
   const pushed = useRef(false);
@@ -67,8 +67,8 @@ export default function AdSlot({ slot = "", className = "", label = true, nudge 
   if (!CLIENT || isPro) return null;
 
   return (
-    <div ref={wrapRef} data-testid={testid} className={`card-cozy overflow-hidden p-2 ${className}`}>
-      <div className="mb-1 flex items-center justify-between gap-2 px-1">
+    <div ref={wrapRef} data-testid={testid} className={`card-cozy overflow-hidden ${slim ? "p-1" : "p-2"} ${className}`}>
+      <div className={`flex items-center justify-between gap-2 px-1 ${slim ? "mb-0.5" : "mb-1"}`}>
         {label ? (
           <p className="font-vt323 text-xs uppercase tracking-widest text-muted-foreground">
             advertisement
@@ -90,11 +90,11 @@ export default function AdSlot({ slot = "", className = "", label = true, nudge 
         <ins
           ref={insRef}
           className="adsbygoogle"
-          style={{ display: "block", minHeight: 90, maxHeight: 280 }}
+          style={slim ? { display: "block", height: 50, width: "100%" } : { display: "block", minHeight: 90, maxHeight: 280 }}
           data-ad-client={CLIENT}
           data-ad-slot={slot}
-          data-ad-format="auto"
-          data-full-width-responsive="true"
+          data-ad-format={slim ? "horizontal" : "auto"}
+          data-full-width-responsive={slim ? "false" : "true"}
         />
       )}
     </div>
