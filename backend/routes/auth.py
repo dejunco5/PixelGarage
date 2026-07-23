@@ -87,11 +87,19 @@ async def register(req: RegisterRequest, request: Request, response: Response):
     email = req.email.lower().strip()
     if await db.users.find_one({"email": email}):
         raise HTTPException(status_code=409, detail="An account with this email already exists.")
+    reg_name = req.name.strip()
+    if reg_name:
+        from services.ai import moderate_user_text
+        allowed, reason = await moderate_user_text(
+            reg_name, "That display name isn't allowed. Please choose another."
+        )
+        if not allowed:
+            raise HTTPException(status_code=400, detail=reason)
     user_id = f"user_{uuid.uuid4().hex[:12]}"
     doc = {
         "user_id": user_id,
         "email": email,
-        "name": req.name.strip(),
+        "name": reg_name,
         "picture": None,
         "password_hash": auth_mod.hash_password(req.password),
         "auth_provider": "email",

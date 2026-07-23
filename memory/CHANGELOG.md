@@ -1222,3 +1222,9 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - Wired into: profile **bio** + **display name** (`routes/profile.py`); vehicle **notes** (`routes/garage.py` collect + `PUT /garage/{id}/notes`); route **name** + **notes/description** (`routes/trips.py` create + `PUT /routes/{id}/notes`); event **title** + **details/description** (`routes/events.py` create + `PUT /events/{id}`).
 - Intentionally NOT moderated (private/internal, per user): event report reason, support/DMCA messages.
 - Verified: testing agent iter99 — 11/11 executed pass, 1 skipped by design (vehicle-notes test skipped only because demo garage is empty; code-reviewed identical). Field-specific 400 messages confirmed live for bio/name/note/route name/route notes/event title/event details. Test file: `backend/tests/test_moderation_iter99.py`. All test artifacts cleaned up.
+
+## Edit Moderation Sweep — registration display name gap closed (2026-06 fork)
+- Full sweep of ALL write endpoints (POST/PUT/PATCH) confirmed every public/persistent user free-text field is moderated. Found ONE gap: the display name set at sign-up (`POST /auth/register`) bypassed the profile-name moderation added earlier.
+- Added `moderate_user_text` check on the registration name (content-safety only; NO change to auth mechanics — hashing/sessions/throttle/lockout untouched). Unsafe name → 400 "That display name isn't allowed..."; safe name → 200.
+- Confirmed NOT free-text (no moderation needed): `/themes/event` (enum event string), Google OAuth name (trusted provider), vehicle-info make/model (validated/cached). Support/bug/DMCA messages remain intentionally unmoderated (private/internal, per user).
+- Verified live via curl: unsafe reg name → 400, safe reg name → 200; test accounts cleaned up.
