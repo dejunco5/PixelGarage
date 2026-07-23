@@ -12,6 +12,7 @@ from services.ai import strip_data_url, generate_vehicle_blurb, generate_sprite
 from services.storage import store_value, store_if, load_bytes_sync
 import asyncio
 from services.gamification import apply_badges
+from services.users import user_is_admin
 from services.quests import evaluate_quests
 from services.hunts import evaluate_hunt
 from services.spotlights import evaluate_spotlight
@@ -408,7 +409,9 @@ async def get_record(record_id: str, user: dict = Depends(current_user)):
 
 @router.delete("/garage/{record_id}")
 async def delete_record(record_id: str, user: dict = Depends(current_user)):
-    res = await db.car_records.delete_one({"id": record_id, "user_id": user["user_id"]})
+    # Owners delete their own; admins may delete anyone's vehicle.
+    q = {"id": record_id} if user_is_admin(user) else {"id": record_id, "user_id": user["user_id"]}
+    res = await db.car_records.delete_one(q)
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Record not found")
     # Recompute badges after deletion.

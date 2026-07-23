@@ -139,6 +139,9 @@ async def login(req: LoginRequest, request: Request, response: Response):
         )
         raise HTTPException(status_code=401, detail="Invalid email or password.")
 
+    if user.get("is_locked"):
+        raise HTTPException(status_code=403, detail="Your account has been locked. Please contact support.")
+
     await db.login_attempts.delete_one({"identifier": identifier})
     token = await auth_mod.create_session(db, user["user_id"])
     auth_mod.set_session_cookie(response, token)
@@ -151,6 +154,8 @@ async def google_session(req: GoogleSessionRequest, response: Response):
     email = data["email"].lower().strip()
     existing = await db.users.find_one({"email": email})
     if existing:
+        if existing.get("is_locked"):
+            raise HTTPException(status_code=403, detail="Your account has been locked. Please contact support.")
         user_id = existing["user_id"]
         await db.users.update_one(
             {"user_id": user_id},

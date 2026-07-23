@@ -96,11 +96,15 @@ export default function RouteDetailContent({ id, variant = "page", onClose, onDe
     };
   }, [id, navigate, setUser]);
 
-  const remove = async () => {
+  const remove = async (admin = false) => {
     const ok = await confirm({
-      title: "Delete this route?",
-      description: `“${route?.name || "This route"}” will be permanently deleted. This can't be undone.`,
+      title: admin ? "Delete this route? (admin)" : "Delete this route?",
+      description: admin
+        ? `“${route?.name || "This route"}” will be permanently deleted from ${route?.user_name || "this user"}'s account. This can't be undone.`
+        : `“${route?.name || "This route"}” will be permanently deleted. This can't be undone.`,
       confirmText: "Delete",
+      destructive: admin || undefined,
+      holdToConfirm: admin || undefined,
     });
     if (!ok) return;
     setDeleting(true);
@@ -326,11 +330,21 @@ ${trkpts}
           {isOwner && (
             <button
               data-testid="route-delete-btn"
-              onClick={remove}
+              onClick={() => remove()}
               disabled={deleting}
               className="flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2.5 font-fredoka text-sm font-semibold text-foreground transition-transform hover:bg-destructive hover:text-destructive-foreground active:translate-y-1 active:border-b-2 disabled:opacity-60"
             >
               {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+            </button>
+          )}
+          {!isOwner && user?.is_admin && !isGuest && (
+            <button
+              data-testid="route-admin-delete-btn"
+              onClick={() => remove(true)}
+              disabled={deleting}
+              className="flex items-center gap-2 rounded-xl border-2 border-b-4 border-destructive bg-destructive/10 px-4 py-2.5 font-fredoka text-sm font-semibold text-destructive transition-transform hover:bg-destructive hover:text-destructive-foreground active:translate-y-1 active:border-b-2 disabled:opacity-60"
+            >
+              {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />} Delete (admin)
             </button>
           )}
         </div>

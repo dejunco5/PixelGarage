@@ -187,6 +187,8 @@ async def public_profile(user_id: str, _: dict = Depends(current_user)):
     u = await db.users.find_one({"user_id": user_id}, {"_id": 0, "password_hash": 0})
     if not u:
         raise HTTPException(status_code=404, detail="Driver not found")
+    if u.get("is_locked"):
+        raise HTTPException(status_code=404, detail="Driver not found")
     earned = set(u.get("earned_badges", []))
     badges = [b for b in BADGES if b["id"] in earned]
     records = await db.car_records.find(
@@ -309,10 +311,9 @@ async def export_account(user: dict = Depends(current_user)):
 
 
 @router.post("/account/reset-data")
-async def reset_data(user: dict = Depends(current_user)):
-    """Delete all of the user's content — vehicles, routes and events (plus their
-    photos/sprites, check-ins, interest and reactions). Account + progress kept."""
-    uid = user["user_id"]
+async def _reset_data(uid: str) -> dict:
+    """Delete all of a user's content — vehicles, routes and events (plus their
+    photos/sprites, check-ins, interest and reactions)."""
     vehicle_ids = [d["id"] async for d in db.car_records.find({"user_id": uid}, {"_id": 0, "id": 1})]
     route_ids = [d["id"] async for d in db.routes.find({"user_id": uid}, {"_id": 0, "id": 1})]
     event_ids = [d["id"] async for d in db.events.find({"creator_id": uid}, {"_id": 0, "id": 1})]
@@ -328,19 +329,12 @@ async def reset_data(user: dict = Depends(current_user)):
     target_ids = vehicle_ids + route_ids + event_ids
     if target_ids:
         await db.reactions.delete_many({"target_id": {"$in": target_ids}})
-    return {"deleted": {
-        "vehicles": res_v.deleted_count,
-        "routes": res_r.deleted_count,
-        "events": res_e.deleted_count,
-    }}
+    return {"vehicles": res_v.deleted_count, "routes": res_r.deleted_count, "events": res_e.deleted_count}
 
 
-@router.post("/account/reset-progress")
-async def reset_progress(user: dict = Depends(current_user)):
+async def _reset_progress(uid: str):
     """Wipe earned progress — badges, XP/level, quest streaks & completions,
-    hunts, spotlight hits and secret progress. Vehicles/routes/events are kept.
-    (Badges/XP derived from content you keep may re-accrue as you use the app.)"""
-    uid = user["user_id"]
+    hunts, spotlight hits and secret progress."""
     await db.event_checkins.delete_many({"user_id": uid})
     await db.users.update_one(
         {"user_id": uid},
@@ -359,7 +353,31 @@ async def reset_progress(user: dict = Depends(current_user)):
             "$unset": {"quest_state": "", "secret_progress": ""},
         },
     )
+
+
+@router.post("/account/reset-data")
+async def reset_data(user: dict = Depends(current_user)):
+    """Delete all of the user's content. Account + progress kept."""
+    return {"deleted": await _reset_data(user["user_id"])}
+
+
+@router.post("/account/reset-progress")
+async def reset_progress(user: dict = Depends(current_user)):
+    """Wipe earned progress. Vehicles/routes/events are kept.
+    (Badges/XP derived from content you keep may re-accrue as you use the app.)"""
+    await _reset_progress(user["user_id"])
     return {"reset": True}
+
+
+@router.post("/account/start-fresh")
+async def start_fresh(user: dict = Depends(current_user)):
+    """Full clean slate: delete all content, wipe progress, and replay the
+    new-user welcome flow (onboarded -> false)."""
+    uid = user["user_id"]
+    deleted = await _reset_data(uid)
+    await _reset_progress(uid)
+    await db.users.update_one({"user_id": uid}, {"$set": {"onboarded": False}})
+    return {"deleted": deleted, "reset": True, "onboarded": False}
 
 
 @router.delete("/account")

@@ -391,7 +391,10 @@ async def get_route(route_id: str, user: dict = Depends(current_user)):
 
 @router.delete("/routes/{route_id}")
 async def delete_route(route_id: str, user: dict = Depends(current_user)):
-    res = await db.routes.delete_one({"id": route_id, "user_id": user["user_id"]})
+    from services.users import user_is_admin
+    # Owners delete their own; admins may delete any route.
+    q = {"id": route_id} if user_is_admin(user) else {"id": route_id, "user_id": user["user_id"]}
+    res = await db.routes.delete_one(q)
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Route not found")
     await apply_badges(user)

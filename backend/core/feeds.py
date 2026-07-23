@@ -12,6 +12,7 @@ def known_filter(user, base=None):
     f["sprite_image"] = {"$ne": None}
     f["collected"] = {"$ne": False}
     f["guest"] = {"$ne": True}
+    f["owner_locked"] = {"$ne": True}
     return f
 
 
@@ -19,6 +20,7 @@ def route_filter(user, base=None):
     """Route filter for community route feed / map / stats."""
     f = dict(base or {})
     f["guest"] = {"$ne": True}
+    f["owner_locked"] = {"$ne": True}
     return f
 
 
@@ -26,6 +28,7 @@ def user_filter(user, base=None):
     """User filter for leaderboards / driver counts."""
     f = dict(base or {})
     f["is_guest"] = {"$ne": True}
+    f["is_locked"] = {"$ne": True}
     return f
 
 

@@ -8,6 +8,7 @@ import {
 import api, { formatApiError } from "@/lib/api";
 import { SkeletonCard } from "@/components/Skeleton";
 import { useAuth } from "@/context/AuthContext";
+import { useConfirm } from "@/context/ConfirmContext";
 import { announceBadges } from "@/lib/badges";
 import { eventWhenLong, eventStart, eventEnd, recurrenceLabel, eventTypeIcon } from "@/lib/eventUtils";
 import EventForm from "@/components/EventForm";
@@ -15,6 +16,7 @@ import ShareMenu from "@/components/ShareMenu";
 
 export default function EventDetail({ eventId, onChanged, onClose }) {
   const { user } = useAuth();
+  const confirm = useConfirm();
   const navigate = useNavigate();
   const [ev, setEv] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -107,7 +109,17 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
   };
 
   const remove = async () => {
-    if (!window.confirm("Delete this event? This can't be undone.")) return;
+    const admin = !ev.is_mine;
+    const ok = await confirm({
+      title: admin ? "Delete this event? (admin)" : "Delete this event?",
+      description: admin
+        ? `“${ev.title}” will be permanently deleted from ${ev.creator_name || "this user"}'s account. This can't be undone.`
+        : `“${ev.title}” will be permanently deleted. This can't be undone.`,
+      confirmText: "Delete",
+      destructive: admin || undefined,
+      holdToConfirm: admin || undefined,
+    });
+    if (!ok) return;
     try {
       await api.delete(`/events/${ev.id}`);
       toast.success("Event deleted");
@@ -248,7 +260,12 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
               <button data-testid="event-detail-delete" onClick={remove} className="flex items-center gap-1.5 rounded-lg border-2 border-destructive/50 bg-destructive/10 px-4 py-2 font-fredoka text-sm font-semibold text-destructive hover:bg-destructive hover:text-destructive-foreground"><Trash2 className="h-4 w-4" /> Delete</button>
             </>
           ) : (
-            <button data-testid="event-detail-report" onClick={report} className="btn-ghost-cozy flex items-center gap-1.5 px-4 py-2 text-sm text-muted-foreground"><Flag className="h-4 w-4" /> Report</button>
+            <>
+              <button data-testid="event-detail-report" onClick={report} className="btn-ghost-cozy flex items-center gap-1.5 px-4 py-2 text-sm text-muted-foreground"><Flag className="h-4 w-4" /> Report</button>
+              {user?.is_admin && !isGuest && (
+                <button data-testid="event-detail-admin-delete" onClick={remove} className="flex items-center gap-1.5 rounded-lg border-2 border-destructive/50 bg-destructive/10 px-4 py-2 font-fredoka text-sm font-semibold text-destructive hover:bg-destructive hover:text-destructive-foreground"><Trash2 className="h-4 w-4" /> Delete (admin)</button>
+              )}
+            </>
           )}
         </div>
       </div>
