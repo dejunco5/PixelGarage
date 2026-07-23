@@ -158,6 +158,18 @@ async def startup():
     await db.events.create_index("creator_id")
     await db.events.create_index("status")
     await db.event_interest.create_index([("event_id", 1), ("user_id", 1)], unique=True)
+    # Reactions grow fast (every heart/rock/eyes). Index the hot query shapes:
+    # counts/summarize match (target_type,target_id); toggle + my-reaction add user_id.
+    await db.reactions.create_index(
+        [("target_type", 1), ("target_id", 1), ("user_id", 1)], name="reaction_target_user"
+    )
+    # Most-Loved aggregates all "heart" reactions grouped by target.
+    await db.reactions.create_index([("reaction", 1)], name="reaction_kind")
+    # Monthly quota counting: count scan_events by user within the current month.
+    await db.scan_events.create_index(
+        [("user_id", 1), ("created_at", 1)], name="scan_events_user_month"
+    )
+    await db.scan_events.create_index("job_id", name="scan_events_job")
     # Seed a demo email/password account for testing.
     if ADMIN_EMAIL and ADMIN_PASSWORD:
         existing = await db.users.find_one({"email": ADMIN_EMAIL.lower()})
