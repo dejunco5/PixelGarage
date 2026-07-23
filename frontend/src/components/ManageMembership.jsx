@@ -171,7 +171,7 @@ export default function ManageMembership() {
               Pro <span data-testid="membership-plan-label" className="text-primary">· active</span>
             </h3>
             <p className="max-w-md font-nunito text-sm text-muted-foreground">
-              Ads off, unlimited scans.
+              Ads are off.
               {user?.pro_until && (
                 <> Active until <span className="font-semibold text-foreground">{fmtDate(user.pro_until)}</span>.</>
               )}
@@ -213,10 +213,10 @@ export default function ManageMembership() {
         </span>
         <div>
           <h3 className="font-fredoka text-base font-bold text-foreground">
-            Free plan <span data-testid="membership-plan-label" className="text-muted-foreground">· 20 scans / month</span>
+            Free plan <span data-testid="membership-plan-label" className="text-muted-foreground">· unlimited scans</span>
           </h3>
           <p className="max-w-md font-nunito text-sm text-muted-foreground">
-            Upgrade for unlimited scans, no ads, and a way to back the app.
+            Go ad-free and back the app with Pro.
           </p>
         </div>
       </div>
@@ -229,7 +229,7 @@ export default function ManageMembership() {
           </p>
           <p className="mt-0.5 font-fredoka text-2xl font-bold text-foreground">$3.99<span className="font-nunito text-sm text-muted-foreground"> / 30 days</span></p>
           <p className="mb-3 mt-1 flex-1 font-nunito text-sm text-muted-foreground">
-            Unlimited scans, ad-free garage.
+            An ad-free garage.
           </p>
           <button
             data-testid="go-pro-btn"
