@@ -215,7 +215,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
             {ev.checkins?.length > 0 && (
               <div className="mt-3 flex items-center gap-1.5" data-testid="event-checkin-avatars">
                 {ev.checkins.map((c, i) => (
-                  <span key={i} className="relative" title={c.user_name}>
+                  <span key={c.user_id || i} className="relative" title={c.user_name}>
                     {c.user_picture ? (
                       <img src={c.user_picture} alt="" className="h-8 w-8 rounded-full border-2 border-card object-cover" />
                     ) : (

@@ -843,7 +843,7 @@ export default function AdminPage() {
                   {r.reasons.length > 0 && (
                     <ul className="mt-2 space-y-1 rounded-lg border-2 border-dashed border-destructive/40 bg-destructive/5 p-2.5">
                       {r.reasons.map((x, i) => (
-                        <li key={i} className="font-nunito text-xs text-foreground/80">
+                        <li key={`${x.at}-${i}`} className="font-nunito text-xs text-foreground/80">
                           <span className="text-muted-foreground">{x.at?.slice(0, 10)}:</span> {x.reason}
                         </li>
                       ))}
