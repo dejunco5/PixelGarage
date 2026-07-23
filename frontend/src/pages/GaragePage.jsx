@@ -19,7 +19,6 @@ import RoutesGrid from "@/components/RoutesGrid";
 import NewRouteButton from "@/components/NewRouteButton";
 import { SkeletonFeedGrid } from "@/components/Skeleton";
 import EmptyState from "@/components/EmptyState";
-import AdSlot from "@/components/AdSlot";
 import { ROUTE_TAGS } from "@/lib/routeTags";
 import { traitLabel } from "@/lib/vehicleTraits";
 import { paintParams, paintOptions, paintActive } from "@/lib/paintFilter";
@@ -320,7 +319,6 @@ export default function GaragePage() {
   const traitEntries = Object.entries(traitCounts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const trimEntries = Object.entries(trimCounts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const searching = debouncedSearch.length > 0;
-  const adsActive = Boolean(process.env.REACT_APP_ADSENSE_CLIENT) && !user?.is_pro;
 
   const garageVehicleSections = [
     {
@@ -477,10 +475,7 @@ export default function GaragePage() {
           }}
         />
       ) : category === "routes" ? (
-        <>
-          <RoutesGrid mine={true} search={routeSearch} sort={routeSort} source={routeSource} tag={routeTag} />
-          <AdSlot slot="" testid="ad-garage-routes-end" className="mt-8" />
-        </>
+        <RoutesGrid mine={true} search={routeSearch} sort={routeSort} source={routeSource} tag={routeTag} />
       ) : (
       <>
       {grandTotal == null ? (
@@ -533,32 +528,13 @@ export default function GaragePage() {
             />
           ) : (
             <>
-              {items.length > 6 && adsActive ? (
-                <>
-                  <Gallery
-                    items={items.slice(0, Math.ceil(items.length / 2))}
-                    onDelete={handleDelete}
-                    onOpen={(item) => setOpenId(item.id)}
-                    hintFirst={showHint}
-                    spotlight={spotlight}
-                  />
-                  <AdSlot slot="" testid="ad-garage-mid" nudge className="my-6" />
-                  <Gallery
-                    items={items.slice(Math.ceil(items.length / 2))}
-                    onDelete={handleDelete}
-                    onOpen={(item) => setOpenId(item.id)}
-                    spotlight={spotlight}
-                  />
-                </>
-              ) : (
-                <Gallery
-                  items={items}
-                  onDelete={handleDelete}
-                  onOpen={(item) => setOpenId(item.id)}
-                  hintFirst={showHint}
-                  spotlight={spotlight}
-                />
-              )}
+              <Gallery
+                items={items}
+                onDelete={handleDelete}
+                onOpen={(item) => setOpenId(item.id)}
+                hintFirst={showHint}
+                spotlight={spotlight}
+              />
               {hasMore && (
                 <div className="mt-8 flex justify-center">
                   <button
@@ -573,7 +549,6 @@ export default function GaragePage() {
               )}
             </>
           )}
-          <AdSlot slot="" testid="ad-garage-end" className="mt-8" />
         </>
       )}
       </>
