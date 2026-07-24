@@ -1,0 +1,37 @@
+{
+  "summary": "Iter 110 regression pass on the fork's newest work: (1) POST /api/routes now accepts + persists driven_local_hour (0-23), (2) route_dawn quest evaluates driven_local_hour (local hour, not UTC), (3) old routes without the field don't crash the quest evaluator, (4) prior tz-in-profile + event_tz + quests/today flows still pass. Frontend smoke check on Feed/Garage/Settings + Map empty-state gating + Pro Nudge gating for 0-scan user — all pass with 0 console errors. Backend 24/24 pytest, frontend 6/6 flows verified.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_iter110_dawn_route_local_hour.py",
+    "/app/backend/tests/test_iter109_tz_events.py",
+    "/app/test_reports/pytest/iter110_dawn.xml",
+    "/app/test_reports/pytest/iter110_tz_regression.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "backend/routes/trips.py::create_route line 119 correctly persists req.driven_local_hour into the route doc. driven_at defaults to now UTC if not provided (line 102). Both fields pass through unchanged to the quest evaluator via `doc`.",
+    "backend/models/schemas.py::RouteCreate line 199 uses `Optional[int] = Field(default=None, ge=0, le=23)` — proper pydantic validation. Out-of-range (25) returns 422 as expected.",
+    "backend/services/quests.py::_check_route route_dawn (lines 238-243) reads route.get('driven_local_hour') first, falls back to parsing driven_at (or created_at) — parsed as UTC datetime, uses its .hour. Correct semantics: local hour when the client provides it, UTC-derived fallback when reading legacy routes that predate the field. Safe: `_parse_dt` returns None on parse failure and the final check `h is not None and h < 9` short-circuits. NO 500 possible.",
+    "backend/services/quests.py::local_hour(user) uses datetime.now(_user_zone(user)).hour with UTC fallback via _user_zone — used for streak_risk notification. Correct.",
+    "backend/services/quests.py RARE_QUEST_IDS includes 'route_dawn' so bonus XP applies when it completes (line 87).",
+    "backend/routes/events.py::_event_tz still lazy-loads timezonefinder, wrapped in try/except; create/update_event compute event_tz from location — unchanged since iter109, still 100% passing.",
+    "frontend/src/pages/MapPage.jsx line 632 gating: `points.length===0 && routes.length===0 && events.length===0` — validated live: with 1 seeded route the empty-state block does NOT render.",
+    "frontend/src/components/RouteSaveDialog.jsx (not exercised in UI — hard to reach without GPS): sends driven_at as noon-UTC ISO + driven_local_hour = parseInt(drivenTime hour). Backend contract for that payload is verified end-to-end via test_iter110 (POST + driven_local_hour storage + dawn quest completion).",
+    "NIT: /api/routes with `points: [only one point]` still succeeds (path_distance_km handles it) but route_loop quest is safely skipped (len<2 check). No issue.",
+    "NIT: When driven_local_hour is None AND driven_at parses to UTC hour < 9, route_dawn WOULD complete on the UTC-fallback path — this can be surprising if a client posts a driven_at without driven_local_hour and the user's local hour is >= 9. This is the intended legacy fallback per the spec ('safe fallback for OLD routes'), so acceptable; new UI always sends driven_local_hour."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter110_dawn_route_local_hour.py"
+  ],
+  "success_rate": {
+    "backend": "100% (24/24: 8 new dawn/driven_local_hour tests + 16 iter109 tz/events regression)",
+    "frontend": "100% for the 6 verified smoke flows (Home/Feed, Map empty-state gated, Garage, Settings tz row, Pro-Nudge hidden for 0-scan, 0 console errors, DELETE /api/account cleanup)"
+  },
+  "test_credentials": "Throwaway qa_pgtest+<rand>@example.com / TestPass9! registered per test via /api/auth/register and deleted at end via DELETE /api/account. Founder darkeyedjunco510@icloud.com was NOT touched.",
+  "seed_data_creation": "Test-only qa_pgtest users + 1 TEST_map_pin route (deleted with account) + LA/London/Tokyo TEST_ events (deleted by test_cleanup_events). register_attempts + login_attempts collections cleared before + after. Final DB state: 1 user (founder), 0 routes, 0 events, 0 guests.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "iter110 covered driven_local_hour end-to-end (POST /api/routes storage + quest completion @ hour 7 vs 14 + safe legacy fallback for routes without the field). Reusable harness: /app/backend/tests/test_iter110_dawn_route_local_hour.py (uses direct Mongo write to force route_dawn quest active) — run with `REACT_APP_BACKEND_URL=<preview> pytest backend/tests/test_iter110_dawn_route_local_hour.py`. Prior iter109 harness (tz + events) is still passing. Register endpoint is 10/hour/IP rate-limited via db.register_attempts — clear it between iterations. Onboarding welcome modal appears immediately after register and may intercept Playwright clicks; use element.click() via page.evaluate. Auto Ads + Pro Nudge gating verified indirectly (throwaway user is not-Pro AND has 0 scans → nudge hidden = matches iter107 expectations, no ad-gate regression). RouteSaveDialog UI still not exercised (no GPS recorder) — backend contract validated instead.",
+  "rca_of_the_issue": "N/A — no failing behaviour. Confirmed: route_dawn correctly reads driven_local_hour (client-computed local hour), not UTC; legacy routes without the field fall back to UTC hour parsed from driven_at without raising."
+}
