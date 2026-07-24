@@ -387,7 +387,7 @@ export default function SettingsPage() {
             desc={
               user.timezone_manual
                 ? "Set manually. Controls when your daily quests and streak reset."
-                : "Auto-detected from your device. Controls when your daily quests and streak reset."
+                : "Auto-detected from your device's clock (not GPS). Controls when your daily quests and streak reset."
             }
           >
             <div className="flex flex-col items-stretch gap-2 sm:items-end">
@@ -456,7 +456,7 @@ export default function SettingsPage() {
             >
               <span className="flex items-center gap-2 font-fredoka text-sm font-semibold text-foreground">
                 {settings.defaultPrecision === "exact" ? <MapPin className="h-4 w-4 text-primary" /> : <EyeOff className="h-4 w-4 text-primary" />}
-                Default scan location
+                Default location accuracy
               </span>
               <Segmented
                 testid="setting-precision"
