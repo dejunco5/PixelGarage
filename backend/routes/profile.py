@@ -3,19 +3,36 @@ import io
 import json
 import zipfile
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Depends, Request, Response
 
 import auth as auth_mod
 from core.db import db
 from core.deps import current_user
-from models.schemas import ProfileUpdate, SettingsUpdate
+from models.schemas import ProfileUpdate, SettingsUpdate, TimezoneUpdate
 from services.users import public_user, user_is_pro, user_is_admin, user_is_supporter, user_is_founder
 from services.gamification import _record_rarities
 from services.leveling import level_info, compute_xp, level_from_xp, TIER_XP
 from badges import BADGES, badge_progress
 
 router = APIRouter()
+
+
+@router.post("/profile/timezone")
+async def set_timezone(req: TimezoneUpdate, user: dict = Depends(current_user)):
+    """Store the user's IANA timezone (auto-detected by the client) so daily
+    quests and streaks reset on their local day. Guests are ignored."""
+    if user.get("is_guest"):
+        return {"ok": False}
+    tz = req.timezone.strip()
+    try:
+        ZoneInfo(tz)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid timezone.")
+    if tz != user.get("timezone"):
+        await db.users.update_one({"user_id": user["user_id"]}, {"$set": {"timezone": tz}})
+    return {"ok": True, "timezone": tz}
 
 
 def _validate_picture_ref(pic, user):

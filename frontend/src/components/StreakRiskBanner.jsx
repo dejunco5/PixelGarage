@@ -17,8 +17,8 @@ export default function StreakRiskBanner() {
   if (!user || user.is_guest || !data) return null;
 
   const allDone = data.quests?.length > 0 && data.quests.every((q) => q.done);
-  const lateUtc = new Date().getUTCHours() >= 18;
-  if (allDone || !lateUtc) return null;
+  const late = new Date().getHours() >= 18;
+  if (allDone || !late) return null;
 
   const dismissKey = `pg-streak-risk-dismissed:${data.date}`;
   if (dismissed || (() => { try { return localStorage.getItem(dismissKey) === "1"; } catch { return false; } })()) {
@@ -45,7 +45,7 @@ export default function StreakRiskBanner() {
           {streak > 0 ? `Your ${streak}-day streak is at risk!` : "Daily quests still open"}
         </p>
         <p className="font-nunito text-xs text-muted-foreground">
-          Finish today's quests before midnight (UTC) to {streak > 0 ? "keep your streak alive" : "start a streak"}.
+          Finish today's quests before midnight to {streak > 0 ? "keep your streak alive" : "start a streak"}.
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
           <Link

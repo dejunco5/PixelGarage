@@ -127,6 +127,10 @@ class MembershipRenewal(BaseModel):
     renew: bool
 
 
+class TimezoneUpdate(BaseModel):
+    timezone: str = Field(min_length=1, max_length=64)
+
+
 class SettingsUpdate(BaseModel):
     reducedMotion: Optional[bool] = None
     defaultMedia: Optional[Literal["sprite", "photo"]] = None
