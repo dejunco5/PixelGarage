@@ -116,6 +116,7 @@ async def create_route(req: RouteCreate, user: dict = Depends(current_user)):
         "weather": weather_info,
         "visibility": req.visibility,
         "driven_at": driven_at,
+        "driven_local_hour": req.driven_local_hour,
         "tags": _clean_tags(req.tags),
         "created_at": datetime.now(timezone.utc).isoformat(),
     }

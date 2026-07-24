@@ -45,6 +45,10 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   });
+  const [drivenTime, setDrivenTime] = useState(() => {
+    const d = new Date();
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  });
   const [vehicles, setVehicles] = useState([]);
   const [saving, setSaving] = useState(false);
 
@@ -82,6 +86,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
         visibility,
         tags,
         driven_at: new Date(`${drivenAt}T12:00:00Z`).toISOString(),
+        driven_local_hour: parseInt((drivenTime || "12:00").split(":")[0], 10),
       };
       if (vehicleId !== "none") payload.vehicle_id = vehicleId;
       const { data } = await api.post("/routes", payload);
@@ -139,7 +144,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
         <RouteTagSelector value={tags} onChange={setTags} />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-3">
+      <div className="grid grid-cols-2 gap-4 sm:gap-3">
         <div className="min-w-0 space-y-1.5">
           <Label className="font-fredoka">Date driven</Label>
           <Input
@@ -151,21 +156,32 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
           />
         </div>
         <div className="min-w-0 space-y-1.5">
-          <Label className="font-fredoka">Vehicle</Label>
-          <Select value={vehicleId} onValueChange={setVehicleId}>
-            <SelectTrigger data-testid="route-vehicle-select" className="w-full min-w-0">
-              <SelectValue placeholder="None" />
-            </SelectTrigger>
-            <SelectContent className="z-[120] max-h-56">
-              <SelectItem value="none">No vehicle</SelectItem>
-              {vehicles.map((v) => (
-                <SelectItem key={v.id} value={v.id}>
-                  {v.make} {v.model}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Label className="font-fredoka">Time started</Label>
+          <Input
+            type="time"
+            data-testid="route-time-input"
+            value={drivenTime}
+            onChange={(e) => setDrivenTime(e.target.value)}
+            className="w-full min-w-0"
+          />
         </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label className="font-fredoka">Vehicle</Label>
+        <Select value={vehicleId} onValueChange={setVehicleId}>
+          <SelectTrigger data-testid="route-vehicle-select" className="w-full min-w-0">
+            <SelectValue placeholder="None" />
+          </SelectTrigger>
+          <SelectContent className="z-[120] max-h-56">
+            <SelectItem value="none">No vehicle</SelectItem>
+            {vehicles.map((v) => (
+              <SelectItem key={v.id} value={v.id}>
+                {v.make} {v.model}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       <div className="space-y-1.5">

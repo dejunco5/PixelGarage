@@ -137,8 +137,8 @@ export default function DailyQuests({ className = "", only }) {
       ? "Done for today — a fresh quest drops tomorrow. Nice driving!"
       : "All done for today — fresh quests drop tomorrow. Nice driving!"
     : single
-      ? "Complete it before midnight (UTC) to keep your streak alive."
-      : "Complete both before midnight (UTC) to keep your streak alive.";
+      ? "Complete it before midnight to keep your streak alive."
+      : "Complete both before midnight to keep your streak alive.";
 
   return (
     <section data-testid="daily-quests" className={`card-cozy p-5 ${className}`}>
