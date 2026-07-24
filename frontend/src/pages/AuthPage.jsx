@@ -111,6 +111,8 @@ export default function AuthPage() {
           <input
             data-testid="input-email"
             type="email"
+            name="email"
+            autoComplete="email"
             className="input-cozy"
             placeholder="Email"
             value={email}
@@ -120,6 +122,8 @@ export default function AuthPage() {
           <input
             data-testid="input-password"
             type="password"
+            name="password"
+            autoComplete={mode === "login" ? "current-password" : "new-password"}
             className="input-cozy"
             placeholder="Password"
             value={password}
