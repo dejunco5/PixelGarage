@@ -6,6 +6,7 @@ import RouteCard from "@/components/RouteCard";
 import { SkeletonFeedGrid } from "@/components/Skeleton";
 import EmptyState from "@/components/EmptyState";
 import { useAuth } from "@/context/AuthContext";
+import { useSignupPrompt } from "@/context/SignupPromptContext";
 import { useNavigate } from "react-router-dom";
 
 const PAGE = 24;
@@ -29,6 +30,7 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const { user, setUser } = useAuth();
+  const { promptSignup } = useSignupPrompt();
   const navigate = useNavigate();
 
   const handle401 = useCallback(
@@ -54,7 +56,12 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
         setItems(data);
         setHasMore(data.length === PAGE);
       })
-      .catch((e) => active && !handle401(e) && setItems([]));
+      .catch((e) => {
+        if (!active) return;
+        handle401(e);
+        // Guest (401) or error: resolve to empty so the empty-state CTA renders.
+        setItems([]);
+      });
     return () => {
       active = false;
     };
@@ -97,6 +104,25 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
     return <SkeletonFeedGrid count={6} />;
   }
   if (items.length === 0) {
+    if (mine && user?.is_guest) {
+      return (
+        <EmptyState
+          testid="routes-empty"
+          variant="locked"
+          title="Your routes start here"
+          description="Create a free account to record live drives, draw routes, or import a GPX."
+        >
+          <button
+            type="button"
+            data-testid="routes-guest-signup"
+            onClick={() => promptSignup("Create a free account to start mapping your drives — it's free.")}
+            className="btn-primary-cozy px-6 py-3"
+          >
+            Create free account
+          </button>
+        </EmptyState>
+      );
+    }
     return (
       <EmptyState
         testid="routes-empty"
