@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Depends, Request, Response
 
 import auth as auth_mod
 from core.db import db
-from core.deps import current_user
+from core.deps import current_user, optional_user
 from models.schemas import ProfileUpdate, SettingsUpdate, TimezoneUpdate
 from services.users import public_user, user_is_pro, user_is_admin, user_is_supporter, user_is_founder
 from services.gamification import _record_rarities
@@ -207,7 +207,7 @@ async def update_profile(req: ProfileUpdate, user: dict = Depends(current_user))
 
 
 @router.get("/users/{user_id}/public")
-async def public_profile(user_id: str, _: dict = Depends(current_user)):
+async def public_profile(user_id: str, _: dict = Depends(optional_user)):
     u = await db.users.find_one({"user_id": user_id}, {"_id": 0, "password_hash": 0})
     if not u:
         raise HTTPException(status_code=404, detail="Driver not found")

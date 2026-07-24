@@ -1,17 +1,14 @@
 import { Sparkles } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 
-// Persistent nudge shown while exploring in demo (guest) mode.
+// Persistent nudge shown while browsing as a guest / anonymous visitor.
 export default function DemoBanner() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
+  const navigate = useNavigate();
   if (!user?.is_guest) return null;
 
-  const signUp = async () => {
-    // Flag intent before logout; ProtectedRoute redirects to /login on auth clear,
-    // and AuthPage reads this to open in Register mode.
-    localStorage.setItem("pg-signup-intent", "1");
-    await logout();
-  };
+  const signUp = () => navigate("/login?mode=register");
 
   return (
     <div

@@ -1,10 +1,11 @@
-import { Navigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import RetroLoader from "@/components/RetroLoader";
 
 export default function ProtectedRoute({ children }) {
   const { user } = useAuth();
 
+  // null = still checking the session. Anonymous visitors (ANON_USER) and
+  // signed-in users both render the app — there is no login wall.
   if (user === null) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
@@ -12,6 +13,5 @@ export default function ProtectedRoute({ children }) {
       </div>
     );
   }
-  if (user === false) return <Navigate to="/login" replace />;
   return children;
 }

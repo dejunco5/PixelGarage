@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { NavLink, useNavigate, useLocation, Outlet, Link } from "react-router-dom";
-import { User, LogOut, Crown, Settings, LifeBuoy, ShieldCheck, ChevronDown } from "lucide-react";
+import { User, LogOut, Crown, Settings, LifeBuoy, ShieldCheck, ChevronDown, LogIn, UserPlus } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
 import { useSignupPrompt } from "@/context/SignupPromptContext";
@@ -109,7 +109,7 @@ export default function Layout() {
 
   const handleLogout = async () => {
     await logout();
-    navigate("/login", { replace: true });
+    navigate("/home", { replace: true });
   };
 
   return (
@@ -214,8 +214,15 @@ export default function Layout() {
                   </DrawerHeader>
                   <div data-no-ptr className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-3 pb-8">
                     {[
-                      { to: "/profile", testid: "nav-profile", Icon: User, label: "Profile" },
-                      { to: "/settings", testid: "nav-settings", Icon: Settings, label: "Settings" },
+                      ...(isGuest
+                        ? [
+                            { to: "/login", testid: "nav-signin", Icon: LogIn, label: "Sign in", accent: true },
+                            { to: "/login?mode=register", testid: "nav-signup", Icon: UserPlus, label: "Create account" },
+                          ]
+                        : [
+                            { to: "/profile", testid: "nav-profile", Icon: User, label: "Profile" },
+                            { to: "/settings", testid: "nav-settings", Icon: Settings, label: "Settings" },
+                          ]),
                       { to: "/pro", testid: "m-nav-pro", Icon: Crown, label: user?.is_pro ? "Pro active" : "Go Pro", accent: true },
                       ...(user?.is_admin
                         ? [{ to: "/admin", testid: "nav-admin", Icon: ShieldCheck, label: "Admin", badge: adminUnread }]
@@ -246,17 +253,21 @@ export default function Layout() {
                         )}
                       </button>
                     ))}
-                    <div className="my-1 border-t-2 border-border" />
-                    <button
-                      data-testid="logout-btn"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        handleLogout();
-                      }}
-                      className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-base font-semibold text-destructive transition-colors hover:bg-destructive/10"
-                    >
-                      <LogOut className="h-5 w-5" /> Log out
-                    </button>
+                    {!isGuest && (
+                      <>
+                        <div className="my-1 border-t-2 border-border" />
+                        <button
+                          data-testid="logout-btn"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            handleLogout();
+                          }}
+                          className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-base font-semibold text-destructive transition-colors hover:bg-destructive/10"
+                        >
+                          <LogOut className="h-5 w-5" /> Log out
+                        </button>
+                      </>
+                    )}
                   </div>
                 </DrawerContent>
               </Drawer>
@@ -300,48 +311,53 @@ export default function Layout() {
                   )}
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  {isGuest ? (
-                    <button
-                      type="button"
-                      data-testid="nav-profile"
-                      onClick={() => promptSignup(GUEST_NUDGE["/profile"])}
-                      className="flex w-full cursor-pointer items-center gap-2.5 font-medium"
-                    >
-                      <User className="h-4 w-4" /> Profile
-                    </button>
-                  ) : (
-                    <NavLink
-                      to="/profile"
-                      data-testid="nav-profile"
-                      onClick={markScrollTop}
-                      className="flex cursor-pointer items-center gap-2.5 font-medium"
-                    >
-                      <User className="h-4 w-4" /> Profile
-                    </NavLink>
-                  )}
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  {isGuest ? (
-                    <button
-                      type="button"
-                      data-testid="nav-settings"
-                      onClick={() => promptSignup(GUEST_NUDGE["/settings"])}
-                      className="flex w-full cursor-pointer items-center gap-2.5 font-medium"
-                    >
-                      <Settings className="h-4 w-4" /> Settings
-                    </button>
-                  ) : (
-                    <NavLink
-                      to="/settings"
-                      data-testid="nav-settings"
-                      onClick={markScrollTop}
-                      className="flex cursor-pointer items-center gap-2.5 font-medium"
-                    >
-                      <Settings className="h-4 w-4" /> Settings
-                    </NavLink>
-                  )}
-                </DropdownMenuItem>
+                {isGuest ? (
+                  <>
+                    <DropdownMenuItem asChild>
+                      <Link
+                        to="/login"
+                        data-testid="nav-signin"
+                        onClick={markScrollTop}
+                        className="flex cursor-pointer items-center gap-2.5 font-semibold text-primary"
+                      >
+                        <LogIn className="h-4 w-4" /> Sign in
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link
+                        to="/login?mode=register"
+                        data-testid="nav-signup"
+                        onClick={markScrollTop}
+                        className="flex cursor-pointer items-center gap-2.5 font-medium"
+                      >
+                        <UserPlus className="h-4 w-4" /> Create account
+                      </Link>
+                    </DropdownMenuItem>
+                  </>
+                ) : (
+                  <>
+                    <DropdownMenuItem asChild>
+                      <NavLink
+                        to="/profile"
+                        data-testid="nav-profile"
+                        onClick={markScrollTop}
+                        className="flex cursor-pointer items-center gap-2.5 font-medium"
+                      >
+                        <User className="h-4 w-4" /> Profile
+                      </NavLink>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <NavLink
+                        to="/settings"
+                        data-testid="nav-settings"
+                        onClick={markScrollTop}
+                        className="flex cursor-pointer items-center gap-2.5 font-medium"
+                      >
+                        <Settings className="h-4 w-4" /> Settings
+                      </NavLink>
+                    </DropdownMenuItem>
+                  </>
+                )}
                 <DropdownMenuItem asChild>
                   <Link
                     to="/pro"
@@ -383,13 +399,15 @@ export default function Layout() {
                   </NavLink>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  data-testid="logout-btn"
-                  onSelect={handleLogout}
-                  className="flex cursor-pointer items-center gap-2.5 font-medium text-destructive focus:text-destructive"
-                >
-                  <LogOut className="h-4 w-4" /> Log out
-                </DropdownMenuItem>
+                {!isGuest && (
+                  <DropdownMenuItem
+                    data-testid="logout-btn"
+                    onSelect={handleLogout}
+                    className="flex cursor-pointer items-center gap-2.5 font-medium text-destructive focus:text-destructive"
+                  >
+                    <LogOut className="h-4 w-4" /> Log out
+                  </DropdownMenuItem>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
             )}

@@ -5,7 +5,7 @@ from pymongo.errors import DuplicateKeyError
 import uuid
 
 from core.db import db
-from core.deps import current_user
+from core.deps import current_user, optional_user
 from core.feeds import known_filter, route_filter, user_filter, distance_km
 from core.cache import cached
 from holidays import active_window_range, SEASONAL_METRIC
@@ -114,7 +114,7 @@ async def get_feed(
     lng: float = None,
     before: str = None,
     before_id: str = None,
-    user: dict = Depends(current_user),
+    user: dict = Depends(optional_user),
 ):
     limit = max(1, min(limit, 50))
     skip = max(0, skip)
@@ -208,7 +208,7 @@ async def get_feed(
 
 
 @router.get("/feed/type-counts")
-async def feed_type_counts(q: str = "", user: dict = Depends(current_user)):
+async def feed_type_counts(q: str = "", user: dict = Depends(optional_user)):
     """Per-vehicle-type counts across the public feed (respects search)."""
     async def _compute():
         match = known_filter(user)
@@ -232,12 +232,12 @@ async def feed_type_counts(q: str = "", user: dict = Depends(current_user)):
 
 
 @router.get("/feed/suggest")
-async def feed_suggest(q: str = "", user: dict = Depends(current_user)):
+async def feed_suggest(q: str = "", user: dict = Depends(optional_user)):
     return await suggest_terms(q, known_filter(user))
 
 
 @router.get("/feed/trait-counts")
-async def feed_trait_counts(q: str = "", user: dict = Depends(current_user)):
+async def feed_trait_counts(q: str = "", user: dict = Depends(optional_user)):
     """Per-trait counts across the public feed (respects search)."""
     async def _compute():
         match = {**known_filter(user), "traits": {"$exists": True, "$ne": []}}
@@ -257,7 +257,7 @@ async def feed_trait_counts(q: str = "", user: dict = Depends(current_user)):
 
 
 @router.get("/feed/livery-counts")
-async def feed_livery_counts(q: str = "", user: dict = Depends(current_user)):
+async def feed_livery_counts(q: str = "", user: dict = Depends(optional_user)):
     async def _compute():
         match = {**known_filter(user), "livery": {"$nin": [None, ""]}}
         sf = _feed_search(q)
@@ -274,7 +274,7 @@ async def feed_livery_counts(q: str = "", user: dict = Depends(current_user)):
 
 
 @router.get("/feed/color-counts")
-async def feed_color_counts(q: str = "", user: dict = Depends(current_user)):
+async def feed_color_counts(q: str = "", user: dict = Depends(optional_user)):
     async def _compute():
         match = {**known_filter(user), "color": {"$nin": [None, "", "Unknown", "unknown", "N/A", "n/a"]}}
         sf = _feed_search(q)
@@ -291,7 +291,7 @@ async def feed_color_counts(q: str = "", user: dict = Depends(current_user)):
 
 
 @router.get("/feed/trim-counts")
-async def feed_trim_counts(q: str = "", user: dict = Depends(current_user)):
+async def feed_trim_counts(q: str = "", user: dict = Depends(optional_user)):
     """Per-trim counts across the public feed (respects search)."""
     async def _compute():
         match = {**known_filter(user), "trim": {"$nin": [None, "", "Unknown", "unknown", "N/A", "n/a"]}}
@@ -309,7 +309,7 @@ async def feed_trim_counts(q: str = "", user: dict = Depends(current_user)):
 
 
 @router.get("/community/rarest")
-async def community_rarest(limit: int = 6, user: dict = Depends(current_user)):
+async def community_rarest(limit: int = 6, user: dict = Depends(optional_user)):
     """Spotlight the rarest finds: vehicles whose make+model is least common across the feed."""
     return await _rarest_rows(limit, user)
 
@@ -343,7 +343,7 @@ async def _rarest_rows(limit: int = 6, user=None):
 
 
 @router.get("/map/points")
-async def map_points(user: dict = Depends(current_user)):
+async def map_points(user: dict = Depends(optional_user)):
     # Guests browse the same live community map as everyone else (read-only).
     query = {**known_filter(user), "lat": {"$ne": None}, "lng": {"$ne": None}}
     docs = await db.car_records.find(
@@ -355,7 +355,7 @@ async def map_points(user: dict = Depends(current_user)):
 
 
 @router.get("/public/scan/{record_id}")
-async def public_scan(record_id: str, user: dict = Depends(current_user)):
+async def public_scan(record_id: str, user: dict = Depends(optional_user)):
     doc = await db.car_records.find_one({"id": record_id, "collected": {"$ne": False}}, {"_id": 0})
     if not doc:
         raise HTTPException(status_code=404, detail="Scan not found")
@@ -375,7 +375,7 @@ _UNKNOWN = ["", "Unknown", "unknown", None]
 
 
 @router.get("/community/stats")
-async def community_stats(user: dict = Depends(current_user)):
+async def community_stats(user: dict = Depends(optional_user)):
     from core.cache import cached
     return await cached("community:stats", 60, lambda: _compute_community_stats(user))
 
@@ -560,7 +560,7 @@ _LB_KEYS = ("collectors", "explorers", "diverse", "spotters", "badges", "quests"
 
 
 @router.get("/community/leaderboards")
-async def community_leaderboards(user: dict = Depends(current_user)):
+async def community_leaderboards(user: dict = Depends(optional_user)):
     uid = user.get("user_id")
     rows = await _leaderboard_rows(user)
 
@@ -576,7 +576,7 @@ async def community_leaderboards(user: dict = Depends(current_user)):
 
 
 @router.get("/community/seasonal-leaderboard")
-async def seasonal_leaderboard(user: dict = Depends(current_user)):
+async def seasonal_leaderboard(user: dict = Depends(optional_user)):
     """A short-lived board scoped to the active holiday window (ephemeral — it
     only ever queries the current window, so it 'resets' automatically). Returns
     {active: null} between holidays."""
@@ -648,7 +648,7 @@ async def _spotlights_for(target_id, viewer):
 
 
 @router.get("/community/standings/{target_id}")
-async def user_standings(target_id: str, user: dict = Depends(current_user)):
+async def user_standings(target_id: str, user: dict = Depends(optional_user)):
     """Spotlights + leaderboard ranks for a given user (own or public profile)."""
     if user.get("is_guest"):
         return {"spotlights": {"rarest": [], "loved": []},
@@ -790,7 +790,7 @@ def _downsample(points, n=40):
 
 
 @router.get("/community/top-hearts")
-async def top_hearts(limit: int = 6, user: dict = Depends(current_user)):
+async def top_hearts(limit: int = 6, user: dict = Depends(optional_user)):
     return await _top_hearts_items(limit, user)
 
 
@@ -802,7 +802,7 @@ _SCENE_PROJ = {
 
 
 @router.get("/community/scene-of-week")
-async def scene_of_week(user: dict = Depends(current_user)):
+async def scene_of_week(user: dict = Depends(optional_user)):
     """Scenes of the Week: the top 3 AI-scene sprites ranked by reactions in the
     last 7 days (ties broken by newest), falling back to the newest scenes when
     there aren't enough reacted ones. Also nudges the #1 driver once per week."""
@@ -904,7 +904,7 @@ async def _top_hearts_items_uncached(limit: int = 6, user=None):
 
 
 @router.get("/community/spotlight-flags")
-async def spotlight_flags(ids: str = "", user: dict = Depends(current_user)):
+async def spotlight_flags(ids: str = "", user: dict = Depends(optional_user)):
     """For a batch of vehicle ids, report if each is in the current Rarest Finds
     or Most Loved (top hearts) spotlights, plus the rarity count and loved rank.
     Also returns a per-vehicle rarity tier."""
@@ -960,7 +960,7 @@ async def _mm_counts(pairs, user=None):
 @router.get("/community/rarity-lookup")
 async def rarity_lookup(
     make: str = "", model: str = "", vehicle_type: str = "", livery: str = "",
-    user: dict = Depends(current_user),
+    user: dict = Depends(optional_user),
 ):
     """Rarity for a vehicle identity (used on the scan-result reveal before a
     record is collected)."""
@@ -972,7 +972,7 @@ async def rarity_lookup(
 
 
 @router.get("/community/challenge")
-async def community_challenge(user: dict = Depends(current_user)):
+async def community_challenge(user: dict = Depends(optional_user)):
     """The current week's shared community challenge, with progress and top
     contributors."""
     from services.challenge import challenge_progress
