@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { User, ScanLine, Layers, Car, Award, RotateCcw, Pencil, MapPin, Star, Shapes, Route as RouteIcon, Gauge, Target, Flame, Crown, ShieldCheck } from "lucide-react";
 import api from "@/lib/api";
 import BadgeVault from "@/components/BadgeVault";
@@ -107,6 +107,29 @@ export default function ProfilePage() {
     return <SkeletonProfile />;
   }
   if (data === false) {
+    if (authUser?.is_guest) {
+      return (
+        <div
+          data-testid="profile-guest-nudge"
+          className="card-cozy flex flex-col items-center gap-4 p-16 text-center"
+        >
+          <User className="h-10 w-10 text-primary" />
+          <p className="font-fredoka text-xl font-semibold text-foreground">
+            Build your own profile
+          </p>
+          <p className="max-w-xs font-nunito text-sm text-muted-foreground">
+            Create a free account to start your garage, earn badges and show off your scans.
+          </p>
+          <Link
+            to="/login?mode=register"
+            data-testid="profile-guest-signup"
+            className="btn-primary-cozy mt-2 flex items-center gap-2 px-6 py-3"
+          >
+            Create your free account
+          </Link>
+        </div>
+      );
+    }
     return (
       <div
         data-testid="profile-error"
