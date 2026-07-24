@@ -258,11 +258,11 @@ export default function PublicProfilePage() {
                 className="flex flex-col items-center gap-1.5"
                 title={`${v.make} ${v.model}`}
               >
-                <div className="card-cozy aspect-square w-full overflow-hidden p-1">
+                <div className="card-cozy aspect-square w-full overflow-hidden">
                   <img
                     src={v.sprite_image}
                     alt={`${v.make} ${v.model}`}
-                    className="h-full w-full object-contain"
+                    className="h-full w-full object-cover"
                   />
                 </div>
                 <span className="w-full truncate text-center font-vt323 text-xs uppercase leading-tight tracking-wider text-muted-foreground">
