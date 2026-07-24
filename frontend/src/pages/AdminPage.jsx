@@ -1018,7 +1018,7 @@ export default function AdminPage() {
                   <div className="mb-2 flex flex-wrap items-center gap-2">
                     {!r.read && <Badge tone="primary">New</Badge>}
                     <span className="font-mono text-xs text-muted-foreground">{r.id}</span>
-                    <span className="font-nunito text-xs text-muted-foreground">{r.created_at?.slice(0, 16).replace("T", " ")}</span>
+                    <span className="font-nunito text-xs text-muted-foreground">{r.created_at ? new Date(r.created_at).toLocaleString() : ""}</span>
                   </div>
                   <p className="font-fredoka text-sm font-semibold text-foreground">
                     {r.name} <span className="font-normal text-muted-foreground">· {r.email}</span>
@@ -1052,7 +1052,7 @@ export default function AdminPage() {
                   <div className="mb-2 flex flex-wrap items-center gap-2">
                     {!m.read && <Badge tone="primary">New</Badge>}
                     <Badge tone="secondary">{CATEGORY_LABELS[m.category] || m.category}</Badge>
-                    <span className="font-nunito text-xs text-muted-foreground">{m.created_at?.slice(0, 16).replace("T", " ")}</span>
+                    <span className="font-nunito text-xs text-muted-foreground">{m.created_at ? new Date(m.created_at).toLocaleString() : ""}</span>
                   </div>
                   <p className="font-fredoka text-sm font-semibold text-foreground">{m.subject}</p>
                   <p className="font-nunito text-xs text-muted-foreground">{m.name} · {m.email}</p>
@@ -1083,7 +1083,7 @@ export default function AdminPage() {
                   <div className="mb-2 flex flex-wrap items-center gap-2">
                     {!b.read && <Badge tone="primary">New</Badge>}
                     <span className="font-mono text-xs text-muted-foreground">{b.id}</span>
-                    <span className="font-nunito text-xs text-muted-foreground">{b.created_at?.slice(0, 16).replace("T", " ")}</span>
+                    <span className="font-nunito text-xs text-muted-foreground">{b.created_at ? new Date(b.created_at).toLocaleString() : ""}</span>
                   </div>
                   <p className="font-fredoka text-sm font-semibold text-foreground">{b.summary}</p>
                   <p className="font-nunito text-xs text-muted-foreground">{b.name} · {b.email}</p>

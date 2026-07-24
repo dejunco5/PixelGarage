@@ -41,7 +41,10 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
   const [vehicleId, setVehicleId] = useState("none");
   const [visibility, setVisibility] = useState("private");
   const [tags, setTags] = useState([]);
-  const [drivenAt, setDrivenAt] = useState(() => new Date().toISOString().slice(0, 10));
+  const [drivenAt, setDrivenAt] = useState(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  });
   const [vehicles, setVehicles] = useState([]);
   const [saving, setSaving] = useState(false);
 
