@@ -9,10 +9,26 @@ export function AuthProvider({ children }) {
   // null = checking, false = not authenticated, object = authenticated
   const [user, setUser] = useState(null);
 
+  const syncTimezone = (u) => {
+    if (!u || u.is_guest) return;
+    let tz;
+    try {
+      tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    } catch {
+      return;
+    }
+    if (!tz || tz === u.timezone) return;
+    api
+      .post("/profile/timezone", { timezone: tz })
+      .then(() => setUser((prev) => (prev ? { ...prev, timezone: tz } : prev)))
+      .catch(() => {});
+  };
+
   const checkAuth = useCallback(async () => {
     try {
       const { data } = await api.get("/auth/me");
       setUser(data);
+      syncTimezone(data);
     } catch {
       setUser(false);
     }

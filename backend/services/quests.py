@@ -1,6 +1,7 @@
 """Daily quest generation, evaluation, and streak tracking."""
 import random
 from datetime import datetime, timezone, timedelta
+from zoneinfo import ZoneInfo
 
 from core.db import db
 from core.feeds import distance_km
@@ -115,6 +116,18 @@ def _today():
     return datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
 
+def _today_for(user):
+    """Current calendar date in the user's saved timezone (falls back to UTC).
+    Daily quests and the completion streak roll over on the user's local day."""
+    tzname = (user or {}).get("timezone")
+    if tzname:
+        try:
+            return datetime.now(ZoneInfo(tzname)).strftime("%Y-%m-%d")
+        except Exception:
+            pass
+    return _today()
+
+
 def _yesterday(date_str):
     try:
         d = datetime.strptime(date_str, "%Y-%m-%d")
@@ -150,7 +163,7 @@ async def ensure_today(user):
         {"_id": 0, "quest_state": 1, "total_quests_completed": 1, "quest_streak": 1, "quest_streak_best": 1},
     ) or {}
     state = fresh.get("quest_state") or {}
-    today = _today()
+    today = _today_for(user)
     if state.get("date") == today and state.get("quests"):
         return fresh, {**state, "quests": _hydrate(state["quests"])}
     prev = {q["cat"]: q["id"] for q in (state.get("quests") or [])}
