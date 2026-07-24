@@ -30,6 +30,7 @@ export default function RouteRecordPage() {
   const watchRef = useRef(null);
   const timerRef = useRef(null);
   const lastRef = useRef(null);
+  const wakeLockRef = useRef(null);
 
   const distance = useMemo(() => pathDistanceKm(points), [points]);
 
@@ -68,6 +69,35 @@ export default function RouteRecordPage() {
   }, [mode]);
 
   useEffect(() => () => stopEverything(), []);
+
+  // Keep the mobile screen awake while actively recording (best-effort; browser
+  // support varies and it fails silently where unavailable). The lock is auto-
+  // released when the tab is hidden, so we re-acquire it when it becomes visible.
+  useEffect(() => {
+    const active = mode === "live" && recording && !paused;
+    if (!active || !("wakeLock" in navigator)) return;
+    let cancelled = false;
+    const acquire = async () => {
+      try {
+        wakeLockRef.current = await navigator.wakeLock.request("screen");
+      } catch {
+        /* unsupported or denied — ignore */
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible" && !cancelled) acquire();
+    };
+    acquire();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", onVisibility);
+      if (wakeLockRef.current) {
+        wakeLockRef.current.release().catch(() => {});
+        wakeLockRef.current = null;
+      }
+    };
+  }, [mode, recording, paused]);
 
   const startTimer = () => {
     timerRef.current = setInterval(() => setElapsed((e) => e + 1), 1000);
@@ -189,7 +219,7 @@ export default function RouteRecordPage() {
 
       {mode === "live" && recording && (
         <p className="mb-3 font-nunito text-sm text-muted-foreground">
-          Keep this screen on while driving — background tracking isn't possible in a browser.
+          The screen will stay awake while recording. Keep this tab open while driving — background tracking isn't possible in a browser.
         </p>
       )}
       {mode === "manual" && (
