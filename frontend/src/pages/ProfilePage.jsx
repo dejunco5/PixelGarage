@@ -88,14 +88,9 @@ export default function ProfilePage() {
       const res = await api.get("/profile");
       setData(res.data);
     } catch (err) {
-      if (err.response?.status === 401) {
-        setUser(false);
-        navigate("/login", { replace: true });
-        return;
-      }
       setData(false);
     }
-  }, [navigate, setUser]);
+  }, []);
 
   useEffect(() => {
     load();

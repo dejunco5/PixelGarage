@@ -25,7 +25,6 @@ export default function AuthCallback() {
         navigate("/home", { replace: true });
       })
       .catch(() => {
-        setUser(false);
         navigate("/login", { replace: true });
       });
   }, [navigate, setUser]);

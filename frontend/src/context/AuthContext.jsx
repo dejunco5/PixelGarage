@@ -30,9 +30,13 @@ export function AuthProvider({ children }) {
 
   const checkAuth = useCallback(async () => {
     try {
-      const { data } = await api.get("/auth/me");
-      setUser(data);
-      syncTimezone(data);
+      const { data } = await api.get("/auth/session");
+      if (data.authenticated && data.user) {
+        setUser(data.user);
+        syncTimezone(data.user);
+      } else {
+        setUser(ANON_USER);
+      }
     } catch {
       setUser(ANON_USER);
     }

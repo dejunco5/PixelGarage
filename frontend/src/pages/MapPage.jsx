@@ -244,12 +244,7 @@ export default function MapPage() {
     api
       .get("/map/points")
       .then(({ data }) => setPoints(data))
-      .catch((err) => {
-        if (err.response?.status === 401) {
-          setUser(false);
-          navigate("/login", { replace: true });
-          return;
-        }
+      .catch(() => {
         setPoints([]);
       });
     api

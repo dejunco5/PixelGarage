@@ -227,7 +227,7 @@ export default function ManageMembership() {
           <p className="flex items-center gap-1.5 font-fredoka text-base font-bold text-foreground">
             <Crown className="h-4 w-4 text-primary" /> Pro
           </p>
-          <p className="mt-0.5 font-fredoka text-2xl font-bold text-foreground">$3.99<span className="font-nunito text-sm text-muted-foreground"> / 30 days</span></p>
+          <p className="mt-0.5 font-fredoka text-2xl font-bold text-foreground">$5.99<span className="font-nunito text-sm text-muted-foreground"> / 30 days</span></p>
           <p className="mb-3 mt-1 flex-1 font-nunito text-sm text-muted-foreground">
             An ad-free garage.
           </p>

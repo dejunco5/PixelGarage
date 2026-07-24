@@ -1,0 +1,42 @@
+{
+  "summary": "Iter 113 verifies the 6 fixes end-to-end. Backend (pytest 5/5 passed on preview URL): GET /api/demo/recognize is now anonymous-accessible (200) via optional_user — guest demo scan works without a session. Anon POST /api/community/react still 403 code=demo_readonly. core.config.PRO_PACKAGES.pro_monthly == 5.99 (was 3.99). Registered throwaway (qa_round+<rand>@example.com / TestPass9!) and POST /api/payments/checkout for package_id=pro_monthly built a real Stripe session; server-side db.payment_transactions row confirms amount==5.99 & currency==usd & package_id==pro_monthly (server-authoritative, not client). DELETE /api/account cleaned up; /auth/me -> 401 after. Frontend (Playwright, preview URL, anon context): (1) /login has NO Explore-the-demo button, no data-testid=demo-mode-btn, no 'demo' language; shows email/password/Google/back-to-browsing. ?mode=register opens Register tab (input-name visible). data-testid=back-to-browsing routes to /home. (2) /garage?tab=routes&new=1 as anon does NOT redirect to /login — URL stays on /garage; signup-prompt modal opens; login form is NOT visible behind it; clicking signup-prompt-create navigates to /login?mode=register. (3) GET /api/demo/recognize from browser as anon -> 200. (4) /pro shows $5.99, no $3.99 anywhere. (5) Guest header pill reads 'Pro perks' (NOT 'Go Pro'); /pro guest CTA reads 'Create a free account to go Pro' and opens the signup-prompt modal instead of Stripe. (6) /home for a guest shows data-testid=home-guest-signup with text 'Create your free garage'. Anon browse regression: /feed, /map, /community, /routes, /profile all render without /login redirect. Real-user regression covered by backend test (register -> auth me -> checkout -> delete account). DB left founder-only.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/profile as anonymous", "issues": ["Page does not crash and does not redirect (good), but /api/profile returns 401 for anon and the UI shows a scary 'Couldn't load profile — Network hiccup — please try again' error card instead of a graceful guest empty-state / signup nudge like 'Create a free account to build your own profile.' The Layout.jsx already has that exact copy for /profile in the promptSignup map — consider rendering a signup-nudge card for authUser?.is_guest instead of the network-hiccup error. Not blocking; minor polish."]},
+      {"screen": "Anon /home & every route", "issues": ["Still noisy — repeated 401s from /api/auth/me probes on every navigation clutter DevTools console (carried from iter112). Consider /api/auth/session returning 200 {authenticated:false} to silence. Not a bug."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iter113_price_and_guest_flows.py",
+    "/app/test_reports/pytest/iter113.xml"
+  ],
+  "action_items": [
+    "OPTIONAL POLISH: On /profile for guests, render a signup-nudge empty state ('Create a free account to build your own profile') instead of the 'Couldn't load profile — Network hiccup' error card when /api/profile returns 401. All Layout copy is already there in the promptSignup map."
+  ],
+  "critical_code_review_comments": [
+    "core/config PRO_PACKAGES is the single source of truth — routes/payments.py reads amount = float(PRO_PACKAGES[req.package_id]), so client cannot influence price. Good server-side authority.",
+    "routes/scan.py /demo/recognize uses optional_user (not current_user) and returns a static DEMO_SCAN_CAR dict — no AI cost, no session needed, safe for anon.",
+    "SignupPromptContext.goSignup closes the modal, waits 200ms, then navigate('/login?mode=register') — this prevents /login flashing behind the modal (bug #2 root cause fix). AuthPage picks up ?mode=register in both initial state and a useEffect, so hot-navigating between /login and /login?mode=register also flips the tab. Solid.",
+    "NIT: ProfilePage.jsx line 91 collapses ALL errors (401, network, 500) into data=false and shows 'Network hiccup'. For anon users this shows a confusing error where a signup nudge would be better. Minor.",
+    "NIT: Layout.jsx lines 176/226/368 correctly guard the 'Pro perks' vs 'Go Pro' label on isGuest, but the small header pill (line 168) uses title text 'See Pro perks' — good semantic alignment.",
+    "NIT: HomeBanner.jsx uses data-testid=home-guest-signup and routes to /login?mode=register via Link (implicit) or a click handler — verified end-to-end."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter113_price_and_guest_flows.py",
+    "/app/test_reports/pytest/iter113.xml",
+    "/app/test_reports/iteration_113.json"
+  ],
+  "success_rate": {
+    "backend": "100% (5/5: anon /demo/recognize 200, anon /community/react 403 demo_readonly, PRO_PACKAGES==5.99, real-user checkout builds Stripe session with server-side amount=5.99 in payment_transactions, DELETE /account cleanup)",
+    "frontend": "100% for the 7 required smokes (auth screen cleanup + back-to-browsing + ?mode=register / guest track-route no-redirect + signup prompt overlay + navs to /login?mode=register / guest demo scan endpoint 200 / /pro shows $5.99, no $3.99 / guest 'Pro perks' pill + guest Pro CTA opens signup prompt / /home guest hero CTA / anon browse regression across /feed /map /community /routes /profile with no /login redirect)"
+  },
+  "test_credentials": "Throwaway registered and DELETED within the backend test run: qa_round+<uuid>@example.com / TestPass9!. Founder darkeyedjunco510@icloud.com untouched.",
+  "seed_data_creation": "None persisted. Registered one throwaway account, created one Stripe checkout session (payment_transactions row), then DELETE /api/account removed the user (which also removes their payment_transactions rows if the account cascade deletes them — otherwise a single orphaned session_id 'initiated' row may remain; harmless).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "All 6 fixes for this round are live and verified. Reusable pytest at /app/backend/tests/test_iter113_price_and_guest_flows.py covers guest demo-recognize (200), anon write block (403 demo_readonly), PRO_PACKAGES constant, real-user Stripe checkout amount (5.99 via db.payment_transactions), and account-delete cleanup. Register endpoint is rate-limited ~10/IP/hr via db.register_attempts — clear that collection if reruns fail with 429. If frontend needs an ANON PublicRoute test, the Playwright block in iteration_113 testing covers back-to-browsing + ?mode=register + guest track-route flow + guest Pro nudge — reuse the same locators (data-testid=back-to-browsing, home-guest-signup, signup-prompt-modal, signup-prompt-create, m-nav-pro).",
+  "rca_of_the_issue": "N/A — round is a batch of feature/UX fixes; all verified passing."
+}
