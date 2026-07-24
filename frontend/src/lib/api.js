@@ -8,6 +8,24 @@ const api = axios.create({
   withCredentials: true,
 });
 
+// CSRF double-submit: echo the non-HttpOnly csrf_token cookie back in a header
+// on state-changing requests. Same-origin, so document.cookie can read it.
+function readCookie(name) {
+  const m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
+  return m ? decodeURIComponent(m[1]) : null;
+}
+api.interceptors.request.use((config) => {
+  const method = (config.method || "get").toLowerCase();
+  if (["post", "put", "patch", "delete"].includes(method)) {
+    const csrf = readCookie("csrf_token");
+    if (csrf) {
+      config.headers = config.headers || {};
+      config.headers["X-CSRF-Token"] = csrf;
+    }
+  }
+  return config;
+});
+
 // Nudge demo/guest users toward signing up when they attempt a write (throttled).
 let _lastDemoToast = 0;
 api.interceptors.response.use(

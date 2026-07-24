@@ -1,0 +1,32 @@
+{
+  "summary": "End-to-end verification of the CSRF double-submit + session-hashing + guest-write-block + support rate-limit hardening. Registered a fresh throwaway account via the UI (Register tab -> Create Account), and confirmed the full lifecycle: (1) registration set BOTH session_token (HttpOnly) and csrf_token (JS-readable) cookies and landed on /home logged-in; (2) real UI-driven writes (toggling switches in Settings) triggered POST /api/auth/onboarded and PUT /api/settings and the axios interceptor auto-attached the X-CSRF-Token header (captured live in Playwright request handler, csrf_hdr present and non-empty) - both returned 200; (3) direct fetch with the CSRF header returned 200 for POST /api/auth/onboarded and PUT /api/profile; (4) same requests WITHOUT the header returned 403 code=csrf_failed (proving enforcement); (5) logout succeeded and cleared session; (6) re-login via the Sign In form restored session, set a NEW csrf_token cookie, and authenticated writes succeeded again; (7) as a fresh demo/guest, a write attempt returned 403 code=demo_readonly (guest correctly blocked); (8) guest POST /api/support/contact returned 200 (rate limit not tripped, only submitted once). Backend curl regression (parallel test) also confirmed session lookup uses hash_token(token). No unexpected csrf_failed responses were observed during normal logged-in usage.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "verified_flows": [
+    {"flow": "Fresh register via UI (/login -> Register -> Create Account)", "status": "PASS", "notes": "URL -> /home, session_token + csrf_token cookies set, /api/auth/me = 200 with the new user."},
+    {"flow": "CSRF transparent for real UI writes (Settings switch toggle)", "status": "PASS", "notes": "Captured live requests: POST /api/auth/onboarded + PUT /api/settings both carry x-csrf-token header (populated by axios interceptor in frontend/src/lib/api.js). Both 200."},
+    {"flow": "Direct write WITH X-CSRF-Token", "status": "PASS", "notes": "POST /api/auth/onboarded -> 200; PUT /api/profile (display_name+bio) -> 200. Profile update persisted (verified via response body)."},
+    {"flow": "Direct write WITHOUT X-CSRF-Token", "status": "PASS (correctly blocked)", "notes": "POST /api/auth/onboarded -> 403 {code: csrf_failed}. Middleware enforcement confirmed."},
+    {"flow": "Logout + re-login cycle", "status": "PASS", "notes": "POST /api/auth/logout -> 200; Sign In form re-login -> /home, new csrf_token cookie issued, /api/auth/me = 200, subsequent write = 200."},
+    {"flow": "Guest write blocked", "status": "PASS", "notes": "POST /api/auth/demo -> 200 (guest session with own csrf_token). POST /api/auth/onboarded with csrf header -> 403 {code: demo_readonly, detail: 'Create a free account to do this.'}. Guest cannot mutate."},
+    {"flow": "Support contact form as guest (1 submission)", "status": "PASS", "notes": "POST /api/support/contact -> 200 {status: received, reference_id: msg_...}. Rate limit not triggered (single request)."},
+    {"flow": "Backend curl regression (parallel)", "status": "PASS", "notes": "Register/login set both cookies; missing X-CSRF-Token -> 403 csrf_failed; guest write -> 403 demo_readonly; PUT /api/profile with header -> 200; logout deletes hashed session."}
+  ],
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "frontend/src/lib/api.js axios interceptor correctly reads csrf_token cookie via document.cookie regex and attaches X-CSRF-Token header on POST/PUT/PATCH/DELETE only - minimal, correct scope, no perf cost.",
+    "backend/auth.py hash_token uses sha256 hex of the high-entropy token - correct choice (fast hash is appropriate since raw token is already random and unpredictable). create_session, get_current_user, logout, and locked-account flow all consistently hash before DB lookup/delete.",
+    "backend csrf_failed and demo_readonly return distinct 403 codes with human-friendly detail strings, allowing the SPA to differentiate (api.js already toasts demo_readonly).",
+    "csrf_token cookie is httpOnly=false (correct - SPA must read it) but Secure + SameSite=Lax (correct hardening). Same 7-day max_age as session cookie so they expire together.",
+    "clear_session_cookie deletes both cookies on logout - good hygiene; new login/register both call set_csrf_cookie so a re-issued csrf token comes with every new session.",
+    "One passive note: during the guest flow, the axios response interceptor toasts 'Create a free account to do this' on demo_readonly - verified this fires in guest write attempts and does NOT fire for legitimate logged-in writes."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100% (all curl regression checks pass)", "frontend": "100% (8/8 verified flows)"},
+  "test_credentials": "Registered throwaway qa_ui+6ehwru@example.com / TestPass9! for UI test; cleaned up after (removed from db.users and db.user_sessions). Also cleaned two prior QA accounts (qa_pgtest+*, qa_round+*) and 3 orphan guests.",
+  "seed_data_creation": "None persisted (all test accounts cleaned).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "CSRF hardening is fully working end-to-end. When testing writes in Playwright via page.evaluate(fetch(...)), you MUST manually attach X-CSRF-Token from document.cookie because raw fetch does not go through the axios interceptor. Real UI-driven writes (button/switch clicks that trigger axios calls) work transparently. Registration form fields are placeholder-based (Driver name / Email / Password) and the submit button is exactly 'Create Account'. Sign-In form uses 'Sign In' button inside form (there's also a 'Sign In' tab). Cookie banner ('Got it') can block clicks - dismiss first. Cleanup script: /app/scripts/cleanup_demo_accounts.py requires MONGO_URL exported; easier to run inline via python -c using dotenv load_dotenv('/app/backend/.env')."
+}

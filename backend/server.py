@@ -70,6 +70,9 @@ _GUEST_WRITE_ALLOW = {
     "/api/auth/logout", "/api/auth/register", "/api/auth/login",
     "/api/auth/google-session", "/api/auth/demo", "/api/support/dmca",
     "/api/support/contact", "/api/support/bug",
+    # Stripe server-to-server webhook: no browser session/cookie; authenticated
+    # by its Stripe-Signature. Must bypass the guest-write block and CSRF.
+    "/api/webhook/stripe",
     # Read-only info lookup (only upserts a shared cache) — needed so demo
     # visitors can view populated vehicle detail pages.
     "/api/vehicle-info",
@@ -83,7 +86,8 @@ async def demo_readonly(request, call_next):
         and request.url.path.startswith("/api/")
         and request.url.path not in _GUEST_WRITE_ALLOW
     ):
-        token = request.cookies.get(auth_mod.COOKIE_NAME)
+        via_cookie = request.cookies.get(auth_mod.COOKIE_NAME)
+        token = via_cookie
         if not token:
             ah = request.headers.get("Authorization", "")
             if ah.startswith("Bearer "):
@@ -93,7 +97,9 @@ async def demo_readonly(request, call_next):
         # missed optional_user conversion can never open an anonymous write hole.
         allowed = False
         if token:
-            session = await db.user_sessions.find_one({"session_token": token}, {"user_id": 1})
+            session = await db.user_sessions.find_one(
+                {"session_token": auth_mod.hash_token(token)}, {"user_id": 1}
+            )
             if session:
                 u = await db.users.find_one({"user_id": session["user_id"]}, {"is_guest": 1})
                 if u and not u.get("is_guest"):
@@ -106,6 +112,23 @@ async def demo_readonly(request, call_next):
                     "code": "demo_readonly",
                 },
             )
+        # CSRF double-submit check for browser (cookie) auth only. Requests
+        # authenticated via an Authorization: Bearer header carry no ambient
+        # credentials and are not a CSRF vector, so they're exempt.
+        if via_cookie:
+            csrf_cookie = request.cookies.get(auth_mod.CSRF_COOKIE_NAME)
+            csrf_header = (
+                request.headers.get(auth_mod.CSRF_HEADER_NAME)
+                or request.headers.get("X-XSRF-TOKEN")
+            )
+            if not auth_mod.constant_time_equals(csrf_cookie, csrf_header):
+                return JSONResponse(
+                    status_code=403,
+                    content={
+                        "detail": "Your session needs a refresh — please sign in again.",
+                        "code": "csrf_failed",
+                    },
+                )
     return await call_next(request)
 
 
@@ -202,6 +225,9 @@ async def startup():
     await db.ai_rate_events.create_index([("user_id", 1), ("ts", -1)], name="ai_rate_user")
     await db.ai_rate_events.create_index([("ip", 1), ("ts", -1)], name="ai_rate_ip")
     await db.ai_rate_events.create_index("ts", expireAfterSeconds=1800, name="ai_rate_ttl")
+    # Support/bug/DMCA anti-spam throttle events; auto-expire after their window.
+    await db.support_rate_events.create_index("ip", name="support_rate_ip")
+    await db.support_rate_events.create_index("ts", expireAfterSeconds=3600 + 600, name="support_rate_ttl")
     # Reactions grow fast (every heart/rock/eyes). Index the hot query shapes:
     # counts/summarize match (target_type,target_id); toggle + my-reaction add user_id.
     await db.reactions.create_index(

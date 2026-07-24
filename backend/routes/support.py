@@ -2,10 +2,11 @@ import uuid
 from datetime import datetime, timezone
 from typing import Optional, Dict
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, EmailStr, Field
 
 from core.db import db
+from core.ratelimit import enforce_support_rate
 
 router = APIRouter()
 
@@ -55,7 +56,8 @@ def _clean_context(ctx):
 
 
 @router.post("/support/bug")
-async def submit_bug(req: BugRequest):
+async def submit_bug(req: BugRequest, request: Request):
+    await enforce_support_rate(request)
     record = {
         "id": f"bug_{uuid.uuid4().hex[:12]}",
         "created_at": datetime.now(timezone.utc).isoformat(),
@@ -73,7 +75,8 @@ async def submit_bug(req: BugRequest):
 
 
 @router.post("/support/dmca")
-async def submit_dmca(req: DMCARequest):
+async def submit_dmca(req: DMCARequest, request: Request):
+    await enforce_support_rate(request)
     if not (req.good_faith and req.accuracy):
         raise HTTPException(status_code=400, detail="You must agree to both statements to submit a request.")
 
@@ -95,7 +98,8 @@ async def submit_dmca(req: DMCARequest):
 
 
 @router.post("/support/contact")
-async def submit_contact(req: ContactRequest):
+async def submit_contact(req: ContactRequest, request: Request):
+    await enforce_support_rate(request)
     category = req.category if req.category in CONTACT_CATEGORIES else "question"
     record = {
         "id": f"msg_{uuid.uuid4().hex[:12]}",
