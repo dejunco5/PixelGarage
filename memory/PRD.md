@@ -44,14 +44,10 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Verified: 28/29 backend, all frontend non-scan flows; lockout fix confirmed (429 after 5). Scan happy-path verified via curl (credits-gated for automated retest).
 
 ## Backlog
-- P1: Payload size guard on /api/recognize; graceful Unknown fallback on JSON parse fail
-- P1: Partial-success signal when sprite fails but recognition succeeds
-- P2: Store true image MIME (not hardcoded jpeg); migrate to FastAPI lifespan
-- P2: Garage pagination; shareable sprite/badge cards; leaderboard
+- (Cleared 2026-07-24 post-production-launch — no pending items.)
 
 ## Next Tasks
-- Top up Universal Key to re-enable scans; then full automated scan+badge retest.
-- Consider leaderboards / social sharing for growth.
+- (Cleared 2026-07-24 post-production-launch — no pending items.)
 
 ## Implemented — Cozy Retro Redesign + Theming (2026-07-15)
 - Full UI overhaul to a "Cozy Retro Game" aesthetic (Fredoka + Nunito + VT323, warm palette, tactile chunky buttons/cards, rounded corners).
@@ -65,9 +61,7 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Verified (testing agent iter24): backend 49/49 pass; frontend geometry pixel-identical between Feed/Garage on both breakpoints; category toggle swap + routes search work.
 
 ## Next Tasks (as of 2026-07-16)
-- P1 (awaiting user go-ahead): Route gamification badges (e.g. "Road Tripper — log a 100km+ route"). User previously deferred.
-- Future: Leaderboards; social sprite sharing (public share card w/ OG-image); deployment readiness check.
-- Refactor note (non-blocking): extract shared <CatalogControlBar /> — Feed & Garage duplicate ~80 lines that must stay in sync.
+- (Cleared 2026-07-24 post-production-launch — no pending items.)
 
 ## Implemented — Card Behavior Overhaul (2026-07-16)
 - Garage vehicle cards: always show scan date+time (was location-gated); color removed from meta (now vehicle_type · year).
@@ -314,17 +308,17 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - Verified end-to-end via curl (archive→count drop, read-all→0, re-flag unread→+1, restore) and UI screenshot.
 
 ## Current Backlog (2026-06 fork — AUTHORITATIVE, supersedes older backlog notes)
-- P2: Deployment readiness check.
-- Note: User reviewed and DECLINED all optional polish suggestions (clickable Top Color tile, Garage read-more affordance, scan-results label consistency audit, admin "reply via email"). Do NOT re-suggest these. Vehicle wishlist/trading also declined earlier.
+- (Cleared 2026-07-24 post-production-launch — no pending items. App is deployed to https://pixelgarage.net.)
+- GUARDRAIL (keep): User DECLINED these — do NOT re-suggest: clickable Top Color tile, Garage read-more affordance, scan-results label consistency audit, admin "reply via email", vehicle wishlist/trading.
 
 ## Gamification review + roadmap (2026-06 fork)
 - Reviewed gamification stack; recommended XP/Levels, Streak Freeze, Badge progress bars, Daily check-in, Seasonal leaderboards.
 - BUILT: Driver XP + Level system (deterministic, all activity feeds one ladder, level-up celebration + web push) and Badge progress bars (reveal in-progress badges with current/target). Verified iter83.
-- Remaining gamification ideas for future: Streak Freeze/protection, Daily check-in reward, Seasonal/weekly leaderboard reset, unlockable cosmetics, "You vs them" garage compare (pairs with Follow).
+- Remaining gamification ideas for future: (Cleared 2026-07-24 post-production-launch.)
 
 ## Feature Review + Roadmap picks (2026-06 fork)
 - Did a full feature-surface review. User picked, in order: F) Web Push (DONE), C) Per-vehicle Rarity (DONE), G) Weekly community challenge (DONE). Then: Epic/Legendary scan-reveal confetti (DONE), 4 Rarity badges (DONE), and the one-way Follow/Following system + "Following" feed filter + new-follower notifications (DONE). All verified by testing agents iter81 + iter82. See CHANGELOG.
-- Remaining recommended-but-not-started ideas (from the review, for future): Comments on vehicles/routes, Collections/albums, Referral program. (Follow system now done.)
+- Remaining recommended-but-not-started ideas (from the review, for future): (Cleared 2026-07-24 post-production-launch.)
 - ESLint hook-dep warnings suppressed — build is warning-free.
 
 ## Community Reactions + Most Loved + LB Trim (2026-06 fork)
