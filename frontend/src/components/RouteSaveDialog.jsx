@@ -144,27 +144,26 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
         <RouteTagSelector value={tags} onChange={setTags} />
       </div>
 
-      <div className="grid grid-cols-2 gap-4 sm:gap-3">
-        <div className="min-w-0 space-y-1.5">
-          <Label className="font-fredoka">Date driven</Label>
-          <Input
-            type="date"
-            data-testid="route-date-input"
-            value={drivenAt}
-            onChange={(e) => setDrivenAt(e.target.value)}
-            className="w-full min-w-0"
-          />
-        </div>
-        <div className="min-w-0 space-y-1.5">
-          <Label className="font-fredoka">Time started</Label>
-          <Input
-            type="time"
-            data-testid="route-time-input"
-            value={drivenTime}
-            onChange={(e) => setDrivenTime(e.target.value)}
-            className="w-full min-w-0"
-          />
-        </div>
+      <div className="space-y-1.5">
+        <Label className="font-fredoka">Date driven</Label>
+        <Input
+          type="date"
+          data-testid="route-date-input"
+          value={drivenAt}
+          onChange={(e) => setDrivenAt(e.target.value)}
+          className="w-full min-w-0"
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label className="font-fredoka">Time started</Label>
+        <Input
+          type="time"
+          data-testid="route-time-input"
+          value={drivenTime}
+          onChange={(e) => setDrivenTime(e.target.value)}
+          className="w-full min-w-0"
+        />
       </div>
 
       <div className="space-y-1.5">
