@@ -112,6 +112,16 @@ def _parse_dt(s):
         return None
 
 
+def _user_zone(user):
+    tzname = (user or {}).get("timezone")
+    if tzname:
+        try:
+            return ZoneInfo(tzname)
+        except Exception:
+            pass
+    return timezone.utc
+
+
 def _today():
     return datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
@@ -119,13 +129,12 @@ def _today():
 def _today_for(user):
     """Current calendar date in the user's saved timezone (falls back to UTC).
     Daily quests and the completion streak roll over on the user's local day."""
-    tzname = (user or {}).get("timezone")
-    if tzname:
-        try:
-            return datetime.now(ZoneInfo(tzname)).strftime("%Y-%m-%d")
-        except Exception:
-            pass
-    return _today()
+    return datetime.now(_user_zone(user)).strftime("%Y-%m-%d")
+
+
+def local_hour(user):
+    """Current hour (0-23) in the user's saved timezone (falls back to UTC)."""
+    return datetime.now(_user_zone(user)).hour
 
 
 def _yesterday(date_str):

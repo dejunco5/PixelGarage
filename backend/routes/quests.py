@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 from core.db import db
 from core.deps import current_user
-from services.quests import ensure_today, reroll_quest
+from services.quests import ensure_today, reroll_quest, local_hour
 from services.notifications import notify_streak_risk
 
 router = APIRouter()
@@ -19,8 +19,9 @@ async def quests_today(user: dict = Depends(current_user)):
     fresh, state = await ensure_today(user)
     all_done = all(q.get("done") for q in state["quests"])
     streak = fresh.get("quest_streak") or {"count": 0, "last_date": None}
-    # Late-in-the-day nudge (stored so it lands in the Notification Center too).
-    if not user.get("is_guest") and not all_done and datetime.now(timezone.utc).hour >= 18:
+    # Late-in-the-day nudge (stored so it lands in the Notification Center too),
+    # keyed off the user's LOCAL hour so it fires around their evening.
+    if not user.get("is_guest") and not all_done and local_hour(user) >= 18:
         await notify_streak_risk(user["user_id"], state["date"], int(streak.get("count") or 0))
     return {
         "date": state["date"],
