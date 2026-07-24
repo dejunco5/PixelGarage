@@ -629,7 +629,7 @@ export default function MapPage() {
               </Marker>
             ))}
           </MapContainer>
-          {points.length === 0 && (
+          {points.length === 0 && routes.length === 0 && events.length === 0 && (
             <div className="pointer-events-none absolute inset-0 z-[400] flex items-center justify-center px-4">
               <div className="pointer-events-auto w-full max-w-xs">
                 <EmptyState
