@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-07-24 — Timezone in Profile + Local Event Times + streak-hour fix — testing agent verified (iteration 109, backend 16/16, frontend 100%)
+- **Streak reminder fix (A)**: the "streak at risk" nudge trigger (`routes/quests.py`) now uses the user's LOCAL hour (`local_hour(user)` in `services/quests.py`) instead of UTC — consistent with the local-day reset.
+- **Timezone in Profile (B)**: `POST /api/profile/timezone` gained `manual`/`reset` flags — a manual choice is never overwritten by browser auto-detect; `reset` returns to auto. `public_user`/`/auth/me` expose `timezone` + `timezone_manual`. `AuthContext.syncTimezone` skips when `timezone_manual`. New Settings row (`setting-timezone` select + `setting-timezone-auto` reset button).
+- **Local Event Times (C)**: events store `event_tz` auto-detected from map coords via `timezonefinder` (added to requirements.txt) on create/update. `eventUtils` (`eventTime`/`eventDateBadge`/`eventWhenLong`) now format in the event's tz and show a zone label only when it differs from the viewer; `eventViewerEquiv` shows "... your time" on the event detail. Wired into EventCard, EventDetail, MapPage. Existing events (no event_tz) fall back to viewer-local.
+- Incident: a parallel-edit corrupted the tail of `events.py` (duplicated toggle_interested) and dropped the `_event_tz` def — both fixed and re-verified.
+
+
 ## 2026-07-24 — UTC → local time (4 changes) — testing agent verified (iteration 108, backend 11/11, frontend 100%)
 - Context: app already displayed local time everywhere via toLocaleString (backend stores UTC). Fixed the remaining UTC spots.
 - #1 `RouteSaveDialog` "driven on" default → local YYYY-MM-DD (was UTC date).
