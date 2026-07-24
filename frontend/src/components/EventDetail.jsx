@@ -10,7 +10,7 @@ import { SkeletonCard } from "@/components/Skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
 import { announceBadges } from "@/lib/badges";
-import { eventWhenLong, eventStart, eventEnd, recurrenceLabel, eventTypeIcon } from "@/lib/eventUtils";
+import { eventWhenLong, eventStart, eventEnd, eventViewerEquiv, recurrenceLabel, eventTypeIcon } from "@/lib/eventUtils";
 import EventForm from "@/components/EventForm";
 import ShareMenu from "@/components/ShareMenu";
 import ReportDialog from "@/components/ReportDialog";
@@ -143,7 +143,10 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
         <h1 className="font-fredoka text-2xl font-bold text-foreground">{ev.title}</h1>
 
         <div className="mt-3 space-y-2 font-nunito text-sm text-foreground/85">
-          <p className="flex items-center gap-2"><Calendar className="h-4 w-4 text-primary" /> {eventWhenLong(eventStart(ev), eventEnd(ev))}</p>
+          <p className="flex items-center gap-2"><Calendar className="h-4 w-4 text-primary" /> {eventWhenLong(eventStart(ev), eventEnd(ev), ev.event_tz)}</p>
+          {eventViewerEquiv(eventStart(ev), ev.event_tz) && (
+            <p className="pl-6 text-xs text-muted-foreground">{eventViewerEquiv(eventStart(ev), ev.event_tz)} your time</p>
+          )}
           {ev.is_recurring && (
             <p data-testid="event-detail-recurrence" className="flex items-center gap-2 text-primary">
               <Repeat className="h-4 w-4" /> {recurrenceLabel(ev.recurrence)}

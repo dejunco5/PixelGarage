@@ -27,6 +27,22 @@ _STEP = {"daily": timedelta(days=1), "weekly": timedelta(days=7), "biweekly": ti
 CHECKIN_LEAD = timedelta(hours=1)   # check-in opens 1h before start
 GEO_RADIUS_KM = 1.0                 # within this range → verified check-in
 
+_TF = None
+
+
+def _event_tz(lat, lng):
+    """Best-effort IANA timezone for an event's coordinates (offline lookup).
+    Returns None if it can't be resolved, so the client falls back to the
+    viewer's local time."""
+    global _TF
+    try:
+        if _TF is None:
+            from timezonefinder import TimezoneFinder
+            _TF = TimezoneFinder()
+        return _TF.timezone_at(lat=float(lat), lng=float(lng))
+    except Exception:
+        return None
+
 
 async def _store_cover(user_id, value):
     """Validate + push a base64 data-URL cover image to object storage; pass
@@ -209,6 +225,7 @@ async def create_event(req: EventCreate, user: dict = Depends(current_user)):
         "description": ev_desc,
         "type": req.type,
         "location": _apply_precision(req.location.model_dump()),
+        "event_tz": _event_tz(req.location.lat, req.location.lng),
         "start_at": start_iso,
         "end_at": end_iso,
         "url": (req.url or "").strip() or None,
@@ -330,6 +347,7 @@ async def update_event(event_id: str, req: EventUpdate, user: dict = Depends(cur
     data = req.model_dump(exclude_unset=True)
     if "location" in data and data["location"] is not None:
         updates["location"] = _apply_precision(req.location.model_dump())
+        updates["event_tz"] = _event_tz(req.location.lat, req.location.lng)
     for f in ("title", "description", "type", "url", "cover_image"):
         if f in data:
             v = data[f]

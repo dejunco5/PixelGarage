@@ -77,6 +77,7 @@ def public_user(user: dict) -> dict:
         "supporter_renew": bool(user.get("supporter_renew", True)),
         "created_at": user.get("created_at"),
         "timezone": user.get("timezone"),
+        "timezone_manual": bool(user.get("timezone_manual")),
         "bio": user.get("bio"),
         "dream_car": user.get("dream_car"),
         "dream_ride": user.get("dream_ride"),

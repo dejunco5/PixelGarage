@@ -10,7 +10,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
 
   const syncTimezone = (u) => {
-    if (!u || u.is_guest) return;
+    if (!u || u.is_guest || u.timezone_manual) return;
     let tz;
     try {
       tz = Intl.DateTimeFormat().resolvedOptions().timeZone;

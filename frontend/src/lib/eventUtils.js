@@ -64,26 +64,63 @@ export function eventEnd(ev) {
   return ev?.next_end_at || ev?.end_at;
 }
 
-export function eventDateBadge(iso) {
+function viewerTz() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return null;
+  }
+}
+
+export function eventDateBadge(iso, tz) {
   try {
     const d = new Date(iso);
     return d
-      .toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })
+      .toLocaleDateString(undefined, {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        ...(tz ? { timeZone: tz } : {}),
+      })
       .toUpperCase();
   } catch {
     return "";
   }
 }
 
-export function eventTime(iso) {
+export function eventTime(iso, tz) {
   try {
-    return new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+    const d = new Date(iso);
+    const showZone = tz && tz !== viewerTz();
+    return d.toLocaleTimeString(undefined, {
+      hour: "numeric",
+      minute: "2-digit",
+      ...(tz ? { timeZone: tz } : {}),
+      ...(showZone ? { timeZoneName: "short" } : {}),
+    });
   } catch {
     return "";
   }
 }
 
-export function eventWhenLong(startIso, endIso) {
+// The same instant expressed in the VIEWER's timezone, returned only when the
+// event's timezone differs (so we can show "· 9:00 PM your time").
+export function eventViewerEquiv(iso, tz) {
+  const vtz = viewerTz();
+  if (!tz || !vtz || tz === vtz) return "";
+  try {
+    return new Date(iso).toLocaleTimeString(undefined, {
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: vtz,
+      timeZoneName: "short",
+    });
+  } catch {
+    return "";
+  }
+}
+
+export function eventWhenLong(startIso, endIso, tz) {
   try {
     const s = new Date(startIso);
     const datePart = s.toLocaleDateString(undefined, {
@@ -91,14 +128,17 @@ export function eventWhenLong(startIso, endIso) {
       month: "short",
       day: "numeric",
       year: "numeric",
+      ...(tz ? { timeZone: tz } : {}),
     });
-    let out = `${datePart} · ${eventTime(startIso)}`;
+    let out = `${datePart} · ${eventTime(startIso, tz)}`;
     if (endIso) {
       const e = new Date(endIso);
-      const sameDay = s.toDateString() === e.toDateString();
+      const dayOpts = tz ? { timeZone: tz } : {};
+      const sameDay =
+        s.toLocaleDateString(undefined, dayOpts) === e.toLocaleDateString(undefined, dayOpts);
       out += sameDay
-        ? ` – ${eventTime(endIso)}`
-        : ` → ${e.toLocaleDateString(undefined, { month: "short", day: "numeric" })} ${eventTime(endIso)}`;
+        ? ` – ${eventTime(endIso, tz)}`
+        : ` → ${e.toLocaleDateString(undefined, { month: "short", day: "numeric", ...dayOpts })} ${eventTime(endIso, tz)}`;
     }
     return out;
   } catch {
