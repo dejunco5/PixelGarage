@@ -9,8 +9,8 @@ from core.db import db
 from core.deps import current_user
 from core.ratelimit import enforce_ai_rate
 from models.schemas import CarRecord, NotesUpdate, CollectRequest, OwnedUpdate
-from services.ai import strip_data_url, generate_vehicle_blurb, generate_sprite
-from services.storage import store_value, store_if, load_bytes_sync
+from services.ai import strip_data_url, generate_vehicle_blurb
+from services.storage import store_value
 import asyncio
 from services.gamification import apply_badges
 from services.users import user_is_admin
@@ -163,40 +163,6 @@ async def update_owned(record_id: str, req: OwnedUpdate, user: dict = Depends(cu
     if res.matched_count == 0:
         raise HTTPException(status_code=404, detail="Record not found")
     return {"id": record_id, "owned": bool(req.owned)}
-
-
-@router.post("/garage/{record_id}/regenerate-sprite")
-async def regenerate_sprite(record_id: str, request: Request, user: dict = Depends(current_user)):
-    """Owner-only. Re-render the sprite from the stored original photo through the
-    current pixel-art pipeline (default background)."""
-    await enforce_ai_rate(user["user_id"], request)
-    doc = await db.car_records.find_one({"id": record_id, "user_id": user["user_id"]})
-    if not doc:
-        raise HTTPException(status_code=404, detail="Record not found")
-    original = doc.get("original_image")
-    if not original:
-        raise HTTPException(status_code=400, detail="No original photo is stored for this vehicle, so it can't be re-rendered.")
-
-    try:
-        raw = await asyncio.to_thread(load_bytes_sync, original)
-        if not raw:
-            raise ValueError("empty")
-        clean = base64.b64encode(raw).decode()
-    except Exception:
-        raise HTTPException(status_code=400, detail="Couldn't fetch the original photo to re-render.")
-
-    sprite = await generate_sprite(clean, doc)
-    if not sprite or not sprite.get("sprite"):
-        raise HTTPException(status_code=502, detail="Couldn't re-render the sprite right now. Please try again.")
-
-    uid = doc.get("user_id")
-    collected = bool(doc.get("collected"))
-    sprite_url = await store_if(collected, f"sprites/{uid}", sprite["sprite"])
-    await db.car_records.update_one(
-        {"id": record_id},
-        {"$set": {"sprite_image": sprite_url}},
-    )
-    return {"sprite_image": sprite_url}
 
 
 @router.get("/garage", response_model=List[CarRecord])
