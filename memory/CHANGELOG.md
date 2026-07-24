@@ -1538,3 +1538,13 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - Reused existing guest UX (DemoBanner, DemoTour, sign-up nudges, guest scan = local sample sprite / no AI). NotificationBell already guards !is_guest.
 - VERIFIED: testing agent iter112 (backend 12/12, frontend 100%, no bugs) + curl (anon /auth/session 200 authenticated:false; authenticated 200 true; anon reads 200; anon writes & scan 403; login bad-creds 401; real-user write 200; account delete cleanup). Frontend smoke: anon lands /home, only /auth/session 200, zero /auth/me 401 noise.
 - DEPLOY NOTE: reaches pixelgarage.net only after redeploy. This directly unblocks the AdSense "behind a login" failure — no login wall + Auto Ads render for anon (non-Pro).
+
+## 2026-07-24 (b) — Guest-flow fixes + Pro price
+- (1) Removed Demo-mode button/language from AuthPage; added "Back to browsing" link + ?mode=register support.
+- (2) Fixed guest "Track a route" opening /login behind a drawer: root cause was leftover login-wall code — SignupPromptContext.goSignup (was logout+redirect) now closes the modal then navigates to /login?mode=register; and the stale handle401 setUser(false)+navigate('/login') pattern was removed from FeedPage/MapPage/GaragePage/ProfilePage/RoutesGrid/RouteDetailContent (anon 401 now shows empty, no redirect). SettingsPage delete -> logout()+/home. AuthCallback no longer setUser(false). (Note: setUser(false) is now an invalid state under the anon model — all removed.)
+- (3) Fixed demo scan for anon: routes/scan.py /demo/recognize now uses optional_user (was current_user -> 401).
+- (4) Pro price $3.99 -> $5.99 (core/config PRO_PACKAGES source of truth; ProPage + ManageMembership display).
+- (5) Guest Pro presentation: relabeled 'Go Pro' -> 'Pro perks' for guests (header pill + account menu); ProPage guest upgrade nudges signup (promptSignup) instead of a blocked Stripe checkout; guest CTA copy 'Create a free account to go Pro'.
+- (6) Landing: HomeBanner shows a guest value line + 'Create your free garage' CTA (home-guest-signup -> /login?mode=register).
+- Polish: guest /profile shows a signup-nudge empty state instead of a network-error card.
+- VERIFIED testing agent iter113: backend 5/5 (anon demo-recognize 200, anon react 403, PRO_PACKAGES==5.99, real-user Stripe checkout amount 5.99 server-side, account cleanup), frontend 7/7. No bugs; retest_needed false. (Console /auth/me 401 noise already eliminated by the earlier /auth/session change — no code calls /auth/me anymore.)
