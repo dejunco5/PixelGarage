@@ -1,6 +1,11 @@
 # Changelog
 
-## 2026-07-24 — Timezone in Profile + Local Event Times + streak-hour fix — testing agent verified (iteration 109, backend 16/16, frontend 100%)
+## 2026-07-24 — UTC audit follow-ups (admin dates, dawn quest, quest copy) — self-tested
+- Admin report dates (`AdminPage.jsx` last_reported + reason history) now render via `toLocaleDateString()` (were raw UTC slices).
+- Dawn daily quest fixed (option b): routes now capture `driven_local_hour` (new "Time started" input in `RouteSaveDialog`, defaults to now); `RouteCreate` schema + `trips.py` store it; `services/quests.py` `route_dawn` uses it (fallback to parsing driven_at/created_at for old routes). Previously impossible to complete because driven_at was stored as noon-UTC. Verified: hour 7/0 qualify, 14 doesn't. `driven_at` left as noon-UTC so the weekend quest is unaffected.
+- `DailyQuests.jsx` helper copy: "before midnight (UTC)" → "before midnight" (day is now local).
+- Remaining UTC that is INTENTIONAL (documented, not changed): weekly leaderboards/challenges/digest use ISO-week UTC (global fairness); scans_this_month + admin analytics buckets use UTC (minor); recurring-event occ_date is an internal key.
+
 - **Streak reminder fix (A)**: the "streak at risk" nudge trigger (`routes/quests.py`) now uses the user's LOCAL hour (`local_hour(user)` in `services/quests.py`) instead of UTC — consistent with the local-day reset.
 - **Timezone in Profile (B)**: `POST /api/profile/timezone` gained `manual`/`reset` flags — a manual choice is never overwritten by browser auto-detect; `reset` returns to auto. `public_user`/`/auth/me` expose `timezone` + `timezone_manual`. `AuthContext.syncTimezone` skips when `timezone_manual`. New Settings row (`setting-timezone` select + `setting-timezone-auto` reset button).
 - **Local Event Times (C)**: events store `event_tz` auto-detected from map coords via `timezonefinder` (added to requirements.txt) on create/update. `eventUtils` (`eventTime`/`eventDateBadge`/`eventWhenLong`) now format in the event's tz and show a zone label only when it differs from the viewer; `eventViewerEquiv` shows "... your time" on the event detail. Wired into EventCard, EventDetail, MapPage. Existing events (no event_tz) fall back to viewer-local.

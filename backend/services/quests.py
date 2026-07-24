@@ -236,8 +236,11 @@ def _check_route(qid, route):
         dt = _parse_dt(route.get("driven_at") or route.get("created_at"))
         return dt is not None and dt.weekday() >= 5
     if kind == "route_dawn":
-        dt = _parse_dt(route.get("driven_at") or route.get("created_at"))
-        return dt is not None and dt.hour < 9
+        h = route.get("driven_local_hour")
+        if h is None:
+            dt = _parse_dt(route.get("driven_at") or route.get("created_at"))
+            h = dt.hour if dt else None
+        return h is not None and h < 9
     if kind == "route_notes":
         return bool((route.get("description") or "").strip())
     if kind == "route_duration":

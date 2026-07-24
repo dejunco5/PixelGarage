@@ -196,6 +196,7 @@ class RouteCreate(BaseModel):
     vehicle_id: Optional[str] = None
     visibility: Literal["public", "unlisted", "private"] = "private"
     driven_at: Optional[str] = None
+    driven_local_hour: Optional[int] = Field(default=None, ge=0, le=23)
     tags: Optional[List[str]] = None
 
 

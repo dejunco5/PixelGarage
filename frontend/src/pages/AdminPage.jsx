@@ -830,7 +830,7 @@ export default function AdminPage() {
                     <span className="flex items-center gap-1 rounded-full border-2 border-destructive/50 bg-destructive/10 px-2.5 py-0.5 font-vt323 text-xs uppercase tracking-wider text-destructive">
                       <Flag className="h-3 w-3" /> {r.count} report{r.count > 1 ? "s" : ""}
                     </span>
-                    <span className="font-nunito text-xs text-muted-foreground">last {r.last_reported?.slice(0, 10)}</span>
+                    <span className="font-nunito text-xs text-muted-foreground">last {r.last_reported ? new Date(r.last_reported).toLocaleDateString() : ""}</span>
                   </div>
                   {c ? (
                     <>
@@ -844,7 +844,7 @@ export default function AdminPage() {
                     <ul className="mt-2 space-y-1 rounded-lg border-2 border-dashed border-destructive/40 bg-destructive/5 p-2.5">
                       {r.reasons.map((x, i) => (
                         <li key={`${x.at}-${i}`} className="font-nunito text-xs text-foreground/80">
-                          <span className="text-muted-foreground">{x.at?.slice(0, 10)}:</span> {x.reason}
+                          <span className="text-muted-foreground">{x.at ? new Date(x.at).toLocaleDateString() : ""}:</span> {x.reason}
                         </li>
                       ))}
                     </ul>
