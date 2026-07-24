@@ -10,7 +10,7 @@ from core.deps import current_user
 from core.ratelimit import enforce_ai_rate
 from models.schemas import CarRecord, NotesUpdate, CollectRequest, OwnedUpdate
 from services.ai import strip_data_url, generate_vehicle_blurb
-from services.storage import store_value
+from services.storage import store_value, _is_safe_remote_url
 import asyncio
 from services.gamification import apply_badges
 from services.users import user_is_admin
@@ -351,13 +351,17 @@ async def vehicle_blurb(record_id: str, request: Request, user: dict = Depends(c
     if img.startswith("data:") or (img and not img.startswith("http")):
         clean_b64 = strip_data_url(img)
     elif img.startswith("http"):
-        try:
-            async with httpx.AsyncClient(timeout=15) as cx:
-                resp = await cx.get(img)
-                if resp.status_code == 200:
-                    clean_b64 = base64.b64encode(resp.content).decode("utf-8")
-        except Exception:
+        # SSRF guard: never let a stored URL point the server at an internal host.
+        if not _is_safe_remote_url(img):
             clean_b64 = None
+        else:
+            try:
+                async with httpx.AsyncClient(timeout=15) as cx:
+                    resp = await cx.get(img)
+                    if resp.status_code == 200:
+                        clean_b64 = base64.b64encode(resp.content).decode("utf-8")
+            except Exception:
+                clean_b64 = None
     if not clean_b64:
         return {"blurb": ""}
 

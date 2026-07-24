@@ -62,6 +62,7 @@ async def demo_login(response: Response):
     await apply_badges(doc)
     token = await auth_mod.create_session(db, guest_id)
     auth_mod.set_session_cookie(response, token)
+    auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token())
     fresh = await db.users.find_one({"user_id": guest_id}, {"_id": 0, "password_hash": 0})
     return public_user(fresh)
 
@@ -110,6 +111,7 @@ async def register(req: RegisterRequest, request: Request, response: Response):
     await db.users.insert_one(doc)
     token = await auth_mod.create_session(db, user_id)
     auth_mod.set_session_cookie(response, token)
+    auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token())
     return public_user(doc)
 
 
@@ -145,6 +147,7 @@ async def login(req: LoginRequest, request: Request, response: Response):
     await db.login_attempts.delete_one({"identifier": identifier})
     token = await auth_mod.create_session(db, user["user_id"])
     auth_mod.set_session_cookie(response, token)
+    auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token())
     return public_user(user)
 
 
@@ -176,6 +179,7 @@ async def google_session(req: GoogleSessionRequest, response: Response):
         })
     token = await auth_mod.create_session(db, user_id, token=data.get("session_token"))
     auth_mod.set_session_cookie(response, token)
+    auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token())
     user = await db.users.find_one({"user_id": user_id}, {"_id": 0, "password_hash": 0})
     return public_user(user)
 
@@ -184,7 +188,7 @@ async def google_session(req: GoogleSessionRequest, response: Response):
 async def logout(request: Request, response: Response):
     token = request.cookies.get(auth_mod.COOKIE_NAME)
     if token:
-        await db.user_sessions.delete_one({"session_token": token})
+        await db.user_sessions.delete_one({"session_token": auth_mod.hash_token(token)})
     auth_mod.clear_session_cookie(response)
     return {"ok": True}
 

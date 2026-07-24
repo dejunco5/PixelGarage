@@ -42,3 +42,23 @@ async def enforce_ai_rate(user_id: str, request: Request):
         if ip_calls >= AI_MAX_PER_IP:
             raise HTTPException(status_code=429, detail="You're doing that a bit too fast — please wait a moment and try again.")
     await db.ai_rate_events.insert_one({"user_id": user_id, "ip": ip, "ts": now})
+
+
+# Anti-spam throttle for the public (unauthenticated) support endpoints
+# (bug / DMCA / contact). Generous per-IP cap that normal use never hits.
+SUPPORT_WINDOW_MIN = 60
+SUPPORT_MAX_PER_IP = 10
+
+
+async def enforce_support_rate(request: Request):
+    now = datetime.now(timezone.utc)
+    window = now - timedelta(minutes=SUPPORT_WINDOW_MIN)
+    ip = client_ip(request)
+    if ip and ip != "unknown":
+        count = await db.support_rate_events.count_documents({"ip": ip, "ts": {"$gte": window}})
+        if count >= SUPPORT_MAX_PER_IP:
+            raise HTTPException(
+                status_code=429,
+                detail="Too many submissions from this network. Please try again later.",
+            )
+    await db.support_rate_events.insert_one({"ip": ip, "ts": now})
