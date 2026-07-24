@@ -169,7 +169,7 @@ function EventPopup({ ev, onOpen }) {
       </div>
       <p className="mt-1 font-fredoka text-sm font-bold leading-tight text-foreground hover:text-primary">{ev.title}</p>
       <p className="mt-1 flex items-center gap-1.5 font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
-        <CalendarDays className="h-3 w-3 text-primary" /> {eventDateBadge(ev.start_at)} · {eventTime(ev.start_at)}
+        <CalendarDays className="h-3 w-3 text-primary" /> {eventDateBadge(ev.start_at, ev.event_tz)} · {eventTime(ev.start_at, ev.event_tz)}
       </p>
       <span className="mt-2 inline-flex items-center gap-1 font-fredoka text-xs font-semibold text-primary">
         <MapPin className="h-3 w-3" /> View details

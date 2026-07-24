@@ -21,8 +21,9 @@ router = APIRouter()
 
 @router.post("/profile/timezone")
 async def set_timezone(req: TimezoneUpdate, user: dict = Depends(current_user)):
-    """Store the user's IANA timezone (auto-detected by the client) so daily
-    quests and streaks reset on their local day. Guests are ignored."""
+    """Store the user's IANA timezone so daily quests and streaks reset on their
+    local day. `manual`=user picked it in Settings (auto-detect won't override).
+    `reset`=switch back to browser auto-detect. Guests are ignored."""
     if user.get("is_guest"):
         return {"ok": False}
     tz = req.timezone.strip()
@@ -30,9 +31,15 @@ async def set_timezone(req: TimezoneUpdate, user: dict = Depends(current_user)):
         ZoneInfo(tz)
     except Exception:
         raise HTTPException(status_code=400, detail="Invalid timezone.")
-    if tz != user.get("timezone"):
-        await db.users.update_one({"user_id": user["user_id"]}, {"$set": {"timezone": tz}})
-    return {"ok": True, "timezone": tz}
+    # Auto-detect (not manual, not reset) must not overwrite a manual choice.
+    if not req.manual and not req.reset and user.get("timezone_manual"):
+        return {"ok": True, "timezone": user.get("timezone"), "manual": True}
+    manual = bool(req.manual) and not req.reset
+    await db.users.update_one(
+        {"user_id": user["user_id"]},
+        {"$set": {"timezone": tz, "timezone_manual": manual}},
+    )
+    return {"ok": True, "timezone": tz, "manual": manual}
 
 
 def _validate_picture_ref(pic, user):

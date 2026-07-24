@@ -6,7 +6,7 @@ import {
   MapPin, EyeOff, Ruler, Thermometer, Trash2, AlertTriangle, Loader2, Download,
   MonitorSmartphone, LocateFixed, Navigation, RotateCcw, Eraser,
   Bell, Heart, Gem, Milestone, Award, Target, Flame, Sparkles, KeyRound, PartyPopper, UserPlus,
-  Volume2, VolumeX,
+  Volume2, VolumeX, Globe,
 } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 import { setSfxEnabled, playSfx } from "@/lib/sfx";
@@ -80,6 +80,30 @@ export default function SettingsPage() {
   const { settings, updateSetting, theme, auto, lightTheme, darkTheme, setTheme, setAuto, unlockedThemes } = useSettings();
   const { holiday, holidayOff, setHolidayOff } = useTheme();
   const { setUser, user } = useAuth();
+
+  const IANA_ZONES = (() => {
+    try {
+      return Intl.supportedValuesOf("timeZone");
+    } catch {
+      return [];
+    }
+  })();
+  const detectedTz = (() => {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone;
+    } catch {
+      return "";
+    }
+  })();
+  const saveTimezone = async (tz, opts = {}) => {
+    try {
+      const { data } = await api.post("/profile/timezone", { timezone: tz, ...opts });
+      setUser((p) => (p ? { ...p, timezone: data.timezone, timezone_manual: !!data.manual } : p));
+      toast.success(opts.reset ? "Using your device's timezone." : "Timezone updated.");
+    } catch {
+      toast.error("Couldn't update timezone.");
+    }
+  };
   const isFounder = !!user?.is_admin;
   const seasonalIds = isFounder ? SEASON_THEME_IDS : (holiday ? [holiday.id] : []);
   const confirm = useConfirm();
@@ -355,6 +379,42 @@ export default function SettingsPage() {
             ]}
           />
         </Row>
+
+        {user && !user.is_guest && (
+          <Row
+            Icon={Globe}
+            title="Timezone"
+            desc={
+              user.timezone_manual
+                ? "Set manually. Controls when your daily quests and streak reset."
+                : "Auto-detected from your device. Controls when your daily quests and streak reset."
+            }
+          >
+            <div className="flex flex-col items-stretch gap-2 sm:items-end">
+              <select
+                data-testid="setting-timezone"
+                value={user.timezone || detectedTz}
+                onChange={(e) => saveTimezone(e.target.value, { manual: true })}
+                className="rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-sm text-foreground"
+              >
+                {(IANA_ZONES.length ? IANA_ZONES : [user.timezone || detectedTz].filter(Boolean)).map((z) => (
+                  <option key={z} value={z}>
+                    {z}
+                  </option>
+                ))}
+              </select>
+              {user.timezone_manual && detectedTz && (
+                <button
+                  data-testid="setting-timezone-auto"
+                  onClick={() => saveTimezone(detectedTz, { reset: true })}
+                  className="inline-flex items-center gap-1.5 self-end rounded-lg px-2 py-1 font-fredoka text-xs font-semibold text-primary hover:underline"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" /> Use device timezone ({detectedTz})
+                </button>
+              )}
+            </div>
+          </Row>
+        )}
 
         {/* Location */}
         <div className="card-cozy p-5">

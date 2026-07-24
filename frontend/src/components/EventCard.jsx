@@ -21,7 +21,7 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
           {event.type}
         </span>
         <span className="flex items-center gap-1.5 font-vt323 text-xs uppercase tracking-widest text-muted-foreground">
-          <Calendar className="h-3.5 w-3.5" /> {eventDateBadge(start)} · {eventTime(start)}
+          <Calendar className="h-3.5 w-3.5" /> {eventDateBadge(start, event.event_tz)} · {eventTime(start, event.event_tz)}
         </span>
       </div>
 

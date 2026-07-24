@@ -129,6 +129,8 @@ class MembershipRenewal(BaseModel):
 
 class TimezoneUpdate(BaseModel):
     timezone: str = Field(min_length=1, max_length=64)
+    manual: bool = False
+    reset: bool = False
 
 
 class SettingsUpdate(BaseModel):
