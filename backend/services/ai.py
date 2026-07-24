@@ -16,14 +16,35 @@ from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent
 from core.config import (
     EMERGENT_LLM_KEY, VISION_MODEL, IMAGE_MODEL, LLM_MAX_EDGE, LLM_JPEG_QUALITY,
     OPENAI_API_KEY, TEXT_FAST_MODEL,
+    GOOGLE_VISION_MODEL, GOOGLE_TEXT_MODEL, GOOGLE_IMAGE_MODEL,
 )
 from services.sprites import finalize_sprite
+from services.gemini_client import generate_text, generate_image
 
 # Bound concurrent AI calls so a burst of scans can't overwhelm the backend or
 # blow past provider rate limits. Tune via AI_MAX_CONCURRENCY.
 _AI_SEMAPHORE = asyncio.Semaphore(int(os.environ.get("AI_MAX_CONCURRENCY", "6")))
 
 logger = logging.getLogger(__name__)
+
+
+def _is_quota_error(err: str) -> bool:
+    e = (err or "").lower()
+    return any(k in e for k in ("budget", "quota", "resource_exhausted", "resource exhausted", "429", "exceeded"))
+
+
+def _guess_mime(b64: str) -> str:
+    try:
+        head = base64.b64decode(b64[:24])
+    except Exception:
+        return "image/jpeg"
+    if head[:8].startswith(b"\x89PNG"):
+        return "image/png"
+    if head[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if head[:4] == b"RIFF":
+        return "image/webp"
+    return "image/jpeg"
 
 
 def strip_data_url(b64: str) -> str:
@@ -93,10 +114,7 @@ def extract_json(text: str) -> dict:
 
 
 async def recognize_car(image_b64: str) -> dict:
-    chat = LlmChat(
-        api_key=EMERGENT_LLM_KEY,
-        session_id=f"recognize-{uuid.uuid4()}",
-        system_message=(
+    system_message = (
             "You are an expert vehicle identification system covering ALL rideable vehicle types "
             "(cars, motorcycles, scooters, bicycles, surreys, skateboards, trucks, buses, vans, "
             "airplanes, helicopters, trains, boats/ships, tractors and other rideable machinery). "
@@ -110,10 +128,6 @@ async def recognize_car(image_b64: str) -> dict:
             "and rideable items with NO moving parts (skis, snowboards, sleds, surfboards, static "
             "rocking horses). When in doubt, require BOTH the 'can ride' and 'multiple moving parts' "
             "conditions. Given a photo, identify the vehicle and respond ONLY with strict JSON."
-        ),
-    ).with_model("gemini", VISION_MODEL).with_params(
-        temperature=0.2,
-        extra_body={"generationConfig": {"response_mime_type": "application/json"}},
     )
 
     prompt = (
@@ -193,14 +207,24 @@ async def recognize_car(image_b64: str) -> dict:
     msg = UserMessage(text=prompt, file_contents=[ImageContent(image_b64)])
     try:
         async with _AI_SEMAPHORE:
-            resp = await chat.send_message(msg)
+            resp = await generate_text(
+                model_google=GOOGLE_VISION_MODEL,
+                model_emergent=VISION_MODEL,
+                system=system_message,
+                prompt=prompt,
+                images=[(image_b64, "image/jpeg")],
+                temperature=0.2,
+                json_mode=True,
+            )
+    except HTTPException:
+        raise
     except Exception as e:
         err = str(e)
         logger.error(f"Recognition LLM call failed: {err}")
-        if "Budget has been exceeded" in err or "budget" in err.lower():
+        if _is_quota_error(err):
             raise HTTPException(
                 status_code=402,
-                detail="AI credits exhausted. Top up your Universal Key (Profile → Universal Key → Add Balance) and try again.",
+                detail="AI credits/quota exhausted. Check your Gemini API billing & quota and try again.",
             )
         raise HTTPException(status_code=502, detail="AI recognition service is unavailable right now. Please try again.")
     data = extract_json(resp if isinstance(resp, str) else str(resp))
@@ -373,17 +397,10 @@ async def moderate_scene_prompt(text: str) -> tuple[bool, str]:
     flagged, reason = await _openai_moderation_flagged(text)
     if flagged:
         return False, reason
-    chat = LlmChat(
-        api_key=EMERGENT_LLM_KEY,
-        session_id=f"scenemod-{uuid.uuid4()}",
-        system_message=(
-            "You are a strict content moderator for a family-friendly vehicle app. Users describe a "
-            "BACKGROUND for a pixel-art vehicle sprite — this may be a scene/setting, or a colour, "
-            "gradient, pattern or texture. Respond ONLY with strict JSON."
-        ),
-    ).with_model("gemini", TEXT_FAST_MODEL).with_params(
-        temperature=0.1,
-        extra_body={"generationConfig": {"response_mime_type": "application/json"}},
+    system_message = (
+        "You are a strict content moderator for a family-friendly vehicle app. Users describe a "
+        "BACKGROUND for a pixel-art vehicle sprite — this may be a scene/setting, or a colour, "
+        "gradient, pattern or texture. Respond ONLY with strict JSON."
     )
     prompt = (
         f'Evaluate this user background description: "{text}"\n'
@@ -395,7 +412,14 @@ async def moderate_scene_prompt(text: str) -> tuple[bool, str]:
         'Respond ONLY with JSON: {"allowed": true|false, "reason": "<short user-facing reason if rejected>"}'
     )
     try:
-        resp = await chat.send_message(UserMessage(text=prompt))
+        resp = await generate_text(
+            model_google=GOOGLE_TEXT_MODEL,
+            model_emergent=TEXT_FAST_MODEL,
+            system=system_message,
+            prompt=prompt,
+            temperature=0.1,
+            json_mode=True,
+        )
         data = extract_json(resp if isinstance(resp, str) else str(resp))
         allowed = bool(data.get("allowed"))
         reason = str(data.get("reason") or "").strip() or "That scene description can't be used. Try another."
@@ -410,12 +434,6 @@ async def moderate_scene_prompt(text: str) -> tuple[bool, str]:
 async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] = None,
                           card_meta: Optional[dict] = None) -> Optional[dict]:
     from services.backgrounds import build_background_clause
-
-    chat = LlmChat(
-        api_key=EMERGENT_LLM_KEY,
-        session_id=f"sprite-{uuid.uuid4()}",
-        system_message="You are a professional pixel-art sprite artist.",
-    ).with_model("gemini", IMAGE_MODEL).with_params(modalities=["image", "text"])
 
     vtype = car.get("vehicle_type", "") or "vehicle"
     vt = vtype.lower()
@@ -503,36 +521,34 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
         f"ABOVE ALL: it must be THIS exact {descriptor}, rendered in crisp cel-shaded pixel art, facing the "
         f"SAME direction as the reference photo."
     )
-    file_contents = [ImageContent(image_b64)]
+    sprite_inputs = [(image_b64, _guess_mime(image_b64))]
     if pg_logo_b64:
-        file_contents.append(ImageContent(pg_logo_b64))
-    msg = UserMessage(text=prompt, file_contents=file_contents)
+        sprite_inputs.append((pg_logo_b64, "image/png"))
     try:
         async with _AI_SEMAPHORE:
-            _, images = await chat.send_message_multimodal_response(msg)
+            images = await generate_image(
+                model_google=GOOGLE_IMAGE_MODEL,
+                model_emergent=IMAGE_MODEL,
+                system="You are a professional pixel-art sprite artist.",
+                prompt=prompt,
+                images=sprite_inputs,
+            )
     except Exception as e:
         logger.error(f"Sprite generation failed: {e}")
         return None
     if images:
-        raw = base64.b64decode(images[0]["data"])
+        raw = images[0]
         return finalize_sprite(raw, background=background or {"mode": "default"}, card_meta=card_meta)
-    logger.error(f"Sprite gen returned no image. Response head: {str(_)[:300]}")
+    logger.error("Sprite gen returned no image.")
     return None
 
 
 async def generate_vehicle_info(make: str, model: str, year: str, vtype: str,
                                 trim: str = "", generation: str = "", year_range: str = "") -> dict:
-    chat = LlmChat(
-        api_key=EMERGENT_LLM_KEY,
-        session_id=f"vinfo-{uuid.uuid4()}",
-        system_message=(
-            "You are an automotive and vehicle encyclopedia covering ALL vehicle types "
-            "(cars, motorcycles, trucks, airplanes, boats, trains, tractors, etc.). Provide "
-            "accurate, concise, factual reference information. Respond ONLY with strict JSON."
-        ),
-    ).with_model("gemini", VISION_MODEL).with_params(
-        temperature=0.2,
-        extra_body={"generationConfig": {"response_mime_type": "application/json"}},
+    system_message = (
+        "You are an automotive and vehicle encyclopedia covering ALL vehicle types "
+        "(cars, motorcycles, trucks, airplanes, boats, trains, tractors, etc.). Provide "
+        "accurate, concise, factual reference information. Respond ONLY with strict JSON."
     )
 
     yr = f" ({year})" if year else ""
@@ -569,7 +585,14 @@ async def generate_vehicle_info(make: str, model: str, year: str, vtype: str,
         "If uncertain about a spec, give a reasonable typical estimate rather than omitting it. "
         "Do not include markdown or any text outside the JSON."
     )
-    resp = await chat.send_message(UserMessage(text=prompt))
+    resp = await generate_text(
+        model_google=GOOGLE_TEXT_MODEL,
+        model_emergent=VISION_MODEL,
+        system=system_message,
+        prompt=prompt,
+        temperature=0.2,
+        json_mode=True,
+    )
     data = extract_json(resp if isinstance(resp, str) else str(resp))
     specs = data.get("specs") or []
     clean_specs = [
@@ -590,15 +613,11 @@ async def generate_vehicle_info(make: str, model: str, year: str, vtype: str,
 async def generate_vehicle_blurb(clean_b64: str, car: dict) -> str:
     """A short paragraph about THE SPECIFIC pictured vehicle (not the make/model
     in general, and not the background). Independent of generate_vehicle_info."""
-    chat = LlmChat(
-        api_key=EMERGENT_LLM_KEY,
-        session_id=f"vblurb-{uuid.uuid4()}",
-        system_message=(
-            "You are a vehicle-spotting enthusiast who writes short, vivid descriptions of the "
-            "SPECIFIC vehicle shown in a photo. You describe only the vehicle itself, never its "
-            "surroundings."
-        ),
-    ).with_model("gemini", TEXT_FAST_MODEL)
+    system_message = (
+        "You are a vehicle-spotting enthusiast who writes short, vivid descriptions of the "
+        "SPECIFIC vehicle shown in a photo. You describe only the vehicle itself, never its "
+        "surroundings."
+    )
 
     descriptor = f"{car.get('year','')} {car.get('color','')} {car.get('make','')} {car.get('model','')}".strip()
     prompt = (
@@ -614,9 +633,14 @@ async def generate_vehicle_blurb(clean_b64: str, car: dict) -> str:
         "generalize across the model's other generations. "
         "Return only the plain paragraph text — no markdown, headings, labels, or quotes."
     )
-    msg = UserMessage(text=prompt, file_contents=[ImageContent(downscale_for_llm(clean_b64))])
     try:
-        resp = await chat.send_message(msg)
+        resp = await generate_text(
+            model_google=GOOGLE_TEXT_MODEL,
+            model_emergent=TEXT_FAST_MODEL,
+            system=system_message,
+            prompt=prompt,
+            images=[(downscale_for_llm(clean_b64), "image/jpeg")],
+        )
     except Exception as e:
         logger.error(f"Vehicle blurb generation failed: {e}")
         return ""
