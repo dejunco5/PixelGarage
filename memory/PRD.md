@@ -5,10 +5,11 @@ Build an app that recognizes car make & model from an image, then renders a clea
 
 ## User Choices
 - Input: upload from device + live camera capture
-- Recognition model: Gemini 3.1 Pro (`gemini-3.1-pro-preview`)
-- Sprite generation: Gemini Nano Banana (`gemini-3.1-flash-image-preview`)
+- Recognition model: user's own Google key via google-genai — `gemini-flash-latest` (was Gemini 3.1 Pro). AI_PROVIDER=google; revert with AI_PROVIDER=emergent. See CHANGELOG 2026-07-24.
+- Sprite generation: `gemini-3.1-flash-lite-image` (Nano Banana Lite) on user's own key (was Nano Banana on Emergent key).
 - History gallery: yes
 - Style: modern clean HD cell-shaded
+- Access model (2026-07-24): NO login wall. All visitors land on /home and browse as anonymous guests (no DB row/cookie); Login/Register live in the account menu. See CHANGELOG.
 
 ## Architecture
 - Backend: FastAPI (`/app/backend/server.py`), MongoDB (`car_records`), emergentintegrations (LlmChat) with EMERGENT_LLM_KEY.

@@ -1,15 +1,15 @@
 import { createContext, useContext, useState, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import ResponsiveModal from "@/components/ResponsiveModal";
-import { useAuth } from "@/context/AuthContext";
 
 const SignupPromptContext = createContext(null);
 
 export const useSignupPrompt = () => useContext(SignupPromptContext);
 
 // A single, consistent "create a free account" modal used to intercept any
-// write action a demo guest attempts — replacing scattered inline nudges/toasts.
+// write action a guest attempts — replacing scattered inline nudges/toasts.
 export function SignupPromptProvider({ children }) {
-  const { logout } = useAuth();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -18,10 +18,10 @@ export function SignupPromptProvider({ children }) {
     setOpen(true);
   }, []);
 
-  const goSignup = async () => {
-    localStorage.setItem("pg-signup-intent", "1");
+  const goSignup = () => {
     setOpen(false);
-    await logout();
+    // Let the modal close before routing so /login never flashes behind it.
+    setTimeout(() => navigate("/login?mode=register"), 200);
   };
 
   return (

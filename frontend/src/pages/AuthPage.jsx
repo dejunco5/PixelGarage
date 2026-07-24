@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
-import { Navigate, useSearchParams } from "react-router-dom";
-import { Loader2, PlayCircle } from "lucide-react";
+import { Navigate, useSearchParams, Link } from "react-router-dom";
+import { Loader2 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { formatApiError } from "@/lib/api";
 import { LOGO_SRC } from "@/lib/appEnv";
 
 export default function AuthPage() {
-  const { user, login, register, loginWithGoogle, startDemo } = useAuth();
+  const { user, login, register, loginWithGoogle } = useAuth();
   const [params] = useSearchParams();
   const [mode, setMode] = useState(() => {
     if (params.get("mode") === "register") return "register";
@@ -26,7 +26,6 @@ export default function AuthPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [demoBusy, setDemoBusy] = useState(false);
 
   if (user && !user.is_guest) return <Navigate to="/home" replace />;
 
@@ -41,17 +40,6 @@ export default function AuthPage() {
       setError(formatApiError(err.response?.data?.detail) || err.message);
     } finally {
       setBusy(false);
-    }
-  };
-
-  const exploreDemo = async () => {
-    setError("");
-    setDemoBusy(true);
-    try {
-      await startDemo();
-    } catch (err) {
-      setError(formatApiError(err.response?.data?.detail) || err.message);
-      setDemoBusy(false);
     }
   };
 
@@ -170,18 +158,13 @@ export default function AuthPage() {
           Continue with Google
         </button>
 
-        <button
-          data-testid="demo-mode-btn"
-          onClick={exploreDemo}
-          disabled={demoBusy}
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary/50 px-6 py-3 font-fredoka text-sm font-semibold text-primary transition-colors hover:bg-primary/10 disabled:opacity-60"
+        <Link
+          to="/home"
+          data-testid="back-to-browsing"
+          className="mt-6 block text-center font-nunito text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
-          {demoBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <PlayCircle className="h-4 w-4" />}
-          Explore the demo — no sign-up needed
-        </button>
-        <p className="mt-2 text-center font-nunito text-xs text-muted-foreground">
-          Browse the live community feed, map &amp; routes. Read-only preview.
-        </p>
+          ← Back to browsing
+        </Link>
       </div>
     </div>
   );

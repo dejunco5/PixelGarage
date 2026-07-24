@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Crown, Check, Loader2, Sparkles } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { useSignupPrompt } from "@/context/SignupPromptContext";
 import PageHeader from "@/components/PageHeader";
 
 const PERKS = [
@@ -16,6 +17,7 @@ export default function ProPage() {
   const { user, checkAuth } = useAuth();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
+  const { promptSignup } = useSignupPrompt();
   const [busy, setBusy] = useState(false);
   const [polling, setPolling] = useState(false);
 
@@ -63,6 +65,10 @@ export default function ProPage() {
   }, [sessionId, pollStatus]);
 
   const upgrade = async () => {
+    if (user?.is_guest) {
+      promptSignup("Create a free account first — then you can go Pro to remove ads.");
+      return;
+    }
     setBusy(true);
     try {
       const origin = window.location.origin;
@@ -121,7 +127,7 @@ export default function ProPage() {
       ) : (
         <div className="card-cozy p-8">
           <div className="flex items-end gap-1">
-            <span className="font-fredoka text-5xl font-bold text-foreground">$3.99</span>
+            <span className="font-fredoka text-5xl font-bold text-foreground">$5.99</span>
             <span className="mb-2 font-nunito text-sm text-muted-foreground">/ 30 days</span>
           </div>
           <p className="mt-1 font-nunito text-sm text-muted-foreground">
@@ -146,10 +152,12 @@ export default function ProPage() {
             className="btn-primary-cozy mt-8 flex w-full items-center justify-center gap-2 px-6 py-3.5 text-base disabled:opacity-60"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Crown className="h-4 w-4" />}
-            Upgrade to Pro
+            {user?.is_guest ? "Create a free account to go Pro" : "Upgrade to Pro"}
           </button>
           <p className="mt-3 text-center font-nunito text-xs text-muted-foreground">
-            Secure checkout via Stripe. No card details are stored by us.
+            {user?.is_guest
+              ? "Pro removes ads. First create your free account — then upgrade anytime."
+              : "Secure checkout via Stripe. No card details are stored by us."}
           </p>
         </div>
       )}

@@ -33,14 +33,11 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
 
   const handle401 = useCallback(
     (err) => {
-      if (err.response?.status === 401) {
-        setUser(false);
-        navigate("/login", { replace: true });
-        return true;
-      }
-      return false;
+      // No login wall: a 401 on a personal fetch means the visitor is browsing
+      // anonymously — treat as handled (show empty) instead of redirecting.
+      return err.response?.status === 401;
     },
-    [navigate, setUser]
+    []
   );
 
   const geo = lat != null && lng != null ? `&lat=${lat}&lng=${lng}` : "";

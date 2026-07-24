@@ -79,7 +79,7 @@ const NOTIF_CATEGORIES = [
 export default function SettingsPage() {
   const { settings, updateSetting, theme, auto, lightTheme, darkTheme, setTheme, setAuto, unlockedThemes } = useSettings();
   const { holiday, holidayOff, setHolidayOff } = useTheme();
-  const { setUser, user } = useAuth();
+  const { setUser, user, logout } = useAuth();
 
   const IANA_ZONES = (() => {
     try {
@@ -258,9 +258,9 @@ export default function SettingsPage() {
     setDeleting(true);
     try {
       await api.delete("/account");
-      setUser(false);
       toast.success("Your account and all data have been deleted");
-      navigate("/login", { replace: true });
+      await logout();
+      navigate("/home", { replace: true });
     } catch {
       toast.error("Couldn't delete your account. Please try again.");
       setDeleting(false);

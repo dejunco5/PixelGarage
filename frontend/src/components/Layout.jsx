@@ -165,7 +165,7 @@ export default function Layout() {
               to="/pro"
               data-testid="nav-pro"
               onClick={markScrollTop}
-              title={user?.is_pro ? "Pro active" : "Upgrade to Pro"}
+              title={user?.is_pro ? "Pro active" : isGuest ? "See Pro perks" : "Upgrade to Pro"}
               className={`hidden items-center gap-1.5 rounded-xl border-2 border-b-4 px-3 py-2 font-fredoka text-sm font-semibold transition-transform duration-150 active:translate-y-1 active:border-b-2 lg:flex ${
                 user?.is_pro
                   ? "border-primary/70 bg-primary text-primary-foreground"
@@ -173,7 +173,7 @@ export default function Layout() {
               }`}
             >
               <Crown className="h-4 w-4" />
-              <span>{user?.is_pro ? "Pro" : "Go Pro"}</span>
+              <span>{user?.is_pro ? "Pro" : isGuest ? "Pro perks" : "Go Pro"}</span>
             </Link>
 
             <NotificationBell />
@@ -223,7 +223,7 @@ export default function Layout() {
                             { to: "/profile", testid: "nav-profile", Icon: User, label: "Profile" },
                             { to: "/settings", testid: "nav-settings", Icon: Settings, label: "Settings" },
                           ]),
-                      { to: "/pro", testid: "m-nav-pro", Icon: Crown, label: user?.is_pro ? "Pro active" : "Go Pro", accent: true },
+                      { to: "/pro", testid: "m-nav-pro", Icon: Crown, label: user?.is_pro ? "Pro active" : isGuest ? "Pro perks" : "Go Pro", accent: true },
                       ...(user?.is_admin
                         ? [{ to: "/admin", testid: "nav-admin", Icon: ShieldCheck, label: "Admin", badge: adminUnread }]
                         : []),
@@ -365,7 +365,7 @@ export default function Layout() {
                     onClick={markScrollTop}
                     className="flex cursor-pointer items-center gap-2.5 font-semibold text-primary"
                   >
-                    <Crown className="h-4 w-4" /> {user?.is_pro ? "Pro active" : "Go Pro"}
+                    <Crown className="h-4 w-4" /> {user?.is_pro ? "Pro active" : isGuest ? "Pro perks" : "Go Pro"}
                   </Link>
                 </DropdownMenuItem>
                 {user?.is_admin && (

@@ -86,11 +86,6 @@ export default function RouteDetailContent({ id, variant = "page", onClose, onDe
       })
       .catch((err) => {
         if (!active) return;
-        if (err.response?.status === 401) {
-          setUser(false);
-          navigate("/login", { replace: true });
-          return;
-        }
         setNotFound(true);
       });
     return () => {

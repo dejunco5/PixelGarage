@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, Depends, Request
 
 from core.db import db
-from core.deps import current_user
+from core.deps import current_user, optional_user
 from core.ratelimit import enforce_ai_rate
 from core.config import EMERGENT_LLM_KEY, SCAN_JOB_TIMEOUT_SEC
 from models.schemas import RecognizeRequest, CarRecord
@@ -19,7 +19,7 @@ logger = logging.getLogger("scan")
 
 
 @router.get("/demo/recognize")
-async def demo_recognize(user: dict = Depends(current_user)):
+async def demo_recognize(user: dict = Depends(optional_user)):
     """Return the fixed generic demo car (matches the pre-filled Scan photo) so
     guests experience the scan flow without any AI call. Includes a pre-rendered
     sprite on its neutral background."""

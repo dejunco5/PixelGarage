@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Sparkles, TrendingUp, Flame } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
 import { useSettings } from "@/context/SettingsContext";
@@ -16,6 +17,8 @@ export default function HomeBanner({ firstName }) {
   const { holiday, holidayApplies } = useTheme();
   const { settings, fireThemeEvent } = useSettings();
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const isGuest = user?.is_guest;
   const reduce = settings.reducedMotion;
   const [progress, setProgress] = useState(null);
 
@@ -137,8 +140,27 @@ export default function HomeBanner({ firstName }) {
           {greeting.title}
         </h1>
         <p className="mt-1.5 max-w-lg font-nunito text-sm text-white/85 drop-shadow-[0_1px_5px_rgba(0,0,0,0.8)] sm:text-base">
-          {greeting.subtitle}
+          {isGuest
+            ? "Turn any car, bike, plane or boat into collectible pixel art — then map your drives and build a garage worth showing off."
+            : greeting.subtitle}
         </p>
+        {isGuest && (
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <button
+              data-testid="home-guest-signup"
+              onClick={(e) => {
+                e.stopPropagation();
+                navigate("/login?mode=register");
+              }}
+              className="btn-primary-cozy px-5 py-2.5 text-sm"
+            >
+              Create your free garage
+            </button>
+            <span className="font-nunito text-xs text-white/80 drop-shadow-[0_1px_5px_rgba(0,0,0,0.9)] sm:text-sm">
+              Free forever · no card needed
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -269,15 +269,11 @@ export default function FeedPage() {
         setHasMore(data.length === PAGE);
         setItems((prev) => (skip === 0 ? data : [...(prev || []), ...data]));
       } catch (err) {
-        if (err.response?.status === 401) {
-          setUser(false);
-          navigate("/login", { replace: true });
-          return;
-        }
+        // Anonymous browsing: a 401 on a personal fetch just shows empty.
         setItems([]);
       }
     },
-    [navigate, setUser, seedReactions]
+    [seedReactions]
   );
 
   useEffect(() => {

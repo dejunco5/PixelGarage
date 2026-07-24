@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Request, Response, Depends
 
 import auth as auth_mod
 from core.db import db
-from core.deps import current_user
+from core.deps import current_user, optional_user
 from core.config import MAX_FAILED, LOCKOUT_MIN, FREE_SCAN_LIMIT, TRUSTED_PROXY_HOPS, REGISTER_MAX_PER_IP, REGISTER_WINDOW_MIN
 from models.schemas import RegisterRequest, LoginRequest, GoogleSessionRequest
 from services.users import public_user, scans_this_month
@@ -204,3 +204,15 @@ async def me(user: dict = Depends(current_user)):
     # Scanning is unlimited for everyone now (Pro only removes ads).
     data["scan_limit"] = None
     return data
+
+
+@router.get("/auth/session")
+async def session(user: dict = Depends(optional_user)):
+    """Anon-safe session probe: always 200. Lets the no-login-wall homepage
+    detect logged-out visitors without emitting a noisy 401 from /auth/me."""
+    if user.get("is_anonymous"):
+        return {"authenticated": False, "user": None}
+    data = public_user(user)
+    data["scans_used"] = await scans_this_month(user["user_id"])
+    data["scan_limit"] = None
+    return {"authenticated": True, "user": data}
