@@ -73,7 +73,11 @@ async def recognize(req: RecognizeRequest, request: Request, user: dict = Depend
     """Kick off an async recognition job and return its id immediately, so the
     slow AI work (recognize + sprite generation, ~30-40s) runs in the background
     instead of holding the request/worker. Poll GET /recognize/status/{job_id}."""
-    if not EMERGENT_LLM_KEY:
+    from core.config import AI_PROVIDER, GEMINI_API_KEY
+    if AI_PROVIDER == "google":
+        if not GEMINI_API_KEY:
+            raise HTTPException(status_code=500, detail="Gemini API key not configured")
+    elif not EMERGENT_LLM_KEY:
         raise HTTPException(status_code=500, detail="LLM key not configured")
     await enforce_ai_rate(user["user_id"], request)
 
