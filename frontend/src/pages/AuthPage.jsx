@@ -28,7 +28,7 @@ export default function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [demoBusy, setDemoBusy] = useState(false);
 
-  if (user) return <Navigate to="/home" replace />;
+  if (user && !user.is_guest) return <Navigate to="/home" replace />;
 
   const submit = async (e) => {
     e.preventDefault();

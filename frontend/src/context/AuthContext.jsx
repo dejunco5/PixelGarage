@@ -5,8 +5,12 @@ const AuthContext = createContext(null);
 
 export const useAuth = () => useContext(AuthContext);
 
+// Logged-out visitors browse as an anonymous guest — no DB row, no cookie.
+// is_guest drives the existing read-only/sign-up-nudge UX across the app.
+const ANON_USER = { is_guest: true, is_anonymous: true, name: "Guest", preferences: {} };
+
 export function AuthProvider({ children }) {
-  // null = checking, false = not authenticated, object = authenticated
+  // null = checking, ANON_USER = anonymous visitor, object = authenticated
   const [user, setUser] = useState(null);
 
   const syncTimezone = (u) => {
@@ -30,7 +34,7 @@ export function AuthProvider({ children }) {
       setUser(data);
       syncTimezone(data);
     } catch {
-      setUser(false);
+      setUser(ANON_USER);
     }
   }, []);
 
@@ -67,7 +71,7 @@ export function AuthProvider({ children }) {
     } catch {
       /* ignore */
     }
-    setUser(false);
+    setUser(ANON_USER);
   };
 
   const loginWithGoogle = () => {

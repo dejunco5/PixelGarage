@@ -88,18 +88,24 @@ async def demo_readonly(request, call_next):
             ah = request.headers.get("Authorization", "")
             if ah.startswith("Bearer "):
                 token = ah[7:]
+        # Default-deny: a write is only allowed for a valid, non-guest session.
+        # Anonymous (no token) and guest sessions are hard-blocked here, so a
+        # missed optional_user conversion can never open an anonymous write hole.
+        allowed = False
         if token:
             session = await db.user_sessions.find_one({"session_token": token}, {"user_id": 1})
             if session:
                 u = await db.users.find_one({"user_id": session["user_id"]}, {"is_guest": 1})
-                if u and u.get("is_guest"):
-                    return JSONResponse(
-                        status_code=403,
-                        content={
-                            "detail": "You're exploring in demo mode — create a free account to do this.",
-                            "code": "demo_readonly",
-                        },
-                    )
+                if u and not u.get("is_guest"):
+                    allowed = True
+        if not allowed:
+            return JSONResponse(
+                status_code=403,
+                content={
+                    "detail": "Create a free account to do this.",
+                    "code": "demo_readonly",
+                },
+            )
     return await call_next(request)
 
 

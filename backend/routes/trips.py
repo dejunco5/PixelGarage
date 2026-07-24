@@ -5,7 +5,7 @@ from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, HTTPException, Depends
 
 from core.db import db
-from core.deps import current_user
+from core.deps import current_user, optional_user
 from core.feeds import route_filter, distance_km
 from models.schemas import RouteCreate, RouteNotesUpdate, RouteVisibilityUpdate
 from services.geo import path_distance_km, fetch_weather
@@ -207,7 +207,7 @@ async def routes_feed(
     following: bool = False,
     lat: float = None,
     lng: float = None,
-    user: dict = Depends(current_user),
+    user: dict = Depends(optional_user),
 ):
     limit = max(1, min(limit, 50))
     skip = max(0, skip)
@@ -241,7 +241,7 @@ async def routes_feed(
 
 
 @router.get("/routes/feed/suggest")
-async def routes_feed_suggest(q: str = "", user: dict = Depends(current_user)):
+async def routes_feed_suggest(q: str = "", user: dict = Depends(optional_user)):
     return await _route_suggest(route_filter(user, {"visibility": "public"}), q)
 
 
@@ -258,7 +258,7 @@ async def routes_feed_count(user: dict = Depends(current_user)):
 
 
 @router.get("/routes/for-vehicle/{vehicle_id}")
-async def routes_for_vehicle(vehicle_id: str, user: dict = Depends(current_user)):
+async def routes_for_vehicle(vehicle_id: str, user: dict = Depends(optional_user)):
     docs = await db.routes.find(
         {"user_id": user["user_id"], "vehicle.id": vehicle_id}
     ).sort("driven_at", -1).to_list(200)
@@ -294,7 +294,7 @@ async def _trending_ranked(user: dict):
 
 
 @router.get("/routes/trending")
-async def trending_route(user: dict = Depends(current_user)):
+async def trending_route(user: dict = Depends(optional_user)):
     """The community's top 3 most-reacted PUBLIC routes this week (viewer-aware).
     Falls back to the all-time most-reacted routes. Notifies each owner once/week
     that their route reached the trending leaderboard."""
@@ -336,7 +336,7 @@ async def trending_route(user: dict = Depends(current_user)):
 
 
 @router.get("/map/routes")
-async def map_routes(user: dict = Depends(current_user)):
+async def map_routes(user: dict = Depends(optional_user)):
     """Public routes for the map: a start-point pin + a downsampled path preview.
     Guests browse the same live public routes as everyone else (read-only)."""
     query = route_filter(user, {"visibility": "public"})
@@ -367,7 +367,7 @@ async def map_routes(user: dict = Depends(current_user)):
 
 
 @router.get("/routes/{route_id}")
-async def get_route(route_id: str, user: dict = Depends(current_user)):
+async def get_route(route_id: str, user: dict = Depends(optional_user)):
     doc = await db.routes.find_one({"id": route_id}, {"_id": 0})
     if not doc:
         raise HTTPException(status_code=404, detail="Route not found")
