@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-07-24 — UTC → local time (4 changes) — testing agent verified (iteration 108, backend 11/11, frontend 100%)
+- Context: app already displayed local time everywhere via toLocaleString (backend stores UTC). Fixed the remaining UTC spots.
+- #1 `RouteSaveDialog` "driven on" default → local YYYY-MM-DD (was UTC date).
+- #2 `SettingsPage` data-export filename → local date.
+- #3 `AdminPage` support/bug/DMCA row timestamps → `new Date(x).toLocaleString()` (local).
+- #4 Daily quests & streaks now reset on the USER'S LOCAL DAY:
+  - New validated `POST /api/profile/timezone` (zoneinfo, guests no-op / demo-readonly 403).
+  - `services/quests.py` `_today_for(user)` computes local date from stored IANA `timezone` (fallback UTC); `ensure_today` uses it.
+  - `public_user()` + `/auth/me` now return `timezone`.
+  - `AuthContext` auto-detects browser tz and syncs once when it differs.
+  - `StreakRiskBanner` uses local `getHours()` and dropped "(UTC)" copy.
+- Event check-ins confirmed already timezone-correct (absolute-instant comparison) — unchanged.
+- Verified: tz stored/echoed, invalid tz→400, quests/today date follows local zone (Kiritimati +14 rolled to next day vs UTC), reroll + generation regression clean.
+- Note: one-time harmless quest regeneration possible the first day a user's tz shifts their "today" vs the old UTC day.
+
+
 ## 2026-07-24 — Security audit fix: event URL validation (SEC-001) — agent-tested (API)
 - Audit verdict: CONDITIONAL PASS. Core auth/authz/payments/data-exposure sound; one MEDIUM found.
 - **SEC-001 (stored/reflected malicious link)**: event `url` was stored & rendered as a clickable `<a href>` with no scheme check (`javascript:`/`data:`/etc. possible). Fixed:
