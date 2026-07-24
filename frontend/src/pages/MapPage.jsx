@@ -533,7 +533,7 @@ export default function MapPage() {
           <RetroLoader label="Loading map" size="lg" />
         </div>
       ) : (
-        <div className="card-cozy relative overflow-hidden p-0">
+        <div className="card-cozy relative isolate overflow-hidden p-0">
           <MapContainer
             center={center}
             zoom={zoom}

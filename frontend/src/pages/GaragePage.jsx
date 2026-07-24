@@ -137,8 +137,11 @@ export default function GaragePage() {
         setCounts(data.counts || {});
         setTotal(data.total || 0);
         if (!searchTerm) setGrandTotal(data.total || 0);
-      } catch (err) {
-        if (!handle401(err)) setGrandTotal(0);
+      } catch {
+        // Guest (401) or error: resolve to an empty garage so the empty-state CTA renders.
+        setCounts({});
+        setTotal(0);
+        setGrandTotal(0);
       }
       try {
         const { data } = await api.get(`/garage/livery-counts?q=${encodeURIComponent(searchTerm || "")}`);
@@ -189,8 +192,8 @@ export default function GaragePage() {
         if (reqId != null && reqId !== reqRef.current) return; // stale response
         setHasMore(data.length === PAGE);
         setItems((prev) => (skip === 0 ? data : [...(prev || []), ...data]));
-      } catch (err) {
-        if (handle401(err)) return;
+      } catch {
+        // Guest (401) or error: resolve to empty so we don't hang on skeletons.
         setItems([]);
       }
     },
