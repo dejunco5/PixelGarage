@@ -6,7 +6,7 @@ import {
   MapPin, EyeOff, Ruler, Thermometer, Trash2, AlertTriangle, Loader2, Download,
   MonitorSmartphone, LocateFixed, Navigation, RotateCcw, Eraser,
   Bell, Heart, Gem, Milestone, Award, Target, Flame, Sparkles, KeyRound, PartyPopper, UserPlus,
-  Volume2, VolumeX, Globe,
+  Volume2, VolumeX, Globe, ChevronDown,
 } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 import { setSfxEnabled, playSfx } from "@/lib/sfx";
@@ -18,7 +18,7 @@ import ThemePicker from "@/components/ThemePicker";
 import ManageMembership from "@/components/ManageMembership";
 import PushToggle from "@/components/PushToggle";
 import PageHeader from "@/components/PageHeader";
-import { themeMode, SEASON_THEME_IDS } from "@/lib/themes";
+import { themeMode, SEASON_THEME_IDS, THEME_MAP } from "@/lib/themes";
 import api from "@/lib/api";
 
 function Segmented({ value, onChange, options, testid }) {
@@ -106,6 +106,10 @@ export default function SettingsPage() {
   };
   const isFounder = !!user?.is_admin;
   const seasonalIds = isFounder ? SEASON_THEME_IDS : (holiday ? [holiday.id] : []);
+  const [themeOpen, setThemeOpen] = useState(false);
+  const currentTheme = THEME_MAP[theme];
+  const currentSwatch = currentTheme?.swatch;
+  const currentLabel = currentTheme?.label || "Custom";
   const confirm = useConfirm();
   const isGuest = user?.is_guest;
   const navigate = useNavigate();
@@ -318,15 +322,48 @@ export default function SettingsPage() {
             />
           </div>
 
-          <ThemePicker
-            value={theme}
-            onChange={setTheme}
-            auto={auto}
-            lightTheme={lightTheme}
-            darkTheme={darkTheme}
-            unlocked={unlockedThemes}
-            seasonalIds={seasonalIds}
-          />
+          {/* Collapsible theme picker with a compact summary row (Option B) */}
+          <button
+            type="button"
+            data-testid="theme-picker-toggle"
+            aria-expanded={themeOpen}
+            onClick={() => setThemeOpen((o) => !o)}
+            className="mb-4 flex w-full items-center justify-between gap-3 rounded-xl border-2 border-border bg-muted/40 px-4 py-3 transition-colors hover:bg-muted sm:pl-12"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              {currentSwatch && (
+                <span
+                  className="flex h-8 w-9 shrink-0 items-center justify-center gap-1 overflow-hidden rounded-lg border border-border/60"
+                  style={{ background: currentSwatch.bg }}
+                >
+                  <span className="h-3.5 w-3.5 rounded-full shadow-sm" style={{ background: currentSwatch.primary }} />
+                  <span className="h-2 w-2 rounded-full shadow-sm" style={{ background: currentSwatch.accent }} />
+                </span>
+              )}
+              <div className="min-w-0 text-left">
+                <p className="font-fredoka text-sm font-semibold text-foreground">Theme</p>
+                <p data-testid="theme-current-label" className="truncate font-nunito text-xs text-muted-foreground">
+                  {currentLabel}{auto ? " · Auto" : ""}
+                </p>
+              </div>
+            </div>
+            <span className="flex shrink-0 items-center gap-1.5 font-fredoka text-xs font-semibold text-primary">
+              {themeOpen ? "Done" : "Choose theme"}
+              <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${themeOpen ? "rotate-180" : ""}`} />
+            </span>
+          </button>
+
+          {themeOpen && (
+            <ThemePicker
+              value={theme}
+              onChange={setTheme}
+              auto={auto}
+              lightTheme={lightTheme}
+              darkTheme={darkTheme}
+              unlocked={unlockedThemes}
+              seasonalIds={seasonalIds}
+            />
+          )}
 
           <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border-2 border-border bg-muted/40 px-4 py-3 sm:pl-12">
             <div className="flex items-center gap-2">
