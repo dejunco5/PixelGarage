@@ -151,7 +151,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
           data-testid="route-date-input"
           value={drivenAt}
           onChange={(e) => setDrivenAt(e.target.value)}
-          className="w-full min-w-0"
+          className="!block w-full min-w-0"
         />
       </div>
 
@@ -162,7 +162,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
           data-testid="route-time-input"
           value={drivenTime}
           onChange={(e) => setDrivenTime(e.target.value)}
-          className="w-full min-w-0"
+          className="!block w-full min-w-0"
         />
       </div>
 
