@@ -107,7 +107,9 @@ export default function SettingsPage() {
       const url = URL.createObjectURL(res.data);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `pixelgarage-export-${new Date().toISOString().slice(0, 10)}.zip`;
+      const d = new Date();
+      const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      a.download = `pixelgarage-export-${stamp}.zip`;
       document.body.appendChild(a);
       a.click();
       a.remove();
