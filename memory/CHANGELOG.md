@@ -1633,3 +1633,8 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
 - change-password: strength check after current-password verify + 'must differ'.
 - FRONTEND METER (UX only): new components/PasswordStrength.jsx (lightweight, no dependency) — 4-segment bar + label, mirrors server rules via exported passwordWeakReason(). Wired into AuthPage (register), ResetPasswordPage, and SettingsPage change-password; each also gates submit client-side for instant feedback. Colors: red/orange/yellow/green.
 - Verified: curl (register: common/repetitive/sequence/email-substring → 400, strong → 200) + screenshot (meter weak-reason vs green 'Strong password') + testing agent iter122 backend 4/4 PASS incl. reset-token-not-burned + change-password gate; frontend meters render on reset + register.
+
+## 2026-07-25f — IDOR tidy-up on payments status (current session)
+- GET /api/payments/status/{session_id} now verifies the session belongs to the caller (find_one payment_transactions {session_id, user_id}) and returns 404 otherwise, BEFORE any Stripe call. Defense-in-depth: crediting was already server-authoritative (bound to txn.user_id, server-defined amounts, idempotent), so this was not exploitable — the check just stops polling arbitrary session ids. routes/payments.py.
+- Context: full IDOR/RLS review (this session) confirmed all object-addressed endpoints scope by {id, user_id} (or explicit creator/admin checks) and return 404 on mismatch; MongoDB has no native RLS so isolation is app-enforced (correct for Mongo), backstopped by the demo_readonly default-deny write middleware + CSRF. No other gaps found.
+- Verified: curl (authed poll of bogus session → 404 'Checkout session not found'; unauth → 401; backend healthy 200).

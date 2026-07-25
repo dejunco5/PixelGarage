@@ -66,6 +66,15 @@ async def create_checkout(req: CheckoutRequest, http_request: Request, user: dic
 
 @router.get("/payments/status/{session_id}")
 async def checkout_status(session_id: str, user: dict = Depends(current_user)):
+    # Only let a user poll a checkout session they actually started (bound to
+    # their user_id at create_checkout time). Defense-in-depth against IDOR:
+    # crediting is already server-authoritative, but this stops polling of
+    # arbitrary session ids. 404 (not 403) so we don't confirm a session exists.
+    txn = await db.payment_transactions.find_one(
+        {"session_id": session_id, "user_id": user["user_id"]}, {"_id": 1}
+    )
+    if not txn:
+        raise HTTPException(status_code=404, detail="Checkout session not found.")
     stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url="")
     status: CheckoutStatusResponse = await stripe_checkout.get_checkout_status(session_id)
     if status.payment_status == "paid":
