@@ -1743,3 +1743,16 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
 - SECURITY-EVENT LOGGING (new): core/security_log.py log_security_event() → Python 'security' logger + best-effort db.security_events collection (TTL 90d, index on event). Instrumented: login_failed + login_lockout (scope ip/account) in routes/auth.login; security_revoke_all in not_me_confirm; password_changed in profile.change_password. Never raises into the request path.
 - server.py startup creates security_events indexes (event, created_at TTL 90d).
 - Verified: failed login writes a login_failed doc with IP; TTL index present; backend healthy 200.
+
+## Subscription Pricing Page — Paddle recurring (2026-07-25c)
+- 2-tier recurring subscription pricing page (`/subscribe`; `/pro` now REDIRECTS here via <Navigate replace>). Files: `frontend/src/pages/SubscribePage.jsx`, `WelcomePage.jsx`, `lib/paddle.js`, `config/tiers.js`; backend `routes/payments.py`, `services/payments.py`, `core/config.py`.
+- Tiers: Pro + Supporter (highlight), each with month/year Paddle catalog price IDs (4 total, created via sandbox API; IDs in tiers.js + backend .env, and MATCH each other). Monthly/Yearly toggle.
+- Prices are country-localized & tax-inclusive via `Paddle.PricePreview()` — displayed EXACTLY as Paddle's `formattedTotals.total` (no frontend currency math). `GET /api/payments/geo/country` reads only valid 2-letter edge headers, returns null → client omits country → Paddle auto-detects. Internal sentinel `OTHERS` never sent to Paddle.
+- Checkout: `Paddle.Checkout.open` with `settings.displayMode:"overlay"` + `variant:"one-page"`, signed-in email prefilled (`customer.email`), `customData:{user_id,tier}`, success → `/welcome` (polls /auth/me up to 8× to reflect webhook grant).
+- Entitlements granted SERVER-SIDE ONLY by verified webhook (`POST /api/webhook/paddle`, HMAC-SHA256 over `ts:rawbody`). `transaction.completed`→grant/renew (idempotent per txn id; tier from custom_data or PADDLE_PRICE_TO_TIER fallback for auto-renewals); `subscription.canceled`→stop renew (access kept until period end); `adjustment` refund/chargeback→auto-revoke.
+- Emoji removed: "Most love ♥" badge → lucide <Heart> icon + "Most loved" (user: no emojis anywhere).
+- Verified this session:
+  * Backend signed-webhook fixtures: 17/17 (invalid-sig 401, pro/supporter grant, idempotent replay, cancel keeps access, refund+chargeback revoke).
+  * Frontend render: localized prices ($6.35/mo Pro, $10.59/mo Supporter; $63.49/yr, $105.89/yr), toggle, redirect /pro→/subscribe, no emoji.
+  * Signed-in overlay OPENS (3 Paddle iframes, email prefill wired). NOTE: headless automation hits Paddle's own checkout bug `Invalid language tag: en-US@posix` (from checkout-CmP3dF1s.js Number.toLocaleString) — an automation-locale artifact, NOT reproducible on real browsers. Real sandbox CARD completion left for MANUAL testing (user choice).
+- PRODUCTION still needs: live Paddle API key/client token/webhook secret, approved live domain + Default Payment Link, deploy, and live checkout validation.
