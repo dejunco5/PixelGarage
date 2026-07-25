@@ -25,6 +25,8 @@ VAPID_SUBJECT = os.environ.get('VAPID_SUBJECT', 'mailto:info@pixelgarage.net')
 RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '')
 RESEND_FROM = os.environ.get('RESEND_FROM', 'PixelGarage <noreply@notifications.pixelgarage.net>')
 ADMIN_INBOX = os.environ.get('ADMIN_INBOX', 'info@pixelgarage.net')
+# Default Reply-To for outbound transactional emails (matches the website).
+REPLY_TO = os.environ.get('REPLY_TO', 'dev@pixelgarage.net')
 # Public site URL used to build links in outbound emails (verify, manage prefs).
 APP_URL = (os.environ.get('APP_URL') or 'https://pixelgarage.net').rstrip('/')
 EMAIL_VERIFY_HOURS = int(os.environ.get('EMAIL_VERIFY_HOURS', '24'))

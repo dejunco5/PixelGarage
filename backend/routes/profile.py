@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Depends, Request, Response
+from pydantic import BaseModel, Field
 
 import auth as auth_mod
 from core.db import db
@@ -449,3 +450,34 @@ async def digest_preview(user: dict = Depends(current_user)):
         headers={"List-Unsubscribe": f"<{APP_URL}/settings>"},
     )
     return {"sent": bool(ok), "email": email}
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(min_length=1)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+@router.post("/profile/change-password")
+async def change_password(req: ChangePasswordRequest, response: Response, user: dict = Depends(current_user)):
+    full = await db.users.find_one({"user_id": user["user_id"]}, {"password_hash": 1, "auth_provider": 1})
+    if not full:
+        raise HTTPException(status_code=404, detail="Account not found.")
+    if full.get("auth_provider") != "email" or not full.get("password_hash"):
+        raise HTTPException(status_code=400, detail="This account signs in with Google and has no password to change.")
+    if not auth_mod.verify_password(req.current_password, full["password_hash"]):
+        raise HTTPException(status_code=400, detail="Your current password is incorrect.")
+    if req.current_password == req.new_password:
+        raise HTTPException(status_code=400, detail="Your new password must be different from your current one.")
+    now = datetime.now(timezone.utc)
+    await db.users.update_one(
+        {"user_id": user["user_id"]},
+        {"$set": {"password_hash": auth_mod.hash_password(req.new_password), "password_changed_at": now.isoformat()}},
+    )
+    # Rotate this device's session and revoke all others (OWASP): delete every
+    # session then re-issue a fresh one for the current browser.
+    await db.user_sessions.delete_many({"user_id": user["user_id"]})
+    token = await auth_mod.create_session(db, user["user_id"])
+    auth_mod.set_session_cookie(response, token)
+    auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token())
+    return {"ok": True}
+

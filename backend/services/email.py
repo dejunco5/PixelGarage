@@ -7,7 +7,7 @@ import html as _html
 
 import resend
 
-from core.config import RESEND_API_KEY, RESEND_FROM, APP_URL, ADMIN_INBOX
+from core.config import RESEND_API_KEY, RESEND_FROM, APP_URL, ADMIN_INBOX, REPLY_TO
 
 logger = logging.getLogger("email")
 
@@ -29,8 +29,9 @@ def _shell(title: str, body_html: str, footer_html: str = "") -> str:
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f3ef;padding:24px 0;">
 <tr><td align="center">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:560px;max-width:92%;background:#ffffff;border:2px solid #e6e2da;border-radius:16px;overflow:hidden;">
-<tr><td style="background:{BRAND};padding:18px 28px;">
-  <span style="font-family:Fredoka,Arial,sans-serif;font-size:22px;font-weight:700;color:#ffffff;">PixelGarage</span>
+<tr><td style="background:{BRAND};padding:16px 28px;">
+  <img src="{APP_URL}/logo-header.png" width="34" height="34" alt="" style="vertical-align:middle;border-radius:9px;margin-right:10px;border:0;outline:none;text-decoration:none;" />
+  <span style="font-family:Fredoka,Arial,sans-serif;font-size:22px;font-weight:700;color:#ffffff;vertical-align:middle;">PixelGarage</span>
 </td></tr>
 <tr><td style="padding:28px;">
   <h1 style="margin:0 0 12px;font-family:Fredoka,Arial,sans-serif;font-size:22px;color:#2b2b2b;">{_esc(title)}</h1>
@@ -65,7 +66,7 @@ async def send_email(to, subject: str, html: str, text: str = None,
         "to": [to] if isinstance(to, str) else list(to),
         "subject": subject,
         "html": html,
-        "reply_to": reply_to or ADMIN_INBOX,
+        "reply_to": reply_to or REPLY_TO,
     }
     if text:
         params["text"] = text

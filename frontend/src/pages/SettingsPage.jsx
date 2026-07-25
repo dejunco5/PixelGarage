@@ -19,7 +19,7 @@ import ManageMembership from "@/components/ManageMembership";
 import PushToggle from "@/components/PushToggle";
 import PageHeader from "@/components/PageHeader";
 import { themeMode, SEASON_THEME_IDS, THEME_MAP } from "@/lib/themes";
-import api from "@/lib/api";
+import api, { formatApiError } from "@/lib/api";
 
 function Segmented({ value, onChange, options, testid }) {
   return (
@@ -121,6 +121,29 @@ export default function SettingsPage() {
   const [notifPrefs, setNotifPrefs] = useState(() => user?.preferences?.notifPrefs || {});
   const [emailDigest, setEmailDigest] = useState(() => user?.preferences?.emailDigest || "off");
   const [sendingPreview, setSendingPreview] = useState(false);
+  // Change-password form
+  const [pwOpen, setPwOpen] = useState(false);
+  const [cpCurrent, setCpCurrent] = useState("");
+  const [cpNew, setCpNew] = useState("");
+  const [cpConfirm, setCpConfirm] = useState("");
+  const [cpBusy, setCpBusy] = useState(false);
+
+  const submitChangePassword = async (e) => {
+    e.preventDefault();
+    if (cpNew.length < 8) { toast.error("New password must be at least 8 characters."); return; }
+    if (cpNew !== cpConfirm) { toast.error("New passwords don't match."); return; }
+    setCpBusy(true);
+    try {
+      await api.post("/profile/change-password", { current_password: cpCurrent, new_password: cpNew });
+      toast.success("Password updated. Other devices have been signed out.");
+      setPwOpen(false);
+      setCpCurrent(""); setCpNew(""); setCpConfirm("");
+    } catch (err) {
+      toast.error(formatApiError(err.response?.data?.detail) || "Couldn't change your password.");
+    } finally {
+      setCpBusy(false);
+    }
+  };
 
   const changeDigest = (value) => {
     setEmailDigest(value);
@@ -628,6 +651,79 @@ export default function SettingsPage() {
                 {sendingPreview ? "Sending…" : "Send me a test digest now"}
               </button>
             </div>
+          </>
+        )}
+
+        {/* Account security — password change (email accounts only) */}
+        {!isGuest && user?.auth_provider === "email" && (
+          <>
+            <p data-testid="settings-section-security" className="px-1 pt-4 font-vt323 text-lg uppercase tracking-widest text-secondary">
+              Account Security
+            </p>
+            <Row Icon={KeyRound} title="Change password" desc="Update your password. This signs you out of all other devices.">
+              {!pwOpen && (
+                <button
+                  data-testid="change-password-btn"
+                  onClick={() => setPwOpen(true)}
+                  className="flex shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+                >
+                  Change
+                </button>
+              )}
+            </Row>
+            {pwOpen && (
+              <form data-testid="change-password-form" onSubmit={submitChangePassword} className="card-cozy -mt-2 flex flex-col gap-3 p-5">
+                <input
+                  data-testid="cp-current"
+                  type="password"
+                  autoComplete="current-password"
+                  className="input-cozy"
+                  placeholder="Current password"
+                  value={cpCurrent}
+                  onChange={(e) => setCpCurrent(e.target.value)}
+                  required
+                />
+                <input
+                  data-testid="cp-new"
+                  type="password"
+                  autoComplete="new-password"
+                  className="input-cozy"
+                  placeholder="New password (min 8 characters)"
+                  value={cpNew}
+                  onChange={(e) => setCpNew(e.target.value)}
+                  required
+                />
+                <input
+                  data-testid="cp-confirm"
+                  type="password"
+                  autoComplete="new-password"
+                  className="input-cozy"
+                  placeholder="Confirm new password"
+                  value={cpConfirm}
+                  onChange={(e) => setCpConfirm(e.target.value)}
+                  required
+                />
+                <div className="flex gap-2">
+                  <button
+                    data-testid="cp-submit"
+                    type="submit"
+                    disabled={cpBusy}
+                    className="btn-primary-cozy flex items-center justify-center gap-2 px-5 py-2.5 text-sm disabled:opacity-60"
+                  >
+                    {cpBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+                    Update password
+                  </button>
+                  <button
+                    data-testid="cp-cancel"
+                    type="button"
+                    onClick={() => { setPwOpen(false); setCpCurrent(""); setCpNew(""); setCpConfirm(""); }}
+                    className="rounded-xl px-4 py-2.5 font-fredoka text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            )}
           </>
         )}
 
