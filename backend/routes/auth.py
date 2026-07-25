@@ -13,7 +13,7 @@ from pymongo.errors import DuplicateKeyError
 import auth as auth_mod
 from core.db import db
 from core.deps import current_user, optional_user
-from core.config import MAX_FAILED, LOCKOUT_MIN, FREE_SCAN_LIMIT, TRUSTED_PROXY_HOPS, REGISTER_MAX_PER_IP, REGISTER_WINDOW_MIN, APP_URL, EMAIL_VERIFY_HOURS
+from core.config import MAX_FAILED, LOCKOUT_MIN, ACCOUNT_MAX_FAILED, ACCOUNT_LOCKOUT_MIN, FREE_SCAN_LIMIT, TRUSTED_PROXY_HOPS, REGISTER_MAX_PER_IP, REGISTER_WINDOW_MIN, APP_URL, EMAIL_VERIFY_HOURS
 from models.schemas import RegisterRequest, LoginRequest, GoogleSessionRequest
 from services.users import public_user, scans_this_month
 from services.gamification import apply_badges
@@ -222,23 +222,34 @@ async def login(req: LoginRequest, request: Request, response: Response):
     # counter consistent and resistant to X-Forwarded-For spoofing.
     ip = _client_ip(request)
     identifier = f"{ip}:{email}"
-    attempt = await db.login_attempts.find_one({"identifier": identifier})
-    if attempt and attempt.get("count", 0) >= MAX_FAILED:
+    # Per-account key (across ALL IPs) — blunts distributed brute force that the
+    # per-(ip,email) lock alone would miss.
+    acct_identifier = f"acct:{email}"
+
+    def _locked(attempt, threshold, window_min):
+        if not attempt or attempt.get("count", 0) < threshold:
+            return False
         last = attempt.get("last")
         if isinstance(last, str):
             last = datetime.fromisoformat(last)
         if last and last.tzinfo is None:
             last = last.replace(tzinfo=timezone.utc)
-        if last and (datetime.now(timezone.utc) - last).total_seconds() < LOCKOUT_MIN * 60:
-            raise HTTPException(status_code=429, detail="Too many failed attempts. Try again in 15 minutes.")
+        return bool(last and (datetime.now(timezone.utc) - last).total_seconds() < window_min * 60)
+
+    attempt = await db.login_attempts.find_one({"identifier": identifier})
+    acct_attempt = await db.login_attempts.find_one({"identifier": acct_identifier})
+    if _locked(attempt, MAX_FAILED, LOCKOUT_MIN) or _locked(acct_attempt, ACCOUNT_MAX_FAILED, ACCOUNT_LOCKOUT_MIN):
+        raise HTTPException(status_code=429, detail="Too many failed attempts. Try again in 15 minutes.")
 
     user = await db.users.find_one({"email": email})
     if not user or not user.get("password_hash") or not auth_mod.verify_password(req.password, user["password_hash"]):
-        await db.login_attempts.update_one(
-            {"identifier": identifier},
-            {"$inc": {"count": 1}, "$set": {"last": datetime.now(timezone.utc).isoformat()}},
-            upsert=True,
-        )
+        now_iso = datetime.now(timezone.utc).isoformat()
+        for key in (identifier, acct_identifier):
+            await db.login_attempts.update_one(
+                {"identifier": key},
+                {"$inc": {"count": 1}, "$set": {"last": now_iso}},
+                upsert=True,
+            )
         raise HTTPException(status_code=401, detail="Invalid email or password.")
 
     if user.get("is_locked"):
@@ -256,7 +267,7 @@ async def login(req: LoginRequest, request: Request, response: Response):
             },
         )
 
-    await db.login_attempts.delete_one({"identifier": identifier})
+    await db.login_attempts.delete_many({"identifier": {"$in": [identifier, acct_identifier]}})
     token = await auth_mod.create_session(db, user["user_id"])
     auth_mod.set_session_cookie(response, token)
     auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token())

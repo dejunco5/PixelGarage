@@ -31,6 +31,14 @@ REPLY_TO = os.environ.get('REPLY_TO', 'dev@pixelgarage.net')
 APP_URL = (os.environ.get('APP_URL') or 'https://pixelgarage.net').rstrip('/')
 EMAIL_VERIFY_HOURS = int(os.environ.get('EMAIL_VERIFY_HOURS', '24'))
 
+# HMAC signing secret for stateless tokens (device-recognition cookie, one-time
+# "that wasn't me" action tokens, unsubscribe tokens). Prefer a dedicated
+# SECRET_KEY; fall back to RESEND_API_KEY only for continuity. Fail fast if
+# neither is set so a misconfigured deploy can NEVER sign with a guessable value.
+SIGNING_SECRET = os.environ.get('SECRET_KEY') or os.environ.get('RESEND_API_KEY')
+if not SIGNING_SECRET:
+    raise RuntimeError("SECRET_KEY (or RESEND_API_KEY) must be set for token signing")
+
 # Pro / monetization config (server-defined; never trust client for amounts)
 FREE_SCAN_LIMIT = 20            # scans per calendar month for free users
 PRO_DAYS = 30                   # days of Pro granted per payment
@@ -41,6 +49,12 @@ SUPPORTER_MIN_AMOUNT = 9.99    # USD minimum for the Supporter pass (custom amou
 # Auth lockout
 MAX_FAILED = 5
 LOCKOUT_MIN = 15
+# Per-account (across all IPs) failed-login throttle — blunts DISTRIBUTED brute
+# force (botnet hitting one account from many IPs, which the per-(ip,email) lock
+# doesn't catch). Threshold is deliberately high so shared-NAT users and a short
+# lock window keep the victim-DoS surface small.
+ACCOUNT_MAX_FAILED = int(os.environ.get('ACCOUNT_MAX_FAILED', '50'))
+ACCOUNT_LOCKOUT_MIN = int(os.environ.get('ACCOUNT_LOCKOUT_MIN', '15'))
 # Trusted reverse-proxy hops in front of the app. The real client IP is read
 # this many entries from the RIGHT of X-Forwarded-For, so a client-injected
 # leftmost XFF value can't spoof the brute-force lockout key.

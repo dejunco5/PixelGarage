@@ -11,6 +11,7 @@ import httpx
 from fastapi import HTTPException, Request
 
 from core.config import RESEND_API_KEY as _RESEND_KEY
+from core.config import SIGNING_SECRET as _SIGNING_SECRET
 
 SESSION_DAYS = 7
 COOKIE_NAME = "session_token"
@@ -24,9 +25,9 @@ EMERGENT_SESSION_URL = "https://demobackend.emergentagent.com/auth/v1/env/oauth/
 DEVICE_COOKIE_NAME = "pg_device"
 DEVICE_DAYS = 365
 # Signing secret for the device cookie + one-time security-action tokens
-# ("that wasn't me"). Imported from core.config so load_dotenv has run and the
-# real key is used (not the fallback). Stable within this environment.
-_SIGN_SECRET = (os.environ.get("SECRET_KEY") or _RESEND_KEY or "pixelgarage-signing").encode("utf-8")
+# ("that wasn't me"). Sourced from core.config (dedicated SECRET_KEY, which
+# fails fast if unset) — never a hardcoded/guessable fallback.
+_SIGN_SECRET = _SIGNING_SECRET.encode("utf-8")
 
 
 def _b64u(b: bytes) -> str:
