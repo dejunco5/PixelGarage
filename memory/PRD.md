@@ -781,4 +781,9 @@ Verified by testing agent iter46: 100% frontend, all PASS, zero bugs (incl. real
 - New-device login alerts: signed 'pg_device' cookie + known_devices; first device silent, later devices email a "New sign-in" alert with a login-free "That wasn't me" (GET confirm → POST revoke-all + reset link). services/security_alerts.py, auth.py token helpers, routes/auth.py not-me endpoints.
 - Reset Link Rescue (frontend): resend button + 60s cooldown "already sent" note. AuthPage.jsx.
 - Fixed auth.py signing-secret bug (read env before load_dotenv → weak fallback); now imports RESEND_API_KEY from core.config.
-- REMAINING audit P3 (NOT requested): theoretical stored-image SSRF DNS-rebinding (own record only, response not returned). Deferred — no scope creep.
+
+## 2026-07-25e — Password strength (DONE, testing agent iter122 4/4)
+- Server-authoritative weak-password gate (core/passwords.py) on register + reset-password + change-password: min 8, common list, no email/name substring, no all-same/sequence. RegisterRequest min_length 6→8.
+- reset-password peeks token before strength check so a weak pw doesn't burn the single-use link.
+- Frontend live meter components/PasswordStrength.jsx wired into register/reset/change (UX + client submit gate).
+- REMAINING audit P3 (NOT requested): theoretical stored-image SSRF DNS-rebinding (own record only, response not returned). Deferred.
