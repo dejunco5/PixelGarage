@@ -1,9 +1,12 @@
 import uuid
 import secrets
+import asyncio
+import re
 from datetime import datetime, timezone, timedelta
 
 from fastapi import APIRouter, HTTPException, Request, Response, Depends
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
+from pymongo import ReturnDocument
 
 import auth as auth_mod
 from core.db import db
@@ -12,9 +15,11 @@ from core.config import MAX_FAILED, LOCKOUT_MIN, FREE_SCAN_LIMIT, TRUSTED_PROXY_
 from models.schemas import RegisterRequest, LoginRequest, GoogleSessionRequest
 from services.users import public_user, scans_this_month
 from services.gamification import apply_badges
-from services.email import send_verification_email
+from services.email import send_verification_email, send_password_reset_email, send_welcome_email
 
 router = APIRouter()
+
+RESET_TOKEN_TTL_SEC = 3600  # 1 hour — reset tokens are shorter-lived than verify tokens.
 
 
 class VerifyEmailRequest(BaseModel):
@@ -23,6 +28,15 @@ class VerifyEmailRequest(BaseModel):
 
 class ResendVerificationRequest(BaseModel):
     email: EmailStr
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str
+    new_password: str = Field(min_length=8, max_length=128)
 
 
 async def _send_verification(user_id: str, email: str, name: str, base_url: str):
@@ -46,6 +60,25 @@ async def _send_verification(user_id: str, email: str, name: str, base_url: str)
     })
     url = f"{base_url.rstrip('/')}/verify-email?token={raw}"
     await send_verification_email(email, name, url)
+
+
+async def _send_password_reset(user_id: str, email: str, name: str, base_url: str):
+    """Create a single-use 1h reset token (stored hashed) and email the link.
+    Invalidates any outstanding reset tokens for the user first."""
+    now = datetime.now(timezone.utc)
+    await db.password_resets.delete_many({"user_id": user_id})
+    raw = secrets.token_urlsafe(32)
+    expires = now + timedelta(seconds=RESET_TOKEN_TTL_SEC)
+    await db.password_resets.insert_one({
+        "user_id": user_id,
+        "email": email,
+        "token_hash": auth_mod.hash_token(raw),
+        "created_at": now.isoformat(),
+        "expires_at_ts": expires,
+        "consumed_at": None,
+    })
+    url = f"{base_url.rstrip('/')}/reset-password?token={raw}"
+    await send_password_reset_email(email, name, url)
 
 
 def _client_ip(request: Request) -> str:
@@ -230,6 +263,7 @@ async def google_session(req: GoogleSessionRequest, response: Response):
             "onboarded": False,
             "created_at": datetime.now(timezone.utc).isoformat(),
         })
+        asyncio.create_task(send_welcome_email(email, data.get("name") or ""))
     token = await auth_mod.create_session(db, user_id, token=data.get("session_token"))
     auth_mod.set_session_cookie(response, token)
     auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token())
@@ -255,11 +289,53 @@ async def verify_email(req: VerifyEmailRequest, response: Response):
     user = await db.users.find_one({"user_id": rec["user_id"]}, {"_id": 0, "password_hash": 0})
     if not user or user.get("is_locked"):
         raise HTTPException(status_code=403, detail="This account is unavailable.")
-    # Verified — log them in.
+    # Verified — log them in and send a friendly welcome/first-scan email.
     token = await auth_mod.create_session(db, user["user_id"])
     auth_mod.set_session_cookie(response, token)
     auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token())
+    asyncio.create_task(send_welcome_email(user.get("email"), user.get("name") or ""))
     return public_user(user)
+
+
+@router.post("/auth/forgot-password")
+async def forgot_password(req: ForgotPasswordRequest, request: Request):
+    email = req.email.lower().strip()
+    user = await db.users.find_one({"email": email})
+    # Only email/password accounts get a reset link. Google-only accounts and
+    # unknown emails fall through to the same generic response (no enumeration).
+    if user and user.get("auth_provider") == "email" and user.get("password_hash"):
+        base = request.headers.get("origin") or APP_URL
+        await _send_password_reset(user["user_id"], email, user.get("name") or "", base)
+    return {"ok": True}
+
+
+@router.post("/auth/reset-password")
+async def reset_password(req: ResetPasswordRequest):
+    now = datetime.now(timezone.utc)
+    # Atomically consume the token (single-use) if valid and unexpired.
+    rec = await db.password_resets.find_one_and_update(
+        {"token_hash": auth_mod.hash_token(req.token), "consumed_at": None, "expires_at_ts": {"$gt": now}},
+        {"$set": {"consumed_at": now}},
+        return_document=ReturnDocument.BEFORE,
+    )
+    if not rec:
+        raise HTTPException(status_code=400, detail="This reset link is invalid or has expired. Please request a new one.")
+    user = await db.users.find_one({"user_id": rec["user_id"]})
+    if not user:
+        raise HTTPException(status_code=400, detail="This reset link is invalid or has expired.")
+    # Set the new password. Completing a reset proves email ownership, so we also
+    # clear the email-verification gate (prevents a 'reset but still locked out' trap).
+    await db.users.update_one(
+        {"user_id": user["user_id"]},
+        {"$set": {"password_hash": auth_mod.hash_password(req.new_password),
+                  "email_verified": True,
+                  "password_changed_at": now.isoformat()}},
+    )
+    # Security-critical: invalidate ALL existing sessions and clear any lockout.
+    await db.user_sessions.delete_many({"user_id": user["user_id"]})
+    await db.login_attempts.delete_many({"identifier": {"$regex": ":" + re.escape(user["email"]) + "$"}})
+    await db.password_resets.delete_many({"user_id": user["user_id"]})
+    return {"ok": True}
 
 
 @router.post("/auth/resend-verification")

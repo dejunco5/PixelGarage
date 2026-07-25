@@ -6,7 +6,7 @@ import { formatApiError } from "@/lib/api";
 import { LOGO_SRC } from "@/lib/appEnv";
 
 export default function AuthPage() {
-  const { user, login, register, resendVerification, loginWithGoogle } = useAuth();
+  const { user, login, register, resendVerification, forgotPassword, loginWithGoogle } = useAuth();
   const [params] = useSearchParams();
   const [mode, setMode] = useState(() => {
     if (params.get("mode") === "register") return "register";
@@ -31,6 +31,11 @@ export default function AuthPage() {
   const [pendingEmail, setPendingEmail] = useState("");
   const [resendMsg, setResendMsg] = useState("");
   const [resending, setResending] = useState(false);
+  // Forgot-password sub-flow
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotSent, setForgotSent] = useState(false);
+  const [forgotBusy, setForgotBusy] = useState(false);
 
   if (user && !user.is_guest) return <Navigate to="/home" replace />;
 
@@ -72,6 +77,80 @@ export default function AuthPage() {
       setResending(false);
     }
   };
+
+  const submitForgot = async (e) => {
+    e.preventDefault();
+    setForgotBusy(true);
+    try {
+      await forgotPassword(forgotEmail);
+    } catch {
+      // Endpoint is intentionally generic — always show the same confirmation.
+    } finally {
+      setForgotBusy(false);
+      setForgotSent(true);
+    }
+  };
+
+  if (forgotOpen) {
+    return (
+      <div className="relative flex min-h-screen items-center justify-center px-4 py-10">
+        <div className="w-full max-w-md" data-testid="forgot-password">
+          <div className="mb-6 flex items-center justify-center gap-2">
+            <img src={LOGO_SRC} alt="PixelGarage" className="h-10 w-10 rounded-xl border-2 border-border object-cover" />
+            <span className="font-fredoka text-2xl font-bold tracking-tight text-foreground">
+              Pixel<span className="text-primary">Garage</span>
+            </span>
+          </div>
+          <div className="card-cozy px-6 py-8">
+            {forgotSent ? (
+              <div className="text-center" data-testid="forgot-sent">
+                <MailCheck className="mx-auto mb-4 h-12 w-12 text-primary" />
+                <h1 className="mb-2 font-fredoka text-2xl font-bold text-foreground">Check your inbox</h1>
+                <p className="mx-auto max-w-sm font-nunito text-sm text-muted-foreground">
+                  If an account exists for <span className="font-bold text-foreground">{forgotEmail}</span>, we've sent a
+                  password reset link. It expires in 1 hour.
+                </p>
+              </div>
+            ) : (
+              <>
+                <h1 className="mb-2 font-fredoka text-2xl font-bold text-foreground">Reset your password</h1>
+                <p className="mb-5 font-nunito text-sm text-muted-foreground">
+                  Enter your email and we'll send you a link to set a new password.
+                </p>
+                <form onSubmit={submitForgot} className="flex flex-col gap-4">
+                  <input
+                    data-testid="forgot-email"
+                    type="email"
+                    className="input-cozy"
+                    placeholder="Email"
+                    value={forgotEmail}
+                    onChange={(e) => setForgotEmail(e.target.value)}
+                    required
+                  />
+                  <button
+                    data-testid="forgot-submit"
+                    type="submit"
+                    disabled={forgotBusy}
+                    className="btn-primary-cozy flex items-center justify-center gap-2 px-6 py-3.5 disabled:opacity-60"
+                  >
+                    {forgotBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+                    Send reset link
+                  </button>
+                </form>
+              </>
+            )}
+            <button
+              data-testid="forgot-back"
+              onClick={() => { setForgotOpen(false); setForgotSent(false); setForgotEmail(""); }}
+              className="mt-5 block w-full text-center font-nunito text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+              ← Back to sign in
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (pendingEmail) {
     return (
@@ -195,6 +274,16 @@ export default function AuthPage() {
             onChange={(e) => setPassword(e.target.value)}
             required
           />
+          {mode === "login" && (
+            <button
+              type="button"
+              data-testid="forgot-password-link"
+              onClick={() => { setForgotOpen(true); setForgotEmail(email); setForgotSent(false); }}
+              className="-mt-1 self-end font-nunito text-sm font-semibold text-primary transition-opacity hover:opacity-80"
+            >
+              Forgot password?
+            </button>
+          )}
 
           {error && (
             <p data-testid="auth-error" className="font-nunito text-sm font-semibold text-destructive">

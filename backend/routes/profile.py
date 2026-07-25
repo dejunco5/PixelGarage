@@ -420,3 +420,32 @@ async def delete_account(request: Request, response: Response, user: dict = Depe
     await db.users.delete_one({"user_id": uid})
     auth_mod.clear_session_cookie(response)
     return {"deleted": True}
+
+
+
+@router.post("/profile/digest-preview")
+async def digest_preview(user: dict = Depends(current_user)):
+    """Send the requesting user a sample digest email so they can see the format."""
+    email = user.get("email")
+    if not email:
+        raise HTTPException(status_code=400, detail="No email on file for this account.")
+    from services.email import build_digest_html, send_email
+    from core.config import APP_URL
+    items = await db.notifications.find(
+        {"user_id": user["user_id"], "read": {"$ne": True}}, {"_id": 0, "title": 1, "body": 1}
+    ).sort("created_at", -1).limit(15).to_list(15)
+    if not items:
+        items = [
+            {"title": "Someone loved your sprite", "body": "A driver hearted your latest pixel-art car."},
+            {"title": "You're on a 3-day streak!", "body": "Keep scanning to grow your garage."},
+        ]
+    cadence = (user.get("preferences") or {}).get("emailDigest")
+    cadence = cadence if cadence in ("daily", "weekly") else "daily"
+    html = build_digest_html(user.get("name") or "", cadence, items, f"{APP_URL}/settings")
+    ok = await send_email(
+        email,
+        "Your PixelGarage digest (preview)",
+        html,
+        headers={"List-Unsubscribe": f"<{APP_URL}/settings>"},
+    )
+    return {"sent": bool(ok), "email": email}

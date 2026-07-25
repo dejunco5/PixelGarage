@@ -120,12 +120,26 @@ export default function SettingsPage() {
   const [startingFresh, setStartingFresh] = useState(false);
   const [notifPrefs, setNotifPrefs] = useState(() => user?.preferences?.notifPrefs || {});
   const [emailDigest, setEmailDigest] = useState(() => user?.preferences?.emailDigest || "off");
+  const [sendingPreview, setSendingPreview] = useState(false);
 
   const changeDigest = (value) => {
     setEmailDigest(value);
     api.put("/settings", { emailDigest: value })
       .then(() => setUser((u) => (u ? { ...u, preferences: { ...(u.preferences || {}), emailDigest: value } } : u)))
       .catch(() => toast.error("Couldn't save that preference. Please try again."));
+  };
+
+  const sendTestDigest = async () => {
+    setSendingPreview(true);
+    try {
+      const { data } = await api.post("/profile/digest-preview");
+      if (data?.sent) toast.success(`Sent a sample digest to ${data.email}`);
+      else toast.error("Couldn't send the preview right now. Please try again shortly.");
+    } catch {
+      toast.error("Couldn't send the preview right now. Please try again shortly.");
+    } finally {
+      setSendingPreview(false);
+    }
   };
 
   const toggleNotif = (key, v) => {
@@ -604,6 +618,16 @@ export default function SettingsPage() {
                 ))}
               </div>
             </Row>
+            <div className="px-1 pb-1">
+              <button
+                data-testid="send-test-digest"
+                onClick={sendTestDigest}
+                disabled={sendingPreview}
+                className="font-nunito text-sm font-semibold text-primary transition-opacity hover:opacity-80 disabled:opacity-50"
+              >
+                {sendingPreview ? "Sending…" : "Send me a test digest now"}
+              </button>
+            </div>
           </>
         )}
 

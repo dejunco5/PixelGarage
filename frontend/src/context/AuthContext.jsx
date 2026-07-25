@@ -66,6 +66,14 @@ export function AuthProvider({ children }) {
     await api.post("/auth/resend-verification", { email });
   };
 
+  const forgotPassword = async (email) => {
+    await api.post("/auth/forgot-password", { email });
+  };
+
+  const resetPassword = async (token, newPassword) => {
+    await api.post("/auth/reset-password", { token, new_password: newPassword });
+  };
+
   const verifyEmail = async (token) => {
     const { data } = await api.post("/auth/verify-email", { token });
     setUser(data);
@@ -97,7 +105,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, setUser, checkAuth, login, register, resendVerification, verifyEmail, startDemo, logout, loginWithGoogle }}
+      value={{ user, setUser, checkAuth, login, register, resendVerification, forgotPassword, resetPassword, verifyEmail, startDemo, logout, loginWithGoogle }}
     >
       {children}
     </AuthContext.Provider>
