@@ -3,6 +3,9 @@ raise into the request path — a failed send is logged and swallowed so it can'
 block registration, a form submit, or a digest tick."""
 import asyncio
 import logging
+import hmac
+import hashlib
+import base64
 import html as _html
 
 import resend
@@ -15,14 +18,47 @@ if RESEND_API_KEY:
     resend.api_key = RESEND_API_KEY
 
 BRAND = "#ff7a45"
+_UNSUB_SECRET = (RESEND_API_KEY or "pixelgarage").encode("utf-8")
+
+
+def _unsub_token(email: str) -> str:
+    email = (email or "").lower().strip()
+    sig = hmac.new(_UNSUB_SECRET, email.encode("utf-8"), hashlib.sha256).hexdigest()[:24]
+    return base64.urlsafe_b64encode(f"{email}|{sig}".encode("utf-8")).decode("utf-8").rstrip("=")
+
+
+def verify_unsub_token(token: str):
+    """Return the email if the token is valid, else None."""
+    try:
+        pad = token + "=" * (-len(token) % 4)
+        raw = base64.urlsafe_b64decode(pad.encode("utf-8")).decode("utf-8")
+        email, sig = raw.rsplit("|", 1)
+        expected = hmac.new(_UNSUB_SECRET, email.encode("utf-8"), hashlib.sha256).hexdigest()[:24]
+        return email if hmac.compare_digest(sig, expected) else None
+    except Exception:
+        return None
+
+
+def _unsub_url(email: str) -> str:
+    return f"{APP_URL}/api/email/unsubscribe?token={_unsub_token(email)}"
 
 
 def _esc(s) -> str:
     return _html.escape(str(s or ""))
 
 
-def _shell(title: str, body_html: str, footer_html: str = "") -> str:
+def _shell(title: str, body_html: str, footer_html: str = "", unsub_url: str = None) -> str:
     """Wrap content in a simple, email-client-safe (inline CSS, table) layout."""
+    links = (
+        f'<div style="margin-top:10px;">'
+        f'<a href="{APP_URL}/privacy" style="color:#8a8a8a;text-decoration:underline;">Privacy</a>'
+        f' &nbsp;&middot;&nbsp; '
+        f'<a href="{unsub_url or (APP_URL + "/settings")}" style="color:#8a8a8a;text-decoration:underline;">Unsubscribe</a>'
+        f' &nbsp;&middot;&nbsp; '
+        f'<a href="{APP_URL}" style="color:{BRAND};text-decoration:none;">pixelgarage.net</a>'
+        f'</div>'
+    )
+    intro = footer_html or "You are receiving this because you have a PixelGarage account."
     return f"""\
 <!DOCTYPE html>
 <html><body style="margin:0;padding:0;background:#f5f3ef;font-family:Nunito,Segoe UI,Arial,sans-serif;color:#2b2b2b;">
@@ -37,8 +73,9 @@ def _shell(title: str, body_html: str, footer_html: str = "") -> str:
   <h1 style="margin:0 0 12px;font-family:Fredoka,Arial,sans-serif;font-size:22px;color:#2b2b2b;">{_esc(title)}</h1>
   {body_html}
 </td></tr>
-<tr><td style="padding:16px 28px;border-top:1px solid #eee;font-size:12px;color:#8a8a8a;">
-  {footer_html or f'You are receiving this because you have a PixelGarage account. &middot; <a href="{APP_URL}" style="color:{BRAND};">pixelgarage.net</a>'}
+<tr><td style="padding:16px 28px;border-top:1px solid #eee;font-size:12px;color:#8a8a8a;line-height:1.5;">
+  {intro}
+  {links}
 </td></tr>
 </table>
 </td></tr>
@@ -100,7 +137,7 @@ async def send_verification_email(to: str, name: str, verify_url: str) -> bool:
     <p style="font-size:13px;color:#8a8a8a;">If you didn't create a PixelGarage account, you can ignore this email.</p>
     """
     text = f"Welcome to PixelGarage! Verify your email: {verify_url}\n(This link expires in 24 hours.)"
-    return await send_email(to, "Verify your PixelGarage email", _shell("Verify your email", body), text=text)
+    return await send_email(to, "Verify your PixelGarage email", _shell("Verify your email", body, unsub_url=_unsub_url(to)), text=text)
 
 
 async def send_password_reset_email(to: str, name: str, reset_url: str) -> bool:
@@ -115,7 +152,7 @@ async def send_password_reset_email(to: str, name: str, reset_url: str) -> bool:
     won't change.</p>
     """
     text = f"Reset your PixelGarage password: {reset_url}\n(This link expires in 1 hour.)"
-    return await send_email(to, "Reset your PixelGarage password", _shell("Reset your password", body), text=text)
+    return await send_email(to, "Reset your PixelGarage password", _shell("Reset your password", body, unsub_url=_unsub_url(to)), text=text)
 
 
 async def send_welcome_email(to: str, name: str) -> bool:
@@ -131,7 +168,7 @@ async def send_welcome_email(to: str, name: str) -> bool:
     <p style="margin:24px 0;">{_btn(APP_URL, 'Scan my first car')}</p>
     """
     text = f"Welcome to PixelGarage! Scan your first car: {APP_URL}"
-    return await send_email(to, "Welcome to PixelGarage — scan your first car 🚗", _shell("Welcome to PixelGarage!", body))
+    return await send_email(to, "Welcome to PixelGarage — scan your first car 🚗", _shell("Welcome to PixelGarage!", body, unsub_url=_unsub_url(to)))
 
 
 # --- admin forwarding ----------------------------------------------------------
@@ -156,7 +193,7 @@ def fire_admin_forward(kind: str, pairs, reply_to: str = None):
 
 
 # --- notification digest -------------------------------------------------------
-def build_digest_html(name: str, cadence: str, items, manage_url: str) -> str:
+def build_digest_html(name: str, cadence: str, items, email: str) -> str:
     lis = []
     for n in items:
         title = _esc(n.get("title") or "")
@@ -173,5 +210,5 @@ def build_digest_html(name: str, cadence: str, items, manage_url: str) -> str:
     <p style="margin:20px 0;">{_btn(APP_URL, 'Open PixelGarage')}</p>
     """
     footer = (f'You get {_esc(cadence)} digests from PixelGarage. '
-              f'<a href="{manage_url}" style="color:{BRAND};">Manage email preferences</a>.')
-    return _shell(f"Your {cadence} digest", body_html, footer_html=footer)
+              f'<a href="{APP_URL}/settings" style="color:{BRAND};">Manage email preferences</a>.')
+    return _shell(f"Your {cadence} digest", body_html, footer_html=footer, unsub_url=_unsub_url(email))
