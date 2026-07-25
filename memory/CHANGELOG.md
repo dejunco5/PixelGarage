@@ -1599,3 +1599,8 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
 - Settings → Data & Privacy: new "Show home area on public profile" toggle (data-testid setting-show-home; non-guests only), optimistic with rollback on failure.
 - VERIFIED via curl: default → home_location null; toggle true → {name:'Portland'} with no lat/lng. Frontend compiles (Switch pattern matching existing notif/emailDigest toggles).
 - NOTE: existing users who previously had a home area visible will have it hidden until they enable the toggle (intended privacy-by-default).
+
+## 2026-07-25 (f) — Privacy Center + Profile Visibility
+- PRIVACY CENTER: new Settings "Privacy" section (data-testid settings-section-privacy) grouping Profile visibility, "Show home area on public profile", and "Default location accuracy" (moved out of the Location card; the old "Data & Privacy" header renamed to "Your Data").
+- PROFILE VISIBILITY (public/private): SettingsUpdate.profileVisibility Literal[public,private]. public_profile (GET /users/{id}/public): when private and viewer is not the owner and not an admin, returns only {user_id,name,picture,is_private:true}; otherwise full payload + is_private:false + profile_visibility. Owner & admins always see full. Scope = profile page only (content still shows in feed/leaderboard/spotlight). PublicProfilePage renders a minimal "This profile is private" card (data-testid public-profile-private) for restricted viewers.
+- VERIFIED: backend curl + pytest (anon private->minimal no bio/badges; owner->full; admin bypass via user_is_admin; public->full) + testing agent iter119 (backend 6/6, frontend 6/6, all scenarios, no bugs, retest_needed=false; tests at backend/tests/test_privacy.py). Cleaned up duplicate viewer_id.
