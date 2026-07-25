@@ -44,7 +44,7 @@ export default function TermsPage() {
         <div className="mt-8 flex flex-col gap-7 font-nunito text-sm leading-relaxed">
           <p className="text-muted-foreground">
             These Terms of Service ("Terms") are a legal agreement between you and
-            PixelGarage ("PixelGarage", "we", "us") governing your use of the
+            PixelGarage, LLC ("PixelGarage", "we", "us") governing your use of the
             PixelGarage app and website (the "Service"). By creating an account or
             using the Service you agree to these Terms and to our{" "}
             <Link to="/privacy" className="font-semibold text-primary underline">Privacy Policy</Link>.
@@ -86,7 +86,7 @@ export default function TermsPage() {
           <Section id="content" title="4. Your content &amp; license">
             <p>
               You keep ownership of the photos, notes, routes, and other content you
-              submit ("Your Content"). You grant PixelGarage a non-exclusive, worldwide,
+              submit ("Your Content"). You grant PixelGarage, LLC a non-exclusive, worldwide,
               royalty-free license to host, store, process, adapt (including generating
               pixel-art sprites and descriptions), and display Your Content as needed to
               operate and provide the Service — including showing content you choose to
@@ -114,7 +114,7 @@ export default function TermsPage() {
             </p>
             <p>
               The Service itself — including its software, design, and branding (other
-              than Your Content) — is owned by PixelGarage and protected by law.
+              than Your Content) — is owned by PixelGarage, LLC and protected by law.
             </p>
           </Section>
 
@@ -184,7 +184,7 @@ export default function TermsPage() {
 
           <Section id="liability" title="12. Limitation of liability">
             <p>
-              To the maximum extent permitted by law, PixelGarage will not be liable for
+              To the maximum extent permitted by law, PixelGarage, LLC will not be liable for
               any indirect, incidental, special, consequential, or punitive damages, or
               loss of data, arising from your use of the Service. Our total liability for
               any claim relating to the Service will not exceed the greater of the amount
@@ -194,7 +194,7 @@ export default function TermsPage() {
 
           <Section id="indemnity" title="13. Indemnification">
             <p>
-              You agree to indemnify and hold PixelGarage harmless from claims, damages,
+              You agree to indemnify and hold PixelGarage, LLC harmless from claims, damages,
               and expenses arising out of Your Content or your violation of these Terms
               or of any law or the rights of a third party.
             </p>

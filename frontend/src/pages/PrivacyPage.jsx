@@ -43,7 +43,7 @@ export default function PrivacyPage() {
 
         <div className="mt-8 flex flex-col gap-7 font-nunito text-sm leading-relaxed">
           <p className="text-muted-foreground">
-            This Privacy Policy explains what information PixelGarage ("PixelGarage",
+            This Privacy Policy explains what information PixelGarage, LLC ("PixelGarage",
             "we", "us") collects, how we use it, who we share it with, and the choices
             you have. By creating an account or using PixelGarage you agree to the
             practices described here. If you don't agree, please don't use the app.
