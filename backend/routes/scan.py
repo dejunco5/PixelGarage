@@ -10,7 +10,7 @@ from core.deps import current_user, optional_user
 from core.ratelimit import enforce_ai_rate
 from core.config import EMERGENT_LLM_KEY, SCAN_JOB_TIMEOUT_SEC
 from models.schemas import RecognizeRequest, CarRecord
-from services.ai import downscale_for_llm, recognize_car, generate_sprite, fuzz_coord, blur_plate_regions, openai_moderate_image_flagged
+from services.ai import downscale_for_llm, recognize_car, generate_sprite, fuzz_coord, blur_plate_regions, openai_moderate_image_flagged, moderate_user_text
 from services.images import validate_image
 from services.vehicle_types import normalize_vehicle_type
 
@@ -224,6 +224,16 @@ async def _process_scan(job_id: str, user: dict, req_data: dict):
 
         sprite_full = (sprite or {}).get("sprite") if sprite else None
 
+        # Moderate the AI-generated per-vehicle description (surfaces publicly in
+        # the community feed/profile once collected) with the same OpenAI safety
+        # check as user free-text — blanks it if flagged, so visual-prompt-
+        # injection can't push disallowed text into a public field.
+        photo_desc = str(car.get("photo_description") or "").strip() if is_vehicle else ""
+        if photo_desc:
+            allowed, _ = await moderate_user_text(photo_desc, "")
+            if not allowed:
+                photo_desc = ""
+
         record = CarRecord(
             user_id=user["user_id"],
             user_name=user.get("name") or user.get("email"),
@@ -238,7 +248,7 @@ async def _process_scan(job_id: str, user: dict, req_data: dict):
             body_type=str(car.get("body_type")) if car.get("body_type") is not None else None,
             confidence=str(car.get("confidence")) if car.get("confidence") is not None else None,
             description=str(car.get("description")) if car.get("description") is not None else None,
-            vehicle_blurb=(str(car.get("photo_description")).strip() or None) if is_vehicle and car.get("photo_description") else None,
+            vehicle_blurb=(photo_desc or None),
             year_range=(str(car.get("year_range")).strip() or None) if is_vehicle and car.get("year_range") else None,
             generation=(str(car.get("generation")).strip() or None) if is_vehicle and car.get("generation") else None,
             hint=(str(car.get("hint")).strip() or None) if not is_vehicle and car.get("hint") else None,

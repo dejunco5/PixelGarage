@@ -361,6 +361,12 @@ async def vehicle_blurb(record_id: str, request: Request, user: dict = Depends(c
     await enforce_ai_rate(user["user_id"], request)
     blurb = await generate_vehicle_blurb(clean_b64, doc)
     if blurb:
+        # Moderate AI-generated text before it's stored/shown publicly (feed/profile).
+        from services.ai import moderate_user_text
+        allowed, _ = await moderate_user_text(blurb, "")
+        if not allowed:
+            blurb = ""
+    if blurb:
         await db.car_records.update_one({"id": record_id}, {"$set": {"vehicle_blurb": blurb}})
     return {"blurb": blurb}
 
