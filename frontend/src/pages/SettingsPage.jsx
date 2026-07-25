@@ -6,7 +6,7 @@ import {
   MapPin, EyeOff, Ruler, Thermometer, Trash2, AlertTriangle, Loader2, Download,
   MonitorSmartphone, LocateFixed, Navigation, RotateCcw, Eraser,
   Bell, Heart, Gem, Milestone, Award, Target, Flame, Sparkles, KeyRound, PartyPopper, UserPlus,
-  Volume2, VolumeX, Globe, ChevronDown, Mail,
+  Volume2, VolumeX, Globe, ChevronDown, Mail, Lock,
 } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 import { setSfxEnabled, playSfx } from "@/lib/sfx";
@@ -121,6 +121,15 @@ export default function SettingsPage() {
   const [notifPrefs, setNotifPrefs] = useState(() => user?.preferences?.notifPrefs || {});
   const [emailDigest, setEmailDigest] = useState(() => user?.preferences?.emailDigest || "off");
   const [showHome, setShowHome] = useState(() => !!user?.preferences?.showHomeOnProfile);
+  const [profileVisibility, setProfileVisibility] = useState(() => user?.preferences?.profileVisibility || "public");
+
+  const changeVisibility = (value) => {
+    const prev = profileVisibility;
+    setProfileVisibility(value);
+    api.put("/settings", { profileVisibility: value })
+      .then(() => setUser((u) => (u ? { ...u, preferences: { ...(u.preferences || {}), profileVisibility: value } } : u)))
+      .catch(() => { setProfileVisibility(prev); toast.error("Couldn't save that preference. Please try again."); });
+  };
 
   const changeShowHome = (value) => {
     setShowHome(value);
@@ -541,25 +550,6 @@ export default function SettingsPage() {
                 onCheckedChange={(v) => updateSetting("locationEnabled", v)}
               />
             </div>
-            <div
-              className={`flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between ${
-                settings.locationEnabled ? "" : "pointer-events-none opacity-50"
-              }`}
-            >
-              <span className="flex items-center gap-2 font-fredoka text-sm font-semibold text-foreground">
-                {settings.defaultPrecision === "exact" ? <MapPin className="h-4 w-4 text-primary" /> : <EyeOff className="h-4 w-4 text-primary" />}
-                Default location accuracy
-              </span>
-              <Segmented
-                testid="setting-precision"
-                value={settings.defaultPrecision}
-                onChange={(v) => updateSetting("defaultPrecision", v)}
-                options={[
-                  { id: "exact", label: "Exact", Icon: MapPin },
-                  { id: "obscured", label: "Approx.", Icon: EyeOff },
-                ]}
-              />
-            </div>
           </div>
         </div>
 
@@ -735,20 +725,51 @@ export default function SettingsPage() {
           </>
         )}
 
-        {/* Data & Privacy */}
+        {/* Privacy */}
+        {!isGuest && (
+          <>
+            <p data-testid="settings-section-privacy" className="px-1 pt-4 font-vt323 text-lg uppercase tracking-widest text-secondary">
+              Privacy
+            </p>
+            <Row Icon={profileVisibility === "private" ? Lock : Globe} title="Profile visibility" desc="Public: anyone can view your profile page. Private: only you (and admins) can. Your sprites and routes may still appear elsewhere in the app.">
+              <Segmented
+                testid="setting-profile-visibility"
+                value={profileVisibility}
+                onChange={changeVisibility}
+                options={[
+                  { id: "public", label: "Public", Icon: Globe },
+                  { id: "private", label: "Private", Icon: Lock },
+                ]}
+              />
+            </Row>
+            <Row Icon={MapPin} title="Show home area on public profile" desc="When on, your saved home area name appears on your public profile. Your exact location is never shared.">
+              <Switch
+                data-testid="setting-show-home"
+                checked={showHome}
+                onCheckedChange={changeShowHome}
+              />
+            </Row>
+            <Row Icon={settings.defaultPrecision === "exact" ? MapPin : EyeOff} title="Default location accuracy" desc="How new scans are geotagged — Exact, or Approximate to obscure your precise location. Requires location features (above) to be on.">
+              <div className={settings.locationEnabled ? "" : "pointer-events-none opacity-50"}>
+                <Segmented
+                  testid="setting-precision"
+                  value={settings.defaultPrecision}
+                  onChange={(v) => updateSetting("defaultPrecision", v)}
+                  options={[
+                    { id: "exact", label: "Exact", Icon: MapPin },
+                    { id: "obscured", label: "Approx.", Icon: EyeOff },
+                  ]}
+                />
+              </div>
+            </Row>
+          </>
+        )}
+
+        {/* Data */}
         <p data-testid="settings-section-data" className="px-1 pt-4 font-vt323 text-lg uppercase tracking-widest text-secondary">
-          Data &amp; Privacy
+          Your Data
         </p>
         {/* Data export */}
-        {!isGuest && (
-          <Row Icon={MapPin} title="Show home area on public profile" desc="When on, your saved home area name appears on your public profile. Your exact location is never shared.">
-            <Switch
-              data-testid="setting-show-home"
-              checked={showHome}
-              onCheckedChange={changeShowHome}
-            />
-          </Row>
-        )}
         <Row Icon={Download} title="Export my data" desc="Download a complete copy of your account as a ZIP — a data.json plus every scan photo and sprite as image files.">
           <button
             data-testid="export-data-btn"

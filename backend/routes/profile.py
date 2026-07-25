@@ -214,6 +214,18 @@ async def public_profile(user_id: str, _: dict = Depends(optional_user)):
         raise HTTPException(status_code=404, detail="Driver not found")
     if u.get("is_locked"):
         raise HTTPException(status_code=404, detail="Driver not found")
+    prefs = u.get("preferences") or {}
+    visibility = prefs.get("profileVisibility") or "public"
+    viewer_id = _.get("user_id")
+    # Private profiles are visible only to the owner and admins; everyone else
+    # gets a minimal card (name + avatar) rather than the full profile.
+    if visibility == "private" and viewer_id != user_id and not user_is_admin(_):
+        return {
+            "user_id": user_id,
+            "name": u.get("name"),
+            "picture": u.get("picture"),
+            "is_private": True,
+        }
     earned = set(u.get("earned_badges", []))
     badges = [b for b in BADGES if b["id"] in earned]
     records = await db.car_records.find(
@@ -263,6 +275,8 @@ async def public_profile(user_id: str, _: dict = Depends(optional_user)):
         "followers_count": followers_count,
         "following_count": following_count,
         "is_following": is_following,
+        "is_private": False,
+        "profile_visibility": visibility,
     }
 
 
