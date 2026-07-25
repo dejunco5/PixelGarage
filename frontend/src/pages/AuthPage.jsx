@@ -36,6 +36,11 @@ export default function AuthPage() {
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotSent, setForgotSent] = useState(false);
   const [forgotBusy, setForgotBusy] = useState(false);
+  // Reset Link Rescue: timestamp of the last reset request + a "we already
+  // sent it" note when the user taps resend again within the cooldown window.
+  const [forgotSentAt, setForgotSentAt] = useState(0);
+  const [forgotAgainMsg, setForgotAgainMsg] = useState("");
+  const RESEND_COOLDOWN_MS = 60000;
 
   if (user && !user.is_guest) return <Navigate to="/home" replace />;
 
@@ -88,6 +93,27 @@ export default function AuthPage() {
     } finally {
       setForgotBusy(false);
       setForgotSent(true);
+      setForgotSentAt(Date.now());
+    }
+  };
+
+  // Reset Link Rescue: on the confirmation screen, tapping "Resend" within the
+  // cooldown shows a reassuring "already sent" note instead of firing again.
+  const resendForgot = async () => {
+    if (Date.now() - forgotSentAt < RESEND_COOLDOWN_MS) {
+      setForgotAgainMsg(`We already sent a link to ${forgotEmail} — check your inbox (it can take a minute).`);
+      return;
+    }
+    setForgotAgainMsg("");
+    setForgotBusy(true);
+    try {
+      await forgotPassword(forgotEmail);
+    } catch {
+      /* generic */
+    } finally {
+      setForgotBusy(false);
+      setForgotSentAt(Date.now());
+      setForgotAgainMsg("Sent again — check your inbox.");
     }
   };
 
@@ -110,6 +136,20 @@ export default function AuthPage() {
                   If an account exists for <span className="font-bold text-foreground">{forgotEmail}</span>, we've sent a
                   password reset link. It expires in 1 hour.
                 </p>
+                {forgotAgainMsg && (
+                  <p data-testid="forgot-again-msg" className="mt-4 font-nunito text-sm font-semibold text-primary">
+                    {forgotAgainMsg}
+                  </p>
+                )}
+                <button
+                  data-testid="forgot-resend"
+                  onClick={resendForgot}
+                  disabled={forgotBusy}
+                  className="mt-4 inline-flex items-center justify-center gap-2 font-nunito text-sm font-semibold text-foreground underline-offset-2 transition-colors hover:text-primary hover:underline disabled:opacity-60"
+                >
+                  {forgotBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Didn't get it? Resend
+                </button>
               </div>
             ) : (
               <>
@@ -141,7 +181,7 @@ export default function AuthPage() {
             )}
             <button
               data-testid="forgot-back"
-              onClick={() => { setForgotOpen(false); setForgotSent(false); setForgotEmail(""); }}
+              onClick={() => { setForgotOpen(false); setForgotSent(false); setForgotEmail(""); setForgotAgainMsg(""); setForgotSentAt(0); }}
               className="mt-5 block w-full text-center font-nunito text-sm text-muted-foreground transition-colors hover:text-foreground"
             >
               ← Back to sign in
