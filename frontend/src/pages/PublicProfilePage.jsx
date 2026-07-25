@@ -5,7 +5,7 @@ import {
   Loader2, User, ArrowLeft, Star, MapPin, Layers, Route as RouteIcon,
   Sparkles, Car, Gauge, Trophy, Crown, Warehouse, Heart, Flame, Cog, Zap, BatteryCharging, Compass, ShieldCheck,
   Flower, PartyPopper, Beer, Ghost, Clover, Sun, Gift, Moon, Palette, Globe,
-  UserPlus, UserCheck, Users, TrendingUp,
+  UserPlus, UserCheck, Users, TrendingUp, Lock,
 } from "lucide-react";
 import api from "@/lib/api";
 import { SkeletonProfile } from "@/components/Skeleton";
@@ -152,6 +152,33 @@ export default function PublicProfilePage() {
   }
   if (!data) {
     return <SkeletonProfile />;
+  }
+
+  if (data.is_private) {
+    return (
+      <div data-testid="public-profile-private">
+        <button
+          data-testid="public-back-btn"
+          onClick={() => navigate(-1)}
+          className="btn-ghost-cozy mb-6 flex items-center gap-2 px-4 py-2"
+        >
+          <ArrowLeft className="h-4 w-4" /> Back
+        </button>
+        <div className="card-cozy mx-auto max-w-md px-6 py-14 text-center">
+          {data.picture ? (
+            <img src={data.picture} alt="" className="mx-auto mb-4 h-20 w-20 rounded-full border-2 border-border object-cover" />
+          ) : (
+            <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full border-2 border-border bg-muted">
+              <User className="h-9 w-9 text-muted-foreground" />
+            </div>
+          )}
+          <h1 className="font-fredoka text-2xl font-bold text-foreground">{data.name || "Driver"}</h1>
+          <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-muted px-4 py-2 font-nunito text-sm font-semibold text-muted-foreground">
+            <Lock className="h-4 w-4" /> This profile is private
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
