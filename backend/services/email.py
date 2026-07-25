@@ -10,7 +10,7 @@ import html as _html
 
 import resend
 
-from core.config import RESEND_API_KEY, RESEND_FROM, APP_URL, ADMIN_INBOX, REPLY_TO
+from core.config import RESEND_API_KEY, RESEND_FROM, APP_URL, ADMIN_INBOX, REPLY_TO, SIGNING_SECRET
 
 logger = logging.getLogger("email")
 
@@ -18,7 +18,7 @@ if RESEND_API_KEY:
     resend.api_key = RESEND_API_KEY
 
 BRAND = "#ff7a45"
-_UNSUB_SECRET = (RESEND_API_KEY or "pixelgarage").encode("utf-8")
+_UNSUB_SECRET = SIGNING_SECRET.encode("utf-8")
 
 # App social accounts (text links in email footers — icons don't render
 # reliably across email clients).
