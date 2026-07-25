@@ -7,7 +7,7 @@ import html as _html
 
 import resend
 
-from core.config import RESEND_API_KEY, RESEND_FROM, APP_URL
+from core.config import RESEND_API_KEY, RESEND_FROM, APP_URL, ADMIN_INBOX
 
 logger = logging.getLogger("email")
 
@@ -55,7 +55,8 @@ def _btn(href: str, label: str) -> str:
 
 async def send_email(to, subject: str, html: str, text: str = None,
                      reply_to: str = None, headers: dict = None) -> bool:
-    """Best-effort send. Returns True on success, False otherwise (never raises)."""
+    """Best-effort send. Returns True on success, False otherwise (never raises).
+    Reply-To defaults to the support inbox so replies to our no-reply address land somewhere real."""
     if not RESEND_API_KEY:
         logger.warning("RESEND_API_KEY not set — skipping email to %s (%s)", to, subject)
         return False
@@ -64,11 +65,10 @@ async def send_email(to, subject: str, html: str, text: str = None,
         "to": [to] if isinstance(to, str) else list(to),
         "subject": subject,
         "html": html,
+        "reply_to": reply_to or ADMIN_INBOX,
     }
     if text:
         params["text"] = text
-    if reply_to:
-        params["reply_to"] = reply_to
     if headers:
         params["headers"] = headers
     try:
@@ -100,6 +100,37 @@ async def send_verification_email(to: str, name: str, verify_url: str) -> bool:
     """
     text = f"Welcome to PixelGarage! Verify your email: {verify_url}\n(This link expires in 24 hours.)"
     return await send_email(to, "Verify your PixelGarage email", _shell("Verify your email", body), text=text)
+
+
+async def send_password_reset_email(to: str, name: str, reset_url: str) -> bool:
+    body = f"""
+    <p style="font-size:15px;line-height:1.6;">Hi {_esc(name) or 'there'},</p>
+    <p style="font-size:15px;line-height:1.6;">We got a request to reset your PixelGarage password. Tap the button below
+    to choose a new one.</p>
+    <p style="margin:24px 0;">{_btn(reset_url, 'Reset my password')}</p>
+    <p style="font-size:13px;color:#8a8a8a;line-height:1.6;">This link expires in 1 hour and can be used once. If the button
+    doesn't work, paste this into your browser:<br><a href="{reset_url}" style="color:{BRAND};word-break:break-all;">{_esc(reset_url)}</a></p>
+    <p style="font-size:13px;color:#8a8a8a;">If you didn't request this, you can safely ignore this email — your password
+    won't change.</p>
+    """
+    text = f"Reset your PixelGarage password: {reset_url}\n(This link expires in 1 hour.)"
+    return await send_email(to, "Reset your PixelGarage password", _shell("Reset your password", body), text=text)
+
+
+async def send_welcome_email(to: str, name: str) -> bool:
+    body = f"""
+    <p style="font-size:15px;line-height:1.6;">Welcome aboard, {_esc(name) or 'driver'}! Your garage is ready. 🚗</p>
+    <p style="font-size:15px;line-height:1.6;">Here's how to get your first pixel-art sprite in under a minute:</p>
+    <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:14px 0;">
+      <tr><td style="padding:8px 0;font-size:15px;line-height:1.5;"><b>1. Snap or upload a car.</b> Any angle works — a clear side-on shot looks best.</td></tr>
+      <tr><td style="padding:8px 0;font-size:15px;line-height:1.5;"><b>2. Let PixelGarage identify it</b> and render a clean, cell-shaded sprite.</td></tr>
+      <tr><td style="padding:8px 0;font-size:15px;line-height:1.5;"><b>3. Pick a background</b> and add it to your collection.</td></tr>
+    </table>
+    <p style="font-size:15px;line-height:1.6;">Tip: real, well-lit vehicles get the sharpest sprites. Spot something rare in the wild? Scan it!</p>
+    <p style="margin:24px 0;">{_btn(APP_URL, 'Scan my first car')}</p>
+    """
+    text = f"Welcome to PixelGarage! Scan your first car: {APP_URL}"
+    return await send_email(to, "Welcome to PixelGarage — scan your first car 🚗", _shell("Welcome to PixelGarage!", body))
 
 
 # --- admin forwarding ----------------------------------------------------------

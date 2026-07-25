@@ -9,6 +9,7 @@ import AuthCallback from "@/components/AuthCallback";
 import Layout from "@/components/Layout";
 import AuthPage from "@/pages/AuthPage";
 import VerifyEmailPage from "@/pages/VerifyEmailPage";
+import ResetPasswordPage from "@/pages/ResetPasswordPage";
 import HomePage from "@/pages/HomePage";
 import ScanPage from "@/pages/ScanPage";
 import GaragePage from "@/pages/GaragePage";
@@ -45,6 +46,7 @@ function AppRouter() {
     <Routes>
       <Route path="/login" element={<AuthPage />} />
       <Route path="/verify-email" element={<VerifyEmailPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/s/:shareId" element={<SharePage />} />
       <Route path="/gs/:shareId" element={<GarageSharePage />} />

@@ -70,6 +70,7 @@ _GUEST_WRITE_ALLOW = {
     "/api/auth/logout", "/api/auth/register", "/api/auth/login",
     "/api/auth/google-session", "/api/auth/demo", "/api/support/dmca",
     "/api/auth/verify-email", "/api/auth/resend-verification",
+    "/api/auth/forgot-password", "/api/auth/reset-password",
     "/api/support/contact", "/api/support/bug",
     # Stripe server-to-server webhook: no browser session/cookie; authenticated
     # by its Stripe-Signature. Must bypass the guest-write block and CSRF.
@@ -233,6 +234,10 @@ async def startup():
     await db.email_verifications.create_index("token_hash", name="email_verify_token")
     await db.email_verifications.create_index("user_id", name="email_verify_user")
     await db.email_verifications.create_index("expires_at_ts", expireAfterSeconds=0, name="email_verify_ttl")
+    # Password reset tokens: looked up by hash, single-use, auto-expire via TTL.
+    await db.password_resets.create_index("token_hash", name="pwreset_token")
+    await db.password_resets.create_index("user_id", name="pwreset_user")
+    await db.password_resets.create_index("expires_at_ts", expireAfterSeconds=0, name="pwreset_ttl")
     # Grandfather all pre-existing accounts as verified so this launch never
     # locks out anyone who registered before email verification existed.
     await db.users.update_many(
