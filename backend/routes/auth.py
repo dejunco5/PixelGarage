@@ -312,6 +312,8 @@ async def google_session(req: GoogleSessionRequest, request: Request, response: 
             "email_verified": True,
             "earned_badges": [],
             "onboarded": False,
+            "terms_accepted_at": datetime.now(timezone.utc).isoformat(),
+            "terms_version": "2026-07-25",
             "created_at": datetime.now(timezone.utc).isoformat(),
         })
         asyncio.create_task(send_welcome_email(email, data.get("name") or ""))
