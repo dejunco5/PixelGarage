@@ -1673,3 +1673,12 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
 ## 2026-07-25l — Record terms acceptance for Google sign-ups (current session)
 - routes/auth.py google_session(): new Google account creation now also persists terms_accepted_at (UTC ISO) + terms_version "2026-07-25", closing the audit-trail gap so ALL account creation paths (email register + Google) record consent. Existing-account Google logins are unchanged (no re-consent). The register-mode UI already gates the Google button on the agreement checkbox.
 - Verified: auth.py parses; backend healthy 200.
+
+## 2026-07-25m — Dependency audit + security-event logging (current session)
+- DEP AUDIT (report only, no risky pinned-core upgrades per env rules):
+  * Backend pip-audit: 22 advisories in litellm 1.80.0 (proxy-server CVEs — app doesn't run litellm proxy; Emergent-pinned wheel), starlette 0.37.2 (8 — coupled to pinned FastAPI, needs coordinated bump), ecdsa 0.19.2 (1 — wontfix timing side-channel). None runtime-exploitable here.
+  * Frontend yarn audit: 87 (58 high) — essentially all transitive react-scripts BUILD/dev deps, not shipped in prod bundle. Fix = migrate off CRA (deferred).
+  * Recommendation: only a planned, tested FastAPI+starlette bump is worth doing later; left deps as-is.
+- SECURITY-EVENT LOGGING (new): core/security_log.py log_security_event() → Python 'security' logger + best-effort db.security_events collection (TTL 90d, index on event). Instrumented: login_failed + login_lockout (scope ip/account) in routes/auth.login; security_revoke_all in not_me_confirm; password_changed in profile.change_password. Never raises into the request path.
+- server.py startup creates security_events indexes (event, created_at TTL 90d).
+- Verified: failed login writes a login_failed doc with IP; TTL index present; backend healthy 200.

@@ -271,6 +271,10 @@ async def startup():
     await db.alert_tokens.create_index("nonce", name="alert_token_nonce")
     await db.alert_tokens.create_index("user_id", name="alert_token_user")
     await db.alert_tokens.create_index("expires_at_ts", expireAfterSeconds=0, name="alert_token_ttl")
+    # Security audit trail (failed logins, lockouts, revoke-all, password change);
+    # retained ~90 days then auto-pruned.
+    await db.security_events.create_index("event", name="security_event_type")
+    await db.security_events.create_index("created_at", expireAfterSeconds=90 * 24 * 3600, name="security_event_ttl")
     # Email verification tokens: looked up by hash, auto-expire via TTL.
     await db.email_verifications.create_index("token_hash", name="email_verify_token")
     await db.email_verifications.create_index("user_id", name="email_verify_user")
