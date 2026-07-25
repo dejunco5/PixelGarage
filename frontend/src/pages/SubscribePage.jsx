@@ -1,17 +1,22 @@
 import { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { toast } from "sonner";
-import { Crown, Heart, Check, Loader2, Sparkles } from "lucide-react";
+import { Crown, Heart, Check, Loader2, Sparkles, ShieldCheck } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { previewPrices, openSubscribeCheckout } from "@/lib/paddle";
 import { tiers, UNKNOWN_COUNTRY } from "@/config/tiers";
 
 const TIER_ICON = { Pro: Crown, Supporter: Heart };
+const fmtDate = (d) => (d ? new Date(d).toLocaleDateString() : null);
 
 export default function SubscribePage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const isAdmin = !!user?.is_admin;
+  const isSupporter = !!user?.is_supporter;
+  const isProOnly = !!user?.is_pro && !isSupporter && !isAdmin;
+  const topTierMember = isAdmin || isSupporter; // nothing left to buy
   const [period, setPeriod] = useState("month");
   const [priceMap, setPriceMap] = useState({}); // priceId -> formatted total string
   const [rawMap, setRawMap] = useState({}); // priceId -> raw total (minor units)
@@ -88,6 +93,53 @@ export default function SubscribePage() {
     }
   };
 
+  // Top-tier members (Supporter) and admins have nothing to buy — show status only.
+  if (topTierMember) {
+    return (
+      <div className="mx-auto max-w-lg px-4 py-16" data-testid="subscribe-page">
+        <div
+          className="flex flex-col items-center gap-4 rounded-2xl border-2 border-primary bg-card p-10 text-center shadow-lg"
+          data-testid="member-status-panel"
+        >
+          <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+            {isAdmin ? <ShieldCheck className="h-8 w-8" /> : <Heart className="h-8 w-8 fill-current" />}
+          </span>
+          {isAdmin ? (
+            <>
+              <h1 className="font-fredoka text-3xl font-bold text-foreground" data-testid="member-status-title">
+                All perks included
+              </h1>
+              <p className="font-nunito text-base text-muted-foreground">
+                As an admin you have every Pro and Supporter perk. There's nothing to subscribe to.
+              </p>
+            </>
+          ) : (
+            <>
+              <h1 className="font-fredoka text-3xl font-bold text-foreground" data-testid="member-status-title">
+                You're a Supporter
+              </h1>
+              <p className="font-nunito text-base text-muted-foreground" data-testid="member-status-detail">
+                Thank you for backing PixelGarage! You have every perk.
+                {user?.supporter_until && (
+                  <> Your Supporter plan is active until{" "}
+                    <span className="font-semibold text-foreground">{fmtDate(user.supporter_until)}</span>.
+                  </>
+                )}
+              </p>
+            </>
+          )}
+          <Link
+            to="/home"
+            data-testid="member-status-continue"
+            className="mt-2 rounded-xl border-2 border-primary bg-primary px-6 py-3 font-fredoka text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90"
+          >
+            Continue to PixelGarage
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-5xl px-4 py-10" data-testid="subscribe-page">
       <div className="mb-8 text-center">
@@ -95,6 +147,22 @@ export default function SubscribePage() {
         <p className="mt-3 font-nunito text-base text-muted-foreground">
           Support PixelGarage and unlock members-only perks. Cancel anytime.
         </p>
+
+        {isProOnly && (
+          <div
+            className="mx-auto mt-6 flex max-w-md items-center justify-center gap-2 rounded-xl border-2 border-primary/40 bg-primary/5 px-4 py-3"
+            data-testid="pro-active-banner"
+          >
+            <Crown className="h-4 w-4 shrink-0 text-primary" />
+            <p className="font-nunito text-sm text-foreground">
+              You're <span className="font-bold">Pro</span>
+              {user?.pro_until && (
+                <> — active until <span className="font-semibold">{fmtDate(user.pro_until)}</span></>
+              )}
+              . Upgrade to Supporter below for even more.
+            </p>
+          </div>
+        )}
 
         {/* Billing period toggle */}
         <div className="mt-6 inline-flex rounded-full border-2 border-border bg-card p-1" data-testid="billing-toggle">
@@ -138,6 +206,7 @@ export default function SubscribePage() {
             const Icon = TIER_ICON[tier.name] || Sparkles;
             const priceId = tier.priceId[period];
             const priceStr = priceMap[priceId];
+            const isCurrent = isProOnly && tier.name === "Pro";
             return (
               <div
                 key={tier.name}
@@ -180,16 +249,24 @@ export default function SubscribePage() {
 
                 <button
                   data-testid={`subscribe-btn-${tier.name.toLowerCase()}`}
-                  disabled={checkingOut === tier.name || !priceStr}
+                  disabled={checkingOut === tier.name || !priceStr || isCurrent}
                   onClick={() => subscribe(tier)}
                   className={`inline-flex items-center justify-center gap-2 rounded-xl border-2 px-5 py-3 font-fredoka text-sm font-bold transition-opacity hover:opacity-90 disabled:opacity-50 ${
-                    tier.highlight
+                    isCurrent
+                      ? "border-border bg-muted text-muted-foreground"
+                      : tier.highlight
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-foreground bg-foreground text-background"
                   }`}
                 >
                   {checkingOut === tier.name ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                  Subscribe
+                  {isCurrent ? (
+                    <>
+                      <Check className="h-4 w-4" /> Current plan
+                    </>
+                  ) : (
+                    "Subscribe"
+                  )}
                 </button>
               </div>
             );
