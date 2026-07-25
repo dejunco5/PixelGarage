@@ -6,7 +6,7 @@ import {
   Trash2, Check, Circle, Archive, ArchiveRestore, CheckCheck, Inbox, Bug, Gem,
   CalendarDays, EyeOff, Eye, Ban, Flag, MapPin, Activity, UserPlus, Heart,
   PartyPopper, ChevronLeft, ChevronRight, AlertTriangle, Sparkles, Globe, Wrench,
-  Lock, Unlock, UserX,
+  Lock, Unlock, UserX, ShieldQuestion, KeyRound,
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -19,7 +19,16 @@ const TABS = [
   { id: "dmca", label: "DMCA requests", Icon: ShieldAlert },
   { id: "contact", label: "Messages", Icon: MessageSquare },
   { id: "bug", label: "Bug reports", Icon: Bug },
+  { id: "security", label: "Security", Icon: Activity },
 ];
+
+// Human-friendly labels + tone for each security-event type.
+const SECURITY_EVENTS = {
+  login_failed: { label: "Failed login", tone: "secondary", Icon: ShieldQuestion },
+  login_lockout: { label: "Lockout", tone: "primary", Icon: Ban },
+  security_revoke_all: { label: "Sessions revoked", tone: "primary", Icon: ShieldCheck },
+  password_changed: { label: "Password changed", tone: "secondary", Icon: KeyRound },
+};
 
 // Particle-effect labels for the calendar view.
 const EFFECT_LABELS = {
@@ -169,6 +178,9 @@ export default function AdminPage() {
   const [calYear, setCalYear] = useState(new Date().getFullYear());
   const [cleanupBusy, setCleanupBusy] = useState(false);
   const [cleanupPreview, setCleanupPreview] = useState(null);
+  const [securityEvents, setSecurityEvents] = useState([]);
+  const [securitySummary, setSecuritySummary] = useState({});
+  const [securityFilter, setSecurityFilter] = useState("");
 
   const setterFor = (kind) => (kind === "dmca" ? setDmca : kind === "bug" ? setBugs : setContact);
 
@@ -236,6 +248,19 @@ export default function AdminPage() {
       setHolidayCal(data);
     } catch {
       toast.error("Couldn't load the holiday calendar.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const loadSecurityEvents = useCallback(async (evt) => {
+    setLoading(true);
+    try {
+      const { data } = await api.get(`/admin/security-events?event=${encodeURIComponent(evt || "")}&limit=200`);
+      setSecurityEvents(data.events || []);
+      setSecuritySummary(data.summary || {});
+    } catch {
+      toast.error("Couldn't load the security audit log.");
     } finally {
       setLoading(false);
     }
@@ -310,8 +335,9 @@ export default function AdminPage() {
     if (tab === "dmca") loadInbox("dmca", archived);
     if (tab === "contact") loadInbox("contact", archived);
     if (tab === "bug") loadInbox("bug", archived);
+    if (tab === "security") loadSecurityEvents(securityFilter);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, archived, segment, calYear, user?.is_admin]);
+  }, [tab, archived, segment, calYear, securityFilter, user?.is_admin]);
 
   // Keep tab badges in sync whenever any admin action pokes the count (report
   // handlers, inbox read/archive, mark-all-read all dispatch this event).
@@ -1065,7 +1091,7 @@ export default function AdminPage() {
             )}
           </div>
         </div>
-      ) : (
+      ) : tab === "bug" ? (
         <div>
           {inboxToolbar("bug", bugs)}
           <div data-testid="admin-bug-list" className="flex flex-col gap-3">
@@ -1108,6 +1134,78 @@ export default function AdminPage() {
                   </div>
                 </div>
               ))
+            )}
+          </div>
+        </div>
+      ) : (
+        <div data-testid="admin-security-panel">
+          <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {Object.entries(SECURITY_EVENTS).map(([key, meta]) => {
+              const Icon = meta.Icon;
+              return (
+                <div
+                  key={key}
+                  data-testid={`admin-security-stat-${key}`}
+                  className="rounded-xl border-2 border-border bg-card p-4"
+                >
+                  <div className="mb-1 flex items-center gap-2 text-muted-foreground">
+                    <Icon className="h-4 w-4" />
+                    <span className="font-vt323 text-xs uppercase tracking-wider">{meta.label}</span>
+                  </div>
+                  <p className="font-fredoka text-2xl font-bold text-foreground">{securitySummary[key] || 0}</p>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="mb-4 flex flex-wrap gap-2">
+            {[{ id: "", label: "All events" }, ...Object.entries(SECURITY_EVENTS).map(([id, m]) => ({ id, label: m.label }))].map((f) => (
+              <button
+                key={f.id || "all"}
+                data-testid={`admin-security-filter-${f.id || "all"}`}
+                onClick={() => setSecurityFilter(f.id)}
+                className={`rounded-lg border-2 px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors ${
+                  securityFilter === f.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+
+          <p className="mb-3 font-nunito text-xs text-muted-foreground">
+            Rolling 90-day audit trail (auto-expires). Showing the {securityEvents.length} most recent
+            {securityFilter ? ` ${SECURITY_EVENTS[securityFilter]?.label.toLowerCase()}` : ""} events.
+          </p>
+
+          <div data-testid="admin-security-list" className="flex flex-col gap-2">
+            {securityEvents.length === 0 ? (
+              <p className="font-nunito text-sm text-muted-foreground">No security events recorded yet.</p>
+            ) : (
+              securityEvents.map((e, i) => {
+                const meta = SECURITY_EVENTS[e.event] || { label: e.event, tone: "secondary" };
+                return (
+                  <div
+                    key={`${e.ts}-${i}`}
+                    data-testid={`admin-security-item-${i}`}
+                    className="rounded-xl border-2 border-border bg-card p-3.5"
+                  >
+                    <div className="mb-1.5 flex flex-wrap items-center gap-2">
+                      <Badge tone={meta.tone}>{meta.label}</Badge>
+                      <span className="font-nunito text-xs text-muted-foreground">
+                        {e.ts ? new Date(e.ts).toLocaleString() : ""}
+                      </span>
+                    </div>
+                    <dl className="grid gap-0.5 font-mono text-xs text-muted-foreground">
+                      {e.email && <div className="flex gap-2"><dt className="shrink-0 text-foreground">email:</dt><dd className="break-all">{e.email}</dd></div>}
+                      {e.user_id && <div className="flex gap-2"><dt className="shrink-0 text-foreground">user_id:</dt><dd className="break-all">{e.user_id}</dd></div>}
+                      {e.scope && <div className="flex gap-2"><dt className="shrink-0 text-foreground">scope:</dt><dd>{e.scope}</dd></div>}
+                      {e.ip && <div className="flex gap-2"><dt className="shrink-0 text-foreground">ip:</dt><dd className="break-all">{e.ip}</dd></div>}
+                      {e.ua && <div className="flex gap-2"><dt className="shrink-0 text-foreground">agent:</dt><dd className="break-all">{e.ua}</dd></div>}
+                    </dl>
+                  </div>
+                );
+              })
             )}
           </div>
         </div>

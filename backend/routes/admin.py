@@ -423,6 +423,27 @@ async def admin_counts(_: dict = Depends(require_admin)):
     }
 
 
+@router.get("/admin/security-events")
+async def list_security_events(event: str = "", limit: int = 100, _: dict = Depends(require_admin)):
+    """Recent entries from the 90-day-TTL security audit trail (logins, lockouts, revokes, password changes)."""
+    q = {}
+    if event:
+        q["event"] = event
+    limit = max(1, min(limit, 500))
+    events = await db.security_events.find(
+        q, {"_id": 0, "created_at": 0}
+    ).sort("ts", -1).limit(limit).to_list(limit)
+    summary_rows = await db.security_events.aggregate([
+        {"$group": {"_id": "$event", "n": {"$sum": 1}}},
+        {"$sort": {"n": -1}},
+    ]).to_list(50)
+    return {
+        "events": events,
+        "summary": {r["_id"]: r["n"] for r in summary_rows if r["_id"]},
+        "total": sum(r["n"] for r in summary_rows if r["_id"]),
+    }
+
+
 @router.get("/admin/bug")
 async def list_bug(archived: bool = False, _: dict = Depends(require_admin)):
     q = {"archived": True} if archived else {"archived": {"$ne": True}}
