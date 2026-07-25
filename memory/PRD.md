@@ -770,3 +770,9 @@ Verified by testing agent iter46: 100% frontend, all PASS, zero bugs (incl. real
 - PRIVATE ROUTES: new "private" visibility (owner-only, GET 404s non-owners); new routes DEFAULT to Private. 3-way visibility UI (Private/Unlisted/Public) in save dialog + detail + cards. Vehicle notes now show a "Only you can see this" pill; route notes show a "visible when shared/public" helper.
 - ACCOUNT CLEANUP: demo@pixelgarage.app + all guests purged (preview); demo seeding disabled (ADMIN_EMAIL/PASSWORD blanked). Only founder admin remains. Guest demo-mode kept (24h auto-prune). Prod cleanup steps + reusable script /app/scripts/cleanup_demo_accounts.py — see CHANGELOG 2026-07-23.
 - OPEN P3 (from audit, not yet done): moderation fails-open on API outage; no CSRF token (mitigated by SameSite=Lax); /api/media public proxy (safe via random UUIDs).
+
+## 2026-07-25c — Second security-audit follow-ups (DONE, testing agent iter120 11/11)
+- Forgot-password per-IP throttle (8/60min) + 90s per-email cooldown; enumeration-safe (checked before DB lookup). See core/ratelimit.py, routes/auth.py.
+- Global security response headers via server.py `security_headers` middleware (nosniff, X-Frame-Options DENY, HSTS, Referrer-Policy, conservative CSP).
+- Email unsubscribe split: GET = non-mutating confirmation page, POST = mutation (RFC 8058 one-click). routes/profile.py + services/email.py `unsub_headers()`.
+- REMAINING audit P3 (NOT requested): account enumeration on register 409 / unverified-login response; theoretical stored-image SSRF DNS-rebinding (own record only, response not returned). Deferred — no scope creep.
