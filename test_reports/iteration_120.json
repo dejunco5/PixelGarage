@@ -1,0 +1,25 @@
+{
+  "summary": "Iter 120 — Security hardening regression (backend only). Wrote pytest suite covering all three approved fixes: (1) global security response headers, (2) per-IP forgot-password throttle (8/hr), (3) RFC-8058 unsubscribe GET-confirm + POST-mutate split. All 11 tests pass (11/11).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_iter120_security_hardening.py",
+    "/app/test_reports/pytest/iter120.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py security_headers middleware uses setdefault — good (won't clobber per-route overrides like Set-Cookie).",
+    "profile.py email_unsubscribe_page/confirm correctly separated: GET renders confirmation form, POST performs the mutation. Both use the same verify_unsub_token HMAC path.",
+    "core/ratelimit.py enforce_forgot_password_rate stores an event BEFORE checking the cap only when under the cap (order: count-then-insert). Verified: response is identical {ok:true} regardless of whether the email exists — good enumeration resistance.",
+    "profile.py: get_profile is ~55 lines but the file is now 564 lines — still acceptable, but continuing growth. No action needed yet.",
+    "auth.py forgot_password: enforce_forgot_password_rate() is called BEFORE the DB lookup, so both hit and miss cases produce identical timing/response — correct."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter120_security_hardening.py (new)"],
+  "success_rate": {"backend": "100% (11/11)", "frontend": "N/A (skipped per request)"},
+  "test_credentials": "Founder darkeyedjunco510@icloud.com (persistent). Throwaway registrations qa_iter120_* cleaned up in tests.",
+  "seed_data_creation": "Two throwaway accounts (qa_iter120_*@example.com) created and deleted within tests. Founder emailDigest temporarily set to 'daily' during POST-mutation test then restored to 'off' (verified post-run: emailDigest = off).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Regression suite at /app/backend/tests/test_iter120_security_hardening.py runs against REACT_APP_BACKEND_URL. Requires env var when invoked directly: `REACT_APP_BACKEND_URL=... python3 -m pytest ...`. Founder's emailDigest is 'off' by default — restore to 'off' if you flip it. The forgot-password throttle collection is `forgot_pw_rate_events` with a 3600s TTL; if you need to reset per-IP counters mid-testing, drop matching docs by ip.",
+  "rca of the issue": "N/A — all three security fixes verified working: headers present on both /api/ and /api/auth/session (JSON body uncorrupted), forgot-password produced identical {ok:true} 200 for existing founder email vs unknown addresses and eventually 429 after cap, register hard-gate returns verification_sent (no cookies), login on unverified returns 403 with code=email_unverified, GET /api/email/unsubscribe returns 200 HTML with 'Yes, unsubscribe' form button and does NOT mutate preferences.emailDigest, POST /api/email/unsubscribe with valid token flipped 'daily'→'off' (matched_count>0), POST from a cookie-less session was NOT blocked by demo_readonly/CSRF (guest-write allowlist working), invalid tokens return 400 'Link problem' for both GET and POST."
+}

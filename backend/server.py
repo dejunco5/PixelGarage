@@ -72,6 +72,9 @@ _GUEST_WRITE_ALLOW = {
     "/api/auth/verify-email", "/api/auth/resend-verification",
     "/api/auth/forgot-password", "/api/auth/reset-password",
     "/api/support/contact", "/api/support/bug",
+    # Login-free, signed-token unsubscribe confirmation POST (RFC 8058 one-click).
+    # Authenticated by the HMAC token in the URL, not a browser session/CSRF.
+    "/api/email/unsubscribe",
     # Stripe server-to-server webhook: no browser session/cookie; authenticated
     # by its Stripe-Signature. Must bypass the guest-write block and CSRF.
     "/api/webhook/stripe",
@@ -132,6 +135,31 @@ async def demo_readonly(request, call_next):
                     },
                 )
     return await call_next(request)
+
+
+# Global security response headers. HSTS is safe here (all traffic is HTTPS via
+# the ingress and production is HTTPS-only). The CSP is conservative: the API
+# serves JSON plus a few self-contained HTML pages (unsubscribe confirmation,
+# crawler share pages that fall back to <meta refresh> for redirects).
+_SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    "X-Permitted-Cross-Domain-Policies": "none",
+    "Content-Security-Policy": (
+        "default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+    ),
+}
+
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    response = await call_next(request)
+    for k, v in _SECURITY_HEADERS.items():
+        response.headers.setdefault(k, v)
+    return response
 
 
 @app.on_event("startup")
@@ -230,6 +258,9 @@ async def startup():
     # Support/bug/DMCA anti-spam throttle events; auto-expire after their window.
     await db.support_rate_events.create_index("ip", name="support_rate_ip")
     await db.support_rate_events.create_index("ts", expireAfterSeconds=3600 + 600, name="support_rate_ttl")
+    # Forgot-password anti-abuse throttle events; auto-expire after their window.
+    await db.forgot_pw_rate_events.create_index("ip", name="forgot_pw_rate_ip")
+    await db.forgot_pw_rate_events.create_index("ts", expireAfterSeconds=3600 + 600, name="forgot_pw_rate_ttl")
     # Email verification tokens: looked up by hash, auto-expire via TTL.
     await db.email_verifications.create_index("token_hash", name="email_verify_token")
     await db.email_verifications.create_index("user_id", name="email_verify_user")
