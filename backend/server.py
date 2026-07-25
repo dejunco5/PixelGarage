@@ -1,6 +1,7 @@
 import uuid
 import logging
 import asyncio
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
 from fastapi import FastAPI, APIRouter
@@ -38,7 +39,14 @@ from core.digest import start_engagement_scheduler
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await _run_startup()
+    yield
+    _run_shutdown()
+
+
+app = FastAPI(lifespan=lifespan)
 api_router = APIRouter(prefix="/api")
 
 
@@ -165,8 +173,7 @@ async def security_headers(request, call_next):
     return response
 
 
-@app.on_event("startup")
-async def startup():
+async def _run_startup():
     try:
         from services.storage import init_storage
         await asyncio.to_thread(init_storage)
@@ -275,6 +282,9 @@ async def startup():
     # retained ~90 days then auto-pruned.
     await db.security_events.create_index("event", name="security_event_type")
     await db.security_events.create_index("created_at", expireAfterSeconds=90 * 24 * 3600, name="security_event_ttl")
+    # Admin IP blocklist: unique per IP, auto-expires via TTL on expires_at.
+    await db.blocked_ips.create_index("ip", unique=True, name="blocked_ips_ip")
+    await db.blocked_ips.create_index("expires_at", expireAfterSeconds=0, name="blocked_ips_ttl")
     # Email verification tokens: looked up by hash, auto-expire via TTL.
     await db.email_verifications.create_index("token_hash", name="email_verify_token")
     await db.email_verifications.create_index("user_id", name="email_verify_user")
@@ -327,6 +337,5 @@ async def startup():
     start_engagement_scheduler()
 
 
-@app.on_event("shutdown")
-async def shutdown_db_client():
+def _run_shutdown():
     client.close()

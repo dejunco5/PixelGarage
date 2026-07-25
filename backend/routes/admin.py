@@ -1,10 +1,12 @@
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Request
 from pydantic import BaseModel, EmailStr
 import re
 
 from core.db import db
 from core.config import BOOTSTRAP_ADMIN_EMAIL
 from core.deps import require_admin
+from core.ratelimit import client_ip
+from core.ip_blocklist import block_ip, unblock_ip, list_blocked_ips, normalize_ip
 from services.users import user_is_admin, user_is_pro, user_is_founder, user_is_supporter
 from models.schemas import ReportClear
 from holidays import holiday_calendar, coverage_status, active_holiday
@@ -463,6 +465,44 @@ async def list_security_events(event: str = "", limit: int = 100, _: dict = Depe
         "total": sum(r["n"] for r in summary_rows if r["_id"]),
         "top_ips": top_ips,
     }
+
+
+class BlockIpRequest(BaseModel):
+    ip: str
+    hours: int = 24
+    reason: str | None = None
+    confirm_self_lockout: bool = False
+
+
+@router.get("/admin/security/blocked-ips")
+async def admin_list_blocked_ips(_: dict = Depends(require_admin)):
+    return {"blocked": await list_blocked_ips()}
+
+
+@router.post("/admin/security/block-ip")
+async def admin_block_ip(req: BlockIpRequest, request: Request, admin: dict = Depends(require_admin)):
+    ip = normalize_ip(req.ip)
+    if not ip:
+        raise HTTPException(status_code=400, detail="Invalid IP address.")
+    hours = max(1, min(int(req.hours or 24), 168))
+    admin_ip = normalize_ip(client_ip(request))
+    # Safety: don't let an admin lock themselves out without a deliberate confirm.
+    if not req.confirm_self_lockout and admin_ip and admin_ip == ip:
+        raise HTTPException(status_code=400, detail={
+            "code": "self_lockout",
+            "message": "That's your current IP — blocking it will lock you out of login from this network.",
+        })
+    doc = await block_ip(ip, hours, admin.get("user_id"), admin.get("email"), req.reason)
+    return {"ok": True, "ip": ip, "expires_at": doc["expires_at"].isoformat()}
+
+
+@router.post("/admin/security/unblock-ip")
+async def admin_unblock_ip(req: BlockIpRequest, _: dict = Depends(require_admin)):
+    ip = normalize_ip(req.ip)
+    if not ip:
+        raise HTTPException(status_code=400, detail="Invalid IP address.")
+    await unblock_ip(ip)
+    return {"ok": True, "ip": ip}
 
 
 @router.get("/admin/bug")

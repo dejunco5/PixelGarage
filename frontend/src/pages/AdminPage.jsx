@@ -26,6 +26,7 @@ const TABS = [
 const SECURITY_EVENTS = {
   login_failed: { label: "Failed login", tone: "secondary", Icon: ShieldQuestion },
   login_lockout: { label: "Lockout", tone: "primary", Icon: Ban },
+  login_ip_blocked: { label: "IP blocked", tone: "primary", Icon: ShieldAlert },
   security_revoke_all: { label: "Sessions revoked", tone: "primary", Icon: ShieldCheck },
   password_changed: { label: "Password changed", tone: "secondary", Icon: KeyRound },
 };
@@ -181,7 +182,9 @@ export default function AdminPage() {
   const [securityEvents, setSecurityEvents] = useState([]);
   const [securitySummary, setSecuritySummary] = useState({});
   const [securityTopIps, setSecurityTopIps] = useState([]);
+  const [blockedIps, setBlockedIps] = useState([]);
   const [securityFilter, setSecurityFilter] = useState("");
+  const [busyIp, setBusyIp] = useState(null);
 
   const setterFor = (kind) => (kind === "dmca" ? setDmca : kind === "bug" ? setBugs : setContact);
 
@@ -257,16 +260,57 @@ export default function AdminPage() {
   const loadSecurityEvents = useCallback(async (evt) => {
     setLoading(true);
     try {
-      const { data } = await api.get(`/admin/security-events?event=${encodeURIComponent(evt || "")}&limit=200`);
-      setSecurityEvents(data.events || []);
-      setSecuritySummary(data.summary || {});
-      setSecurityTopIps(data.top_ips || []);
+      const [ev, bl] = await Promise.all([
+        api.get(`/admin/security-events?event=${encodeURIComponent(evt || "")}&limit=200`),
+        api.get("/admin/security/blocked-ips"),
+      ]);
+      setSecurityEvents(ev.data.events || []);
+      setSecuritySummary(ev.data.summary || {});
+      setSecurityTopIps(ev.data.top_ips || []);
+      setBlockedIps(bl.data.blocked || []);
     } catch {
       toast.error("Couldn't load the security audit log.");
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const blockIp = async (ip, confirmSelf = false) => {
+    setBusyIp(ip);
+    try {
+      await api.post("/admin/security/block-ip", { ip, hours: 24, confirm_self_lockout: confirmSelf });
+      toast.success(`Blocked ${ip} for 24 hours`);
+      loadSecurityEvents(securityFilter);
+    } catch (e) {
+      const detail = e?.response?.data?.detail;
+      if (e?.response?.status === 400 && detail?.code === "self_lockout") {
+        const ok = await confirm({
+          title: "Block your own IP?",
+          description: "This is your current network — you'll be locked out of login from here for 24 hours. Continue?",
+          confirmText: "Block anyway",
+          destructive: true,
+        });
+        if (ok) return blockIp(ip, true);
+      } else {
+        toast.error("Couldn't block that IP. Please try again.");
+      }
+    } finally {
+      setBusyIp(null);
+    }
+  };
+
+  const unblockIp = async (ip) => {
+    setBusyIp(ip);
+    try {
+      await api.post("/admin/security/unblock-ip", { ip });
+      toast.success(`Unblocked ${ip}`);
+      loadSecurityEvents(securityFilter);
+    } catch {
+      toast.error("Couldn't unblock that IP. Please try again.");
+    } finally {
+      setBusyIp(null);
+    }
+  };
 
   const clearReports = async (r) => {
     const key = `${r.target_type}:${r.target_id}`;
@@ -1183,35 +1227,91 @@ export default function AdminPage() {
                 <span className="font-nunito text-xs text-muted-foreground">— repeated failed logins &amp; lockouts</span>
               </div>
               <div className="flex flex-col gap-2">
-                {securityTopIps.map((r, i) => (
-                  <button
-                    key={r.ip}
-                    data-testid={`admin-security-ip-${i}`}
-                    onClick={() => setSecurityFilter("login_failed")}
-                    title="Filter to failed logins"
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border-2 border-border bg-card px-3 py-2 text-left transition-colors hover:border-primary"
+                {securityTopIps.map((r, i) => {
+                  const isBlocked = blockedIps.some((b) => b.ip === r.ip);
+                  return (
+                    <div
+                      key={r.ip}
+                      data-testid={`admin-security-ip-${i}`}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border-2 border-border bg-card px-3 py-2"
+                    >
+                      <button
+                        onClick={() => setSecurityFilter("login_failed")}
+                        title="Filter to failed logins"
+                        className="flex items-center gap-2 rounded transition-opacity hover:opacity-70"
+                      >
+                        <Globe className="h-3.5 w-3.5 text-muted-foreground" />
+                        <span className="font-mono text-sm text-foreground">{r.ip}</span>
+                        {r.targets > 1 && (
+                          <span className="font-nunito text-xs text-muted-foreground">· {r.targets} accounts</span>
+                        )}
+                      </button>
+                      <div className="flex items-center gap-2">
+                        <span data-testid={`admin-security-ip-failed-${i}`} className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 font-fredoka text-xs font-bold text-destructive">
+                          {r.failed} failed
+                        </span>
+                        {r.lockouts > 0 && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 font-fredoka text-xs font-bold text-amber-600 dark:text-amber-400">
+                            {r.lockouts} lockout{r.lockouts > 1 ? "s" : ""}
+                          </span>
+                        )}
+                        {isBlocked ? (
+                          <button
+                            data-testid={`admin-security-unblock-${i}`}
+                            disabled={busyIp === r.ip}
+                            onClick={() => unblockIp(r.ip)}
+                            className="inline-flex items-center gap-1 rounded-lg border-2 border-border bg-muted px-2.5 py-1 font-fredoka text-xs font-semibold text-foreground transition-colors hover:bg-card disabled:opacity-50"
+                          >
+                            <Unlock className="h-3 w-3" /> Unblock
+                          </button>
+                        ) : (
+                          <button
+                            data-testid={`admin-security-block-${i}`}
+                            disabled={busyIp === r.ip}
+                            onClick={() => blockIp(r.ip)}
+                            className="inline-flex items-center gap-1 rounded-lg border-2 border-destructive bg-destructive/10 px-2.5 py-1 font-fredoka text-xs font-semibold text-destructive transition-colors hover:bg-destructive hover:text-white disabled:opacity-50"
+                          >
+                            <Ban className="h-3 w-3" /> Block 24h
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {blockedIps.length > 0 && (
+            <div data-testid="admin-security-blocked-ips" className="mb-5 rounded-xl border-2 border-destructive/40 bg-destructive/5 p-4">
+              <div className="mb-3 flex items-center gap-2 text-foreground">
+                <ShieldAlert className="h-4 w-4 text-destructive" />
+                <span className="font-fredoka text-sm font-bold">Currently blocked IPs</span>
+                <span className="font-nunito text-xs text-muted-foreground">— login rejected until they expire</span>
+              </div>
+              <div className="flex flex-col gap-2">
+                {blockedIps.map((b, i) => (
+                  <div
+                    key={b.ip}
+                    data-testid={`admin-security-blocked-${i}`}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border-2 border-border bg-card px-3 py-2"
                   >
                     <div className="flex items-center gap-2">
-                      <Globe className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span className="font-mono text-sm text-foreground">{r.ip}</span>
-                      {r.targets > 1 && (
-                        <span className="font-nunito text-xs text-muted-foreground">· {r.targets} accounts</span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span data-testid={`admin-security-ip-failed-${i}`} className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 font-fredoka text-xs font-bold text-destructive">
-                        {r.failed} failed
-                      </span>
-                      {r.lockouts > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 font-fredoka text-xs font-bold text-amber-600 dark:text-amber-400">
-                          {r.lockouts} lockout{r.lockouts > 1 ? "s" : ""}
-                        </span>
-                      )}
+                      <Ban className="h-3.5 w-3.5 text-destructive" />
+                      <span className="font-mono text-sm text-foreground">{b.ip}</span>
                       <span className="font-nunito text-xs text-muted-foreground">
-                        {r.last ? new Date(r.last).toLocaleString() : ""}
+                        expires {b.expires_at ? new Date(b.expires_at).toLocaleString() : ""}
                       </span>
                     </div>
-                  </button>
+                    <button
+                      data-testid={`admin-security-blocked-unblock-${i}`}
+                      disabled={busyIp === b.ip}
+                      onClick={() => unblockIp(b.ip)}
+                      className="inline-flex items-center gap-1 rounded-lg border-2 border-border bg-muted px-2.5 py-1 font-fredoka text-xs font-semibold text-foreground transition-colors hover:bg-card disabled:opacity-50"
+                    >
+                      <Unlock className="h-3 w-3" /> Unblock
+                    </button>
+                  </div>
                 ))}
               </div>
             </div>
