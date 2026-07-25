@@ -1,0 +1,24 @@
+{
+  "summary": "Iter116 — verified email-verification hard-gate + Resend forwarding + email-digest opt-in. All 8 backend pytest assertions pass and all frontend UI flows pass on the preview URL (https://garage-demo.preview.emergentagent.com).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_iter116_email_verify.py",
+    "/app/test_reports/pytest/iter116.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "services/email.py logs 'Invalid `to` field ... example.com' at ERROR level for every throwaway test address — that's noisy but Resend-domain behavior, not a code bug (sends are fire-and-forget, request still returns 200). Consider downgrading Resend send failures to WARNING to avoid alert fatigue.",
+    "/auth/resend-verification correctly returns generic 200 to avoid account-enumeration. Confirmed.",
+    "/auth/verify-email is idempotent (token single-use, deleted on success/expiry). Good.",
+    "Settings PUT /api/settings persists preferences.emailDigest correctly (verified via /auth/me after PUT)."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter116_email_verify.py"],
+  "success_rate": {"backend": "100% (8/8)", "frontend": "100% (6/6 flows)"},
+  "test_credentials": "Throwaway UI account was cleaned up. Test creates its own qa_iter116_* / qa_ui116_* accounts and cleans up in module fixture.",
+  "seed_data_creation": "None (throwaway accounts created and cleaned up).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Backend regression file at /app/backend/tests/test_iter116_email_verify.py covers: register→verification_sent (no cookies), login-before-verify→403 email_unverified, resend-verification generic 200 (existing + unknown email), verify-email bad token→400, token-injection full-verify→session set + subsequent login works, PUT /settings emailDigest=daily persists via /auth/me, POST /support/contact guest→200. Run with: REACT_APP_BACKEND_URL=<preview> pytest tests/test_iter116_email_verify.py. Frontend UI flows verified via Playwright: /login register → verify-pending, resend-msg, verify-back-btn, login-blocked-shows-pending, /verify-email?token=<bad>→verify-error, /verify-email?token=<real>→verify-success→/home logged in, Settings→email-digest-daily persists across reload (bg-primary highlight + /auth/me preferences.emailDigest='daily').",
+  "rca of the issue": "N/A — no issues found."
+}

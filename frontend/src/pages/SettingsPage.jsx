@@ -6,7 +6,7 @@ import {
   MapPin, EyeOff, Ruler, Thermometer, Trash2, AlertTriangle, Loader2, Download,
   MonitorSmartphone, LocateFixed, Navigation, RotateCcw, Eraser,
   Bell, Heart, Gem, Milestone, Award, Target, Flame, Sparkles, KeyRound, PartyPopper, UserPlus,
-  Volume2, VolumeX, Globe, ChevronDown,
+  Volume2, VolumeX, Globe, ChevronDown, Mail,
 } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 import { setSfxEnabled, playSfx } from "@/lib/sfx";
@@ -119,6 +119,14 @@ export default function SettingsPage() {
   const [resettingProgress, setResettingProgress] = useState(false);
   const [startingFresh, setStartingFresh] = useState(false);
   const [notifPrefs, setNotifPrefs] = useState(() => user?.preferences?.notifPrefs || {});
+  const [emailDigest, setEmailDigest] = useState(() => user?.preferences?.emailDigest || "off");
+
+  const changeDigest = (value) => {
+    setEmailDigest(value);
+    api.put("/settings", { emailDigest: value })
+      .then(() => setUser((u) => (u ? { ...u, preferences: { ...(u.preferences || {}), emailDigest: value } } : u)))
+      .catch(() => toast.error("Couldn't save that preference. Please try again."));
+  };
 
   const toggleNotif = (key, v) => {
     const next = { ...notifPrefs, [key]: v };
@@ -574,6 +582,28 @@ export default function SettingsPage() {
                 />
               </Row>
             ))}
+            <Row Icon={Mail} title="Email digest" desc="Get a summary of your unread notifications by email — daily (evening) or weekly (Sunday evening), in your local time.">
+              <div data-testid="setting-email-digest" className="flex overflow-hidden rounded-xl border-2 border-border">
+                {[
+                  ["off", "Off"],
+                  ["daily", "Daily"],
+                  ["weekly", "Weekly"],
+                ].map(([val, label]) => (
+                  <button
+                    key={val}
+                    data-testid={`email-digest-${val}`}
+                    onClick={() => changeDigest(val)}
+                    className={`px-4 py-2 font-fredoka text-sm font-semibold transition-colors ${
+                      emailDigest === val
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-card text-muted-foreground hover:bg-muted"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </Row>
           </>
         )}
 

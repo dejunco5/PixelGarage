@@ -69,6 +69,7 @@ app.add_middleware(
 _GUEST_WRITE_ALLOW = {
     "/api/auth/logout", "/api/auth/register", "/api/auth/login",
     "/api/auth/google-session", "/api/auth/demo", "/api/support/dmca",
+    "/api/auth/verify-email", "/api/auth/resend-verification",
     "/api/support/contact", "/api/support/bug",
     # Stripe server-to-server webhook: no browser session/cookie; authenticated
     # by its Stripe-Signature. Must bypass the guest-write block and CSRF.
@@ -228,6 +229,15 @@ async def startup():
     # Support/bug/DMCA anti-spam throttle events; auto-expire after their window.
     await db.support_rate_events.create_index("ip", name="support_rate_ip")
     await db.support_rate_events.create_index("ts", expireAfterSeconds=3600 + 600, name="support_rate_ttl")
+    # Email verification tokens: looked up by hash, auto-expire via TTL.
+    await db.email_verifications.create_index("token_hash", name="email_verify_token")
+    await db.email_verifications.create_index("user_id", name="email_verify_user")
+    await db.email_verifications.create_index("expires_at_ts", expireAfterSeconds=0, name="email_verify_ttl")
+    # Grandfather all pre-existing accounts as verified so this launch never
+    # locks out anyone who registered before email verification existed.
+    await db.users.update_many(
+        {"email_verified": {"$exists": False}}, {"$set": {"email_verified": True}}
+    )
     # Reactions grow fast (every heart/rock/eyes). Index the hot query shapes:
     # counts/summarize match (target_type,target_id); toggle + my-reaction add user_id.
     await db.reactions.create_index(

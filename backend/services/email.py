@@ -1,0 +1,145 @@
+"""Resend transactional email. All public senders are best-effort: they never
+raise into the request path — a failed send is logged and swallowed so it can't
+block registration, a form submit, or a digest tick."""
+import asyncio
+import logging
+import html as _html
+
+import resend
+
+from core.config import RESEND_API_KEY, RESEND_FROM, APP_URL
+
+logger = logging.getLogger("email")
+
+if RESEND_API_KEY:
+    resend.api_key = RESEND_API_KEY
+
+BRAND = "#ff7a45"
+
+
+def _esc(s) -> str:
+    return _html.escape(str(s or ""))
+
+
+def _shell(title: str, body_html: str, footer_html: str = "") -> str:
+    """Wrap content in a simple, email-client-safe (inline CSS, table) layout."""
+    return f"""\
+<!DOCTYPE html>
+<html><body style="margin:0;padding:0;background:#f5f3ef;font-family:Nunito,Segoe UI,Arial,sans-serif;color:#2b2b2b;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f3ef;padding:24px 0;">
+<tr><td align="center">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:560px;max-width:92%;background:#ffffff;border:2px solid #e6e2da;border-radius:16px;overflow:hidden;">
+<tr><td style="background:{BRAND};padding:18px 28px;">
+  <span style="font-family:Fredoka,Arial,sans-serif;font-size:22px;font-weight:700;color:#ffffff;">PixelGarage</span>
+</td></tr>
+<tr><td style="padding:28px;">
+  <h1 style="margin:0 0 12px;font-family:Fredoka,Arial,sans-serif;font-size:22px;color:#2b2b2b;">{_esc(title)}</h1>
+  {body_html}
+</td></tr>
+<tr><td style="padding:16px 28px;border-top:1px solid #eee;font-size:12px;color:#8a8a8a;">
+  {footer_html or f'You are receiving this because you have a PixelGarage account. &middot; <a href="{APP_URL}" style="color:{BRAND};">pixelgarage.net</a>'}
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body></html>"""
+
+
+def _btn(href: str, label: str) -> str:
+    return (
+        f'<a href="{href}" style="display:inline-block;background:{BRAND};color:#fff;'
+        f'text-decoration:none;font-family:Fredoka,Arial,sans-serif;font-weight:700;'
+        f'padding:12px 24px;border-radius:10px;">{_esc(label)}</a>'
+    )
+
+
+async def send_email(to, subject: str, html: str, text: str = None,
+                     reply_to: str = None, headers: dict = None) -> bool:
+    """Best-effort send. Returns True on success, False otherwise (never raises)."""
+    if not RESEND_API_KEY:
+        logger.warning("RESEND_API_KEY not set — skipping email to %s (%s)", to, subject)
+        return False
+    params = {
+        "from": RESEND_FROM,
+        "to": [to] if isinstance(to, str) else list(to),
+        "subject": subject,
+        "html": html,
+    }
+    if text:
+        params["text"] = text
+    if reply_to:
+        params["reply_to"] = reply_to
+    if headers:
+        params["headers"] = headers
+    try:
+        res = await asyncio.to_thread(resend.Emails.send, params)
+        return bool(res and res.get("id"))
+    except Exception as e:
+        logger.error("Resend send failed to=%s subject=%r: %s", to, subject, e)
+        return False
+
+
+def fire_email(*args, **kwargs):
+    """Fire-and-forget: schedule a send without awaiting (won't block the request)."""
+    try:
+        asyncio.get_event_loop().create_task(send_email(*args, **kwargs))
+    except Exception as e:
+        logger.error("could not schedule email: %s", e)
+
+
+# --- verification --------------------------------------------------------------
+async def send_verification_email(to: str, name: str, verify_url: str) -> bool:
+    body = f"""
+    <p style="font-size:15px;line-height:1.6;">Hi {_esc(name) or 'there'}, welcome to PixelGarage!</p>
+    <p style="font-size:15px;line-height:1.6;">Please confirm your email to activate your account and start turning
+    real vehicles into collectible pixel-art sprites.</p>
+    <p style="margin:24px 0;">{_btn(verify_url, 'Verify my email')}</p>
+    <p style="font-size:13px;color:#8a8a8a;line-height:1.6;">This link expires in 24 hours. If the button doesn't work,
+    paste this into your browser:<br><a href="{verify_url}" style="color:{BRAND};word-break:break-all;">{_esc(verify_url)}</a></p>
+    <p style="font-size:13px;color:#8a8a8a;">If you didn't create a PixelGarage account, you can ignore this email.</p>
+    """
+    text = f"Welcome to PixelGarage! Verify your email: {verify_url}\n(This link expires in 24 hours.)"
+    return await send_email(to, "Verify your PixelGarage email", _shell("Verify your email", body), text=text)
+
+
+# --- admin forwarding ----------------------------------------------------------
+def _rows(pairs) -> str:
+    out = []
+    for k, v in pairs:
+        if v is None or v == "":
+            continue
+        out.append(
+            f'<tr><td style="padding:6px 10px;font-weight:700;vertical-align:top;white-space:nowrap;">{_esc(k)}</td>'
+            f'<td style="padding:6px 10px;white-space:pre-wrap;">{_esc(v)}</td></tr>'
+        )
+    return "<table role='presentation' cellpadding='0' cellspacing='0' style='width:100%;font-size:14px;'>" + "".join(out) + "</table>"
+
+
+def fire_admin_forward(kind: str, pairs, reply_to: str = None):
+    """Forward a support/bug/DMCA/report submission to the admin inbox."""
+    from core.config import ADMIN_INBOX
+    title = f"New {kind}"
+    body = f"<p style='font-size:14px;color:#555;'>A new {_esc(kind)} was submitted on PixelGarage:</p>{_rows(pairs)}"
+    fire_email(ADMIN_INBOX, f"[PixelGarage] {title}", _shell(title, body), reply_to=reply_to)
+
+
+# --- notification digest -------------------------------------------------------
+def build_digest_html(name: str, cadence: str, items, manage_url: str) -> str:
+    lis = []
+    for n in items:
+        title = _esc(n.get("title") or "")
+        body = _esc(n.get("body") or "")
+        lis.append(
+            f'<tr><td style="padding:10px 0;border-bottom:1px solid #f0eee9;">'
+            f'<div style="font-family:Fredoka,Arial,sans-serif;font-weight:700;font-size:15px;">{title}</div>'
+            f'<div style="font-size:14px;color:#555;line-height:1.5;">{body}</div></td></tr>'
+        )
+    label = "today" if cadence == "daily" else "this week"
+    body_html = f"""
+    <p style="font-size:15px;line-height:1.6;">Hi {_esc(name) or 'there'}, here's what happened in your garage {label}:</p>
+    <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:12px 0;">{''.join(lis)}</table>
+    <p style="margin:20px 0;">{_btn(APP_URL, 'Open PixelGarage')}</p>
+    """
+    footer = (f'You get {_esc(cadence)} digests from PixelGarage. '
+              f'<a href="{manage_url}" style="color:{BRAND};">Manage email preferences</a>.')
+    return _shell(f"Your {cadence} digest", body_html, footer_html=footer)
