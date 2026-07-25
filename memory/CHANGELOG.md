@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-06 — Lifespan migration + Auto-block offenders (admin IP blocklist) — tested
+- **Lifespan migration**: server.py moved from deprecated `@app.on_event("startup"/"shutdown")` to a FastAPI `@asynccontextmanager lifespan` (calls `_run_startup()` / `_run_shutdown()`). Transparent — object storage init, all index creation, and schedulers still run. Verified live + testing_agent iteration_124.
+- **Admin IP blocklist ("Auto-block Offenders")** — designed via integration_expert (Mongo-only, no 3rd party):
+  - `core/ip_blocklist.py`: `blocked_ips` collection (unique `ip`, TTL on `expires_at`); `is_ip_blocked` checks `expires_at>now` (defensive vs TTL lag); `block_ip` upsert (idempotent), `unblock_ip`, `list_blocked_ips`. Startup creates the indexes.
+  - `routes/auth.py` login: `is_ip_blocked(ip)` guard at the TOP (before lockout/find_user/bcrypt) → 403 "temporarily blocked" + logs `login_ip_blocked` security_event.
+  - `routes/admin.py`: `GET /admin/security/blocked-ips`, `POST /admin/security/block-ip` (hours clamped 1–168; self-lockout guard → 400 code=`self_lockout` unless `confirm_self_lockout`), `POST /admin/security/unblock-ip`. All require_admin.
+  - AdminPage Security tab: "Block 24h"/"Unblock" per Top-Offending-IP row, a "Currently blocked IPs" panel (expiry + unblock), and an "IP blocked" stat card. Self-lockout confirmed via dialog.
+  - Verified: testing_agent iteration_124.json → **14/14 backend pass**, zero issues. UI screenshot-verified.
+
+
 ## 2026-06 — Suspicious IP insights + FastAPI/Starlette dependency upgrade — tested
 - **Top offending IPs panel** in Admin → Security: `GET /api/admin/security-events` now also returns `top_ips` (aggregates `login_failed`+`login_lockout` by IP → failed/lockout counts, distinct targeted accounts, last-seen; top 8, sorted). New panel in AdminPage renders it above the event list; clicking a row filters to failed logins. UI screenshot-verified (6→3→1 ordering, "2 accounts" grouping, lockout badge).
 - **Dependency upgrade (staged)**: FastAPI 0.110.1 → 0.140.0, Starlette 0.37.2 → 1.3.1 (major), uvicorn 0.25.0 → 0.51.0. Pydantic unchanged (2.13.4, already ≥2.9). requirements.txt pins updated.
