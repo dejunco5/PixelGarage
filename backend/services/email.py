@@ -20,6 +20,18 @@ if RESEND_API_KEY:
 BRAND = "#ff7a45"
 _UNSUB_SECRET = (RESEND_API_KEY or "pixelgarage").encode("utf-8")
 
+# App social accounts (text links in email footers — icons don't render
+# reliably across email clients).
+SOCIAL_LINKS = [
+    ("Discord", "https://discord.gg/F58Q7HkkB8"),
+    ("Instagram", "https://www.instagram.com/pixelgarage_app"),
+    ("Reddit", "https://www.reddit.com/user/pixelgarage_app/"),
+    ("Bluesky", "https://bsky.app/profile/pixelgarage.bsky.social"),
+]
+_SOCIAL_HTML = " &nbsp;&middot;&nbsp; ".join(
+    f'<a href="{url}" style="color:{BRAND};text-decoration:none;">{name}</a>' for name, url in SOCIAL_LINKS
+)
+
 
 def _unsub_token(email: str) -> str:
     email = (email or "").lower().strip()
@@ -75,6 +87,7 @@ def _shell(title: str, body_html: str, footer_html: str = "", unsub_url: str = N
 </td></tr>
 <tr><td style="padding:16px 28px;border-top:1px solid #eee;font-size:12px;color:#8a8a8a;line-height:1.5;">
   {intro}
+  <div style="margin-top:10px;">Follow along: {_SOCIAL_HTML}</div>
   {links}
 </td></tr>
 </table>

@@ -15,6 +15,7 @@ import WelcomeTour from "@/components/WelcomeTour";
 import NotificationBell from "@/components/NotificationBell";
 import PullToRefresh from "@/components/PullToRefresh";
 import BottomTabBar from "@/components/BottomTabBar";
+import { SocialLinks } from "@/components/SocialLinks";
 import AutoAds from "@/components/AutoAds";
 import ProNudge from "@/components/ProNudge";
 import HolidayEffects from "@/components/HolidayEffects";
@@ -423,6 +424,7 @@ export default function Layout() {
       </main>
 
       <footer className="relative z-10 border-t-2 border-border py-6 pb-32 text-center font-vt323 text-base uppercase tracking-widest text-muted-foreground md:pb-6">
+        <SocialLinks className="mb-5" />
         Recognition and sprite generation powered by Gemini Vision + Nano Banana
         <span className="mt-2 block px-4 text-xs normal-case tracking-normal">
           Sprites are original, transformative pixel-art fan art for personal collections — not official
