@@ -1669,3 +1669,7 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
 - Pro checkout: ProPage now shows a legal line under the upgrade button — "One-time purchase for 30 days of Pro (does not auto-renew). By continuing you agree to our Terms and Privacy Policy." with links. data-testid pro-legal-links.
 - Verified: curl (register without accepted_terms → 400; with → 200 and terms_accepted_at/version persisted); screenshots (register checkbox blocks submit with error; Pro legal links present with correct text). Footer shows Privacy Policy · Terms.
 - KNOWN GAP (minor): Google OAuth sign-ups don't yet persist terms_accepted_at server-side (only email registration does); the checkbox gate covers the UI but google-session could record it too if desired.
+
+## 2026-07-25l — Record terms acceptance for Google sign-ups (current session)
+- routes/auth.py google_session(): new Google account creation now also persists terms_accepted_at (UTC ISO) + terms_version "2026-07-25", closing the audit-trail gap so ALL account creation paths (email register + Google) record consent. Existing-account Google logins are unchanged (no re-consent). The register-mode UI already gates the Google button on the agreement checkbox.
+- Verified: auth.py parses; backend healthy 200.
