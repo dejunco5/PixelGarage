@@ -1,3 +1,6 @@
+import os
+import time
+import base64
 import secrets
 import hashlib
 import hmac
@@ -7,12 +10,96 @@ import bcrypt
 import httpx
 from fastapi import HTTPException, Request
 
+from core.config import RESEND_API_KEY as _RESEND_KEY
+
 SESSION_DAYS = 7
 COOKIE_NAME = "session_token"
 # CSRF double-submit cookie/header (defense-in-depth on top of SameSite=Lax).
 CSRF_COOKIE_NAME = "csrf_token"
 CSRF_HEADER_NAME = "X-CSRF-Token"
 EMERGENT_SESSION_URL = "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data"
+
+# Long-lived, HMAC-signed "remembered device" cookie used for new-device login
+# alerts (NOT for auth — it only decides whether to send the heads-up email).
+DEVICE_COOKIE_NAME = "pg_device"
+DEVICE_DAYS = 365
+# Signing secret for the device cookie + one-time security-action tokens
+# ("that wasn't me"). Imported from core.config so load_dotenv has run and the
+# real key is used (not the fallback). Stable within this environment.
+_SIGN_SECRET = (os.environ.get("SECRET_KEY") or _RESEND_KEY or "pixelgarage-signing").encode("utf-8")
+
+
+def _b64u(b: bytes) -> str:
+    return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+
+
+def _b64ud(s: str) -> bytes:
+    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+
+
+def sign_value(payload: str) -> str:
+    """`<b64(payload)>.<b64(hmac-sha256)>` — tamper-evident, not encrypted."""
+    sig = hmac.new(_SIGN_SECRET, payload.encode("utf-8"), hashlib.sha256).digest()
+    return f"{_b64u(payload.encode('utf-8'))}.{_b64u(sig)}"
+
+
+def verify_value(token: str):
+    """Return the original payload string if the signature is valid, else None."""
+    try:
+        body_b64, sig_b64 = token.split(".", 1)
+        payload = _b64ud(body_b64).decode("utf-8")
+        expected = _b64u(hmac.new(_SIGN_SECRET, payload.encode("utf-8"), hashlib.sha256).digest())
+        return payload if hmac.compare_digest(sig_b64, expected) else None
+    except Exception:
+        return None
+
+
+def issue_device_cookie(user_id: str, device_id: str) -> str:
+    return sign_value(f"device|{user_id}|{device_id}")
+
+
+def verify_device_cookie(user_id: str, token: str):
+    payload = verify_value(token)
+    if not payload:
+        return None
+    try:
+        kind, uid, device_id = payload.split("|", 2)
+    except ValueError:
+        return None
+    return device_id if kind == "device" and uid == user_id else None
+
+
+def set_device_cookie(response, value: str):
+    response.set_cookie(
+        key=DEVICE_COOKIE_NAME, value=value, httponly=True, secure=True,
+        samesite="lax", max_age=DEVICE_DAYS * 24 * 3600, path="/",
+    )
+
+
+def issue_action_token(user_id: str, purpose: str, ttl_seconds: int):
+    """Signed, single-use (via a stored nonce) security-action token."""
+    nonce = secrets.token_urlsafe(16)
+    exp = int(time.time()) + ttl_seconds
+    token = sign_value(f"action|{purpose}|{user_id}|{exp}|{nonce}")
+    return token, nonce, exp
+
+
+def verify_action_token(token: str, purpose: str):
+    """Return (user_id, nonce) if the signed token is valid, unexpired and for
+    the expected purpose, else None. Replay protection is enforced separately by
+    consuming the nonce in the DB."""
+    payload = verify_value(token)
+    if not payload:
+        return None
+    try:
+        kind, prp, user_id, exp, nonce = payload.split("|", 4)
+    except ValueError:
+        return None
+    if kind != "action" or prp != purpose:
+        return None
+    if int(exp) < int(time.time()):
+        return None
+    return user_id, nonce
 
 
 def hash_password(password: str) -> str:

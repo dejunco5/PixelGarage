@@ -2,11 +2,13 @@ import uuid
 import secrets
 import asyncio
 import re
+import html as _html
 from datetime import datetime, timezone, timedelta
 
 from fastapi import APIRouter, HTTPException, Request, Response, Depends
 from pydantic import BaseModel, EmailStr, Field
 from pymongo import ReturnDocument
+from pymongo.errors import DuplicateKeyError
 
 import auth as auth_mod
 from core.db import db
@@ -15,8 +17,9 @@ from core.config import MAX_FAILED, LOCKOUT_MIN, FREE_SCAN_LIMIT, TRUSTED_PROXY_
 from models.schemas import RegisterRequest, LoginRequest, GoogleSessionRequest
 from services.users import public_user, scans_this_month
 from services.gamification import apply_badges
-from services.email import send_verification_email, send_password_reset_email, send_welcome_email
+from services.email import send_verification_email, send_password_reset_email, send_welcome_email, send_account_exists_email, fire_email
 from core.ratelimit import enforce_forgot_password_rate
+from services.security_alerts import maybe_alert_new_device
 
 router = APIRouter()
 
@@ -161,9 +164,9 @@ async def register(req: RegisterRequest, request: Request, response: Response):
         )
 
     email = req.email.lower().strip()
-    if await db.users.find_one({"email": email}):
-        raise HTTPException(status_code=409, detail="An account with this email already exists.")
     reg_name = req.name.strip()
+    # Moderate the display name for everyone up-front. This is independent of
+    # whether the email exists, so it never leaks account existence.
     if reg_name:
         from services.ai import moderate_user_text
         allowed, reason = await moderate_user_text(
@@ -171,6 +174,17 @@ async def register(req: RegisterRequest, request: Request, response: Response):
         )
         if not allowed:
             raise HTTPException(status_code=400, detail=reason)
+
+    # Anti-enumeration: NEVER reveal whether the email is already registered.
+    # Existing account → email the owner "you already have an account" and return
+    # the SAME generic response as a fresh sign-up (no 409, no account mutation).
+    existing = await db.users.find_one({"email": email})
+    if existing:
+        is_google = existing.get("auth_provider") == "google" and not existing.get("password_hash")
+        fire_email_kwargs = (email, existing.get("name") or "", is_google)
+        asyncio.create_task(send_account_exists_email(*fire_email_kwargs))
+        return {"status": "verification_sent", "email": email}
+
     user_id = f"user_{uuid.uuid4().hex[:12]}"
     doc = {
         "user_id": user_id,
@@ -184,7 +198,13 @@ async def register(req: RegisterRequest, request: Request, response: Response):
         "onboarded": False,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
-    await db.users.insert_one(doc)
+    try:
+        await db.users.insert_one(doc)
+    except DuplicateKeyError:
+        # Race: another request registered this email first. Stay generic —
+        # notify the owner and return the same response, never a duplicate/leak.
+        asyncio.create_task(send_account_exists_email(email, "", False))
+        return {"status": "verification_sent", "email": email}
     # Hard gate: no session/cookies until the email is verified. Send the link.
     base = request.headers.get("origin") or APP_URL
     await _send_verification(user_id, email, reg_name, base)
@@ -236,11 +256,12 @@ async def login(req: LoginRequest, request: Request, response: Response):
     token = await auth_mod.create_session(db, user["user_id"])
     auth_mod.set_session_cookie(response, token)
     auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token())
+    await maybe_alert_new_device(request, response, user)
     return public_user(user)
 
 
 @router.post("/auth/google-session")
-async def google_session(req: GoogleSessionRequest, response: Response):
+async def google_session(req: GoogleSessionRequest, request: Request, response: Response):
     data = await auth_mod.fetch_emergent_user(req.session_id)
     email = data["email"].lower().strip()
     existing = await db.users.find_one({"email": email})
@@ -276,11 +297,12 @@ async def google_session(req: GoogleSessionRequest, response: Response):
     auth_mod.set_session_cookie(response, token)
     auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token())
     user = await db.users.find_one({"user_id": user_id}, {"_id": 0, "password_hash": 0})
+    await maybe_alert_new_device(request, response, user)
     return public_user(user)
 
 
 @router.post("/auth/verify-email")
-async def verify_email(req: VerifyEmailRequest, response: Response):
+async def verify_email(req: VerifyEmailRequest, request: Request, response: Response):
     rec = await db.email_verifications.find_one({"token_hash": auth_mod.hash_token(req.token)})
     if not rec:
         raise HTTPException(status_code=400, detail="This verification link is invalid or has already been used.")
@@ -301,6 +323,7 @@ async def verify_email(req: VerifyEmailRequest, response: Response):
     token = await auth_mod.create_session(db, user["user_id"])
     auth_mod.set_session_cookie(response, token)
     auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token())
+    await maybe_alert_new_device(request, response, user)
     asyncio.create_task(send_welcome_email(user.get("email"), user.get("name") or ""))
     return public_user(user)
 
@@ -358,6 +381,73 @@ async def resend_verification(req: ResendVerificationRequest, request: Request):
         await _send_verification(user["user_id"], email, user.get("name") or "", base)
     # Generic response — never leak whether an account exists.
     return {"ok": True}
+
+
+def _security_page(heading: str, msg: str, action_html: str, ok: bool = True):
+    from fastapi.responses import HTMLResponse
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{heading} — PixelGarage</title></head>
+<body style="margin:0;font-family:Nunito,Segoe UI,Arial,sans-serif;background:#f5f3ef;color:#2b2b2b;">
+<div style="max-width:460px;margin:12vh auto;background:#fff;border:2px solid #e6e2da;border-radius:16px;overflow:hidden;text-align:center;">
+  <div style="background:#ff7a45;padding:16px;"><span style="font-family:Fredoka,Arial,sans-serif;font-size:22px;font-weight:700;color:#fff;">PixelGarage</span></div>
+  <div style="padding:32px 28px;">
+    <h1 style="font-family:Fredoka,Arial,sans-serif;font-size:24px;margin:0 0 10px;">{heading}</h1>
+    <p style="font-size:15px;line-height:1.6;color:#555;margin:0 0 24px;">{msg}</p>
+    {action_html}
+  </div>
+</div></body></html>"""
+    return HTMLResponse(page, status_code=200 if ok else 400)
+
+
+@router.get("/auth/security/not-me")
+async def not_me_page(token: str):
+    """Login-free 'that wasn't me' CONFIRMATION page. GET NEVER mutates (email
+    scanners/prefetchers can't auto-trigger). The button POSTs to confirm."""
+    settings_btn = f'<a href="{APP_URL}/settings" style="display:inline-block;background:#ff7a45;color:#fff;text-decoration:none;font-family:Fredoka,Arial,sans-serif;font-weight:700;padding:12px 24px;border-radius:10px;">Open Settings</a>'
+    res = auth_mod.verify_action_token(token, "revoke-all")
+    if not res:
+        return _security_page("Link expired", "This security link is invalid or has expired. If you're worried about your account, change your password from Settings.", settings_btn, ok=False)
+    safe = _html.escape(token)
+    action = (
+        f'<form method="post" action="{APP_URL}/api/auth/security/not-me?token={safe}" style="margin:0;">'
+        f'<button type="submit" style="display:inline-block;background:#ff7a45;color:#fff;border:0;cursor:pointer;font-family:Fredoka,Arial,sans-serif;font-size:15px;font-weight:700;padding:12px 24px;border-radius:10px;">Yes, secure my account</button>'
+        f'</form>'
+    )
+    return _security_page(
+        "Secure your account?",
+        "This will sign you out of all devices and email you a link to set a new password. Confirm below if you didn't make this sign-in.",
+        action,
+    )
+
+
+@router.post("/auth/security/not-me")
+async def not_me_confirm(token: str):
+    """Consume the one-time token, revoke every session + remembered device, and
+    email a fresh password-reset link. Authorised by the signed token only."""
+    settings_btn = f'<a href="{APP_URL}/settings" style="display:inline-block;background:#ff7a45;color:#fff;text-decoration:none;font-family:Fredoka,Arial,sans-serif;font-weight:700;padding:12px 24px;border-radius:10px;">Open Settings</a>'
+    res = auth_mod.verify_action_token(token, "revoke-all")
+    if not res:
+        return _security_page("Link expired", "This security link is invalid or has expired.", settings_btn, ok=False)
+    user_id, nonce = res
+    now = datetime.now(timezone.utc)
+    row = await db.alert_tokens.find_one_and_update(
+        {"nonce": nonce, "user_id": user_id, "purpose": "revoke-all", "consumed_at": None},
+        {"$set": {"consumed_at": now.isoformat()}},
+    )
+    if not row:
+        return _security_page("Already handled", "Your account was already secured from this link. Nothing more to do.", settings_btn)
+    await db.user_sessions.delete_many({"user_id": user_id})
+    await db.known_devices.delete_many({"user_id": user_id})
+    user = await db.users.find_one({"user_id": user_id})
+    if user and user.get("auth_provider") == "email" and user.get("password_hash"):
+        await _send_password_reset(user_id, user["email"], user.get("name") or "", APP_URL)
+    return _security_page(
+        "Your account is secured",
+        "We've signed out every device. Check your inbox for a link to set a new password.",
+        settings_btn,
+    )
+
+
 
 
 @router.post("/auth/logout")

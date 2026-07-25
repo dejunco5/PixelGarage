@@ -432,6 +432,8 @@ async def delete_account(request: Request, response: Response, user: dict = Depe
     await db.scan_events.delete_many({"user_id": uid})
     await db.user_sessions.delete_many({"user_id": uid})
     await db.payment_transactions.delete_many({"user_id": uid})
+    await db.known_devices.delete_many({"user_id": uid})
+    await db.alert_tokens.delete_many({"user_id": uid})
     if email:
         await db.login_attempts.delete_many({"identifier": {"$regex": f":{re.escape(email)}$"}})
     await db.users.delete_one({"user_id": uid})

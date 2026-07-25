@@ -75,6 +75,9 @@ _GUEST_WRITE_ALLOW = {
     # Login-free, signed-token unsubscribe confirmation POST (RFC 8058 one-click).
     # Authenticated by the HMAC token in the URL, not a browser session/CSRF.
     "/api/email/unsubscribe",
+    # Login-free 'that wasn't me' security action, authorised by a signed
+    # single-use token in the URL (not a session/CSRF).
+    "/api/auth/security/not-me",
     # Stripe server-to-server webhook: no browser session/cookie; authenticated
     # by its Stripe-Signature. Must bypass the guest-write block and CSRF.
     "/api/webhook/stripe",
@@ -261,6 +264,13 @@ async def startup():
     # Forgot-password anti-abuse throttle events; auto-expire after their window.
     await db.forgot_pw_rate_events.create_index("ip", name="forgot_pw_rate_ip")
     await db.forgot_pw_rate_events.create_index("ts", expireAfterSeconds=3600 + 600, name="forgot_pw_rate_ttl")
+    # Remembered devices (new-device login alerts). Recognised by a signed cookie.
+    await db.known_devices.create_index([("user_id", 1), ("device_id", 1)], unique=True, name="known_device")
+    await db.known_devices.create_index("user_id", name="known_device_user")
+    # One-time 'that wasn't me' security-action tokens; auto-expire via TTL.
+    await db.alert_tokens.create_index("nonce", name="alert_token_nonce")
+    await db.alert_tokens.create_index("user_id", name="alert_token_user")
+    await db.alert_tokens.create_index("expires_at_ts", expireAfterSeconds=0, name="alert_token_ttl")
     # Email verification tokens: looked up by hash, auto-expire via TTL.
     await db.email_verifications.create_index("token_hash", name="email_verify_token")
     await db.email_verifications.create_index("user_id", name="email_verify_user")

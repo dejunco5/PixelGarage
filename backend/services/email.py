@@ -193,6 +193,52 @@ async def send_welcome_email(to: str, name: str) -> bool:
     return await send_email(to, "Welcome to PixelGarage — scan your first car 🚗", _shell("Welcome to PixelGarage!", body, unsub_url=_unsub_url(to)))
 
 
+async def send_account_exists_email(to: str, name: str, is_google: bool) -> bool:
+    """Sent (instead of a verification link) when someone tries to sign up with
+    an email that already has an account. Lets us keep the sign-up response
+    generic (anti-enumeration) while still helping the real owner sign in."""
+    if is_google:
+        how = ("You already have a PixelGarage account linked to Google. "
+               "Just tap <b>Continue with Google</b> to sign in — no password needed.")
+    else:
+        how = ("You already have a PixelGarage account. You can sign in with your password below, "
+               "or use <b>Forgot password?</b> on the sign-in screen if you've forgotten it.")
+    body = f"""
+    <p style="font-size:15px;line-height:1.6;">Hi {_esc(name) or 'there'},</p>
+    <p style="font-size:15px;line-height:1.6;">Someone (hopefully you!) just tried to sign up for PixelGarage
+    with this email address — but you already have an account.</p>
+    <p style="font-size:15px;line-height:1.6;">{how}</p>
+    <p style="margin:24px 0;">{_btn(APP_URL + '/login', 'Sign in')}</p>
+    <p style="font-size:13px;color:#8a8a8a;">If this wasn't you, you can safely ignore this email — nothing has changed.</p>
+    """
+    text = f"You already have a PixelGarage account. Sign in: {APP_URL}/login"
+    return await send_email(to, "You already have a PixelGarage account", _shell("You already have an account", body), text=text)
+
+
+async def send_new_device_alert(to: str, name: str, when: str, ip: str, location, device_desc: str, action_url: str) -> bool:
+    """Heads-up email for a sign-in from a new (unrecognised) device."""
+    rows = _rows([
+        ("When", when),
+        ("Device", device_desc),
+        ("Location", location),
+        ("IP address", ip),
+    ])
+    body = f"""
+    <p style="font-size:15px;line-height:1.6;">Hi {_esc(name) or 'there'}, we noticed a new sign-in to your PixelGarage account:</p>
+    <div style="margin:14px 0;padding:12px 14px;background:#faf8f4;border:1px solid #eee;border-radius:10px;">{rows}</div>
+    <p style="font-size:15px;line-height:1.6;">If this was you, you're all set — no action needed.</p>
+    <p style="font-size:15px;line-height:1.6;"><b>Don't recognise this?</b> Secure your account below. We'll sign you out
+    everywhere and email you a link to set a new password.</p>
+    <p style="margin:24px 0;">{_btn(action_url, "That wasn't me")}</p>
+    <p style="font-size:13px;color:#8a8a8a;line-height:1.6;">If the button doesn't work, paste this into your browser:<br>
+    <a href="{action_url}" style="color:{BRAND};word-break:break-all;">{_esc(action_url)}</a></p>
+    """
+    text = (f"New sign-in to your PixelGarage account.\nWhen: {when}\nDevice: {device_desc}\n"
+            f"Location: {location or 'unknown'}\nIP: {ip}\n\nDidn't recognise this? Secure your account: {action_url}")
+    return await send_email(to, "New sign-in to your PixelGarage account", _shell("New sign-in detected", body), text=text)
+
+
+
 # --- admin forwarding ----------------------------------------------------------
 def _rows(pairs) -> str:
     out = []
