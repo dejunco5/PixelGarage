@@ -1,7 +1,7 @@
 from datetime import datetime, timezone, timedelta
 
 from core.db import db
-from core.config import PRO_DAYS, SUPPORTER_DAYS
+from core.config import PRO_DAYS, SUPPORTER_DAYS, PADDLE_PRICE_TO_TIER
 from services.notifications import notify_pro
 
 
@@ -123,5 +123,85 @@ async def process_refunded_transaction(paddle_transaction_id: str, reason: str =
     uid = txn.get("user_id")
     if not uid:
         return
+    # Subscription grants store the tier directly; legacy one-time rows use metadata.purpose.
+    if txn.get("tier"):
+        field = "supporter_until" if txn["tier"] == "supporter" else "pro_until"
+        now_iso = datetime.now(timezone.utc).isoformat()
+        await db.users.update_one(
+            {"user_id": uid},
+            {"$set": {field: now_iso, "subscription_status": "refunded"}},
+        )
+        return
     purpose = (txn.get("metadata") or {}).get("purpose") or "pro_upgrade"
     await revoke_grant(uid, purpose)
+
+
+# --- Recurring subscription grant/renew (Paddle Billing) ----------------------
+async def process_subscription_transaction(txn_data: dict):
+    """Grant/renew access from a completed subscription transaction. The entitlement
+    window is set to the current billing period end, so renewals auto-extend and a
+    lapse/cancellation ends access naturally. Idempotent per Paddle transaction id."""
+    paddle_txn_id = txn_data.get("id")
+    if not paddle_txn_id:
+        return
+    cd = txn_data.get("custom_data") or {}
+    uid = cd.get("user_id")
+    tier = cd.get("tier")
+    if not tier:
+        for item in (txn_data.get("items") or []):
+            pid = (item.get("price") or {}).get("id")
+            mapped = PADDLE_PRICE_TO_TIER.get(pid)
+            if mapped:
+                tier = mapped
+                break
+    if not uid or tier not in ("pro", "supporter"):
+        return
+    period = txn_data.get("billing_period") or {}
+    until = period.get("ends_at") or (datetime.now(timezone.utc) + timedelta(days=31)).isoformat()
+    sub_id = txn_data.get("subscription_id")
+
+    # Idempotency: record this transaction once (welcome email only on first insert).
+    res = await db.payment_transactions.update_one(
+        {"paddle_transaction_id": paddle_txn_id},
+        {
+            "$setOnInsert": {
+                "paddle_transaction_id": paddle_txn_id,
+                "created_at": datetime.now(timezone.utc).isoformat(),
+            },
+            "$set": {
+                "user_id": uid, "tier": tier, "subscription_id": sub_id,
+                "payment_status": "paid", "status": "complete", "provider": "paddle",
+                "metadata": {"purpose": "supporter" if tier == "supporter" else "pro_upgrade"},
+            },
+        },
+        upsert=True,
+    )
+    field = "supporter_until" if tier == "supporter" else "pro_until"
+    updates = {
+        field: until,
+        "paddle_subscription_id": sub_id,
+        "subscription_status": "active",
+        "subscription_tier": tier,
+    }
+    if tier == "supporter":
+        updates["supporter_renew"] = True
+    await db.users.update_one({"user_id": uid}, {"$set": updates})
+
+    if res.upserted_id is not None:
+        await notify_pro(
+            uid,
+            "supporter_welcome" if tier == "supporter" else "welcome",
+            dedupe_key=f"sub_welcome:{paddle_txn_id}",
+        )
+
+
+async def process_subscription_canceled(sub_data: dict):
+    """Mark the subscription canceled. Access continues until the period end already
+    stored on the user (window is not shortened here)."""
+    sub_id = sub_data.get("id")
+    if not sub_id:
+        return
+    await db.users.update_one(
+        {"paddle_subscription_id": sub_id},
+        {"$set": {"subscription_status": "canceled", "supporter_renew": False}},
+    )

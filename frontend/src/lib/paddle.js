@@ -1,16 +1,28 @@
 import { initializePaddle } from "@paddle/paddle-js";
 
+// Never guess the Paddle account — read env and fail loudly if misconfigured.
+const ENV = process.env.REACT_APP_PADDLE_ENV;
+const TOKEN = process.env.REACT_APP_PADDLE_CLIENT_TOKEN;
+
 let paddlePromise = null;
 let completeHandler = null;
 
 function getPaddle() {
   if (!paddlePromise) {
+    if (ENV !== "sandbox" && ENV !== "production") {
+      throw new Error(
+        `REACT_APP_PADDLE_ENV must be 'sandbox' or 'production' (got '${ENV}'). Refusing to default.`
+      );
+    }
+    if (!TOKEN) {
+      throw new Error("REACT_APP_PADDLE_CLIENT_TOKEN is not set.");
+    }
     paddlePromise = initializePaddle({
-      environment: process.env.REACT_APP_PADDLE_ENV === "production" ? "production" : "sandbox",
-      token: process.env.REACT_APP_PADDLE_CLIENT_TOKEN,
+      environment: ENV,
+      token: TOKEN,
       eventCallback: (event) => {
-        // Client callback is for UI only — entitlements are granted server-side
-        // by the verified webhook, never here.
+        // Client callback is UI-only — entitlements are granted server-side by the
+        // verified webhook, never here.
         if (event?.name === "checkout.completed" && completeHandler) {
           const cb = completeHandler;
           completeHandler = null;
@@ -22,7 +34,36 @@ function getPaddle() {
   return paddlePromise;
 }
 
-/** Open the Paddle overlay for a server-created transaction. */
+/**
+ * Country-localized price preview.
+ * @param items [{ priceId, quantity }]
+ * @param countryCode optional ISO code; omit to let Paddle auto-detect from IP.
+ */
+export async function previewPrices(items, countryCode) {
+  const paddle = await getPaddle();
+  const req = { items };
+  if (countryCode) req.address = { countryCode };
+  return paddle.PricePreview(req);
+}
+
+/** Open a one-page overlay checkout for a single recurring price. */
+export async function openSubscribeCheckout({ priceId, email, customData, successUrl, onComplete }) {
+  const paddle = await getPaddle();
+  completeHandler = onComplete || null;
+  const opts = {
+    items: [{ priceId, quantity: 1 }],
+    settings: {
+      displayMode: "overlay",
+      variant: "one-page",
+      ...(successUrl ? { successUrl } : {}),
+    },
+  };
+  if (email) opts.customer = { email };
+  if (customData) opts.customData = customData;
+  paddle.Checkout.open(opts);
+}
+
+/** Legacy one-time checkout (kept for ManageMembership). */
 export async function openPaddleCheckout(transactionId, onComplete) {
   const paddle = await getPaddle();
   completeHandler = onComplete || null;

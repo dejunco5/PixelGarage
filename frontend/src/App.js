@@ -20,7 +20,8 @@ import MapPage from "@/pages/MapPage";
 import RouteRecordPage from "@/pages/RouteRecordPage";
 import RouteDetailPage from "@/pages/RouteDetailPage";
 import EventDetailPage from "@/pages/EventDetailPage";
-import ProPage from "@/pages/ProPage";
+import SubscribePage from "@/pages/SubscribePage";
+import WelcomePage from "@/pages/WelcomePage";
 import SettingsPage from "@/pages/SettingsPage";
 import PrivacyPage from "@/pages/PrivacyPage";
 import TermsPage from "@/pages/TermsPage";
@@ -68,7 +69,9 @@ function AppRouter() {
         <Route path="/routes/new" element={<RouteRecordPage />} />
         <Route path="/routes/:id" element={<RouteDetailPage />} />
         <Route path="/events/:id" element={<EventDetailPage />} />
-        <Route path="/pro" element={<ProPage />} />
+        <Route path="/pro" element={<SubscribePage />} />
+        <Route path="/subscribe" element={<SubscribePage />} />
+        <Route path="/welcome" element={<WelcomePage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/u/:userId" element={<PublicProfilePage />} />

@@ -17,7 +17,7 @@ from core.config import (
 )
 from models.schemas import CheckoutRequest, MembershipRenewal
 from services.users import user_is_pro, user_is_supporter
-from services.payments import process_paid_session, process_refunded_transaction
+from services.payments import process_paid_session, process_refunded_transaction, process_subscription_transaction, process_subscription_canceled
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -165,13 +165,20 @@ async def paddle_webhook(request: Request):
     etype = event.get("event_type")
     data = event.get("data") or {}
 
-    # One-time purchase completed → grant the purchased tier (server-authoritative).
+    # Subscription payment completed (initial + auto-renewals) → grant/extend the tier.
+    # Legacy one-time transactions carry a custom_data.session_id and use the old path.
     if etype == "transaction.completed":
         session_id = (data.get("custom_data") or {}).get("session_id")
         if session_id:
             await process_paid_session(session_id)
+        else:
+            await process_subscription_transaction(data)
 
-    # Refund / chargeback (adjustment) → auto-revoke the granted tier.
+    # Subscription cancelled → stop renewals (access lasts until the paid period ends).
+    elif etype == "subscription.canceled":
+        await process_subscription_canceled(data)
+
+    # Refund / chargeback (adjustment) → auto-revoke access.
     elif etype in ("adjustment.created", "adjustment.updated"):
         if data.get("action") in ("refund", "chargeback"):
             paddle_txn_id = data.get("transaction_id")
@@ -179,3 +186,14 @@ async def paddle_webhook(request: Request):
                 await process_refunded_transaction(paddle_txn_id, reason=data.get("action"))
 
     return {"received": True}
+
+
+@router.get("/geo/country")
+async def geo_country(request: Request):
+    """Best-effort ISO country from the edge/proxy headers. Returns null when unknown
+    so the client omits it and lets Paddle.PricePreview() auto-detect from IP."""
+    for h in ("CF-IPCountry", "X-Vercel-IP-Country", "X-Geo-Country", "X-Country"):
+        v = request.headers.get(h)
+        if v and len(v) == 2 and v.isalpha() and v.upper() not in ("XX", "T1"):
+            return {"country": v.upper()}
+    return {"country": None}
