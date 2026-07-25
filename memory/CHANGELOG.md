@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-06 — Payments migrated Stripe → Paddle (Merchant of Record) — sandbox-verified
+- **Why**: global digital-goods sales; Paddle (MoR) handles tax/VAT/GST + is legal reseller. Chosen over self-filing.
+- **Backend**:
+  - `core/config.py` + `backend/.env`: `PADDLE_ENV`, `PADDLE_API_BASE`, `PADDLE_API_KEY` (`pdl_sdbx_apikey_…`), `PADDLE_WEBHOOK_SECRET` (`pdl_ntfset_…`), `PADDLE_PRO_PRODUCT_ID`, `PADDLE_SUPPORTER_PRODUCT_ID`. (Secrets in git-ignored .env only.)
+  - `routes/payments.py`: `create_checkout` creates a Paddle transaction (httpx) with inline non-catalog price (amount fixed server-side: Pro $5.99, Supporter custom ≥$9.99), `custom_data`={user_id,session_id,purpose}; returns `{transaction_id, session_id}`. `POST /webhook/paddle` verifies `Paddle-Signature` HMAC over `ts:rawbody`, grants on `transaction.completed`, and **auto-revokes on refund/chargeback** (`adjustment.created/updated`, action refund|chargeback). `/payments/status/{id}` reads our webhook-driven row (IDOR-scoped). Membership renewal unchanged.
+  - `services/payments.py`: `process_paid_session` (idempotent CAS grant) + new `revoke_grant`/`process_refunded_transaction` (reduces pro/supporter window by granted days, floored to now; idempotent).
+  - `server.py`: added `/api/webhook/paddle` to guest-write allowlist (server-to-server, HMAC-authed, bypasses CSRF/demo_readonly).
+  - Stripe code fully removed from payments route.
+- **Frontend**: `@paddle/paddle-js` + `lib/paddle.js` (singleton init, overlay open, client callback is UI-only — grants are webhook-only). ProPage + ManageMembership open the Paddle **overlay** with the returned transaction_id (no redirect). Terms/Privacy updated: payments processed by **Paddle (Merchant of Record)**; legal entity now **PixelGarage, LLC**. `frontend/.env`: `REACT_APP_PADDLE_ENV`, `REACT_APP_PADDLE_CLIENT_TOKEN`.
+- **Paddle dashboard setup done**: products created, Default Payment Link set to preview `/pro` (sandbox), webhook destination → `/api/webhook/paddle` with transaction.completed + adjustment.* events.
+- **Verified (sandbox)**: real transaction creation for Pro + Supporter via our endpoint; Paddle.js overlay opens live; webhook grant / idempotency / bad-signature 401 / refund→auto-revoke / min-amount 400 all pass. (Couldn't drive a card payment in headless automation — Paddle's iframe crashes on the automation's `en-US@posix` locale; not a real-user issue. Webhook grant path verified independently with signed payloads.)
+- **GO-LIVE TODO (user)**: create LIVE Paddle keys + product/price + webhook destination (`https://pixelgarage.net/api/webhook/paddle`), set LIVE Default Payment Link to `https://pixelgarage.net/pro`, approve the domain, then swap `.env` values (backend `PADDLE_*` to live, `PADDLE_API_BASE=https://api.paddle.com`, frontend `REACT_APP_PADDLE_ENV=production` + live client token) and deploy.
+
+
 ## 2026-06 — Unified contact email to info@pixelgarage.net — self-tested
 - SupportPage.jsx: `SUPPORT_EMAIL` and the bug-modal description changed `dev@pixelgarage.net` → `info@pixelgarage.net` (covers the two "Prefer email?" mailto links + modal copy).
 - backend/core/config.py `REPLY_TO` default and backend/.env `REPLY_TO` changed `dev@pixelgarage.net` → `info@pixelgarage.net` (so all outbound transactional emails reply-to info@). ADMIN_INBOX already info@.
