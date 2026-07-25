@@ -11,7 +11,7 @@ from PIL import Image
 
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://garage-demo.preview.emergentagent.com').rstrip('/')
 EMAIL = "adsense.review@pixelgarage.net"
-PASSWORD = "PixelAds2026!"
+PASSWORD = os.getenv("ADSENSE_REVIEW_PASSWORD", "")
 
 # A public real-car photo (Wikipedia/commons — small file, direct)
 CAR_IMAGE_URL = "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Audi_TT_RS_Coup%C3%A9_%28cropped%29.jpg/640px-Audi_TT_RS_Coup%C3%A9_%28cropped%29.jpg"

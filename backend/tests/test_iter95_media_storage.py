@@ -32,7 +32,7 @@ def demo_session():
     s.headers.update({"Content-Type": "application/json"})
     r = s.post(f"{BASE_URL}/api/auth/login",
                json={"email": os.getenv("DEMO_EMAIL", "demo@pixelgarage.app"),
-                     "password": os.getenv("DEMO_PASSWORD", "Demo1234!")})
+                     "password": os.getenv("DEMO_PASSWORD", "")})
     assert r.status_code == 200, f"demo login failed: {r.status_code} {r.text}"
     s.base = BASE_URL  # type: ignore
     return s

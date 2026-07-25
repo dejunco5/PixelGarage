@@ -10,6 +10,7 @@ Coverage:
 - DELETE /api/garage/{id}: owner-only; recomputes badges; 404 for unknown/other user
 """
 import uuid
+import os
 import pytest
 import requests
 
@@ -25,7 +26,7 @@ def test_root(api, base_url):
 class TestAuth:
     def test_login_demo_ok_sets_cookie(self, api, base_url):
         r = api.post(f"{base_url}/api/auth/login",
-                     json={"email": "demo@pixelgarage.app", "password": "Demo1234!"})
+                     json={"email": "demo@pixelgarage.app", "password": os.getenv("DEMO_PASSWORD", "")})
         assert r.status_code == 200, r.text
         data = r.json()
         assert data["email"] == "demo@pixelgarage.app"
@@ -208,7 +209,7 @@ class TestGarage:
         s = requests.Session()
         s.headers.update({"Content-Type": "application/json"})
         s.post(f"{base_url}/api/auth/login",
-               json={"email": "demo@pixelgarage.app", "password": "Demo1234!"})
+               json={"email": "demo@pixelgarage.app", "password": os.getenv("DEMO_PASSWORD", "")})
         r = s.get(f"{base_url}/api/garage/{rid}")
         assert r.status_code == 404
 
@@ -245,7 +246,7 @@ class TestDelete:
         s = requests.Session()
         s.headers.update({"Content-Type": "application/json"})
         s.post(f"{base_url}/api/auth/login",
-               json={"email": "demo@pixelgarage.app", "password": "Demo1234!"})
+               json={"email": "demo@pixelgarage.app", "password": os.getenv("DEMO_PASSWORD", "")})
         r = s.delete(f"{base_url}/api/garage/{rid}")
         assert r.status_code == 404
         # Original owner still sees their record

@@ -18,7 +18,7 @@ MONGO_URL = os.environ.get('MONGO_URL', 'mongodb://localhost:27017')
 DB_NAME = os.environ.get('DB_NAME', 'test_database')
 
 DEMO_EMAIL = "demo@pixelgarage.app"
-DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "Demo1234!")
+DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "")
 
 
 @pytest.fixture(scope="module")
@@ -46,7 +46,7 @@ def fresh_user():
     s.headers.update({"Content-Type": "application/json"})
     email = f"test_mon_{uuid.uuid4().hex[:10]}@pixelgarage.io"
     r = s.post(f"{BASE_URL}/api/auth/register",
-               json={"email": email, "password": os.getenv("TEST_USER_PASSWORD", "Test1234!"), "name": "TEST Monetization"})
+               json={"email": email, "password": os.getenv("TEST_USER_PASSWORD") or ("Qa" + uuid.uuid4().hex[:12] + "!7"), "name": "TEST Monetization"})
     assert r.status_code == 200, f"register failed: {r.status_code} {r.text}"
     user_id = r.json()["user_id"]
     return s, user_id, email

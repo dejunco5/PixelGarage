@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-06 — Test-source credential hygiene + test_reports gitignore — self-tested
+- Removed all hardcoded account-password literals (`Demo1234!`, `Test1234!`, `PixelAds2026!`) from backend test fixtures (conftest.py + ~14 test files). Tests now read from env vars (`DEMO_PASSWORD`, `TEST_USER_PASSWORD`, `ADSENSE_REVIEW_PASSWORD`) with empty/random-strong fallbacks — no plaintext secrets in tracked source.
+- Added `test_reports/` to `.gitignore` going forward (existing tracked reports left as-is per user choice; no `git rm --cached`).
+- Verified: all test files compile, conftest imports clean (DEMO_PASSWORD empty, TEST_USER_PASSWORD strong random), `git check-ignore` confirms new test_reports files are ignored. Did NOT recreate the purged demo/AdSense accounts.
+
+
 ## 2026-07-24 — UTC audit follow-ups (admin dates, dawn quest, quest copy) — self-tested
 - Admin report dates (`AdminPage.jsx` last_reported + reason history) now render via `toLocaleDateString()` (were raw UTC slices).
 - Dawn daily quest fixed (option b): routes now capture `driven_local_hour` (new "Time started" input in `RouteSaveDialog`, defaults to now); `RouteCreate` schema + `trips.py` store it; `services/quests.py` `route_dawn` uses it (fallback to parsing driven_at/created_at for old routes). Previously impossible to complete because driven_at was stored as noon-UTC. Verified: hour 7/0 qualify, 14 doesn't. `driven_at` left as noon-UTC so the weekend quest is unaffected.

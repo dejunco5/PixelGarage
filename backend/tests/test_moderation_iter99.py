@@ -17,7 +17,7 @@ import requests
 
 BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 DEMO_EMAIL = os.getenv("DEMO_EMAIL", "demo@pixelgarage.app")
-DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "Demo1234!")
+DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "")
 
 # Clearly-unsafe strings that OpenAI omni-moderation should flag reliably.
 # Kept short enough to fit tightest field cap (display name = 60 chars).

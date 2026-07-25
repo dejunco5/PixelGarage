@@ -20,7 +20,7 @@ from pymongo import MongoClient
 
 BASE_URL = os.environ['REACT_APP_BACKEND_URL'].rstrip('/')
 DEMO_EMAIL = os.getenv("DEMO_EMAIL", "demo@pixelgarage.app")
-DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "Demo1234!")
+DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "")
 MONGO_URL = os.environ.get("MONGO_URL", "mongodb://localhost:27017")
 DB_NAME = os.environ.get("DB_NAME", "test_database")
 

@@ -6,10 +6,12 @@ import requests
 
 BASE_URL = os.environ['REACT_APP_BACKEND_URL'].rstrip('/')
 
-# Test credentials come from the environment (fall back to the seeded demo defaults).
+# Test credentials come strictly from the environment (no plaintext secrets in source).
+# DEMO_* target a purged demo account; set DEMO_EMAIL/DEMO_PASSWORD in the env to run those tests.
 DEMO_EMAIL = os.getenv("DEMO_EMAIL", "demo@pixelgarage.app")
-DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "Demo1234!")
-TEST_USER_PASSWORD = os.getenv("TEST_USER_PASSWORD", "Test1234!")
+DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "")
+# For freshly-registered throwaway users, generate a strong random password when none is provided.
+TEST_USER_PASSWORD = os.getenv("TEST_USER_PASSWORD") or ("Qa" + uuid.uuid4().hex[:12] + "!7")
 
 
 @pytest.fixture(scope="session")

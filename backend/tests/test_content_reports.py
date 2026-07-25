@@ -23,7 +23,7 @@ BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 API = f"{BASE_URL}/api"
 
 TESTER_EMAIL = "tester@pixelgarage.app"
-TESTER_PASSWORD = "Test1234!"
+TESTER_PASSWORD = os.getenv("TEST_USER_PASSWORD") or ("Qa" + uuid.uuid4().hex[:12] + "!7")
 TESTER_UID = "user_aab51ff54de6"
 TESTER_VEHICLE_ID = "car_6dc0e6721e1d"
 
