@@ -10,6 +10,7 @@ Build an app that recognizes car make & model from an image, then renders a clea
 - History gallery: yes
 - Style: modern clean HD cell-shaded
 - Access model (2026-07-24): NO login wall. All visitors land on /home and browse as anonymous guests (no DB row/cookie); Login/Register live in the account menu. See CHANGELOG.
+- Auth/email (2026-07-25): Email registration is HARD-GATED — users must click a Resend magic link before sign-in (fixes SEC-001 email pre-claim). Google logins auto-verified. Admin forwarding (support/bug/DMCA/reports → info@pixelgarage.net) and opt-in daily/weekly notification email digests via Resend. Security hardening shipped 2026-07-24(d): CSRF double-submit + hashed session tokens + support rate-limit + SSRF guard. See CHANGELOG for details. Deferred: nothing outstanding from the security audit.
 
 ## Architecture
 - Backend: FastAPI (`/app/backend/server.py`), MongoDB (`car_records`), emergentintegrations (LlmChat) with EMERGENT_LLM_KEY.
