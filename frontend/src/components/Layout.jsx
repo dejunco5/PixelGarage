@@ -436,6 +436,10 @@ export default function Layout() {
           <Link to="/privacy" onClick={markScrollTop} className="font-semibold text-primary hover:underline" data-testid="footer-privacy-link">
             Privacy Policy
           </Link>
+          {" · "}
+          <Link to="/terms" onClick={markScrollTop} className="font-semibold text-primary hover:underline" data-testid="footer-terms-link">
+            Terms
+          </Link>
         </span>
       </footer>
 
