@@ -75,7 +75,7 @@ async def send_email(to, subject: str, html: str, text: str = None,
         res = await asyncio.to_thread(resend.Emails.send, params)
         return bool(res and res.get("id"))
     except Exception as e:
-        logger.error("Resend send failed to=%s subject=%r: %s", to, subject, e)
+        logger.warning("Resend send failed to=%s subject=%r: %s", to, subject, e)
         return False
 
 
