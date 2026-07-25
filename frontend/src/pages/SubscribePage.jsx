@@ -14,6 +14,7 @@ export default function SubscribePage() {
   const navigate = useNavigate();
   const [period, setPeriod] = useState("month");
   const [priceMap, setPriceMap] = useState({}); // priceId -> formatted total string
+  const [rawMap, setRawMap] = useState({}); // priceId -> raw total (minor units)
   const [loading, setLoading] = useState(true);
   const [checkingOut, setCheckingOut] = useState(null); // tier name
 
@@ -34,10 +35,13 @@ export default function SubscribePage() {
 
       const res = await previewPrices(items, country);
       const map = {};
+      const raw = {};
       (res?.data?.details?.lineItems || []).forEach((li) => {
         map[li.price.id] = li.formattedTotals.total; // display Paddle's string as-is
+        raw[li.price.id] = Number(li.totals.total); // raw minor units for savings math
       });
       setPriceMap(map);
+      setRawMap(raw);
     } catch (e) {
       toast.error("Couldn't load prices. Please refresh and try again.");
     } finally {
@@ -46,6 +50,21 @@ export default function SubscribePage() {
   }, []);
 
   useEffect(() => { loadPrices(); }, [loadPrices]);
+
+  // "Months free" saved by paying yearly vs 12× monthly. Averaged across tiers
+  // (both work out the same), rounded to a whole month. Null until prices load.
+  const savingsMonths = (() => {
+    const vals = [];
+    tiers.forEach((t) => {
+      const m = rawMap[t.priceId.month];
+      const y = rawMap[t.priceId.year];
+      if (m > 0 && y > 0) vals.push((m * 12 - y) / m);
+    });
+    if (!vals.length) return null;
+    const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+    const rounded = Math.round(avg);
+    return rounded >= 1 ? rounded : null;
+  })();
 
   const subscribe = async (tier) => {
     if (!user || user.is_guest) {
@@ -87,11 +106,23 @@ export default function SubscribePage() {
               key={p.id}
               data-testid={`billing-${p.id}`}
               onClick={() => setPeriod(p.id)}
-              className={`rounded-full px-5 py-1.5 font-fredoka text-sm font-semibold transition-colors ${
+              className={`inline-flex items-center gap-2 rounded-full px-5 py-1.5 font-fredoka text-sm font-semibold transition-colors ${
                 period === p.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
               }`}
             >
               {p.label}
+              {p.id === "year" && savingsMonths ? (
+                <span
+                  data-testid="yearly-savings-badge"
+                  className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                    period === "year"
+                      ? "bg-primary-foreground/20 text-primary-foreground"
+                      : "bg-primary/15 text-primary"
+                  }`}
+                >
+                  Save {savingsMonths} mo
+                </span>
+              ) : null}
             </button>
           ))}
         </div>

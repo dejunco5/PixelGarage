@@ -1756,3 +1756,4 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
   * Frontend render: localized prices ($6.35/mo Pro, $10.59/mo Supporter; $63.49/yr, $105.89/yr), toggle, redirect /pro→/subscribe, no emoji.
   * Signed-in overlay OPENS (3 Paddle iframes, email prefill wired). NOTE: headless automation hits Paddle's own checkout bug `Invalid language tag: en-US@posix` (from checkout-CmP3dF1s.js Number.toLocaleString) — an automation-locale artifact, NOT reproducible on real browsers. Real sandbox CARD completion left for MANUAL testing (user choice).
 - PRODUCTION still needs: live Paddle API key/client token/webhook secret, approved live domain + Default Payment Link, deploy, and live checkout validation.
+- Yearly savings badge: "Save N mo" pill on the Yearly toggle, computed dynamically from PricePreview raw totals ((monthly*12 - yearly)/monthly, avg across tiers, rounded); shows "Save 2 mo". Testid: yearly-savings-badge.
