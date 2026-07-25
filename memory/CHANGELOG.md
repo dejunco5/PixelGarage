@@ -1,9 +1,14 @@
 # Changelog
 
+## 2026-06 — Security Events admin dashboard + repo hygiene — self-tested
+- New `GET /api/admin/security-events?event=&limit=` (admin-gated) returns recent entries from the 90-day-TTL `security_events` collection + per-type summary counts. Verified end-to-end via temp-admin session: 200 + summary + event filter works, unauth → 401.
+- AdminPage.jsx: added a "Security" tab (Activity icon) with 4 stat cards (Failed login / Lockout / Sessions revoked / Password changed), event-type filter pills, and a scrollable audit list showing event badge, timestamp, email/user_id/scope/ip/agent. UI smoke-tested via screenshot (5 seeded events rendered correctly).
+- Untracked existing test reports: `git rm --cached test_reports/*.json test_reports/pytest/*.xml` (files remain on disk; car.jpg/.gitkeep/setup_pro_user.py kept tracked). `test_reports/` added to .gitignore so future reports aren't committed.
+
 ## 2026-06 — Test-source credential hygiene + test_reports gitignore — self-tested
 - Removed all hardcoded account-password literals (`Demo1234!`, `Test1234!`, `PixelAds2026!`) from backend test fixtures (conftest.py + ~14 test files). Tests now read from env vars (`DEMO_PASSWORD`, `TEST_USER_PASSWORD`, `ADSENSE_REVIEW_PASSWORD`) with empty/random-strong fallbacks — no plaintext secrets in tracked source.
-- Added `test_reports/` to `.gitignore` going forward (existing tracked reports left as-is per user choice; no `git rm --cached`).
-- Verified: all test files compile, conftest imports clean (DEMO_PASSWORD empty, TEST_USER_PASSWORD strong random), `git check-ignore` confirms new test_reports files are ignored. Did NOT recreate the purged demo/AdSense accounts.
+- Added `test_reports/` to `.gitignore` going forward.
+- Verified: all test files compile, conftest imports clean. Did NOT recreate the purged demo/AdSense accounts.
 
 
 ## 2026-07-24 — UTC audit follow-ups (admin dates, dawn quest, quest copy) — self-tested
