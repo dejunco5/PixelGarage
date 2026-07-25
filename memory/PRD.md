@@ -775,4 +775,10 @@ Verified by testing agent iter46: 100% frontend, all PASS, zero bugs (incl. real
 - Forgot-password per-IP throttle (8/60min) + 90s per-email cooldown; enumeration-safe (checked before DB lookup). See core/ratelimit.py, routes/auth.py.
 - Global security response headers via server.py `security_headers` middleware (nosniff, X-Frame-Options DENY, HSTS, Referrer-Policy, conservative CSP).
 - Email unsubscribe split: GET = non-mutating confirmation page, POST = mutation (RFC 8058 one-click). routes/profile.py + services/email.py `unsub_headers()`.
-- REMAINING audit P3 (NOT requested): account enumeration on register 409 / unverified-login response; theoretical stored-image SSRF DNS-rebinding (own record only, response not returned). Deferred — no scope creep.
+
+## 2026-07-25d — Auth UX/security follow-ups (DONE, testing agent iter121 9/9)
+- Enumeration hardening: register always returns generic {status:'verification_sent'} (no 409); existing → send_account_exists_email. routes/auth.py.
+- New-device login alerts: signed 'pg_device' cookie + known_devices; first device silent, later devices email a "New sign-in" alert with a login-free "That wasn't me" (GET confirm → POST revoke-all + reset link). services/security_alerts.py, auth.py token helpers, routes/auth.py not-me endpoints.
+- Reset Link Rescue (frontend): resend button + 60s cooldown "already sent" note. AuthPage.jsx.
+- Fixed auth.py signing-secret bug (read env before load_dotenv → weak fallback); now imports RESEND_API_KEY from core.config.
+- REMAINING audit P3 (NOT requested): theoretical stored-image SSRF DNS-rebinding (own record only, response not returned). Deferred — no scope creep.
