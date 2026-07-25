@@ -1,17 +1,51 @@
 import uuid
+import secrets
 from datetime import datetime, timezone, timedelta
 
 from fastapi import APIRouter, HTTPException, Request, Response, Depends
+from pydantic import BaseModel, EmailStr
 
 import auth as auth_mod
 from core.db import db
 from core.deps import current_user, optional_user
-from core.config import MAX_FAILED, LOCKOUT_MIN, FREE_SCAN_LIMIT, TRUSTED_PROXY_HOPS, REGISTER_MAX_PER_IP, REGISTER_WINDOW_MIN
+from core.config import MAX_FAILED, LOCKOUT_MIN, FREE_SCAN_LIMIT, TRUSTED_PROXY_HOPS, REGISTER_MAX_PER_IP, REGISTER_WINDOW_MIN, APP_URL, EMAIL_VERIFY_HOURS
 from models.schemas import RegisterRequest, LoginRequest, GoogleSessionRequest
 from services.users import public_user, scans_this_month
 from services.gamification import apply_badges
+from services.email import send_verification_email
 
 router = APIRouter()
+
+
+class VerifyEmailRequest(BaseModel):
+    token: str
+
+
+class ResendVerificationRequest(BaseModel):
+    email: EmailStr
+
+
+async def _send_verification(user_id: str, email: str, name: str, base_url: str):
+    """Create a single-use, 24h verification token (stored hashed) and email the
+    magic link. Throttled to at most one send per 90s per user to prevent abuse."""
+    now = datetime.now(timezone.utc)
+    recent = await db.email_verifications.find_one(
+        {"user_id": user_id, "created_at": {"$gte": (now - timedelta(seconds=90)).isoformat()}}
+    )
+    if recent:
+        return
+    raw = secrets.token_urlsafe(32)
+    expires = now + timedelta(hours=EMAIL_VERIFY_HOURS)
+    await db.email_verifications.insert_one({
+        "user_id": user_id,
+        "email": email,
+        "token_hash": auth_mod.hash_token(raw),
+        "created_at": now.isoformat(),
+        "expires_at": expires.isoformat(),
+        "expires_at_ts": expires,
+    })
+    url = f"{base_url.rstrip('/')}/verify-email?token={raw}"
+    await send_verification_email(email, name, url)
 
 
 def _client_ip(request: Request) -> str:
@@ -104,15 +138,16 @@ async def register(req: RegisterRequest, request: Request, response: Response):
         "picture": None,
         "password_hash": auth_mod.hash_password(req.password),
         "auth_provider": "email",
+        "email_verified": False,
         "earned_badges": [],
         "onboarded": False,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.users.insert_one(doc)
-    token = await auth_mod.create_session(db, user_id)
-    auth_mod.set_session_cookie(response, token)
-    auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token())
-    return public_user(doc)
+    # Hard gate: no session/cookies until the email is verified. Send the link.
+    base = request.headers.get("origin") or APP_URL
+    await _send_verification(user_id, email, reg_name, base)
+    return {"status": "verification_sent", "email": email}
 
 
 @router.post("/auth/login")
@@ -144,6 +179,18 @@ async def login(req: LoginRequest, request: Request, response: Response):
     if user.get("is_locked"):
         raise HTTPException(status_code=403, detail="Your account has been locked. Please contact support.")
 
+    # Hard gate: email accounts must verify before they can sign in.
+    if user.get("auth_provider") == "email" and not user.get("email_verified", False):
+        base = request.headers.get("origin") or APP_URL
+        await _send_verification(user["user_id"], email, user.get("name") or "", base)
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "code": "email_unverified",
+                "message": "Please verify your email first — we just sent you a fresh link. Check your inbox.",
+            },
+        )
+
     await db.login_attempts.delete_one({"identifier": identifier})
     token = await auth_mod.create_session(db, user["user_id"])
     auth_mod.set_session_cookie(response, token)
@@ -160,10 +207,15 @@ async def google_session(req: GoogleSessionRequest, response: Response):
         if existing.get("is_locked"):
             raise HTTPException(status_code=403, detail="Your account has been locked. Please contact support.")
         user_id = existing["user_id"]
-        await db.users.update_one(
-            {"user_id": user_id},
-            {"$set": {"name": data.get("name"), "picture": data.get("picture")}},
-        )
+        updates = {"name": data.get("name"), "picture": data.get("picture")}
+        if not existing.get("email_verified", False):
+            # Google proves ownership of this email. If a prior (unverified)
+            # password account pre-claimed it, take ownership and neutralize
+            # that local password (SEC-001: no merging into unverified accounts).
+            updates["email_verified"] = True
+            updates["password_hash"] = None
+            updates["auth_provider"] = "google"
+        await db.users.update_one({"user_id": user_id}, {"$set": updates})
     else:
         user_id = f"user_{uuid.uuid4().hex[:12]}"
         await db.users.insert_one({
@@ -173,6 +225,7 @@ async def google_session(req: GoogleSessionRequest, response: Response):
             "picture": data.get("picture"),
             "password_hash": None,
             "auth_provider": "google",
+            "email_verified": True,
             "earned_badges": [],
             "onboarded": False,
             "created_at": datetime.now(timezone.utc).isoformat(),
@@ -182,6 +235,42 @@ async def google_session(req: GoogleSessionRequest, response: Response):
     auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token())
     user = await db.users.find_one({"user_id": user_id}, {"_id": 0, "password_hash": 0})
     return public_user(user)
+
+
+@router.post("/auth/verify-email")
+async def verify_email(req: VerifyEmailRequest, response: Response):
+    rec = await db.email_verifications.find_one({"token_hash": auth_mod.hash_token(req.token)})
+    if not rec:
+        raise HTTPException(status_code=400, detail="This verification link is invalid or has already been used.")
+    exp = rec.get("expires_at")
+    if isinstance(exp, str):
+        exp = datetime.fromisoformat(exp)
+    if exp and exp.tzinfo is None:
+        exp = exp.replace(tzinfo=timezone.utc)
+    if exp and exp < datetime.now(timezone.utc):
+        await db.email_verifications.delete_many({"user_id": rec["user_id"]})
+        raise HTTPException(status_code=400, detail="This verification link has expired. Please request a new one.")
+    await db.users.update_one({"user_id": rec["user_id"]}, {"$set": {"email_verified": True}})
+    await db.email_verifications.delete_many({"user_id": rec["user_id"]})
+    user = await db.users.find_one({"user_id": rec["user_id"]}, {"_id": 0, "password_hash": 0})
+    if not user or user.get("is_locked"):
+        raise HTTPException(status_code=403, detail="This account is unavailable.")
+    # Verified — log them in.
+    token = await auth_mod.create_session(db, user["user_id"])
+    auth_mod.set_session_cookie(response, token)
+    auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token())
+    return public_user(user)
+
+
+@router.post("/auth/resend-verification")
+async def resend_verification(req: ResendVerificationRequest, request: Request):
+    email = req.email.lower().strip()
+    user = await db.users.find_one({"email": email})
+    if user and user.get("auth_provider") == "email" and not user.get("email_verified", False):
+        base = request.headers.get("origin") or APP_URL
+        await _send_verification(user["user_id"], email, user.get("name") or "", base)
+    # Generic response — never leak whether an account exists.
+    return {"ok": True}
 
 
 @router.post("/auth/logout")

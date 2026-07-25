@@ -5,9 +5,12 @@ and weekly leaderboard standings. Runs inside the always-on backend process
 import asyncio
 import logging
 from datetime import datetime, timezone, timedelta
+from zoneinfo import ZoneInfo
 
 from core.db import db
+from core.config import APP_URL
 from services.notifications import notify_pro, notify_digest, notify_leaderboard, notify_event_reminder, notify_event_starting
+from services.email import build_digest_html, send_email
 
 logger = logging.getLogger("engagement")
 
@@ -15,6 +18,11 @@ FIRST_RUN_DELAY = 180  # seconds after boot
 INTERVAL_SEC = 24 * 60 * 60
 CHECKIN_REMINDER_INTERVAL = 5 * 60  # fine-grained loop for "starting soon" nudges
 CHECKIN_LOOKAHEAD = timedelta(minutes=15)
+
+# Email digest: sends in the evening in each user's local timezone.
+EMAIL_DIGEST_INTERVAL = 30 * 60      # loop cadence
+EMAIL_DIGEST_HOUR = 18               # 6pm local
+EMAIL_DIGEST_MAX_ITEMS = 15
 
 
 async def _pro_expiry():
@@ -213,11 +221,71 @@ async def _checkin_scheduler():
         await asyncio.sleep(CHECKIN_REMINDER_INTERVAL)
 
 
+async def _email_digests():
+    """Send opt-in email digests of unread notifications. Daily fires in the
+    user's local evening; weekly fires Sunday evening. Deduped per local day."""
+    now = datetime.now(timezone.utc)
+    manage_url = f"{APP_URL}/settings"
+    cursor = db.users.find(
+        {
+            "is_guest": {"$ne": True},
+            "email_verified": True,
+            "preferences.emailDigest": {"$in": ["daily", "weekly"]},
+        },
+        {"_id": 0, "user_id": 1, "email": 1, "name": 1, "timezone": 1,
+         "preferences": 1, "email_digest_last": 1},
+    )
+    async for u in cursor:
+        email = u.get("email")
+        if not email:
+            continue
+        cadence = (u.get("preferences") or {}).get("emailDigest")
+        tzname = u.get("timezone") or "UTC"
+        try:
+            local = now.astimezone(ZoneInfo(tzname))
+        except Exception:
+            local = now.astimezone(ZoneInfo("UTC"))
+        if local.hour != EMAIL_DIGEST_HOUR:
+            continue
+        if cadence == "weekly" and local.weekday() != 6:  # 6 = Sunday
+            continue
+        local_day = local.strftime("%Y-%m-%d")
+        if u.get("email_digest_last") == local_day:
+            continue  # already sent today
+        items = await db.notifications.find(
+            {"user_id": u["user_id"], "read": {"$ne": True}}, {"_id": 0, "title": 1, "body": 1, "created_at": 1}
+        ).sort("created_at", -1).limit(EMAIL_DIGEST_MAX_ITEMS).to_list(EMAIL_DIGEST_MAX_ITEMS)
+        if not items:
+            # Nothing new — mark the day handled so we don't re-check every 30 min.
+            await db.users.update_one({"user_id": u["user_id"]}, {"$set": {"email_digest_last": local_day}})
+            continue
+        html = build_digest_html(u.get("name") or "", cadence, items, manage_url)
+        ok = await send_email(
+            email,
+            f"Your PixelGarage {cadence} digest",
+            html,
+            headers={"List-Unsubscribe": f"<{manage_url}>"},
+        )
+        if ok:
+            await db.users.update_one({"user_id": u["user_id"]}, {"$set": {"email_digest_last": local_day}})
+
+
+async def _email_digest_scheduler():
+    await asyncio.sleep(FIRST_RUN_DELAY)
+    while True:
+        try:
+            await _email_digests()
+        except Exception as e:
+            logger.error("engagement email_digests failed: %s", e)
+        await asyncio.sleep(EMAIL_DIGEST_INTERVAL)
+
+
 def start_engagement_scheduler():
     try:
         loop = asyncio.get_event_loop()
         loop.create_task(_scheduler())
         loop.create_task(_checkin_scheduler())
+        loop.create_task(_email_digest_scheduler())
         logger.info("engagement scheduler started")
     except Exception as e:
         logger.error("could not start engagement scheduler: %s", e)

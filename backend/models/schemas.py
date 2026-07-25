@@ -156,6 +156,7 @@ class SettingsUpdate(BaseModel):
         "neon", "blueprint", "noir",
     ]] = None
     autoTheme: Optional[bool] = None
+    emailDigest: Optional[Literal["off", "daily", "weekly"]] = None
 
 
 class NotesUpdate(BaseModel):

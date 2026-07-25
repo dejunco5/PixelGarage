@@ -21,6 +21,14 @@ VAPID_PUBLIC_KEY = os.environ.get('VAPID_PUBLIC_KEY', '')
 VAPID_PRIVATE_KEY = os.environ.get('VAPID_PRIVATE_KEY', '')
 VAPID_SUBJECT = os.environ.get('VAPID_SUBJECT', 'mailto:info@pixelgarage.net')
 
+# Resend transactional email
+RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '')
+RESEND_FROM = os.environ.get('RESEND_FROM', 'PixelGarage <noreply@notifications.pixelgarage.net>')
+ADMIN_INBOX = os.environ.get('ADMIN_INBOX', 'info@pixelgarage.net')
+# Public site URL used to build links in outbound emails (verify, manage prefs).
+APP_URL = (os.environ.get('APP_URL') or 'https://pixelgarage.net').rstrip('/')
+EMAIL_VERIFY_HOURS = int(os.environ.get('EMAIL_VERIFY_HOURS', '24'))
+
 # Pro / monetization config (server-defined; never trust client for amounts)
 FREE_SCAN_LIMIT = 20            # scans per calendar month for free users
 PRO_DAYS = 30                   # days of Pro granted per payment

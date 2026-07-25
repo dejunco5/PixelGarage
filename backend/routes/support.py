@@ -7,6 +7,7 @@ from pydantic import BaseModel, EmailStr, Field
 
 from core.db import db
 from core.ratelimit import enforce_support_rate
+from services.email import fire_admin_forward
 
 router = APIRouter()
 
@@ -71,6 +72,15 @@ async def submit_bug(req: BugRequest, request: Request):
         "read": False,
     }
     await db.bug_reports.insert_one(dict(record))
+    fire_admin_forward("bug report", [
+        ("Reference", record["id"]),
+        ("From", record["name"]),
+        ("Email", record["email"]),
+        ("Summary", record["summary"]),
+        ("Steps", record["steps"]),
+        ("Where", record["where"]),
+        ("Environment", record["environment"]),
+    ], reply_to=record["email"])
     return {"status": "received", "reference_id": record["id"]}
 
 
@@ -94,6 +104,15 @@ async def submit_dmca(req: DMCARequest, request: Request):
         "read": False,
     }
     await db.dmca_requests.insert_one(dict(record))
+    fire_admin_forward("DMCA request", [
+        ("Reference", record["id"]),
+        ("From", record["name"]),
+        ("Email", record["email"]),
+        ("Copyrighted work", record["copyrighted_work"]),
+        ("Infringing URL", record["infringing_url"]),
+        ("Description", record["description"]),
+        ("Signature", record["signature"]),
+    ], reply_to=record["email"])
     return {"status": "received", "reference_id": record["id"]}
 
 
@@ -112,4 +131,12 @@ async def submit_contact(req: ContactRequest, request: Request):
         "read": False,
     }
     await db.support_requests.insert_one(dict(record))
+    fire_admin_forward("contact message", [
+        ("Reference", record["id"]),
+        ("From", record["name"]),
+        ("Email", record["email"]),
+        ("Category", record["category"]),
+        ("Subject", record["subject"]),
+        ("Message", record["message"]),
+    ], reply_to=record["email"])
     return {"status": "received", "reference_id": record["id"]}

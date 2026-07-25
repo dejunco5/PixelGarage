@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
 import { Navigate, useSearchParams, Link } from "react-router-dom";
-import { Loader2 } from "lucide-react";
+import { Loader2, MailCheck } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { formatApiError } from "@/lib/api";
 import { LOGO_SRC } from "@/lib/appEnv";
 
 export default function AuthPage() {
-  const { user, login, register, loginWithGoogle } = useAuth();
+  const { user, login, register, resendVerification, loginWithGoogle } = useAuth();
   const [params] = useSearchParams();
   const [mode, setMode] = useState(() => {
     if (params.get("mode") === "register") return "register";
@@ -26,22 +26,99 @@ export default function AuthPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // Verification-pending: shown after register, or when login hits an
+  // unverified account. Holds the email we sent the link to.
+  const [pendingEmail, setPendingEmail] = useState("");
+  const [resendMsg, setResendMsg] = useState("");
+  const [resending, setResending] = useState(false);
 
   if (user && !user.is_guest) return <Navigate to="/home" replace />;
 
   const submit = async (e) => {
     e.preventDefault();
     setError("");
+    setResendMsg("");
     setBusy(true);
     try {
-      if (mode === "login") await login(email, password);
-      else await register(name, email, password);
+      if (mode === "login") {
+        await login(email, password);
+      } else {
+        const res = await register(name, email, password);
+        setPendingEmail((res && res.email) || email);
+      }
     } catch (err) {
-      setError(formatApiError(err.response?.data?.detail) || err.message);
+      const detail = err.response?.data?.detail;
+      if (detail && typeof detail === "object" && detail.code === "email_unverified") {
+        // Backend already re-sent a fresh link on this login attempt.
+        setPendingEmail(email);
+        setResendMsg(detail.message || "Please verify your email — we sent you a fresh link.");
+      } else {
+        setError(formatApiError(detail) || err.message);
+      }
     } finally {
       setBusy(false);
     }
   };
+
+  const doResend = async () => {
+    setResending(true);
+    setResendMsg("");
+    try {
+      await resendVerification(pendingEmail);
+      setResendMsg("Sent! Check your inbox (and spam folder).");
+    } catch {
+      setResendMsg("Couldn't resend just now — please try again in a moment.");
+    } finally {
+      setResending(false);
+    }
+  };
+
+  if (pendingEmail) {
+    return (
+      <div className="relative flex min-h-screen items-center justify-center px-4 py-10">
+        <div className="w-full max-w-md text-center" data-testid="verify-pending">
+          <div className="mb-6 flex items-center justify-center gap-2">
+            <img src={LOGO_SRC} alt="PixelGarage" className="h-10 w-10 rounded-xl border-2 border-border object-cover" />
+            <span className="font-fredoka text-2xl font-bold tracking-tight text-foreground">
+              Pixel<span className="text-primary">Garage</span>
+            </span>
+          </div>
+          <div className="card-cozy px-6 py-10">
+            <MailCheck className="mx-auto mb-4 h-14 w-14 text-primary" />
+            <h1 className="mb-2 font-fredoka text-3xl font-bold text-foreground">Check your inbox</h1>
+            <p className="mx-auto mb-1 max-w-sm font-nunito text-sm text-muted-foreground">
+              We sent a verification link to
+            </p>
+            <p className="mb-5 font-fredoka text-base font-bold text-foreground">{pendingEmail}</p>
+            <p className="mx-auto mb-6 max-w-sm font-nunito text-sm text-muted-foreground">
+              Click the link in that email to activate your account. The link expires in 24 hours.
+            </p>
+            {resendMsg && (
+              <p data-testid="resend-msg" className="mb-4 font-nunito text-sm font-semibold text-primary">
+                {resendMsg}
+              </p>
+            )}
+            <button
+              data-testid="resend-verification-btn"
+              onClick={doResend}
+              disabled={resending}
+              className="btn-primary-cozy mx-auto flex items-center justify-center gap-2 px-6 py-3 disabled:opacity-60"
+            >
+              {resending && <Loader2 className="h-4 w-4 animate-spin" />}
+              Resend email
+            </button>
+            <button
+              data-testid="verify-back-btn"
+              onClick={() => { setPendingEmail(""); setMode("login"); setError(""); }}
+              className="mt-4 block w-full text-center font-nunito text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+              ← Back to sign in
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="relative flex min-h-screen items-center justify-center px-4 pt-10 pb-40 sm:pb-10">

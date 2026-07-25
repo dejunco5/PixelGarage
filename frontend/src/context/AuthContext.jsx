@@ -56,7 +56,18 @@ export function AuthProvider({ children }) {
   };
 
   const register = async (name, email, password) => {
+    // Hard email-gate: registration no longer creates a session. The backend
+    // sends a verification link; the user is logged in only after verifying.
     const { data } = await api.post("/auth/register", { name, email, password });
+    return data; // { status: "verification_sent", email }
+  };
+
+  const resendVerification = async (email) => {
+    await api.post("/auth/resend-verification", { email });
+  };
+
+  const verifyEmail = async (token) => {
+    const { data } = await api.post("/auth/verify-email", { token });
     setUser(data);
     checkAuth();
     return data;
@@ -86,7 +97,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, setUser, checkAuth, login, register, startDemo, logout, loginWithGoogle }}
+      value={{ user, setUser, checkAuth, login, register, resendVerification, verifyEmail, startDemo, logout, loginWithGoogle }}
     >
       {children}
     </AuthContext.Provider>
