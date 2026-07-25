@@ -11,6 +11,8 @@ import {
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
+import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
 
 const TABS = [
   { id: "users", label: "Users", Icon: Users },
@@ -185,6 +187,8 @@ export default function AdminPage() {
   const [blockedIps, setBlockedIps] = useState([]);
   const [securityFilter, setSecurityFilter] = useState("");
   const [busyIp, setBusyIp] = useState(null);
+  const [autoBlock, setAutoBlock] = useState({ auto_block_enabled: false, auto_block_threshold: 10, auto_block_window_min: 15, auto_block_hours: 24 });
+  const [savingAutoBlock, setSavingAutoBlock] = useState(false);
 
   const setterFor = (kind) => (kind === "dmca" ? setDmca : kind === "bug" ? setBugs : setContact);
 
@@ -268,6 +272,10 @@ export default function AdminPage() {
       setSecuritySummary(ev.data.summary || {});
       setSecurityTopIps(ev.data.top_ips || []);
       setBlockedIps(bl.data.blocked || []);
+      try {
+        const { data: cfg } = await api.get("/admin/security/settings");
+        setAutoBlock(cfg);
+      } catch { /* non-blocking */ }
     } catch {
       toast.error("Couldn't load the security audit log.");
     } finally {
@@ -309,6 +317,20 @@ export default function AdminPage() {
       toast.error("Couldn't unblock that IP. Please try again.");
     } finally {
       setBusyIp(null);
+    }
+  };
+
+  const saveAutoBlock = async (next) => {
+    setSavingAutoBlock(true);
+    try {
+      const { data } = await api.post("/admin/security/settings", next);
+      setAutoBlock(data);
+      toast.success(data.auto_block_enabled ? "Auto-block is on" : "Auto-block settings saved");
+    } catch {
+      toast.error("Couldn't save auto-block settings.");
+      loadSecurityEvents(securityFilter);
+    } finally {
+      setSavingAutoBlock(false);
     }
   };
 
@@ -1185,6 +1207,68 @@ export default function AdminPage() {
         </div>
       ) : (
         <div data-testid="admin-security-panel">
+          <div data-testid="admin-security-autoblock" className="mb-5 rounded-xl border-2 border-border bg-card p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <ShieldCheck className="mt-0.5 h-5 w-5 text-primary" />
+                <div>
+                  <p className="font-fredoka text-sm font-bold text-foreground">Auto-block offenders</p>
+                  <p className="max-w-md font-nunito text-xs text-muted-foreground">
+                    Automatically block an IP once it crosses your failed-login threshold — no need to watch this panel.
+                  </p>
+                </div>
+              </div>
+              <Switch
+                data-testid="admin-autoblock-toggle"
+                checked={!!autoBlock.auto_block_enabled}
+                disabled={savingAutoBlock}
+                onCheckedChange={(v) => saveAutoBlock({ ...autoBlock, auto_block_enabled: v })}
+              />
+            </div>
+            {autoBlock.auto_block_enabled && (
+              <div className="mt-4 flex flex-wrap items-end gap-4 border-t-2 border-dashed border-border pt-4">
+                <label className="flex flex-col gap-1">
+                  <span className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground">Failed logins</span>
+                  <Input
+                    data-testid="admin-autoblock-threshold"
+                    type="number" min={2} max={1000}
+                    className="w-24"
+                    value={autoBlock.auto_block_threshold}
+                    onChange={(e) => setAutoBlock({ ...autoBlock, auto_block_threshold: Number(e.target.value) })}
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground">Within (minutes)</span>
+                  <Input
+                    data-testid="admin-autoblock-window"
+                    type="number" min={1} max={1440}
+                    className="w-24"
+                    value={autoBlock.auto_block_window_min}
+                    onChange={(e) => setAutoBlock({ ...autoBlock, auto_block_window_min: Number(e.target.value) })}
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground">Block for (hours)</span>
+                  <Input
+                    data-testid="admin-autoblock-hours"
+                    type="number" min={1} max={168}
+                    className="w-24"
+                    value={autoBlock.auto_block_hours}
+                    onChange={(e) => setAutoBlock({ ...autoBlock, auto_block_hours: Number(e.target.value) })}
+                  />
+                </label>
+                <button
+                  data-testid="admin-autoblock-save"
+                  disabled={savingAutoBlock}
+                  onClick={() => saveAutoBlock(autoBlock)}
+                  className="rounded-lg border-2 border-primary bg-primary px-4 py-2 font-fredoka text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+                >
+                  Save
+                </button>
+              </div>
+            )}
+          </div>
+
           <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {Object.entries(SECURITY_EVENTS).map(([key, meta]) => {
               const Icon = meta.Icon;
