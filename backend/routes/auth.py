@@ -234,6 +234,12 @@ async def login(req: LoginRequest, request: Request, response: Response):
     # per-(ip,email) lock alone would miss.
     acct_identifier = f"acct:{email}"
 
+    # Admin-imposed temporary IP block: reject before any credential work.
+    from core.ip_blocklist import is_ip_blocked
+    if await is_ip_blocked(ip):
+        await log_security_event("login_ip_blocked", request, email=email)
+        raise HTTPException(status_code=403, detail="Login is temporarily blocked from your network. Please try again later.")
+
     def _locked(attempt, threshold, window_min):
         if not attempt or attempt.get("count", 0) < threshold:
             return False
