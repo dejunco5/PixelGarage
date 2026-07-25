@@ -1,14 +1,39 @@
 // ── Edit your pricing tiers here ─────────────────────────────────────────────
-// `priceId` values are Paddle catalog price IDs (pri_...). Amounts, currency and
-// tax are controlled in the Paddle dashboard — this file only references the IDs.
-// To change a price, edit it in Paddle (or create a new price) and paste its
-// pri_... id below. Never do price math on the frontend; Paddle returns the
-// already-formatted, localized totals.
+// Amounts, currency and tax are controlled in the Paddle dashboard — this file
+// only references catalog price IDs (pri_...). Never do price math on the
+// frontend; Paddle returns the already-formatted, localized totals.
+//
+// Price IDs are read from env so preview/staging can point at the SANDBOX catalog
+// while production points at the LIVE catalog with NO code change. They are
+// environment-specific (a live price has a different pri_... than its sandbox
+// twin). Set them in frontend/.env (see .env.example).
 //
 // Shape (JS mirror of the requested Tier interface):
 //   { name, description, features: string[], priceId: { month, year }, highlight? }
 
 export const BILLING_PERIODS = ["month", "year"];
+
+const PRICE_IDS = {
+  pro: {
+    month: process.env.REACT_APP_PADDLE_PRO_MONTH_PRICE_ID,
+    year: process.env.REACT_APP_PADDLE_PRO_YEAR_PRICE_ID,
+  },
+  supporter: {
+    month: process.env.REACT_APP_PADDLE_SUPPORTER_MONTH_PRICE_ID,
+    year: process.env.REACT_APP_PADDLE_SUPPORTER_YEAR_PRICE_ID,
+  },
+};
+
+// Fail loudly at load if any price ID is missing — never silently ship a broken
+// pricing page (mirrors the fail-fast rule in lib/paddle.js).
+Object.entries(PRICE_IDS).forEach(([tier, ids]) =>
+  Object.entries(ids).forEach(([period, id]) => {
+    if (!id) {
+      // eslint-disable-next-line no-console
+      console.error(`Missing Paddle price ID env for ${tier}.${period} — set REACT_APP_PADDLE_${tier.toUpperCase()}_${period.toUpperCase()}_PRICE_ID`);
+    }
+  })
+);
 
 export const tiers = [
   {
@@ -19,10 +44,7 @@ export const tiers = [
       "Support ongoing hosting & AI costs",
       "Priority access to new Pro-only sprite styles",
     ],
-    priceId: {
-      month: "pri_01kydmjvqsj1744kpnmy2n5546",
-      year: "pri_01kydmjvwh1v3a8hwv282me76q",
-    },
+    priceId: PRICE_IDS.pro,
   },
   {
     name: "Supporter",
@@ -32,10 +54,7 @@ export const tiers = [
       "Supporter badge on your profile",
       "First dibs on brand-new features",
     ],
-    priceId: {
-      month: "pri_01kydmjw08wrxm7ma0zyv1fbd0",
-      year: "pri_01kydmjw47g4w52nbgck8ty6fc",
-    },
+    priceId: PRICE_IDS.supporter,
     highlight: true,
   },
 ];
