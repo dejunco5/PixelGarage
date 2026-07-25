@@ -1,6 +1,15 @@
 # Changelog
 
-## 2026-06 — Security Events admin dashboard + repo hygiene — self-tested
+## 2026-06 — Suspicious IP insights + FastAPI/Starlette dependency upgrade — tested
+- **Top offending IPs panel** in Admin → Security: `GET /api/admin/security-events` now also returns `top_ips` (aggregates `login_failed`+`login_lockout` by IP → failed/lockout counts, distinct targeted accounts, last-seen; top 8, sorted). New panel in AdminPage renders it above the event list; clicking a row filters to failed logins. UI screenshot-verified (6→3→1 ordering, "2 accounts" grouping, lockout badge).
+- **Dependency upgrade (staged)**: FastAPI 0.110.1 → 0.140.0, Starlette 0.37.2 → 1.3.1 (major), uvicorn 0.25.0 → 0.51.0. Pydantic unchanged (2.13.4, already ≥2.9). requirements.txt pins updated.
+  - Baseline smoke captured before upgrade; post-upgrade smoke identical (health 200, anon session 200, admin unauth 401, me unauth 401, weak register 422).
+  - Backend boots clean; deprecated `@app.on_event` startup/shutdown still run under Starlette 1.3 (object storage + schedulers confirmed).
+  - Regression: testing_agent iteration_123.json → **16/16 backend pass**, zero issues. Covered middleware order, cookie Set-Cookie attrs, CSRF double-submit, auth lifecycle, admin security-events/top_ips, payments IDOR, demo_readonly.
+  - Security: `pip-audit` now shows **0 advisories** for fastapi/starlette/uvicorn (was ~22). Remaining litellm/ecdsa advisories are transitive via the emergent-managed litellm wheel (mostly proxy-server CVEs, not used here) — intentionally not bumped.
+  - NOTE: full `pip install -r requirements.txt` still hits a pre-existing litellm-wheel resolver conflict (fails identically on the pre-upgrade backup) — handled by the platform's emergentintegrations install flow; unrelated to this upgrade.
+  - FUTURE: migrate `@app.on_event` → FastAPI lifespan before the next major Starlette bump (works now, but deprecated).
+
 - New `GET /api/admin/security-events?event=&limit=` (admin-gated) returns recent entries from the 90-day-TTL `security_events` collection + per-type summary counts. Verified end-to-end via temp-admin session: 200 + summary + event filter works, unauth → 401.
 - AdminPage.jsx: added a "Security" tab (Activity icon) with 4 stat cards (Failed login / Lockout / Sessions revoked / Password changed), event-type filter pills, and a scrollable audit list showing event badge, timestamp, email/user_id/scope/ip/agent. UI smoke-tested via screenshot (5 seeded events rendered correctly).
 - Untracked existing test reports: `git rm --cached test_reports/*.json test_reports/pytest/*.xml` (files remain on disk; car.jpg/.gitkeep/setup_pro_user.py kept tracked). `test_reports/` added to .gitignore so future reports aren't committed.
