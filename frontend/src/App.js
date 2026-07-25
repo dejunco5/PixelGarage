@@ -23,6 +23,7 @@ import EventDetailPage from "@/pages/EventDetailPage";
 import ProPage from "@/pages/ProPage";
 import SettingsPage from "@/pages/SettingsPage";
 import PrivacyPage from "@/pages/PrivacyPage";
+import TermsPage from "@/pages/TermsPage";
 import SharePage from "@/pages/SharePage";
 import GarageSharePage from "@/pages/GarageSharePage";
 import SupportPage from "@/pages/SupportPage";
@@ -48,6 +49,7 @@ function AppRouter() {
       <Route path="/verify-email" element={<VerifyEmailPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/terms" element={<TermsPage />} />
       <Route path="/s/:shareId" element={<SharePage />} />
       <Route path="/gs/:shareId" element={<GarageSharePage />} />
       <Route

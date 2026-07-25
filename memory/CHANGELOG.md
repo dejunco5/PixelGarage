@@ -1655,3 +1655,10 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
 - Added a "Privacy Policy" link to the site-wide footer (components/Layout.jsx, data-testid footer-privacy-link) for AdSense discoverability.
 - Verified: /privacy renders (12 sections, on-brand); frontend compiled.
 - NOTE: this is a solid template accurate to the implementation — recommend a legal review + confirming the legal entity name & governing-law jurisdiction before production.
+
+## 2026-07-25j — Terms of Service page (current session)
+- Created frontend/src/pages/TermsPage.jsx (16 sections): eligibility (13+), accounts, acceptable use, Your Content + license, sprites/recognition IP disclaimer (matches footer fan-art disclaimer), Pro/Supporter payments (accurately: ONE-TIME $5.99 charge granting 30 days, NOT auto-renewing; Stripe; non-refundable except as required by law), advertising, privacy cross-link, third parties, termination, disclaimers (AS-IS), limitation of liability, indemnification, GOVERNING LAW = Commonwealth of Pennsylvania, USA (venue in PA courts), changes, contact info@pixelgarage.net.
+- Wired route /terms in App.js; added "Terms" link to site footer (Layout.jsx, data-testid footer-terms-link) alongside the Privacy Policy link.
+- Legal entity confirmed by user as "PixelGarage"; jurisdiction = Pennsylvania, USA.
+- Verified: /terms renders (16 sections, mentions Pennsylvania, Privacy cross-link works); frontend compiled.
+- NOTE: template accurate to implementation — recommend a legal review before production.
