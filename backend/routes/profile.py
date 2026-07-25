@@ -430,7 +430,7 @@ async def digest_preview(user: dict = Depends(current_user)):
     email = user.get("email")
     if not email:
         raise HTTPException(status_code=400, detail="No email on file for this account.")
-    from services.email import build_digest_html, send_email
+    from services.email import build_digest_html, send_email, _unsub_url
     from core.config import APP_URL
     items = await db.notifications.find(
         {"user_id": user["user_id"], "read": {"$ne": True}}, {"_id": 0, "title": 1, "body": 1}
@@ -442,12 +442,12 @@ async def digest_preview(user: dict = Depends(current_user)):
         ]
     cadence = (user.get("preferences") or {}).get("emailDigest")
     cadence = cadence if cadence in ("daily", "weekly") else "daily"
-    html = build_digest_html(user.get("name") or "", cadence, items, f"{APP_URL}/settings")
+    html = build_digest_html(user.get("name") or "", cadence, items, email)
     ok = await send_email(
         email,
         "Your PixelGarage digest (preview)",
         html,
-        headers={"List-Unsubscribe": f"<{APP_URL}/settings>"},
+        headers={"List-Unsubscribe": f"<{_unsub_url(email)}>"},
     )
     return {"sent": bool(ok), "email": email}
 
@@ -481,3 +481,33 @@ async def change_password(req: ChangePasswordRequest, response: Response, user: 
     auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token())
     return {"ok": True}
 
+
+@router.get("/email/unsubscribe")
+async def email_unsubscribe(token: str):
+    """One-click, login-free unsubscribe from email digests (token = HMAC of email)."""
+    from fastapi.responses import HTMLResponse
+    from services.email import verify_unsub_token
+    from core.config import APP_URL
+
+    email = verify_unsub_token(token)
+    ok = False
+    if email:
+        res = await db.users.update_one({"email": email}, {"$set": {"preferences.emailDigest": "off"}})
+        ok = res.matched_count > 0
+
+    if ok:
+        heading, msg = "You're unsubscribed", "You'll no longer receive email digests. You can turn them back on anytime in Settings."
+    else:
+        heading, msg = "Link problem", "This unsubscribe link is invalid or has expired. You can manage email preferences in Settings."
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{heading} — PixelGarage</title></head>
+<body style="margin:0;font-family:Nunito,Segoe UI,Arial,sans-serif;background:#f5f3ef;color:#2b2b2b;">
+<div style="max-width:460px;margin:12vh auto;background:#fff;border:2px solid #e6e2da;border-radius:16px;overflow:hidden;text-align:center;">
+  <div style="background:#ff7a45;padding:16px;"><span style="font-family:Fredoka,Arial,sans-serif;font-size:22px;font-weight:700;color:#fff;">PixelGarage</span></div>
+  <div style="padding:32px 28px;">
+    <h1 style="font-family:Fredoka,Arial,sans-serif;font-size:24px;margin:0 0 10px;">{heading}</h1>
+    <p style="font-size:15px;line-height:1.6;color:#555;margin:0 0 24px;">{msg}</p>
+    <a href="{APP_URL}/settings" style="display:inline-block;background:#ff7a45;color:#fff;text-decoration:none;font-family:Fredoka,Arial,sans-serif;font-weight:700;padding:12px 24px;border-radius:10px;">Open Settings</a>
+  </div>
+</div></body></html>"""
+    return HTMLResponse(page, status_code=200 if ok else 400)

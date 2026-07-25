@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 from core.db import db
 from core.config import APP_URL
 from services.notifications import notify_pro, notify_digest, notify_leaderboard, notify_event_reminder, notify_event_starting
-from services.email import build_digest_html, send_email
+from services.email import build_digest_html, send_email, _unsub_url
 
 logger = logging.getLogger("engagement")
 
@@ -259,12 +259,12 @@ async def _email_digests():
             # Nothing new — mark the day handled so we don't re-check every 30 min.
             await db.users.update_one({"user_id": u["user_id"]}, {"$set": {"email_digest_last": local_day}})
             continue
-        html = build_digest_html(u.get("name") or "", cadence, items, manage_url)
+        html = build_digest_html(u.get("name") or "", cadence, items, email)
         ok = await send_email(
             email,
             f"Your PixelGarage {cadence} digest",
             html,
-            headers={"List-Unsubscribe": f"<{manage_url}>"},
+            headers={"List-Unsubscribe": f"<{_unsub_url(email)}>"},
         )
         if ok:
             await db.users.update_one({"user_id": u["user_id"]}, {"$set": {"email_digest_last": local_day}})

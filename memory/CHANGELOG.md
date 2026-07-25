@@ -1586,3 +1586,9 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
 - REPLY-TO: default outbound Reply-To changed from info@ to dev@pixelgarage.net (config REPLY_TO; backend/.env). Admin-forward emails still reply-to the submitter; forwarding destination stays info@pixelgarage.net.
 - VERIFIED: backend curl (change-password wrong/same/valid/no-csrf-403; new-pass login 200 + old-pass 401; email header contains logo img + reachable URL) + testing agent iter118 (backend+frontend 100%, session rotation keeps current device logged in, guest gating hides the section, no bugs, retest_needed=false).
 - DEPLOY NOTE: set REPLY_TO=dev@pixelgarage.net and APP_URL=https://pixelgarage.net in the production env (APP_URL makes the email logo resolve to the live site).
+
+## 2026-07-25 (d) — Email footer: Privacy + one-click Unsubscribe
+- services/email.py _shell footer now always shows small Privacy ({APP_URL}/privacy), Unsubscribe, and pixelgarage.net links on EVERY email.
+- Functional login-free unsubscribe: HMAC(email) token (verify_unsub_token / _unsub_token, secret = RESEND_API_KEY). Footer + List-Unsubscribe header link to GET /api/email/unsubscribe?token=... which sets preferences.emailDigest='off' and returns a small branded confirmation page (200 valid / 400 invalid). GET so no CSRF/middleware conflict.
+- build_digest_html signature changed (manage_url → email) so it embeds the per-recipient unsubscribe link; digest.py + profile.py digest_preview callers updated; List-Unsubscribe headers now use the functional URL.
+- VERIFIED via curl: footer contains Privacy + /api/email/unsubscribe links; token verifies + rejects tampering; valid link 200 sets emailDigest=off; invalid link 400. Backend-only change (no frontend); no regressions.
