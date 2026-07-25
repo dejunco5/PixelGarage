@@ -6,7 +6,7 @@ from core.db import db
 from core.config import BOOTSTRAP_ADMIN_EMAIL
 from core.deps import require_admin
 from core.ratelimit import client_ip
-from core.ip_blocklist import block_ip, unblock_ip, list_blocked_ips, normalize_ip
+from core.ip_blocklist import block_ip, unblock_ip, list_blocked_ips, normalize_ip, get_security_settings, update_security_settings
 from services.users import user_is_admin, user_is_pro, user_is_founder, user_is_supporter
 from models.schemas import ReportClear
 from holidays import holiday_calendar, coverage_status, active_holiday
@@ -503,6 +503,23 @@ async def admin_unblock_ip(req: BlockIpRequest, _: dict = Depends(require_admin)
         raise HTTPException(status_code=400, detail="Invalid IP address.")
     await unblock_ip(ip)
     return {"ok": True, "ip": ip}
+
+
+class SecuritySettingsRequest(BaseModel):
+    auto_block_enabled: bool | None = None
+    auto_block_threshold: int | None = None
+    auto_block_window_min: int | None = None
+    auto_block_hours: int | None = None
+
+
+@router.get("/admin/security/settings")
+async def admin_get_security_settings(_: dict = Depends(require_admin)):
+    return await get_security_settings()
+
+
+@router.post("/admin/security/settings")
+async def admin_update_security_settings(req: SecuritySettingsRequest, _: dict = Depends(require_admin)):
+    return await update_security_settings(req.model_dump())
 
 
 @router.get("/admin/bug")

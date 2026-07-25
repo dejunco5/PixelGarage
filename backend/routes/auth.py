@@ -267,6 +267,13 @@ async def login(req: LoginRequest, request: Request, response: Response):
                 upsert=True,
             )
         await log_security_event("login_failed", request, email=email)
+        # Auto-block this IP if it just crossed the admin-configured threshold.
+        from core.ip_blocklist import maybe_auto_block
+        try:
+            if await maybe_auto_block(ip):
+                await log_security_event("login_ip_blocked", request, email=email, scope="auto")
+        except Exception:
+            pass
         raise HTTPException(status_code=401, detail="Invalid email or password.")
 
     if user.get("is_locked"):

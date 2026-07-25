@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-06 — Auto-block threshold (auto-block offenders) — tested
+- Failed logins from an IP now auto-block it once a configurable threshold is crossed, so admins don't have to watch the panel.
+- `core/ip_blocklist.py`: `security_settings` singleton doc (`auto_block_enabled`, `auto_block_threshold`, `auto_block_window_min`, `auto_block_hours`) with `get_security_settings` / `update_security_settings` (values clamped: threshold 2–1000, window 1–1440m, hours 1–168). `maybe_auto_block(ip)` counts `login_failed` security_events for the IP within the window and blocks via `block_ip(...,"system","auto",...)` when the count ≥ threshold.
+- `routes/auth.py` login: after logging `login_failed`, calls `maybe_auto_block(ip)` (best-effort, wrapped) and logs `login_ip_blocked` scope=auto if it fires.
+- `routes/admin.py`: `GET`/`POST /admin/security/settings` (require_admin).
+- AdminPage Security tab: "Auto-block offenders" card at top — a Switch toggle + (when enabled) Failed-logins / Within-minutes / Block-for-hours inputs + Save.
+- **Default is DISABLED** (opt-in) so it never blocks real traffic unexpectedly.
+- Verified: helper logic (below/at threshold, clamp, disabled short-circuit) + live end-to-end through the real `/api/auth/login` (3 fails → auto-block → next login 403) + UI screenshot. All temp data reset to disabled default.
+
+
 ## 2026-06 — Lifespan migration + Auto-block offenders (admin IP blocklist) — tested
 - **Lifespan migration**: server.py moved from deprecated `@app.on_event("startup"/"shutdown")` to a FastAPI `@asynccontextmanager lifespan` (calls `_run_startup()` / `_run_shutdown()`). Transparent — object storage init, all index creation, and schedulers still run. Verified live + testing_agent iteration_124.
 - **Admin IP blocklist ("Auto-block Offenders")** — designed via integration_expert (Mongo-only, no 3rd party):
