@@ -27,7 +27,7 @@ MONGO_URL = os.environ["MONGO_URL"]
 DB_NAME = os.environ["DB_NAME"]
 
 DEMO_EMAIL = "demo@pixelgarage.app"
-DEMO_PASSWORD = "Demo1234!"
+DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "")
 FREE_SCAN_LIMIT = 20
 
 mongo_client = MongoClient(MONGO_URL)
@@ -123,7 +123,7 @@ class TestSEC002ConcurrencyRace:
     def setup_method(self):
         # Fresh isolated user
         self.email = f"test_sec002_{uuid.uuid4().hex[:8]}@example.com"
-        self.password = "Test1234!"
+        self.password = os.getenv("TEST_USER_PASSWORD") or ("Qa" + uuid.uuid4().hex[:12] + "!7")
         self.sess = requests.Session()
         r = self.sess.post(
             f"{API}/auth/register",

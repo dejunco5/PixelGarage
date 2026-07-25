@@ -5,7 +5,7 @@ import pytest
 
 BASE_URL = os.environ['REACT_APP_BACKEND_URL'].rstrip('/')
 DEMO_EMAIL = "demo@pixelgarage.app"
-DEMO_PASS = "Demo1234!"
+DEMO_PASS = os.getenv("DEMO_PASSWORD", "")
 
 
 @pytest.fixture(scope="module")

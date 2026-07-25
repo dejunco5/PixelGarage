@@ -16,7 +16,7 @@ import requests
 
 BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 DEMO_EMAIL = "demo@pixelgarage.app"
-DEMO_PASSWORD = "Demo1234!"
+DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "")
 
 
 # -------- Fixtures --------
