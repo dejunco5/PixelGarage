@@ -62,3 +62,25 @@ async def enforce_support_rate(request: Request):
                 detail="Too many submissions from this network. Please try again later.",
             )
     await db.support_rate_events.insert_one({"ip": ip, "ts": now})
+
+
+# Anti-abuse throttle for the public forgot-password endpoint. Stops an attacker
+# from email-bombing a known address (Resend cost + sender reputation). Applied
+# per-IP on EVERY submission regardless of whether the email maps to a real
+# account, so it can't be used to enumerate accounts.
+FORGOT_PW_WINDOW_MIN = 60
+FORGOT_PW_MAX_PER_IP = 8
+
+
+async def enforce_forgot_password_rate(request: Request):
+    now = datetime.now(timezone.utc)
+    window = now - timedelta(minutes=FORGOT_PW_WINDOW_MIN)
+    ip = client_ip(request)
+    if ip and ip != "unknown":
+        count = await db.forgot_pw_rate_events.count_documents({"ip": ip, "ts": {"$gte": window}})
+        if count >= FORGOT_PW_MAX_PER_IP:
+            raise HTTPException(
+                status_code=429,
+                detail="Too many password reset requests. Please try again in a little while.",
+            )
+    await db.forgot_pw_rate_events.insert_one({"ip": ip, "ts": now})

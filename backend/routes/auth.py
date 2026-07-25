@@ -16,6 +16,7 @@ from models.schemas import RegisterRequest, LoginRequest, GoogleSessionRequest
 from services.users import public_user, scans_this_month
 from services.gamification import apply_badges
 from services.email import send_verification_email, send_password_reset_email, send_welcome_email
+from core.ratelimit import enforce_forgot_password_rate
 
 router = APIRouter()
 
@@ -66,6 +67,13 @@ async def _send_password_reset(user_id: str, email: str, name: str, base_url: st
     """Create a single-use 1h reset token (stored hashed) and email the link.
     Invalidates any outstanding reset tokens for the user first."""
     now = datetime.now(timezone.utc)
+    # Per-email cooldown: at most one reset email per 90s per account, mirroring
+    # the verification-email cooldown. Blocks bombing a single known address.
+    recent = await db.password_resets.find_one(
+        {"user_id": user_id, "created_at": {"$gte": (now - timedelta(seconds=90)).isoformat()}}
+    )
+    if recent:
+        return
     await db.password_resets.delete_many({"user_id": user_id})
     raw = secrets.token_urlsafe(32)
     expires = now + timedelta(seconds=RESET_TOKEN_TTL_SEC)
@@ -299,6 +307,9 @@ async def verify_email(req: VerifyEmailRequest, response: Response):
 
 @router.post("/auth/forgot-password")
 async def forgot_password(req: ForgotPasswordRequest, request: Request):
+    # Per-IP throttle first (applied to every request, existing-account or not,
+    # so it never reveals whether an account exists). Stops email-bombing.
+    await enforce_forgot_password_rate(request)
     email = req.email.lower().strip()
     user = await db.users.find_one({"email": email})
     # Only email/password accounts get a reset link. Google-only accounts and

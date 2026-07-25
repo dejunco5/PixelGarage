@@ -55,6 +55,15 @@ def _unsub_url(email: str) -> str:
     return f"{APP_URL}/api/email/unsubscribe?token={_unsub_token(email)}"
 
 
+def unsub_headers(email: str) -> dict:
+    """RFC 8058 one-click unsubscribe headers. Mail clients that honour these
+    POST to the URL (no user GET-prefetch), so the GET link stays non-mutating."""
+    return {
+        "List-Unsubscribe": f"<{_unsub_url(email)}>",
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    }
+
+
 def _esc(s) -> str:
     return _html.escape(str(s or ""))
 

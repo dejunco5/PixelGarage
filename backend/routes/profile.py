@@ -446,7 +446,7 @@ async def digest_preview(user: dict = Depends(current_user)):
     email = user.get("email")
     if not email:
         raise HTTPException(status_code=400, detail="No email on file for this account.")
-    from services.email import build_digest_html, send_email, _unsub_url
+    from services.email import build_digest_html, send_email, unsub_headers
     from core.config import APP_URL
     items = await db.notifications.find(
         {"user_id": user["user_id"], "read": {"$ne": True}}, {"_id": 0, "title": 1, "body": 1}
@@ -463,7 +463,7 @@ async def digest_preview(user: dict = Depends(current_user)):
         email,
         "Your PixelGarage digest (preview)",
         html,
-        headers={"List-Unsubscribe": f"<{_unsub_url(email)}>"},
+        headers=unsub_headers(email),
     )
     return {"sent": bool(ok), "email": email}
 
@@ -498,9 +498,54 @@ async def change_password(req: ChangePasswordRequest, response: Response, user: 
     return {"ok": True}
 
 
+def _unsub_page(heading: str, msg: str, action_html: str) -> str:
+    """Self-contained HTML for the unsubscribe confirmation / result page."""
+    from core.config import APP_URL
+    return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{heading} — PixelGarage</title></head>
+<body style="margin:0;font-family:Nunito,Segoe UI,Arial,sans-serif;background:#f5f3ef;color:#2b2b2b;">
+<div style="max-width:460px;margin:12vh auto;background:#fff;border:2px solid #e6e2da;border-radius:16px;overflow:hidden;text-align:center;">
+  <div style="background:#ff7a45;padding:16px;"><span style="font-family:Fredoka,Arial,sans-serif;font-size:22px;font-weight:700;color:#fff;">PixelGarage</span></div>
+  <div style="padding:32px 28px;">
+    <h1 style="font-family:Fredoka,Arial,sans-serif;font-size:24px;margin:0 0 10px;">{heading}</h1>
+    <p style="font-size:15px;line-height:1.6;color:#555;margin:0 0 24px;">{msg}</p>
+    {action_html}
+  </div>
+</div></body></html>"""
+
+
 @router.get("/email/unsubscribe")
-async def email_unsubscribe(token: str):
-    """One-click, login-free unsubscribe from email digests (token = HMAC of email)."""
+async def email_unsubscribe_page(token: str):
+    """Login-free unsubscribe CONFIRMATION page. GET NEVER mutates — email
+    scanners/link-prefetchers can safely open it. The button POSTs to confirm."""
+    from fastapi.responses import HTMLResponse
+    from services.email import verify_unsub_token
+    from core.config import APP_URL
+    import html as _html
+
+    email = verify_unsub_token(token)
+    if not email:
+        action = f'<a href="{APP_URL}/settings" style="display:inline-block;background:#ff7a45;color:#fff;text-decoration:none;font-family:Fredoka,Arial,sans-serif;font-weight:700;padding:12px 24px;border-radius:10px;">Open Settings</a>'
+        return HTMLResponse(
+            _unsub_page("Link problem", "This unsubscribe link is invalid or has expired. You can manage email preferences in Settings.", action),
+            status_code=400,
+        )
+    safe_token = _html.escape(token)
+    action = (
+        f'<form method="post" action="{APP_URL}/api/email/unsubscribe?token={safe_token}" style="margin:0;">'
+        f'<button type="submit" style="display:inline-block;background:#ff7a45;color:#fff;border:0;cursor:pointer;font-family:Fredoka,Arial,sans-serif;font-size:15px;font-weight:700;padding:12px 24px;border-radius:10px;">Yes, unsubscribe</button>'
+        f'</form>'
+        f'<div style="margin-top:14px;"><a href="{APP_URL}/settings" style="color:#8a8a8a;font-size:13px;text-decoration:underline;">No thanks, keep them</a></div>'
+    )
+    return HTMLResponse(
+        _unsub_page("Unsubscribe from email digests?", "Confirm below to stop receiving PixelGarage email digests. You can turn them back on anytime in Settings.", action),
+    )
+
+
+@router.post("/email/unsubscribe")
+async def email_unsubscribe_confirm(token: str):
+    """Actual state change (RFC 8058 one-click + confirmation-form target).
+    Login-free: authorised by the signed HMAC token in the URL, not a session."""
     from fastapi.responses import HTMLResponse
     from services.email import verify_unsub_token
     from core.config import APP_URL
@@ -510,20 +555,9 @@ async def email_unsubscribe(token: str):
     if email:
         res = await db.users.update_one({"email": email}, {"$set": {"preferences.emailDigest": "off"}})
         ok = res.matched_count > 0
-
     if ok:
         heading, msg = "You're unsubscribed", "You'll no longer receive email digests. You can turn them back on anytime in Settings."
     else:
         heading, msg = "Link problem", "This unsubscribe link is invalid or has expired. You can manage email preferences in Settings."
-    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{heading} — PixelGarage</title></head>
-<body style="margin:0;font-family:Nunito,Segoe UI,Arial,sans-serif;background:#f5f3ef;color:#2b2b2b;">
-<div style="max-width:460px;margin:12vh auto;background:#fff;border:2px solid #e6e2da;border-radius:16px;overflow:hidden;text-align:center;">
-  <div style="background:#ff7a45;padding:16px;"><span style="font-family:Fredoka,Arial,sans-serif;font-size:22px;font-weight:700;color:#fff;">PixelGarage</span></div>
-  <div style="padding:32px 28px;">
-    <h1 style="font-family:Fredoka,Arial,sans-serif;font-size:24px;margin:0 0 10px;">{heading}</h1>
-    <p style="font-size:15px;line-height:1.6;color:#555;margin:0 0 24px;">{msg}</p>
-    <a href="{APP_URL}/settings" style="display:inline-block;background:#ff7a45;color:#fff;text-decoration:none;font-family:Fredoka,Arial,sans-serif;font-weight:700;padding:12px 24px;border-radius:10px;">Open Settings</a>
-  </div>
-</div></body></html>"""
-    return HTMLResponse(page, status_code=200 if ok else 400)
+    action = f'<a href="{APP_URL}/settings" style="display:inline-block;background:#ff7a45;color:#fff;text-decoration:none;font-family:Fredoka,Arial,sans-serif;font-weight:700;padding:12px 24px;border-radius:10px;">Open Settings</a>'
+    return HTMLResponse(_unsub_page(heading, msg, action), status_code=200 if ok else 400)
