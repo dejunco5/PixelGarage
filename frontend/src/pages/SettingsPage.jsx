@@ -18,6 +18,7 @@ import ThemePicker from "@/components/ThemePicker";
 import ManageMembership from "@/components/ManageMembership";
 import PushToggle from "@/components/PushToggle";
 import PageHeader from "@/components/PageHeader";
+import PasswordStrength, { passwordWeakReason } from "@/components/PasswordStrength";
 import { themeMode, SEASON_THEME_IDS, THEME_MAP } from "@/lib/themes";
 import api, { formatApiError } from "@/lib/api";
 
@@ -148,6 +149,8 @@ export default function SettingsPage() {
   const submitChangePassword = async (e) => {
     e.preventDefault();
     if (cpNew.length < 8) { toast.error("New password must be at least 8 characters."); return; }
+    const weak = passwordWeakReason(cpNew, { email: user?.email, name: user?.name });
+    if (weak) { toast.error(weak); return; }
     if (cpNew !== cpConfirm) { toast.error("New passwords don't match."); return; }
     setCpBusy(true);
     try {
@@ -691,6 +694,7 @@ export default function SettingsPage() {
                   onChange={(e) => setCpNew(e.target.value)}
                   required
                 />
+                <PasswordStrength password={cpNew} email={user?.email} name={user?.name} />
                 <input
                   data-testid="cp-confirm"
                   type="password"

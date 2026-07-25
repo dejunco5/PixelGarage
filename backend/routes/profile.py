@@ -486,6 +486,8 @@ async def change_password(req: ChangePasswordRequest, response: Response, user: 
         raise HTTPException(status_code=400, detail="Your current password is incorrect.")
     if req.current_password == req.new_password:
         raise HTTPException(status_code=400, detail="Your new password must be different from your current one.")
+    from core.passwords import enforce_password_strength
+    enforce_password_strength(req.new_password, email=user.get("email"), display_name=user.get("name"))
     now = datetime.now(timezone.utc)
     await db.users.update_one(
         {"user_id": user["user_id"]},

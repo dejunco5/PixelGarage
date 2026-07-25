@@ -4,6 +4,7 @@ import { Loader2, KeyRound, CheckCircle2 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { formatApiError } from "@/lib/api";
 import { LOGO_SRC } from "@/lib/appEnv";
+import PasswordStrength, { passwordWeakReason } from "@/components/PasswordStrength";
 
 export default function ResetPasswordPage() {
   const [params] = useSearchParams();
@@ -19,8 +20,9 @@ export default function ResetPasswordPage() {
   const submit = async (e) => {
     e.preventDefault();
     setError("");
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters.");
+    const weak = passwordWeakReason(password);
+    if (weak) {
+      setError(weak);
       return;
     }
     if (password !== confirm) {
@@ -78,6 +80,7 @@ export default function ResetPasswordPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                 />
+                <PasswordStrength password={password} />
                 <input
                   data-testid="reset-confirm-input"
                   type="password"
