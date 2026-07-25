@@ -179,6 +179,11 @@ async def register(req: RegisterRequest, request: Request, response: Response):
     # Server-authoritative weak-password gate (the frontend meter is UX only).
     enforce_password_strength(req.password, email=email, display_name=reg_name)
 
+    # Require + record explicit agreement to the Terms of Service + Privacy Policy.
+    if not req.accepted_terms:
+        raise HTTPException(status_code=400, detail="You must agree to the Terms of Service and Privacy Policy to create an account.")
+    accepted_at = datetime.now(timezone.utc).isoformat()
+
     # Anti-enumeration: NEVER reveal whether the email is already registered.
     # Existing account → email the owner "you already have an account" and return
     # the SAME generic response as a fresh sign-up (no 409, no account mutation).
@@ -200,6 +205,8 @@ async def register(req: RegisterRequest, request: Request, response: Response):
         "email_verified": False,
         "earned_badges": [],
         "onboarded": False,
+        "terms_accepted_at": accepted_at,
+        "terms_version": "2026-07-25",
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     try:

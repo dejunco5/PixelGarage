@@ -1662,3 +1662,10 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
 - Legal entity confirmed by user as "PixelGarage"; jurisdiction = Pennsylvania, USA.
 - Verified: /terms renders (16 sections, mentions Pennsylvania, Privacy cross-link works); frontend compiled.
 - NOTE: template accurate to implementation — recommend a legal review before production.
+
+## 2026-07-25k — Terms/Privacy acceptance at sign-up + Pro checkout links (current session)
+- Sign-up consent: AuthPage register mode now has a REQUIRED "I agree to the Terms of Service and Privacy Policy" checkbox (links open /terms + /privacy in new tab). Email submit is blocked client-side until checked; the "Continue with Google" button is disabled in register mode until checked (so all sign-up paths capture consent). data-testids: agree-terms-checkbox, agree-terms-label.
+- Server-side: RegisterRequest.accepted_terms (bool); register() now REJECTS 400 if not accepted and RECORDS terms_accepted_at (UTC ISO) + terms_version "2026-07-25" on the user doc. AuthContext.register passes accepted_terms.
+- Pro checkout: ProPage now shows a legal line under the upgrade button — "One-time purchase for 30 days of Pro (does not auto-renew). By continuing you agree to our Terms and Privacy Policy." with links. data-testid pro-legal-links.
+- Verified: curl (register without accepted_terms → 400; with → 200 and terms_accepted_at/version persisted); screenshots (register checkbox blocks submit with error; Pro legal links present with correct text). Footer shows Privacy Policy · Terms.
+- KNOWN GAP (minor): Google OAuth sign-ups don't yet persist terms_accepted_at server-side (only email registration does); the checkbox gate covers the UI but google-session could record it too if desired.

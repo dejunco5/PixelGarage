@@ -55,10 +55,10 @@ export function AuthProvider({ children }) {
     return data;
   };
 
-  const register = async (name, email, password) => {
+  const register = async (name, email, password, acceptedTerms = false) => {
     // Hard email-gate: registration no longer creates a session. The backend
     // sends a verification link; the user is logged in only after verifying.
-    const { data } = await api.post("/auth/register", { name, email, password });
+    const { data } = await api.post("/auth/register", { name, email, password, accepted_terms: acceptedTerms });
     return data; // { status: "verification_sent", email }
   };
 

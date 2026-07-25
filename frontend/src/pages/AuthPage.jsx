@@ -37,6 +37,7 @@ export default function AuthPage() {
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotSent, setForgotSent] = useState(false);
   const [forgotBusy, setForgotBusy] = useState(false);
+  const [agreedTerms, setAgreedTerms] = useState(false);
   // Reset Link Rescue: timestamp of the last reset request + a "we already
   // sent it" note when the user taps resend again within the cooldown window.
   const [forgotSentAt, setForgotSentAt] = useState(0);
@@ -60,7 +61,12 @@ export default function AuthPage() {
           setBusy(false);
           return;
         }
-        const res = await register(name, email, password);
+        if (!agreedTerms) {
+          setError("Please agree to the Terms of Service and Privacy Policy to continue.");
+          setBusy(false);
+          return;
+        }
+        const res = await register(name, email, password, agreedTerms);
         setPendingEmail((res && res.email) || email);
       }
     } catch (err) {
@@ -324,6 +330,23 @@ export default function AuthPage() {
           {mode === "register" && (
             <PasswordStrength password={password} email={email} name={name} />
           )}
+          {mode === "register" && (
+            <label className="flex items-start gap-2 font-nunito text-sm text-muted-foreground" data-testid="agree-terms-label">
+              <input
+                type="checkbox"
+                data-testid="agree-terms-checkbox"
+                checked={agreedTerms}
+                onChange={(e) => setAgreedTerms(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+              />
+              <span>
+                I agree to the{" "}
+                <Link to="/terms" target="_blank" rel="noreferrer" className="font-semibold text-primary underline">Terms of Service</Link>{" "}
+                and{" "}
+                <Link to="/privacy" target="_blank" rel="noreferrer" className="font-semibold text-primary underline">Privacy Policy</Link>.
+              </span>
+            </label>
+          )}
           {mode === "login" && (
             <button
               type="button"
@@ -362,8 +385,15 @@ export default function AuthPage() {
 
         <button
           data-testid="google-login-btn"
-          onClick={loginWithGoogle}
-          className="btn-ghost-cozy flex w-full items-center justify-center gap-3 px-6 py-3.5 text-base"
+          onClick={() => {
+            if (mode === "register" && !agreedTerms) {
+              setError("Please agree to the Terms of Service and Privacy Policy to continue.");
+              return;
+            }
+            loginWithGoogle();
+          }}
+          className="btn-ghost-cozy flex w-full items-center justify-center gap-3 px-6 py-3.5 text-base disabled:opacity-60"
+          disabled={mode === "register" && !agreedTerms}
         >
           <svg className="h-5 w-5" viewBox="0 0 24 24">
             <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z" />

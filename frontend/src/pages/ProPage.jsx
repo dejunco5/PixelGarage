@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { useSearchParams, useNavigate, Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Crown, Check, Loader2, Sparkles } from "lucide-react";
 import api from "@/lib/api";
@@ -158,6 +158,12 @@ export default function ProPage() {
             {user?.is_guest
               ? "Pro removes ads. First create your free account — then upgrade anytime."
               : "Secure checkout via Stripe. No card details are stored by us."}
+          </p>
+          <p className="mt-2 text-center font-nunito text-xs text-muted-foreground" data-testid="pro-legal-links">
+            One-time purchase for 30 days of Pro (does not auto-renew). By continuing you agree to our{" "}
+            <Link to="/terms" target="_blank" rel="noreferrer" className="font-semibold text-primary underline">Terms</Link>{" "}
+            and{" "}
+            <Link to="/privacy" target="_blank" rel="noreferrer" className="font-semibold text-primary underline">Privacy Policy</Link>.
           </p>
         </div>
       )}
