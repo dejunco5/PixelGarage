@@ -1,0 +1,30 @@
+{
+  "summary": "Iter 122 backend + light frontend verification of the server-authoritative weak-password gate on register / reset-password / change-password. Wrote /app/backend/tests/test_iter122_password_strength.py (4 tests). All 4 pass serially. Covers: (1) register rejects common/all-same/sequence/email-substring with 400, creates NO user for weak attempts (same email reused), strong ('Tr0ub4dour&Spark') returns 200 {status:'verification_sent'}; (2) reset-password weak gate does NOT burn the single-use token — inject a valid password_resets row, POST weak='password' → 400 & consumed_at still None, POST same token + strong → 200 {ok:true}, doc consumed/deleted, login with new password succeeds; (3) change-password with authenticated cookie+CSRF session: weak new_password (common / sequence / email-substring) → 400 with policy message, strong → 200, other session revoked (401 on /auth/me), can log in with new password; (4) regression register→verify→login still works end-to-end. Frontend spot-check via Playwright confirmed <PasswordStrength> renders on both /reset-password and register tab of /login with data-testid='password-strength' + 'password-strength-label', weak text 'That password is too common …' / 'Password must be at least 8 characters', strong text 'Strong password'. Settings meter verified via code inspection (behind auth, but component wired: <PasswordStrength password={cpNew} email={user?.email} name={user?.name}/>).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_iter122_password_strength.py",
+    "/app/test_reports/pytest/iter122.xml"
+  ],
+  "action_items": [
+    "Run this suite with `-n 0` (serial) to avoid the per-IP register throttle (10/hr) tripping across xdist workers. Fixture already clears db.register_attempts before/after."
+  ],
+  "critical_code_review_comments": [
+    "backend/routes/auth.py reset_password(): correctly PEEKS the token (find_one, no consume) before enforce_password_strength; only after the strength check does it call find_one_and_update to atomically consume. Verified: weak new_password leaves consumed_at=None so the link can be retried with the same email.",
+    "backend/routes/auth.py register(): enforce_password_strength runs BEFORE the existence lookup, so weak attempts never create a user and never touch users collection — verified with _count_users(email)==0 across common/all-same/sequence and separate email-substring case.",
+    "backend/routes/profile.py change_password(): strength check runs AFTER current-password verify and 'must be different' check, then rotates session cookie + revokes all other sessions. Verified other session gets 401 on /auth/me after a successful change.",
+    "backend/core/passwords.py: identity_tokens only registers substrings ≥3 chars — good; NFKC+casefold normalization is comparison-only (raw pw is what hits bcrypt). Common list is small but covers the classic top hits; consider periodic refresh from HIBP top-K if breach coverage matters.",
+    "MINOR: enforce_password_strength() message for common/repetitive/sequence is user-visible via HTTPException detail; register response returning {detail: '...'} does not leak account existence (message is about the password only). Consistent with anti-enumeration goal.",
+    "MINOR: The password policy compares _norm(password)=NFKC+casefold+strip; note that strip() means a leading/trailing space is dropped from comparison only — password 'password ' still fails as 'password'. Confirmed intended (the raw is hashed untouched)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter122_password_strength.py (new)"
+  ],
+  "success_rate": {"backend": "100% (4/4 serial)", "frontend": "spot-check PASS on reset-password + register meters"},
+  "test_credentials": "None persistent. Throwaway qa_pw_*@example.com accounts created + fully cleaned (users, user_sessions, known_devices, alert_tokens, email_verifications, password_resets) in try/finally.",
+  "seed_data_creation": "Module fixture clears db.register_attempts before/after. Each test seeds only its own throwaway user; reset test injects one password_resets doc; regression test injects one email_verifications doc; all deleted at teardown.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Run: `cd /app/backend && export $(grep -v '^#' /app/frontend/.env | xargs) && python3 -m pytest tests/test_iter122_password_strength.py -v -n 0 --junitxml=/app/test_reports/pytest/iter122.xml`. Requires REACT_APP_BACKEND_URL from frontend/.env (conftest.py reads it). The strong test password 'Tr0ub4dour&Spark' has been verified to pass check_password() against arbitrary example.com emails; if the common-list ever expands to include it, switch to a new random strong pw. The reset test relies on password_resets.expires_at_ts being a datetime (not iso string) since the reset_password handler compares with {$gt: now}; use `now + timedelta(hours=1)` (not iso).",
+  "rca of the issue": "N/A — weak-password gate is working end-to-end on all three surfaces (register / reset / change) with the server as the sole source of truth. Frontend PasswordStrength component correctly mirrors the server messages on reset & register pages (data-testid attributes present)."
+}

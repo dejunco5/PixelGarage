@@ -4,6 +4,7 @@ import { Loader2, MailCheck } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { formatApiError } from "@/lib/api";
 import { LOGO_SRC } from "@/lib/appEnv";
+import PasswordStrength, { passwordWeakReason } from "@/components/PasswordStrength";
 
 export default function AuthPage() {
   const { user, login, register, resendVerification, forgotPassword, loginWithGoogle } = useAuth();
@@ -53,6 +54,12 @@ export default function AuthPage() {
       if (mode === "login") {
         await login(email, password);
       } else {
+        const weak = passwordWeakReason(password, { email, name });
+        if (weak) {
+          setError(weak);
+          setBusy(false);
+          return;
+        }
         const res = await register(name, email, password);
         setPendingEmail((res && res.email) || email);
       }
@@ -314,6 +321,9 @@ export default function AuthPage() {
             onChange={(e) => setPassword(e.target.value)}
             required
           />
+          {mode === "register" && (
+            <PasswordStrength password={password} email={email} name={name} />
+          )}
           {mode === "login" && (
             <button
               type="button"

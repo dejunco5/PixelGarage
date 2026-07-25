@@ -19,6 +19,7 @@ from services.users import public_user, scans_this_month
 from services.gamification import apply_badges
 from services.email import send_verification_email, send_password_reset_email, send_welcome_email, send_account_exists_email, fire_email
 from core.ratelimit import enforce_forgot_password_rate
+from core.passwords import enforce_password_strength
 from services.security_alerts import maybe_alert_new_device
 
 router = APIRouter()
@@ -174,6 +175,9 @@ async def register(req: RegisterRequest, request: Request, response: Response):
         )
         if not allowed:
             raise HTTPException(status_code=400, detail=reason)
+
+    # Server-authoritative weak-password gate (the frontend meter is UX only).
+    enforce_password_strength(req.password, email=email, display_name=reg_name)
 
     # Anti-enumeration: NEVER reveal whether the email is already registered.
     # Existing account → email the owner "you already have an account" and return
@@ -346,7 +350,15 @@ async def forgot_password(req: ForgotPasswordRequest, request: Request):
 @router.post("/auth/reset-password")
 async def reset_password(req: ResetPasswordRequest):
     now = datetime.now(timezone.utc)
-    # Atomically consume the token (single-use) if valid and unexpired.
+    # Peek the (still-valid) token first so a weak-password rejection doesn't
+    # burn the single-use link — the user can retry with the same email.
+    peek = await db.password_resets.find_one(
+        {"token_hash": auth_mod.hash_token(req.token), "consumed_at": None, "expires_at_ts": {"$gt": now}}
+    )
+    if not peek:
+        raise HTTPException(status_code=400, detail="This reset link is invalid or has expired. Please request a new one.")
+    enforce_password_strength(req.new_password, email=peek.get("email"))
+    # Now atomically consume the token (single-use) if still valid and unexpired.
     rec = await db.password_resets.find_one_and_update(
         {"token_hash": auth_mod.hash_token(req.token), "consumed_at": None, "expires_at_ts": {"$gt": now}},
         {"$set": {"consumed_at": now}},
