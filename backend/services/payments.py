@@ -69,3 +69,59 @@ async def process_paid_session(session_id: str):
     else:
         await grant_pro(uid)
         await notify_pro(uid, "welcome", dedupe_key=f"pro_welcome:{session_id}")
+
+
+def _reduce_window(user: dict, field: str, days: int):
+    """Return an ISO expiry reduced by `days` (undoing a prior grant), floored at
+    'now' so a refunded pass ends immediately if it was the only one active."""
+    cur = user.get(field)
+    if not cur:
+        return None
+    if isinstance(cur, str):
+        try:
+            cur = datetime.fromisoformat(cur)
+        except Exception:
+            return None
+    if cur.tzinfo is None:
+        cur = cur.replace(tzinfo=timezone.utc)
+    now = datetime.now(timezone.utc)
+    new = cur - timedelta(days=days)
+    if new < now:
+        new = now
+    return new.isoformat()
+
+
+async def revoke_grant(user_id: str, purpose: str):
+    """Reverse the entitlement a single purchase granted (used on refund/chargeback)."""
+    user = await db.users.find_one({"user_id": user_id})
+    if not user:
+        return
+    if purpose == "supporter":
+        new_until = _reduce_window(user, "supporter_until", SUPPORTER_DAYS)
+        if new_until is not None:
+            await db.users.update_one({"user_id": user_id}, {"$set": {"supporter_until": new_until}})
+    else:
+        new_until = _reduce_window(user, "pro_until", PRO_DAYS)
+        if new_until is not None:
+            await db.users.update_one({"user_id": user_id}, {"$set": {"pro_until": new_until}})
+
+
+async def process_refunded_transaction(paddle_transaction_id: str, reason: str = "refund"):
+    """Idempotently mark a transaction refunded/charged-back and revoke its grant once."""
+    txn = await db.payment_transactions.find_one({"paddle_transaction_id": paddle_transaction_id})
+    if not txn:
+        return
+    res = await db.payment_transactions.update_one(
+        {"paddle_transaction_id": paddle_transaction_id, "refunded": {"$ne": True}},
+        {"$set": {"refunded": True, "status": "refunded", "refund_reason": reason}},
+    )
+    if res.modified_count != 1:
+        return
+    # Only revoke if the purchase had actually been granted.
+    if txn.get("payment_status") != "paid":
+        return
+    uid = txn.get("user_id")
+    if not uid:
+        return
+    purpose = (txn.get("metadata") or {}).get("purpose") or "pro_upgrade"
+    await revoke_grant(uid, purpose)

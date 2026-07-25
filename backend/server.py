@@ -89,6 +89,9 @@ _GUEST_WRITE_ALLOW = {
     # Stripe server-to-server webhook: no browser session/cookie; authenticated
     # by its Stripe-Signature. Must bypass the guest-write block and CSRF.
     "/api/webhook/stripe",
+    # Paddle (Merchant of Record) server-to-server webhook: no browser session;
+    # authenticated by its Paddle-Signature HMAC. Bypasses guest-write + CSRF.
+    "/api/webhook/paddle",
     # Read-only info lookup (only upserts a shared cache) — needed so demo
     # visitors can view populated vehicle detail pages.
     "/api/vehicle-info",

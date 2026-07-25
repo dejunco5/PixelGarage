@@ -85,9 +85,10 @@ export default function PrivacyPage() {
               prevention.
             </p>
             <p>
-              <strong>Payments.</strong> If you upgrade to Pro, our payment processor
-              (Stripe) handles your card details. We never see or store your full card
-              number — we only record that a payment succeeded and your Pro status.
+              <strong>Payments.</strong> If you upgrade to Pro, our Merchant of Record
+              (Paddle) acts as reseller and handles your card details and any applicable
+              sales tax/VAT. We never see or store your full card number — we only record
+              that a payment succeeded and your Pro status.
             </p>
           </Section>
 
@@ -120,7 +121,7 @@ export default function PrivacyPage() {
             <ul className="list-disc space-y-1 pl-5">
               <li><strong>Google Gemini API</strong> — receives your scan photo to identify the vehicle and generate its sprite and descriptions.</li>
               <li><strong>OpenAI Moderation</strong> — checks uploaded photos and text for unsafe content.</li>
-              <li><strong>Stripe</strong> — processes Pro payments (handles all card data).</li>
+              <li><strong>Paddle</strong> — our Merchant of Record; processes Pro/Supporter payments and handles all card data and sales tax/VAT.</li>
               <li><strong>Resend</strong> — delivers our transactional and digest emails.</li>
               <li><strong>Google AdSense</strong> — serves ads to non-Pro users (see "Advertising &amp; cookies").</li>
               <li><strong>Object storage &amp; database providers</strong> — host your images and store your account data.</li>
