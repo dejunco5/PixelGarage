@@ -180,6 +180,7 @@ export default function AdminPage() {
   const [cleanupPreview, setCleanupPreview] = useState(null);
   const [securityEvents, setSecurityEvents] = useState([]);
   const [securitySummary, setSecuritySummary] = useState({});
+  const [securityTopIps, setSecurityTopIps] = useState([]);
   const [securityFilter, setSecurityFilter] = useState("");
 
   const setterFor = (kind) => (kind === "dmca" ? setDmca : kind === "bug" ? setBugs : setContact);
@@ -259,6 +260,7 @@ export default function AdminPage() {
       const { data } = await api.get(`/admin/security-events?event=${encodeURIComponent(evt || "")}&limit=200`);
       setSecurityEvents(data.events || []);
       setSecuritySummary(data.summary || {});
+      setSecurityTopIps(data.top_ips || []);
     } catch {
       toast.error("Couldn't load the security audit log.");
     } finally {
@@ -1172,6 +1174,48 @@ export default function AdminPage() {
               </button>
             ))}
           </div>
+
+          {securityTopIps.length > 0 && (
+            <div data-testid="admin-security-top-ips" className="mb-5 rounded-xl border-2 border-border bg-muted/30 p-4">
+              <div className="mb-3 flex items-center gap-2 text-foreground">
+                <Ban className="h-4 w-4 text-destructive" />
+                <span className="font-fredoka text-sm font-bold">Top offending IPs</span>
+                <span className="font-nunito text-xs text-muted-foreground">— repeated failed logins &amp; lockouts</span>
+              </div>
+              <div className="flex flex-col gap-2">
+                {securityTopIps.map((r, i) => (
+                  <button
+                    key={r.ip}
+                    data-testid={`admin-security-ip-${i}`}
+                    onClick={() => setSecurityFilter("login_failed")}
+                    title="Filter to failed logins"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border-2 border-border bg-card px-3 py-2 text-left transition-colors hover:border-primary"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Globe className="h-3.5 w-3.5 text-muted-foreground" />
+                      <span className="font-mono text-sm text-foreground">{r.ip}</span>
+                      {r.targets > 1 && (
+                        <span className="font-nunito text-xs text-muted-foreground">· {r.targets} accounts</span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span data-testid={`admin-security-ip-failed-${i}`} className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 font-fredoka text-xs font-bold text-destructive">
+                        {r.failed} failed
+                      </span>
+                      {r.lockouts > 0 && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 font-fredoka text-xs font-bold text-amber-600 dark:text-amber-400">
+                          {r.lockouts} lockout{r.lockouts > 1 ? "s" : ""}
+                        </span>
+                      )}
+                      <span className="font-nunito text-xs text-muted-foreground">
+                        {r.last ? new Date(r.last).toLocaleString() : ""}
+                      </span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           <p className="mb-3 font-nunito text-xs text-muted-foreground">
             Rolling 90-day audit trail (auto-expires). Showing the {securityEvents.length} most recent
