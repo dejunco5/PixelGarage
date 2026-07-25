@@ -69,7 +69,7 @@ function AppRouter() {
         <Route path="/routes/new" element={<RouteRecordPage />} />
         <Route path="/routes/:id" element={<RouteDetailPage />} />
         <Route path="/events/:id" element={<EventDetailPage />} />
-        <Route path="/pro" element={<SubscribePage />} />
+        <Route path="/pro" element={<Navigate to="/subscribe" replace />} />
         <Route path="/subscribe" element={<SubscribePage />} />
         <Route path="/welcome" element={<WelcomePage />} />
         <Route path="/settings" element={<SettingsPage />} />

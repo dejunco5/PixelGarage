@@ -116,8 +116,9 @@ export default function SubscribePage() {
                 }`}
               >
                 {tier.highlight && (
-                  <span className="absolute -top-3 left-6 rounded-full bg-primary px-3 py-0.5 font-fredoka text-xs font-bold text-primary-foreground">
-                    Most love ♥
+                  <span className="absolute -top-3 left-6 inline-flex items-center gap-1 rounded-full bg-primary px-3 py-0.5 font-fredoka text-xs font-bold text-primary-foreground">
+                    <Heart className="h-3 w-3 fill-current" />
+                    Most loved
                   </span>
                 )}
                 <div className="mb-2 flex items-center gap-2">
