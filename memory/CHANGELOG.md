@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-06 — Unified contact email to info@pixelgarage.net — self-tested
+- SupportPage.jsx: `SUPPORT_EMAIL` and the bug-modal description changed `dev@pixelgarage.net` → `info@pixelgarage.net` (covers the two "Prefer email?" mailto links + modal copy).
+- backend/core/config.py `REPLY_TO` default and backend/.env `REPLY_TO` changed `dev@pixelgarage.net` → `info@pixelgarage.net` (so all outbound transactional emails reply-to info@). ADMIN_INBOX already info@.
+- Left the technical sender `RESEND_FROM = noreply@notifications.pixelgarage.net` unchanged (verified Resend domain — must not be info@).
+- Verified: config loads REPLY_TO/ADMIN_INBOX=info@; grep shows no remaining dev@/support@/contact@ in non-test source; Support page screenshot shows info@pixelgarage.net.
+
+
 ## 2026-06 — Auto-block threshold (auto-block offenders) — tested
 - Failed logins from an IP now auto-block it once a configurable threshold is crossed, so admins don't have to watch the panel.
 - `core/ip_blocklist.py`: `security_settings` singleton doc (`auto_block_enabled`, `auto_block_threshold`, `auto_block_window_min`, `auto_block_hours`) with `get_security_settings` / `update_security_settings` (values clamped: threshold 2–1000, window 1–1440m, hours 1–168). `maybe_auto_block(ip)` counts `login_failed` security_events for the IP within the window and blocks via `block_ip(...,"system","auto",...)` when the count ≥ threshold.
