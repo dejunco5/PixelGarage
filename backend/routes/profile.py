@@ -229,6 +229,9 @@ async def public_profile(user_id: str, _: dict = Depends(optional_user)):
         {"_id": 0, "id": 1, "make": 1, "model": 1, "sprite_image": 1},
     ).sort("created_at", -1).limit(60).to_list(60)
     home = u.get("home_location")
+    # Home area name is opt-in on the public profile (privacy by default).
+    show_home = bool((u.get("preferences") or {}).get("showHomeOnProfile"))
+    home_out = {"name": home.get("name")} if (show_home and home and home.get("name")) else None
     routes_logged = await db.routes.count_documents({"user_id": user_id})
     followers_count = await db.follows.count_documents({"following_id": user_id})
     following_count = await db.follows.count_documents({"follower_id": user_id})
@@ -251,7 +254,7 @@ async def public_profile(user_id: str, _: dict = Depends(optional_user)):
         "is_supporter": user_is_supporter(u),
         "dream_car": u.get("dream_car"),
         "dream_ride": u.get("dream_ride"),
-        "home_location": {"name": home.get("name")} if home and home.get("name") else None,
+        "home_location": home_out,
         "created_at": u.get("created_at"),
         "badges": badges,
         "total_collected": len(known),

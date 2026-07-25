@@ -1592,3 +1592,10 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
 - Functional login-free unsubscribe: HMAC(email) token (verify_unsub_token / _unsub_token, secret = RESEND_API_KEY). Footer + List-Unsubscribe header link to GET /api/email/unsubscribe?token=... which sets preferences.emailDigest='off' and returns a small branded confirmation page (200 valid / 400 invalid). GET so no CSRF/middleware conflict.
 - build_digest_html signature changed (manage_url → email) so it embeds the per-recipient unsubscribe link; digest.py + profile.py digest_preview callers updated; List-Unsubscribe headers now use the functional URL.
 - VERIFIED via curl: footer contains Privacy + /api/email/unsubscribe links; token verifies + rejects tampering; valid link 200 sets emailDigest=off; invalid link 400. Backend-only change (no frontend); no regressions.
+
+## 2026-07-25 (e) — Home area on public profile is now opt-in
+- Public profile (GET /users/{id}/public) now shows the home-area NAME only when preferences.showHomeOnProfile is true. Privacy by default: DEFAULT OFF (previously the name always showed if set). Coordinates were never exposed and still aren't.
+- SettingsUpdate gained showHomeOnProfile (bool); persists via PUT /settings preferences merge.
+- Settings → Data & Privacy: new "Show home area on public profile" toggle (data-testid setting-show-home; non-guests only), optimistic with rollback on failure.
+- VERIFIED via curl: default → home_location null; toggle true → {name:'Portland'} with no lat/lng. Frontend compiles (Switch pattern matching existing notif/emailDigest toggles).
+- NOTE: existing users who previously had a home area visible will have it hidden until they enable the toggle (intended privacy-by-default).

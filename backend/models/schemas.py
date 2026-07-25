@@ -157,6 +157,7 @@ class SettingsUpdate(BaseModel):
     ]] = None
     autoTheme: Optional[bool] = None
     emailDigest: Optional[Literal["off", "daily", "weekly"]] = None
+    showHomeOnProfile: Optional[bool] = None
 
 
 class NotesUpdate(BaseModel):

@@ -120,6 +120,14 @@ export default function SettingsPage() {
   const [startingFresh, setStartingFresh] = useState(false);
   const [notifPrefs, setNotifPrefs] = useState(() => user?.preferences?.notifPrefs || {});
   const [emailDigest, setEmailDigest] = useState(() => user?.preferences?.emailDigest || "off");
+  const [showHome, setShowHome] = useState(() => !!user?.preferences?.showHomeOnProfile);
+
+  const changeShowHome = (value) => {
+    setShowHome(value);
+    api.put("/settings", { showHomeOnProfile: value })
+      .then(() => setUser((u) => (u ? { ...u, preferences: { ...(u.preferences || {}), showHomeOnProfile: value } } : u)))
+      .catch(() => { setShowHome((v) => !v); toast.error("Couldn't save that preference. Please try again."); });
+  };
   const [sendingPreview, setSendingPreview] = useState(false);
   // Change-password form
   const [pwOpen, setPwOpen] = useState(false);
@@ -732,6 +740,15 @@ export default function SettingsPage() {
           Data &amp; Privacy
         </p>
         {/* Data export */}
+        {!isGuest && (
+          <Row Icon={MapPin} title="Show home area on public profile" desc="When on, your saved home area name appears on your public profile. Your exact location is never shared.">
+            <Switch
+              data-testid="setting-show-home"
+              checked={showHome}
+              onCheckedChange={changeShowHome}
+            />
+          </Row>
+        )}
         <Row Icon={Download} title="Export my data" desc="Download a complete copy of your account as a ZIP — a data.json plus every scan photo and sprite as image files.">
           <button
             data-testid="export-data-btn"
