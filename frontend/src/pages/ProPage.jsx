@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate, Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Crown, Check, Loader2, Sparkles } from "lucide-react";
 import api from "@/lib/api";
+import { openPaddleCheckout } from "@/lib/paddle";
 import { useAuth } from "@/context/AuthContext";
 import { useSignupPrompt } from "@/context/SignupPromptContext";
 import PageHeader from "@/components/PageHeader";
@@ -71,14 +72,16 @@ export default function ProPage() {
     }
     setBusy(true);
     try {
-      const origin = window.location.origin;
       const { data } = await api.post("/payments/checkout", {
         package_id: "pro_monthly",
-        origin_url: origin,
+        origin_url: window.location.origin,
       });
-      window.location.href = data.url; // redirect to Stripe Checkout
+      await openPaddleCheckout(data.transaction_id, () => {
+        setParams({ session_id: data.session_id }, { replace: true });
+      });
     } catch (e) {
       toast.error("Couldn't start checkout. Please try again.");
+    } finally {
       setBusy(false);
     }
   };
@@ -157,7 +160,7 @@ export default function ProPage() {
           <p className="mt-3 text-center font-nunito text-xs text-muted-foreground">
             {user?.is_guest
               ? "Pro removes ads. First create your free account — then upgrade anytime."
-              : "Secure checkout via Stripe. No card details are stored by us."}
+              : "Secure checkout via Paddle, our Merchant of Record. No card details are stored by us."}
           </p>
           <p className="mt-2 text-center font-nunito text-xs text-muted-foreground" data-testid="pro-legal-links">
             One-time purchase for 30 days of Pro (does not auto-renew). By continuing you agree to our{" "}

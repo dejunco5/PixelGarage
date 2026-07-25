@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Crown, Heart, ShieldCheck, Loader2, Sparkles } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Switch } from "@/components/ui/switch";
+import { openPaddleCheckout } from "@/lib/paddle";
 import api from "@/lib/api";
 
 const MIN = 9.99;
@@ -53,9 +54,12 @@ export default function ManageMembership() {
         origin_url: window.location.origin,
         amount: amt,
       });
-      window.location.href = data.url;
+      await openPaddleCheckout(data.transaction_id, () => {
+        navigate(`/pro?session_id=${data.session_id}`);
+      });
     } catch {
       toast.error("Couldn't start checkout. Please try again.");
+    } finally {
       setBusy(false);
     }
   };

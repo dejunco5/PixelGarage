@@ -11,6 +11,16 @@ DB_NAME = os.environ['DB_NAME']
 EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY')
 OPENAI_API_KEY = os.environ.get('OPENAI_API_KEY')
 STRIPE_API_KEY = os.environ.get('STRIPE_API_KEY')
+
+# Paddle (Merchant of Record) — handles tax/VAT/GST. Amounts are still set
+# server-side (never trust the client). Products created once in the Paddle
+# dashboard; both tiers use inline non-catalog prices at checkout time.
+PADDLE_ENV = os.environ.get('PADDLE_ENV', 'sandbox')
+PADDLE_API_BASE = os.environ.get('PADDLE_API_BASE', 'https://sandbox-api.paddle.com')
+PADDLE_API_KEY = os.environ.get('PADDLE_API_KEY')
+PADDLE_WEBHOOK_SECRET = os.environ.get('PADDLE_WEBHOOK_SECRET')
+PADDLE_PRO_PRODUCT_ID = os.environ.get('PADDLE_PRO_PRODUCT_ID')
+PADDLE_SUPPORTER_PRODUCT_ID = os.environ.get('PADDLE_SUPPORTER_PRODUCT_ID')
 CORS_ORIGINS = os.environ.get('CORS_ORIGINS', 'http://localhost:3000').split(',')
 
 # Bootstrap admin — always treated as admin (and Pro); can grant admin to others.

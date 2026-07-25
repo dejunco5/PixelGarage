@@ -127,10 +127,11 @@ export default function TermsPage() {
               whether to buy again when a pass expires.
             </p>
             <p>
-              Payments are processed by <strong>Stripe</strong>; we don't store your card
-              details. Prices are shown at checkout and may change over time. Except where
-              required by law, payments are non-refundable. If you believe you were
-              charged in error, contact us at{" "}
+              Payments are processed by <strong>Paddle</strong>, our Merchant of Record,
+              who acts as the reseller and handles billing and any applicable sales
+              tax/VAT; we don't store your card details. Prices are shown at checkout and
+              may change over time. Except where required by law, payments are
+              non-refundable. If you believe you were charged in error, contact us at{" "}
               <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-primary underline">{CONTACT_EMAIL}</a>.
             </p>
           </Section>
@@ -155,7 +156,7 @@ export default function TermsPage() {
           <Section id="thirdparty" title="9. Third-party services">
             <p>
               The Service integrates third-party providers (including Google, OpenAI,
-              Stripe, Resend, and mapping/storage providers). We're not responsible for
+              Paddle, Resend, and mapping/storage providers). We're not responsible for
               third-party services, and your use of them may be subject to their own
               terms.
             </p>

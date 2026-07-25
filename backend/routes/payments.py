@@ -1,25 +1,57 @@
 import logging
+import json
+import hmac
+import hashlib
+import uuid
 from datetime import datetime, timezone
 
+import httpx
 from fastapi import APIRouter, HTTPException, Request, Depends
-
-from emergentintegrations.payments.stripe.checkout import (
-    StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest,
-)
 
 from core.db import db
 from core.deps import current_user
-from core.config import STRIPE_API_KEY, PRO_PACKAGES, SUPPORTER_MIN_AMOUNT
+from core.config import (
+    PADDLE_API_BASE, PADDLE_API_KEY, PADDLE_WEBHOOK_SECRET,
+    PADDLE_PRO_PRODUCT_ID, PADDLE_SUPPORTER_PRODUCT_ID,
+    PRO_PACKAGES, SUPPORTER_MIN_AMOUNT,
+)
 from models.schemas import CheckoutRequest, MembershipRenewal
 from services.users import user_is_pro, user_is_supporter
-from services.payments import process_paid_session
+from services.payments import process_paid_session, process_refunded_transaction
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
 
 
+async def _create_paddle_transaction(product_id: str, amount_cents: int, description: str, custom_data: dict) -> dict:
+    """Create a Paddle transaction with an inline (non-catalog) price so the
+    amount is fixed server-side. Returns the Paddle transaction object."""
+    payload = {
+        "items": [{
+            "quantity": 1,
+            "price": {
+                "product_id": product_id,
+                "description": description,
+                "unit_price": {"amount": str(amount_cents), "currency_code": "USD"},
+            },
+        }],
+        "custom_data": custom_data,
+        "collection_mode": "automatic",
+    }
+    headers = {
+        "Authorization": f"Bearer {PADDLE_API_KEY}",
+        "Content-Type": "application/json",
+    }
+    async with httpx.AsyncClient(timeout=30) as client:
+        resp = await client.post(f"{PADDLE_API_BASE}/transactions", headers=headers, json=payload)
+    if resp.status_code >= 300:
+        logger.error("Paddle transaction create failed: %s %s", resp.status_code, resp.text[:500])
+        raise HTTPException(status_code=502, detail="Could not start checkout. Please try again.")
+    return resp.json()["data"]
+
+
 @router.post("/payments/checkout")
-async def create_checkout(req: CheckoutRequest, http_request: Request, user: dict = Depends(current_user)):
+async def create_checkout(req: CheckoutRequest, user: dict = Depends(current_user)):
     # Two tiers: fixed-price Pro pass, and a custom-amount Supporter pass.
     if req.package_id == "supporter_monthly":
         amount = round(float(req.amount or 0), 2)
@@ -29,60 +61,54 @@ async def create_checkout(req: CheckoutRequest, http_request: Request, user: dic
                 detail=f"Supporter amount must be at least ${SUPPORTER_MIN_AMOUNT:.2f}",
             )
         purpose = "supporter"
+        product_id = PADDLE_SUPPORTER_PRODUCT_ID
+        description = "PixelGarage Supporter — 30 days"
     elif req.package_id in PRO_PACKAGES:
         amount = float(PRO_PACKAGES[req.package_id])
         purpose = "pro_upgrade"
+        product_id = PADDLE_PRO_PRODUCT_ID
+        description = "PixelGarage Pro — 30 days"
     else:
         raise HTTPException(status_code=400, detail="Invalid package")
 
-    host_url = str(http_request.base_url)
-    webhook_url = f"{host_url}api/webhook/stripe"
-    stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
+    amount_cents = int(round(amount * 100))
+    session_id = f"pg_{uuid.uuid4().hex}"
+    custom_data = {"user_id": user["user_id"], "session_id": session_id, "purpose": purpose}
 
-    origin = req.origin_url.rstrip("/")
-    success_url = f"{origin}/pro?session_id={{CHECKOUT_SESSION_ID}}"
-    cancel_url = f"{origin}/pro"
-    metadata = {"user_id": user["user_id"], "package_id": req.package_id, "purpose": purpose}
-
-    checkout_req = CheckoutSessionRequest(
-        amount=amount, currency="usd", success_url=success_url, cancel_url=cancel_url, metadata=metadata
-    )
-    session: CheckoutSessionResponse = await stripe_checkout.create_checkout_session(checkout_req)
+    txn = await _create_paddle_transaction(product_id, amount_cents, description, custom_data)
 
     await db.payment_transactions.insert_one({
-        "session_id": session.session_id,
+        "session_id": session_id,
+        "paddle_transaction_id": txn["id"],
         "user_id": user["user_id"],
         "email": user.get("email"),
         "package_id": req.package_id,
         "amount": amount,
         "currency": "usd",
-        "metadata": metadata,
+        "metadata": {"user_id": user["user_id"], "package_id": req.package_id, "purpose": purpose},
         "status": "initiated",
         "payment_status": "pending",
+        "provider": "paddle",
         "created_at": datetime.now(timezone.utc).isoformat(),
     })
-    return {"url": session.url, "session_id": session.session_id}
+    return {"transaction_id": txn["id"], "session_id": session_id}
 
 
 @router.get("/payments/status/{session_id}")
 async def checkout_status(session_id: str, user: dict = Depends(current_user)):
     # Only let a user poll a checkout session they actually started (bound to
-    # their user_id at create_checkout time). Defense-in-depth against IDOR:
-    # crediting is already server-authoritative, but this stops polling of
-    # arbitrary session ids. 404 (not 403) so we don't confirm a session exists.
+    # their user_id at create_checkout time). Entitlement is granted only by the
+    # verified webhook; this endpoint just reports the current state.
     txn = await db.payment_transactions.find_one(
-        {"session_id": session_id, "user_id": user["user_id"]}, {"_id": 1}
+        {"session_id": session_id, "user_id": user["user_id"]},
+        {"_id": 0, "status": 1, "payment_status": 1},
     )
     if not txn:
         raise HTTPException(status_code=404, detail="Checkout session not found.")
-    stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url="")
-    status: CheckoutStatusResponse = await stripe_checkout.get_checkout_status(session_id)
-    if status.payment_status == "paid":
-        await process_paid_session(session_id)
     fresh = await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0, "password_hash": 0})
     return {
-        "status": status.status,
-        "payment_status": status.payment_status,
+        "status": txn.get("status", "initiated"),
+        "payment_status": txn.get("payment_status", "pending"),
         "is_pro": user_is_pro(fresh) if fresh else False,
         "is_supporter": user_is_supporter(fresh) if fresh else False,
         "pro_until": fresh.get("pro_until") if fresh else None,
@@ -106,15 +132,50 @@ async def set_membership_renewal(req: MembershipRenewal, user: dict = Depends(cu
     }
 
 
-@router.post("/webhook/stripe")
-async def stripe_webhook(request: Request):
-    body = await request.body()
-    stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url="")
+def _verify_paddle_signature(raw_body: bytes, sig_header: str, secret: str) -> bool:
+    """Paddle-Signature header format: 'ts=...;h1=...'. HMAC-SHA256 is computed
+    over 'timestamp:raw_body' with the destination secret."""
+    if not secret or not sig_header:
+        return False
+    parts = {}
+    for part in sig_header.split(";"):
+        if "=" in part:
+            k, v = part.split("=", 1)
+            parts[k.strip()] = v.strip()
+    ts, h1 = parts.get("ts"), parts.get("h1")
+    if not ts or not h1:
+        return False
+    signed = f"{ts}:{raw_body.decode('utf-8')}".encode("utf-8")
+    expected = hmac.new(secret.encode("utf-8"), signed, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, h1)
+
+
+@router.post("/webhook/paddle")
+async def paddle_webhook(request: Request):
+    raw = await request.body()
+    sig = request.headers.get("Paddle-Signature", "")
+    if not _verify_paddle_signature(raw, sig, PADDLE_WEBHOOK_SECRET):
+        raise HTTPException(status_code=401, detail="Invalid signature")
+
     try:
-        result = await stripe_checkout.handle_webhook(body, request.headers.get("Stripe-Signature"))
-    except Exception as e:
-        logger.error(f"Stripe webhook error: {e}")
-        raise HTTPException(status_code=400, detail="Invalid webhook")
-    if getattr(result, "payment_status", None) == "paid" and getattr(result, "session_id", None):
-        await process_paid_session(result.session_id)
+        event = json.loads(raw)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid payload")
+
+    etype = event.get("event_type")
+    data = event.get("data") or {}
+
+    # One-time purchase completed → grant the purchased tier (server-authoritative).
+    if etype == "transaction.completed":
+        session_id = (data.get("custom_data") or {}).get("session_id")
+        if session_id:
+            await process_paid_session(session_id)
+
+    # Refund / chargeback (adjustment) → auto-revoke the granted tier.
+    elif etype in ("adjustment.created", "adjustment.updated"):
+        if data.get("action") in ("refund", "chargeback"):
+            paddle_txn_id = data.get("transaction_id")
+            if paddle_txn_id:
+                await process_refunded_transaction(paddle_txn_id, reason=data.get("action"))
+
     return {"received": True}
