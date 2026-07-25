@@ -437,10 +437,31 @@ async def list_security_events(event: str = "", limit: int = 100, _: dict = Depe
         {"$group": {"_id": "$event", "n": {"$sum": 1}}},
         {"$sort": {"n": -1}},
     ]).to_list(50)
+    # Group failed logins / lockouts by source IP so repeat offenders stand out.
+    top_ip_rows = await db.security_events.aggregate([
+        {"$match": {"event": {"$in": ["login_failed", "login_lockout"]}, "ip": {"$nin": [None, ""]}}},
+        {"$group": {
+            "_id": "$ip",
+            "failed": {"$sum": {"$cond": [{"$eq": ["$event", "login_failed"]}, 1, 0]}},
+            "lockouts": {"$sum": {"$cond": [{"$eq": ["$event", "login_lockout"]}, 1, 0]}},
+            "emails": {"$addToSet": "$email"},
+            "last": {"$max": "$ts"},
+        }},
+        {"$sort": {"failed": -1, "lockouts": -1, "last": -1}},
+        {"$limit": 8},
+    ]).to_list(8)
+    top_ips = [{
+        "ip": r["_id"],
+        "failed": r["failed"],
+        "lockouts": r["lockouts"],
+        "targets": len([e for e in r.get("emails", []) if e]),
+        "last": r["last"],
+    } for r in top_ip_rows]
     return {
         "events": events,
         "summary": {r["_id"]: r["n"] for r in summary_rows if r["_id"]},
         "total": sum(r["n"] for r in summary_rows if r["_id"]),
+        "top_ips": top_ips,
     }
 
 
