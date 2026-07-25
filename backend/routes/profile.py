@@ -247,7 +247,6 @@ async def public_profile(user_id: str, _: dict = Depends(optional_user)):
     routes_logged = await db.routes.count_documents({"user_id": user_id})
     followers_count = await db.follows.count_documents({"following_id": user_id})
     following_count = await db.follows.count_documents({"follower_id": user_id})
-    viewer_id = _.get("user_id")
     is_following = bool(
         viewer_id and viewer_id != user_id
         and await db.follows.find_one(
