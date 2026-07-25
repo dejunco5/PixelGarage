@@ -20,6 +20,7 @@ from services.gamification import apply_badges
 from services.email import send_verification_email, send_password_reset_email, send_welcome_email, send_account_exists_email, fire_email
 from core.ratelimit import enforce_forgot_password_rate
 from core.passwords import enforce_password_strength
+from core.security_log import log_security_event
 from services.security_alerts import maybe_alert_new_device
 
 router = APIRouter()
@@ -246,6 +247,8 @@ async def login(req: LoginRequest, request: Request, response: Response):
     attempt = await db.login_attempts.find_one({"identifier": identifier})
     acct_attempt = await db.login_attempts.find_one({"identifier": acct_identifier})
     if _locked(attempt, MAX_FAILED, LOCKOUT_MIN) or _locked(acct_attempt, ACCOUNT_MAX_FAILED, ACCOUNT_LOCKOUT_MIN):
+        scope = "account" if _locked(acct_attempt, ACCOUNT_MAX_FAILED, ACCOUNT_LOCKOUT_MIN) else "ip"
+        await log_security_event("login_lockout", request, email=email, scope=scope)
         raise HTTPException(status_code=429, detail="Too many failed attempts. Try again in 15 minutes.")
 
     user = await db.users.find_one({"email": email})
@@ -257,6 +260,7 @@ async def login(req: LoginRequest, request: Request, response: Response):
                 {"$inc": {"count": 1}, "$set": {"last": now_iso}},
                 upsert=True,
             )
+        await log_security_event("login_failed", request, email=email)
         raise HTTPException(status_code=401, detail="Invalid email or password.")
 
     if user.get("is_locked"):
@@ -453,7 +457,7 @@ async def not_me_page(token: str):
 
 
 @router.post("/auth/security/not-me")
-async def not_me_confirm(token: str):
+async def not_me_confirm(token: str, request: Request):
     """Consume the one-time token, revoke every session + remembered device, and
     email a fresh password-reset link. Authorised by the signed token only."""
     settings_btn = f'<a href="{APP_URL}/settings" style="display:inline-block;background:#ff7a45;color:#fff;text-decoration:none;font-family:Fredoka,Arial,sans-serif;font-weight:700;padding:12px 24px;border-radius:10px;">Open Settings</a>'
@@ -470,6 +474,7 @@ async def not_me_confirm(token: str):
         return _security_page("Already handled", "Your account was already secured from this link. Nothing more to do.", settings_btn)
     await db.user_sessions.delete_many({"user_id": user_id})
     await db.known_devices.delete_many({"user_id": user_id})
+    await log_security_event("security_revoke_all", request, user_id=user_id)
     user = await db.users.find_one({"user_id": user_id})
     if user and user.get("auth_provider") == "email" and user.get("password_hash"):
         await _send_password_reset(user_id, user["email"], user.get("name") or "", APP_URL)

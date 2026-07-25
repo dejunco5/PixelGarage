@@ -476,7 +476,7 @@ class ChangePasswordRequest(BaseModel):
 
 
 @router.post("/profile/change-password")
-async def change_password(req: ChangePasswordRequest, response: Response, user: dict = Depends(current_user)):
+async def change_password(req: ChangePasswordRequest, request: Request, response: Response, user: dict = Depends(current_user)):
     full = await db.users.find_one({"user_id": user["user_id"]}, {"password_hash": 1, "auth_provider": 1})
     if not full:
         raise HTTPException(status_code=404, detail="Account not found.")
@@ -496,6 +496,8 @@ async def change_password(req: ChangePasswordRequest, response: Response, user: 
     # Rotate this device's session and revoke all others (OWASP): delete every
     # session then re-issue a fresh one for the current browser.
     await db.user_sessions.delete_many({"user_id": user["user_id"]})
+    from core.security_log import log_security_event
+    await log_security_event("password_changed", request, user_id=user["user_id"])
     token = await auth_mod.create_session(db, user["user_id"])
     auth_mod.set_session_cookie(response, token)
     auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token())
