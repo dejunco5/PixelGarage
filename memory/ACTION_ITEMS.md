@@ -36,8 +36,13 @@ Code + config are switched to LIVE and verified. The remaining steps are **user 
 - [x] Offload bcrypt to a threadpool (auth no longer blocks the event loop).
 - [x] Offload PIL image work (scan/sprite paths) to threadpools.
 - [x] Redis (Upstash) wired in PREVIEW via REDIS_URL (rediss:// TLS); verified cache uses it.
-- [ ] Production MongoDB: point MONGO_URL at a managed replica set (e.g., Atlas M10+); app auto-creates indexes on boot, no code change. Tune Motor maxPoolSize for high concurrency.
-- [ ] Production: run multiple Uvicorn workers/replicas (state is in Mongo, so horizontal scaling is safe); ensure --reload is off.
+- [x] Motor pool sizing: core/db.py now sets explicit maxPoolSize=50 (env MONGO_MAX_POOL_SIZE), minPoolSize, maxIdleTimeMS. Caps total conns = replicas*workers*maxPoolSize so the app can't exhaust the DB connection limit.
+- [x] AI concurrency limiter made DISTRIBUTED (core/cache.py DistSem, Redis ZSET + Lua atomic acquire, lease self-heal, local asyncio.Semaphore fallback). services/ai.py uses `async with _AI_SEMAPHORE.slot():`. Effective AI concurrency now global (=AI_MAX_CONCURRENCY) not per-worker → prevents provider 429s when scaled out. Verified peak concurrency enforced.
+- [x] Operational alerting: services/ops_alerts.py emails ADMIN_INBOX (throttled via cache.rate_gate, shared across workers) on: Paddle IP-allowlist fail-open, webhook processing failure (then 500 so Paddle retries), and refund/chargeback processed. Wired in routes/payments.py webhook.
+- [ ] Production MongoDB: point MONGO_URL at a managed replica set (e.g., Atlas M10+); app auto-creates indexes on boot, no code change. NOTE: Emergent provides a managed prod DB by default — bring-your-own Atlas only needed for dedicated high-scale capacity (confirm connection cap with support@emergent.sh). Tune MONGO_MAX_POOL_SIZE for the tier.
+- [ ] Production: run multiple Uvicorn workers/replicas (state is in Mongo/Redis, so horizontal scaling is safe & code is now worker-safe); ensure --reload is off. This is a DEPLOY setting (not code) — verify in Emergent deployment settings.
+- [ ] Durable email queue for critical mails (verification/receipts) — currently fire-and-forget (lost on worker crash). P2, larger scope.
+- [ ] Consider bounding heavy PIL render (share polaroid/collage) with a dedicated process pool at high volume. P2.
 
 ## Deployment env (added 2026-07-26) — CRITICAL for go-live
 - [ ] In Emergent DEPLOYMENT settings, set ALL production env vars (they do NOT carry over from preview .env): REDIS_URL, PADDLE_ENV=production, PADDLE_API_KEY, PADDLE_WEBHOOK_SECRET, PADDLE_* product/price IDs, REACT_APP_PADDLE_ENV, REACT_APP_PADDLE_CLIENT_TOKEN, REACT_APP_PADDLE_*_PRICE_ID, CORS_ORIGINS, and MONGO_URL/DB_NAME.

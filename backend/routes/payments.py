@@ -248,6 +248,15 @@ async def paddle_webhook(request: Request):
         if allowed is False:
             logger.warning("Rejected Paddle webhook from non-allowlisted IP %s", ip)
             raise HTTPException(status_code=403, detail="Source IP not allowed")
+        if allowed is None:
+            # Allowlist unavailable → fail open (signature is already verified), but
+            # flag it so a Paddle /ips outage can't silently disable this control.
+            from services.ops_alerts import alert
+            await alert(
+                "Paddle webhook IP allowlist unavailable — failing open",
+                {"source_ip": ip, "note": "signature still enforced"},
+                throttle_key="paddle_ip_failopen", throttle_sec=3600,
+            )
 
     try:
         event = json.loads(raw)
@@ -256,26 +265,44 @@ async def paddle_webhook(request: Request):
 
     etype = event.get("event_type")
     data = event.get("data") or {}
+    from services.ops_alerts import alert
 
-    # Subscription payment completed (initial + auto-renewals) → grant/extend the tier.
-    # Legacy one-time transactions carry a custom_data.session_id and use the old path.
-    if etype == "transaction.completed":
-        session_id = (data.get("custom_data") or {}).get("session_id")
-        if session_id:
-            await process_paid_session(session_id)
-        else:
-            await process_subscription_transaction(data)
+    try:
+        # Subscription payment completed (initial + auto-renewals) → grant/extend the tier.
+        # Legacy one-time transactions carry a custom_data.session_id and use the old path.
+        if etype == "transaction.completed":
+            session_id = (data.get("custom_data") or {}).get("session_id")
+            if session_id:
+                await process_paid_session(session_id)
+            else:
+                await process_subscription_transaction(data)
 
-    # Subscription cancelled → stop renewals (access lasts until the paid period ends).
-    elif etype == "subscription.canceled":
-        await process_subscription_canceled(data)
+        # Subscription cancelled → stop renewals (access lasts until the paid period ends).
+        elif etype == "subscription.canceled":
+            await process_subscription_canceled(data)
 
-    # Refund / chargeback (adjustment) → auto-revoke access.
-    elif etype in ("adjustment.created", "adjustment.updated"):
-        if data.get("action") in ("refund", "chargeback"):
-            paddle_txn_id = data.get("transaction_id")
-            if paddle_txn_id:
-                await process_refunded_transaction(paddle_txn_id, reason=data.get("action"))
+        # Refund / chargeback (adjustment) → auto-revoke access.
+        elif etype in ("adjustment.created", "adjustment.updated"):
+            if data.get("action") in ("refund", "chargeback"):
+                paddle_txn_id = data.get("transaction_id")
+                if paddle_txn_id:
+                    await process_refunded_transaction(paddle_txn_id, reason=data.get("action"))
+                    await alert(
+                        f"Paddle {data.get('action')} processed — access revoked",
+                        {"transaction_id": paddle_txn_id, "action": data.get("action")},
+                        throttle_key=f"refund:{paddle_txn_id}", throttle_sec=86400,
+                    )
+    except HTTPException:
+        raise
+    except Exception as e:
+        # Alert, then 500 so Paddle retries (processing is idempotent per txn id).
+        logger.exception("Paddle webhook processing failed (%s)", etype)
+        await alert(
+            "Paddle webhook processing FAILED",
+            {"event_type": etype, "error": str(e)[:300]},
+            throttle_key=f"wh_fail:{etype}", throttle_sec=600,
+        )
+        raise HTTPException(status_code=500, detail="Webhook processing error")
 
     return {"received": True}
 

@@ -9,6 +9,7 @@ changes are needed when you flip Redis on at deploy time.
 import os
 import time
 import json
+import uuid
 import asyncio
 import logging
 
@@ -104,3 +105,99 @@ def invalidate(prefix: str = ""):
     """Clear in-process entries by prefix (Redis entries expire via TTL)."""
     for k in [k for k in _store if k.startswith(prefix)]:
         _store.pop(k, None)
+
+
+async def rate_gate(key: str, ttl: float) -> bool:
+    """Return True at most once per `ttl` seconds for `key` (shared across all
+    workers when Redis is on). Used to throttle repeated operational alerts."""
+    r = _get_redis()
+    if r is not None:
+        try:
+            ok = await r.set(key, "1", ex=int(ttl), nx=True)
+            return bool(ok)
+        except Exception as e:
+            logger.warning(f"rate_gate redis failed ({key}): {e}")
+    if _local_get(key) is not None:
+        return False
+    _local_set(key, ttl, "1")
+    return True
+
+
+class DistSem:
+    """Distributed semaphore bounding concurrent holders ACROSS all workers/
+    replicas (so effective AI concurrency stays `limit`, not `limit * workers`).
+
+    Backed by a Redis ZSET of lease timestamps: a crashed holder's slot self-heals
+    once its lease expires. Falls back to a per-process asyncio.Semaphore when
+    Redis is unavailable. Acquire via `async with sem.slot():` — a fresh guard is
+    returned each time so concurrent acquisitions never share state.
+    """
+
+    # Atomic acquire: prune expired leases, then add ourselves only if there's
+    # room. Returns 1 on acquire, 0 if full.
+    _ACQUIRE_LUA = """
+    local key = KEYS[1]
+    local now = tonumber(ARGV[1])
+    local lease = tonumber(ARGV[2])
+    local limit = tonumber(ARGV[3])
+    local member = ARGV[4]
+    redis.call('ZREMRANGEBYSCORE', key, '-inf', now - lease)
+    if redis.call('ZCARD', key) < limit then
+        redis.call('ZADD', key, now, member)
+        redis.call('EXPIRE', key, math.ceil(lease * 2))
+        return 1
+    end
+    return 0
+    """
+
+    def __init__(self, name: str, limit: int, lease: float = 120.0, poll: float = 0.1):
+        self.key = f"sem:{name}"
+        self.limit = max(1, limit)
+        self.lease = lease
+        self.poll = poll
+        self._local = asyncio.Semaphore(self.limit)
+
+    def slot(self):
+        return _SemGuard(self)
+
+
+class _SemGuard:
+    def __init__(self, sem: DistSem):
+        self.sem = sem
+        self.member = None   # set when a Redis slot is held
+        self.local = False   # True when the local-semaphore fallback is held
+
+    async def __aenter__(self):
+        r = _get_redis()
+        if r is None:
+            await self.sem._local.acquire()
+            self.local = True
+            return self
+        member = uuid.uuid4().hex
+        while True:
+            try:
+                ok = await r.eval(
+                    DistSem._ACQUIRE_LUA, 1, self.sem.key,
+                    repr(time.time()), repr(self.sem.lease), str(self.sem.limit), member,
+                )
+            except Exception as e:
+                logger.warning(f"DistSem redis failed ({self.sem.key}), local fallback: {e}")
+                await self.sem._local.acquire()
+                self.local = True
+                return self
+            if ok:
+                self.member = member
+                return self
+            await asyncio.sleep(self.sem.poll)
+
+    async def __aexit__(self, *exc):
+        if self.local:
+            self.sem._local.release()
+            return
+        if self.member is not None:
+            r = _get_redis()
+            if r is not None:
+                try:
+                    await r.zrem(self.sem.key, self.member)
+                except Exception:
+                    pass
