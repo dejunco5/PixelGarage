@@ -1,8 +1,28 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Home, Compass } from "lucide-react";
+import api from "@/lib/api";
 import { LOGO_SRC } from "@/lib/appEnv";
 
 export default function NotFoundPage() {
+  const [sprite, setSprite] = useState(null);
+
+  // Grab a random public sprite so even a dead end feels on-brand and fun.
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .get("/feed?limit=40&sort=newest")
+      .then(({ data }) => {
+        if (cancelled) return;
+        const withSprite = (Array.isArray(data) ? data : []).filter((d) => d?.sprite_image);
+        if (withSprite.length) {
+          setSprite(withSprite[Math.floor(Math.random() * withSprite.length)]);
+        }
+      })
+      .catch(() => { /* no sprite — the page still stands on its own */ });
+    return () => { cancelled = true; };
+  }, []);
+
   return (
     <div
       data-testid="notfound-page"
@@ -19,6 +39,27 @@ export default function NotFoundPage() {
           Pixel<span className="text-primary">Garage</span>
         </span>
       </Link>
+
+      {sprite && (
+        <div data-testid="notfound-sprite" className="flex flex-col items-center gap-1.5">
+          <div className="rounded-2xl border-2 border-b-4 border-border bg-card p-3 shadow-sm">
+            <img
+              src={sprite.sprite_image}
+              alt={`${sprite.make || ""} ${sprite.model || ""} pixel sprite`}
+              data-testid="notfound-sprite-img"
+              style={{ imageRendering: "pixelated" }}
+              className="h-28 w-40 object-contain sm:h-32 sm:w-48"
+            />
+          </div>
+          <p className="font-vt323 text-sm uppercase tracking-widest text-muted-foreground">
+            You found a wild{" "}
+            <span className="text-foreground">
+              {[sprite.make, sprite.model].filter(Boolean).join(" ") || "sprite"}
+            </span>{" "}
+            instead
+          </p>
+        </div>
+      )}
 
       <p className="font-vt323 text-6xl leading-none tracking-widest text-primary sm:text-7xl">404</p>
 
