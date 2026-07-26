@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-06 — Removed legacy Stripe integration (pre-publish cleanup)
+- Payments run entirely on Paddle; the old Stripe path was already retired (`/payments/checkout` returns 410). Removed the remaining dead Stripe references:
+  - `core/config.py`: deleted the unused `STRIPE_API_KEY` (never referenced anywhere).
+  - `backend/.env`: removed `STRIPE_API_KEY=sk_test_emergent`.
+  - `server.py`: removed the dead `/api/webhook/stripe` entry from the CSRF/guest-write bypass allowlist (no handler existed for it).
+  - `requirements.txt`: uninstalled the `stripe` package and re-froze.
+  - Tests: deleted the Stripe-only `tests/test_iter113_price_and_guest_flows.py`, removed the obsolete `TestStripeCheckout` class + docstring mention from `tests/test_monetization.py`, and cleaned a Stripe comment in `test_starlette_upgrade_regression.py`.
+- Verified: config + server import clean, backend restart health 200, Paddle webhook still routes (401 on bad signature), retired checkout still guarded. No frontend Stripe usage (only unrelated "pixel-art stripes" copy).
+- Note: `STRIPE_API_KEY` should NOT be set in the production deployment env (it's now unused).
+
+
 ## 2026-06 — Code-review fixes (functional hardening)
 - **Email send timeout (MEDIUM):** `services/email.py` send now wraps `resend.Emails.send` in `asyncio.wait_for(..., timeout=20)`, so a stalled/half-open connection fails + re-queues instead of blocking the sequential outbox worker (which gates verification/reset emails).
 - **Scan orphan guard (LOW/MED):** `routes/scan.py` `_process_scan` now claims the job first (`status processing→done`) and only inserts the `car_records` doc when the claim matched — so a scan finishing right after the reaper timed it out no longer leaves an uncollected orphan record. Verified: reaped-job claim no-ops, live-job claim succeeds.

@@ -10,7 +10,6 @@ DB_NAME = os.environ['DB_NAME']
 
 EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY')
 OPENAI_API_KEY = os.environ.get('OPENAI_API_KEY')
-STRIPE_API_KEY = os.environ.get('STRIPE_API_KEY')
 
 # Paddle (Merchant of Record) — handles tax/VAT/GST. Amounts live in the Paddle
 # catalog (recurring subscription prices); we only reference price IDs.

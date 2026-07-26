@@ -1,4 +1,4 @@
-"""Monetization backend tests: Stripe checkout, /auth/me pro fields, free scan
+"""Monetization backend tests: /auth/me pro fields, free scan
 limit (402), and Pro unlimited scans. LLM spend is avoided by pre-seeding
 car_records via Mongo to hit the free-limit gate BEFORE any LLM call.
 """
@@ -87,75 +87,6 @@ class TestAuthMeProFields:
             assert isinstance(data["scans_used"], int)
         finally:
             mongo.users.update_one({"email": DEMO_EMAIL}, {"$unset": {"pro_until": ""}})
-
-
-# --------- Stripe checkout ---------
-class TestStripeCheckout:
-    def test_checkout_requires_auth(self):
-        r = requests.post(f"{BASE_URL}/api/payments/checkout",
-                          json={"package_id": "pro_monthly",
-                                "origin_url": "https://example.com"})
-        assert r.status_code == 401
-
-    def test_checkout_invalid_package_returns_400(self, demo_session):
-        r = demo_session.post(f"{BASE_URL}/api/payments/checkout",
-                              json={"package_id": "pro_yearly_bogus",
-                                    "origin_url": "https://example.com"})
-        assert r.status_code == 400
-        data = r.json()
-        assert "detail" in data
-        assert "invalid" in data["detail"].lower() or "package" in data["detail"].lower()
-
-    def test_checkout_creates_session_and_transaction(self, demo_session, mongo):
-        r = demo_session.post(f"{BASE_URL}/api/payments/checkout",
-                              json={"package_id": "pro_monthly",
-                                    "origin_url": "https://garage-demo.preview.emergentagent.com"})
-        assert r.status_code == 200, f"checkout failed: {r.status_code} {r.text}"
-        data = r.json()
-        assert "url" in data and "session_id" in data
-        # Stripe checkout URL
-        assert "checkout.stripe.com" in data["url"], f"unexpected url: {data['url']}"
-        session_id = data["session_id"]
-        assert isinstance(session_id, str) and len(session_id) > 0
-
-        # Verify persisted transaction with SERVER-defined amount
-        txn = mongo.payment_transactions.find_one({"session_id": session_id})
-        assert txn is not None, "payment_transactions doc not created"
-        assert txn["amount"] == 3.99  # server-defined, client can't override
-        assert txn["currency"] == "usd"
-        assert txn["package_id"] == "pro_monthly"
-        assert txn["payment_status"] == "pending"
-        assert txn["status"] == "initiated"
-        assert txn.get("user_id")
-
-    def test_checkout_amount_cannot_be_overridden(self, demo_session, mongo):
-        """Server ignores any 'amount' field from client — extra fields dropped by Pydantic."""
-        r = demo_session.post(f"{BASE_URL}/api/payments/checkout",
-                              json={"package_id": "pro_monthly",
-                                    "origin_url": "https://garage-demo.preview.emergentagent.com",
-                                    "amount": 0.01})  # try to inject
-        assert r.status_code == 200
-        session_id = r.json()["session_id"]
-        txn = mongo.payment_transactions.find_one({"session_id": session_id})
-        assert txn["amount"] == 3.99  # server-defined price wins
-
-    def test_status_returns_unpaid_for_fresh_session(self, demo_session):
-        # Create a session, then poll its status. It should be unpaid/open (not paid).
-        r = demo_session.post(f"{BASE_URL}/api/payments/checkout",
-                              json={"package_id": "pro_monthly",
-                                    "origin_url": "https://garage-demo.preview.emergentagent.com"})
-        assert r.status_code == 200
-        session_id = r.json()["session_id"]
-
-        r2 = demo_session.get(f"{BASE_URL}/api/payments/status/{session_id}")
-        assert r2.status_code == 200, f"status failed: {r2.status_code} {r2.text}"
-        data = r2.json()
-        assert "status" in data and "payment_status" in data
-        assert "is_pro" in data and "pro_until" in data
-        # Freshly created (no card entered) — must NOT be paid
-        assert data["payment_status"] != "paid"
-        # Common Stripe values: 'open' status, 'unpaid' payment_status
-        assert data["payment_status"] in ("unpaid", "no_payment_required", "open")
 
 
 # --------- Scan limit enforcement (no real LLM calls) ---------
