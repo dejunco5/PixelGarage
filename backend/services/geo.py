@@ -11,6 +11,7 @@ OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
 # Coarse in-memory cache: key = (round(lat,2), round(lng,2)); TTL 5 min.
 _WEATHER_CACHE = {}
 _WEATHER_TTL = 300
+_WEATHER_CACHE_MAX = 2000
 
 # WMO weather code -> (label, lucide icon name used on the frontend)
 _WMO = {
@@ -95,6 +96,14 @@ async def fetch_weather(lat: float, lng: float):
             "icon": icon,
         }
         _WEATHER_CACHE[key] = (time.time(), result)
+        # Bound the cache: drop expired entries, then oldest, so distinct
+        # coordinates can't grow it without limit.
+        if len(_WEATHER_CACHE) > _WEATHER_CACHE_MAX:
+            now = time.time()
+            for k in [k for k, v in _WEATHER_CACHE.items() if now - v[0] >= _WEATHER_TTL]:
+                _WEATHER_CACHE.pop(k, None)
+            while len(_WEATHER_CACHE) > _WEATHER_CACHE_MAX:
+                _WEATHER_CACHE.pop(next(iter(_WEATHER_CACHE)), None)
         return result
     except Exception as e:
         logger.error(f"Weather fetch failed: {e}")
