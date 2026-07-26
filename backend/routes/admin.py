@@ -14,6 +14,121 @@ from holidays import holiday_calendar, coverage_status, active_holiday
 router = APIRouter()
 
 
+@router.get("/admin/system-health")
+async def system_health(_: dict = Depends(require_admin)):
+    """Operational snapshot for the admin System panel: Redis, DB pool/ping,
+    email-outbox backlog, render cache size, and recent operational events."""
+    import os
+    import time as _time
+    from core.cache import _get_redis
+    from core.db import client
+
+    redis_info = {"configured": bool(os.environ.get("REDIS_URL")), "ok": False, "latency_ms": None}
+    r = _get_redis()
+    if r is not None:
+        try:
+            t0 = _time.perf_counter()
+            await r.ping()
+            redis_info["ok"] = True
+            redis_info["latency_ms"] = round((_time.perf_counter() - t0) * 1000, 1)
+        except Exception:
+            pass
+
+    db_info = {"max_pool_size": None, "ping_ms": None, "connections": None}
+    try:
+        db_info["max_pool_size"] = client.options.pool_options.max_pool_size
+    except Exception:
+        pass
+    try:
+        t0 = _time.perf_counter()
+        await db.command("ping")
+        db_info["ping_ms"] = round((_time.perf_counter() - t0) * 1000, 1)
+    except Exception:
+        pass
+    try:
+        ss = await db.command("serverStatus")
+        conns = ss.get("connections") or {}
+        db_info["connections"] = {"current": conns.get("current"), "available": conns.get("available")}
+    except Exception:
+        pass  # managed DB may not permit serverStatus — fine
+
+    outbox = {}
+    for st in ("queued", "sending", "sent", "failed"):
+        outbox[st] = await db.email_outbox.count_documents({"status": st})
+    oldest = await db.email_outbox.find_one({"status": "queued"}, sort=[("next_attempt_ts", 1)])
+    outbox["oldest_queued_at"] = (
+        oldest["created_at"].isoformat() if oldest and hasattr(oldest.get("created_at"), "isoformat") else None
+    )
+
+    render_count = await db.render_cache.count_documents({})
+
+    ops = []
+    async for e in db.ops_events.find({}).sort("created_at", -1).limit(20):
+        ops.append({
+            "subject": e.get("subject"),
+            "detail": e.get("detail"),
+            "created_at": e["created_at"].isoformat() if hasattr(e.get("created_at"), "isoformat") else None,
+        })
+
+    return {"redis": redis_info, "db": db_info, "email_outbox": outbox,
+            "render_cache_count": render_count, "ops_events": ops}
+
+
+def _outbox_row(d: dict) -> dict:
+    def _iso(v):
+        return v.isoformat() if hasattr(v, "isoformat") else None
+    return {
+        "id": str(d.get("_id")),
+        "to": d.get("to"),
+        "subject": d.get("subject"),
+        "status": d.get("status"),
+        "attempts": d.get("attempts", 0),
+        "created_at": _iso(d.get("created_at")),
+        "next_attempt_ts": _iso(d.get("next_attempt_ts")),
+        "sent_at": _iso(d.get("sent_at")),
+        "last_error_at": _iso(d.get("last_error_at")),
+    }
+
+
+@router.get("/admin/email-outbox")
+async def email_outbox_list(status: str = "", limit: int = 50, _: dict = Depends(require_admin)):
+    q = {}
+    if status in ("queued", "sending", "sent", "failed"):
+        q["status"] = status
+    items = []
+    async for d in db.email_outbox.find(q).sort("created_at", -1).limit(min(max(limit, 1), 200)):
+        items.append(_outbox_row(d))
+    counts = {}
+    for st in ("queued", "sending", "sent", "failed"):
+        counts[st] = await db.email_outbox.count_documents({"status": st})
+    return {"items": items, "counts": counts}
+
+
+class OutboxRetryRequest(BaseModel):
+    id: str | None = None
+    all_failed: bool = False
+
+
+@router.post("/admin/email-outbox/retry")
+async def email_outbox_retry(req: OutboxRetryRequest, _: dict = Depends(require_admin)):
+    from datetime import datetime, timezone
+    from bson import ObjectId
+    now = datetime.now(timezone.utc)
+    reset = {"$set": {"status": "queued", "attempts": 0, "next_attempt_ts": now},
+             "$unset": {"purge_at": "", "failed_at": ""}}
+    if req.all_failed:
+        res = await db.email_outbox.update_many({"status": "failed"}, reset)
+        return {"requeued": res.modified_count}
+    if req.id:
+        try:
+            oid = ObjectId(req.id)
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid id")
+        res = await db.email_outbox.update_one({"_id": oid}, reset)
+        return {"requeued": res.modified_count}
+    raise HTTPException(status_code=400, detail="Provide id or all_failed")
+
+
 @router.get("/admin/holiday-calendar")
 async def admin_holiday_calendar(year: int | None = None, _: dict = Depends(require_admin)):
     """The full holiday calendar for a year (defaults to the current year).

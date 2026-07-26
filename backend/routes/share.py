@@ -10,7 +10,7 @@ from typing import List
 
 from fastapi import APIRouter, HTTPException, Depends, Request
 from pydantic import BaseModel
-from starlette.responses import Response, HTMLResponse
+from starlette.responses import Response, HTMLResponse, RedirectResponse
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 from core.db import db
@@ -34,27 +34,37 @@ async def _run_render(fn, *args):
     return await asyncio.to_thread(fn, *args)
 
 
-async def _cached_png(key: str, ttl_sec: int, render):
-    """Serve a rendered PNG from the `render_cache` collection when fresh, else
-    run `render()` (an async callable returning bytes or None) and cache it.
-    Repeat hits from crawlers/unfurlers skip the expensive resolve+render."""
+async def _resolve_share_image(key: str, ttl_sec: int, render):
+    """Return (media_url, png_bytes). On a cache hit, prefer the object-storage
+    URL (served from the immutable /api/media CDN path so unfurls load instantly
+    worldwide). On a miss, render then upload to object storage; if the store is
+    unavailable, fall back to inline PNG bytes so shares never break."""
     now = datetime.now(timezone.utc)
     hit = await db.render_cache.find_one({"key": key, "purge_at": {"$gt": now}})
-    if hit and hit.get("png"):
-        return bytes(hit["png"])
+    if hit:
+        if hit.get("media_url"):
+            return hit["media_url"], None
+        if hit.get("png"):
+            return None, bytes(hit["png"])
     png = await render()
     if not png:
-        return None
+        return None, None
+    media_url = None
     try:
-        await db.render_cache.update_one(
-            {"key": key},
-            {"$set": {"key": key, "png": png, "created_at": now,
-                      "purge_at": now + timedelta(seconds=ttl_sec)}},
-            upsert=True,
-        )
+        from services.storage import store_bytes
+        media_url = await store_bytes("shares", png, "image/png")
+    except Exception as e:
+        logger.warning("share image upload failed (%s), serving inline: %s", key, e)
+    doc = {"key": key, "created_at": now, "purge_at": now + timedelta(seconds=ttl_sec)}
+    if media_url:
+        doc["media_url"] = media_url
+    else:
+        doc["png"] = png
+    try:
+        await db.render_cache.update_one({"key": key}, {"$set": doc}, upsert=True)
     except Exception as e:
         logger.warning("render cache store failed (%s): %s", key, e)
-    return png
+    return media_url, (None if media_url else png)
 
 MAX_COLLAGE = 6
 
@@ -332,11 +342,13 @@ async def shared_polaroid_image(share_id: str):
         return await _run_render(_render_polaroid, raw, doc.get("make"),
                                  doc.get("model"), doc.get("year"), doc.get("vehicle_type"))
 
-    png = await _cached_png(f"polaroid:{share_id}", 86400, _render)
-    if not png:
-        raise HTTPException(status_code=404, detail="Sprite unavailable")
-    return Response(content=png, media_type="image/png",
-                    headers={"Cache-Control": "public, max-age=3600"})
+    media_url, png = await _resolve_share_image(f"polaroid:{share_id}", 86400, _render)
+    if media_url:
+        return RedirectResponse(media_url, status_code=302)
+    if png:
+        return Response(content=png, media_type="image/png",
+                        headers={"Cache-Control": "public, max-age=3600"})
+    raise HTTPException(status_code=404, detail="Sprite unavailable")
 
 
 @router.get("/s/{share_id}", response_class=HTMLResponse)
@@ -601,11 +613,13 @@ async def garage_collage_image(share_id: str):
             rec["_sprite_bytes"] = await _resolve_sprite_bytes(_collage_src(rec))
         return await _run_render(_render_collage, records, user.get("name"))
 
-    png = await _cached_png(f"collage:{share_id}", 3600, _render)
-    if not png:
-        raise HTTPException(status_code=404, detail="Shared garage not found")
-    return Response(content=png, media_type="image/png",
-                    headers={"Cache-Control": "public, max-age=3600"})
+    media_url, png = await _resolve_share_image(f"collage:{share_id}", 3600, _render)
+    if media_url:
+        return RedirectResponse(media_url, status_code=302)
+    if png:
+        return Response(content=png, media_type="image/png",
+                        headers={"Cache-Control": "public, max-age=3600"})
+    raise HTTPException(status_code=404, detail="Shared garage not found")
 
 
 @router.get("/gs/{share_id}", response_class=HTMLResponse)

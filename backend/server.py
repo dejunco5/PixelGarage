@@ -303,6 +303,9 @@ async def _run_startup():
     # Rendered share-image cache (polaroid/collage PNG bytes); self-purge via TTL.
     await db.render_cache.create_index("key", unique=True, name="render_cache_key")
     await db.render_cache.create_index("purge_at", expireAfterSeconds=0, name="render_cache_ttl")
+    # Operational events (webhook failures, IP fail-open, refunds) for the admin
+    # System panel; auto-expire after 30 days.
+    await db.ops_events.create_index("created_at", expireAfterSeconds=30 * 24 * 3600, name="ops_events_ttl")
     # Grandfather all pre-existing accounts as verified so this launch never
     # locks out anyone who registered before email verification existed.
     await db.users.update_many(
