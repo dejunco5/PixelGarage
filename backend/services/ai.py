@@ -22,8 +22,10 @@ from services.sprites import finalize_sprite
 from services.gemini_client import generate_text, generate_image
 
 # Bound concurrent AI calls so a burst of scans can't overwhelm the backend or
-# blow past provider rate limits. Tune via AI_MAX_CONCURRENCY.
-_AI_SEMAPHORE = asyncio.Semaphore(int(os.environ.get("AI_MAX_CONCURRENCY", "6")))
+# blow past provider rate limits. Distributed (Redis-backed) so the cap is
+# GLOBAL across workers/replicas, not per-process. Tune via AI_MAX_CONCURRENCY.
+from core.cache import DistSem
+_AI_SEMAPHORE = DistSem("ai", int(os.environ.get("AI_MAX_CONCURRENCY", "6")))
 
 logger = logging.getLogger(__name__)
 
@@ -206,7 +208,7 @@ async def recognize_car(image_b64: str) -> dict:
     )
     msg = UserMessage(text=prompt, file_contents=[ImageContent(image_b64)])
     try:
-        async with _AI_SEMAPHORE:
+        async with _AI_SEMAPHORE.slot():
             resp = await generate_text(
                 model_google=GOOGLE_VISION_MODEL,
                 model_emergent=VISION_MODEL,
@@ -525,7 +527,7 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
     if pg_logo_b64:
         sprite_inputs.append((pg_logo_b64, "image/png"))
     try:
-        async with _AI_SEMAPHORE:
+        async with _AI_SEMAPHORE.slot():
             images = await generate_image(
                 model_google=GOOGLE_IMAGE_MODEL,
                 model_emergent=IMAGE_MODEL,
