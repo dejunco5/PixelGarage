@@ -1815,3 +1815,12 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
 - REDIS_URL set in backend/.env as rediss:// (Upstash, TLS). cache.py now uses shared Redis (verified: 2nd cached() call served from Redis, key present, factory ran once). Falls back to in-process if Redis unreachable.
 - IMPORTANT (per Emergent support): preview .env does NOT auto-carry to production. All prod env vars (REDIS_URL, PADDLE_* live keys/secret/price IDs, REACT_APP_PADDLE_*, CORS_ORIGINS, MONGO_URL, DB_NAME, etc.) must be set SEPARATELY in the Emergent deployment settings at deploy time.
 - Production DB: Emergent preview uses a managed dev DB; production requires the user to provision their own MongoDB (Atlas recommended) and set MONGO_URL/DB_NAME in the deploy env. Data is isolated preview vs prod (preview users/entitlements won't exist in prod).
+
+## Security P3 hardening + scaling improvements (2026-06)
+- Security audit (12 vuln classes) PASSED: no Critical/High/Medium; only 3 P3 items.
+- P3 #1 DONE: login/register user-enumeration TIMING fixed — added auth.DUMMY_PASSWORD_HASH ($2b$12$); login runs bcrypt even for missing/passwordless accounts, register runs dummy bcrypt on existing-account branch. Verified: non-existent vs existing-wrong-pw login medians both ~0.09s. Response messages already generic (confirmed: no "wrong password" vs "no account" distinction anywhere).
+- P3 #2 DONE: CSP nonce for the 2 share HTML pages (routes/share.py /s + /gs) so the inline redirect <script> runs under CSP; meta-refresh fallback retained. Verified header nonce == body nonce.
+- P3 #3 (TRUSTED_PROXY_HOPS=3): no code change — POST-DEPLOY verification steps recorded in ACTION_ITEMS.md (failed logins from known IP -> check Admin Security Events logged IP).
+- Scaling: core/db.py explicit Motor maxPoolSize=50 (env-tunable); cache.py DistSem (Redis ZSET+Lua distributed AI concurrency limiter, global not per-worker) + rate_gate; services/ai.py uses _AI_SEMAPHORE.slot(); services/ops_alerts.py emails ADMIN_INBOX (throttled) on webhook failure / Paddle IP fail-open / refund-chargeback.
+- Regression: iteration_125.json 11/11 backend tests PASS (health, timing-safe auth, anti-enum register, forgot-pw generic, webhook signature guard, authed /auth/me, cached community reads).
+- Clarified (Emergent support): prod DB is Emergent-managed by default (bring-your-own Atlas only for dedicated high-scale). Full manual prod env-var list (~27 must-set) recorded in ACTION_ITEMS.md.
