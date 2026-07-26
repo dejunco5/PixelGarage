@@ -183,6 +183,10 @@ async def process_subscription_transaction(txn_data: dict):
         "subscription_status": "active",
         "subscription_tier": tier,
     }
+    # Store the Paddle customer id so the frontend can pass pwCustomer (Retain).
+    cust_id = txn_data.get("customer_id")
+    if cust_id:
+        updates["paddle_customer_id"] = cust_id
     if tier == "supporter":
         updates["supporter_renew"] = True
     await db.users.update_one({"user_id": uid}, {"$set": updates})
