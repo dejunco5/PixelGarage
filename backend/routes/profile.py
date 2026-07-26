@@ -134,7 +134,7 @@ async def update_profile(req: ProfileUpdate, user: dict = Depends(current_user))
                     status_code=400,
                     detail="Email can only be changed on password-based accounts.",
                 )
-            if not req.current_password or not auth_mod.verify_password(
+            if not req.current_password or not await auth_mod.verify_password(
                 req.current_password, full["password_hash"]
             ):
                 raise HTTPException(status_code=403, detail="Incorrect password.")
@@ -482,16 +482,17 @@ async def change_password(req: ChangePasswordRequest, request: Request, response
         raise HTTPException(status_code=404, detail="Account not found.")
     if full.get("auth_provider") != "email" or not full.get("password_hash"):
         raise HTTPException(status_code=400, detail="This account signs in with Google and has no password to change.")
-    if not auth_mod.verify_password(req.current_password, full["password_hash"]):
+    if not await auth_mod.verify_password(req.current_password, full["password_hash"]):
         raise HTTPException(status_code=400, detail="Your current password is incorrect.")
     if req.current_password == req.new_password:
         raise HTTPException(status_code=400, detail="Your new password must be different from your current one.")
     from core.passwords import enforce_password_strength
     enforce_password_strength(req.new_password, email=user.get("email"), display_name=user.get("name"))
     now = datetime.now(timezone.utc)
+    new_hash = await auth_mod.hash_password(req.new_password)
     await db.users.update_one(
         {"user_id": user["user_id"]},
-        {"$set": {"password_hash": auth_mod.hash_password(req.new_password), "password_changed_at": now.isoformat()}},
+        {"$set": {"password_hash": new_hash, "password_changed_at": now.isoformat()}},
     )
     # Rotate this device's session and revoke all others (OWASP): delete every
     # session then re-issue a fresh one for the current browser.

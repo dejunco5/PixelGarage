@@ -82,7 +82,7 @@ async def recognize(req: RecognizeRequest, request: Request, user: dict = Depend
     await enforce_ai_rate(user["user_id"], request)
 
     # Validate + bound the image at the server boundary before doing any work (SEC-003).
-    clean_b64 = validate_image(req.image_base64, "photo")
+    clean_b64 = await asyncio.to_thread(validate_image, req.image_base64, "photo")
 
     # Validate the chosen background and, for AI scenes with custom text, audit it
     # for obscenity/relevance BEFORE reserving quota or dispatching the paid work.
@@ -173,7 +173,7 @@ async def _process_scan(job_id: str, user: dict, req_data: dict):
     (uncollected) record, and mark the job done. Errors are recorded on the job."""
     try:
         clean_b64 = req_data["clean_b64"]
-        llm_b64 = downscale_for_llm(clean_b64)
+        llm_b64 = await asyncio.to_thread(downscale_for_llm, clean_b64)
         # Safety: OpenAI image moderation on the submitted photo (rejects explicit/
         # unsafe uploads). Fails open on error so legit scans aren't blocked.
         if await openai_moderate_image_flagged(llm_b64):
@@ -191,7 +191,7 @@ async def _process_scan(job_id: str, user: dict, req_data: dict):
         # sees the real plate characters and cannot reproduce them — the blurred
         # region still carries the plate's approximate colour/shape, so the sprite
         # draws a plausible but illegible plate.
-        stored_b64 = blur_plate_regions(clean_b64, car.get("plate_boxes"))
+        stored_b64 = await asyncio.to_thread(blur_plate_regions, clean_b64, car.get("plate_boxes"))
         original_data_url = f"data:image/jpeg;base64,{stored_b64}"
 
         vtype = str(car.get("vehicle_type", "") or "").strip()

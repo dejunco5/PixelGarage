@@ -26,3 +26,11 @@ Code + config are switched to LIVE and verified. The remaining steps are **user 
 - [x] Deeper admin BFLA review — SOLID, all /admin/* gated by require_admin; founder/self protections in place.
 - [x] Auto IP-block ENABLED (10 fails/15min -> 24h block); verified triggering. Tune or disable anytime in admin Security tab.
 - [x] Live key subscription.write/read scope added (confirmed via GET /subscriptions 200). In-place upgrade/downgrade + preview live.
+
+## Scalability (added 2026-07-26)
+- [x] Offload bcrypt to a threadpool (auth no longer blocks the event loop).
+- [x] Offload PIL image work (scan/sprite paths) to threadpools.
+- [ ] Provision managed Redis (Upstash free tier) and set REDIS_URL in backend/.env — code already supports it (cache.py); gives cross-pod caching. (User must create the instance + share the rediss:// URL.)
+- [ ] Production MongoDB: point MONGO_URL at a managed replica set (e.g., Atlas M10+); app auto-creates indexes on boot, no code change. Tune Motor maxPoolSize for high concurrency.
+- [ ] Production: run multiple Uvicorn workers/replicas (state is in Mongo, so horizontal scaling is safe); ensure --reload is off.
+
