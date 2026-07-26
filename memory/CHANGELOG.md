@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-06 — Fixed production deployment failure (readiness timeout)
+- **Symptom:** production deploy failed with "deployment failed to become ready: timeout waiting for the condition"; preview was healthy.
+- **Root cause:** `.gitignore` (lines 131-133) contained `.env`, `.env.*`, `*.env`, which excluded `backend/.env` + `frontend/.env` from the deploy. The production container started with no env config → `os.environ['MONGO_URL']` KeyError on import → the uvicorn worker crash-looped → the container never became ready → K8s readiness timeout.
+- **Fix:** removed the three `.env` patterns from `.gitignore`. `git check-ignore` now returns nothing for the env files and `git status` shows them tracked, so they ship with the deploy (Emergent injects/overrides platform values like the Atlas `MONGO_URL` and `REACT_APP_BACKEND_URL`). Other secret patterns (`*.pem`, `*.key`, `*token.json*`, `*credentials.json*`, `memory/test_credentials.md`) remain ignored.
+- Confirmed the code itself boots under production config: `backend/.env` has all boot-guard-required keys (PADDLE_ENV=production, PADDLE_* keys + 4 price IDs, SECRET_KEY, non-localhost CORS_ORIGINS) and preview runs healthy. Re-ran deployment agent → PASS, no blockers.
+
+
 ## 2026-06 — Removed legacy Stripe integration (pre-publish cleanup)
 - Payments run entirely on Paddle; the old Stripe path was already retired (`/payments/checkout` returns 410). Removed the remaining dead Stripe references:
   - `core/config.py`: deleted the unused `STRIPE_API_KEY` (never referenced anywhere).
