@@ -165,6 +165,17 @@ class SettingsUpdate(BaseModel):
     showHomeOnProfile: Optional[bool] = None
     profileVisibility: Optional[Literal["public", "private"]] = None
 
+    @field_validator("notifPrefs")
+    @classmethod
+    def _clean_notif_prefs(cls, v):
+        # Allowlist the notification-category keys so arbitrary (incl. dotted /
+        # $-prefixed) keys can't be merged into the user's stored preferences.
+        if v is None:
+            return v
+        allowed = {"reactions", "follows", "spotlight", "leaderboard",
+                   "badges", "quests", "streaks", "digest", "pro"}
+        return {k: bool(val) for k, val in v.items() if k in allowed}
+
 
 class NotesUpdate(BaseModel):
     notes: Optional[str] = Field(default=None, max_length=1000)
