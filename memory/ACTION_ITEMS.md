@@ -30,7 +30,11 @@ Code + config are switched to LIVE and verified. The remaining steps are **user 
 ## Scalability (added 2026-07-26)
 - [x] Offload bcrypt to a threadpool (auth no longer blocks the event loop).
 - [x] Offload PIL image work (scan/sprite paths) to threadpools.
-- [ ] Provision managed Redis (Upstash free tier) and set REDIS_URL in backend/.env — code already supports it (cache.py); gives cross-pod caching. (User must create the instance + share the rediss:// URL.)
+- [x] Redis (Upstash) wired in PREVIEW via REDIS_URL (rediss:// TLS); verified cache uses it.
 - [ ] Production MongoDB: point MONGO_URL at a managed replica set (e.g., Atlas M10+); app auto-creates indexes on boot, no code change. Tune Motor maxPoolSize for high concurrency.
 - [ ] Production: run multiple Uvicorn workers/replicas (state is in Mongo, so horizontal scaling is safe); ensure --reload is off.
+
+## Deployment env (added 2026-07-26) — CRITICAL for go-live
+- [ ] In Emergent DEPLOYMENT settings, set ALL production env vars (they do NOT carry over from preview .env): REDIS_URL, PADDLE_ENV=production, PADDLE_API_KEY, PADDLE_WEBHOOK_SECRET, PADDLE_* product/price IDs, REACT_APP_PADDLE_ENV, REACT_APP_PADDLE_CLIENT_TOKEN, REACT_APP_PADDLE_*_PRICE_ID, CORS_ORIGINS, and MONGO_URL/DB_NAME.
+- [ ] Provision production MongoDB (Atlas replica set) and set its MONGO_URL/DB_NAME in the deploy env (preview DB is dev-only; data is isolated).
 
