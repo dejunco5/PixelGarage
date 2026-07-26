@@ -120,18 +120,33 @@ export default function TermsPage() {
 
           <Section id="payments" title="6. Pro, Supporter &amp; payments">
             <p>
-              PixelGarage is free to use. You may optionally purchase a <strong>Pro</strong>{" "}
-              pass (which removes ads) or a <strong>Supporter</strong> pass. These are
-              one-time purchases that grant their benefits for a set period (currently
-              30 days per purchase) and <strong>do not auto-renew</strong> — you choose
-              whether to buy again when a pass expires.
+              PixelGarage is free to use. You may optionally subscribe to a{" "}
+              <strong>Pro</strong> plan (which removes ads) or a <strong>Supporter</strong>{" "}
+              plan (Pro perks plus a Supporter badge). Plans are available on a{" "}
+              <strong>monthly or yearly</strong> basis and are{" "}
+              <strong>recurring subscriptions that automatically renew</strong> at the
+              end of each billing period until you cancel.
             </p>
             <p>
               Payments are processed by <strong>Paddle</strong>, our Merchant of Record,
-              who acts as the reseller and handles billing and any applicable sales
-              tax/VAT; we don't store your card details. Prices are shown at checkout and
-              may change over time. Except where required by law, payments are
-              non-refundable. If you believe you were charged in error, contact us at{" "}
+              who acts as the reseller and handles billing, renewals and any applicable
+              sales tax/VAT; we don't store your card details. The price and billing
+              period are shown at checkout before you confirm; prices may change over
+              time, and we'll give notice of changes to a recurring price where required.
+            </p>
+            <p>
+              <strong>Cancelling.</strong> You can cancel anytime from{" "}
+              <Link to="/settings" className="font-semibold text-primary underline">Settings → Membership</Link>,
+              which opens your secure Paddle billing portal. When you cancel, your plan
+              stops renewing and you keep your benefits until the end of the period you've
+              already paid for.
+            </p>
+            <p>
+              <strong>Refunds.</strong> We offer a{" "}
+              <strong>30-day money-back guarantee</strong> on subscription payments — see
+              our{" "}
+              <Link to="/refund" className="font-semibold text-primary underline">Refund &amp; Cancellation Policy</Link>{" "}
+              for full details. If you believe you were charged in error, contact us at{" "}
               <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-primary underline">{CONTACT_EMAIL}</a>.
             </p>
           </Section>

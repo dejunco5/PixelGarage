@@ -134,6 +134,31 @@ async def set_membership_renewal(req: MembershipRenewal, user: dict = Depends(cu
     }
 
 
+@router.post("/payments/portal")
+async def customer_portal(user: dict = Depends(current_user)):
+    """Create a Paddle customer-portal session so the user can manage, update
+    payment, or cancel their subscription. Requires a stored Paddle customer id
+    (captured from the first subscription webhook)."""
+    fresh = await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0})
+    cust_id = (fresh or {}).get("paddle_customer_id")
+    if not cust_id:
+        raise HTTPException(status_code=404, detail="No active subscription to manage yet.")
+    headers = {"Authorization": f"Bearer {PADDLE_API_KEY}", "Content-Type": "application/json"}
+    async with httpx.AsyncClient(timeout=20) as client:
+        resp = await client.post(
+            f"{PADDLE_API_BASE}/customers/{cust_id}/portal-sessions",
+            headers=headers, json={},
+        )
+    if resp.status_code not in (200, 201):
+        logger.error("Paddle portal session failed: %s %s", resp.status_code, resp.text[:300])
+        raise HTTPException(status_code=502, detail="Couldn't open the billing portal. Please try again.")
+    urls = (resp.json().get("data") or {}).get("urls") or {}
+    overview = (urls.get("general") or {}).get("overview")
+    if not overview:
+        raise HTTPException(status_code=502, detail="Billing portal is unavailable right now.")
+    return {"url": overview}
+
+
 def _verify_paddle_signature(raw_body: bytes, sig_header: str, secret: str) -> bool:
     """Paddle-Signature header format: 'ts=...;h1=...'. HMAC-SHA256 is computed
     over 'timestamp:raw_body' with the destination secret."""
