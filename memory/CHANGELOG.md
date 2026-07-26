@@ -9,7 +9,7 @@
 
 ## 2026-06 — Custom branded 404 page
 - Replaced the silent `*` → `/home` redirect with a friendly branded 404 (`frontend/src/pages/NotFoundPage.jsx`): PixelGarage logo (via `LOGO_SRC`), a big pixel-font "404", "This road leads nowhere" copy, and "Back home" (/home) + "Explore the community" (/feed) CTAs. Public route so logged-out visitors see it too.
-- **Playful sprite**: fetches a random public sprite from `/feed` (public `optional_user` endpoint) and shows it in a card with a "You found a wild {make} {model} instead" caption — different sprite each visit, graceful no-op if the feed is empty/unreachable. `data-testid`s: notfound-page, notfound-logo-img, notfound-sprite-img, notfound-home-btn, notfound-explore-btn. Verified on screen.
+- **Playful sprite**: fetches a batch of public sprites from `/feed` (public `optional_user` endpoint) and shows a random one in a card with a "You found a wild {make} {model} instead" caption. **Tap the sprite** (or the "Roll another" button) to roll a new random car — picks from the cached batch (no re-fetch), always different from the current one. Graceful no-op if the feed is empty/unreachable. `data-testid`s: notfound-page, notfound-logo-img, notfound-sprite-img, notfound-sprite-btn, notfound-shuffle-btn, notfound-home-btn, notfound-explore-btn. Verified on screen (tap changed Morgan Aero 8 → Jeep Wrangler).
 
 ## 2026-06 — Brand consistency sweep (single logo source)
 - Audited every branded screen: login, reset-password, verify-email, share (sprite + garage), app header, and legal pages already pulled the logo from `@/lib/appEnv` `LOGO_SRC` (auto-switches production ↔ TEST-badged preview logo).
