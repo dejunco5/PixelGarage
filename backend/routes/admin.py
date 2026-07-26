@@ -67,11 +67,77 @@ async def system_health(_: dict = Depends(require_admin)):
         ops.append({
             "subject": e.get("subject"),
             "detail": e.get("detail"),
+            "severity": e.get("severity", "info"),
             "created_at": e["created_at"].isoformat() if hasattr(e.get("created_at"), "isoformat") else None,
         })
 
     return {"redis": redis_info, "db": db_info, "email_outbox": outbox,
             "render_cache_count": render_count, "ops_events": ops}
+
+
+# --- Launch readiness checklist (admin System panel) -------------------------
+# Canonical, server-owned go-live steps. Done-state is persisted per item in
+# `launch_checklist`; the item list itself lives here so it can't be tampered
+# with from the client.
+LAUNCH_CHECKLIST = [
+    {"id": "paddle_domain", "group": "Payments", "label": "Paddle website/domain approved for pixelgarage.net"},
+    {"id": "paddle_kyc", "group": "Payments", "label": "Paddle business / KYC verification complete"},
+    {"id": "paddle_payment_link", "group": "Payments", "label": "Live default payment link configured in Paddle dashboard"},
+    {"id": "paddle_webhook", "group": "Payments", "label": "Webhook endpoint points at /api/webhook/paddle with matching signing secret"},
+    {"id": "paddle_live_test", "group": "Payments", "label": "Real end-to-end paid subscription + cancel/refund tested in production"},
+    {"id": "env_secret_key", "group": "Config & env", "label": "SECRET_KEY set (strong, stable)"},
+    {"id": "env_cors", "group": "Config & env", "label": "CORS_ORIGINS set to the real domain(s), no localhost"},
+    {"id": "env_app_url", "group": "Config & env", "label": "APP_URL set to https://pixelgarage.net"},
+    {"id": "env_redis", "group": "Config & env", "label": "REDIS_URL set (shared cache, AI limiter, rate limiting)"},
+    {"id": "env_vapid", "group": "Config & env", "label": "VAPID keys set and kept stable (changing invalidates push subs)"},
+    {"id": "env_bootstrap_admin", "group": "Config & env", "label": "BOOTSTRAP_ADMIN_EMAIL set so you retain admin access"},
+    {"id": "env_frontend_paddle", "group": "Config & env", "label": "Frontend REACT_APP_PADDLE_* + AdSense vars set at build time"},
+    {"id": "sec_proxy_hops", "group": "Security & infra", "label": "TRUSTED_PROXY_HOPS validated post-deploy (Security panel shows real client IP)"},
+    {"id": "sec_media_cdn", "group": "Security & infra", "label": "/api/media confirmed edge-cached in production (immutable headers honored)"},
+    {"id": "sec_resend_domain", "group": "Security & infra", "label": "Resend sending domain verified (SPF/DKIM) — emails land in inbox"},
+    {"id": "ops_webhook_monitor", "group": "Ops & legal", "label": "Monitoring in place for webhook fail-open, payment failures, refunds"},
+    {"id": "legal_terms", "group": "Ops & legal", "label": "Legal review of recurring-billing Terms / Privacy / Refund policy"},
+    {"id": "smoke_test", "group": "Ops & legal", "label": "Post-deploy smoke test passed (register → verify → scan → subscribe)"},
+]
+
+_LAUNCH_IDS = {it["id"] for it in LAUNCH_CHECKLIST}
+
+
+class LaunchToggle(BaseModel):
+    item_id: str
+    done: bool
+
+
+@router.get("/admin/launch-checklist")
+async def get_launch_checklist(_: dict = Depends(require_admin)):
+    state = {}
+    async for r in db.launch_checklist.find({}):
+        state[r.get("item_id")] = r
+    items = []
+    for it in LAUNCH_CHECKLIST:
+        s = state.get(it["id"]) or {}
+        items.append({
+            **it,
+            "done": bool(s.get("done", False)),
+            "updated_at": s["updated_at"].isoformat() if hasattr(s.get("updated_at"), "isoformat") else None,
+            "updated_by": s.get("updated_by"),
+        })
+    done_count = sum(1 for i in items if i["done"])
+    return {"items": items, "total": len(items), "done": done_count}
+
+
+@router.post("/admin/launch-checklist/toggle")
+async def toggle_launch_checklist(body: LaunchToggle, admin: dict = Depends(require_admin)):
+    if body.item_id not in _LAUNCH_IDS:
+        raise HTTPException(status_code=400, detail="Unknown checklist item.")
+    from datetime import datetime, timezone
+    await db.launch_checklist.update_one(
+        {"item_id": body.item_id},
+        {"$set": {"done": body.done, "updated_at": datetime.now(timezone.utc),
+                  "updated_by": admin.get("email")}},
+        upsert=True,
+    )
+    return {"ok": True}
 
 
 def _outbox_row(d: dict) -> dict:

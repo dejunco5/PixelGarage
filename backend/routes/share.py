@@ -16,6 +16,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 from core.db import db
 from core.deps import current_user
 from core.render_pool import get_pool
+from core.config import APP_URL
 
 router = APIRouter()
 
@@ -75,18 +76,11 @@ def _shared_src(doc: dict) -> str | None:
 
 
 def _base_url(request: Request) -> str:
-    """Absolute external origin (honors proxy forwarded proto/host). The
-    forwarded host is client-influenced, so we accept only valid host
-    characters and drop anything else back to the request's own netloc —
-    this prevents a crafted Host header from injecting into the share HTML."""
-    fwd_proto = request.headers.get("x-forwarded-proto")
-    fwd_host = request.headers.get("x-forwarded-host")
-    scheme = (fwd_proto.split(",")[0].strip() if fwd_proto else request.url.scheme)
-    host = (fwd_host.split(",")[0].strip() if fwd_host else request.url.netloc)
-    if not host or not re.match(r"^[A-Za-z0-9.\-:]+$", host):
-        host = request.url.netloc
-    scheme = scheme if scheme in ("http", "https") else "https"
-    return f"{scheme}://{host}"
+    """Absolute external origin for share/OG links. Pinned to the trusted
+    APP_URL server config — never derived from the client-influenced
+    X-Forwarded-Host/proto headers, so a crafted header can't rewrite share
+    links or point OG image URLs at another host."""
+    return APP_URL
 
 
 def _decode_data_url(data_url: str):

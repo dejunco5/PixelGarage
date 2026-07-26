@@ -4,9 +4,11 @@ import { Loader2, KeyRound, CheckCircle2 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { formatApiError } from "@/lib/api";
 import { LOGO_SRC } from "@/lib/appEnv";
+import { useNoReferrer } from "@/lib/useNoReferrer";
 import PasswordStrength, { passwordWeakReason } from "@/components/PasswordStrength";
 
 export default function ResetPasswordPage() {
+  useNoReferrer();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { resetPassword } = useAuth();

@@ -11,18 +11,18 @@ from core.cache import rate_gate
 logger = logging.getLogger("ops")
 
 
-async def alert(subject: str, detail: dict, throttle_key: str = None, throttle_sec: int = 900):
+async def alert(subject: str, detail: dict, throttle_key: str = None, throttle_sec: int = 900, severity: str = "warning"):
     try:
         key = f"opsalert:{throttle_key or subject}"
         if not await rate_gate(key, throttle_sec):
             return
-        logger.warning("OPS ALERT: %s | %s", subject, detail)
+        logger.warning("OPS ALERT [%s]: %s | %s", severity, subject, detail)
         # Persist for the admin System panel (best-effort; TTL-purged).
         try:
             from core.db import db
             from datetime import datetime, timezone
             await db.ops_events.insert_one({
-                "subject": subject, "detail": detail,
+                "subject": subject, "detail": detail, "severity": severity,
                 "created_at": datetime.now(timezone.utc),
             })
         except Exception:
