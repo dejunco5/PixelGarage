@@ -376,7 +376,7 @@ class TestPaymentsIDOR:
         r = s.post(f"{BASE_URL}/api/auth/verify-email", json={"token": raw_token})
         assert r.status_code == 200
 
-        # Non-owned/bogus session id — must be 404, must NOT reach Stripe
+        # Non-owned/bogus session id — must be 404 (never reveals another user's session)
         r = s.get(f"{BASE_URL}/api/payments/status/cs_test_bogus_{uuid.uuid4().hex[:12]}")
         assert r.status_code == 404, r.text
 

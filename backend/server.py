@@ -86,9 +86,6 @@ _GUEST_WRITE_ALLOW = {
     # Login-free 'that wasn't me' security action, authorised by a signed
     # single-use token in the URL (not a session/CSRF).
     "/api/auth/security/not-me",
-    # Stripe server-to-server webhook: no browser session/cookie; authenticated
-    # by its Stripe-Signature. Must bypass the guest-write block and CSRF.
-    "/api/webhook/stripe",
     # Paddle (Merchant of Record) server-to-server webhook: no browser session;
     # authenticated by its Paddle-Signature HMAC. Bypasses guest-write + CSRF.
     "/api/webhook/paddle",
