@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
-import { Server, Database, Mail, Activity, AlertTriangle, RefreshCw, Loader2 } from "lucide-react";
+import { Server, Database, Mail, Activity, AlertTriangle, RefreshCw, Loader2, ShieldAlert } from "lucide-react";
 import api from "@/lib/api";
 import { Badge } from "./shared";
 
@@ -62,6 +62,17 @@ export default function SystemTab() {
             </div>
           ) : (
             <>
+              {health.ops_events.some((e) => e.severity === "critical") && (
+                <div data-testid="admin-ops-critical-banner" className="flex items-start gap-3 rounded-xl border-2 border-destructive/50 bg-destructive/10 p-4">
+                  <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
+                  <div>
+                    <p className="font-fredoka text-sm font-bold text-destructive">Critical operational alert active</p>
+                    <p className="font-nunito text-xs text-muted-foreground">
+                      {health.ops_events.filter((e) => e.severity === "critical")[0]?.subject}. A control may be silently degraded — review the events below.
+                    </p>
+                  </div>
+                </div>
+              )}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div data-testid="admin-health-redis" className="rounded-xl border-2 border-border bg-card p-4">
                   <div className="mb-1 flex items-center gap-2 text-muted-foreground"><Server className="h-4 w-4" /><span className="font-fredoka text-sm font-semibold">Redis</span></div>
@@ -93,10 +104,11 @@ export default function SystemTab() {
                 {health.ops_events.length === 0 ? (
                   <p className="font-nunito text-sm text-muted-foreground">No operational alerts recorded — all quiet.</p>
                 ) : health.ops_events.map((e, i) => (
-                  <div key={i} data-testid={`admin-ops-event-${i}`} className="rounded-xl border-2 border-border bg-card p-3">
+                  <div key={i} data-testid={`admin-ops-event-${i}`} className={`rounded-xl border-2 p-3 ${e.severity === "critical" ? "border-destructive/50 bg-destructive/5" : e.severity === "warning" ? "border-amber-500/40 bg-amber-500/5" : "border-border bg-card"}`}>
                     <div className="flex flex-wrap items-center gap-2">
-                      <AlertTriangle className="h-4 w-4 text-amber-500" />
+                      <AlertTriangle className={`h-4 w-4 ${e.severity === "critical" ? "text-destructive" : "text-amber-500"}`} />
                       <span className="font-fredoka text-sm font-semibold text-foreground">{e.subject}</span>
+                      {e.severity === "critical" && <span className="rounded-full border-2 border-destructive/40 bg-destructive/10 px-2 py-0.5 font-vt323 text-xs uppercase tracking-wider text-destructive">critical</span>}
                       <span className="font-nunito text-xs text-muted-foreground">{e.created_at ? new Date(e.created_at).toLocaleString() : ""}</span>
                     </div>
                     {e.detail && <pre className="mt-1.5 overflow-x-auto whitespace-pre-wrap break-all font-mono text-xs text-muted-foreground">{JSON.stringify(e.detail)}</pre>}

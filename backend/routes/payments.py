@@ -256,6 +256,7 @@ async def paddle_webhook(request: Request):
                 "Paddle webhook IP allowlist unavailable — failing open",
                 {"source_ip": ip, "note": "signature still enforced"},
                 throttle_key="paddle_ip_failopen", throttle_sec=3600,
+                severity="critical",
             )
 
     try:

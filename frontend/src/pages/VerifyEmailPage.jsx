@@ -4,8 +4,10 @@ import { Loader2, MailCheck, MailX } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { formatApiError } from "@/lib/api";
 import { LOGO_SRC } from "@/lib/appEnv";
+import { useNoReferrer } from "@/lib/useNoReferrer";
 
 export default function VerifyEmailPage() {
+  useNoReferrer();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { verifyEmail } = useAuth();

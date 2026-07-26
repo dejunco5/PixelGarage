@@ -12,6 +12,7 @@ import ContactTab from "./admin/ContactTab";
 import BugTab from "./admin/BugTab";
 import SecurityTab from "./admin/SecurityTab";
 import SystemTab from "./admin/SystemTab";
+import LaunchTab from "./admin/LaunchTab";
 
 const TAB_COMPONENTS = {
   users: UsersTab,
@@ -22,6 +23,7 @@ const TAB_COMPONENTS = {
   bug: BugTab,
   security: SecurityTab,
   system: SystemTab,
+  launch: LaunchTab,
 };
 
 export default function AdminPage() {
