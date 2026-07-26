@@ -21,6 +21,16 @@ if RESEND_API_KEY:
 BRAND = "#ff7a45"
 _UNSUB_SECRET = SIGNING_SECRET.encode("utf-8")
 
+# Mirror the frontend's logo logic (see frontend/src/lib/appEnv.js): preview and
+# local builds use the TEST-badged logo so test emails are never mistaken for a
+# real one; the deployed production domain uses the normal PixelGarage logo.
+_IS_TEST_BUILD = (
+    ".preview.emergentagent.com" in APP_URL
+    or "localhost" in APP_URL
+    or "127.0.0.1" in APP_URL
+)
+LOGO_URL = f"{APP_URL}/{'test-logo-header.png' if _IS_TEST_BUILD else 'logo-header.png'}"
+
 # App social accounts (text links in email footers — icons don't render
 # reliably across email clients).
 SOCIAL_LINKS = [
@@ -88,7 +98,7 @@ def _shell(title: str, body_html: str, footer_html: str = "", unsub_url: str = N
 <tr><td align="center">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:560px;max-width:92%;background:#ffffff;border:2px solid #e6e2da;border-radius:16px;overflow:hidden;">
 <tr><td style="background:{BRAND};padding:16px 28px;">
-  <img src="{APP_URL}/logo-header.png" width="34" height="34" alt="" style="vertical-align:middle;border-radius:9px;margin-right:10px;border:0;outline:none;text-decoration:none;" />
+  <img src="{LOGO_URL}" width="34" height="34" alt="" style="vertical-align:middle;border-radius:9px;margin-right:10px;border:0;outline:none;text-decoration:none;" />
   <span style="font-family:Fredoka,Arial,sans-serif;font-size:22px;font-weight:700;color:#ffffff;vertical-align:middle;">PixelGarage</span>
 </td></tr>
 <tr><td style="padding:28px;">

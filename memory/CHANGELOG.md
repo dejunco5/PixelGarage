@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-06 — AdminPage split into per-tab components + System 30s auto-refresh (tested)
+- **Why**: the ~1,565-line `frontend/src/pages/AdminPage.jsx` was a monolith where a new tab could easily miss its own data loader (flagged by testing agent).
+- **Frontend**: extracted every tab into `frontend/src/pages/admin/` — `shared.jsx` (TABS, Badge, StatCard, Sparkline, ItemActions, InboxToolbar, `useInbox` hook, `pokeBadge`) + `UsersTab / ReportsTab / HolidaysTab / DmcaTab / ContactTab / BugTab / SecurityTab / SystemTab`. Each tab self-loads its data on mount, so no tab can miss a loader.
+- `AdminPage.jsx` is now a slim orchestrator: auth guard, tab nav, badge counts (`/admin/counts` + `admin:refresh-counts` window event), renders the active tab from a `TAB_COMPONENTS` map.
+- **System auto-refresh**: `SystemTab` polls `/admin/system-health` + `/admin/email-outbox` every 30s **only while mounted** (interval cleared on unmount). A `filterRef` keeps the poll reading the current outbox filter; `setFilter` helper keeps state + ref in sync so the selected filter persists across auto-refresh. Manual Refresh button retained.
+- All existing `data-testid`s and handlers/API calls preserved. Verified in `test_reports/iteration_127.json`: all 8 tabs load their own data, rapid tab switching + logout redirect OK, selected outbox filter persists across a full 32s auto-refresh cycle, zero console errors.
+
+## 2026-06 — Brand consistency sweep (single logo source)
+- Audited every branded screen: login, reset-password, verify-email, share (sprite + garage), app header, and legal pages already pulled the logo from `@/lib/appEnv` `LOGO_SRC` (auto-switches production ↔ TEST-badged preview logo).
+- **Only drift**: the share "not found" (404) branches in `SharePage.jsx` and `GarageSharePage.jsx` showed no logo — added `<img src={LOGO_SRC}>` (data-testids `share-notfound-logo` / `garage-share-notfound-logo`). Verified on screen.
+- No dedicated global 404 page exists; the `*` route redirects to `/home` by design.
+
+## 2026-06 — Correct logo on legal pages + email headers
+- **Bug**: Privacy / Terms / Refund pages showed a generic `Gauge` lucide icon instead of the real PixelGarage logo.
+- **Fix**: all three now render `<img src={LOGO_SRC}>` (from `@/lib/appEnv`, same source the app header uses) so they auto-switch between the production logo and the TEST-badged preview logo.
+- **Email headers** (`backend/services/email.py` `_shell`): logo now derived via new `LOGO_URL` — mirrors the frontend logic (preview/localhost → `test-logo-header.png`, production → `logo-header.png`) instead of hardcoding `logo-header.png`. Both assets verified reachable (200).
+
+
 ## 2026-06 — Payments migrated Stripe → Paddle (Merchant of Record) — sandbox-verified
 - **Why**: global digital-goods sales; Paddle (MoR) handles tax/VAT/GST + is legal reseller. Chosen over self-filing.
 - **Backend**:

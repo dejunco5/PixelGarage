@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { Gauge, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { LOGO_SRC } from "@/lib/appEnv";
 
 const CONTACT_EMAIL = "info@pixelgarage.net";
 
@@ -18,9 +19,12 @@ export default function TermsPage() {
       <div className="mx-auto max-w-3xl">
         <div className="mb-8 flex items-center justify-between">
           <Link to="/home" className="flex items-center gap-2" data-testid="terms-logo-link">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-              <Gauge className="h-5 w-5" />
-            </span>
+            <img
+              src={LOGO_SRC}
+              alt="PixelGarage"
+              data-testid="terms-logo-img"
+              className="h-9 w-9 rounded-xl border-2 border-border object-cover"
+            />
             <span className="font-fredoka text-lg font-bold tracking-tight text-foreground">
               Pixel<span className="text-primary">Garage</span>
             </span>
