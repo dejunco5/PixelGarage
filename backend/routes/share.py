@@ -1,6 +1,5 @@
 import html
 import os
-import re
 import asyncio
 import secrets
 import logging
