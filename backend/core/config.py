@@ -51,6 +51,37 @@ CORS_ORIGINS = os.environ.get('CORS_ORIGINS', 'http://localhost:3000').split(','
 # fails open if Paddle's /ips endpoint can't be reached.
 PADDLE_ENFORCE_IP_ALLOWLIST = os.environ.get('PADDLE_ENFORCE_IP_ALLOWLIST', 'true').lower() == 'true'
 
+# --- Production boot-time guard -------------------------------------------
+# In production, refuse to start if a critical env var is missing or still set
+# to a dev default. This turns a silent, mid-checkout runtime failure into a
+# loud, obvious deploy-time error. (MONGO_URL/DB_NAME already fail via
+# os.environ[...]; SECRET_KEY and PADDLE_ENV are validated above.)
+if PADDLE_ENV == 'production':
+    _required_prod = {
+        'PADDLE_API_KEY': PADDLE_API_KEY,
+        'PADDLE_WEBHOOK_SECRET': PADDLE_WEBHOOK_SECRET,
+        'PADDLE_PRO_MONTH_PRICE_ID': PADDLE_PRICE_TIERS['pro']['month'],
+        'PADDLE_PRO_YEAR_PRICE_ID': PADDLE_PRICE_TIERS['pro']['year'],
+        'PADDLE_SUPPORTER_MONTH_PRICE_ID': PADDLE_PRICE_TIERS['supporter']['month'],
+        'PADDLE_SUPPORTER_YEAR_PRICE_ID': PADDLE_PRICE_TIERS['supporter']['year'],
+    }
+    _missing = [k for k, v in _required_prod.items() if not v]
+    if _missing:
+        raise RuntimeError(
+            "Production misconfigured: missing required env var(s): %s. "
+            "Refusing to start." % ", ".join(_missing)
+        )
+    if not os.environ.get('SECRET_KEY'):
+        raise RuntimeError(
+            "Production misconfigured: SECRET_KEY must be set explicitly "
+            "(falling back to RESEND_API_KEY for token signing is not allowed in production)."
+        )
+    if any('localhost' in o or '127.0.0.1' in o for o in CORS_ORIGINS):
+        raise RuntimeError(
+            "Production misconfigured: CORS_ORIGINS still contains a localhost/dev "
+            "default (%r). Set it to your real domain(s)." % CORS_ORIGINS
+        )
+
 # Bootstrap admin — always treated as admin (and Pro); can grant admin to others.
 BOOTSTRAP_ADMIN_EMAIL = (os.environ.get('BOOTSTRAP_ADMIN_EMAIL') or '').lower().strip()
 
