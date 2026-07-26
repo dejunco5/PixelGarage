@@ -128,6 +128,10 @@ class MembershipRenewal(BaseModel):
     renew: bool
 
 
+class ChangePlanRequest(BaseModel):
+    price_id: str
+
+
 class TimezoneUpdate(BaseModel):
     timezone: str = Field(min_length=1, max_length=64)
     manual: bool = False

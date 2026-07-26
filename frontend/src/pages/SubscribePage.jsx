@@ -79,6 +79,15 @@ export default function SubscribePage() {
     const priceId = tier.priceId[period];
     setCheckingOut(tier.name);
     try {
+      // Existing subscribers change their plan IN-PLACE (prorated) rather than
+      // opening a second checkout — this avoids creating a duplicate
+      // subscription and double-billing.
+      if (user.paddle_subscription_id && user.subscription_status === "active") {
+        await api.post("/payments/change-plan", { price_id: priceId });
+        toast.success("Plan updated — applying your new benefits…");
+        setTimeout(() => navigate("/welcome"), 900);
+        return;
+      }
       await openSubscribeCheckout({
         priceId,
         email: user.email,
@@ -87,7 +96,8 @@ export default function SubscribePage() {
         onComplete: () => navigate("/welcome"),
       });
     } catch (e) {
-      toast.error("Checkout couldn't open. Please try again.");
+      const detail = e?.response?.data?.detail;
+      toast.error(typeof detail === "string" ? detail : "Checkout couldn't open. Please try again.");
     } finally {
       setCheckingOut(null);
     }
