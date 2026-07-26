@@ -7,6 +7,7 @@ import hmac
 import hashlib
 import base64
 import html as _html
+from datetime import datetime, timezone, timedelta
 
 import resend
 
@@ -140,11 +141,108 @@ async def send_email(to, subject: str, html: str, text: str = None,
 
 
 def fire_email(*args, **kwargs):
-    """Fire-and-forget: schedule a send without awaiting (won't block the request)."""
+    """Fire-and-forget: enqueue to the durable outbox (survives worker restart)."""
     try:
-        asyncio.get_event_loop().create_task(send_email(*args, **kwargs))
+        asyncio.get_event_loop().create_task(enqueue_email(*args, **kwargs))
     except Exception as e:
-        logger.error("could not schedule email: %s", e)
+        logger.error("could not enqueue email: %s", e)
+
+
+# --- durable outbox ------------------------------------------------------------
+# Outbound mail is persisted to `email_outbox` and delivered by a background
+# worker with retries + exponential backoff, so a worker restart never drops a
+# verification/reset/welcome/alert email. Each doc is claimed atomically, so
+# delivery is safe (no double-send) across multiple workers/replicas.
+async def enqueue_email(to, subject: str, html: str, text: str = None,
+                        reply_to: str = None, headers: dict = None,
+                        max_attempts: int = 6) -> bool:
+    from core.db import db
+    now = datetime.now(timezone.utc)
+    try:
+        await db.email_outbox.insert_one({
+            "to": to, "subject": subject, "html": html, "text": text,
+            "reply_to": reply_to, "headers": headers,
+            "status": "queued", "attempts": 0, "max_attempts": max_attempts,
+            "next_attempt_ts": now, "created_at": now,
+        })
+        return True
+    except Exception as e:
+        logger.error("enqueue_email failed (to=%s subj=%r): %s", to, subject, e)
+        # Last-ditch direct send so a queue-write failure never silently drops mail.
+        return await send_email(to, subject, html, text=text, reply_to=reply_to, headers=headers)
+
+
+async def _deliver_outbox_doc(doc):
+    from core.db import db
+    now = datetime.now(timezone.utc)
+    ok = await send_email(doc["to"], doc["subject"], doc["html"],
+                          text=doc.get("text"), reply_to=doc.get("reply_to"),
+                          headers=doc.get("headers"))
+    if ok:
+        await db.email_outbox.update_one(
+            {"_id": doc["_id"]},
+            {"$set": {"status": "sent", "sent_at": now, "purge_at": now + timedelta(days=3)}},
+        )
+        return
+    attempts = doc.get("attempts", 0) + 1
+    if attempts >= doc.get("max_attempts", 6):
+        await db.email_outbox.update_one(
+            {"_id": doc["_id"]},
+            {"$set": {"status": "failed", "attempts": attempts,
+                      "failed_at": now, "purge_at": now + timedelta(days=3)}},
+        )
+        try:
+            from services.ops_alerts import alert
+            await alert("Email permanently failed after retries",
+                        {"to": doc.get("to"), "subject": doc.get("subject")},
+                        throttle_key="email_failed", throttle_sec=1800)
+        except Exception:
+            pass
+        return
+    backoff_min = min(2 ** (attempts - 1), 60)  # 1,2,4,8,16,32.. capped at 60m
+    await db.email_outbox.update_one(
+        {"_id": doc["_id"]},
+        {"$set": {"status": "queued", "attempts": attempts,
+                  "next_attempt_ts": now + timedelta(minutes=backoff_min),
+                  "last_error_at": now}},
+    )
+
+
+async def _email_worker_loop():
+    from core.db import db
+    from pymongo import ReturnDocument
+    while True:
+        try:
+            # Requeue mail whose worker died mid-send (stale 'sending' lease).
+            stale = datetime.now(timezone.utc) - timedelta(minutes=5)
+            await db.email_outbox.update_many(
+                {"status": "sending", "lease_ts": {"$lt": stale}},
+                {"$set": {"status": "queued"}},
+            )
+            while True:
+                now = datetime.now(timezone.utc)
+                doc = await db.email_outbox.find_one_and_update(
+                    {"status": "queued", "next_attempt_ts": {"$lte": now}},
+                    {"$set": {"status": "sending", "lease_ts": now}},
+                    sort=[("next_attempt_ts", 1)],
+                    return_document=ReturnDocument.AFTER,
+                )
+                if not doc:
+                    break
+                await _deliver_outbox_doc(doc)
+        except Exception as e:
+            logger.error("email worker loop error: %s", e)
+        await asyncio.sleep(5)
+
+
+_email_worker_task = None
+
+
+def start_email_worker():
+    global _email_worker_task
+    if _email_worker_task is None or _email_worker_task.done():
+        _email_worker_task = asyncio.create_task(_email_worker_loop())
+        logger.info("email outbox worker started")
 
 
 # --- verification --------------------------------------------------------------
@@ -159,7 +257,7 @@ async def send_verification_email(to: str, name: str, verify_url: str) -> bool:
     <p style="font-size:13px;color:#8a8a8a;">If you didn't create a PixelGarage account, you can ignore this email.</p>
     """
     text = f"Welcome to PixelGarage! Verify your email: {verify_url}\n(This link expires in 24 hours.)"
-    return await send_email(to, "Verify your PixelGarage email", _shell("Verify your email", body, unsub_url=_unsub_url(to)), text=text)
+    return await enqueue_email(to, "Verify your PixelGarage email", _shell("Verify your email", body, unsub_url=_unsub_url(to)), text=text)
 
 
 async def send_password_reset_email(to: str, name: str, reset_url: str) -> bool:
@@ -174,7 +272,7 @@ async def send_password_reset_email(to: str, name: str, reset_url: str) -> bool:
     won't change.</p>
     """
     text = f"Reset your PixelGarage password: {reset_url}\n(This link expires in 1 hour.)"
-    return await send_email(to, "Reset your PixelGarage password", _shell("Reset your password", body, unsub_url=_unsub_url(to)), text=text)
+    return await enqueue_email(to, "Reset your PixelGarage password", _shell("Reset your password", body, unsub_url=_unsub_url(to)), text=text)
 
 
 async def send_welcome_email(to: str, name: str) -> bool:
@@ -190,7 +288,7 @@ async def send_welcome_email(to: str, name: str) -> bool:
     <p style="margin:24px 0;">{_btn(APP_URL, 'Scan my first car')}</p>
     """
     text = f"Welcome to PixelGarage! Scan your first car: {APP_URL}"
-    return await send_email(to, "Welcome to PixelGarage — scan your first car 🚗", _shell("Welcome to PixelGarage!", body, unsub_url=_unsub_url(to)))
+    return await enqueue_email(to, "Welcome to PixelGarage — scan your first car 🚗", _shell("Welcome to PixelGarage!", body, unsub_url=_unsub_url(to)))
 
 
 async def send_account_exists_email(to: str, name: str, is_google: bool) -> bool:
@@ -212,7 +310,7 @@ async def send_account_exists_email(to: str, name: str, is_google: bool) -> bool
     <p style="font-size:13px;color:#8a8a8a;">If this wasn't you, you can safely ignore this email — nothing has changed.</p>
     """
     text = f"You already have a PixelGarage account. Sign in: {APP_URL}/login"
-    return await send_email(to, "You already have a PixelGarage account", _shell("You already have an account", body), text=text)
+    return await enqueue_email(to, "You already have a PixelGarage account", _shell("You already have an account", body), text=text)
 
 
 async def send_new_device_alert(to: str, name: str, when: str, ip: str, location, device_desc: str, action_url: str) -> bool:
@@ -235,7 +333,7 @@ async def send_new_device_alert(to: str, name: str, when: str, ip: str, location
     """
     text = (f"New sign-in to your PixelGarage account.\nWhen: {when}\nDevice: {device_desc}\n"
             f"Location: {location or 'unknown'}\nIP: {ip}\n\nDidn't recognise this? Secure your account: {action_url}")
-    return await send_email(to, "New sign-in to your PixelGarage account", _shell("New sign-in detected", body), text=text)
+    return await enqueue_email(to, "New sign-in to your PixelGarage account", _shell("New sign-in detected", body), text=text)
 
 
 

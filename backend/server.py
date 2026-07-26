@@ -296,6 +296,13 @@ async def _run_startup():
     await db.password_resets.create_index("token_hash", name="pwreset_token")
     await db.password_resets.create_index("user_id", name="pwreset_user")
     await db.password_resets.create_index("expires_at_ts", expireAfterSeconds=0, name="pwreset_ttl")
+    # Durable email outbox: worker polls (status, next_attempt_ts); sent/failed
+    # rows self-purge via TTL on purge_at.
+    await db.email_outbox.create_index([("status", 1), ("next_attempt_ts", 1)], name="outbox_due")
+    await db.email_outbox.create_index("purge_at", expireAfterSeconds=0, name="outbox_ttl")
+    # Rendered share-image cache (polaroid/collage PNG bytes); self-purge via TTL.
+    await db.render_cache.create_index("key", unique=True, name="render_cache_key")
+    await db.render_cache.create_index("purge_at", expireAfterSeconds=0, name="render_cache_ttl")
     # Grandfather all pre-existing accounts as verified so this launch never
     # locks out anyone who registered before email verification existed.
     await db.users.update_many(
@@ -338,7 +345,12 @@ async def _run_startup():
     start_backup_scheduler()
     # Kick off engagement notifications (Pro expiry, weekly recap, leaderboard).
     start_engagement_scheduler()
+    # Start the durable email outbox worker (retries + survives restarts).
+    from services.email import start_email_worker
+    start_email_worker()
 
 
 def _run_shutdown():
+    from core.render_pool import shutdown_pool
+    shutdown_pool()
     client.close()

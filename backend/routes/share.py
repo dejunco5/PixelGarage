@@ -3,6 +3,8 @@ import os
 import re
 import asyncio
 import secrets
+import logging
+from datetime import datetime, timezone, timedelta
 from io import BytesIO
 from typing import List
 
@@ -13,8 +15,46 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 from core.db import db
 from core.deps import current_user
+from core.render_pool import get_pool
 
 router = APIRouter()
+
+logger = logging.getLogger("share")
+
+
+async def _run_render(fn, *args):
+    """Render in a separate process (bursts use other cores, never blocking the
+    event loop). Falls back to a thread if the process pool is unavailable."""
+    pool = get_pool()
+    if pool is not None:
+        try:
+            return await asyncio.get_event_loop().run_in_executor(pool, fn, *args)
+        except Exception as e:
+            logger.warning("render pool failed, thread fallback: %s", e)
+    return await asyncio.to_thread(fn, *args)
+
+
+async def _cached_png(key: str, ttl_sec: int, render):
+    """Serve a rendered PNG from the `render_cache` collection when fresh, else
+    run `render()` (an async callable returning bytes or None) and cache it.
+    Repeat hits from crawlers/unfurlers skip the expensive resolve+render."""
+    now = datetime.now(timezone.utc)
+    hit = await db.render_cache.find_one({"key": key, "purge_at": {"$gt": now}})
+    if hit and hit.get("png"):
+        return bytes(hit["png"])
+    png = await render()
+    if not png:
+        return None
+    try:
+        await db.render_cache.update_one(
+            {"key": key},
+            {"$set": {"key": key, "png": png, "created_at": now,
+                      "purge_at": now + timedelta(seconds=ttl_sec)}},
+            upsert=True,
+        )
+    except Exception as e:
+        logger.warning("render cache store failed (%s): %s", key, e)
+    return png
 
 MAX_COLLAGE = 6
 
@@ -284,11 +324,17 @@ async def shared_polaroid_image(share_id: str):
     )
     if not doc or not doc.get("sprite_image"):
         raise HTTPException(status_code=404, detail="Shared sprite not found")
-    raw = await _resolve_sprite_bytes(_shared_src(doc))
-    if not raw:
+
+    async def _render():
+        raw = await _resolve_sprite_bytes(_shared_src(doc))
+        if not raw:
+            return None
+        return await _run_render(_render_polaroid, raw, doc.get("make"),
+                                 doc.get("model"), doc.get("year"), doc.get("vehicle_type"))
+
+    png = await _cached_png(f"polaroid:{share_id}", 86400, _render)
+    if not png:
         raise HTTPException(status_code=404, detail="Sprite unavailable")
-    png = _render_polaroid(raw, doc.get("make"), doc.get("model"),
-                           doc.get("year"), doc.get("vehicle_type"))
     return Response(content=png, media_type="image/png",
                     headers={"Cache-Control": "public, max-age=3600"})
 
@@ -546,12 +592,18 @@ async def garage_collage_image(share_id: str):
     user = await _user_by_garage_share(share_id)
     if not user:
         raise HTTPException(status_code=404, detail="Shared garage not found")
-    records = await _collage_records(user)
-    if not records:
+
+    async def _render():
+        records = await _collage_records(user)
+        if not records:
+            return None
+        for rec in records:
+            rec["_sprite_bytes"] = await _resolve_sprite_bytes(_collage_src(rec))
+        return await _run_render(_render_collage, records, user.get("name"))
+
+    png = await _cached_png(f"collage:{share_id}", 3600, _render)
+    if not png:
         raise HTTPException(status_code=404, detail="Shared garage not found")
-    for rec in records:
-        rec["_sprite_bytes"] = await _resolve_sprite_bytes(_collage_src(rec))
-    png = _render_collage(records, user.get("name"))
     return Response(content=png, media_type="image/png",
                     headers={"Cache-Control": "public, max-age=3600"})
 
