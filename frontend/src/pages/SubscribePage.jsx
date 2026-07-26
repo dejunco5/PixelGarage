@@ -4,15 +4,27 @@ import { toast } from "sonner";
 import { Crown, Heart, Check, Loader2, Sparkles, ShieldCheck } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { useConfirm } from "@/context/ConfirmContext";
 import { previewPrices, openSubscribeCheckout } from "@/lib/paddle";
 import { tiers, UNKNOWN_COUNTRY } from "@/config/tiers";
 
 const TIER_ICON = { Pro: Crown, Supporter: Heart };
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString() : null);
 
+// Format a Paddle amount (minor units string/int) using the currency's own
+// decimal rules — no hardcoded divisor, so JPY/USD/etc. are all correct.
+const fmtMoney = (minor, currency) => {
+  if (minor == null || !currency) return "";
+  const digits = new Intl.NumberFormat(undefined, { style: "currency", currency })
+    .resolvedOptions().maximumFractionDigits;
+  const major = Number(minor) / 10 ** digits;
+  return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(major);
+};
+
 export default function SubscribePage() {
-  const { user } = useAuth();
+  const { user, checkAuth } = useAuth();
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const isAdmin = !!user?.is_admin;
   const isSupporter = !!user?.is_supporter;
   const isProOnly = !!user?.is_pro && !isSupporter && !isAdmin;
@@ -79,10 +91,20 @@ export default function SubscribePage() {
     const priceId = tier.priceId[period];
     setCheckingOut(tier.name);
     try {
-      // Existing subscribers change their plan IN-PLACE (prorated) rather than
-      // opening a second checkout — this avoids creating a duplicate
-      // subscription and double-billing.
+      // Existing subscribers change plan IN-PLACE (avoids a duplicate
+      // subscription). Preview the prorated charge, confirm, then apply.
       if (user.paddle_subscription_id && user.subscription_status === "active") {
+        const { data: pv } = await api.post("/payments/change-plan/preview", { price_id: priceId });
+        const amount = fmtMoney(pv.amount_minor, pv.currency);
+        const ok = await confirm({
+          title: `Switch to ${tier.name}?`,
+          description:
+            pv.action === "charge" && amount
+              ? `You'll be charged ${amount} now — the prorated difference for the rest of your current billing period. Your plan renews at the ${tier.name} price after that.`
+              : `Your plan will switch to ${tier.name}. No charge is due right now.`,
+          confirmText: amount && pv.action === "charge" ? `Pay ${amount} & switch` : `Switch to ${tier.name}`,
+        });
+        if (!ok) return;
         await api.post("/payments/change-plan", { price_id: priceId });
         toast.success("Plan updated — applying your new benefits…");
         setTimeout(() => navigate("/welcome"), 900);
@@ -97,7 +119,32 @@ export default function SubscribePage() {
       });
     } catch (e) {
       const detail = e?.response?.data?.detail;
-      toast.error(typeof detail === "string" ? detail : "Checkout couldn't open. Please try again.");
+      toast.error(typeof detail === "string" ? detail : "Something went wrong. Please try again.");
+    } finally {
+      setCheckingOut(null);
+    }
+  };
+
+  // Supporter -> Pro downgrade: scheduled at next renewal, no immediate credit.
+  const downgradeToPro = async () => {
+    const interval = user?.subscription_interval === "year" ? "year" : "month";
+    const proTier = tiers.find((t) => t.name === "Pro");
+    const priceId = proTier.priceId[interval];
+    const renews = fmtDate(user?.supporter_until);
+    const ok = await confirm({
+      title: "Switch to Pro?",
+      description: `You'll keep all your Supporter perks until${renews ? ` ${renews}` : " your next renewal"}, then move to Pro (ads off). No charge or refund happens now.`,
+      confirmText: "Switch to Pro at renewal",
+    });
+    if (!ok) return;
+    setCheckingOut("Pro");
+    try {
+      await api.post("/payments/change-plan", { price_id: priceId });
+      toast.success("Done — you'll switch to Pro at your next renewal.");
+      await checkAuth();
+    } catch (e) {
+      const detail = e?.response?.data?.detail;
+      toast.error(typeof detail === "string" ? detail : "Couldn't switch plans. Please try again.");
     } finally {
       setCheckingOut(null);
     }
@@ -145,6 +192,17 @@ export default function SubscribePage() {
           >
             Continue to PixelGarage
           </Link>
+          {isSupporter && (
+            <button
+              data-testid="downgrade-to-pro-btn"
+              onClick={downgradeToPro}
+              disabled={checkingOut === "Pro"}
+              className="mt-1 inline-flex items-center gap-2 font-nunito text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground disabled:opacity-60"
+            >
+              {checkingOut === "Pro" && <Loader2 className="h-4 w-4 animate-spin" />}
+              Switch to Pro at next renewal
+            </button>
+          )}
         </div>
       </div>
     );

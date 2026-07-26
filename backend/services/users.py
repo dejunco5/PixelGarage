@@ -78,6 +78,7 @@ def public_user(user: dict) -> dict:
         "paddle_customer_id": user.get("paddle_customer_id"),
         "paddle_subscription_id": user.get("paddle_subscription_id"),
         "subscription_status": user.get("subscription_status"),
+        "subscription_interval": user.get("subscription_interval"),
         "created_at": user.get("created_at"),
         "timezone": user.get("timezone"),
         "timezone_manual": bool(user.get("timezone_manual")),

@@ -1797,3 +1797,11 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
 - Exposed paddle_subscription_id + subscription_status in /auth/me (public_user). SubscribePage.subscribe() branches: active subscriber -> change-plan (then /welcome); otherwise new checkout. Non-subscribers (incl. admin-granted Pro without a Paddle sub) still use fresh checkout.
 - Verified: unknown price->400, no-active-sub->409, active+bogus sub-> reaches Paddle->friendly 502; frontend compiles.
 - ACTION NEEDED: live API key currently lacks subscription scope (GET /subscriptions -> 403). Add subscription.write (+ subscription.read) to the live key for the in-place change to work in production.
+
+## Upgrade preview + Supporter->Pro downgrade (2026-07-26)
+- Live key subscription scope confirmed active (GET /subscriptions 200).
+- Upgrade preview: new POST /api/payments/change-plan/preview -> PATCH /subscriptions/{id}/preview; returns net amount due now (update_summary.result: action/amount_minor/currency). Frontend shows a confirm dialog ("You'll be charged {amount} now, prorated...") before applying the in-place change. Currency formatted via Intl using the currency's own decimal rules (no hardcoded divisor).
+- Downgrade Supporter->Pro: change-plan now picks proration_billing_mode by direction — upgrade/lateral = prorated_immediately; downgrade (supporter->pro) = do_not_bill (no immediate credit; plan switches at next renewal, user keeps Supporter until supporter_until lapses; next renewal's transaction.completed at the Pro price flips the tier). Downgrade uses the Pro price matching the user's stored subscription_interval.
+- Captured subscription_interval (month/year) from webhook price billing_cycle; exposed subscription_interval + paddle_subscription_id + subscription_status in /auth/me.
+- UI: SubscribePage Supporter panel has "Switch to Pro at next renewal" (downgrade-to-pro-btn) with a scheduled-change confirm; Settings Supporter card gained a "Change plan" link to /subscribe. Confirmations use ConfirmContext.
+- Verified: preview/apply guards (400 unknown price, 409 no active sub), upgrade & downgrade both reach Paddle with correct mode (bad_request on bogus sub confirms subscription scope active); Supporter downgrade UI renders. Real proration/amount is testable with a live subscription.

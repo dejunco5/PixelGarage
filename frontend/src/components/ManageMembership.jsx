@@ -102,6 +102,7 @@ export default function ManageMembership() {
           </div>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
+          <ChangePlanBtn label="Change plan" />
           <ManageBtn />
         </div>
       </div>

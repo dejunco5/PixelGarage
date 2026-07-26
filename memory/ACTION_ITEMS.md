@@ -25,4 +25,4 @@ Code + config are switched to LIVE and verified. The remaining steps are **user 
 - [x] Full NoSQL-injection trace on non-payment routes — CLEAN, no vulns (allowlisted sorts, escaped regex, scoped queries, Pydantic scalars).
 - [x] Deeper admin BFLA review — SOLID, all /admin/* gated by require_admin; founder/self protections in place.
 - [x] Auto IP-block ENABLED (10 fails/15min -> 24h block); verified triggering. Tune or disable anytime in admin Security tab.
-- [ ] Add **subscription.write** (+ subscription.read) permission to the LIVE Paddle API key — required for the in-place Pro->Supporter upgrade (change-plan) to work in production.
+- [x] Live key subscription.write/read scope added (confirmed via GET /subscriptions 200). In-place upgrade/downgrade + preview live.

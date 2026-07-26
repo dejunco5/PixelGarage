@@ -151,11 +151,14 @@ async def process_subscription_transaction(txn_data: dict):
     # client-supplied custom_data.tier, since the browser controls it and could
     # otherwise pay the cheaper Pro price while claiming the Supporter tier.
     tier = None
+    interval = None
     for item in (txn_data.get("items") or []):
-        pid = (item.get("price") or {}).get("id")
+        price = item.get("price") or {}
+        pid = price.get("id")
         mapped = PADDLE_PRICE_TO_TIER.get(pid)
         if mapped:
             tier = mapped
+            interval = (price.get("billing_cycle") or {}).get("interval")
             break
     if not uid or tier not in ("pro", "supporter"):
         return
@@ -186,6 +189,8 @@ async def process_subscription_transaction(txn_data: dict):
         "subscription_status": "active",
         "subscription_tier": tier,
     }
+    if interval in ("month", "year"):
+        updates["subscription_interval"] = interval
     # Store the Paddle customer id so the frontend can pass pwCustomer (Retain).
     cust_id = txn_data.get("customer_id")
     if cust_id:
