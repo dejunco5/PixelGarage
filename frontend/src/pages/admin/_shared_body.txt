@@ -1,0 +1,146 @@
+const TABS = [
+  { id: "users", label: "Users", Icon: Users },
+  { id: "reports", label: "Reports", Icon: Flag },
+  { id: "holidays", label: "Holidays", Icon: PartyPopper },
+  { id: "dmca", label: "DMCA requests", Icon: ShieldAlert },
+  { id: "contact", label: "Messages", Icon: MessageSquare },
+  { id: "bug", label: "Bug reports", Icon: Bug },
+  { id: "security", label: "Security", Icon: Activity },
+  { id: "system", label: "System", Icon: Server },
+];
+
+// Human-friendly labels + tone for each security-event type.
+const SECURITY_EVENTS = {
+  login_failed: { label: "Failed login", tone: "secondary", Icon: ShieldQuestion },
+  login_lockout: { label: "Lockout", tone: "primary", Icon: Ban },
+  login_ip_blocked: { label: "IP blocked", tone: "primary", Icon: ShieldAlert },
+  security_revoke_all: { label: "Sessions revoked", tone: "primary", Icon: ShieldCheck },
+  password_changed: { label: "Password changed", tone: "secondary", Icon: KeyRound },
+};
+
+// Particle-effect labels for the calendar view.
+const EFFECT_LABELS = {
+  snow: "Snow", confetti: "Confetti", petals: "Petals", embers: "Embers",
+  stars: "Stars", clovers: "Clovers", lanterns: "Lanterns", bats: "Bats", none: "None",
+};
+
+const EVENT_STATUSES = [
+  { id: "", label: "All" },
+  { id: "active", label: "Active" },
+  { id: "hidden", label: "Hidden" },
+  { id: "cancelled", label: "Cancelled" },
+];
+
+const CATEGORY_LABELS = {
+  bug: "Bug report",
+  feature: "Feature request",
+  question: "General question",
+  other: "Other",
+};
+
+const pokeBadge = () => window.dispatchEvent(new Event("admin:refresh-counts"));
+
+function Badge({ children, tone = "muted" }) {
+  const tones = {
+    primary: "border-primary/40 bg-primary/10 text-primary",
+    secondary: "border-secondary/40 bg-secondary/10 text-secondary",
+    destructive: "border-destructive/40 bg-destructive/10 text-destructive",
+    muted: "border-border bg-card text-muted-foreground",
+  };
+  return (
+    <span className={`rounded-full border-2 px-2.5 py-0.5 font-vt323 text-xs uppercase tracking-wider ${tones[tone]}`}>
+      {children}
+    </span>
+  );
+}
+
+function Sparkline({ data, testid, className = "" }) {
+  if (!data || data.length < 2) return null;
+  const w = 64, h = 24, pad = 2;
+  const max = Math.max(...data), min = Math.min(...data);
+  const range = max - min || 1;
+  const step = (w - pad * 2) / (data.length - 1);
+  const pts = data.map((v, i) => {
+    const x = pad + i * step;
+    const y = pad + (h - pad * 2) * (1 - (v - min) / range);
+    return [x, y];
+  });
+  const line = pts.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const area = `${line} L${pts[pts.length - 1][0].toFixed(1)},${h - pad} L${pts[0][0].toFixed(1)},${h - pad} Z`;
+  const [lx, ly] = pts[pts.length - 1];
+  return (
+    <svg data-testid={testid} viewBox={`0 0 ${w} ${h}`} className={`overflow-visible ${className}`} aria-hidden="true">
+      <path d={area} fill="hsl(var(--primary))" fillOpacity="0.12" />
+      <path d={line} fill="none" stroke="hsl(var(--primary))" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      <circle cx={lx} cy={ly} r="2.2" fill="hsl(var(--primary))" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+function StatCard({ Icon, label, value, testid, trend, onClick, active }) {
+  const clickable = typeof onClick === "function";
+  return (
+    <div
+      data-testid={testid}
+      onClick={onClick}
+      role={clickable ? "button" : undefined}
+      tabIndex={clickable ? 0 : undefined}
+      onKeyDown={clickable ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } } : undefined}
+      className={`card-cozy flex flex-col gap-2 p-4 lg:flex-row lg:items-center lg:gap-3 ${clickable ? "cursor-pointer transition-colors hover:border-primary/60" : ""} ${active ? "border-primary ring-2 ring-primary/30" : ""}`}
+    >
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+          <Icon className="h-5 w-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-fredoka text-2xl font-bold leading-none text-foreground">{value ?? "—"}</p>
+          <p className="mt-1 truncate font-vt323 text-xs uppercase tracking-wider text-muted-foreground">{label}</p>
+        </div>
+      </div>
+      {trend && trend.length >= 2 && (
+        <span className="lg:ml-auto lg:shrink-0">
+          <Sparkline data={trend} className="h-9 w-24 lg:h-6 lg:w-16" testid={testid ? `${testid}-spark` : undefined} />
+        </span>
+      )}
+    </div>
+  );
+}
+
+function ItemActions({ item, kind, onChanged }) {
+  const [busy, setBusy] = useState(false);
+  const act = async (patch) => {
+    setBusy(true);
+    try {
+      const { data } = await api.post(`/admin/${kind}/update`, { id: item.id, ...patch });
+      onChanged(data);
+      pokeBadge();
+    } catch {
+      toast.error("Couldn't complete that action. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const btn = "flex items-center gap-1.5 rounded-lg border-2 px-2.5 py-1.5 font-fredoka text-xs font-semibold transition-colors disabled:opacity-50";
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <button
+        data-testid={`admin-${kind}-read-${item.id}`}
+        disabled={busy}
+        onClick={() => act({ read: !item.read })}
+        className={`${btn} border-border bg-card text-muted-foreground hover:bg-muted`}
+      >
+        {item.read ? <Circle className="h-3.5 w-3.5" /> : <Check className="h-3.5 w-3.5" />}
+        {item.read ? "Mark unread" : "Mark read"}
+      </button>
+      <button
+        data-testid={`admin-${kind}-archive-${item.id}`}
+        disabled={busy}
+        onClick={() => act({ archived: !item.archived })}
+        className={`${btn} border-border bg-card text-muted-foreground hover:bg-muted`}
+      >
+        {item.archived ? <ArchiveRestore className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
+        {item.archived ? "Restore" : "Archive"}
+      </button>
+    </div>
+  );
+}

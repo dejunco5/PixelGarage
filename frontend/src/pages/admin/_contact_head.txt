@@ -1,0 +1,5 @@
+import { InboxToolbar, ItemActions, useInbox, Badge, CATEGORY_LABELS } from "./shared";
+
+export default function ContactTab() {
+  const { items, archived, setArchived, patchItem, markAllRead } = useInbox("contact");
+  return (

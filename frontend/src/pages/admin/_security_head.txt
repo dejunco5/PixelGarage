@@ -1,0 +1,89 @@
+import { useState, useEffect, useCallback } from "react";
+import { toast } from "sonner";
+import { ShieldCheck, ShieldAlert, Ban, Globe, Unlock, Loader2 } from "lucide-react";
+import api from "@/lib/api";
+import { useConfirm } from "@/context/ConfirmContext";
+import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
+import { Badge, SECURITY_EVENTS } from "./shared";
+
+export default function SecurityTab() {
+  const confirm = useConfirm();
+  const [securityEvents, setSecurityEvents] = useState([]);
+  const [securitySummary, setSecuritySummary] = useState({});
+  const [securityTopIps, setSecurityTopIps] = useState([]);
+  const [blockedIps, setBlockedIps] = useState([]);
+  const [securityFilter, setSecurityFilter] = useState("");
+  const [busyIp, setBusyIp] = useState(null);
+  const [autoBlock, setAutoBlock] = useState({ auto_block_enabled: false, auto_block_threshold: 10, auto_block_window_min: 15, auto_block_hours: 24 });
+  const [savingAutoBlock, setSavingAutoBlock] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const loadSecurityEvents = useCallback(async (evt) => {
+    setLoading(true);
+    try {
+      const [ev, bl] = await Promise.all([
+        api.get(`/admin/security-events?event=${encodeURIComponent(evt || "")}&limit=200`),
+        api.get("/admin/security/blocked-ips"),
+      ]);
+      setSecurityEvents(ev.data.events || []);
+      setSecuritySummary(ev.data.summary || {});
+      setSecurityTopIps(ev.data.top_ips || []);
+      setBlockedIps(bl.data.blocked || []);
+      try {
+        const { data: cfg } = await api.get("/admin/security/settings");
+        setAutoBlock(cfg);
+      } catch { /* non-blocking */ }
+    } catch {
+      toast.error("Couldn't load the security audit log.");
+    } finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { loadSecurityEvents(securityFilter); }, [securityFilter, loadSecurityEvents]);
+
+  const blockIp = async (ip, confirmSelf = false) => {
+    setBusyIp(ip);
+    try {
+      await api.post("/admin/security/block-ip", { ip, hours: 24, confirm_self_lockout: confirmSelf });
+      toast.success(`Blocked ${ip} for 24 hours`);
+      loadSecurityEvents(securityFilter);
+    } catch (e) {
+      const detail = e?.response?.data?.detail;
+      if (e?.response?.status === 400 && detail?.code === "self_lockout") {
+        const ok = await confirm({
+          title: "Block your own IP?",
+          description: "This is your current network — you'll be locked out of login from here for 24 hours. Continue?",
+          confirmText: "Block anyway", destructive: true,
+        });
+        if (ok) return blockIp(ip, true);
+      } else {
+        toast.error("Couldn't block that IP. Please try again.");
+      }
+    } finally { setBusyIp(null); }
+  };
+
+  const unblockIp = async (ip) => {
+    setBusyIp(ip);
+    try {
+      await api.post("/admin/security/unblock-ip", { ip });
+      toast.success(`Unblocked ${ip}`);
+      loadSecurityEvents(securityFilter);
+    } catch {
+      toast.error("Couldn't unblock that IP. Please try again.");
+    } finally { setBusyIp(null); }
+  };
+
+  const saveAutoBlock = async (next) => {
+    setSavingAutoBlock(true);
+    try {
+      const { data } = await api.post("/admin/security/settings", next);
+      setAutoBlock(data);
+      toast.success(data.auto_block_enabled ? "Auto-block is on" : "Auto-block settings saved");
+    } catch {
+      toast.error("Couldn't save auto-block settings.");
+      loadSecurityEvents(securityFilter);
+    } finally { setSavingAutoBlock(false); }
+  };
+
+  if (loading) return <div className="flex h-40 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  return (

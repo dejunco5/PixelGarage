@@ -1,0 +1,144 @@
+import { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import {
+  Users, Activity, UserPlus, ShieldCheck, Crown, Heart, UserCog, Gem,
+  Lock, Unlock, Search, Loader2, Trash2, UserX, Wrench, Eye,
+} from "lucide-react";
+import api from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
+import { useConfirm } from "@/context/ConfirmContext";
+import { Badge, StatCard, pokeBadge } from "./shared";
+
+export default function UsersTab() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const confirm = useConfirm();
+  const [search, setSearch] = useState("");
+  const [segment, setSegment] = useState("all");
+  const [users, setUsers] = useState([]);
+  const [userStats, setUserStats] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [busyEmail, setBusyEmail] = useState(null);
+  const [cleanupBusy, setCleanupBusy] = useState(false);
+  const [cleanupPreview, setCleanupPreview] = useState(null);
+
+  const loadUsers = useCallback(async (q = "", seg = "all") => {
+    setLoading(true);
+    try {
+      const { data } = await api.get(`/admin/users?search=${encodeURIComponent(q)}&segment=${seg}`);
+      setUsers(data.users || []);
+    } catch {
+      toast.error("Couldn't load users.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const loadUserStats = useCallback(async () => {
+    try {
+      const { data } = await api.get("/admin/user-stats");
+      setUserStats(data);
+    } catch { /* non-blocking */ }
+  }, []);
+
+  useEffect(() => { loadUsers(search, segment); loadUserStats(); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [segment]);
+
+  const setLock = async (u, lock) => {
+    if (lock) {
+      const ok = await confirm({
+        title: `Lock ${u.name || u.email}?`,
+        description: "They'll be signed out immediately and won't be able to log in. Their vehicles, routes and events are hidden from the community until you unlock them. Their data is kept.",
+        confirmText: "Lock account", destructive: true, holdToConfirm: true,
+      });
+      if (!ok) return;
+    }
+    setBusyEmail(u.email);
+    try {
+      const { data } = await api.post(`/admin/users/${lock ? "lock" : "unlock"}`, { email: u.email });
+      setUsers((list) => list.map((x) => (x.email === u.email ? data : x)));
+      toast.success(lock ? `Locked ${u.email}` : `Unlocked ${u.email}`);
+    } catch (err) {
+      const detail = err.response?.data?.detail;
+      toast.error(typeof detail === "string" ? detail : "Couldn't complete that action. Please try again.");
+    } finally { setBusyEmail(null); }
+  };
+
+  const setRole = async (email, grant) => {
+    setBusyEmail(email);
+    try {
+      const { data } = await api.post(`/admin/users/${grant ? "grant" : "revoke"}`, { email });
+      setUsers((list) => list.map((u) => (u.email === email ? data : u)));
+      toast.success(`${grant ? "Granted" : "Revoked"} admin for ${email}`);
+    } catch (err) {
+      const detail = err.response?.data?.detail;
+      toast.error(typeof detail === "string" ? detail : "Couldn't complete that action. Please try again.");
+    } finally { setBusyEmail(null); }
+  };
+
+  const grantPro = async (u) => {
+    setBusyEmail(u.email);
+    try {
+      const { data } = await api.post("/admin/users/grant-pro", { email: u.email });
+      setUsers((list) => list.map((x) => (x.email === u.email ? data : x)));
+      toast.success(`Granted 30 days of Pro to ${u.email}`);
+    } catch (err) {
+      const detail = err.response?.data?.detail;
+      toast.error(typeof detail === "string" ? detail : "Couldn't grant Pro. Please try again.");
+    } finally { setBusyEmail(null); }
+  };
+
+  const deleteUser = async (u) => {
+    const ok = await confirm({
+      title: `Delete ${u.name || u.email}?`,
+      description: "This permanently deletes their account and ALL of their content — vehicles, routes, events, reactions, check-ins and reports. This can't be undone.",
+      confirmText: "Delete account", destructive: true, holdToConfirm: true,
+    });
+    if (!ok) return;
+    setBusyEmail(u.email);
+    try {
+      await api.post("/admin/users/delete", { email: u.email });
+      setUsers((list) => list.filter((x) => x.email !== u.email));
+      toast.success(`Deleted ${u.email}`);
+      loadUserStats();
+    } catch (err) {
+      const detail = err.response?.data?.detail;
+      toast.error(typeof detail === "string" ? detail : "Couldn't delete that account. Please try again.");
+    } finally { setBusyEmail(null); }
+  };
+
+  const previewCleanup = async () => {
+    setCleanupBusy(true);
+    try {
+      const { data } = await api.post("/admin/cleanup-demo-accounts?dry_run=true");
+      setCleanupPreview(data);
+      if (data.account_count === 0) toast.info("Nothing to clean up — no demo or guest accounts found.");
+    } catch {
+      toast.error("Couldn't run the preview. Please try again.");
+    } finally { setCleanupBusy(false); }
+  };
+
+  const runCleanup = async () => {
+    const count = cleanupPreview?.account_count ?? 0;
+    const ok = await confirm({
+      title: "Clean up the database?",
+      description: `This permanently removes ${count} guest account${count === 1 ? "" : "s"} and their data, plus any orphaned records shown in the preview. Real users and your founder account are never touched. This can't be undone.`,
+      confirmText: "Clean up now", destructive: true, holdToConfirm: true,
+    });
+    if (!ok) return;
+    setCleanupBusy(true);
+    try {
+      const { data } = await api.post("/admin/cleanup-demo-accounts?dry_run=false");
+      setCleanupPreview(data);
+      const removed = Object.values(data.deleted || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+      toast.success(`Cleanup complete — removed ${removed} record(s). ${data.remaining_users} user(s) remain.`);
+      loadUsers(search, segment);
+      loadUserStats();
+    } catch {
+      toast.error("Cleanup failed. Please try again.");
+    } finally { setCleanupBusy(false); }
+  };
+
+  if (loading) return <div className="flex h-40 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  return (

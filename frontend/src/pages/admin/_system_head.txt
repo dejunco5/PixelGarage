@@ -1,0 +1,57 @@
+import { useState, useEffect, useCallback, useRef } from "react";
+import { toast } from "sonner";
+import { Server, Database, Mail, Activity, AlertTriangle, RefreshCw, Loader2 } from "lucide-react";
+import api from "@/lib/api";
+import { Badge } from "./shared";
+
+export default function SystemTab() {
+  const [health, setHealth] = useState(null);
+  const [outbox, setOutbox] = useState({ items: [], counts: {} });
+  const [outboxFilter, setOutboxFilter] = useState("");
+  const [busyRetry, setBusyRetry] = useState(null);
+  const filterRef = useRef("");
+
+  const loadSystemHealth = useCallback(async () => {
+    try {
+      const { data } = await api.get("/admin/system-health");
+      setHealth(data);
+    } catch { /* keep last snapshot on a transient poll failure */ }
+  }, []);
+
+  const loadOutbox = useCallback(async (status = "") => {
+    try {
+      const { data } = await api.get(`/admin/email-outbox?status=${status}`);
+      setOutbox({ items: data.items || [], counts: data.counts || {} });
+    } catch {
+      toast.error("Couldn't load the email queue.");
+    }
+  }, []);
+
+  // Load on mount + auto-refresh every 30s so the backlog and ops alerts stay
+  // live without clicking Refresh. Uses a ref so the poll always reads the
+  // current outbox filter.
+  useEffect(() => {
+    loadSystemHealth();
+    loadOutbox(filterRef.current);
+    const id = setInterval(() => {
+      loadSystemHealth();
+      loadOutbox(filterRef.current);
+    }, 30000);
+    return () => clearInterval(id);
+  }, [loadSystemHealth, loadOutbox]);
+
+  const setFilter = (s) => { setOutboxFilter(s); filterRef.current = s; loadOutbox(s); };
+
+  const retryOutbox = async (payload, key) => {
+    setBusyRetry(key);
+    try {
+      const { data } = await api.post("/admin/email-outbox/retry", payload);
+      toast.success(`Requeued ${data.requeued} email${data.requeued === 1 ? "" : "s"}.`);
+      loadOutbox(outboxFilter);
+      loadSystemHealth();
+    } catch {
+      toast.error("Couldn't requeue. Please try again.");
+    } finally { setBusyRetry(null); }
+  };
+
+  return (
