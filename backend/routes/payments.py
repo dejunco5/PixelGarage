@@ -2,6 +2,7 @@ import logging
 import json
 import hmac
 import hashlib
+import time
 import uuid
 from datetime import datetime, timezone
 
@@ -23,6 +24,15 @@ from services.payments import process_paid_session, process_refunded_transaction
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
+
+
+def _paddle_error_code(resp) -> str:
+    """Extract a PII-free Paddle error code for logging (bodies may contain
+    customer email — never log the raw body)."""
+    try:
+        return (resp.json().get("error") or {}).get("code", "unknown")
+    except Exception:
+        return "unparseable"
 
 
 async def _create_paddle_transaction(product_id: str, amount_cents: int, description: str, custom_data: dict) -> dict:
@@ -47,53 +57,21 @@ async def _create_paddle_transaction(product_id: str, amount_cents: int, descrip
     async with httpx.AsyncClient(timeout=30) as client:
         resp = await client.post(f"{PADDLE_API_BASE}/transactions", headers=headers, json=payload)
     if resp.status_code >= 300:
-        logger.error("Paddle transaction create failed: %s %s", resp.status_code, resp.text[:500])
+        logger.error("Paddle transaction create failed: %s (code=%s)", resp.status_code, _paddle_error_code(resp))
         raise HTTPException(status_code=502, detail="Could not start checkout. Please try again.")
     return resp.json()["data"]
 
 
 @router.post("/payments/checkout")
-async def create_checkout(req: CheckoutRequest, user: dict = Depends(current_user)):
-    # Two tiers: fixed-price Pro pass, and a custom-amount Supporter pass.
-    if req.package_id == "supporter_monthly":
-        amount = round(float(req.amount or 0), 2)
-        if amount < SUPPORTER_MIN_AMOUNT:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Supporter amount must be at least ${SUPPORTER_MIN_AMOUNT:.2f}",
-            )
-        purpose = "supporter"
-        product_id = PADDLE_SUPPORTER_PRODUCT_ID
-        description = "PixelGarage Supporter — 30 days"
-    elif req.package_id in PRO_PACKAGES:
-        amount = float(PRO_PACKAGES[req.package_id])
-        purpose = "pro_upgrade"
-        product_id = PADDLE_PRO_PRODUCT_ID
-        description = "PixelGarage Pro — 30 days"
-    else:
-        raise HTTPException(status_code=400, detail="Invalid package")
-
-    amount_cents = int(round(amount * 100))
-    session_id = f"pg_{uuid.uuid4().hex}"
-    custom_data = {"user_id": user["user_id"], "session_id": session_id, "purpose": purpose}
-
-    txn = await _create_paddle_transaction(product_id, amount_cents, description, custom_data)
-
-    await db.payment_transactions.insert_one({
-        "session_id": session_id,
-        "paddle_transaction_id": txn["id"],
-        "user_id": user["user_id"],
-        "email": user.get("email"),
-        "package_id": req.package_id,
-        "amount": amount,
-        "currency": "usd",
-        "metadata": {"user_id": user["user_id"], "package_id": req.package_id, "purpose": purpose},
-        "status": "initiated",
-        "payment_status": "pending",
-        "provider": "paddle",
-        "created_at": datetime.now(timezone.utc).isoformat(),
-    })
-    return {"transaction_id": txn["id"], "session_id": session_id}
+async def create_checkout(user: dict = Depends(current_user)):
+    # Retired: the one-time pass checkout has been replaced by recurring
+    # subscriptions (see /subscribe, which uses Paddle catalog prices directly).
+    # Disabled to avoid creating one-time charges inconsistent with the
+    # subscription model and to remove an unused transaction-creation surface.
+    raise HTTPException(
+        status_code=410,
+        detail="This checkout has moved to subscriptions. Please visit /subscribe.",
+    )
 
 
 @router.get("/payments/status/{session_id}")
@@ -150,7 +128,7 @@ async def customer_portal(user: dict = Depends(current_user)):
             headers=headers, json={},
         )
     if resp.status_code not in (200, 201):
-        logger.error("Paddle portal session failed: %s %s", resp.status_code, resp.text[:300])
+        logger.error("Paddle portal session failed: %s (code=%s)", resp.status_code, _paddle_error_code(resp))
         raise HTTPException(status_code=502, detail="Couldn't open the billing portal. Please try again.")
     urls = (resp.json().get("data") or {}).get("urls") or {}
     overview = (urls.get("general") or {}).get("overview")
@@ -171,6 +149,12 @@ def _verify_paddle_signature(raw_body: bytes, sig_header: str, secret: str) -> b
             parts[k.strip()] = v.strip()
     ts, h1 = parts.get("ts"), parts.get("h1")
     if not ts or not h1:
+        return False
+    # Reject stale deliveries to limit replay of a captured valid webhook.
+    try:
+        if abs(time.time() - int(ts)) > 300:  # 5-minute window
+            return False
+    except (TypeError, ValueError):
         return False
     signed = f"{ts}:{raw_body.decode('utf-8')}".encode("utf-8")
     expected = hmac.new(secret.encode("utf-8"), signed, hashlib.sha256).hexdigest()

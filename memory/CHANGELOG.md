@@ -1775,3 +1775,13 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
 - NEW backend POST /api/payments/portal → creates Paddle customer-portal session (POST /customers/{id}/portal-sessions), returns data.urls.general.overview. 404 if no paddle_customer_id; 502 on Paddle error. Verified: 404 (no customer), 502 wiring to LIVE Paddle (bogus id).
 - Verified: /refund + Terms §6 render; Settings membership shows status + manage/cancel + change-plan; footer Refunds link on app pages.
 - Audit result: Ready = HTTPS site + Terms/Privacy/Refund pages linked, PixelGarage LLC named, contact <=2 clicks, product desc + live pricing (auto-matches live catalog). Pending USER dashboard actions: submit pixelgarage.net under Checkout>Website approval; set Default Payment Link on approved domain; complete business/KYC verification; then deploy + one real live purchase + cancel/refund test.
+
+## Security & privacy audit remediation (2026-07-26)
+- SEC-001 (HIGH, FIXED): subscription webhook now derives the granted tier SOLELY from the paid price id (PADDLE_PRICE_TO_TIER); client-supplied custom_data.tier is IGNORED. Prevents paying the Pro price but claiming Supporter. services/payments.py process_subscription_transaction. Verified: Pro price->Pro even when client says supporter; Supporter price->Supporter; unknown price->no grant.
+- Webhook replay hardening: _verify_paddle_signature now rejects deliveries whose ts is >5 min old. Verified fresh accepted / stale rejected.
+- Retired legacy one-time /payments/checkout -> now 410 Gone (was unused dead code; only referenced by unrouted ProPage.jsx). Removes a live one-time-charge surface + the unthrottled Paddle-transaction-creation concern.
+- PII log scrub: Paddle error responses no longer logged raw (may contain email); log status + parsed error.code only (_paddle_error_code).
+- CORS: added https://pixelgarage.net + www to CORS_ORIGINS, removed http://localhost:3000. Verified app echoes specific allowed origin with allow-credentials and rejects unknown origins (the `*` seen via preview URL is the ingress, not the app).
+- Audit PASS items (no change needed): payment endpoints all auth'd + user-scoped (no IDOR); no secrets in frontend bundle/responses (client uses only REACT_APP_PADDLE_CLIENT_TOKEN + price IDs); SSRF-hardened image fetch; HttpOnly/Secure/SameSite sessions + double-submit CSRF + HSTS/CSP; Paddle is MoR so no card data touches our servers.
+- Accepted as-is (defense-in-depth, signature is primary): Paddle IP allowlist fails open if /ips unreachable.
+- Open low-priority follow-ups (not confirmed issues): full NoSQL-injection trace on non-payment routes; deeper admin BFLA review.

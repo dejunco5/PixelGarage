@@ -146,14 +146,17 @@ async def process_subscription_transaction(txn_data: dict):
         return
     cd = txn_data.get("custom_data") or {}
     uid = cd.get("user_id")
-    tier = cd.get("tier")
-    if not tier:
-        for item in (txn_data.get("items") or []):
-            pid = (item.get("price") or {}).get("id")
-            mapped = PADDLE_PRICE_TO_TIER.get(pid)
-            if mapped:
-                tier = mapped
-                break
+    # SECURITY: the granted tier is derived SERVER-SIDE from the price actually
+    # paid (items[].price.id -> PADDLE_PRICE_TO_TIER). We deliberately IGNORE any
+    # client-supplied custom_data.tier, since the browser controls it and could
+    # otherwise pay the cheaper Pro price while claiming the Supporter tier.
+    tier = None
+    for item in (txn_data.get("items") or []):
+        pid = (item.get("price") or {}).get("id")
+        mapped = PADDLE_PRICE_TO_TIER.get(pid)
+        if mapped:
+            tier = mapped
+            break
     if not uid or tier not in ("pro", "supporter"):
         return
     period = txn_data.get("billing_period") or {}

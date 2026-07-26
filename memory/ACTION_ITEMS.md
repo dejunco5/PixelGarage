@@ -19,3 +19,8 @@ Code + config are switched to LIVE and verified. The remaining steps are **user 
 - [ ] After go-live confirmed: consider whether preview `.env` should be moved back to sandbox for safe future testing (currently pointed at live per user choice; checkout overlay won't load on the preview domain).
 
 ---
+
+## Security (added 2026-07-26)
+- [x] Comprehensive security + privacy audit run; HIGH finding (client-controlled subscription tier) FIXED and verified. Legacy checkout retired, webhook replay window added, PII log scrub, CORS prod origin.
+- [ ] (Low) Full NoSQL-injection trace on non-payment routes.
+- [ ] (Low) Deeper admin BFLA (object-level authorization) review.
