@@ -351,9 +351,14 @@ async def _run_startup():
     # Start the durable email outbox worker (retries + survives restarts).
     from services.email import start_email_worker
     start_email_worker()
+    # Proactively fail + refund scans orphaned by a mid-flight restart.
+    from routes.scan import start_scan_reaper
+    start_scan_reaper()
 
 
 def _run_shutdown():
     from core.render_pool import shutdown_pool
+    from core.executors import shutdown_io_executor
     shutdown_pool()
+    shutdown_io_executor()
     client.close()

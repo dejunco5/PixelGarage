@@ -1,7 +1,7 @@
 import uuid
 import asyncio
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 from fastapi import APIRouter, HTTPException, Depends, Request
 
@@ -166,6 +166,42 @@ async def recognize_status(job_id: str, user: dict = Depends(current_user)):
                 await db.scan_events.delete_one({"job_id": job_id})
             return {"status": "error", "detail": "Recognition timed out. Please try again."}
     return {"status": "processing"}
+
+
+# --- stale-scan reaper -------------------------------------------------------
+# The status poll fails + refunds a stuck job lazily, but only if the client
+# keeps polling. This background loop proactively fails jobs whose worker died
+# mid-scan (e.g. a deploy/restart) and whose client has gone away, refunding the
+# reserved monthly-quota event so it never counts against the user.
+async def _scan_reaper_loop():
+    while True:
+        try:
+            cutoff = datetime.now(timezone.utc) - timedelta(seconds=SCAN_JOB_TIMEOUT_SEC)
+            stale = await db.scan_jobs.find(
+                {"status": "processing", "ts": {"$lt": cutoff}},
+                {"_id": 0, "id": 1},
+            ).limit(500).to_list(500)
+            for j in stale:
+                r = await db.scan_jobs.update_one(
+                    {"id": j["id"], "status": "processing"},
+                    {"$set": {"status": "error", "error": "Recognition timed out. Please try again."}},
+                )
+                if r.modified_count == 1:
+                    await db.scan_events.delete_one({"job_id": j["id"]})
+        except Exception as e:
+            logger.error("scan reaper error: %s", e)
+        await asyncio.sleep(60)
+
+
+_scan_reaper_task = None
+
+
+def start_scan_reaper():
+    global _scan_reaper_task
+    if _scan_reaper_task is None or _scan_reaper_task.done():
+        _scan_reaper_task = asyncio.create_task(_scan_reaper_loop())
+        logger.info("scan reaper started")
+
 
 
 async def _process_scan(job_id: str, user: dict, req_data: dict):

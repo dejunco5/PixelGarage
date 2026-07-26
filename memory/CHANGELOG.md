@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-06 — Scaling hardening before launch (P1/P2)
+- **Dedicated I/O thread pool** (`core/executors.py`, `run_io`): object-storage uploads, `/api/media` reads and remote-image fetches now run on a separate `ThreadPoolExecutor` (size via `STORAGE_POOL_WORKERS`, default 32) instead of the shared default executor. Image-traffic bursts can no longer starve the CPU work on the default pool (bcrypt on login/register, image validate/blur). Wired into `storage.store_value/store_bytes/fetch_remote_image` and `routes/media._get`; shut down in the server lifespan.
+- **Scan-job stale reaper** (`routes/scan._scan_reaper_loop`, started in lifespan): proactively fails + refunds scans orphaned by a mid-flight worker restart whose client stopped polling (the status poll already handled the lazy case). Runs every 60s over jobs `processing` longer than `SCAN_JOB_TIMEOUT_SEC`, mirroring the email-outbox durability pattern.
+- **Geo weather cache cap** (`services/geo.py`): the in-process weather cache now prunes expired entries and caps at `_WEATHER_CACHE_MAX` (2000) so distinct coordinates can't grow it unbounded.
+- Verified: backend restarts clean, `/api/media` 200 (+ in-proc cache hit), `/feed` 200, email worker + scan reaper both log "started".
+
+
 ## 2026-06 — AdminPage split into per-tab components + System 30s auto-refresh (tested)
 - **Why**: the ~1,565-line `frontend/src/pages/AdminPage.jsx` was a monolith where a new tab could easily miss its own data loader (flagged by testing agent).
 - **Frontend**: extracted every tab into `frontend/src/pages/admin/` — `shared.jsx` (TABS, Badge, StatCard, Sparkline, ItemActions, InboxToolbar, `useInbox` hook, `pokeBadge`) + `UsersTab / ReportsTab / HolidaysTab / DmcaTab / ContactTab / BugTab / SecurityTab / SystemTab`. Each tab self-loads its data on mount, so no tab can miss a loader.

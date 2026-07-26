@@ -1,10 +1,10 @@
-import asyncio
 import hashlib
 from collections import OrderedDict
 
 from fastapi import APIRouter, HTTPException, Header, Response
 
 from services.storage import _get, APP_NAME
+from core.executors import run_io
 
 router = APIRouter()
 
@@ -59,7 +59,7 @@ async def media(path: str, if_none_match: str = Header(None)):
         content_type, data = cached
     else:
         try:
-            data, content_type = await asyncio.to_thread(_get, path)
+            data, content_type = await run_io(_get, path)
         except Exception:
             raise HTTPException(status_code=404, detail="Not found")
         _cache_put(path, content_type, data)

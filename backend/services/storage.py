@@ -120,7 +120,8 @@ def store_value_sync(prefix, value):
 
 
 async def store_value(prefix, value):
-    return await asyncio.to_thread(store_value_sync, prefix, value)
+    from core.executors import run_io
+    return await run_io(store_value_sync, prefix, value)
 
 
 async def store_if(collected, prefix, value):
@@ -133,7 +134,8 @@ async def store_if(collected, prefix, value):
 
 
 async def store_bytes(prefix, data, content_type):
-    return await asyncio.to_thread(store_bytes_sync, prefix, data, content_type)
+    from core.executors import run_io
+    return await run_io(store_bytes_sync, prefix, data, content_type)
 
 
 # --- reads (backward-compatible) --------------------------------------------
@@ -227,7 +229,8 @@ def fetch_remote_image_sync(url: str, timeout: int = 30):
 
 
 async def fetch_remote_image(url: str, timeout: int = 30):
-    return await asyncio.to_thread(fetch_remote_image_sync, url, timeout)
+    from core.executors import run_io
+    return await run_io(fetch_remote_image_sync, url, timeout)
 
 
 def load_bytes_mime_sync(value):
