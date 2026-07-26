@@ -1,3 +1,60 @@
+import { useState, useEffect, useCallback, useRef } from "react";
+import { toast } from "sonner";
+import { Server, Database, Mail, Activity, AlertTriangle, RefreshCw, Loader2 } from "lucide-react";
+import api from "@/lib/api";
+import { Badge } from "./shared";
+
+export default function SystemTab() {
+  const [health, setHealth] = useState(null);
+  const [outbox, setOutbox] = useState({ items: [], counts: {} });
+  const [outboxFilter, setOutboxFilter] = useState("");
+  const [busyRetry, setBusyRetry] = useState(null);
+  const filterRef = useRef("");
+
+  const loadSystemHealth = useCallback(async () => {
+    try {
+      const { data } = await api.get("/admin/system-health");
+      setHealth(data);
+    } catch { /* keep last snapshot on a transient poll failure */ }
+  }, []);
+
+  const loadOutbox = useCallback(async (status = "") => {
+    try {
+      const { data } = await api.get(`/admin/email-outbox?status=${status}`);
+      setOutbox({ items: data.items || [], counts: data.counts || {} });
+    } catch {
+      toast.error("Couldn't load the email queue.");
+    }
+  }, []);
+
+  // Load on mount + auto-refresh every 30s so the backlog and ops alerts stay
+  // live without clicking Refresh. Uses a ref so the poll always reads the
+  // current outbox filter.
+  useEffect(() => {
+    loadSystemHealth();
+    loadOutbox(filterRef.current);
+    const id = setInterval(() => {
+      loadSystemHealth();
+      loadOutbox(filterRef.current);
+    }, 30000);
+    return () => clearInterval(id);
+  }, [loadSystemHealth, loadOutbox]);
+
+  const setFilter = (s) => { setOutboxFilter(s); filterRef.current = s; loadOutbox(s); };
+
+  const retryOutbox = async (payload, key) => {
+    setBusyRetry(key);
+    try {
+      const { data } = await api.post("/admin/email-outbox/retry", payload);
+      toast.success(`Requeued ${data.requeued} email${data.requeued === 1 ? "" : "s"}.`);
+      loadOutbox(outboxFilter);
+      loadSystemHealth();
+    } catch {
+      toast.error("Couldn't requeue. Please try again.");
+    } finally { setBusyRetry(null); }
+  };
+
+  return (
         <div data-testid="admin-system-panel" className="space-y-6">
           {!health ? (
             <div className="flex h-40 items-center justify-center">
@@ -30,7 +87,7 @@
 
               <div className="flex items-center justify-between">
                 <h2 className="font-fredoka text-lg font-bold text-foreground">Recent operational events</h2>
-                <button data-testid="admin-system-refresh" onClick={() => { loadSystemHealth(); loadOutbox(outboxFilter); }} className="flex items-center gap-1.5 rounded-lg border-2 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted"><RefreshCw className="h-3.5 w-3.5" /> Refresh</button>
+                <button data-testid="admin-system-refresh" onClick={() => { loadSystemHealth(); loadOutbox(filterRef.current); }} className="flex items-center gap-1.5 rounded-lg border-2 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted"><RefreshCw className="h-3.5 w-3.5" /> Refresh</button>
               </div>
               <div data-testid="admin-ops-events" className="flex flex-col gap-2">
                 {health.ops_events.length === 0 ? (
@@ -51,7 +108,7 @@
                 <h2 className="font-fredoka text-lg font-bold text-foreground">Email queue</h2>
                 <div className="flex flex-wrap items-center gap-2">
                   {["", "queued", "failed", "sent", "sending"].map((s) => (
-                    <button key={s || "all"} data-testid={`admin-outbox-filter-${s || "all"}`} onClick={() => { setOutboxFilter(s); loadOutbox(s); }} className={`rounded-lg border-2 px-2.5 py-1 font-fredoka text-xs font-semibold transition-colors ${outboxFilter === s ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"}`}>{s ? `${s} (${outbox.counts[s] ?? 0})` : "all"}</button>
+                    <button key={s || "all"} data-testid={`admin-outbox-filter-${s || "all"}`} onClick={() => setFilter(s)} className={`rounded-lg border-2 px-2.5 py-1 font-fredoka text-xs font-semibold transition-colors ${outboxFilter === s ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"}`}>{s ? `${s} (${outbox.counts[s] ?? 0})` : "all"}</button>
                   ))}
                   {(outbox.counts.failed || 0) > 0 && (
                     <button data-testid="admin-outbox-retry-all" disabled={busyRetry === "all"} onClick={() => retryOutbox({ all_failed: true }, "all")} className="flex items-center gap-1.5 rounded-lg border-2 border-primary bg-primary px-3 py-1 font-fredoka text-xs font-semibold text-primary-foreground transition-opacity disabled:opacity-60">{busyRetry === "all" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} Retry all failed</button>
@@ -79,3 +136,5 @@
             </>
           )}
         </div>
+  );
+}
