@@ -313,6 +313,7 @@ async def shared_sprite_page(share_id: str, request: Request):
 
     t, d = html.escape(title), html.escape(desc)
     page_url = html.escape(f"{base}/s/{share_id}")
+    nonce = secrets.token_urlsafe(16)
     doc_html = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -334,13 +335,18 @@ async def shared_sprite_page(share_id: str, request: Request):
 <meta name="twitter:image" content="{img}"/>
 <link rel="canonical" href="{page_url}"/>
 <meta http-equiv="refresh" content="0; url={page_url}"/>
-<script>window.location.replace({page!r});</script>
+<script nonce="{nonce}">window.location.replace({page!r});</script>
 </head>
 <body style="font-family:system-ui,sans-serif;background:#fff;color:#333;text-align:center;padding:3rem">
 <p>Opening this sprite on <a href="{page_url}">PixelGarage</a>…</p>
 </body>
 </html>"""
-    return HTMLResponse(content=doc_html)
+    return HTMLResponse(content=doc_html, headers={
+        "Content-Security-Policy": (
+            f"default-src 'self'; script-src 'nonce-{nonce}'; "
+            "style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'"
+        )
+    })
 
 
 
@@ -567,6 +573,7 @@ async def garage_share_page(share_id: str, request: Request):
 
     t, d = html.escape(title), html.escape(desc)
     page_url = html.escape(page)
+    nonce = secrets.token_urlsafe(16)
     doc_html = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -588,10 +595,15 @@ async def garage_share_page(share_id: str, request: Request):
 <meta name="twitter:image" content="{img}"/>
 <link rel="canonical" href="{page_url}"/>
 <meta http-equiv="refresh" content="0; url={page_url}"/>
-<script>window.location.replace({page!r});</script>
+<script nonce="{nonce}">window.location.replace({page!r});</script>
 </head>
 <body style="font-family:system-ui,sans-serif;background:#fff;color:#333;text-align:center;padding:3rem">
 <p>Opening this garage on <a href="{page_url}">PixelGarage</a>…</p>
 </body>
 </html>"""
-    return HTMLResponse(content=doc_html)
+    return HTMLResponse(content=doc_html, headers={
+        "Content-Security-Policy": (
+            f"default-src 'self'; script-src 'nonce-{nonce}'; "
+            "style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'"
+        )
+    })

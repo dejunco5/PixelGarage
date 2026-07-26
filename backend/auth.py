@@ -124,6 +124,14 @@ async def verify_password(plain: str, hashed: str) -> bool:
     return await asyncio.to_thread(_verify_password_sync, plain, hashed)
 
 
+# Precomputed once at import: a bcrypt hash of a random, never-known secret. Used
+# ONLY to equalize login/registration response timing when an account is missing
+# or has no password, so bcrypt work happens on every attempt regardless of
+# whether the email exists (defeats timing-based user enumeration). It can never
+# authenticate anyone — the caller still requires a real user row and stored hash.
+DUMMY_PASSWORD_HASH = _hash_password_sync(secrets.token_urlsafe(32))
+
+
 def hash_token(raw: str) -> str:
     """SHA-256 of a session token, stored at rest so a DB read alone can't reuse
     sessions. Fast hash is correct here: the token is already high-entropy random."""
