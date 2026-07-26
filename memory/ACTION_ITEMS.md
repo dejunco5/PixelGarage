@@ -22,5 +22,6 @@ Code + config are switched to LIVE and verified. The remaining steps are **user 
 
 ## Security (added 2026-07-26)
 - [x] Comprehensive security + privacy audit run; HIGH finding (client-controlled subscription tier) FIXED and verified. Legacy checkout retired, webhook replay window added, PII log scrub, CORS prod origin.
-- [ ] (Low) Full NoSQL-injection trace on non-payment routes.
-- [ ] (Low) Deeper admin BFLA (object-level authorization) review.
+- [x] Full NoSQL-injection trace on non-payment routes — CLEAN, no vulns (allowlisted sorts, escaped regex, scoped queries, Pydantic scalars).
+- [x] Deeper admin BFLA review — SOLID, all /admin/* gated by require_admin; founder/self protections in place.
+- [x] Auto IP-block ENABLED (10 fails/15min -> 24h block); verified triggering. Tune or disable anytime in admin Security tab.
