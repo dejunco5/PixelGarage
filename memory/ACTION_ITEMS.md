@@ -40,11 +40,17 @@ Code + config are switched to LIVE and verified. The remaining steps are **user 
 
 ## Full production env checklist (added 2026-06, names only — never store values here)
 
+CLARIFIED (support-agent authoritative, 2026-06): Emergent AUTO-PROVIDES in prod (no action):
+MONGO_URL + DB_NAME (managed production DB — separate from preview; own Atlas only needed for self-managed high-scale replica set), REACT_APP_BACKEND_URL, EMERGENT_LLM_KEY, backend<->frontend routing.
+=> This is why a bare deploy "just works" and persists data. App RUNS without the manual vars below, but the FEATURES depending on them silently don't work.
+
 MUST set manually in deployment settings (do NOT carry from preview):
-- Data/infra: MONGO_URL, DB_NAME, REDIS_URL, CORS_ORIGINS (real domain, never *), SECRET_KEY (strong unique — missing/weak = broken/insecure sessions)
+- Infra/security: REDIS_URL, CORS_ORIGINS (real domain, never *), SECRET_KEY (strong unique — missing/weak = broken/insecure sessions)
 - Paddle backend (server-only): PADDLE_ENV=production, PADDLE_API_BASE, PADDLE_API_KEY, PADDLE_WEBHOOK_SECRET, PADDLE_PRO_PRODUCT_ID, PADDLE_SUPPORTER_PRODUCT_ID, PADDLE_PRO_MONTH_PRICE_ID, PADDLE_PRO_YEAR_PRICE_ID, PADDLE_SUPPORTER_MONTH_PRICE_ID, PADDLE_SUPPORTER_YEAR_PRICE_ID
 - Paddle frontend (public): REACT_APP_PADDLE_ENV=production, REACT_APP_PADDLE_CLIENT_TOKEN, REACT_APP_PADDLE_PRO_MONTH_PRICE_ID, REACT_APP_PADDLE_PRO_YEAR_PRICE_ID, REACT_APP_PADDLE_SUPPORTER_MONTH_PRICE_ID, REACT_APP_PADDLE_SUPPORTER_YEAR_PRICE_ID
 - AI/email/push: AI_PROVIDER, GEMINI_API_KEY, OPENAI_API_KEY, RESEND_API_KEY, RESEND_FROM, REPLY_TO, ADMIN_INBOX, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (REUSE preview keys or push subs invalidate), VAPID_SUBJECT, BOOTSTRAP_ADMIN_EMAIL, APP_URL (prod URL), REACT_APP_ADSENSE_CLIENT (only if using ads)
+
+Boot-time guard (backend/core/config.py): when PADDLE_ENV=production the backend REFUSES to start if any Paddle key/price ID is missing, SECRET_KEY unset, or CORS_ORIGINS still has localhost. MONGO_URL/DB_NAME/PADDLE_ENV/SECRET_KEY already fail loud.
 
 Verify/conditional:
 - STRIPE_API_KEY — legacy; app uses Paddle now. Omit unless a Stripe path is still live.
