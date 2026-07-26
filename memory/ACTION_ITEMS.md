@@ -1,0 +1,21 @@
+# PixelGarage — Running Action Items
+
+A living checklist of outstanding tasks. Check items off (`[x]`) as they're done; add new ones at the bottom of the relevant section.
+
+---
+
+## Paddle Go-Live (added 2026-07-26)
+
+Code + config are switched to LIVE and verified. The remaining steps are **user actions in the Paddle dashboard (vendors.paddle.com)** plus a deploy. Real customers cannot be charged until these are done.
+
+- [ ] **Approve domain** — Paddle → Checkout → Website approval → submit `pixelgarage.net` (and any other checkout subdomain). Until approved, the live checkout overlay will not load.
+- [ ] **Set Default Payment Link** — Paddle → Checkout → Checkout settings → point it at the live checkout page on the approved domain (not localhost).
+- [ ] **Complete business/KYC verification** — so the account can accept live payments.
+- [ ] **Deploy** the current build to production (`pixelgarage.net`).
+- [ ] **Live end-to-end test** (after domain approved + deployed):
+  - [ ] Make one real purchase → confirm the tier activates and `/welcome` shows access.
+  - [ ] Test cancel via the Settings → Membership → "Manage / cancel subscription" (Paddle portal).
+  - [ ] Test a refund → confirm access auto-revokes.
+- [ ] After go-live confirmed: consider whether preview `.env` should be moved back to sandbox for safe future testing (currently pointed at live per user choice; checkout overlay won't load on the preview domain).
+
+---
