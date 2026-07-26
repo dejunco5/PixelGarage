@@ -69,3 +69,7 @@ Verify/conditional:
 Emergent auto-handles (no action):
 - REACT_APP_BACKEND_URL (auto prod backend URL), EMERGENT_LLM_KEY (platform-injected), WDS_SOCKET_PORT (preview dev-only).
 
+
+## Admin System panel + CDN-for-shares (2026-06) — DONE
+- [x] CDN-for-shares: share polaroid/collage PNGs uploaded to object storage; endpoints 302→/api/media (immutable). render_cache stores media_url. Fallback to inline bytes if storage down. NOTE: preview ingress forces no-store (artifact); prod honors immutable header.
+- [x] Admin System panel: /admin 'System' tab — Redis/DB/email-queue/share-cache health, recent ops-events (ops_alerts now persist to db.ops_events, 30d TTL), email-outbox viewer + per-row/retry-all. Endpoints: GET /admin/system-health, GET /admin/email-outbox, POST /admin/email-outbox/retry (require_admin). Verified iteration_126.json (backend 6/6, frontend 100%).
