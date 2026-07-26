@@ -1,13 +1,23 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Home, Compass } from "lucide-react";
+import { Home, Compass, Shuffle } from "lucide-react";
 import api from "@/lib/api";
 import { LOGO_SRC } from "@/lib/appEnv";
 
 export default function NotFoundPage() {
-  const [sprite, setSprite] = useState(null);
+  const [sprites, setSprites] = useState([]);
+  const [current, setCurrent] = useState(null);
 
-  // Grab a random public sprite so even a dead end feels on-brand and fun.
+  const roll = useCallback((list) => {
+    const pool = list || sprites;
+    if (!pool.length) return;
+    // Prefer a sprite different from the one on screen so a tap always feels
+    // like something changed (unless there's only one to show).
+    const choices = pool.length > 1 && current ? pool.filter((s) => s.id !== current.id) : pool;
+    setCurrent(choices[Math.floor(Math.random() * choices.length)]);
+  }, [sprites, current]);
+
+  // Grab a batch of public sprites so even a dead end feels on-brand and fun.
   useEffect(() => {
     let cancelled = false;
     api
@@ -16,12 +26,15 @@ export default function NotFoundPage() {
         if (cancelled) return;
         const withSprite = (Array.isArray(data) ? data : []).filter((d) => d?.sprite_image);
         if (withSprite.length) {
-          setSprite(withSprite[Math.floor(Math.random() * withSprite.length)]);
+          setSprites(withSprite);
+          setCurrent(withSprite[Math.floor(Math.random() * withSprite.length)]);
         }
       })
       .catch(() => { /* no sprite — the page still stands on its own */ });
     return () => { cancelled = true; };
   }, []);
+
+  const canShuffle = sprites.length > 1;
 
   return (
     <div
@@ -40,24 +53,41 @@ export default function NotFoundPage() {
         </span>
       </Link>
 
-      {sprite && (
-        <div data-testid="notfound-sprite" className="flex flex-col items-center gap-1.5">
-          <div className="rounded-2xl border-2 border-b-4 border-border bg-card p-3 shadow-sm">
+      {current && (
+        <div data-testid="notfound-sprite" className="flex flex-col items-center gap-2">
+          <button
+            type="button"
+            data-testid="notfound-sprite-btn"
+            onClick={() => roll()}
+            disabled={!canShuffle}
+            title={canShuffle ? "Roll a new car" : undefined}
+            className={`rounded-2xl border-2 border-b-4 border-border bg-card p-3 shadow-sm transition-transform ${canShuffle ? "cursor-pointer hover:-translate-y-0.5 hover:border-primary active:translate-y-0" : "cursor-default"}`}
+          >
             <img
-              src={sprite.sprite_image}
-              alt={`${sprite.make || ""} ${sprite.model || ""} pixel sprite`}
+              src={current.sprite_image}
+              alt={`${current.make || ""} ${current.model || ""} pixel sprite`}
               data-testid="notfound-sprite-img"
               style={{ imageRendering: "pixelated" }}
               className="h-28 w-40 object-contain sm:h-32 sm:w-48"
             />
-          </div>
+          </button>
           <p className="font-vt323 text-sm uppercase tracking-widest text-muted-foreground">
             You found a wild{" "}
             <span className="text-foreground">
-              {[sprite.make, sprite.model].filter(Boolean).join(" ") || "sprite"}
+              {[current.make, current.model].filter(Boolean).join(" ") || "sprite"}
             </span>{" "}
             instead
           </p>
+          {canShuffle && (
+            <button
+              type="button"
+              data-testid="notfound-shuffle-btn"
+              onClick={() => roll()}
+              className="flex items-center gap-1.5 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70"
+            >
+              <Shuffle className="h-3.5 w-3.5" /> Roll another
+            </button>
+          )}
         </div>
       )}
 
