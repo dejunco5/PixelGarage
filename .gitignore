@@ -32,6 +32,12 @@ dist/
 dist
 
 # Environment files (comprehensive coverage)
+# NOTE: .env is git-ignored so secrets never reach GitHub. For Emergent
+# production, set these values in Deploy -> environment variables instead
+# (the platform injects them at runtime). Preview uses the local .env files.
+.env
+.env.*
+*.env
 
 *token.json*
 *credentials.json*
