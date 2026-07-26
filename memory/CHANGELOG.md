@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-06 — Code-review fixes (functional hardening)
+- **Email send timeout (MEDIUM):** `services/email.py` send now wraps `resend.Emails.send` in `asyncio.wait_for(..., timeout=20)`, so a stalled/half-open connection fails + re-queues instead of blocking the sequential outbox worker (which gates verification/reset emails).
+- **Scan orphan guard (LOW/MED):** `routes/scan.py` `_process_scan` now claims the job first (`status processing→done`) and only inserts the `car_records` doc when the claim matched — so a scan finishing right after the reaper timed it out no longer leaves an uncollected orphan record. Verified: reaped-job claim no-ops, live-job claim succeeds.
+- **Media byte-counter (LOW):** `routes/media.py` `_cache_put` recomputes `_cache_bytes` from cache contents each write, so the LRU size counter can't drift under concurrent same-path misses.
+- **Geo cache LRU (LOW):** `services/geo.py` re-keys a refreshed entry (pop+set) so bounded eviction is a proper oldest-first LRU.
+- **Graceful shutdown (LOW):** added `stop_email_worker()` / `stop_scan_reaper()` and call them (plus pool/executor shutdown) in `server._run_shutdown`, cancelling background loops cleanly on reload.
+- **UsersTab deps comment (LOW):** documented the intentional `search` omission from the segment effect's deps.
+- Verified: backend imports + health 200, media 200, frontend compiles, orphan-guard claim logic unit-checked.
+
+
 ## 2026-06 — P3 hardening: allowlist notifPrefs keys
 - Post-audit hardening (audit P3 #2): `SettingsUpdate.notifPrefs` (`models/schemas.py`) now has a `field_validator` that filters to the 9 known notification-category keys (reactions, follows, spotlight, leaderboard, badges, quests, streaks, digest, pro). Arbitrary / dotted / `$`-prefixed keys are silently dropped before they can be merged into the user's stored `preferences` (defense-in-depth; only ever affected the user's own prefs). Unit-verified: `evil.$key`/`preferences.is_admin`/unknown dropped, legit keys pass. No behavior change for real clients.
 

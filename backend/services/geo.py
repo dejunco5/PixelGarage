@@ -95,8 +95,11 @@ async def fetch_weather(lat: float, lng: float):
             "label": label,
             "icon": icon,
         }
+        # Re-key so a refreshed entry moves to the newest position (dicts keep
+        # insertion order) — makes eviction below a proper oldest-first LRU.
+        _WEATHER_CACHE.pop(key, None)
         _WEATHER_CACHE[key] = (time.time(), result)
-        # Bound the cache: drop expired entries, then oldest, so distinct
+        # Bound the cache: drop expired entries, then the oldest, so distinct
         # coordinates can't grow it without limit.
         if len(_WEATHER_CACHE) > _WEATHER_CACHE_MAX:
             now = time.time()

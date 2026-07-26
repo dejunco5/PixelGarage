@@ -203,6 +203,13 @@ def start_scan_reaper():
         logger.info("scan reaper started")
 
 
+def stop_scan_reaper():
+    global _scan_reaper_task
+    if _scan_reaper_task is not None and not _scan_reaper_task.done():
+        _scan_reaper_task.cancel()
+        _scan_reaper_task = None
+
+
 
 async def _process_scan(job_id: str, user: dict, req_data: dict):
     """Background worker: run AI recognition + sprite generation, create the
@@ -301,11 +308,15 @@ async def _process_scan(job_id: str, user: dict, req_data: dict):
         doc = record.model_dump()
         if lat_s is not None and lng_s is not None:
             doc["geo"] = {"type": "Point", "coordinates": [lng_s, lat_s]}
-        await db.car_records.insert_one(doc)
-        await db.scan_jobs.update_one(
+        # Claim the job first; only persist the record if THIS worker still owns
+        # the job (status still "processing"). If the reaper already timed it out,
+        # the claim no-ops and we skip the insert so no orphan record is left.
+        claimed = await db.scan_jobs.update_one(
             {"id": job_id, "status": "processing"},
             {"$set": {"status": "done", "record_id": record.id}},
         )
+        if claimed.modified_count == 1:
+            await db.car_records.insert_one(doc)
     except Exception as e:
         logger.error(f"Scan job {job_id} failed: {e}")
         # Refund the reserved scan quota so a failed recognition doesn't count

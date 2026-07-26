@@ -359,6 +359,11 @@ async def _run_startup():
 def _run_shutdown():
     from core.render_pool import shutdown_pool
     from core.executors import shutdown_io_executor
+    from services.email import stop_email_worker
+    from routes.scan import stop_scan_reaper
+    # Cancel background loops for a clean (double-processing-free) reload.
+    stop_email_worker()
+    stop_scan_reaper()
     shutdown_pool()
     shutdown_io_executor()
     client.close()

@@ -42,6 +42,9 @@ export default function UsersTab() {
     } catch { /* non-blocking */ }
   }, []);
 
+  // Reload on segment change only. `search` is intentionally omitted from the
+  // deps (the search box has its own submit handler); a segment switch re-runs
+  // with the current search term by design — don't add `search` here.
   useEffect(() => { loadUsers(search, segment); loadUserStats(); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [segment]);
 
