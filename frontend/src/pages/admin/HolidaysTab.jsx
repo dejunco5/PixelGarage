@@ -1,3 +1,28 @@
+import { useState, useEffect, useCallback } from "react";
+import { toast } from "sonner";
+import { ChevronLeft, ChevronRight, AlertTriangle, CalendarDays, Globe, Sparkles, Loader2 } from "lucide-react";
+import api from "@/lib/api";
+import { Badge, EFFECT_LABELS } from "./shared";
+
+export default function HolidaysTab() {
+  const [holidayCal, setHolidayCal] = useState(null);
+  const [calYear, setCalYear] = useState(new Date().getFullYear());
+  const [loading, setLoading] = useState(false);
+
+  const loadHolidayCal = useCallback(async (year) => {
+    setLoading(true);
+    try {
+      const { data } = await api.get(`/admin/holiday-calendar?year=${year}`);
+      setHolidayCal(data);
+    } catch {
+      toast.error("Couldn't load the holiday calendar.");
+    } finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { loadHolidayCal(calYear); }, [calYear, loadHolidayCal]);
+
+  if (loading) return <div className="flex h-40 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  return (
         <div data-testid="admin-holidays">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
@@ -102,3 +127,5 @@
             (badges are still awarded for every matching holiday).
           </p>
         </div>
+  );
+}
