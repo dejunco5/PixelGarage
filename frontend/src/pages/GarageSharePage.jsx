@@ -23,6 +23,7 @@ export default function GarageSharePage() {
   if (error) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-6 text-center">
+        <img src={LOGO_SRC} alt="PixelGarage" data-testid="garage-share-notfound-logo" className="h-9 w-auto" />
         <h1 className="font-fredoka text-3xl font-bold text-foreground">Garage not found</h1>
         <p className="max-w-sm font-nunito text-sm text-muted-foreground">
           This share link may have expired or been removed.
