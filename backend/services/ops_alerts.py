@@ -17,6 +17,16 @@ async def alert(subject: str, detail: dict, throttle_key: str = None, throttle_s
         if not await rate_gate(key, throttle_sec):
             return
         logger.warning("OPS ALERT: %s | %s", subject, detail)
+        # Persist for the admin System panel (best-effort; TTL-purged).
+        try:
+            from core.db import db
+            from datetime import datetime, timezone
+            await db.ops_events.insert_one({
+                "subject": subject, "detail": detail,
+                "created_at": datetime.now(timezone.utc),
+            })
+        except Exception:
+            pass
         from core.config import ADMIN_INBOX
         from services.email import fire_email, _shell, _rows
         body = (

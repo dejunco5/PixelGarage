@@ -7,6 +7,7 @@ import {
   CalendarDays, EyeOff, Eye, Ban, Flag, MapPin, Activity, UserPlus, Heart,
   PartyPopper, ChevronLeft, ChevronRight, AlertTriangle, Sparkles, Globe, Wrench,
   Lock, Unlock, UserX, ShieldQuestion, KeyRound,
+  Server, Database, Mail, RefreshCw,
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -22,6 +23,7 @@ const TABS = [
   { id: "contact", label: "Messages", Icon: MessageSquare },
   { id: "bug", label: "Bug reports", Icon: Bug },
   { id: "security", label: "Security", Icon: Activity },
+  { id: "system", label: "System", Icon: Server },
 ];
 
 // Human-friendly labels + tone for each security-event type.
@@ -59,6 +61,7 @@ function Badge({ children, tone = "muted" }) {
   const tones = {
     primary: "border-primary/40 bg-primary/10 text-primary",
     secondary: "border-secondary/40 bg-secondary/10 text-secondary",
+    destructive: "border-destructive/40 bg-destructive/10 text-destructive",
     muted: "border-border bg-card text-muted-foreground",
   };
   return (
@@ -189,6 +192,10 @@ export default function AdminPage() {
   const [busyIp, setBusyIp] = useState(null);
   const [autoBlock, setAutoBlock] = useState({ auto_block_enabled: false, auto_block_threshold: 10, auto_block_window_min: 15, auto_block_hours: 24 });
   const [savingAutoBlock, setSavingAutoBlock] = useState(false);
+  const [health, setHealth] = useState(null);
+  const [outbox, setOutbox] = useState({ items: [], counts: {} });
+  const [outboxFilter, setOutboxFilter] = useState("");
+  const [busyRetry, setBusyRetry] = useState(null);
 
   const setterFor = (kind) => (kind === "dmca" ? setDmca : kind === "bug" ? setBugs : setContact);
 
@@ -248,6 +255,38 @@ export default function AdminPage() {
       /* non-blocking */
     }
   }, []);
+
+  const loadSystemHealth = useCallback(async () => {
+    try {
+      const { data } = await api.get("/admin/system-health");
+      setHealth(data);
+    } catch {
+      toast.error("Couldn't load system health.");
+    }
+  }, []);
+
+  const loadOutbox = useCallback(async (status = "") => {
+    try {
+      const { data } = await api.get(`/admin/email-outbox?status=${status}`);
+      setOutbox({ items: data.items || [], counts: data.counts || {} });
+    } catch {
+      toast.error("Couldn't load the email queue.");
+    }
+  }, []);
+
+  const retryOutbox = async (payload, key) => {
+    setBusyRetry(key);
+    try {
+      const { data } = await api.post("/admin/email-outbox/retry", payload);
+      toast.success(`Requeued ${data.requeued} email${data.requeued === 1 ? "" : "s"}.`);
+      loadOutbox(outboxFilter);
+      loadSystemHealth();
+    } catch {
+      toast.error("Couldn't requeue. Please try again.");
+    } finally {
+      setBusyRetry(null);
+    }
+  };
 
   const loadHolidayCal = useCallback(async (year) => {
     setLoading(true);
@@ -404,6 +443,7 @@ export default function AdminPage() {
     if (tab === "contact") loadInbox("contact", archived);
     if (tab === "bug") loadInbox("bug", archived);
     if (tab === "security") loadSecurityEvents(securityFilter);
+    if (tab === "system") { loadSystemHealth(); loadOutbox(outboxFilter); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, archived, segment, calYear, securityFilter, user?.is_admin]);
 
@@ -1205,7 +1245,7 @@ export default function AdminPage() {
             )}
           </div>
         </div>
-      ) : (
+      ) : tab === "security" ? (
         <div data-testid="admin-security-panel">
           <div data-testid="admin-security-autoblock" className="mb-5 rounded-xl border-2 border-border bg-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1437,7 +1477,89 @@ export default function AdminPage() {
             )}
           </div>
         </div>
-      )}
+      ) : tab === "system" ? (
+        <div data-testid="admin-system-panel" className="space-y-6">
+          {!health ? (
+            <div className="flex h-40 items-center justify-center">
+              <Loader2 className="h-6 w-6 animate-spin text-primary" />
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div data-testid="admin-health-redis" className="rounded-xl border-2 border-border bg-card p-4">
+                  <div className="mb-1 flex items-center gap-2 text-muted-foreground"><Server className="h-4 w-4" /><span className="font-fredoka text-sm font-semibold">Redis</span></div>
+                  <p className="font-fredoka text-lg font-bold text-foreground">{health.redis.ok ? "Connected" : health.redis.configured ? "Down" : "Not set"}</p>
+                  <p className="font-nunito text-xs text-muted-foreground">{health.redis.ok ? `${health.redis.latency_ms} ms` : "in-memory fallback"}</p>
+                </div>
+                <div data-testid="admin-health-db" className="rounded-xl border-2 border-border bg-card p-4">
+                  <div className="mb-1 flex items-center gap-2 text-muted-foreground"><Database className="h-4 w-4" /><span className="font-fredoka text-sm font-semibold">Database</span></div>
+                  <p className="font-fredoka text-lg font-bold text-foreground">{health.db.ping_ms != null ? `${health.db.ping_ms} ms` : "—"}</p>
+                  <p className="font-nunito text-xs text-muted-foreground">pool {health.db.max_pool_size ?? "—"}{health.db.connections ? ` · ${health.db.connections.current} conns` : ""}</p>
+                </div>
+                <div data-testid="admin-health-outbox" className="rounded-xl border-2 border-border bg-card p-4">
+                  <div className="mb-1 flex items-center gap-2 text-muted-foreground"><Mail className="h-4 w-4" /><span className="font-fredoka text-sm font-semibold">Email queue</span></div>
+                  <p className="font-fredoka text-lg font-bold text-foreground">{(health.email_outbox.queued || 0) + (health.email_outbox.sending || 0)} pending</p>
+                  <p className="font-nunito text-xs text-muted-foreground">{health.email_outbox.failed || 0} failed · {health.email_outbox.sent || 0} sent</p>
+                </div>
+                <div data-testid="admin-health-render" className="rounded-xl border-2 border-border bg-card p-4">
+                  <div className="mb-1 flex items-center gap-2 text-muted-foreground"><Activity className="h-4 w-4" /><span className="font-fredoka text-sm font-semibold">Share cache</span></div>
+                  <p className="font-fredoka text-lg font-bold text-foreground">{health.render_cache_count}</p>
+                  <p className="font-nunito text-xs text-muted-foreground">cached images</p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <h2 className="font-fredoka text-lg font-bold text-foreground">Recent operational events</h2>
+                <button data-testid="admin-system-refresh" onClick={() => { loadSystemHealth(); loadOutbox(outboxFilter); }} className="flex items-center gap-1.5 rounded-lg border-2 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted"><RefreshCw className="h-3.5 w-3.5" /> Refresh</button>
+              </div>
+              <div data-testid="admin-ops-events" className="flex flex-col gap-2">
+                {health.ops_events.length === 0 ? (
+                  <p className="font-nunito text-sm text-muted-foreground">No operational alerts recorded — all quiet.</p>
+                ) : health.ops_events.map((e, i) => (
+                  <div key={i} data-testid={`admin-ops-event-${i}`} className="rounded-xl border-2 border-border bg-card p-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <AlertTriangle className="h-4 w-4 text-amber-500" />
+                      <span className="font-fredoka text-sm font-semibold text-foreground">{e.subject}</span>
+                      <span className="font-nunito text-xs text-muted-foreground">{e.created_at ? new Date(e.created_at).toLocaleString() : ""}</span>
+                    </div>
+                    {e.detail && <pre className="mt-1.5 overflow-x-auto whitespace-pre-wrap break-all font-mono text-xs text-muted-foreground">{JSON.stringify(e.detail)}</pre>}
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-fredoka text-lg font-bold text-foreground">Email queue</h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  {["", "queued", "failed", "sent", "sending"].map((s) => (
+                    <button key={s || "all"} data-testid={`admin-outbox-filter-${s || "all"}`} onClick={() => { setOutboxFilter(s); loadOutbox(s); }} className={`rounded-lg border-2 px-2.5 py-1 font-fredoka text-xs font-semibold transition-colors ${outboxFilter === s ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"}`}>{s ? `${s} (${outbox.counts[s] ?? 0})` : "all"}</button>
+                  ))}
+                  {(outbox.counts.failed || 0) > 0 && (
+                    <button data-testid="admin-outbox-retry-all" disabled={busyRetry === "all"} onClick={() => retryOutbox({ all_failed: true }, "all")} className="flex items-center gap-1.5 rounded-lg border-2 border-primary bg-primary px-3 py-1 font-fredoka text-xs font-semibold text-primary-foreground transition-opacity disabled:opacity-60">{busyRetry === "all" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} Retry all failed</button>
+                  )}
+                </div>
+              </div>
+              <div data-testid="admin-outbox-list" className="flex flex-col gap-2">
+                {outbox.items.length === 0 ? (
+                  <p className="font-nunito text-sm text-muted-foreground">No emails in this view.</p>
+                ) : outbox.items.map((m) => (
+                  <div key={m.id} data-testid={`admin-outbox-item-${m.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-border bg-card p-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge tone={m.status === "sent" ? "secondary" : m.status === "failed" ? "destructive" : "primary"}>{m.status}</Badge>
+                        <span className="truncate font-fredoka text-sm font-semibold text-foreground">{m.subject}</span>
+                      </div>
+                      <p className="mt-0.5 truncate font-nunito text-xs text-muted-foreground">{m.to} · {m.attempts} attempt{m.attempts === 1 ? "" : "s"} · {m.created_at ? new Date(m.created_at).toLocaleString() : ""}</p>
+                    </div>
+                    {(m.status === "failed" || m.status === "queued") && (
+                      <button data-testid={`admin-outbox-retry-${m.id}`} disabled={busyRetry === m.id} onClick={() => retryOutbox({ id: m.id }, m.id)} className="flex shrink-0 items-center gap-1.5 rounded-lg border-2 border-border bg-card px-2.5 py-1 font-fredoka text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted disabled:opacity-60">{busyRetry === m.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} Retry now</button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }
