@@ -787,3 +787,11 @@ Verified by testing agent iter46: 100% frontend, all PASS, zero bugs (incl. real
 - reset-password peeks token before strength check so a weak pw doesn't burn the single-use link.
 - Frontend live meter components/PasswordStrength.jsx wired into register/reset/change (UX + client submit gate).
 - REMAINING audit P3 (NOT requested): theoretical stored-image SSRF DNS-rebinding (own record only, response not returned). Deferred.
+
+---
+## Payments: Paddle LIVE (as of 2026-07-26)
+- Billing model: recurring subscriptions (monthly/yearly), 2 tiers — Pro ($5.99/mo, $59.90/yr) and Supporter ($9.99/mo, $99.90/yr). Pricing page /subscribe (/pro redirects). Success -> /welcome.
+- ENVIRONMENT IS NOW LIVE in preview repo .env (PADDLE_ENV=production, api.paddle.com, live key/token/webhook secret, live price IDs). Frontend price IDs are env-driven (REACT_APP_PADDLE_*_PRICE_ID).
+- Entitlements granted server-side ONLY by verified webhook (HMAC + Paddle IP allowlist). Events handled: transaction.completed, subscription.canceled, adjustment refund/chargeback. Manage/cancel via Paddle customer portal (/api/payments/portal). Retain pwCustomer wired via stored paddle_customer_id.
+- OUTSTANDING before real customers can pay (USER actions in vendors.paddle.com): (1) submit pixelgarage.net under Checkout>Website approval; (2) set Default Payment Link to live checkout page on approved domain; (3) complete business/KYC verification; then DEPLOY, and run 1 real live purchase + verify /welcome grant + test cancel + refund-revoke.
+- Note: checkout overlay will NOT load on the preview domain (not Paddle-approved) — expected; prices/webhooks/policies are testable.

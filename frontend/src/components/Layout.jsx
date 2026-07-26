@@ -440,6 +440,10 @@ export default function Layout() {
           <Link to="/terms" onClick={markScrollTop} className="font-semibold text-primary hover:underline" data-testid="footer-terms-link">
             Terms
           </Link>
+          {" · "}
+          <Link to="/refund" onClick={markScrollTop} className="font-semibold text-primary hover:underline" data-testid="footer-refund-link">
+            Refunds
+          </Link>
         </span>
       </footer>
 

@@ -25,6 +25,7 @@ import WelcomePage from "@/pages/WelcomePage";
 import SettingsPage from "@/pages/SettingsPage";
 import PrivacyPage from "@/pages/PrivacyPage";
 import TermsPage from "@/pages/TermsPage";
+import RefundPage from "@/pages/RefundPage";
 import SharePage from "@/pages/SharePage";
 import GarageSharePage from "@/pages/GarageSharePage";
 import SupportPage from "@/pages/SupportPage";
@@ -51,6 +52,7 @@ function AppRouter() {
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/terms" element={<TermsPage />} />
+      <Route path="/refund" element={<RefundPage />} />
       <Route path="/s/:shareId" element={<SharePage />} />
       <Route path="/gs/:shareId" element={<GarageSharePage />} />
       <Route

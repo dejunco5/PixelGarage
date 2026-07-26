@@ -1767,3 +1767,11 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
 - Retain: store paddle_customer_id from subscription webhook, expose in /auth/me, pass pwCustomer:{id} to initializePaddle via setPaddleCustomer() wired in AuthContext.
 - Webhook IP allowlist (core/paddle_ips.py): fetch {base}/ips (cached 6h), enforce in /webhook/paddle after signature (PADDLE_ENFORCE_IP_ALLOWLIST, default true, fail-open if list unreachable). Uses core.ratelimit.client_ip.
 - Verified: live auth 200; live-secret signature verify/reject OK; IP allowlist (live IP allowed, random/localhost blocked); PricePreview renders LIVE prices on preview ($6.41/$10.69 inc tax). Checkout overlay needs approved domain (expected to not load until pixelgarage.net approved).
+
+## Paddle live — Part 2/3 (verification readiness) (2026-07-26)
+- FIX Terms §6: rewritten for auto-renewing monthly/yearly subscriptions + cancel-anytime (Paddle portal) + 30-day money-back; links to /refund.
+- NEW /refund page (RefundPage.jsx) — Refund & Cancellation Policy (30-day money-back guarantee + 14-day statutory withdrawal note + how refunds issue). Route added; footer "Refunds" link (footer-refund-link) added in Layout.
+- ManageMembership.jsx rewritten: removed legacy one-time/PWYW checkout + amount input + prepaid renewal toggle. Now shows plan status (Admin/Supporter/Pro/Free), "Change plan"→/subscribe, and "Manage / cancel subscription" (membership-manage-btn) opening the Paddle customer portal (only when paddle_customer_id exists).
+- NEW backend POST /api/payments/portal → creates Paddle customer-portal session (POST /customers/{id}/portal-sessions), returns data.urls.general.overview. 404 if no paddle_customer_id; 502 on Paddle error. Verified: 404 (no customer), 502 wiring to LIVE Paddle (bogus id).
+- Verified: /refund + Terms §6 render; Settings membership shows status + manage/cancel + change-plan; footer Refunds link on app pages.
+- Audit result: Ready = HTTPS site + Terms/Privacy/Refund pages linked, PixelGarage LLC named, contact <=2 clicks, product desc + live pricing (auto-matches live catalog). Pending USER dashboard actions: submit pixelgarage.net under Checkout>Website approval; set Default Payment Link on approved domain; complete business/KYC verification; then deploy + one real live purchase + cancel/refund test.
