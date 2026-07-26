@@ -75,6 +75,7 @@ def public_user(user: dict) -> dict:
         "pro_until": user.get("pro_until"),
         "supporter_until": user.get("supporter_until"),
         "supporter_renew": bool(user.get("supporter_renew", True)),
+        "paddle_customer_id": user.get("paddle_customer_id"),
         "created_at": user.get("created_at"),
         "timezone": user.get("timezone"),
         "timezone_manual": bool(user.get("timezone_manual")),

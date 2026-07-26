@@ -6,6 +6,13 @@ const TOKEN = process.env.REACT_APP_PADDLE_CLIENT_TOKEN;
 
 let paddlePromise = null;
 let completeHandler = null;
+let pwCustomerId = null; // Paddle customer id (ctm_...) for Retain; set from auth
+
+/** Set the signed-in user's Paddle customer id BEFORE first checkout so Retain
+ *  (dunning/cancellation) works. Must be the Paddle ctm_ id, not our id/email. */
+export function setPaddleCustomer(id) {
+  pwCustomerId = id || null;
+}
 
 function getPaddle() {
   if (!paddlePromise) {
@@ -17,7 +24,7 @@ function getPaddle() {
     if (!TOKEN) {
       throw new Error("REACT_APP_PADDLE_CLIENT_TOKEN is not set.");
     }
-    paddlePromise = initializePaddle({
+    const opts = {
       environment: ENV,
       token: TOKEN,
       eventCallback: (event) => {
@@ -29,7 +36,10 @@ function getPaddle() {
           cb();
         }
       },
-    });
+    };
+    // Retain: identify the logged-in Paddle customer when we know them.
+    if (pwCustomerId) opts.pwCustomer = { id: pwCustomerId };
+    paddlePromise = initializePaddle(opts);
   }
   return paddlePromise;
 }

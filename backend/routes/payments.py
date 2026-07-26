@@ -10,10 +10,12 @@ from fastapi import APIRouter, HTTPException, Request, Depends
 
 from core.db import db
 from core.deps import current_user
+from core.ratelimit import client_ip
+from core.paddle_ips import is_allowed_ip
 from core.config import (
     PADDLE_API_BASE, PADDLE_API_KEY, PADDLE_WEBHOOK_SECRET,
     PADDLE_PRO_PRODUCT_ID, PADDLE_SUPPORTER_PRODUCT_ID,
-    PRO_PACKAGES, SUPPORTER_MIN_AMOUNT,
+    PRO_PACKAGES, SUPPORTER_MIN_AMOUNT, PADDLE_ENFORCE_IP_ALLOWLIST,
 )
 from models.schemas import CheckoutRequest, MembershipRenewal
 from services.users import user_is_pro, user_is_supporter
@@ -156,6 +158,15 @@ async def paddle_webhook(request: Request):
     sig = request.headers.get("Paddle-Signature", "")
     if not _verify_paddle_signature(raw, sig, PADDLE_WEBHOOK_SECRET):
         raise HTTPException(status_code=401, detail="Invalid signature")
+
+    # Defense-in-depth: only accept deliveries from Paddle's published IPs.
+    # Fails open if the allowlist can't be fetched (signature already verified).
+    if PADDLE_ENFORCE_IP_ALLOWLIST:
+        ip = client_ip(request)
+        allowed = is_allowed_ip(ip)
+        if allowed is False:
+            logger.warning("Rejected Paddle webhook from non-allowlisted IP %s", ip)
+            raise HTTPException(status_code=403, detail="Source IP not allowed")
 
     try:
         event = json.loads(raw)

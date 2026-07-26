@@ -46,6 +46,11 @@ PADDLE_PRICE_TO_TIER = {
 }
 CORS_ORIGINS = os.environ.get('CORS_ORIGINS', 'http://localhost:3000').split(',')
 
+# Reject webhook deliveries whose source IP isn't in Paddle's published range.
+# Signature verification is the primary control; this is defense-in-depth and
+# fails open if Paddle's /ips endpoint can't be reached.
+PADDLE_ENFORCE_IP_ALLOWLIST = os.environ.get('PADDLE_ENFORCE_IP_ALLOWLIST', 'true').lower() == 'true'
+
 # Bootstrap admin — always treated as admin (and Pro); can grant admin to others.
 BOOTSTRAP_ADMIN_EMAIL = (os.environ.get('BOOTSTRAP_ADMIN_EMAIL') or '').lower().strip()
 

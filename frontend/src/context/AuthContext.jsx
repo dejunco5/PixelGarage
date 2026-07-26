@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import api from "@/lib/api";
+import { setPaddleCustomer } from "@/lib/paddle";
 
 const AuthContext = createContext(null);
 
@@ -47,6 +48,11 @@ export function AuthProvider({ children }) {
     if (window.location.hash?.includes("session_id=")) return;
     checkAuth();
   }, [checkAuth]);
+
+  // Keep Paddle Retain aware of the signed-in customer (before any checkout).
+  useEffect(() => {
+    setPaddleCustomer(user?.paddle_customer_id);
+  }, [user?.paddle_customer_id]);
 
   const login = async (email, password) => {
     const { data } = await api.post("/auth/login", { email, password });
