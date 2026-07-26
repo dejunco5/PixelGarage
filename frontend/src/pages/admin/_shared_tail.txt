@@ -1,0 +1,80 @@
+
+// Shared inbox toolbar (Active/Archived filter + Mark-all-read) for the
+// DMCA / Messages / Bug tabs.
+export function InboxToolbar({ kind, archived, setArchived, items, onMarkAllRead }) {
+  const unread = items.filter((x) => !x.read).length;
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="flex rounded-xl border-2 border-border bg-card p-1">
+        <button
+          data-testid={`admin-${kind}-filter-active`}
+          onClick={() => setArchived(false)}
+          className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors ${!archived ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+        >
+          <Inbox className="h-3.5 w-3.5" /> Active
+        </button>
+        <button
+          data-testid={`admin-${kind}-filter-archived`}
+          onClick={() => setArchived(true)}
+          className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors ${archived ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+        >
+          <Archive className="h-3.5 w-3.5" /> Archived
+        </button>
+      </div>
+      {!archived && unread > 0 && (
+        <button
+          data-testid={`admin-${kind}-readall`}
+          onClick={onMarkAllRead}
+          className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-xs"
+        >
+          <CheckCheck className="h-4 w-4" /> Mark all as read
+        </button>
+      )}
+    </div>
+  );
+}
+
+// Self-loading inbox data hook shared by the DMCA / Messages / Bug tabs — each
+// tab fetches its own data on mount so no tab can miss a loader.
+export function useInbox(kind) {
+  const [items, setItems] = useState([]);
+  const [archived, setArchived] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const load = useCallback(async (arch) => {
+    setLoading(true);
+    try {
+      const { data } = await api.get(`/admin/${kind}?archived=${arch}`);
+      if (kind === "dmca") setItems(data.requests || []);
+      else if (kind === "bug") setItems(data.reports || []);
+      else setItems(data.messages || []);
+    } catch {
+      const label = kind === "dmca" ? "DMCA requests" : kind === "bug" ? "bug reports" : "messages";
+      toast.error(`Couldn't load ${label}`);
+    } finally {
+      setLoading(false);
+    }
+  }, [kind]);
+
+  useEffect(() => { load(archived); }, [archived, load]);
+
+  const patchItem = (updated) => {
+    setItems((list) => {
+      if (Boolean(updated.archived) !== archived) return list.filter((x) => x.id !== updated.id);
+      return list.map((x) => (x.id === updated.id ? updated : x));
+    });
+  };
+
+  const markAllRead = async () => {
+    try {
+      await api.post(`/admin/${kind}/read-all`);
+      setItems((list) => list.map((x) => ({ ...x, read: true })));
+      pokeBadge();
+      toast.success("Marked all as read");
+    } catch {
+      toast.error("Couldn't complete that action. Please try again.");
+    }
+  };
+
+  return { items, archived, setArchived, loading, patchItem, markAllRead };
+}

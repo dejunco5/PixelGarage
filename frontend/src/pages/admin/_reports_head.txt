@@ -1,0 +1,77 @@
+import { useState, useEffect, useCallback } from "react";
+import { toast } from "sonner";
+import { Flag, Archive, ArchiveRestore, Eye, Loader2, ShieldCheck, Trash2 } from "lucide-react";
+import api from "@/lib/api";
+import { useConfirm } from "@/context/ConfirmContext";
+import { Badge, pokeBadge } from "./shared";
+
+export default function ReportsTab() {
+  const confirm = useConfirm();
+  const [reports, setReports] = useState([]);
+  const [archived, setArchived] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [busyReport, setBusyReport] = useState(null);
+
+  const loadReports = useCallback(async (arch = false) => {
+    setLoading(true);
+    try {
+      const { data } = await api.get(`/admin/reports?archived=${arch}`);
+      setReports(data.reports || []);
+    } catch {
+      toast.error("Couldn't load reports.");
+    } finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { loadReports(archived); }, [archived, loadReports]);
+
+  const clearReports = async (r) => {
+    const key = `${r.target_type}:${r.target_id}`;
+    setBusyReport(key);
+    try {
+      await api.post("/admin/reports/clear", { target_type: r.target_type, target_id: r.target_id });
+      setReports((list) => list.filter((x) => `${x.target_type}:${x.target_id}` !== key));
+      toast.success("Reports cleared");
+      pokeBadge();
+    } catch {
+      toast.error("Couldn't clear reports. Please try again.");
+    } finally { setBusyReport(null); }
+  };
+
+  const reopenReports = async (r) => {
+    const key = `${r.target_type}:${r.target_id}`;
+    setBusyReport(key);
+    try {
+      await api.post("/admin/reports/reopen", { target_type: r.target_type, target_id: r.target_id });
+      setReports((list) => list.filter((x) => `${x.target_type}:${x.target_id}` !== key));
+      toast.success("Report reopened");
+      pokeBadge();
+    } catch {
+      toast.error("Couldn't reopen that report. Please try again.");
+    } finally { setBusyReport(null); }
+  };
+
+  const deleteReported = async (r) => {
+    const key = `${r.target_type}:${r.target_id}`;
+    const label = r.content?.title || `this ${r.target_type}`;
+    const owner = r.content?.owner_name ? ` from ${r.content.owner_name}'s account` : "";
+    const ok = await confirm({
+      title: `Delete this ${r.target_type}?`,
+      description: `“${label}” will be permanently deleted${owner}. This can't be undone.`,
+      confirmText: "Delete", destructive: true, holdToConfirm: true,
+    });
+    if (!ok) return;
+    setBusyReport(key);
+    const path = r.target_type === "vehicle" ? `/garage/${r.target_id}` : r.target_type === "route" ? `/routes/${r.target_id}` : `/events/${r.target_id}`;
+    try {
+      await api.delete(path);
+      await api.post("/admin/reports/clear", { target_type: r.target_type, target_id: r.target_id });
+      setReports((list) => list.filter((x) => `${x.target_type}:${x.target_id}` !== key));
+      toast.success(`${r.target_type[0].toUpperCase() + r.target_type.slice(1)} deleted`);
+      pokeBadge();
+    } catch {
+      toast.error("Couldn't delete that content. Please try again.");
+    } finally { setBusyReport(null); }
+  };
+
+  if (loading) return <div className="flex h-40 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  return (

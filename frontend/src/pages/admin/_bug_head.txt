@@ -1,0 +1,5 @@
+import { InboxToolbar, ItemActions, useInbox, Badge } from "./shared";
+
+export default function BugTab() {
+  const { items, archived, setArchived, patchItem, markAllRead } = useInbox("bug");
+  return (
