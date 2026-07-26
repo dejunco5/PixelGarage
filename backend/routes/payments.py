@@ -17,8 +17,9 @@ from core.config import (
     PADDLE_API_BASE, PADDLE_API_KEY, PADDLE_WEBHOOK_SECRET,
     PADDLE_PRO_PRODUCT_ID, PADDLE_SUPPORTER_PRODUCT_ID,
     PRO_PACKAGES, SUPPORTER_MIN_AMOUNT, PADDLE_ENFORCE_IP_ALLOWLIST,
+    PADDLE_PRICE_TO_TIER,
 )
-from models.schemas import CheckoutRequest, MembershipRenewal
+from models.schemas import CheckoutRequest, MembershipRenewal, ChangePlanRequest
 from services.users import user_is_pro, user_is_supporter
 from services.payments import process_paid_session, process_refunded_transaction, process_subscription_transaction, process_subscription_canceled
 
@@ -135,6 +136,45 @@ async def customer_portal(user: dict = Depends(current_user)):
     if not overview:
         raise HTTPException(status_code=502, detail="Billing portal is unavailable right now.")
     return {"url": overview}
+
+
+@router.post("/payments/change-plan")
+async def change_plan(req: ChangePlanRequest, user: dict = Depends(current_user)):
+    """Upgrade/downgrade an EXISTING subscription in place (prorated, billed now)
+    instead of opening a second checkout — prevents creating a duplicate
+    subscription and double-billing. Entitlement is still updated server-side by
+    the resulting webhook, not here."""
+    # Only allow switching to one of our known catalog prices.
+    if req.price_id not in PADDLE_PRICE_TO_TIER:
+        raise HTTPException(status_code=400, detail="Unknown plan.")
+    fresh = await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0})
+    sub_id = (fresh or {}).get("paddle_subscription_id")
+    status = (fresh or {}).get("subscription_status")
+    if not sub_id or status != "active":
+        raise HTTPException(
+            status_code=409,
+            detail="No active subscription to change. Please start a subscription from the plans page.",
+        )
+    payload = {
+        "items": [{"price_id": req.price_id, "quantity": 1}],
+        "proration_billing_mode": "prorated_immediately",
+        "on_payment_failure": "prevent_change",
+    }
+    headers = {"Authorization": f"Bearer {PADDLE_API_KEY}", "Content-Type": "application/json"}
+    async with httpx.AsyncClient(timeout=40) as client:
+        resp = await client.patch(
+            f"{PADDLE_API_BASE}/subscriptions/{sub_id}", headers=headers, json=payload
+        )
+    if resp.status_code >= 300:
+        code = _paddle_error_code(resp)
+        logger.error("Paddle change-plan failed: %s (code=%s)", resp.status_code, code)
+        msg = "Couldn't change your plan right now. Please try again."
+        if code in ("subscription_update_when_canceled", "subscription_is_canceled_action_invalid"):
+            msg = "Your subscription is canceled. Please start a new one from the plans page."
+        elif code in ("subscription_locked_pending_changes", "subscription_locked_renewal"):
+            msg = "Your plan can't be changed right now (a renewal or change is in progress). Please try again in a few minutes."
+        raise HTTPException(status_code=502, detail=msg)
+    return {"ok": True}
 
 
 def _verify_paddle_signature(raw_body: bytes, sig_header: str, secret: str) -> bool:
