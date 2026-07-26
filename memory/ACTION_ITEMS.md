@@ -38,3 +38,18 @@ Code + config are switched to LIVE and verified. The remaining steps are **user 
 - [ ] In Emergent DEPLOYMENT settings, set ALL production env vars (they do NOT carry over from preview .env): REDIS_URL, PADDLE_ENV=production, PADDLE_API_KEY, PADDLE_WEBHOOK_SECRET, PADDLE_* product/price IDs, REACT_APP_PADDLE_ENV, REACT_APP_PADDLE_CLIENT_TOKEN, REACT_APP_PADDLE_*_PRICE_ID, CORS_ORIGINS, and MONGO_URL/DB_NAME.
 - [ ] Provision production MongoDB (Atlas replica set) and set its MONGO_URL/DB_NAME in the deploy env (preview DB is dev-only; data is isolated).
 
+## Full production env checklist (added 2026-06, names only — never store values here)
+
+MUST set manually in deployment settings (do NOT carry from preview):
+- Data/infra: MONGO_URL, DB_NAME, REDIS_URL, CORS_ORIGINS (real domain, never *), SECRET_KEY (strong unique — missing/weak = broken/insecure sessions)
+- Paddle backend (server-only): PADDLE_ENV=production, PADDLE_API_BASE, PADDLE_API_KEY, PADDLE_WEBHOOK_SECRET, PADDLE_PRO_PRODUCT_ID, PADDLE_SUPPORTER_PRODUCT_ID, PADDLE_PRO_MONTH_PRICE_ID, PADDLE_PRO_YEAR_PRICE_ID, PADDLE_SUPPORTER_MONTH_PRICE_ID, PADDLE_SUPPORTER_YEAR_PRICE_ID
+- Paddle frontend (public): REACT_APP_PADDLE_ENV=production, REACT_APP_PADDLE_CLIENT_TOKEN, REACT_APP_PADDLE_PRO_MONTH_PRICE_ID, REACT_APP_PADDLE_PRO_YEAR_PRICE_ID, REACT_APP_PADDLE_SUPPORTER_MONTH_PRICE_ID, REACT_APP_PADDLE_SUPPORTER_YEAR_PRICE_ID
+- AI/email/push: AI_PROVIDER, GEMINI_API_KEY, OPENAI_API_KEY, RESEND_API_KEY, RESEND_FROM, REPLY_TO, ADMIN_INBOX, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (REUSE preview keys or push subs invalidate), VAPID_SUBJECT, BOOTSTRAP_ADMIN_EMAIL, APP_URL (prod URL), REACT_APP_ADSENSE_CLIENT (only if using ads)
+
+Verify/conditional:
+- STRIPE_API_KEY — legacy; app uses Paddle now. Omit unless a Stripe path is still live.
+- ENABLE_HEALTH_CHECK — set if deployment health probe expects it.
+
+Emergent auto-handles (no action):
+- REACT_APP_BACKEND_URL (auto prod backend URL), EMERGENT_LLM_KEY (platform-injected), WDS_SOCKET_PORT (preview dev-only).
+
