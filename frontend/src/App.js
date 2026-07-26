@@ -29,6 +29,7 @@ import RefundPage from "@/pages/RefundPage";
 import SharePage from "@/pages/SharePage";
 import GarageSharePage from "@/pages/GarageSharePage";
 import SupportPage from "@/pages/SupportPage";
+import NotFoundPage from "@/pages/NotFoundPage";
 import AdminPage from "@/pages/AdminPage";
 import ConsentBanner from "@/components/ConsentBanner";
 import NavigationManager from "@/components/NavigationManager";
@@ -80,7 +81,7 @@ function AppRouter() {
         <Route path="/support" element={<SupportPage />} />
         <Route path="/admin" element={<AdminPage />} />
       </Route>
-      <Route path="*" element={<Navigate to="/home" replace />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }

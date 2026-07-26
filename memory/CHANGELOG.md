@@ -7,6 +7,9 @@
 - **System auto-refresh**: `SystemTab` polls `/admin/system-health` + `/admin/email-outbox` every 30s **only while mounted** (interval cleared on unmount). A `filterRef` keeps the poll reading the current outbox filter; `setFilter` helper keeps state + ref in sync so the selected filter persists across auto-refresh. Manual Refresh button retained.
 - All existing `data-testid`s and handlers/API calls preserved. Verified in `test_reports/iteration_127.json`: all 8 tabs load their own data, rapid tab switching + logout redirect OK, selected outbox filter persists across a full 32s auto-refresh cycle, zero console errors.
 
+## 2026-06 — Custom branded 404 page
+- Replaced the silent `*` → `/home` redirect with a friendly branded 404 (`frontend/src/pages/NotFoundPage.jsx`): PixelGarage logo (via `LOGO_SRC`), a big pixel-font "404", "This road leads nowhere" copy, and "Back home" (/home) + "Explore the community" (/feed) CTAs. Public route so logged-out visitors see it too. `data-testid`s: notfound-page, notfound-logo-img, notfound-home-btn, notfound-explore-btn. Verified on screen.
+
 ## 2026-06 — Brand consistency sweep (single logo source)
 - Audited every branded screen: login, reset-password, verify-email, share (sprite + garage), app header, and legal pages already pulled the logo from `@/lib/appEnv` `LOGO_SRC` (auto-switches production ↔ TEST-badged preview logo).
 - **Only drift**: the share "not found" (404) branches in `SharePage.jsx` and `GarageSharePage.jsx` showed no logo — added `<img src={LOGO_SRC}>` (data-testids `share-notfound-logo` / `garage-share-notfound-logo`). Verified on screen.

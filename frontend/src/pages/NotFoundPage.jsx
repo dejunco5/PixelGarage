@@ -1,0 +1,51 @@
+import { Link } from "react-router-dom";
+import { Home, Compass } from "lucide-react";
+import { LOGO_SRC } from "@/lib/appEnv";
+
+export default function NotFoundPage() {
+  return (
+    <div
+      data-testid="notfound-page"
+      className="flex min-h-screen flex-col items-center justify-center gap-5 bg-background px-6 py-16 text-center"
+    >
+      <Link to="/home" data-testid="notfound-logo-link" className="flex items-center gap-2">
+        <img
+          src={LOGO_SRC}
+          alt="PixelGarage"
+          data-testid="notfound-logo-img"
+          className="h-10 w-10 rounded-xl border-2 border-border object-cover"
+        />
+        <span className="font-fredoka text-lg font-bold tracking-tight text-foreground">
+          Pixel<span className="text-primary">Garage</span>
+        </span>
+      </Link>
+
+      <p className="font-vt323 text-6xl leading-none tracking-widest text-primary sm:text-7xl">404</p>
+
+      <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+        This road leads nowhere
+      </h1>
+      <p className="max-w-sm font-nunito text-base text-muted-foreground">
+        The page you're looking for took a wrong turn or doesn't exist anymore. Let's get you back
+        to the garage.
+      </p>
+
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
+        <Link
+          to="/home"
+          data-testid="notfound-home-btn"
+          className="btn-primary-cozy flex items-center gap-2 px-6 py-3"
+        >
+          <Home className="h-4 w-4" /> Back home
+        </Link>
+        <Link
+          to="/feed"
+          data-testid="notfound-explore-btn"
+          className="btn-ghost-cozy flex items-center gap-2 px-6 py-3"
+        >
+          <Compass className="h-4 w-4" /> Explore the community
+        </Link>
+      </div>
+    </div>
+  );
+}
