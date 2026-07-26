@@ -222,8 +222,10 @@ async def register(req: RegisterRequest, request: Request, response: Response):
         asyncio.create_task(send_account_exists_email(email, "", False))
         return {"status": "verification_sent", "email": email}
     # Hard gate: no session/cookies until the email is verified. Send the link.
-    base = request.headers.get("origin") or APP_URL
-    await _send_verification(user_id, email, reg_name, base)
+    # Security links are built ONLY from trusted server config (APP_URL), never
+    # from the client-controlled Origin header, so a forged Origin can't point a
+    # genuine reset/verify email at an attacker site (account-takeover vector).
+    await _send_verification(user_id, email, reg_name, APP_URL)
     return {"status": "verification_sent", "email": email}
 
 
@@ -290,8 +292,7 @@ async def login(req: LoginRequest, request: Request, response: Response):
 
     # Hard gate: email accounts must verify before they can sign in.
     if user.get("auth_provider") == "email" and not user.get("email_verified", False):
-        base = request.headers.get("origin") or APP_URL
-        await _send_verification(user["user_id"], email, user.get("name") or "", base)
+        await _send_verification(user["user_id"], email, user.get("name") or "", APP_URL)
         raise HTTPException(
             status_code=403,
             detail={
@@ -388,8 +389,7 @@ async def forgot_password(req: ForgotPasswordRequest, request: Request):
     # Only email/password accounts get a reset link. Google-only accounts and
     # unknown emails fall through to the same generic response (no enumeration).
     if user and user.get("auth_provider") == "email" and user.get("password_hash"):
-        base = request.headers.get("origin") or APP_URL
-        await _send_password_reset(user["user_id"], email, user.get("name") or "", base)
+        await _send_password_reset(user["user_id"], email, user.get("name") or "", APP_URL)
     return {"ok": True}
 
 
@@ -435,8 +435,7 @@ async def resend_verification(req: ResendVerificationRequest, request: Request):
     email = req.email.lower().strip()
     user = await db.users.find_one({"email": email})
     if user and user.get("auth_provider") == "email" and not user.get("email_verified", False):
-        base = request.headers.get("origin") or APP_URL
-        await _send_verification(user["user_id"], email, user.get("name") or "", base)
+        await _send_verification(user["user_id"], email, user.get("name") or "", APP_URL)
     # Generic response — never leak whether an account exists.
     return {"ok": True}
 
