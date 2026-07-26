@@ -28,11 +28,11 @@ def _cache_put(path, content_type, data):
     global _cache_bytes
     if len(data) > _CACHE_MAX_BYTES // 4:
         return  # don't let one huge object dominate the cache
-    if path in _CACHE:
-        _cache_bytes -= len(_CACHE[path][1])
     _CACHE[path] = (content_type, data)
     _CACHE.move_to_end(path)
-    _cache_bytes += len(data)
+    # Recompute the byte total from cache contents so the counter can never
+    # drift under concurrent misses for the same path (cache is tiny, ≤256).
+    _cache_bytes = sum(len(v[1]) for v in _CACHE.values())
     while _CACHE and (_cache_bytes > _CACHE_MAX_BYTES or len(_CACHE) > _CACHE_MAX_ITEMS):
         _, (_, old) = _CACHE.popitem(last=False)
         _cache_bytes -= len(old)

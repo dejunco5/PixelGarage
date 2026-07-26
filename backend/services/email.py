@@ -143,7 +143,9 @@ async def send_email(to, subject: str, html: str, text: str = None,
     if headers:
         params["headers"] = headers
     try:
-        res = await asyncio.to_thread(resend.Emails.send, params)
+        # Hard timeout so a stalled (half-open) connection can't block the
+        # sequential outbox worker indefinitely — it fails here and re-queues.
+        res = await asyncio.wait_for(asyncio.to_thread(resend.Emails.send, params), timeout=20)
         return bool(res and res.get("id"))
     except Exception as e:
         logger.warning("Resend send failed to=%s subject=%r: %s", to, subject, e)
@@ -253,6 +255,13 @@ def start_email_worker():
     if _email_worker_task is None or _email_worker_task.done():
         _email_worker_task = asyncio.create_task(_email_worker_loop())
         logger.info("email outbox worker started")
+
+
+def stop_email_worker():
+    global _email_worker_task
+    if _email_worker_task is not None and not _email_worker_task.done():
+        _email_worker_task.cancel()
+        _email_worker_task = None
 
 
 # --- verification --------------------------------------------------------------
