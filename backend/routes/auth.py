@@ -196,12 +196,13 @@ async def register(req: RegisterRequest, request: Request, response: Response):
         return {"status": "verification_sent", "email": email}
 
     user_id = f"user_{uuid.uuid4().hex[:12]}"
+    pw_hash = await auth_mod.hash_password(req.password)
     doc = {
         "user_id": user_id,
         "email": email,
         "name": reg_name,
         "picture": None,
-        "password_hash": auth_mod.hash_password(req.password),
+        "password_hash": pw_hash,
         "auth_provider": "email",
         "email_verified": False,
         "earned_badges": [],
@@ -258,7 +259,7 @@ async def login(req: LoginRequest, request: Request, response: Response):
         raise HTTPException(status_code=429, detail="Too many failed attempts. Try again in 15 minutes.")
 
     user = await db.users.find_one({"email": email})
-    if not user or not user.get("password_hash") or not auth_mod.verify_password(req.password, user["password_hash"]):
+    if not user or not user.get("password_hash") or not await auth_mod.verify_password(req.password, user["password_hash"]):
         now_iso = datetime.now(timezone.utc).isoformat()
         for key in (identifier, acct_identifier):
             await db.login_attempts.update_one(
@@ -410,7 +411,7 @@ async def reset_password(req: ResetPasswordRequest):
     # clear the email-verification gate (prevents a 'reset but still locked out' trap).
     await db.users.update_one(
         {"user_id": user["user_id"]},
-        {"$set": {"password_hash": auth_mod.hash_password(req.new_password),
+        {"$set": {"password_hash": await auth_mod.hash_password(req.new_password),
                   "email_verified": True,
                   "password_changed_at": now.isoformat()}},
     )

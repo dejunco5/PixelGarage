@@ -1805,3 +1805,8 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
 - Captured subscription_interval (month/year) from webhook price billing_cycle; exposed subscription_interval + paddle_subscription_id + subscription_status in /auth/me.
 - UI: SubscribePage Supporter panel has "Switch to Pro at next renewal" (downgrade-to-pro-btn) with a scheduled-change confirm; Settings Supporter card gained a "Change plan" link to /subscribe. Confirmations use ConfirmContext.
 - Verified: preview/apply guards (400 unknown price, 409 no active sub), upgrade & downgrade both reach Paddle with correct mode (bad_request on bogus sub confirms subscription scope active); Supporter downgrade UI renders. Real proration/amount is testable with a live subscription.
+
+## Scalability fixes: offload CPU-bound work off the event loop (2026-07-26)
+- #1 bcrypt: auth.py hash_password/verify_password are now async, offloading bcrypt to asyncio.to_thread (kept _hash_password_sync/_verify_password_sync). Updated all 6 call sites in routes/auth.py + routes/profile.py to await. Verified: bcrypt round-trip correct (right pw True, wrong/garbage False); no un-awaited call sites remain. No change to hashing algorithm/cost — behavior identical, just non-blocking.
+- #2 PIL image processing offloaded via asyncio.to_thread in the hot paths: routes/scan.py (validate_image, downscale_for_llm, blur_plate_regions) and services/ai.py (get_pg_logo_b64, finalize_sprite, downscale_for_llm in generate_vehicle_blurb). Low-frequency validate_image in events/profile left inline (lightweight format verify).
+- Both verified via compile + backend health + auth round-trip. Feed enrichment already batched (no N+1); rate limits already Mongo-backed (multi-worker safe).

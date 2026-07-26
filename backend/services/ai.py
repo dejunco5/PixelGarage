@@ -465,7 +465,7 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
     pg_logo_b64 = None
     has_plate = bool(sanitize_plate_boxes(car.get("plate_boxes")))
     if has_plate:
-        pg_logo_b64 = get_pg_logo_b64()
+        pg_logo_b64 = await asyncio.to_thread(get_pg_logo_b64)
         if pg_logo_b64:
             logo_clause = (
                 "At the LEFT end of the plate, like a registration seal, place the PixelGarage logo EXACTLY as "
@@ -538,7 +538,7 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
         return None
     if images:
         raw = images[0]
-        return finalize_sprite(raw, background=background or {"mode": "default"}, card_meta=card_meta)
+        return await asyncio.to_thread(finalize_sprite, raw, background=background or {"mode": "default"}, card_meta=card_meta)
     logger.error("Sprite gen returned no image.")
     return None
 
@@ -634,12 +634,13 @@ async def generate_vehicle_blurb(clean_b64: str, car: dict) -> str:
         "Return only the plain paragraph text — no markdown, headings, labels, or quotes."
     )
     try:
+        blurb_img = await asyncio.to_thread(downscale_for_llm, clean_b64)
         resp = await generate_text(
             model_google=GOOGLE_TEXT_MODEL,
             model_emergent=TEXT_FAST_MODEL,
             system=system_message,
             prompt=prompt,
-            images=[(downscale_for_llm(clean_b64), "image/jpeg")],
+            images=[(blurb_img, "image/jpeg")],
         )
     except Exception as e:
         logger.error(f"Vehicle blurb generation failed: {e}")

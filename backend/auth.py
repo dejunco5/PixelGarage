@@ -1,5 +1,6 @@
 import os
 import time
+import asyncio
 import base64
 import secrets
 import hashlib
@@ -103,15 +104,24 @@ def verify_action_token(token: str, purpose: str):
     return user_id, nonce
 
 
-def hash_password(password: str) -> str:
+def _hash_password_sync(password: str) -> str:
     return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
 
-def verify_password(plain: str, hashed: str) -> bool:
+async def hash_password(password: str) -> str:
+    # bcrypt is CPU-bound (~50-100ms); offload so it never blocks the event loop.
+    return await asyncio.to_thread(_hash_password_sync, password)
+
+
+def _verify_password_sync(plain: str, hashed: str) -> bool:
     try:
         return bcrypt.checkpw(plain.encode("utf-8"), hashed.encode("utf-8"))
     except Exception:
         return False
+
+
+async def verify_password(plain: str, hashed: str) -> bool:
+    return await asyncio.to_thread(_verify_password_sync, plain, hashed)
 
 
 def hash_token(raw: str) -> str:
