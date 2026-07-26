@@ -20,6 +20,11 @@ Code + config are switched to LIVE and verified. The remaining steps are **user 
 
 ---
 
+## Security audit P3 hardening (added 2026-06) — DONE
+- [x] Login/register timing enumeration fixed: bcrypt now runs on EVERY attempt via a precomputed `auth.DUMMY_PASSWORD_HASH` ($2b$12$) — login missing/passwordless path (routes/auth.py) and register existing-account path both do dummy bcrypt. Verified: non-existent vs existing-wrong-pw login medians now both ~0.09s (was skipping bcrypt for missing accounts).
+- [x] CSP nonce for the two share HTML pages (routes/share.py /s and /gs): per-response nonce on <script> + route-level Content-Security-Policy header (global middleware setdefault lets it win). Verified header nonce == body nonce; meta-refresh fallback retained; Cloudflare injected script also inherits the nonce.
+- [ ] TRUSTED_PROXY_HOPS (=3: Cloudflare+GCP LB+k8s): verify in PROD after deploy — do a couple failed logins from a KNOWN public IP, then Admin → Security Events; the logged `ip` on those login_failed events must equal your real public IP. If it shows an internal/Cloudflare IP, adjust the hop count and redeploy. (Emergent prod uses the same ingress, so 3 is very likely correct.)
+
 ## Security (added 2026-07-26)
 - [x] Comprehensive security + privacy audit run; HIGH finding (client-controlled subscription tier) FIXED and verified. Legacy checkout retired, webhook replay window added, PII log scrub, CORS prod origin.
 - [x] Full NoSQL-injection trace on non-payment routes — CLEAN, no vulns (allowlisted sorts, escaped regex, scoped queries, Pydantic scalars).

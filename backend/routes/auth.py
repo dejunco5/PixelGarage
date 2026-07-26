@@ -190,6 +190,9 @@ async def register(req: RegisterRequest, request: Request, response: Response):
     # the SAME generic response as a fresh sign-up (no 409, no account mutation).
     existing = await db.users.find_one({"email": email})
     if existing:
+        # Match the bcrypt cost of the new-account path below so response timing
+        # doesn't reveal that this email is already registered.
+        await auth_mod.verify_password(req.password, auth_mod.DUMMY_PASSWORD_HASH)
         is_google = existing.get("auth_provider") == "google" and not existing.get("password_hash")
         fire_email_kwargs = (email, existing.get("name") or "", is_google)
         asyncio.create_task(send_account_exists_email(*fire_email_kwargs))
@@ -259,7 +262,12 @@ async def login(req: LoginRequest, request: Request, response: Response):
         raise HTTPException(status_code=429, detail="Too many failed attempts. Try again in 15 minutes.")
 
     user = await db.users.find_one({"email": email})
-    if not user or not user.get("password_hash") or not await auth_mod.verify_password(req.password, user["password_hash"]):
+    # Always run bcrypt — even for a missing account or a password-less (Google)
+    # account — so response timing never reveals whether the email is registered.
+    # The dummy hash can't authenticate: we still require a real user + stored hash.
+    stored_hash = user.get("password_hash") if user else None
+    password_ok = await auth_mod.verify_password(req.password, stored_hash or auth_mod.DUMMY_PASSWORD_HASH)
+    if not user or not stored_hash or not password_ok:
         now_iso = datetime.now(timezone.utc).isoformat()
         for key in (identifier, acct_identifier):
             await db.login_attempts.update_one(
