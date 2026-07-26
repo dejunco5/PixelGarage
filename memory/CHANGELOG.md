@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-06 — P3 hardening: allowlist notifPrefs keys
+- Post-audit hardening (audit P3 #2): `SettingsUpdate.notifPrefs` (`models/schemas.py`) now has a `field_validator` that filters to the 9 known notification-category keys (reactions, follows, spotlight, leaderboard, badges, quests, streaks, digest, pro). Arbitrary / dotted / `$`-prefixed keys are silently dropped before they can be merged into the user's stored `preferences` (defense-in-depth; only ever affected the user's own prefs). Unit-verified: `evil.$key`/`preferences.is_admin`/unknown dropped, legit keys pass. No behavior change for real clients.
+
+
 ## 2026-06 — Post-audit hardening + Launch checklist panel (tested, iteration_128)
 - **Share/OG URL hardening (P3):** `routes/share.py` `_base_url` now returns the trusted `APP_URL` and ignores the client `X-Forwarded-Host`/`-Proto` headers, so a crafted header can't rewrite share links or point OG image URLs at another host. Verified via curl: forged `X-Forwarded-Host: evil.example` → OG/canonical still use APP_URL. (Removed now-unused `re` import.)
 - **Reset Referrer Guard:** new `frontend/src/lib/useNoReferrer.js` injects `<meta name="referrer" content="no-referrer">` while mounted (removed on unmount); called by `ResetPasswordPage` + `VerifyEmailPage` so the single-use token in the URL can't leak via the Referer header to ads/images/analytics. Verified meta present on those pages and removed after navigating away.
