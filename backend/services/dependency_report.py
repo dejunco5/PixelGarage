@@ -24,6 +24,10 @@ _CACHE_TTL = 6 * 3600  # 6h — registries don't move fast; admin can force refr
 _CONCURRENCY = 12
 _HTTP_TIMEOUT = 5
 
+_OSV_BATCH = "https://api.osv.dev/v1/querybatch"
+_OSV_VULN = "https://api.osv.dev/v1/vulns/"
+_SEV_RANK = {"CRITICAL": 0, "HIGH": 1, "MODERATE": 2, "MEDIUM": 2, "LOW": 3, None: 9, "": 9}
+
 
 def _cmp(installed: str, latest: str) -> str:
     """Return up_to_date / outdated / major_outdated / unknown."""
@@ -115,10 +119,83 @@ async def _resolve(ecosystem, items, fetch):
 
 
 def _summarize(rows):
-    s = {"total": len(rows), "up_to_date": 0, "outdated": 0, "major_outdated": 0, "unknown": 0}
+    s = {"total": len(rows), "up_to_date": 0, "outdated": 0, "major_outdated": 0, "unknown": 0, "vulnerable": 0}
     for r in rows:
         s[r["status"]] += 1
+        if r.get("vulnerable"):
+            s["vulnerable"] += 1
     return s
+
+
+def _osv_ecosystem(eco: str) -> str:
+    return "PyPI" if eco == "python" else "npm"
+
+
+async def _osv_detail(client, sem, vid):
+    async with sem:
+        try:
+            r = await client.get(_OSV_VULN + vid, timeout=_HTTP_TIMEOUT)
+            r.raise_for_status()
+            d = r.json()
+            sev = (d.get("database_specific") or {}).get("severity")
+            if not sev:
+                arr = d.get("severity") or []
+                sev = (arr[0].get("type") if arr else None)
+            summary = d.get("summary") or (d.get("details") or "")[:160]
+        except Exception:
+            sev, summary = None, ""
+        return vid, {"id": vid, "severity": (sev or None), "summary": summary,
+                     "url": f"https://osv.dev/vulnerability/{vid}"}
+
+
+async def _enrich_vulns(all_rows):
+    """Cross-reference every installed version against OSV.dev advisories."""
+    rows = [r for r in all_rows if r.get("installed")]
+    if not rows:
+        return
+    queries = [{"version": r["installed"],
+                "package": {"name": r["name"], "ecosystem": _osv_ecosystem(r["ecosystem"])}}
+               for r in rows]
+    async with httpx.AsyncClient(headers={"User-Agent": "PixelGarage-admin"}) as client:
+        id_lists = []
+        for c in range(0, len(queries), 100):
+            chunk = queries[c:c + 100]
+            try:
+                resp = await client.post(_OSV_BATCH, json={"queries": chunk}, timeout=10)
+                resp.raise_for_status()
+                results = resp.json().get("results", [])
+            except Exception:
+                results = []
+            while len(results) < len(chunk):
+                results.append({})
+            for res in results:
+                id_lists.append([v.get("id") for v in (res.get("vulns") or []) if v.get("id")])
+
+        unique_ids = {vid for ids in id_lists for vid in ids}
+        details = {}
+        if unique_ids:
+            sem = asyncio.Semaphore(_CONCURRENCY)
+            pairs = await asyncio.gather(*[_osv_detail(client, sem, v) for v in unique_ids])
+            details = dict(pairs)
+
+    for row, ids in zip(rows, id_lists):
+        advisories = [details.get(i, {"id": i, "severity": None, "summary": "",
+                                       "url": f"https://osv.dev/vulnerability/{i}"}) for i in ids]
+        advisories.sort(key=lambda a: _SEV_RANK.get((a.get("severity") or "").upper(), 9))
+        row["vulnerable"] = len(ids) > 0
+        row["advisories"] = advisories
+        row["max_severity"] = (advisories[0]["severity"] if advisories else None)
+
+
+def _sort_rows(rows):
+    sev = {"CRITICAL": 0, "HIGH": 1, "MODERATE": 2, "MEDIUM": 2, "LOW": 3}
+    st = {"major_outdated": 0, "outdated": 1, "unknown": 2, "up_to_date": 3}
+    rows.sort(key=lambda r: (
+        0 if r.get("vulnerable") else 1,
+        sev.get((r.get("max_severity") or "").upper(), 8),
+        st[r["status"]],
+        r["name"].lower(),
+    ))
 
 
 async def build_report(refresh: bool = False) -> dict:
@@ -132,6 +209,11 @@ async def build_report(refresh: bool = False) -> dict:
         _resolve("python", py_items, _pypi_latest),
         _resolve("node", node_items, _npm_latest),
     )
+    # Cross-reference installed versions against OSV.dev advisories, then re-sort
+    # so vulnerable packages (highest severity first) float to the top.
+    await _enrich_vulns(python_rows + node_rows)
+    _sort_rows(python_rows)
+    _sort_rows(node_rows)
     data = {
         "python": python_rows,
         "node": node_rows,
