@@ -1949,3 +1949,9 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
 - Background heartbeat (start_integrations_heartbeat, wired into server.py lifespan) probes all 8 integrations every 5 min and, via _evaluate_and_alert, raises a throttled ops alert: CRITICAL on "down", WARNING on "degraded" (per-provider 15-min throttle), and an INFO recovery note when a provider clears. Alerts show in Admin System panel + email ADMIN_INBOX.
 - Refined Resend health to RECENT failures (last 6h) so stale outbox history no longer keeps it perpetually "degraded".
 - Verified: endpoint 200 with all 8 providers; alert decision fires critical/warning/recovery correctly (simulated). Temp admin cleaned up.
+
+## 2026-06 (fork) — Admin Dependencies tab
+- New services/dependency_report.py: parses requirements.txt (installed) + package.json/node_modules (installed), queries PyPI + npm registry concurrently (bounded, 6h cache, ?refresh forces rebuild) for latest versions, and flags status (up_to_date/outdated/major_outdated/unknown) via packaging.version.
+- New GET /api/admin/dependencies (require_admin).
+- New Admin "Dependencies" tab (DependenciesTab.jsx, wired in AdminPage.jsx + TABS): Backend/Frontend sections with summary counts (Major/Update/Current/Unknown), sorted rows showing installed → latest + color-coded badges, "Updates only" filter, total-updates chip, and Re-check button. Loads on mount.
+- Verified: report builds in ~1.4s (161 py / 78 node; 89 updates found); endpoint 200; screenshot confirmed tab renders correctly. Temp admin cleaned up.

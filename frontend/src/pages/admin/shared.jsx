@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import {
   ShieldAlert, Users, ShieldCheck, MessageSquare, Check, Circle, Archive,
   ArchiveRestore, Inbox, Bug, PartyPopper, Flag, Activity, Ban, ShieldQuestion,
-  KeyRound, Server, CheckCheck, Rocket,
+  KeyRound, Server, CheckCheck, Rocket, Package,
 } from "lucide-react";
 import api from "@/lib/api";
 
@@ -16,6 +16,7 @@ export const TABS = [
   { id: "bug", label: "Bug reports", Icon: Bug },
   { id: "security", label: "Security", Icon: Activity },
   { id: "system", label: "System", Icon: Server },
+  { id: "deps", label: "Dependencies", Icon: Package },
   { id: "launch", label: "Launch", Icon: Rocket },
 ];
 

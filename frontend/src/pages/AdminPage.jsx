@@ -12,6 +12,7 @@ import ContactTab from "./admin/ContactTab";
 import BugTab from "./admin/BugTab";
 import SecurityTab from "./admin/SecurityTab";
 import SystemTab from "./admin/SystemTab";
+import DependenciesTab from "./admin/DependenciesTab";
 import LaunchTab from "./admin/LaunchTab";
 
 const TAB_COMPONENTS = {
@@ -23,6 +24,7 @@ const TAB_COMPONENTS = {
   bug: BugTab,
   security: SecurityTab,
   system: SystemTab,
+  deps: DependenciesTab,
   launch: LaunchTab,
 };
 
