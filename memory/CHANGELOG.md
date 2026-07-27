@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-06 — Weekly dependency-report admin email + pydantic assessment
+- **Weekly dependency report email** (user request): every Monday 09:00 UTC the backend emails the admin inbox (ADMIN_INBOX, default info@pixelgarage.net) a summary of outdated backend/frontend packages + any open OSV advisories. Vulnerable packages are highlighted (red box, severity + advisory links) and the subject line is prefixed with ⚠ + count when any exist.
+  - `services/dependency_report.py`: `send_weekly_dep_report(force=False)` (atomic per-ISO-week claim in `dep_report_state` so restarts/replicas send at most once/week; force bypasses for testing), `_dep_report_email_html()` (reuses services/email `_shell`/`_esc`), `_report_loop()`/`start_weekly_dep_report()`/`stop_weekly_dep_report()` (hourly wake, weekday+hour gate).
+  - Wired into `server.py` startup/shutdown alongside the existing dep-vuln monitor.
+  - Admin endpoint `POST /api/admin/dependencies/send-report` (admin-gated, force=True) for on-demand test sends.
+  - Frontend `DependenciesTab.jsx`: "Email report" button (data-testid `deps-email-report`) + note that the report auto-sends every Monday.
+  - Verified: direct function call built a 15.9KB HTML email and enqueued it to the durable outbox (info@pixelgarage.net, vulnerable=0); test doc cleaned up. Endpoint returns 403 unauthenticated. py_compile OK, frontend compiled (1 pre-existing warning).
+- **Pydantic bump — NO-OP (already latest)**: pydantic is at 2.13.4, which is the newest release on PyPI. It hard-pins `pydantic-core==2.46.4`; the standalone pydantic-core 2.47.0 has no matching pydantic release yet, so forcing it breaks the pin (the Rust core is version-locked to pydantic). Left as-is — the stack is already fully modern.
+- **Remaining outdated packages — advised HOLD**: openai (2.x major, constrained by emergentintegrations), litellm (custom emergent wheel pin, ledger #24/#30), protobuf 7.x + grpcio/grpcio-status (major, transitive via google/grpc), google-ai-generativelanguage 0.12 (pinned by google-generativeai 0.8.6), huggingface_hub 1.25 (touches rembg AI-segmentation stack). These form an interdependent AI/LLM cluster pinned by emergentintegrations; bumping one risks breaking the others. tqdm 4.70.0 / google-api-core 2.33 / s5cmd are trivial/low-value and can wait.
+
+
 ## 2026-06 — Tier-1 dependency upgrades + bcrypt 5.0.0 (user-approved 1a/2a/3a/4a)
 - **Backend upgraded** (same-major patch/minor): aiohttp 3.14.3, annotated-types 0.8.0, boto3/botocore 1.43.56, certifi 2026.7.22, filelock 3.32.0, google-auth 2.56.2, hf-xet 1.5.2, ImageIO 2.37.4, pandas 3.0.5, platformdirs 4.11.0, proto-plus 1.28.2, regex 2026.7.19, s3transfer 0.19.2, tqdm 4.69.1, typer 0.27.0, websockets 16.1.1, yarl 1.24.5. DB drivers (large same-major jumps, user chose 1a): **motor 3.3.1→3.7.1, pymongo 4.6.3→4.17.0**.
 - **bcrypt 4.1.3 → 5.0.0** (MAJOR, auth-critical). Consulted integration_expert first. bcrypt 5 raises `ValueError` on >72-byte passwords (bcrypt 4 silently truncated). Fix in `backend/auth.py`: `_hash_password_sync`/`_verify_password_sync` now `password.encode('utf-8')[:72]` before `bcrypt.hashpw`/`checkpw` — preserves historical truncation-equivalence so old hashes still verify and long passwords never 500.

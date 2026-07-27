@@ -358,8 +358,10 @@ async def _run_startup():
     from services.integrations_health import start_integrations_heartbeat
     start_integrations_heartbeat()
     # Dependency vulnerability monitor: alert when a new CVE/GHSA lands.
-    from services.dependency_report import start_dep_vuln_monitor
+    from services.dependency_report import start_dep_vuln_monitor, start_weekly_dep_report
     start_dep_vuln_monitor()
+    # Weekly admin email summarizing outdated packages + open OSV advisories.
+    start_weekly_dep_report()
 
 
 def _run_shutdown():
@@ -368,12 +370,13 @@ def _run_shutdown():
     from services.email import stop_email_worker
     from routes.scan import stop_scan_reaper
     from services.integrations_health import stop_integrations_heartbeat
-    from services.dependency_report import stop_dep_vuln_monitor
+    from services.dependency_report import stop_dep_vuln_monitor, stop_weekly_dep_report
     # Cancel background loops for a clean (double-processing-free) reload.
     stop_email_worker()
     stop_scan_reaper()
     stop_integrations_heartbeat()
     stop_dep_vuln_monitor()
+    stop_weekly_dep_report()
     shutdown_pool()
     shutdown_io_executor()
     client.close()

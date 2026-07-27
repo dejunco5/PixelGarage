@@ -169,6 +169,14 @@ async def admin_dependencies(refresh: bool = False, _: dict = Depends(require_ad
     return report
 
 
+@router.post("/admin/dependencies/send-report")
+async def send_dependency_report(_: dict = Depends(require_admin)):
+    """Build the dependency report now and email a summary to the admin inbox.
+    Bypasses the weekly guard so admins can preview/test the report on demand."""
+    from services.dependency_report import send_weekly_dep_report
+    return await send_weekly_dep_report(force=True)
+
+
 @router.get("/admin/integrations-health")
 async def integrations_health(_: dict = Depends(require_admin)):
     """Live health of every external integration PixelGarage depends on. See
