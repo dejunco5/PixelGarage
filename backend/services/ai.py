@@ -307,10 +307,22 @@ def _sprite_angle_clause(t: str) -> str:
         f"original image. "
     )
 
+class ModerationUnavailable(Exception):
+    """Raised when a safety-moderation provider errors out. Callers MUST fail
+    CLOSED (reject the content) so a provider outage can never let unsafe content
+    through. Distinct from a clean/flagged verdict and from moderation being
+    intentionally disabled (no API key configured)."""
+
+
+# User-facing message when the safety check itself can't run (fail-closed).
+MODERATION_UNAVAILABLE_MSG = "Our safety check is temporarily unavailable. Please try again in a moment."
+
+
 async def _openai_moderation_flagged(text: str) -> tuple[bool, str]:
     """Safety check via OpenAI's free moderation endpoint (omni-moderation).
-    Returns (flagged, user_reason). Fails OPEN on any error/missing key so a
-    transient outage never blocks a scan; the Gemini check below is the backup."""
+    Returns (flagged, user_reason). Raises ModerationUnavailable on any provider
+    error so callers FAIL CLOSED. Returns (False, "") only when moderation is
+    intentionally disabled (no API key configured)."""
     if not OPENAI_API_KEY:
         return False, ""
     try:
@@ -331,14 +343,15 @@ async def _openai_moderation_flagged(text: str) -> tuple[bool, str]:
                 return True, "That scene description isn't allowed. Please try a different one."
             return False, ""
     except Exception as e:
-        logger.error(f"OpenAI moderation failed (failing open): {e}")
-        return False, ""
+        logger.error(f"OpenAI moderation failed (failing CLOSED): {e}")
+        raise ModerationUnavailable(str(e))
 
 
 async def openai_moderate_image_flagged(image_b64: str) -> bool:
     """Safety check for a SUBMITTED PHOTO via OpenAI omni-moderation (image input).
-    Returns True if the image is flagged (nsfw/gore/etc.). Fails OPEN on any
-    error/missing key so a transient outage never blocks a legit scan."""
+    Returns True if the image is flagged (nsfw/gore/etc.). Raises
+    ModerationUnavailable on any provider error so the caller FAILS CLOSED. Returns
+    False only when moderation is intentionally disabled (no API key configured)."""
     if not OPENAI_API_KEY:
         return False
     try:
@@ -363,20 +376,23 @@ async def openai_moderate_image_flagged(image_b64: str) -> bool:
                 return True
             return False
     except Exception as e:
-        logger.error(f"OpenAI image moderation failed (failing open): {e}")
-        return False
+        logger.error(f"OpenAI image moderation failed (failing CLOSED): {e}")
+        raise ModerationUnavailable(str(e))
 
 
 async def moderate_user_text(text: str, reject_message: str) -> tuple[bool, str]:
     """Safety-only moderation for a public/persistent user free-text field
     (vehicle notes, route name/notes, event title/details, profile bio/name...).
     Uses OpenAI omni-moderation for obscenity/NSFW/hate/violence. Returns
-    (allowed, reason) with a field-specific reject_message. Fails OPEN on
-    error/missing key so a transient outage never blocks a legit save."""
+    (allowed, reason) with a field-specific reject_message. FAILS CLOSED if the
+    safety check can't run (provider outage) — returns (False, unavailable msg)."""
     text = (text or "").strip()
     if not text:
         return True, ""
-    flagged, _ = await _openai_moderation_flagged(text)
+    try:
+        flagged, _ = await _openai_moderation_flagged(text)
+    except ModerationUnavailable:
+        return False, MODERATION_UNAVAILABLE_MSG
     if flagged:
         return False, reject_message
     return True, ""
@@ -392,11 +408,15 @@ async def moderate_scene_prompt(text: str) -> tuple[bool, str]:
     """Audit a user's free-text scene prompt. Two layers: (1) OpenAI moderation
     for content SAFETY (obscenity/NSFW/hate/violence...), then (2) a Gemini check
     for RELEVANCE (must describe a vehicle background/scene, not change the vehicle
-    or be gibberish). Returns (allowed, reason). Both layers fail OPEN on error."""
+    or be gibberish). Returns (allowed, reason). The SAFETY layer FAILS CLOSED if
+    it can't run; the RELEVANCE layer (not a safety gate) fails open on error."""
     text = (text or "").strip()
     if not text:
         return True, ""
-    flagged, reason = await _openai_moderation_flagged(text)
+    try:
+        flagged, reason = await _openai_moderation_flagged(text)
+    except ModerationUnavailable:
+        return False, MODERATION_UNAVAILABLE_MSG
     if flagged:
         return False, reason
     system_message = (

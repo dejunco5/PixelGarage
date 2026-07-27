@@ -150,11 +150,17 @@ Medium/Low functional issues. Do not regress any control below.
   UNTRUSTED: moderate before use (moderate_scene_prompt / moderate_user_text) and html.escape any
   AI/user text before rendering in emails/share/OG/HTML. Never build a DB query operator from
   AI/user free-text.
+- Safety moderation FAILS CLOSED: if the moderation provider errors, the helpers raise
+  `ModerationUnavailable` and callers REJECT the content (image scan errors out + refunds quota;
+  text/scene saves return a "safety check temporarily unavailable" 400; AI blurb is blanked).
+  "No API key configured" still means moderation is intentionally disabled (allow). Only the
+  scene-prompt RELEVANCE heuristic (Gemini, not a safety gate) fails open.
 
 ## Audit provenance (latest full 21-category audit)
 - 2026-06 fork: full read-only source audit across all 21 categories — VERDICT PASS, no
   Critical/High/Medium. Only 4 P3 defense-in-depth notes, all pre-existing intentional trade-offs:
-  (1) moderation fails OPEN (services/ai.py) so provider errors don't block legit scans;
+  (1) moderation now FAILS CLOSED (2026-06 fork): provider errors raise ModerationUnavailable and
+  callers reject the content — RESOLVED, no longer fail-open;
   (2) Paddle IP allowlist fails OPEN when Paddle /ips is unreachable — HMAC+freshness still
   enforced + critical ops alert fires; (3) legacy pre-SEC-002 stored objects' Content-Type is
   neutralized by CSP script-src 'none' + nosniff; (4) events.py _ics_escape handles \n but not a
