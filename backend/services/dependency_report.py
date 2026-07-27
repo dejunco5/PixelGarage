@@ -296,3 +296,180 @@ def stop_dep_vuln_monitor():
     if _vuln_task is not None and not _vuln_task.done():
         _vuln_task.cancel()
         _vuln_task = None
+
+
+# --- weekly admin dependency report email -----------------------------------
+# A once-a-week summary of outdated packages + any open OSV advisories, emailed
+# to the admin inbox so nobody has to remember to open the dashboard.
+_report_task = None
+_REPORT_CHECK_INTERVAL_SEC = 3600     # wake hourly; the weekday/hour gate + a
+_REPORT_WEEKDAY = 0                    # Monday (0=Mon .. 6=Sun)
+_REPORT_HOUR_UTC = 9                   # 09:00 UTC
+_REPORT_MAX_ROWS = 40                  # cap each ecosystem list in the email
+
+
+def _outdated_rows(rows):
+    return [r for r in rows if r.get("status") in ("outdated", "major_outdated")]
+
+
+def _vuln_rows(rows):
+    return [r for r in rows if r.get("vulnerable")]
+
+
+def _dep_report_email_html(data: dict) -> str:
+    from services.email import _shell, _esc
+    from core.config import APP_URL
+
+    py, node = data.get("python", []), data.get("node", [])
+    ps, ns = data["summary"]["python"], data["summary"]["node"]
+    vuln = _vuln_rows(py) + _vuln_rows(node)
+
+    def _num(sec, key):
+        return sec.get(key, 0)
+
+    parts = []
+    parts.append(
+        f'<p style="margin:0 0 16px;font-size:15px;line-height:1.6;">'
+        f'Weekly snapshot of PixelGarage dependencies. '
+        f'<b>Backend:</b> {_num(ps,"outdated")} outdated, {_num(ps,"major_outdated")} major behind. '
+        f'<b>Frontend:</b> {_num(ns,"outdated")} outdated, {_num(ns,"major_outdated")} major behind.'
+        f'</p>'
+    )
+
+    # Vulnerabilities first (highlighted).
+    if vuln:
+        rows_html = ""
+        for r in vuln:
+            adv = r.get("advisories", [])
+            sev = (r.get("max_severity") or "?")
+            links = ", ".join(
+                f'<a href="{a.get("url")}" style="color:#b23b2e;">{_esc(a.get("id"))}</a>'
+                for a in adv[:4]
+            )
+            rows_html += (
+                f'<tr><td style="padding:6px 8px;border-bottom:1px solid #f0d9d5;">'
+                f'<b>{_esc(r["name"])}</b> <span style="color:#8a8a8a;">({_esc(r["ecosystem"])})</span></td>'
+                f'<td style="padding:6px 8px;border-bottom:1px solid #f0d9d5;">{_esc(sev)}</td>'
+                f'<td style="padding:6px 8px;border-bottom:1px solid #f0d9d5;">{links}</td></tr>'
+            )
+        parts.append(
+            f'<div style="background:#fdecea;border:1px solid #f5c6c0;border-radius:10px;padding:14px 16px;margin:0 0 18px;">'
+            f'<div style="font-weight:700;color:#b23b2e;margin-bottom:8px;">'
+            f'&#9888; {len(vuln)} package(s) with open advisories</div>'
+            f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;">'
+            f'<tr style="text-align:left;color:#8a8a8a;"><th style="padding:4px 8px;">Package</th>'
+            f'<th style="padding:4px 8px;">Severity</th><th style="padding:4px 8px;">Advisories</th></tr>'
+            f'{rows_html}</table></div>'
+        )
+    else:
+        parts.append(
+            '<div style="background:#eaf6ec;border:1px solid #cfe8d4;border-radius:10px;'
+            'padding:12px 16px;margin:0 0 18px;color:#2e7d43;font-weight:600;">'
+            '&#10003; No known vulnerabilities in any installed package.</div>'
+        )
+
+    # Outdated tables per ecosystem.
+    def _table(title, rows):
+        od = _outdated_rows(rows)
+        if not od:
+            return (f'<h2 style="font-family:Fredoka,Arial,sans-serif;font-size:16px;margin:18px 0 8px;">{title}</h2>'
+                    '<p style="margin:0 0 8px;color:#2e7d43;">All up to date.</p>')
+        shown = od[:_REPORT_MAX_ROWS]
+        body = ""
+        for r in shown:
+            tag = "major" if r["status"] == "major_outdated" else "minor"
+            color = "#b23b2e" if tag == "major" else "#8a6d1f"
+            body += (
+                f'<tr><td style="padding:5px 8px;border-bottom:1px solid #eee;">{_esc(r["name"])}</td>'
+                f'<td style="padding:5px 8px;border-bottom:1px solid #eee;color:#8a8a8a;">{_esc(r.get("installed"))}</td>'
+                f'<td style="padding:5px 8px;border-bottom:1px solid #eee;">&rarr; {_esc(r.get("latest"))}</td>'
+                f'<td style="padding:5px 8px;border-bottom:1px solid #eee;color:{color};font-weight:600;">{tag}</td></tr>'
+            )
+        more = (f'<p style="margin:6px 0 0;color:#8a8a8a;font-size:12px;">'
+                f'+ {len(od) - len(shown)} more (see dashboard)</p>') if len(od) > len(shown) else ""
+        return (
+            f'<h2 style="font-family:Fredoka,Arial,sans-serif;font-size:16px;margin:18px 0 8px;">{title} '
+            f'<span style="color:#8a8a8a;font-size:13px;">({len(od)} outdated)</span></h2>'
+            f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;">'
+            f'<tr style="text-align:left;color:#8a8a8a;"><th style="padding:4px 8px;">Package</th>'
+            f'<th style="padding:4px 8px;">Installed</th><th style="padding:4px 8px;">Latest</th>'
+            f'<th style="padding:4px 8px;">Update</th></tr>{body}</table>{more}'
+        )
+
+    parts.append(_table("Backend (Python)", py))
+    parts.append(_table("Frontend (Node)", node))
+    parts.append(
+        f'<div style="margin-top:22px;">'
+        f'<a href="{APP_URL}/admin" style="display:inline-block;background:#ff7a45;color:#fff;'
+        f'text-decoration:none;font-family:Fredoka,Arial,sans-serif;font-weight:700;'
+        f'padding:12px 24px;border-radius:10px;">Open dependency dashboard</a></div>'
+    )
+    footer = ("This is an automated weekly dependency report for PixelGarage admins. "
+              "It is sent to the admin inbox regardless of user email preferences.")
+    return _shell("Weekly dependency report", "".join(parts), footer_html=footer)
+
+
+async def send_weekly_dep_report(force: bool = False) -> dict:
+    """Build the report and email a summary to the admin inbox. Weekly-guarded via
+    an atomic per-ISO-week claim in `dep_report_state` so restarts/replicas send
+    at most once per week. `force=True` bypasses the guard (admin test button)."""
+    from datetime import datetime, timezone
+    from pymongo.errors import DuplicateKeyError
+    from core.db import db
+    from core.config import ADMIN_INBOX
+    from services.email import enqueue_email
+
+    week = datetime.now(timezone.utc).strftime("%G-W%V")
+    if not force:
+        try:
+            res = await db.dep_report_state.update_one(
+                {"_id": "weekly", "last_week": {"$ne": week}},
+                {"$set": {"last_week": week, "updated_at": datetime.now(timezone.utc).isoformat()}},
+                upsert=True,
+            )
+            claimed = res.modified_count > 0 or res.upserted_id is not None
+        except DuplicateKeyError:
+            claimed = False  # another worker/replica already claimed this week
+        if not claimed:
+            return {"sent": False, "reason": "already_sent_this_week", "week": week}
+
+    if not ADMIN_INBOX:
+        return {"sent": False, "reason": "no_admin_inbox"}
+
+    data = await build_report(refresh=True)
+    ps, ns = data["summary"]["python"], data["summary"]["node"]
+    vuln_n = ps.get("vulnerable", 0) + ns.get("vulnerable", 0)
+    subj = "PixelGarage weekly dependency report"
+    if vuln_n:
+        subj = f"\u26a0 {vuln_n} vulnerable dependency(ies) \u2014 PixelGarage weekly report"
+    html = _dep_report_email_html(data)
+    await enqueue_email(ADMIN_INBOX, subj, html)
+    logger.info("weekly dependency report enqueued to %s (week=%s, vulnerable=%d)", ADMIN_INBOX, week, vuln_n)
+    return {"sent": True, "email": ADMIN_INBOX, "week": week, "vulnerable": vuln_n}
+
+
+async def _report_loop():
+    from datetime import datetime, timezone
+    await asyncio.sleep(120)  # let startup settle
+    while True:
+        try:
+            now = datetime.now(timezone.utc)
+            if now.weekday() == _REPORT_WEEKDAY and now.hour == _REPORT_HOUR_UTC:
+                await send_weekly_dep_report()
+        except Exception as e:
+            logger.error("weekly dep report error: %s", e)
+        await asyncio.sleep(_REPORT_CHECK_INTERVAL_SEC)
+
+
+def start_weekly_dep_report():
+    global _report_task
+    if _report_task is None or _report_task.done():
+        _report_task = asyncio.create_task(_report_loop())
+        logger.info("weekly dependency report scheduler started")
+
+
+def stop_weekly_dep_report():
+    global _report_task
+    if _report_task is not None and not _report_task.done():
+        _report_task.cancel()
+        _report_task = None

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
-import { Package, RefreshCw, Loader2, ArrowUpCircle, AlertTriangle, CheckCircle2, HelpCircle, ShieldAlert, ExternalLink } from "lucide-react";
+import { Package, RefreshCw, Loader2, ArrowUpCircle, AlertTriangle, CheckCircle2, HelpCircle, ShieldAlert, ExternalLink, Mail } from "lucide-react";
 import api from "@/lib/api";
 
 const STATUS = {
@@ -123,6 +123,23 @@ export default function DependenciesTab() {
     }
   }, []);
 
+  const [emailing, setEmailing] = useState(false);
+  const sendReport = useCallback(async () => {
+    setEmailing(true);
+    try {
+      const { data } = await api.post("/admin/dependencies/send-report", {}, { timeout: 90000 });
+      if (data?.sent) {
+        toast.success(`Report emailed to ${data.email}${data.vulnerable ? ` (${data.vulnerable} vulnerable)` : ""}`);
+      } else {
+        toast.error("Couldn't send the report — no admin inbox configured.");
+      }
+    } catch {
+      toast.error("Couldn't send the dependency report email.");
+    } finally {
+      setEmailing(false);
+    }
+  }, []);
+
   useEffect(() => { load(false); }, [load]);
 
   const totalUpdates = report
@@ -173,8 +190,20 @@ export default function DependenciesTab() {
           >
             {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} Re-check
           </button>
+          <button
+            data-testid="deps-email-report"
+            onClick={sendReport}
+            disabled={emailing}
+            className="flex items-center gap-1.5 rounded-lg border-2 border-primary bg-primary/10 px-3 py-1.5 font-fredoka text-xs font-semibold text-primary transition-colors hover:bg-primary/20 disabled:opacity-60"
+          >
+            {emailing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Mail className="h-3.5 w-3.5" />} Email report
+          </button>
         </div>
       </div>
+
+      <p className="font-nunito text-xs text-muted-foreground">
+        An automated summary of outdated packages and any new OSV advisories is emailed to the admin inbox every Monday. Use “Email report” to send one now.
+      </p>
 
       {!report ? (
         <div className="flex h-40 flex-col items-center justify-center gap-2">
