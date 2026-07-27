@@ -205,6 +205,53 @@ export default function SystemTab() {
                       </p>
                     )}
                   </div>
+
+                  {storage.object_storage?.ok && (
+                    <div data-testid="storage-objstore" className="mt-4 border-t-2 border-border pt-3">
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <p className="flex items-center gap-2 font-fredoka text-sm font-semibold text-foreground">
+                          <Boxes className="h-4 w-4 text-primary" /> Object storage <span className="font-nunito text-xs text-muted-foreground">(images · {storage.object_storage.count.toLocaleString()} files)</span>
+                        </p>
+                        <span className="font-nunito text-sm">
+                          <span data-testid="objstore-used" className="font-bold text-foreground">{fmtBytes(storage.object_storage.total_bytes)}</span>
+                          {storage.object_storage.total_capacity ? <span className="text-muted-foreground"> of {fmtBytes(storage.object_storage.total_capacity)}</span> : <span className="text-muted-foreground"> used</span>}
+                          {storage.object_storage.percent != null && (
+                            <span className={`ml-2 font-vt323 text-xs uppercase tracking-wider ${storage.object_storage.percent >= 90 ? "text-destructive" : storage.object_storage.percent >= 75 ? "text-amber-600" : "text-emerald-600"}`}>{storage.object_storage.percent}%</span>
+                          )}
+                        </span>
+                      </div>
+                      {storage.object_storage.total_capacity ? (
+                        <div className="mb-2 h-3 w-full overflow-hidden rounded-full bg-muted">
+                          <div className={`h-full ${storage.object_storage.percent >= 90 ? "bg-destructive" : storage.object_storage.percent >= 75 ? "bg-amber-500" : "bg-emerald-500"}`}
+                               style={{ width: `${Math.min(100, storage.object_storage.percent || 0)}%` }} />
+                        </div>
+                      ) : (
+                        <div className="mb-2 flex h-3 w-full overflow-hidden rounded-full bg-muted">
+                          {storage.object_storage.categories.map((c, i) => (
+                            <div key={c.name} className={`h-full ${CAT_DOT[i % CAT_DOT.length]}`}
+                                 title={`${c.name} ${fmtBytes(c.bytes)}`}
+                                 style={{ width: `${storage.object_storage.total_bytes ? (c.bytes / storage.object_storage.total_bytes) * 100 : 0}%` }} />
+                          ))}
+                        </div>
+                      )}
+                      <div data-testid="objstore-categories" className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                        {storage.object_storage.categories.map((c, i) => (
+                          <div key={c.name} data-testid={`objstore-cat-${c.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} className="flex items-center justify-between gap-2 rounded-lg border-2 border-border bg-background/40 px-3 py-1.5">
+                            <span className="flex items-center gap-2 font-nunito text-sm text-foreground">
+                              <span className={`inline-block h-2.5 w-2.5 rounded-full ${CAT_DOT[i % CAT_DOT.length]}`} />
+                              {c.name}
+                            </span>
+                            <span className="font-mono text-xs text-muted-foreground">{fmtBytes(c.bytes)} · {c.count.toLocaleString()} files</span>
+                          </div>
+                        ))}
+                      </div>
+                      {!storage.object_storage.total_capacity && (
+                        <p className="mt-2 font-nunito text-[11px] text-muted-foreground">
+                          Set <span className="font-mono">OBJSTORE_QUOTA_MB</span> to show remaining capacity.{storage.object_storage.truncated ? " (Listing was truncated — total is a partial sum.)" : ""}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 
