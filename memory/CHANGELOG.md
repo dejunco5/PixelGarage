@@ -1930,3 +1930,7 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
 ## 2026-06 (fork) — Full 21-category security audit (read-only)
 - Ran comprehensive security_audit_agent across all 21 requested categories. VERDICT: PASS — no Critical/High/Medium. 4 P3 defense-in-depth notes, all pre-existing intentional trade-offs (moderation fail-open, Paddle IP allowlist fail-open w/ HMAC+freshness+ops alert, legacy Content-Type neutralized by CSP+nosniff, ICS lone-\r). No code changes made.
 - SECURITY_CHECKLIST.md extended to full 21 categories (added 11–21) + audit provenance section.
+
+## 2026-06 (fork) — Moderation now FAILS CLOSED (all safety checks)
+- services/ai.py: safety moderation (_openai_moderation_flagged, openai_moderate_image_flagged) now raises ModerationUnavailable on provider error instead of returning "safe". moderate_user_text / moderate_scene_prompt fail closed (return allowed=False + "safety check temporarily unavailable"). Image scan in routes/scan.py fails the job + refunds quota on ModerationUnavailable. AI blurb is blanked. "No API key" still = moderation disabled (allow). Scene-prompt Gemini RELEVANCE layer (not a safety gate) stays fail-open.
+- Verified via simulated outage: all 4 helpers fail closed, empty text still allowed. Applies everywhere moderate_* is called (scan, garage, events, profile, trips, auth).

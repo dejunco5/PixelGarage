@@ -239,8 +239,21 @@ async def _process_scan(job_id: str, user: dict, req_data: dict):
         clean_b64 = req_data["clean_b64"]
         llm_b64 = await asyncio.to_thread(downscale_for_llm, clean_b64)
         # Safety: OpenAI image moderation on the submitted photo (rejects explicit/
-        # unsafe uploads). Fails open on error so legit scans aren't blocked.
-        if await openai_moderate_image_flagged(llm_b64):
+        # unsafe uploads). FAILS CLOSED — if the safety check can't run we reject
+        # the scan and refund the reserved quota, so an unsafe photo can never
+        # slip through during a moderation-provider outage.
+        from services.ai import ModerationUnavailable
+        try:
+            image_flagged = await openai_moderate_image_flagged(llm_b64)
+        except ModerationUnavailable:
+            await db.scan_events.delete_one({"job_id": job_id})
+            await db.scan_jobs.update_one(
+                {"id": job_id, "status": "processing"},
+                {"$set": {"status": "error",
+                          "error": "Our safety check is temporarily unavailable. Please try again in a moment."}},
+            )
+            return
+        if image_flagged:
             await db.scan_events.delete_one({"job_id": job_id})
             await db.scan_jobs.update_one(
                 {"id": job_id, "status": "processing"},
