@@ -1,8 +1,10 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
-import { Server, Database, Mail, Activity, AlertTriangle, RefreshCw, Loader2, ShieldAlert, Gauge, Boxes, CheckCircle2, XCircle, AlertCircle, CircleDashed, CircleDot } from "lucide-react";
+import { Server, Database, Mail, Activity, AlertTriangle, RefreshCw, Loader2, ShieldAlert, Gauge, Boxes, CheckCircle2, XCircle, AlertCircle, CircleDashed, CircleDot, HardDrive } from "lucide-react";
 import api from "@/lib/api";
 import { Badge } from "./shared";
+
+const CAT_DOT = ["bg-primary", "bg-sky-500", "bg-emerald-500", "bg-amber-500", "bg-violet-500", "bg-rose-500", "bg-teal-500", "bg-orange-500"];
 
 const INT_STATUS = {
   ok:             { label: "Operational", tone: "text-emerald-600", dot: "bg-emerald-500", Icon: CheckCircle2 },
@@ -26,6 +28,7 @@ export default function SystemTab() {
   const [outboxFilter, setOutboxFilter] = useState("");
   const [busyRetry, setBusyRetry] = useState(null);
   const [scanUsage, setScanUsage] = useState(null);
+  const [storage, setStorage] = useState(null);
   const [integrations, setIntegrations] = useState(null);
   const [intLoading, setIntLoading] = useState(false);
   const filterRef = useRef("");
@@ -41,6 +44,13 @@ export default function SystemTab() {
     try {
       const { data } = await api.get("/admin/scan-usage");
       setScanUsage(data);
+    } catch { /* non-critical panel */ }
+  }, []);
+
+  const loadStorage = useCallback(async () => {
+    try {
+      const { data } = await api.get("/admin/storage");
+      setStorage(data);
     } catch { /* non-critical panel */ }
   }, []);
 
@@ -74,14 +84,16 @@ export default function SystemTab() {
     loadSystemHealth();
     loadOutbox(filterRef.current);
     loadScanUsage();
+    loadStorage();
     loadIntegrations();
     const id = setInterval(() => {
       loadSystemHealth();
       loadOutbox(filterRef.current);
       loadScanUsage();
+      loadStorage();
     }, 30000);
     return () => clearInterval(id);
-  }, [loadSystemHealth, loadOutbox, loadScanUsage, loadIntegrations]);
+  }, [loadSystemHealth, loadOutbox, loadScanUsage, loadStorage, loadIntegrations]);
 
   const setFilter = (s) => { setOutboxFilter(s); filterRef.current = s; loadOutbox(s); };
 
@@ -126,40 +138,6 @@ export default function SystemTab() {
                   <div className="mb-1 flex items-center gap-2 text-muted-foreground"><Database className="h-4 w-4" /><span className="font-fredoka text-sm font-semibold">Database</span></div>
                   <p className="font-fredoka text-lg font-bold text-foreground">{health.db.ping_ms != null ? `${health.db.ping_ms} ms` : "—"}</p>
                   <p className="font-nunito text-xs text-muted-foreground">pool {health.db.max_pool_size ?? "—"}{health.db.connections ? ` · ${health.db.connections.current} conns` : ""}</p>
-                  {health.db.storage && (
-                    <div data-testid="admin-health-db-storage" className="mt-3 border-t-2 border-border pt-2">
-                      {health.db.storage.total_bytes ? (
-                        <>
-                          <div className="mb-1 flex items-center justify-between gap-2">
-                            <span className="font-nunito text-xs text-foreground">
-                              <span data-testid="db-storage-used" className="font-bold">{fmtBytes(health.db.storage.used_bytes)}</span> / {fmtBytes(health.db.storage.total_bytes)}
-                            </span>
-                            <span className={`font-vt323 text-[11px] uppercase tracking-wider ${health.db.storage.percent >= 90 ? "text-destructive" : health.db.storage.percent >= 75 ? "text-amber-600" : "text-emerald-600"}`}>
-                              {health.db.storage.percent}%
-                            </span>
-                          </div>
-                          <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                            <div
-                              data-testid="db-storage-bar"
-                              className={`h-full transition-all ${health.db.storage.percent >= 90 ? "bg-destructive" : health.db.storage.percent >= 75 ? "bg-amber-500" : "bg-emerald-500"}`}
-                              style={{ width: `${Math.min(100, health.db.storage.percent || 0)}%` }}
-                            />
-                          </div>
-                          <p className="mt-1 font-nunito text-[11px] text-muted-foreground">
-                            <span data-testid="db-storage-remaining" className="font-semibold text-foreground">{fmtBytes(health.db.storage.remaining_bytes)}</span> free
-                            {" · "}{health.db.storage.source === "disk" ? "volume" : "plan"}
-                            {" · DB data "}{fmtBytes(health.db.storage.data_size)}
-                          </p>
-                        </>
-                      ) : (
-                        <p className="font-nunito text-[11px] text-muted-foreground">
-                          DB data <span className="font-semibold text-foreground">{fmtBytes(health.db.storage.data_size)}</span>
-                          {" · "}{health.db.storage.objects != null ? `${health.db.storage.objects} docs` : ""}
-                          <br />Set <span className="font-mono">DB_QUOTA_MB</span> to show remaining space.
-                        </p>
-                      )}
-                    </div>
-                  )}
                 </div>
                 <div data-testid="admin-health-outbox" className="rounded-xl border-2 border-border bg-card p-4">
                   <div className="mb-1 flex items-center gap-2 text-muted-foreground"><Mail className="h-4 w-4" /><span className="font-fredoka text-sm font-semibold">Email queue</span></div>
@@ -172,6 +150,63 @@ export default function SystemTab() {
                   <p className="font-nunito text-xs text-muted-foreground">cached images</p>
                 </div>
               </div>
+
+              {storage && (
+                <div data-testid="admin-storage-card" className="rounded-xl border-2 border-border bg-card p-4">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="flex items-center gap-2 font-fredoka text-lg font-bold text-foreground">
+                      <HardDrive className="h-5 w-5 text-primary" /> Storage
+                    </h2>
+                    {storage.total_bytes ? (
+                      <span className="font-nunito text-sm text-muted-foreground">
+                        <span data-testid="storage-used" className="font-bold text-foreground">{fmtBytes(storage.used_bytes)}</span>
+                        {" of "}{fmtBytes(storage.total_bytes)} used
+                        <span className={`ml-2 font-vt323 text-xs uppercase tracking-wider ${storage.percent >= 90 ? "text-destructive" : storage.percent >= 75 ? "text-amber-600" : "text-emerald-600"}`}>{storage.percent}%</span>
+                      </span>
+                    ) : (
+                      <span className="font-nunito text-xs text-muted-foreground">No capacity reference — set <span className="font-mono">DB_QUOTA_MB</span></span>
+                    )}
+                  </div>
+
+                  {storage.total_bytes && (
+                    <>
+                      <div data-testid="storage-bar" className="flex h-4 w-full overflow-hidden rounded-full bg-muted">
+                        <div className="h-full bg-primary" title={`Database ${fmtBytes(storage.database_bytes)}`}
+                             style={{ width: `${Math.max(0.5, (storage.database_bytes / storage.total_bytes) * 100)}%` }} />
+                        {storage.other_bytes > 0 && (
+                          <div className="h-full bg-amber-400" title={`Other files ${fmtBytes(storage.other_bytes)}`}
+                               style={{ width: `${(storage.other_bytes / storage.total_bytes) * 100}%` }} />
+                        )}
+                      </div>
+                      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-nunito text-xs text-muted-foreground">
+                        <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm bg-primary" /> Database {fmtBytes(storage.database_bytes)}</span>
+                        {storage.source === "disk" && <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm bg-amber-400" /> Other files {fmtBytes(storage.other_bytes)}</span>}
+                        <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm bg-muted-foreground/30" /> Free {fmtBytes(storage.free_bytes)}</span>
+                      </div>
+                    </>
+                  )}
+
+                  <div className="mt-4 border-t-2 border-border pt-3">
+                    <p className="mb-2 font-fredoka text-sm font-semibold text-foreground">Database breakdown <span className="font-nunito text-xs text-muted-foreground">({fmtBytes(storage.database_bytes)})</span></p>
+                    <div data-testid="storage-categories" className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                      {storage.categories.map((c, i) => (
+                        <div key={c.name} data-testid={`storage-cat-${c.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} className="flex items-center justify-between gap-2 rounded-lg border-2 border-border bg-background/40 px-3 py-1.5">
+                          <span className="flex items-center gap-2 font-nunito text-sm text-foreground">
+                            <span className={`inline-block h-2.5 w-2.5 rounded-full ${CAT_DOT[i % CAT_DOT.length]}`} />
+                            {c.name}
+                          </span>
+                          <span className="font-mono text-xs text-muted-foreground">{fmtBytes(c.bytes)} · {c.count.toLocaleString()} docs</span>
+                        </div>
+                      ))}
+                    </div>
+                    {storage.source === "disk" && (
+                      <p className="mt-2 font-nunito text-[11px] text-muted-foreground">
+                        "Other files" is everything else on the DB volume (OS, packages, logs). Uploaded images live in object storage, counted separately.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
 
               <div data-testid="admin-integrations" className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -231,7 +266,7 @@ export default function SystemTab() {
 
               <div className="flex items-center justify-between">
                 <h2 className="font-fredoka text-lg font-bold text-foreground">Recent operational events</h2>
-                <button data-testid="admin-system-refresh" onClick={() => { loadSystemHealth(); loadOutbox(filterRef.current); loadScanUsage(); }} className="flex items-center gap-1.5 rounded-lg border-2 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted"><RefreshCw className="h-3.5 w-3.5" /> Refresh</button>
+                <button data-testid="admin-system-refresh" onClick={() => { loadSystemHealth(); loadOutbox(filterRef.current); loadScanUsage(); loadStorage(); }} className="flex items-center gap-1.5 rounded-lg border-2 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted"><RefreshCw className="h-3.5 w-3.5" /> Refresh</button>
               </div>
               <div data-testid="admin-ops-events" className="flex flex-col gap-2">
                 {health.ops_events.length === 0 ? (
