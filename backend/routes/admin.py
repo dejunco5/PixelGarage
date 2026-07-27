@@ -77,122 +77,13 @@ async def system_health(_: dict = Depends(require_admin)):
 
 @router.get("/admin/integrations-health")
 async def integrations_health(_: dict = Depends(require_admin)):
-    """Live health of every external integration PixelGarage depends on. Runs
-    light, bounded probes concurrently (cost-free live pings where possible,
-    config-only where a live call would cost money) so an admin can see which
-    providers are up / degraded / misconfigured at a glance."""
-    import asyncio as _asyncio
-    import time as _time
-    import httpx
+    """Live health of every external integration PixelGarage depends on. See
+    services/integrations_health.check_all — a background heartbeat runs the same
+    probes every few minutes and auto-alerts on down/degraded."""
     from datetime import datetime, timezone
-    from core import config as cfg
-
-    now = datetime.now(timezone.utc)
-
-    async def check_mongo():
-        await db.command("ping")
-        return {"status": "ok", "detail": "ping succeeded"}
-
-    async def check_redis():
-        import os
-        if not os.environ.get("REDIS_URL"):
-            return {"status": "not_configured", "detail": "REDIS_URL not set — using per-process in-memory fallback"}
-        from core.cache import _get_redis
-        r = _get_redis()
-        if r is None:
-            return {"status": "down", "detail": "client not initialised"}
-        await r.ping()
-        return {"status": "ok", "detail": "PONG"}
-
-    async def check_storage():
-        from services.storage import init_storage, EMERGENT_KEY
-        if not EMERGENT_KEY:
-            return {"status": "not_configured", "detail": "EMERGENT_LLM_KEY not set"}
-        from core.executors import run_io
-        await run_io(init_storage)
-        return {"status": "ok", "detail": "object store session initialised"}
-
-    async def check_openai():
-        if not cfg.OPENAI_API_KEY:
-            return {"status": "not_configured", "detail": "OPENAI_API_KEY not set — image/text moderation DISABLED"}
-        async with httpx.AsyncClient(timeout=6) as c:
-            r = await c.post(
-                "https://api.openai.com/v1/moderations",
-                headers={"Authorization": f"Bearer {cfg.OPENAI_API_KEY}"},
-                json={"model": "omni-moderation-latest", "input": "ok"},
-            )
-            r.raise_for_status()
-        return {"status": "ok", "detail": "omni-moderation reachable (safety checks live)"}
-
-    async def check_ai_provider():
-        if cfg.AI_PROVIDER == "google":
-            if not cfg.GEMINI_API_KEY:
-                return {"status": "not_configured", "detail": "GEMINI_API_KEY not set"}
-            return {"status": "configured", "detail": "Gemini key set (not live-tested — vision calls are billable)"}
-        if not cfg.EMERGENT_LLM_KEY:
-            return {"status": "not_configured", "detail": "EMERGENT_LLM_KEY not set"}
-        return {"status": "configured", "detail": "Emergent LLM key set (not live-tested — calls are billable)"}
-
-    async def check_paddle():
-        required = {
-            "PADDLE_API_KEY": cfg.PADDLE_API_KEY,
-            "PADDLE_WEBHOOK_SECRET": cfg.PADDLE_WEBHOOK_SECRET,
-            "PADDLE_PRO_MONTH_PRICE_ID": cfg.PADDLE_PRICE_TIERS["pro"]["month"],
-            "PADDLE_PRO_YEAR_PRICE_ID": cfg.PADDLE_PRICE_TIERS["pro"]["year"],
-        }
-        missing = [k for k, v in required.items() if not v]
-        if missing:
-            return {"status": "not_configured", "detail": f"missing: {', '.join(missing)}"}
-        async with httpx.AsyncClient(timeout=6) as c:
-            r = await c.get(
-                f"{cfg.PADDLE_API_BASE}/event-types",
-                headers={"Authorization": f"Bearer {cfg.PADDLE_API_KEY}"},
-            )
-            r.raise_for_status()
-        return {"status": "ok", "detail": f"{cfg.PADDLE_ENV} API reachable + keys set"}
-
-    async def check_resend():
-        if not cfg.RESEND_API_KEY:
-            return {"status": "not_configured", "detail": "RESEND_API_KEY not set — emails won't send"}
-        # Send-only Resend keys 401 on management endpoints, so derive health from
-        # the actual delivery outbox instead of a live management call.
-        sent = await db.email_outbox.count_documents({"status": "sent"})
-        failed = await db.email_outbox.count_documents({"status": "failed"})
-        queued = await db.email_outbox.count_documents({"status": {"$in": ["queued", "sending"]}})
-        detail = f"key set · from {cfg.RESEND_FROM} · {sent} sent · {failed} failed · {queued} pending"
-        if failed > 0 and sent == 0:
-            return {"status": "down", "detail": detail}
-        if failed > 0:
-            return {"status": "degraded", "detail": detail}
-        return {"status": "ok" if sent > 0 else "configured", "detail": detail}
-
-    async def check_vapid():
-        if cfg.VAPID_PUBLIC_KEY and cfg.VAPID_PRIVATE_KEY:
-            return {"status": "configured", "detail": "web push keys set"}
-        return {"status": "not_configured", "detail": "VAPID keys not set — push disabled"}
-
-    async def run_check(name, category, coro):
-        t0 = _time.perf_counter()
-        try:
-            res = await _asyncio.wait_for(coro, timeout=8)
-        except Exception as e:
-            res = {"status": "down", "detail": str(e)[:180] or type(e).__name__}
-        res.setdefault("latency_ms", round((_time.perf_counter() - t0) * 1000, 1))
-        return {"name": name, "category": category, **res}
-
-    results = await _asyncio.gather(
-        run_check("MongoDB", "Core", check_mongo()),
-        run_check("Redis", "Core", check_redis()),
-        run_check("Object storage", "Core", check_storage()),
-        run_check("OpenAI moderation", "AI & safety", check_openai()),
-        run_check("AI provider", "AI & safety", check_ai_provider()),
-        run_check("Paddle billing", "Payments", check_paddle()),
-        run_check("Resend email", "Comms", check_resend()),
-        run_check("Web push (VAPID)", "Comms", check_vapid()),
-    )
-    order = {"down": 0, "degraded": 1, "not_configured": 2, "configured": 3, "ok": 4}
-    results.sort(key=lambda x: order.get(x["status"], 9))
-    return {"integrations": results, "checked_at": now.isoformat()}
+    from services.integrations_health import check_all
+    results = await check_all()
+    return {"integrations": results, "checked_at": datetime.now(timezone.utc).isoformat()}
 
 
 # --- Launch readiness checklist (admin System panel) -------------------------

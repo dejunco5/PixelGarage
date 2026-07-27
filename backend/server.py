@@ -354,6 +354,9 @@ async def _run_startup():
     # Proactively fail + refund scans orphaned by a mid-flight restart.
     from routes.scan import start_scan_reaper
     start_scan_reaper()
+    # Heartbeat: probe every integration periodically + auto-alert on down/degraded.
+    from services.integrations_health import start_integrations_heartbeat
+    start_integrations_heartbeat()
 
 
 def _run_shutdown():
@@ -361,9 +364,11 @@ def _run_shutdown():
     from core.executors import shutdown_io_executor
     from services.email import stop_email_worker
     from routes.scan import stop_scan_reaper
+    from services.integrations_health import stop_integrations_heartbeat
     # Cancel background loops for a clean (double-processing-free) reload.
     stop_email_worker()
     stop_scan_reaper()
+    stop_integrations_heartbeat()
     shutdown_pool()
     shutdown_io_executor()
     client.close()
