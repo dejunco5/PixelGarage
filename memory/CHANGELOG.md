@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-06 — Integrations heartbeat: transient-blip hardening (user chose C)
+- **Investigated a critical "OpenAI moderation DOWN" alert**: root cause was a single transient `ConnectTimeout` at 11:23:24 UTC during a backend restart (from the dependency-upgrade work). Not a real outage — key valid, api.openai.com reachable, live probe ok 3/3, real moderation call works, all 8 integrations healthy. Moderation is fail-closed so no unmoderated content could slip through during the ~1s blip.
+- **Fix (services/integrations_health.py)** so restart-time blips don't page:
+  - (a) `_evaluate_and_alert` now re-verifies any down/degraded result via `_confirm_status` (up to 2 retries, 2s apart) BEFORE alerting — a failure must persist across retries to fire. The admin panel's on-demand `check_all()` stays retry-free/fast.
+  - (b) `_check_openai` HTTP timeout 6→10s; `_run_one` wrapper cap 8→13s so the slowest probe's own timeout isn't cut short (a premature cap looked like an outage).
+  - Added `_CHECK_MAP` (name→fn) to support targeted re-probes.
+- Verified: py_compile OK; unit test confirms a transient (fails once, ok on retry) is suppressed with NO alert while a persistent failure still fires a critical alert; live OpenAI probe ok in 432ms; backend restarted clean, heartbeat running.
+
+
 ## 2026-06 — Weekly dependency-report admin email + pydantic assessment
 - **Weekly dependency report email** (user request): every Monday 09:00 UTC the backend emails the admin inbox (ADMIN_INBOX, default info@pixelgarage.net) a summary of outdated backend/frontend packages + any open OSV advisories. Vulnerable packages are highlighted (red box, severity + advisory links) and the subject line is prefixed with ⚠ + count when any exist.
   - `services/dependency_report.py`: `send_weekly_dep_report(force=False)` (atomic per-ISO-week claim in `dep_report_state` so restarts/replicas send at most once/week; force bypasses for testing), `_dep_report_email_html()` (reuses services/email `_shell`/`_esc`), `_report_loop()`/`start_weekly_dep_report()`/`stop_weekly_dep_report()` (hourly wake, weekday+hour gate).
