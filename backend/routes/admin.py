@@ -200,6 +200,7 @@ LAUNCH_CHECKLIST = [
     {"id": "sec_proxy_hops", "group": "Security & infra", "label": "TRUSTED_PROXY_HOPS validated post-deploy (Security panel shows real client IP)"},
     {"id": "sec_media_cdn", "group": "Security & infra", "label": "/api/media confirmed edge-cached in production (immutable headers honored)"},
     {"id": "sec_resend_domain", "group": "Security & infra", "label": "Resend sending domain verified (SPF/DKIM) — emails land in inbox"},
+    {"id": "storage_quota", "group": "Security & infra", "label": "Confirm real object-storage + DB quotas (via support@emergent.sh) and set OBJSTORE_QUOTA_MB / DB_QUOTA_MB — currently a conservative placeholder"},
     {"id": "ops_webhook_monitor", "group": "Ops & legal", "label": "Monitoring in place for webhook fail-open, payment failures, refunds"},
     {"id": "legal_terms", "group": "Ops & legal", "label": "Legal review of recurring-billing Terms / Privacy / Refund policy"},
     {"id": "smoke_test", "group": "Ops & legal", "label": "Post-deploy smoke test passed (register → verify → scan → subscribe)"},
