@@ -1989,3 +1989,9 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
 - /api/admin/storage now returns object_storage {ok,total_bytes,count,truncated,categories,total_capacity,percent}.
 - Storage card gained an "Object storage (images)" section: total used + file count, bar, and per-category breakdown.
 - Verified: endpoint returns 31.6 MB / 55 files (Sprites 25MB/28, Originals 6MB/21, ...); screenshot confirmed rendering. Temp admin cleaned up.
+
+## 2026-06 (fork) — OBJSTORE_QUOTA_MB placeholder + launch-checklist item
+- Set conservative OBJSTORE_QUOTA_MB=5120 (5 GB placeholder) in backend/.env → object-storage section now shows a capacity bar + % (31.6 MB / 5 GB = 0.6%). MUST be replaced with the real Emergent quota (via support@emergent.sh); also add to production Deploy env vars.
+- Added launch-checklist item "storage_quota" (Security & infra group): confirm real object-storage + DB quotas and set OBJSTORE_QUOTA_MB / DB_QUOTA_MB (currently placeholder). Checklist now 19 items.
+- Note: object-storage pressure alert NOT enabled yet — would false-fire against the placeholder quota; enable once the real number is set.
+- Verified: quota applied (endpoint total_capacity 5 GB, 0.6%), checklist item present; screenshot confirmed capacity bar. Temp admin cleaned up.
