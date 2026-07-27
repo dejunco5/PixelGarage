@@ -50,7 +50,7 @@ async def _check_storage():
 async def _check_openai():
     if not cfg.OPENAI_API_KEY:
         return {"status": "not_configured", "detail": "OPENAI_API_KEY not set — image/text moderation DISABLED"}
-    async with httpx.AsyncClient(timeout=6) as c:
+    async with httpx.AsyncClient(timeout=10) as c:
         r = await c.post(
             "https://api.openai.com/v1/moderations",
             headers={"Authorization": f"Bearer {cfg.OPENAI_API_KEY}"},
@@ -131,11 +131,16 @@ _STATUS_ORDER = {"down": 0, "degraded": 1, "not_configured": 2, "configured": 3,
 async def _run_one(name, category, fn):
     t0 = _time.perf_counter()
     try:
-        res = await asyncio.wait_for(fn(), timeout=8)
+        # 13s cap accommodates the slowest probe's own 10s HTTP timeout without
+        # cutting it short (a premature cap would masquerade as a real outage).
+        res = await asyncio.wait_for(fn(), timeout=13)
     except Exception as e:
         res = {"status": "down", "detail": str(e)[:180] or type(e).__name__}
     res.setdefault("latency_ms", round((_time.perf_counter() - t0) * 1000, 1))
     return {"name": name, "category": category, **res}
+
+
+_CHECK_MAP = {name: (cat, fn) for name, cat, fn in _CHECKS}
 
 
 async def check_all() -> list:
@@ -150,11 +155,34 @@ _last_status: dict = {}
 _task = None
 
 
+async def _confirm_status(item, attempts: int = 2, delay: float = 2.0):
+    """Re-probe a down/degraded integration a few times before trusting the
+    failure. A single transient error (e.g. a ConnectTimeout during a deploy or
+    restart) shouldn't page anyone — only a failure that persists across retries
+    is real. The admin panel's on-demand check_all() stays retry-free (fast)."""
+    name = item["name"]
+    entry = _CHECK_MAP.get(name)
+    if not entry:
+        return item
+    cat, fn = entry
+    for _ in range(attempts):
+        await asyncio.sleep(delay)
+        retry = await _run_one(name, cat, fn)
+        if retry["status"] not in ("down", "degraded"):
+            return retry  # recovered on retry — the first hit was transient
+        item = retry  # keep the freshest failure detail for the alert
+    return item
+
+
 async def _evaluate_and_alert(results: list):
     """Compare each probe result against the last seen status and raise a
-    throttled ops alert on down/degraded (and a recovery note when it clears)."""
+    throttled ops alert on down/degraded (and a recovery note when it clears).
+    Down/degraded results are re-verified (retried) first so a single transient
+    blip never fires a critical page."""
     from services.ops_alerts import alert
     for it in results:
+        if it["status"] in ("down", "degraded"):
+            it.update(await _confirm_status(it))
         name, status = it["name"], it["status"]
         prev = _last_status.get(name)
         if status in ("down", "degraded"):
