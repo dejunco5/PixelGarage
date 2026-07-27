@@ -95,3 +95,67 @@ Medium/Low functional issues. Do not regress any control below.
 - Global security headers + per-response CSP nonce with `script-src 'none'` on backend-rendered
   HTML; Referrer-Policy: no-referrer on reset/verify pages; immutable Cache-Control/ETag on
   /api/media (note: preview ingress may override to no-store — verify on production).
+
+## 11. Data / Storage Access Control (MongoDB — no RLS concept)
+- No SQL/RLS: enforce the equivalent in APPLICATION CODE. Every read/write query MUST be
+  owner-scoped (`user_id`/`creator_id`) or admin-gated. No collection is queryable without the
+  proper ownership/admin filter. Verified across garage, profile, trips, events, social,
+  notifications, push, share, community, scan usage.
+
+## 12. Internal Route / Debug Exposure
+- All `/api/admin/*` sit behind `require_admin` (core/deps.py). No debug/dev scaffolding or
+  unauthenticated introspection endpoints. New admin reads (e.g. /api/admin/scan-usage) MUST also
+  take `Depends(require_admin)`.
+
+## 13. Webhook Signature Verification
+- `/api/webhook/paddle` verifies HMAC signature + 5-min freshness/replay + dynamic IP allowlist
+  BEFORE processing, and derives tier ONLY from the paid price.id (never client custom_data).
+  Any NEW inbound webhook must verify a cryptographic signature before acting.
+
+## 14. Cloud Storage Policies
+- Emergent object store is accessed only through the authenticated app + the `/api/media` proxy;
+  objects are not publicly listable/writable by clients. Store only permanent/collected records
+  (store_if) — the store has NO delete API, so avoid orphaning transient data.
+
+## 15. Frontend Secret Leaks
+- `frontend/src` / bundle may hold ONLY publishable values (REACT_APP_PADDLE_CLIENT_TOKEN, price
+  IDs, REACT_APP_ADSENSE_CLIENT). NEVER put a backend secret, Paddle API key, webhook secret,
+  Resend key, VAPID private key, SECRET_KEY, or DB string under REACT_APP_* / in frontend source.
+
+## 16. Cryptographic Standards
+- Passwords: bcrypt (auth.py hash_password). Session/CSRF/reset/verify tokens: `secrets`/
+  os.urandom, stored hashed (SHA-256) at rest. NO MD5/SHA-1 for any security purpose.
+
+## 17. Dependency Bloat
+- Don't add heavy/redundant packages for trivial logic. Prefer stdlib. Keep requirements.txt /
+  package.json lean; every dep must earn its place (and pass category 5).
+
+## 18. Workflow State Validation
+- Multi-step flows enforce prior steps server-side: password reset token is single-use, consumed
+  atomically (find_one_and_update), invalidates all sessions; email-verification hard-gates login;
+  Paddle entitlement (Pro/Supporter) granted ONLY by the verified webhook, never by a client call.
+  Any new stateful flow must re-check preconditions on the server before mutating state.
+
+## 19. Third-Party Scopes (least privilege)
+- Paddle/Resend/VAPID/LLM keys are backend-only, never logged, scoped to what the feature needs.
+  Don't broaden scopes or move keys client-side.
+
+## 20. Excessive Agency (AI/automation)
+- The AI recognition/moderation pipeline only reads image bytes and writes owner-scoped records.
+  It has NO ability to run destructive/admin DB operations. Keep any future automation hard-capped
+  to owner-scoped, non-admin actions.
+
+## 21. Prompt Injection & AI Output Handling
+- Treat user prompts (scene prompt) AND AI-generated text (vehicle descriptions/blurbs) as
+  UNTRUSTED: moderate before use (moderate_scene_prompt / moderate_user_text) and html.escape any
+  AI/user text before rendering in emails/share/OG/HTML. Never build a DB query operator from
+  AI/user free-text.
+
+## Audit provenance (latest full 21-category audit)
+- 2026-06 fork: full read-only source audit across all 21 categories — VERDICT PASS, no
+  Critical/High/Medium. Only 4 P3 defense-in-depth notes, all pre-existing intentional trade-offs:
+  (1) moderation fails OPEN (services/ai.py) so provider errors don't block legit scans;
+  (2) Paddle IP allowlist fails OPEN when Paddle /ips is unreachable — HMAC+freshness still
+  enforced + critical ops alert fires; (3) legacy pre-SEC-002 stored objects' Content-Type is
+  neutralized by CSP script-src 'none' + nosniff; (4) events.py _ics_escape handles \n but not a
+  lone \r (not exploitable — needs \r\n). None require a code change; revisit only if productizing.

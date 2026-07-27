@@ -1926,3 +1926,7 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
 - New GET /api/scan/usage (current_user): returns {used, ceiling, remaining} for the signed-in user this calendar month (SCAN_MONTHLY_CEILING=165, scans_this_month).
 - ScanPage.jsx: live meter for all real (non-guest) users — "N of 165 scans left this month" with a progress bar (primary → amber at ≤15% remaining → red at 0 with "resets on the 1st"). Loads on mount and refetches after each successful scan. testids: scan-monthly-meter, scan-meter-remaining, scan-meter-bar.
 - Self-tested: endpoint returns correct used/remaining (curl as temp user with 152 seeded scans → remaining 13); Scan page screenshot confirmed amber near-limit meter. Test data cleaned up.
+
+## 2026-06 (fork) — Full 21-category security audit (read-only)
+- Ran comprehensive security_audit_agent across all 21 requested categories. VERDICT: PASS — no Critical/High/Medium. 4 P3 defense-in-depth notes, all pre-existing intentional trade-offs (moderation fail-open, Paddle IP allowlist fail-open w/ HMAC+freshness+ops alert, legacy Content-Type neutralized by CSP+nosniff, ICS lone-\r). No code changes made.
+- SECURITY_CHECKLIST.md extended to full 21 categories (added 11–21) + audit provenance section.
