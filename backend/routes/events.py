@@ -50,6 +50,8 @@ async def _store_cover(user_id, value):
     if isinstance(value, str) and value.startswith("data:"):
         from services.images import validate_image
         validate_image(value, "cover image")
+        from services.ai import moderate_image_or_raise
+        await moderate_image_or_raise(value, "cover image")
         from services.storage import store_value
         return await store_value(f"events/{user_id}", value)
     return value

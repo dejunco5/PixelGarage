@@ -1,8 +1,16 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
-import { Server, Database, Mail, Activity, AlertTriangle, RefreshCw, Loader2, ShieldAlert, Gauge } from "lucide-react";
+import { Server, Database, Mail, Activity, AlertTriangle, RefreshCw, Loader2, ShieldAlert, Gauge, Boxes, CheckCircle2, XCircle, AlertCircle, CircleDashed, CircleDot } from "lucide-react";
 import api from "@/lib/api";
 import { Badge } from "./shared";
+
+const INT_STATUS = {
+  ok:             { label: "Operational", tone: "text-emerald-600", dot: "bg-emerald-500", Icon: CheckCircle2 },
+  configured:     { label: "Configured",  tone: "text-sky-600",     dot: "bg-sky-500",     Icon: CircleDot },
+  degraded:       { label: "Degraded",    tone: "text-amber-600",   dot: "bg-amber-500",   Icon: AlertCircle },
+  not_configured: { label: "Not set",     tone: "text-muted-foreground", dot: "bg-muted-foreground/50", Icon: CircleDashed },
+  down:           { label: "Down",        tone: "text-destructive", dot: "bg-destructive", Icon: XCircle },
+};
 
 export default function SystemTab() {
   const [health, setHealth] = useState(null);
@@ -10,6 +18,8 @@ export default function SystemTab() {
   const [outboxFilter, setOutboxFilter] = useState("");
   const [busyRetry, setBusyRetry] = useState(null);
   const [scanUsage, setScanUsage] = useState(null);
+  const [integrations, setIntegrations] = useState(null);
+  const [intLoading, setIntLoading] = useState(false);
   const filterRef = useRef("");
 
   const loadSystemHealth = useCallback(async () => {
@@ -24,6 +34,20 @@ export default function SystemTab() {
       const { data } = await api.get("/admin/scan-usage");
       setScanUsage(data);
     } catch { /* non-critical panel */ }
+  }, []);
+
+  // Integrations health makes LIVE external calls, so it loads once on mount +
+  // on manual re-check — deliberately NOT part of the 30s auto-poll.
+  const loadIntegrations = useCallback(async () => {
+    setIntLoading(true);
+    try {
+      const { data } = await api.get("/admin/integrations-health");
+      setIntegrations(data);
+    } catch {
+      toast.error("Couldn't run the integrations health check.");
+    } finally {
+      setIntLoading(false);
+    }
   }, []);
 
   const loadOutbox = useCallback(async (status = "") => {
@@ -42,13 +66,14 @@ export default function SystemTab() {
     loadSystemHealth();
     loadOutbox(filterRef.current);
     loadScanUsage();
+    loadIntegrations();
     const id = setInterval(() => {
       loadSystemHealth();
       loadOutbox(filterRef.current);
       loadScanUsage();
     }, 30000);
     return () => clearInterval(id);
-  }, [loadSystemHealth, loadOutbox, loadScanUsage]);
+  }, [loadSystemHealth, loadOutbox, loadScanUsage, loadIntegrations]);
 
   const setFilter = (s) => { setOutboxFilter(s); filterRef.current = s; loadOutbox(s); };
 
@@ -104,6 +129,62 @@ export default function SystemTab() {
                   <p className="font-fredoka text-lg font-bold text-foreground">{health.render_cache_count}</p>
                   <p className="font-nunito text-xs text-muted-foreground">cached images</p>
                 </div>
+              </div>
+
+              <div data-testid="admin-integrations" className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="flex items-center gap-2 font-fredoka text-lg font-bold text-foreground">
+                    <Boxes className="h-5 w-5 text-primary" /> Integrations health
+                  </h2>
+                  <div className="flex items-center gap-3">
+                    {integrations?.checked_at && (
+                      <span className="font-nunito text-xs text-muted-foreground">
+                        checked {new Date(integrations.checked_at).toLocaleTimeString()}
+                      </span>
+                    )}
+                    <button
+                      data-testid="admin-integrations-refresh"
+                      onClick={loadIntegrations}
+                      disabled={intLoading}
+                      className="flex items-center gap-1.5 rounded-lg border-2 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted disabled:opacity-60"
+                    >
+                      {intLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} Re-check
+                    </button>
+                  </div>
+                </div>
+                {!integrations ? (
+                  <div className="flex h-24 items-center justify-center rounded-xl border-2 border-border bg-card">
+                    <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    {integrations.integrations.map((it) => {
+                      const s = INT_STATUS[it.status] || INT_STATUS.not_configured;
+                      const StatusIcon = s.Icon;
+                      return (
+                        <div
+                          key={it.name}
+                          data-testid={`integration-${it.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+                          className="flex flex-col gap-1.5 rounded-xl border-2 border-border bg-card p-4"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate font-fredoka text-sm font-semibold text-foreground">{it.name}</span>
+                            <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${s.dot}`} title={s.label} />
+                          </div>
+                          <div className={`flex items-center gap-1.5 ${s.tone}`}>
+                            <StatusIcon className="h-4 w-4" />
+                            <span className="font-vt323 text-xs uppercase tracking-wider">{s.label}</span>
+                            {it.latency_ms != null && it.status !== "not_configured" && (
+                              <span className="ml-auto font-nunito text-[11px] text-muted-foreground">{it.latency_ms} ms</span>
+                            )}
+                          </div>
+                          <p className="font-nunito text-xs leading-snug text-muted-foreground">{it.detail}</p>
+                          <span className="mt-0.5 font-vt323 text-[10px] uppercase tracking-wider text-muted-foreground/70">{it.category}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center justify-between">

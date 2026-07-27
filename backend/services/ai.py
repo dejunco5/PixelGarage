@@ -380,6 +380,26 @@ async def openai_moderate_image_flagged(image_b64: str) -> bool:
         raise ModerationUnavailable(str(e))
 
 
+async def moderate_image_or_raise(image_value: str, field: str = "image") -> None:
+    """Fail-CLOSED safety check for a user-UPLOADED image (avatar, event cover).
+    Accepts a data URL or raw/clean base64. Raises HTTPException(400) if the image
+    is flagged as unsafe, or 503 if the safety check itself can't run (provider
+    outage) — so an unsafe image can never be stored/served during an outage."""
+    if not image_value or not isinstance(image_value, str):
+        return
+    b64 = image_value.split(",", 1)[1] if image_value.startswith("data:") and "," in image_value else image_value
+    try:
+        llm_b64 = await asyncio.to_thread(downscale_for_llm, b64)
+    except Exception:
+        raise HTTPException(status_code=400, detail=f"That {field} can't be used. Please choose a different one.")
+    try:
+        flagged = await openai_moderate_image_flagged(llm_b64)
+    except ModerationUnavailable:
+        raise HTTPException(status_code=503, detail=MODERATION_UNAVAILABLE_MSG)
+    if flagged:
+        raise HTTPException(status_code=400, detail=f"That {field} can't be used. Please choose a different one.")
+
+
 async def moderate_user_text(text: str, reject_message: str) -> tuple[bool, str]:
     """Safety-only moderation for a public/persistent user free-text field
     (vehicle notes, route name/notes, event title/details, profile bio/name...).

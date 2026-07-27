@@ -162,6 +162,8 @@ async def update_profile(req: ProfileUpdate, user: dict = Depends(current_user))
         if isinstance(pic, str) and pic.startswith("data:"):
             from services.images import validate_image
             validate_image(pic, "avatar")
+            from services.ai import moderate_image_or_raise
+            await moderate_image_or_raise(pic, "avatar")
             from services.storage import store_value
             pic = await store_value(f"avatars/{user['user_id']}", pic)
         else:

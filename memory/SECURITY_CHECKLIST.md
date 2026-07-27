@@ -82,6 +82,9 @@ Medium/Low functional issues. Do not regress any control below.
   around real PNG bytes is coerced to image/png.
 - Media proxy (routes/media.py) keeps the prefix + `..` traversal guard and X-Content-Type-Options:
   nosniff. Object store has no delete API — only store permanent/collected records (store_if).
+- User-UPLOADED images (scan photos, avatars, event covers) are also run through fail-CLOSED
+  AI content moderation (ai.moderate_image_or_raise / openai_moderate_image_flagged) before
+  storage — unsafe images are rejected (400) and a moderation outage returns 503, never stored.
 
 ## 9. Error Handling / Information Leakage
 - Auth flows (login, forgot-password, resend-verification) return generic responses regardless of
