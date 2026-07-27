@@ -420,6 +420,19 @@ async def send_weekly_dep_report(force: bool = False) -> dict:
     from services.email import enqueue_email
 
     week = datetime.now(timezone.utc).strftime("%G-W%V")
+
+    if not ADMIN_INBOX:
+        return {"sent": False, "reason": "no_admin_inbox"}
+
+    # Build the report FIRST (network calls to PyPI/npm/OSV). Only claim the week
+    # after a successful build, so a transient network failure never burns that
+    # week's digest — the next eligible tick simply retries.
+    data = await build_report(refresh=True)
+    ps, ns = data["summary"]["python"], data["summary"]["node"]
+    vuln_n = ps.get("vulnerable", 0) + ns.get("vulnerable", 0)
+
+    # Atomic per-ISO-week claim: placed right before send so exactly one
+    # worker/replica proceeds to enqueue (no duplicate emails).
     if not force:
         try:
             res = await db.dep_report_state.update_one(
@@ -433,12 +446,6 @@ async def send_weekly_dep_report(force: bool = False) -> dict:
         if not claimed:
             return {"sent": False, "reason": "already_sent_this_week", "week": week}
 
-    if not ADMIN_INBOX:
-        return {"sent": False, "reason": "no_admin_inbox"}
-
-    data = await build_report(refresh=True)
-    ps, ns = data["summary"]["python"], data["summary"]["node"]
-    vuln_n = ps.get("vulnerable", 0) + ns.get("vulnerable", 0)
     subj = "PixelGarage weekly dependency report"
     if vuln_n:
         subj = f"\u26a0 {vuln_n} vulnerable dependency(ies) \u2014 PixelGarage weekly report"
