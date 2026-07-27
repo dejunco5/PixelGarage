@@ -105,7 +105,9 @@ def verify_action_token(token: str, purpose: str):
 
 
 def _hash_password_sync(password: str) -> str:
-    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+    # bcrypt hashes at most 72 bytes; truncate explicitly (bcrypt 5.0 raises on
+    # longer input instead of the old silent truncation). Matches prior behavior.
+    return bcrypt.hashpw(password.encode("utf-8")[:72], bcrypt.gensalt()).decode("utf-8")
 
 
 async def hash_password(password: str) -> str:
@@ -115,7 +117,7 @@ async def hash_password(password: str) -> str:
 
 def _verify_password_sync(plain: str, hashed: str) -> bool:
     try:
-        return bcrypt.checkpw(plain.encode("utf-8"), hashed.encode("utf-8"))
+        return bcrypt.checkpw(plain.encode("utf-8")[:72], hashed.encode("utf-8"))
     except Exception:
         return False
 
