@@ -1,6 +1,11 @@
 # Changelog
 
-## 2026-06 — Integrations heartbeat: transient-blip hardening (user chose C)
+## 2026-06 — Integrations heartbeat: persist status across restarts (recovery-note pairing)
+- **Problem:** `_last_status` was in-memory only, so if a provider went down and the process restarted, the new process had no memory of the outage and never emitted the paired "recovered" note — leaving a lone "DOWN" alert with no "back up" follow-up.
+- **Fix (services/integrations_health.py):** best-effort Mongo persistence in `integration_health_state` (`_id="integration_last_status"`). `_hydrate_last_status()` loads the map on the first evaluation after boot; `_persist_last_status()` upserts it after every heartbeat evaluation. Recovery detection now works across restarts. Safe by design: writes/reads are best-effort (a Mongo hiccup never breaks the heartbeat), and existing alert throttling (throttle_key/throttle_sec) dedupes across replicas so last-write-wins on the shared doc is harmless. Storage-pressure level left in-memory (out of scope).
+- Verified: py_compile OK; unit test simulates down→persist→restart(in-memory wiped)→ok and confirms the recovery note fires from persisted state; test doc cleaned up; backend restarted clean.
+
+
 - **Investigated a critical "OpenAI moderation DOWN" alert**: root cause was a single transient `ConnectTimeout` at 11:23:24 UTC during a backend restart (from the dependency-upgrade work). Not a real outage — key valid, api.openai.com reachable, live probe ok 3/3, real moderation call works, all 8 integrations healthy. Moderation is fail-closed so no unmoderated content could slip through during the ~1s blip.
 - **Fix (services/integrations_health.py)** so restart-time blips don't page:
   - (a) `_evaluate_and_alert` now re-verifies any down/degraded result via `_confirm_status` (up to 2 retries, 2s apart) BEFORE alerting — a failure must persist across retries to fire. The admin panel's on-demand `check_all()` stays retry-free/fast.

@@ -152,6 +152,40 @@ async def check_all() -> list:
 
 # --- background heartbeat ----------------------------------------------------
 _last_status: dict = {}
+_hydrated = False
+_STATE_ID = "integration_last_status"
+
+
+async def _hydrate_last_status():
+    """Load the last-seen integration statuses persisted by a previous process so
+    a restart doesn't lose the memory of a prior outage — this way the recovery
+    ("back up") note still fires when a provider that was down before the restart
+    comes back. Best-effort: a read failure just leaves us with empty memory."""
+    global _hydrated
+    if _hydrated:
+        return
+    try:
+        doc = await db.integration_health_state.find_one({"_id": _STATE_ID})
+        if doc and isinstance(doc.get("statuses"), dict):
+            for k, v in doc["statuses"].items():
+                _last_status.setdefault(k, v)
+    except Exception as e:
+        logger.error("hydrate last_status failed: %s", e)
+    _hydrated = True
+
+
+async def _persist_last_status():
+    """Best-effort upsert of the current status map. A write failure never breaks
+    the heartbeat (alert throttling already dedupes across replicas)."""
+    try:
+        await db.integration_health_state.update_one(
+            {"_id": _STATE_ID},
+            {"$set": {"statuses": dict(_last_status),
+                      "updated_at": datetime.now(timezone.utc).isoformat()}},
+            upsert=True,
+        )
+    except Exception as e:
+        logger.error("persist last_status failed: %s", e)
 _task = None
 
 
@@ -180,6 +214,7 @@ async def _evaluate_and_alert(results: list):
     Down/degraded results are re-verified (retried) first so a single transient
     blip never fires a critical page."""
     from services.ops_alerts import alert
+    await _hydrate_last_status()
     for it in results:
         if it["status"] in ("down", "degraded"):
             it.update(await _confirm_status(it))
@@ -203,6 +238,9 @@ async def _evaluate_and_alert(results: list):
                 severity="info",
             )
         _last_status[name] = status
+    # Persist the refreshed map so a restart remembers prior down/degraded state
+    # and still emits the recovery note when a provider comes back.
+    await _persist_last_status()
 
 
 _storage_last_level = None  # None | "ok" | "warning" | "critical"
