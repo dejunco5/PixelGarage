@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-06 — Paddle SANDBOX smoke test (preview) — PASS
+- Webhook secret corrected to the real signing secret (pdl_ntfset_..._<random>). API key scopes updated by user.
+- Verified: (1) backend in sandbox mode (PADDLE_ENV=sandbox, base https://sandbox-api.paddle.com); (2) sandbox API key authenticates and now has transactions/subscriptions/customers read+write scopes (all GET probes 200) — the endpoints the app calls (portal-sessions, subscription PATCH); prices:read not granted but the app never calls /prices; (3) webhook signature verification correct with the new secret — against the app directly: wrong secret→401 "Invalid signature", correct secret→403 "Source IP not allowed" (signature passed, then IP allowlist blocks the non-Paddle test IP; real Paddle IPs will reach 200); (4) frontend on sandbox (test_ client token + sandbox price IDs), /pro page renders plans with no Paddle.js init errors.
+- NOT exercised (needs a human in a browser): full end-to-end paid checkout via the Paddle sandbox overlay (test card 4242…) → webhook → entitlement grant; and portal/change-plan against a real active sandbox subscription (none exists yet). Recommend one manual sandbox checkout to confirm the entire loop.
+
+
 ## 2026-06 — Preview switched to Paddle SANDBOX (preview .env only; production unaffected)
 - Repointed PREVIEW Paddle from live → sandbox in backend/.env (PADDLE_ENV=sandbox, sandbox API key, sandbox product/price IDs, PADDLE_API_BASE=https://sandbox-api.paddle.com) and frontend/.env (REACT_APP_PADDLE_ENV=sandbox, test_ client token, sandbox price IDs). Restarted both services. Config verified: PADDLE_ENV=sandbox, API base sandbox, price→tier map loads. .env is gitignored → production deploy (Deploy UI env vars) is NOT affected; production must keep live Paddle values.
 - OPEN ITEM (user action, not code): the sandbox API key is UNDER-SCOPED — authenticates (GET /event-types 200) but 403 "forbidden" on /transactions, /subscriptions, /customers, which the app calls (POST /transactions checkout, PATCH /subscriptions, POST /customers/{id}/portal-sessions). Paid flows will 403 until the sandbox key is granted transactions + subscriptions + customers (read+write) scopes in Paddle sandbox → Developer Tools → Authentication.
