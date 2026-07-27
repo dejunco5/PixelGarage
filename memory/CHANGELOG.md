@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-06 — Code review of session changes + fixes
+- **Functional code review** of the session's changes (bcrypt 5 auth path, Tier-1 requirements pins, weekly dep-report email, integrations heartbeat retry+persistence, admin endpoint, CORS guard, DependenciesTab UI). Verdict: READY WITH FIXES.
+- **Fixed MEDIUM — motor pin drift**: `requirements.txt` still read `motor==3.3.1` while the tested/running env had `3.7.1` (the earlier edit was rolled back by the pre-existing whole-file install-check). A fresh deploy would have installed motor 3.3.1 against pymongo 4.17.0 (untested combo). Corrected to `motor==3.7.1`; verified all 22 other pins match the installed versions.
+- **Fixed LOW — weekly report claim-before-build**: `send_weekly_dep_report` claimed the ISO-week before building the report, so a network blip during `build_report` burned that week's digest. Reordered to check inbox → build report → atomic weekly claim → enqueue, so a failed build never burns the week while the claim still dedupes across replicas right before send. Verified: first send works, same-week second call deduped.
+- **Closed test-adequacy gap**: added `backend/tests/test_dep_report_and_health.py` (4 tests, all pass) covering weekly-claim dedup, force-bypass-no-claim, retry-before-alert (transient suppressed / persistent alerted), and status-persists-across-restart recovery-note firing. Note for future test authors: repo runs async via asyncio.run() per test, so the module-global motor client must be rebound to the current loop (see `_db()` helper) — reusing the app's import-time client across asyncio.run() loops raises "Event loop is closed".
+
+
 ## 2026-06 — Security audit (21-category checklist) + 2 P3 hardening fixes
 - **Full read-only security audit** against /app/memory/SECURITY_CHECKLIST.md (21 categories) + the 3 recent changes (bcrypt 5 password path, weekly dep-report admin email, integrations heartbeat Mongo persistence). **Result: PASS — no Critical/High/Medium findings.** Verified: bcrypt 72-byte truncation symmetric on hash+verify (no bypass/entropy loss), dep-report endpoint admin-gated + all email data `_esc()`-escaped + no secrets rendered, health probes never log/store/return OPENAI_API_KEY (persisted state is name→status only). Core auth/authz/CSRF/payment-HMAC/injection/SSRF/secrets controls all intact.
 - **Fixed both P3 hardening notes:**
