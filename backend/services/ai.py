@@ -344,6 +344,15 @@ async def _openai_moderation_flagged(text: str) -> tuple[bool, str]:
             return False, ""
     except Exception as e:
         logger.error(f"OpenAI moderation failed (failing CLOSED): {e}")
+        try:
+            from services.ops_alerts import alert
+            await alert(
+                "OpenAI moderation erroring — content moderation is FAILING CLOSED",
+                {"surface": "text/scene prompt", "error": str(e)[:200]},
+                throttle_key="moderation_outage", throttle_sec=600, severity="critical",
+            )
+        except Exception:
+            pass
         raise ModerationUnavailable(str(e))
 
 
@@ -377,6 +386,15 @@ async def openai_moderate_image_flagged(image_b64: str) -> bool:
             return False
     except Exception as e:
         logger.error(f"OpenAI image moderation failed (failing CLOSED): {e}")
+        try:
+            from services.ops_alerts import alert
+            await alert(
+                "OpenAI moderation erroring — content moderation is FAILING CLOSED",
+                {"surface": "image upload/scan", "error": str(e)[:200]},
+                throttle_key="moderation_outage", throttle_sec=600, severity="critical",
+            )
+        except Exception:
+            pass
         raise ModerationUnavailable(str(e))
 
 
