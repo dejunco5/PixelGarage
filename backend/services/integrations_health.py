@@ -177,6 +177,58 @@ async def _evaluate_and_alert(results: list):
         _last_status[name] = status
 
 
+_storage_last_level = None  # None | "ok" | "warning" | "critical"
+
+
+async def check_storage_pressure():
+    """Alert on DB/volume storage pressure: warning >=80%, critical >=90%, with a
+    recovery note when it drops back under 80%. Uses the same figures as the admin
+    Database card (filesystem, or DB_QUOTA_MB plan quota)."""
+    global _storage_last_level
+    import os
+    from core.db import db as _db
+    try:
+        stats = await _db.command("dbStats")
+    except Exception:
+        return
+    used = stats.get("totalSize") or ((stats.get("storageSize") or 0) + (stats.get("indexSize") or 0))
+    fs_total, fs_used = stats.get("fsTotalSize"), stats.get("fsUsedSize")
+    quota_mb = os.environ.get("DB_QUOTA_MB")
+    if fs_total:
+        total, used = fs_total, (fs_used or used)
+    elif quota_mb:
+        total = int(float(quota_mb) * 1024 * 1024)
+    else:
+        return  # no capacity reference — nothing to alert against
+    if not total:
+        return
+    pct = round(used / total * 100, 1)
+    level = "critical" if pct >= 90 else "warning" if pct >= 80 else "ok"
+
+    from services.ops_alerts import alert
+
+    def _gb(n):
+        return f"{n / (1024**3):.1f} GB"
+
+    if level in ("warning", "critical"):
+        await alert(
+            f"Database storage {level.upper()}: {pct}% used ({_gb(used)} / {_gb(total)})",
+            {"percent": pct, "used_bytes": used, "total_bytes": total},
+            throttle_key="db_storage_pressure",
+            throttle_sec=3600,
+            severity=level,
+        )
+    elif level == "ok" and _storage_last_level in ("warning", "critical"):
+        await alert(
+            f"Database storage recovered: {pct}% used",
+            {"percent": pct},
+            throttle_key="db_storage_pressure_recover",
+            throttle_sec=60,
+            severity="info",
+        )
+    _storage_last_level = level
+
+
 async def _heartbeat_loop():
     # Small initial delay so first-boot transients settle before the first probe.
     await asyncio.sleep(30)
@@ -184,6 +236,7 @@ async def _heartbeat_loop():
         try:
             results = await check_all()
             await _evaluate_and_alert(results)
+            await check_storage_pressure()
         except Exception as e:
             logger.error("integrations heartbeat error: %s", e)
         await asyncio.sleep(HEARTBEAT_INTERVAL_SEC)

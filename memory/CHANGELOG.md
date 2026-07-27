@@ -1973,3 +1973,7 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
 - system-health db_info now includes storage from dbStats: used/total (prefers filesystem fsUsedSize/fsTotalSize; falls back to DB_QUOTA_MB env plan quota), remaining, percent, DB dataSize, objects.
 - SystemTab Database card renders used/total + a color-coded progress bar (green<75, amber>=75, red>=90), "N free · volume/plan · DB data N". Falls back to data-size + a DB_QUOTA_MB hint when no total is available.
 - Verified: card shows 5.0/9.7 GB, 51.6%, 4.7 GB free, DB data 25.2 MB (screenshot). Temp admin cleaned up.
+
+## 2026-06 (fork) — DB storage-pressure ops alert
+- services/integrations_health.check_storage_pressure() (called each heartbeat, ~5min): reads dbStats used/total (filesystem or DB_QUOTA_MB) and fires a throttled WARNING at >=80% / CRITICAL at >=90% DB/volume usage, plus an INFO recovery note when it drops back under 80%. Throttle 1h; tracks last level to avoid spam.
+- Verified: 51% = no alert, 95% = critical, recovery fires on drop.
