@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
-import { Server, Database, Mail, Activity, AlertTriangle, RefreshCw, Loader2, ShieldAlert } from "lucide-react";
+import { Server, Database, Mail, Activity, AlertTriangle, RefreshCw, Loader2, ShieldAlert, Gauge } from "lucide-react";
 import api from "@/lib/api";
 import { Badge } from "./shared";
 
@@ -9,6 +9,7 @@ export default function SystemTab() {
   const [outbox, setOutbox] = useState({ items: [], counts: {} });
   const [outboxFilter, setOutboxFilter] = useState("");
   const [busyRetry, setBusyRetry] = useState(null);
+  const [scanUsage, setScanUsage] = useState(null);
   const filterRef = useRef("");
 
   const loadSystemHealth = useCallback(async () => {
@@ -16,6 +17,13 @@ export default function SystemTab() {
       const { data } = await api.get("/admin/system-health");
       setHealth(data);
     } catch { /* keep last snapshot on a transient poll failure */ }
+  }, []);
+
+  const loadScanUsage = useCallback(async () => {
+    try {
+      const { data } = await api.get("/admin/scan-usage");
+      setScanUsage(data);
+    } catch { /* non-critical panel */ }
   }, []);
 
   const loadOutbox = useCallback(async (status = "") => {
@@ -33,12 +41,14 @@ export default function SystemTab() {
   useEffect(() => {
     loadSystemHealth();
     loadOutbox(filterRef.current);
+    loadScanUsage();
     const id = setInterval(() => {
       loadSystemHealth();
       loadOutbox(filterRef.current);
+      loadScanUsage();
     }, 30000);
     return () => clearInterval(id);
-  }, [loadSystemHealth, loadOutbox]);
+  }, [loadSystemHealth, loadOutbox, loadScanUsage]);
 
   const setFilter = (s) => { setOutboxFilter(s); filterRef.current = s; loadOutbox(s); };
 
@@ -98,7 +108,7 @@ export default function SystemTab() {
 
               <div className="flex items-center justify-between">
                 <h2 className="font-fredoka text-lg font-bold text-foreground">Recent operational events</h2>
-                <button data-testid="admin-system-refresh" onClick={() => { loadSystemHealth(); loadOutbox(filterRef.current); }} className="flex items-center gap-1.5 rounded-lg border-2 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted"><RefreshCw className="h-3.5 w-3.5" /> Refresh</button>
+                <button data-testid="admin-system-refresh" onClick={() => { loadSystemHealth(); loadOutbox(filterRef.current); loadScanUsage(); }} className="flex items-center gap-1.5 rounded-lg border-2 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted"><RefreshCw className="h-3.5 w-3.5" /> Refresh</button>
               </div>
               <div data-testid="admin-ops-events" className="flex flex-col gap-2">
                 {health.ops_events.length === 0 ? (
@@ -114,6 +124,60 @@ export default function SystemTab() {
                     {e.detail && <pre className="mt-1.5 overflow-x-auto whitespace-pre-wrap break-all font-mono text-xs text-muted-foreground">{JSON.stringify(e.detail)}</pre>}
                   </div>
                 ))}
+              </div>
+
+              <div data-testid="admin-scan-usage" className="space-y-3">
+                <h2 className="font-fredoka text-lg font-bold text-foreground">Scan usage this month</h2>
+                {!scanUsage ? (
+                  <p className="font-nunito text-sm text-muted-foreground">Loading scan usage…</p>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      <div data-testid="scan-usage-total" className="rounded-xl border-2 border-border bg-card p-4">
+                        <div className="mb-1 flex items-center gap-2 text-muted-foreground"><Gauge className="h-4 w-4" /><span className="font-fredoka text-sm font-semibold">Scans</span></div>
+                        <p className="font-fredoka text-lg font-bold text-foreground">{scanUsage.total_scans}</p>
+                        <p className="font-nunito text-xs text-muted-foreground">across {scanUsage.scanners} user{scanUsage.scanners === 1 ? "" : "s"}</p>
+                      </div>
+                      <div data-testid="scan-usage-ceiling" className="rounded-xl border-2 border-border bg-card p-4">
+                        <div className="mb-1 flex items-center gap-2 text-muted-foreground"><span className="font-fredoka text-sm font-semibold">Monthly ceiling</span></div>
+                        <p className="font-fredoka text-lg font-bold text-foreground">{scanUsage.ceiling}</p>
+                        <p className="font-nunito text-xs text-muted-foreground">per user</p>
+                      </div>
+                      <div data-testid="scan-usage-near" className="rounded-xl border-2 border-amber-500/40 bg-amber-500/5 p-4">
+                        <div className="mb-1 flex items-center gap-2 text-amber-600"><span className="font-fredoka text-sm font-semibold">Near ceiling</span></div>
+                        <p className="font-fredoka text-lg font-bold text-foreground">{scanUsage.near_ceiling}</p>
+                        <p className="font-nunito text-xs text-muted-foreground">≥80% used</p>
+                      </div>
+                      <div data-testid="scan-usage-at" className={`rounded-xl border-2 p-4 ${scanUsage.at_ceiling > 0 ? "border-destructive/50 bg-destructive/5" : "border-border bg-card"}`}>
+                        <div className="mb-1 flex items-center gap-2 text-muted-foreground"><span className="font-fredoka text-sm font-semibold">At ceiling</span></div>
+                        <p className="font-fredoka text-lg font-bold text-foreground">{scanUsage.at_ceiling}</p>
+                        <p className="font-nunito text-xs text-muted-foreground">hit the cap</p>
+                      </div>
+                    </div>
+                    <div data-testid="scan-usage-top" className="flex flex-col gap-2">
+                      {scanUsage.top.length === 0 ? (
+                        <p className="font-nunito text-sm text-muted-foreground">No scans recorded this month yet.</p>
+                      ) : scanUsage.top.map((u, i) => {
+                        const pct = Math.min(100, Math.round((u.count / scanUsage.ceiling) * 100));
+                        const tone = u.count >= scanUsage.ceiling ? "destructive" : u.count >= 0.8 * scanUsage.ceiling ? "primary" : "muted";
+                        return (
+                          <div key={u.user_id} data-testid={`scan-usage-row-${i}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-border bg-card p-3">
+                            <div className="min-w-0">
+                              <p className="truncate font-fredoka text-sm font-semibold text-foreground">{u.name || u.email}</p>
+                              <p className="truncate font-nunito text-xs text-muted-foreground">{u.email}</p>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <div className="h-2 w-24 overflow-hidden rounded-full bg-muted">
+                                <div className={`h-full ${u.count >= scanUsage.ceiling ? "bg-destructive" : u.count >= 0.8 * scanUsage.ceiling ? "bg-amber-500" : "bg-primary"}`} style={{ width: `${pct}%` }} />
+                              </div>
+                              <Badge tone={tone}>{u.count} / {scanUsage.ceiling}</Badge>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3">

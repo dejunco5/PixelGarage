@@ -1916,3 +1916,8 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
 - SEC-003: per-user MONTHLY scan cost backstop SCAN_MONTHLY_CEILING=165 (env-tunable) in routes/scan.py::recognize via scans_this_month(), enforced after enforce_ai_rate but before any AI work → 429. Scanning otherwise stays unlimited (product decision). Verified via seeded 165 scan_events → 429.
 - SECURITY_CHECKLIST.md extended with categories 7–10 (rate limiting/cost, file upload, error/info leakage, CORS/headers).
 - Testing: testing_agent iteration_129.json 4/4 backend pass, no issues; pytest suite backend/tests/test_sec_fixes_iter129.py (idempotent, self-cleaning).
+
+## 2026-06 (fork) — Admin scan-usage panel (scans-per-user this month)
+- New GET /api/admin/scan-usage (require_admin): current-calendar-month scans grouped by user — total scans, distinct scanners, near-ceiling (≥80%) and at-ceiling counts, plus top 15 users with counts (email/name resolved). Reuses month_start()/scan_events, SCAN_MONTHLY_CEILING.
+- Admin System tab (SystemTab.jsx) now shows a "Scan usage this month" section: 4 stat cards + ranked per-user list with color-coded progress bars (amber ≥80%, red at/over ceiling). Auto-refreshes with the 30s System poll. testids: admin-scan-usage, scan-usage-total/ceiling/near/at, scan-usage-top, scan-usage-row-N.
+- Self-tested: endpoint returns correct aggregation/buckets (curl as temp admin); System tab screenshot confirmed rendering. All seeded test data + temp admin cleaned up.
