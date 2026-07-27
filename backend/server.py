@@ -271,6 +271,9 @@ async def _run_startup():
     # Forgot-password anti-abuse throttle events; auto-expire after their window.
     await db.forgot_pw_rate_events.create_index("ip", name="forgot_pw_rate_ip")
     await db.forgot_pw_rate_events.create_index("ts", expireAfterSeconds=3600 + 600, name="forgot_pw_rate_ttl")
+
+    await db.resend_verify_rate_events.create_index("ip", name="resend_verify_rate_ip")
+    await db.resend_verify_rate_events.create_index("ts", expireAfterSeconds=3600 + 600, name="resend_verify_rate_ttl")
     # Remembered devices (new-device login alerts). Recognised by a signed cookie.
     await db.known_devices.create_index([("user_id", 1), ("device_id", 1)], unique=True, name="known_device")
     await db.known_devices.create_index("user_id", name="known_device_user")

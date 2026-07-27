@@ -8,11 +8,12 @@ from fastapi import APIRouter, HTTPException, Depends, Request
 from core.db import db
 from core.deps import current_user, optional_user
 from core.ratelimit import enforce_ai_rate
-from core.config import EMERGENT_LLM_KEY, SCAN_JOB_TIMEOUT_SEC
+from core.config import EMERGENT_LLM_KEY, SCAN_JOB_TIMEOUT_SEC, SCAN_MONTHLY_CEILING
 from models.schemas import RecognizeRequest, CarRecord
 from services.ai import downscale_for_llm, recognize_car, generate_sprite, fuzz_coord, blur_plate_regions, openai_moderate_image_flagged, moderate_user_text
 from services.images import validate_image
 from services.vehicle_types import normalize_vehicle_type
+from services.users import scans_this_month
 
 router = APIRouter()
 logger = logging.getLogger("scan")
@@ -80,6 +81,14 @@ async def recognize(req: RecognizeRequest, request: Request, user: dict = Depend
     elif not EMERGENT_LLM_KEY:
         raise HTTPException(status_code=500, detail="LLM key not configured")
     await enforce_ai_rate(user["user_id"], request)
+
+    # Per-user monthly cost backstop (SEC-003). Generous ceiling that normal use
+    # never reaches; only stops a determined loop from running up AI/image cost.
+    if await scans_this_month(user["user_id"]) >= SCAN_MONTHLY_CEILING:
+        raise HTTPException(
+            status_code=429,
+            detail="You've reached this month's scan limit. It resets at the start of next month.",
+        )
 
     # Validate + bound the image at the server boundary before doing any work (SEC-003).
     clean_b64 = await asyncio.to_thread(validate_image, req.image_base64, "photo")

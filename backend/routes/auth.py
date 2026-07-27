@@ -18,7 +18,7 @@ from models.schemas import RegisterRequest, LoginRequest, GoogleSessionRequest
 from services.users import public_user, scans_this_month
 from services.gamification import apply_badges
 from services.email import send_verification_email, send_password_reset_email, send_welcome_email, send_account_exists_email, fire_email
-from core.ratelimit import enforce_forgot_password_rate
+from core.ratelimit import enforce_forgot_password_rate, enforce_resend_verification_rate
 from core.passwords import enforce_password_strength
 from core.security_log import log_security_event
 from services.security_alerts import maybe_alert_new_device
@@ -432,6 +432,9 @@ async def reset_password(req: ResetPasswordRequest):
 
 @router.post("/auth/resend-verification")
 async def resend_verification(req: ResendVerificationRequest, request: Request):
+    # Per-IP throttle FIRST, before any account lookup, so it can't enumerate
+    # accounts and can't be used to email-bomb known unverified addresses (SEC-001).
+    await enforce_resend_verification_rate(request)
     email = req.email.lower().strip()
     user = await db.users.find_one({"email": email})
     if user and user.get("auth_provider") == "email" and not user.get("email_verified", False):

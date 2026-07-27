@@ -84,3 +84,26 @@ async def enforce_forgot_password_rate(request: Request):
                 detail="Too many password reset requests. Please try again in a little while.",
             )
     await db.forgot_pw_rate_events.insert_one({"ip": ip, "ts": now})
+
+
+# Anti-abuse throttle for the public resend-verification endpoint (SEC-001).
+# Stops an attacker from email-bombing known unverified addresses (Resend cost +
+# sender reputation). Applied per-IP on EVERY submission at the very start of the
+# handler, BEFORE any account lookup, so it can't be used to enumerate accounts
+# and the response stays generic.
+RESEND_VERIFY_WINDOW_MIN = 60
+RESEND_VERIFY_MAX_PER_IP = 8
+
+
+async def enforce_resend_verification_rate(request: Request):
+    now = datetime.now(timezone.utc)
+    window = now - timedelta(minutes=RESEND_VERIFY_WINDOW_MIN)
+    ip = client_ip(request)
+    if ip and ip != "unknown":
+        count = await db.resend_verify_rate_events.count_documents({"ip": ip, "ts": {"$gte": window}})
+        if count >= RESEND_VERIFY_MAX_PER_IP:
+            raise HTTPException(
+                status_code=429,
+                detail="Too many verification email requests. Please try again in a little while.",
+            )
+    await db.resend_verify_rate_events.insert_one({"ip": ip, "ts": now})

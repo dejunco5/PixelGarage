@@ -109,6 +109,10 @@ if not SIGNING_SECRET:
 
 # Pro / monetization config (server-defined; never trust client for amounts)
 FREE_SCAN_LIMIT = 20            # scans per calendar month for free users
+# Anti-runaway-cost backstop (SEC-003): scanning is intentionally unlimited as a
+# product decision (Pro only removes ads), so this is a generous per-user monthly
+# ceiling that normal use never hits — it only bounds a determined abuse loop.
+SCAN_MONTHLY_CEILING = int(os.environ.get('SCAN_MONTHLY_CEILING', '165'))
 PRO_DAYS = 30                   # days of Pro granted per payment
 PRO_PACKAGES = {"pro_monthly": 5.99}  # USD, fixed server-side
 SUPPORTER_DAYS = 30            # days of Supporter granted per payment
