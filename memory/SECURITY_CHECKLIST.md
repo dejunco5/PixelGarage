@@ -60,3 +60,38 @@ Medium/Low functional issues. Do not regress any control below.
   or background tasks: re-verify the relevant category above and state the result.
 - Auth-related changes still require calling `integration_expert` before writing code.
 - After material changes, run the Security Audit subagent scoped to these 6 categories.
+
+## 7. Rate Limiting & Cost Safety
+- Every endpoint that triggers a paid/external cost (AI recognize/sprite, email sends,
+  image storage) has an anti-abuse gate. Current gates (core/ratelimit.py): `enforce_ai_rate`
+  (20/user, 40/IP per 10min), `enforce_support_rate` (10/IP/hr), `enforce_forgot_password_rate`
+  (8/IP/hr), `enforce_resend_verification_rate` (8/IP/hr, SEC-001). All read `client_ip()`
+  from the RIGHT of X-Forwarded-For (TRUSTED_PROXY_HOPS) — never the spoofable leftmost value.
+- Per-user monthly scan cost backstop: `SCAN_MONTHLY_CEILING` (165, env-tunable) enforced in
+  routes/scan.py::recognize via `scans_this_month()` BEFORE any AI work (SEC-003). Scanning is
+  otherwise intentionally unlimited (product decision); this only bounds a runaway abuse loop.
+- Rate gates on public/auth endpoints run FIRST, before any account lookup, so they can't
+  become an enumeration oracle. Rate-event collections are TTL-indexed (auto-cleanup).
+
+## 8. File Upload Security
+- All user-supplied images pass services/images.validate_image at the boundary: base64/byte-size
+  caps, decompression-bomb pixel cap (Image.MAX_IMAGE_PIXELS), Pillow decode + verify, and an
+  ALLOWED_FORMATS allowlist {JPEG, PNG, WEBP} (SVG/GIF rejected).
+- Stored/served Content-Type is DERIVED FROM THE ACTUAL BYTES (services/storage._sniff_image_mime
+  via Pillow), never from the client `data:<mime>;base64,` label (SEC-002). A spoofed prefix
+  around real PNG bytes is coerced to image/png.
+- Media proxy (routes/media.py) keeps the prefix + `..` traversal guard and X-Content-Type-Options:
+  nosniff. Object store has no delete API — only store permanent/collected records (store_if).
+
+## 9. Error Handling / Information Leakage
+- Auth flows (login, forgot-password, resend-verification) return generic responses regardless of
+  account existence; login uses a bcrypt dummy-hash to flatten timing. No stack traces / internal
+  detail in client responses. Paddle logging redacts to error codes (no secrets).
+- 429/400/413 messages are user-friendly and reveal no internal state.
+
+## 10. CORS & Security Headers
+- CORS: explicit origins only (CORS_ORIGINS), credentials enabled — NEVER `*` (credentialed CORS
+  forbids wildcard). No localhost in production origins.
+- Global security headers + per-response CSP nonce with `script-src 'none'` on backend-rendered
+  HTML; Referrer-Policy: no-referrer on reset/verify pages; immutable Cache-Control/ETag on
+  /api/media (note: preview ingress may override to no-store — verify on production).
