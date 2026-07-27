@@ -225,3 +225,74 @@ async def build_report(refresh: bool = False) -> dict:
     }
     _CACHE["data"], _CACHE["ts"] = data, now
     return {**data, "cached": False}
+
+
+# --- background vulnerability monitor ---------------------------------------
+_vuln_task = None
+_VULN_INTERVAL_SEC = 12 * 3600  # re-scan advisories twice a day
+
+
+async def check_and_alert_vulns():
+    """Rebuild the report and raise an ops alert for any NEWLY appearing advisory
+    (a CVE/GHSA that wasn't present last scan). Seen advisory IDs are persisted in
+    Mongo so we alert once per genuinely-new advisory, not every scan. The very
+    first run just seeds the baseline (no alert for pre-existing advisories)."""
+    from core.db import db
+    data = await build_report(refresh=True)
+    current = {}  # advisory_id -> {package, severity}
+    for eco in ("python", "node"):
+        for r in data[eco]:
+            for a in r.get("advisories", []):
+                current[a["id"]] = {"package": r["name"], "ecosystem": eco,
+                                    "severity": a.get("severity"), "url": a.get("url")}
+    seen_doc = await db.dep_vuln_seen.find_one({"_id": "seen"})
+    first_run = seen_doc is None
+    seen = set((seen_doc or {}).get("ids", []))
+    new_ids = [i for i in current if i not in seen]
+
+    if new_ids and not first_run:
+        from services.ops_alerts import alert
+        worst = min((current[i]["severity"] or "" for i in new_ids),
+                    key=lambda s: {"CRITICAL": 0, "HIGH": 1, "MODERATE": 2, "MEDIUM": 2, "LOW": 3}.get((s or "").upper(), 9),
+                    default="")
+        sev = (worst or "").upper()
+        pkgs = ", ".join(sorted({f"{current[i]['package']} ({current[i]['severity'] or '?'})" for i in new_ids}))
+        await alert(
+            f"New dependency vulnerability ({len(new_ids)}): {pkgs}",
+            {"new_advisories": new_ids, "packages": pkgs},
+            throttle_key="dep_vuln_new",
+            throttle_sec=3600,
+            severity="critical" if sev in ("CRITICAL", "HIGH") else "warning",
+        )
+
+    from datetime import datetime, timezone
+    await db.dep_vuln_seen.update_one(
+        {"_id": "seen"},
+        {"$set": {"ids": list(current.keys()), "updated_at": datetime.now(timezone.utc).isoformat()}},
+        upsert=True,
+    )
+    return {"current": len(current), "new": (0 if first_run else len(new_ids)), "first_run": first_run}
+
+
+async def _vuln_loop():
+    await asyncio.sleep(90)  # let startup settle
+    while True:
+        try:
+            await check_and_alert_vulns()
+        except Exception as e:
+            logger.error("dep vuln monitor error: %s", e)
+        await asyncio.sleep(_VULN_INTERVAL_SEC)
+
+
+def start_dep_vuln_monitor():
+    global _vuln_task
+    if _vuln_task is None or _vuln_task.done():
+        _vuln_task = asyncio.create_task(_vuln_loop())
+        logger.info("dependency vulnerability monitor started")
+
+
+def stop_dep_vuln_monitor():
+    global _vuln_task
+    if _vuln_task is not None and not _vuln_task.done():
+        _vuln_task.cancel()
+        _vuln_task = None

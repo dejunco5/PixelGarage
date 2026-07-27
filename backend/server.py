@@ -357,6 +357,9 @@ async def _run_startup():
     # Heartbeat: probe every integration periodically + auto-alert on down/degraded.
     from services.integrations_health import start_integrations_heartbeat
     start_integrations_heartbeat()
+    # Dependency vulnerability monitor: alert when a new CVE/GHSA lands.
+    from services.dependency_report import start_dep_vuln_monitor
+    start_dep_vuln_monitor()
 
 
 def _run_shutdown():
@@ -365,10 +368,12 @@ def _run_shutdown():
     from services.email import stop_email_worker
     from routes.scan import stop_scan_reaper
     from services.integrations_health import stop_integrations_heartbeat
+    from services.dependency_report import stop_dep_vuln_monitor
     # Cancel background loops for a clean (double-processing-free) reload.
     stop_email_worker()
     stop_scan_reaper()
     stop_integrations_heartbeat()
+    stop_dep_vuln_monitor()
     shutdown_pool()
     shutdown_io_executor()
     client.close()
