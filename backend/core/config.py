@@ -80,6 +80,11 @@ if PADDLE_ENV == 'production':
             "Production misconfigured: CORS_ORIGINS still contains a localhost/dev "
             "default (%r). Set it to your real domain(s)." % CORS_ORIGINS
         )
+    if any(o.strip() == '*' for o in CORS_ORIGINS):
+        raise RuntimeError(
+            "Production misconfigured: CORS_ORIGINS must not be '*' — credentialed "
+            "CORS with a wildcard origin is unsafe. Set it to your real domain(s)."
+        )
 
 # Bootstrap admin — always treated as admin (and Pro); can grant admin to others.
 BOOTSTRAP_ADMIN_EMAIL = (os.environ.get('BOOTSTRAP_ADMIN_EMAIL') or '').lower().strip()
