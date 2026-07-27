@@ -1,0 +1,203 @@
+"""Live health of every external integration PixelGarage depends on.
+
+`check_all()` runs light, bounded probes concurrently (cost-free live pings where
+possible, config-only where a live call would cost money). Shared by the admin
+panel endpoint AND a background heartbeat that auto-raises a critical/warning ops
+alert the moment any provider goes down/degraded — so an outage pages you instead
+of only surfacing when a user hits it.
+"""
+import asyncio
+import time as _time
+import logging
+from datetime import datetime, timezone, timedelta
+
+import httpx
+
+from core.db import db
+from core import config as cfg
+
+logger = logging.getLogger("integrations")
+
+HEARTBEAT_INTERVAL_SEC = 300  # probe every 5 minutes
+
+
+async def _check_mongo():
+    await db.command("ping")
+    return {"status": "ok", "detail": "ping succeeded"}
+
+
+async def _check_redis():
+    import os
+    if not os.environ.get("REDIS_URL"):
+        return {"status": "not_configured", "detail": "REDIS_URL not set — using per-process in-memory fallback"}
+    from core.cache import _get_redis
+    r = _get_redis()
+    if r is None:
+        return {"status": "down", "detail": "client not initialised"}
+    await r.ping()
+    return {"status": "ok", "detail": "PONG"}
+
+
+async def _check_storage():
+    from services.storage import init_storage, EMERGENT_KEY
+    if not EMERGENT_KEY:
+        return {"status": "not_configured", "detail": "EMERGENT_LLM_KEY not set"}
+    from core.executors import run_io
+    await run_io(init_storage)
+    return {"status": "ok", "detail": "object store session initialised"}
+
+
+async def _check_openai():
+    if not cfg.OPENAI_API_KEY:
+        return {"status": "not_configured", "detail": "OPENAI_API_KEY not set — image/text moderation DISABLED"}
+    async with httpx.AsyncClient(timeout=6) as c:
+        r = await c.post(
+            "https://api.openai.com/v1/moderations",
+            headers={"Authorization": f"Bearer {cfg.OPENAI_API_KEY}"},
+            json={"model": "omni-moderation-latest", "input": "ok"},
+        )
+        r.raise_for_status()
+    return {"status": "ok", "detail": "omni-moderation reachable (safety checks live)"}
+
+
+async def _check_ai_provider():
+    if cfg.AI_PROVIDER == "google":
+        if not cfg.GEMINI_API_KEY:
+            return {"status": "not_configured", "detail": "GEMINI_API_KEY not set"}
+        return {"status": "configured", "detail": "Gemini key set (not live-tested — vision calls are billable)"}
+    if not cfg.EMERGENT_LLM_KEY:
+        return {"status": "not_configured", "detail": "EMERGENT_LLM_KEY not set"}
+    return {"status": "configured", "detail": "Emergent LLM key set (not live-tested — calls are billable)"}
+
+
+async def _check_paddle():
+    required = {
+        "PADDLE_API_KEY": cfg.PADDLE_API_KEY,
+        "PADDLE_WEBHOOK_SECRET": cfg.PADDLE_WEBHOOK_SECRET,
+        "PADDLE_PRO_MONTH_PRICE_ID": cfg.PADDLE_PRICE_TIERS["pro"]["month"],
+        "PADDLE_PRO_YEAR_PRICE_ID": cfg.PADDLE_PRICE_TIERS["pro"]["year"],
+    }
+    missing = [k for k, v in required.items() if not v]
+    if missing:
+        return {"status": "not_configured", "detail": f"missing: {', '.join(missing)}"}
+    async with httpx.AsyncClient(timeout=6) as c:
+        r = await c.get(
+            f"{cfg.PADDLE_API_BASE}/event-types",
+            headers={"Authorization": f"Bearer {cfg.PADDLE_API_KEY}"},
+        )
+        r.raise_for_status()
+    return {"status": "ok", "detail": f"{cfg.PADDLE_ENV} API reachable + keys set"}
+
+
+async def _check_resend():
+    if not cfg.RESEND_API_KEY:
+        return {"status": "not_configured", "detail": "RESEND_API_KEY not set — emails won't send"}
+    # Send-only Resend keys 401 on management endpoints, so derive health from the
+    # delivery outbox. Only RECENT failures (6h) count as degraded/down so stale
+    # historical failures don't keep the provider perpetually "degraded".
+    recent = datetime.now(timezone.utc) - timedelta(hours=6)
+    sent_total = await db.email_outbox.count_documents({"status": "sent"})
+    failed_recent = await db.email_outbox.count_documents({"status": "failed", "created_at": {"$gte": recent}})
+    sent_recent = await db.email_outbox.count_documents({"status": "sent", "created_at": {"$gte": recent}})
+    queued = await db.email_outbox.count_documents({"status": {"$in": ["queued", "sending"]}})
+    detail = f"from {cfg.RESEND_FROM} · {sent_recent} sent/6h · {failed_recent} failed/6h · {queued} pending"
+    if failed_recent > 0 and sent_recent == 0:
+        return {"status": "down", "detail": detail}
+    if failed_recent > 0:
+        return {"status": "degraded", "detail": detail}
+    return {"status": "ok" if sent_total > 0 else "configured", "detail": detail}
+
+
+async def _check_vapid():
+    if cfg.VAPID_PUBLIC_KEY and cfg.VAPID_PRIVATE_KEY:
+        return {"status": "configured", "detail": "web push keys set"}
+    return {"status": "not_configured", "detail": "VAPID keys not set — push disabled"}
+
+
+_CHECKS = [
+    ("MongoDB", "Core", _check_mongo),
+    ("Redis", "Core", _check_redis),
+    ("Object storage", "Core", _check_storage),
+    ("OpenAI moderation", "AI & safety", _check_openai),
+    ("AI provider", "AI & safety", _check_ai_provider),
+    ("Paddle billing", "Payments", _check_paddle),
+    ("Resend email", "Comms", _check_resend),
+    ("Web push (VAPID)", "Comms", _check_vapid),
+]
+
+_STATUS_ORDER = {"down": 0, "degraded": 1, "not_configured": 2, "configured": 3, "ok": 4}
+
+
+async def _run_one(name, category, fn):
+    t0 = _time.perf_counter()
+    try:
+        res = await asyncio.wait_for(fn(), timeout=8)
+    except Exception as e:
+        res = {"status": "down", "detail": str(e)[:180] or type(e).__name__}
+    res.setdefault("latency_ms", round((_time.perf_counter() - t0) * 1000, 1))
+    return {"name": name, "category": category, **res}
+
+
+async def check_all() -> list:
+    results = await asyncio.gather(*[_run_one(n, c, f) for n, c, f in _CHECKS])
+    results = list(results)
+    results.sort(key=lambda x: _STATUS_ORDER.get(x["status"], 9))
+    return results
+
+
+# --- background heartbeat ----------------------------------------------------
+_last_status: dict = {}
+_task = None
+
+
+async def _evaluate_and_alert(results: list):
+    """Compare each probe result against the last seen status and raise a
+    throttled ops alert on down/degraded (and a recovery note when it clears)."""
+    from services.ops_alerts import alert
+    for it in results:
+        name, status = it["name"], it["status"]
+        prev = _last_status.get(name)
+        if status in ("down", "degraded"):
+            await alert(
+                f"Integration {status.upper()}: {name}",
+                {"integration": name, "status": status, "detail": it.get("detail", "")},
+                throttle_key=f"integration_{name}",
+                throttle_sec=900,
+                severity="critical" if status == "down" else "warning",
+            )
+        elif status in ("ok", "configured") and prev in ("down", "degraded"):
+            # Recovery note (short throttle so it isn't suppressed by the failure key).
+            await alert(
+                f"Integration recovered: {name}",
+                {"integration": name, "status": status, "detail": it.get("detail", "")},
+                throttle_key=f"integration_{name}_recover",
+                throttle_sec=60,
+                severity="info",
+            )
+        _last_status[name] = status
+
+
+async def _heartbeat_loop():
+    # Small initial delay so first-boot transients settle before the first probe.
+    await asyncio.sleep(30)
+    while True:
+        try:
+            results = await check_all()
+            await _evaluate_and_alert(results)
+        except Exception as e:
+            logger.error("integrations heartbeat error: %s", e)
+        await asyncio.sleep(HEARTBEAT_INTERVAL_SEC)
+
+
+def start_integrations_heartbeat():
+    global _task
+    if _task is None or _task.done():
+        _task = asyncio.create_task(_heartbeat_loop())
+        logger.info("integrations heartbeat started")
+
+
+def stop_integrations_heartbeat():
+    global _task
+    if _task is not None and not _task.done():
+        _task.cancel()
+        _task = None

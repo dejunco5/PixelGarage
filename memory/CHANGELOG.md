@@ -1943,3 +1943,9 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
 
 ## 2026-06 (fork) — Moderation outage alert
 - services/ai.py: when OpenAI moderation errors (fail-closed path), both _openai_moderation_flagged and openai_moderate_image_flagged now fire a throttled CRITICAL ops alert via services.ops_alerts.alert (throttle_key="moderation_outage", 10-min throttle) before raising ModerationUnavailable. This persists an ops_event (shows in Admin System panel critical banner + events) and emails ADMIN_INBOX, so a fail-closed moderation outage is visible immediately. Verified via simulated outage → critical ops_event created.
+
+## 2026-06 (fork) — Integrations health heartbeat (auto-alert)
+- Extracted integration probes into services/integrations_health.py (check_all) — reused by GET /api/admin/integrations-health.
+- Background heartbeat (start_integrations_heartbeat, wired into server.py lifespan) probes all 8 integrations every 5 min and, via _evaluate_and_alert, raises a throttled ops alert: CRITICAL on "down", WARNING on "degraded" (per-provider 15-min throttle), and an INFO recovery note when a provider clears. Alerts show in Admin System panel + email ADMIN_INBOX.
+- Refined Resend health to RECENT failures (last 6h) so stale outbox history no longer keeps it perpetually "degraded".
+- Verified: endpoint 200 with all 8 providers; alert decision fires critical/warning/recovery correctly (simulated). Temp admin cleaned up.
