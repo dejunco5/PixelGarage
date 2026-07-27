@@ -52,36 +52,6 @@ async def system_health(_: dict = Depends(require_admin)):
     except Exception:
         pass  # managed DB may not permit serverStatus — fine
 
-    # Storage usage + remaining. Prefer the DB's own filesystem figures (self-host /
-    # some managed tiers); otherwise fall back to a configured plan quota (DB_QUOTA_MB).
-    try:
-        stats = await db.command("dbStats")
-        used = stats.get("totalSize") or ((stats.get("storageSize") or 0) + (stats.get("indexSize") or 0))
-        fs_total = stats.get("fsTotalSize")
-        fs_used = stats.get("fsUsedSize")
-        quota_mb = os.environ.get("DB_QUOTA_MB")
-        total = None
-        if fs_total:
-            total, used = fs_total, (fs_used or used)
-            source = "disk"
-        elif quota_mb:
-            total = int(float(quota_mb) * 1024 * 1024)
-            source = "quota"
-        else:
-            source = "none"
-        db_info["storage"] = {
-            "data_size": stats.get("dataSize"),
-            "index_size": stats.get("indexSize"),
-            "used_bytes": used,
-            "total_bytes": total,
-            "remaining_bytes": (max(0, total - used) if total else None),
-            "percent": (round(used / total * 100, 1) if total else None),
-            "objects": stats.get("objects"),
-            "source": source,
-        }
-    except Exception:
-        pass  # dbStats may be restricted on some managed tiers
-
     outbox = {}
     for st in ("queued", "sending", "sent", "failed"):
         outbox[st] = await db.email_outbox.count_documents({"status": st})
@@ -103,6 +73,84 @@ async def system_health(_: dict = Depends(require_admin)):
 
     return {"redis": redis_info, "db": db_info, "email_outbox": outbox,
             "render_cache_count": render_count, "ops_events": ops}
+
+
+@router.get("/admin/storage")
+async def admin_storage(_: dict = Depends(require_admin)):
+    """Storage capacity + usage broken down by category. Total capacity comes from
+    the DB volume (fsTotalSize) or a configured DB_QUOTA_MB; the used space is split
+    into Database (with a per-function breakdown), Other files, and Free."""
+    import os
+    from core.db import db as _db
+
+    # Per-collection on-disk size (data storage + indexes), grouped by function.
+    GROUPS = {
+        "car_records": "Vehicles", "vehicle_info": "Vehicles", "reactions": "Vehicles",
+        "spotlights": "Vehicles", "trips": "Vehicles", "hunts": "Vehicles", "quests": "Vehicles",
+        "users": "Users & auth", "user_sessions": "Users & auth", "known_devices": "Users & auth",
+        "security_events": "Users & auth", "login_attempts": "Users & auth",
+        "password_resets": "Users & auth", "blocked_ips": "Users & auth",
+        "alert_tokens": "Users & auth", "register_attempts": "Users & auth",
+        "email_verifications": "Users & auth", "push_subscriptions": "Users & auth",
+        "ai_rate_events": "Users & auth", "forgot_pw_rate_events": "Users & auth",
+        "support_rate_events": "Users & auth", "resend_verify_rate_events": "Users & auth",
+        "scan_events": "Scans", "scan_jobs": "Scans",
+        "email_outbox": "Comms", "notifications": "Comms", "contact_messages": "Comms",
+        "bug_reports": "Comms", "content_reports": "Comms", "dmca_requests": "Comms",
+        "render_cache": "Media cache",
+        "payment_transactions": "Payments",
+    }
+    cats = {}
+    db_bytes = 0
+    try:
+        for c in await _db.list_collection_names():
+            try:
+                s = await _db.command("collStats", c)
+            except Exception:
+                continue
+            size = (s.get("storageSize") or 0) + (s.get("totalIndexSize") or 0)
+            group = GROUPS.get(c, "Other")
+            e = cats.setdefault(group, {"name": group, "bytes": 0, "count": 0})
+            e["bytes"] += size
+            e["count"] += s.get("count") or 0
+            db_bytes += size
+    except Exception:
+        pass
+    categories = sorted(cats.values(), key=lambda x: x["bytes"], reverse=True)
+
+    # Capacity reference.
+    total = used = free = other = None
+    source = "none"
+    try:
+        stats = await _db.command("dbStats")
+        fs_total, fs_used = stats.get("fsTotalSize"), stats.get("fsUsedSize")
+        db_total = stats.get("totalSize") or db_bytes
+        quota_mb = os.environ.get("DB_QUOTA_MB")
+        if fs_total:
+            source = "disk"
+            total, used = fs_total, (fs_used or db_total)
+            other = max(0, used - db_total)
+            free = max(0, total - used)
+            db_bytes = db_total
+        elif quota_mb:
+            source = "quota"
+            total = int(float(quota_mb) * 1024 * 1024)
+            db_bytes = db_total
+            used, other = db_total, 0
+            free = max(0, total - db_total)
+    except Exception:
+        pass
+
+    return {
+        "source": source,
+        "total_bytes": total,
+        "used_bytes": used,
+        "free_bytes": free,
+        "database_bytes": db_bytes,
+        "other_bytes": other,
+        "percent": (round(used / total * 100, 1) if total and used is not None else None),
+        "categories": categories,
+    }
 
 
 @router.get("/admin/dependencies")

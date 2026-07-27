@@ -1977,3 +1977,9 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
 ## 2026-06 (fork) — DB storage-pressure ops alert
 - services/integrations_health.check_storage_pressure() (called each heartbeat, ~5min): reads dbStats used/total (filesystem or DB_QUOTA_MB) and fires a throttled WARNING at >=80% / CRITICAL at >=90% DB/volume usage, plus an INFO recovery note when it drops back under 80%. Throttle 1h; tracks last level to avoid spam.
 - Verified: 51% = no alert, 95% = critical, recovery fires on drop.
+
+## 2026-06 (fork) — Separate Storage card (capacity + category breakdown)
+- Removed the storage meter from the Database card (reverted to ping/pool/conns); removed the now-unused db_info.storage block from system-health.
+- New GET /api/admin/storage (require_admin): total capacity (volume fsTotalSize or DB_QUOTA_MB), used split into Database / Other files / Free, percent, and a per-function Database breakdown (Vehicles/Users & auth/Scans/Comms/Media cache/Payments/Other) via grouped collStats (storageSize+index + doc counts).
+- New full-width Storage card in the System tab: stacked capacity bar + legend + category breakdown grid, with a note that uploaded images live in object storage. Loads on mount + 30s poll + Refresh.
+- Verified: endpoint returns correct breakdown (5.1/9.7 GB, DB 4.6 MB); screenshot confirmed card renders. Temp admin cleaned up.
