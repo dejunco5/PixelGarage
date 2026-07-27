@@ -30,6 +30,7 @@ export default function ScanPage() {
   const [background, setBackground] = useState({ mode: "default" });
   const [captureImage, setCaptureImage] = useState(null);
   const [canScan, setCanScan] = useState(false);
+  const [usage, setUsage] = useState(null);
 
   const handleCaptureChange = ({ image, canScan: ready }) => {
     setCaptureImage(image);
@@ -58,6 +59,20 @@ export default function ScanPage() {
   // Free-tier scan quota (real users only) — drives the usage bar + post-scan Go Pro nudge.
   const showScanCount = !!user && !user.is_guest && !user.is_pro && user.scan_limit != null;
   const scansLeft = showScanCount ? Math.max(0, user.scan_limit - (user.scans_used || 0)) : null;
+
+  // Monthly scan ceiling meter (applies to ALL real users — cost backstop).
+  const showMeter = !!user && !user.is_guest && usage != null;
+  const loadUsage = async () => {
+    if (!user || user.is_guest) return;
+    try {
+      const { data } = await api.get("/scan/usage");
+      setUsage(data);
+    } catch { /* non-critical */ }
+  };
+  useEffect(() => {
+    loadUsage();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.user_id, user?.is_guest]);
 
   // Location state (optional).
   const [locEnabled, setLocEnabled] = useState(false);
@@ -126,6 +141,7 @@ export default function ScanPage() {
       setResult(data.record);
       setStatus("done");
       checkAuth(); // refresh scan usage
+      loadUsage(); // refresh the monthly scan meter
       // Secret-theme signals: night scan (local time) + re-sync milestone unlocks.
       const hr = new Date().getHours();
       fireThemeEvent(hr >= 20 || hr < 5 ? "night_scan" : "sync");
@@ -251,6 +267,44 @@ export default function ScanPage() {
           >
             <Crown className="h-3.5 w-3.5" /> Go unlimited
           </button>
+        </div>
+      )}
+
+      {showMeter && status !== "done" && (
+        <div
+          data-testid="scan-monthly-meter"
+          className="mb-8 rounded-xl border-2 border-border bg-card px-4 py-3"
+        >
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <span className="font-nunito text-sm text-foreground">
+              {usage.remaining === 0 ? (
+                <span className="font-semibold text-destructive">
+                  Monthly scan limit reached — resets on the 1st
+                </span>
+              ) : (
+                <>
+                  <span className="font-bold" data-testid="scan-meter-remaining">{usage.remaining}</span>{" "}
+                  of {usage.ceiling} scans left this month
+                </>
+              )}
+            </span>
+            <span className="shrink-0 font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
+              {usage.used}/{usage.ceiling}
+            </span>
+          </div>
+          <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+            <div
+              data-testid="scan-meter-bar"
+              className={`h-full transition-all ${
+                usage.remaining === 0
+                  ? "bg-destructive"
+                  : usage.remaining <= usage.ceiling * 0.15
+                  ? "bg-amber-500"
+                  : "bg-primary"
+              }`}
+              style={{ width: `${Math.min(100, Math.round((usage.used / usage.ceiling) * 100))}%` }}
+            />
+          </div>
         </div>
       )}
 
