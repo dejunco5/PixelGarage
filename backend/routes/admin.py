@@ -351,6 +351,52 @@ async def user_stats(_: dict = Depends(require_admin)):
     }
 
 
+@router.get("/admin/scan-usage")
+async def scan_usage(_: dict = Depends(require_admin)):
+    """Scans-per-user for the current calendar month, so an admin can spot abuse
+    or a user approaching the SCAN_MONTHLY_CEILING cost backstop at a glance."""
+    from core.config import SCAN_MONTHLY_CEILING
+    from services.users import month_start
+
+    ms = month_start()
+    pipeline = [
+        {"$match": {"created_at": {"$gte": ms}}},
+        {"$group": {"_id": "$user_id", "count": {"$sum": 1}}},
+        {"$sort": {"count": -1}},
+        {"$limit": 2000},
+    ]
+    rows = await db.scan_events.aggregate(pipeline).to_list(2000)
+
+    total_scans = sum(r["count"] for r in rows)
+    scanners = len(rows)
+    near = sum(1 for r in rows if r["count"] >= 0.8 * SCAN_MONTHLY_CEILING and r["count"] < SCAN_MONTHLY_CEILING)
+    at_ceiling = sum(1 for r in rows if r["count"] >= SCAN_MONTHLY_CEILING)
+
+    top_rows = rows[:15]
+    ids = [r["_id"] for r in top_rows]
+    users = await db.users.find(
+        {"user_id": {"$in": ids}}, {"_id": 0, "user_id": 1, "email": 1, "name": 1}
+    ).to_list(len(ids)) if ids else []
+    umap = {u["user_id"]: u for u in users}
+    top = [
+        {
+            "user_id": r["_id"],
+            "email": (umap.get(r["_id"]) or {}).get("email") or "(deleted user)",
+            "name": (umap.get(r["_id"]) or {}).get("name") or "",
+            "count": r["count"],
+        }
+        for r in top_rows
+    ]
+    return {
+        "ceiling": SCAN_MONTHLY_CEILING,
+        "total_scans": total_scans,
+        "scanners": scanners,
+        "near_ceiling": near,
+        "at_ceiling": at_ceiling,
+        "top": top,
+    }
+
+
 @router.post("/admin/users/grant")
 async def grant_admin(req: AdminEmailRequest, _: dict = Depends(require_admin)):
     email = str(req.email).lower().strip()
