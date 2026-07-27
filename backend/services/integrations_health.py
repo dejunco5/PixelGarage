@@ -201,3 +201,4 @@ def stop_integrations_heartbeat():
     if _task is not None and not _task.done():
         _task.cancel()
         _task = None
+

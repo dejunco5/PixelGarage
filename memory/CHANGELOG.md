@@ -1960,3 +1960,11 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
 - services/dependency_report.py now cross-references every installed version against OSV.dev (POST /v1/querybatch + per-advisory /v1/vulns detail for severity/summary). Rows get vulnerable/advisories/max_severity; vulnerable packages sort to the top (highest severity first). Summary adds a "vulnerable" count.
 - DependenciesTab.jsx: red "N vulns" header chip, security-advisory banner, "Vuln" summary count, vulnerable rows get a red border + severity chip (CRITICAL/HIGH/MODERATE/LOW) + clickable OSV.dev advisory links (GHSA/PYSEC/CVE).
 - Verified: report built in ~2s and correctly flagged real advisories (ecdsa/axios/postcss, all HIGH); screenshot confirmed banner + pinned vulnerable row with advisory links render. Temp admin cleaned up.
+
+## 2026-06 (fork) — Patched HIGH-severity vulnerable deps + dep-vuln monitor
+- Patched all 3 OSV-flagged HIGH advisories (verified safe):
+  - axios 1.16.0 → 1.18.1 (fixes GHSA-gcfj-64vw-6mp9 + 2 more; same major).
+  - postcss 8.5.10 → 8.5.23 (fixes GHSA-6g55-p6wh-862q/GHSA-r28c-9q8g-f849 source-map path-traversal; updated devDependency + all 5 resolutions pins).
+  - ecdsa (Minerva timing attack, NO upstream fix) — removed by uninstalling python-jose (required by nothing, imported nowhere) which orphaned ecdsa. rsa/pyasn1 kept (used by google-auth). requirements.txt refreshed via pip freeze.
+  - Re-scan confirms 0 vulnerable packages (was 3). Frontend recompiled; app API calls verified working post-axios-bump.
+- New background dependency-vulnerability monitor (services/dependency_report.py start_dep_vuln_monitor, wired into server.py lifespan, 12h interval): rebuilds the OSV report and raises a throttled CRITICAL/WARNING ops alert when a NEW advisory appears (persists seen IDs in db.dep_vuln_seen; first run seeds baseline silently). Verified: baseline run = no alert, injected new CVE = critical alert.

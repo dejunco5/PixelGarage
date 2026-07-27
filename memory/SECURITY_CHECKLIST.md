@@ -46,6 +46,10 @@ Medium/Low functional issues. Do not regress any control below.
   requirements.txt / package.json must be a real, well-known, maintained library.
 - `emergentintegrations` is the legitimate Emergent lib. `stripe` is REMOVED — do not
   reintroduce. Prefer `pip-audit` (already a dep) for CVE checks.
+- Admin → Dependencies tab (services/dependency_report.py) shows installed-vs-latest for
+  PyPI + npm and cross-references OSV.dev for advisories. A background monitor
+  (start_dep_vuln_monitor, 12h) raises a critical/warning ops alert when a NEW CVE/GHSA
+  lands against a package in use. Patch flagged advisories promptly.
 
 ## 6. Context Rot (secondary services / background tasks)
 - Controls applied to core routes must ALSO cover: Paddle webhook (HMAC + 5-min
