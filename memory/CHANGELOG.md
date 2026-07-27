@@ -1968,3 +1968,8 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
   - ecdsa (Minerva timing attack, NO upstream fix) — removed by uninstalling python-jose (required by nothing, imported nowhere) which orphaned ecdsa. rsa/pyasn1 kept (used by google-auth). requirements.txt refreshed via pip freeze.
   - Re-scan confirms 0 vulnerable packages (was 3). Frontend recompiled; app API calls verified working post-axios-bump.
 - New background dependency-vulnerability monitor (services/dependency_report.py start_dep_vuln_monitor, wired into server.py lifespan, 12h interval): rebuilds the OSV report and raises a throttled CRITICAL/WARNING ops alert when a NEW advisory appears (persists seen IDs in db.dep_vuln_seen; first run seeds baseline silently). Verified: baseline run = no alert, injected new CVE = critical alert.
+
+## 2026-06 (fork) — DB storage usage on admin System Database card
+- system-health db_info now includes storage from dbStats: used/total (prefers filesystem fsUsedSize/fsTotalSize; falls back to DB_QUOTA_MB env plan quota), remaining, percent, DB dataSize, objects.
+- SystemTab Database card renders used/total + a color-coded progress bar (green<75, amber>=75, red>=90), "N free · volume/plan · DB data N". Falls back to data-size + a DB_QUOTA_MB hint when no total is available.
+- Verified: card shows 5.0/9.7 GB, 51.6%, 4.7 GB free, DB data 25.2 MB (screenshot). Temp admin cleaned up.

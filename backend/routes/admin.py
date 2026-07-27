@@ -52,6 +52,36 @@ async def system_health(_: dict = Depends(require_admin)):
     except Exception:
         pass  # managed DB may not permit serverStatus — fine
 
+    # Storage usage + remaining. Prefer the DB's own filesystem figures (self-host /
+    # some managed tiers); otherwise fall back to a configured plan quota (DB_QUOTA_MB).
+    try:
+        stats = await db.command("dbStats")
+        used = stats.get("totalSize") or ((stats.get("storageSize") or 0) + (stats.get("indexSize") or 0))
+        fs_total = stats.get("fsTotalSize")
+        fs_used = stats.get("fsUsedSize")
+        quota_mb = os.environ.get("DB_QUOTA_MB")
+        total = None
+        if fs_total:
+            total, used = fs_total, (fs_used or used)
+            source = "disk"
+        elif quota_mb:
+            total = int(float(quota_mb) * 1024 * 1024)
+            source = "quota"
+        else:
+            source = "none"
+        db_info["storage"] = {
+            "data_size": stats.get("dataSize"),
+            "index_size": stats.get("indexSize"),
+            "used_bytes": used,
+            "total_bytes": total,
+            "remaining_bytes": (max(0, total - used) if total else None),
+            "percent": (round(used / total * 100, 1) if total else None),
+            "objects": stats.get("objects"),
+            "source": source,
+        }
+    except Exception:
+        pass  # dbStats may be restricted on some managed tiers
+
     outbox = {}
     for st in ("queued", "sending", "sent", "failed"):
         outbox[st] = await db.email_outbox.count_documents({"status": st})

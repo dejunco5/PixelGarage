@@ -12,6 +12,14 @@ const INT_STATUS = {
   down:           { label: "Down",        tone: "text-destructive", dot: "bg-destructive", Icon: XCircle },
 };
 
+function fmtBytes(n) {
+  if (n == null) return "—";
+  const u = ["B", "KB", "MB", "GB", "TB"];
+  let i = 0, v = n;
+  while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+  return `${v >= 100 || i === 0 ? Math.round(v) : v.toFixed(1)} ${u[i]}`;
+}
+
 export default function SystemTab() {
   const [health, setHealth] = useState(null);
   const [outbox, setOutbox] = useState({ items: [], counts: {} });
@@ -118,6 +126,40 @@ export default function SystemTab() {
                   <div className="mb-1 flex items-center gap-2 text-muted-foreground"><Database className="h-4 w-4" /><span className="font-fredoka text-sm font-semibold">Database</span></div>
                   <p className="font-fredoka text-lg font-bold text-foreground">{health.db.ping_ms != null ? `${health.db.ping_ms} ms` : "—"}</p>
                   <p className="font-nunito text-xs text-muted-foreground">pool {health.db.max_pool_size ?? "—"}{health.db.connections ? ` · ${health.db.connections.current} conns` : ""}</p>
+                  {health.db.storage && (
+                    <div data-testid="admin-health-db-storage" className="mt-3 border-t-2 border-border pt-2">
+                      {health.db.storage.total_bytes ? (
+                        <>
+                          <div className="mb-1 flex items-center justify-between gap-2">
+                            <span className="font-nunito text-xs text-foreground">
+                              <span data-testid="db-storage-used" className="font-bold">{fmtBytes(health.db.storage.used_bytes)}</span> / {fmtBytes(health.db.storage.total_bytes)}
+                            </span>
+                            <span className={`font-vt323 text-[11px] uppercase tracking-wider ${health.db.storage.percent >= 90 ? "text-destructive" : health.db.storage.percent >= 75 ? "text-amber-600" : "text-emerald-600"}`}>
+                              {health.db.storage.percent}%
+                            </span>
+                          </div>
+                          <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                            <div
+                              data-testid="db-storage-bar"
+                              className={`h-full transition-all ${health.db.storage.percent >= 90 ? "bg-destructive" : health.db.storage.percent >= 75 ? "bg-amber-500" : "bg-emerald-500"}`}
+                              style={{ width: `${Math.min(100, health.db.storage.percent || 0)}%` }}
+                            />
+                          </div>
+                          <p className="mt-1 font-nunito text-[11px] text-muted-foreground">
+                            <span data-testid="db-storage-remaining" className="font-semibold text-foreground">{fmtBytes(health.db.storage.remaining_bytes)}</span> free
+                            {" · "}{health.db.storage.source === "disk" ? "volume" : "plan"}
+                            {" · DB data "}{fmtBytes(health.db.storage.data_size)}
+                          </p>
+                        </>
+                      ) : (
+                        <p className="font-nunito text-[11px] text-muted-foreground">
+                          DB data <span className="font-semibold text-foreground">{fmtBytes(health.db.storage.data_size)}</span>
+                          {" · "}{health.db.storage.objects != null ? `${health.db.storage.objects} docs` : ""}
+                          <br />Set <span className="font-mono">DB_QUOTA_MB</span> to show remaining space.
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
                 <div data-testid="admin-health-outbox" className="rounded-xl border-2 border-border bg-card p-4">
                   <div className="mb-1 flex items-center gap-2 text-muted-foreground"><Mail className="h-4 w-4" /><span className="font-fredoka text-sm font-semibold">Email queue</span></div>
