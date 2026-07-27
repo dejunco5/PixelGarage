@@ -1955,3 +1955,8 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
 - New GET /api/admin/dependencies (require_admin).
 - New Admin "Dependencies" tab (DependenciesTab.jsx, wired in AdminPage.jsx + TABS): Backend/Frontend sections with summary counts (Major/Update/Current/Unknown), sorted rows showing installed → latest + color-coded badges, "Updates only" filter, total-updates chip, and Re-check button. Loads on mount.
 - Verified: report builds in ~1.4s (161 py / 78 node; 89 updates found); endpoint 200; screenshot confirmed tab renders correctly. Temp admin cleaned up.
+
+## 2026-06 (fork) — Dependencies tab: OSV.dev vulnerability cross-reference
+- services/dependency_report.py now cross-references every installed version against OSV.dev (POST /v1/querybatch + per-advisory /v1/vulns detail for severity/summary). Rows get vulnerable/advisories/max_severity; vulnerable packages sort to the top (highest severity first). Summary adds a "vulnerable" count.
+- DependenciesTab.jsx: red "N vulns" header chip, security-advisory banner, "Vuln" summary count, vulnerable rows get a red border + severity chip (CRITICAL/HIGH/MODERATE/LOW) + clickable OSV.dev advisory links (GHSA/PYSEC/CVE).
+- Verified: report built in ~2s and correctly flagged real advisories (ecdsa/axios/postcss, all HIGH); screenshot confirmed banner + pinned vulnerable row with advisory links render. Temp admin cleaned up.
