@@ -141,6 +141,18 @@ async def recognize(req: RecognizeRequest, request: Request, user: dict = Depend
     return {"job_id": job_id, "status": "processing"}
 
 
+@router.get("/scan/usage")
+async def scan_usage(user: dict = Depends(current_user)):
+    """The signed-in user's scan usage for the current calendar month vs the
+    monthly cost-backstop ceiling, so the Scan UI can show a live meter."""
+    used = await scans_this_month(user["user_id"])
+    return {
+        "used": used,
+        "ceiling": SCAN_MONTHLY_CEILING,
+        "remaining": max(0, SCAN_MONTHLY_CEILING - used),
+    }
+
+
 @router.get("/recognize/status/{job_id}")
 async def recognize_status(job_id: str, user: dict = Depends(current_user)):
     job = await db.scan_jobs.find_one({"id": job_id, "user_id": user["user_id"]}, {"_id": 0})
