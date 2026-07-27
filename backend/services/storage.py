@@ -26,6 +26,21 @@ APP_NAME = "pixelgarage"
 MEDIA_ROUTE = "/api/media/"
 
 _MIME_EXT = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
+_FORMAT_MIME = {"PNG": "image/png", "JPEG": "image/jpeg", "WEBP": "image/webp"}
+
+
+def _sniff_image_mime(data, fallback="image/png"):
+    """Derive the content type from the ACTUAL decoded image bytes via Pillow,
+    never from a client-supplied `data:<mime>;base64,` label (SEC-002). Falls back
+    to a safe raster default if the format can't be determined."""
+    try:
+        import io
+        from PIL import Image
+        with Image.open(io.BytesIO(data)) as im:
+            fmt = (im.format or "").upper()
+        return _FORMAT_MIME.get(fmt, fallback)
+    except Exception:
+        return fallback
 
 _storage_key = None
 
@@ -115,6 +130,8 @@ def store_value_sync(prefix, value):
         value.startswith("http") or value.startswith(MEDIA_ROUTE) or value.startswith(APP_NAME + "/")
     ):
         data, mime = _parse_data_url(value)
+        # SEC-002: trust the bytes, not the client's declared MIME label.
+        mime = _sniff_image_mime(data, fallback=mime if mime in _MIME_EXT else "image/png")
         return store_bytes_sync(prefix, data, mime)
     return value
 
