@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-06 — Security audit (21-category checklist) + 2 P3 hardening fixes
+- **Full read-only security audit** against /app/memory/SECURITY_CHECKLIST.md (21 categories) + the 3 recent changes (bcrypt 5 password path, weekly dep-report admin email, integrations heartbeat Mongo persistence). **Result: PASS — no Critical/High/Medium findings.** Verified: bcrypt 72-byte truncation symmetric on hash+verify (no bypass/entropy loss), dep-report endpoint admin-gated + all email data `_esc()`-escaped + no secrets rendered, health probes never log/store/return OPENAI_API_KEY (persisted state is name→status only). Core auth/authz/CSRF/payment-HMAC/injection/SSRF/secrets controls all intact.
+- **Fixed both P3 hardening notes:**
+  - `core/config.py`: production boot guard now also rejects `CORS_ORIGINS='*'` (credentialed CORS with wildcard is unsafe) in addition to the existing localhost/dev-default rejection.
+  - `services/dependency_report.py`: advisory `href` URL in the weekly report email now wrapped in `_esc()` (defense-in-depth; source is trusted OSV.dev and email is admin-only, but consistent escaping prevents any attribute-breakout).
+- Verified: py_compile OK, backend restarted clean, `GET /api/` 200.
+
+
 ## 2026-06 — Integrations heartbeat: persist status across restarts (recovery-note pairing)
 - **Problem:** `_last_status` was in-memory only, so if a provider went down and the process restarted, the new process had no memory of the outage and never emitted the paired "recovered" note — leaving a lone "DOWN" alert with no "back up" follow-up.
 - **Fix (services/integrations_health.py):** best-effort Mongo persistence in `integration_health_state` (`_id="integration_last_status"`). `_hydrate_last_status()` loads the map on the first evaluation after boot; `_persist_last_status()` upserts it after every heartbeat evaluation. Recovery detection now works across restarts. Safe by design: writes/reads are best-effort (a Mongo hiccup never breaks the heartbeat), and existing alert throttling (throttle_key/throttle_sec) dedupes across replicas so last-write-wins on the shared doc is harmless. Storage-pressure level left in-memory (out of scope).

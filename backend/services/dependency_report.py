@@ -343,7 +343,7 @@ def _dep_report_email_html(data: dict) -> str:
             adv = r.get("advisories", [])
             sev = (r.get("max_severity") or "?")
             links = ", ".join(
-                f'<a href="{a.get("url")}" style="color:#b23b2e;">{_esc(a.get("id"))}</a>'
+                f'<a href="{_esc(a.get("url"))}" style="color:#b23b2e;">{_esc(a.get("id"))}</a>'
                 for a in adv[:4]
             )
             rows_html += (
