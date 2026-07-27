@@ -1983,3 +1983,9 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
 - New GET /api/admin/storage (require_admin): total capacity (volume fsTotalSize or DB_QUOTA_MB), used split into Database / Other files / Free, percent, and a per-function Database breakdown (Vehicles/Users & auth/Scans/Comms/Media cache/Payments/Other) via grouped collStats (storageSize+index + doc counts).
 - New full-width Storage card in the System tab: stacked capacity bar + legend + category breakdown grid, with a note that uploaded images live in object storage. Loads on mount + 30s poll + Refresh.
 - Verified: endpoint returns correct breakdown (5.1/9.7 GB, DB 4.6 MB); screenshot confirmed card renders. Temp admin cleaned up.
+
+## 2026-06 (fork) — Object-storage usage indicator
+- The Emergent object store exposes GET /objects (path+size per object, is_truncated; no working continuation cursor). Added services/storage.object_storage_usage() (run in I/O executor): requests prefix=<app>/ with high max_keys, sums bytes, groups by 2nd path segment into Originals/Sprites/Avatars/Event covers/Share cards/Other. Optional OBJSTORE_QUOTA_MB gives a capacity bar/percent; else shows used + category-proportioned bar. Flags truncated listings.
+- /api/admin/storage now returns object_storage {ok,total_bytes,count,truncated,categories,total_capacity,percent}.
+- Storage card gained an "Object storage (images)" section: total used + file count, bar, and per-category breakdown.
+- Verified: endpoint returns 31.6 MB / 55 files (Sprites 25MB/28, Originals 6MB/21, ...); screenshot confirmed rendering. Temp admin cleaned up.

@@ -82,6 +82,7 @@ async def admin_storage(_: dict = Depends(require_admin)):
     into Database (with a per-function breakdown), Other files, and Free."""
     import os
     from core.db import db as _db
+    from services.storage import object_storage_usage
 
     # Per-collection on-disk size (data storage + indexes), grouped by function.
     GROUPS = {
@@ -150,6 +151,7 @@ async def admin_storage(_: dict = Depends(require_admin)):
         "other_bytes": other,
         "percent": (round(used / total * 100, 1) if total and used is not None else None),
         "categories": categories,
+        "object_storage": await object_storage_usage(),
     }
 
 

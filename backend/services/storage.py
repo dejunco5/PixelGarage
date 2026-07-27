@@ -155,6 +155,67 @@ async def store_bytes(prefix, data, content_type):
     return await run_io(store_bytes_sync, prefix, data, content_type)
 
 
+# --- object-storage usage (images) ------------------------------------------
+_OBJ_CAT = {
+    "originals": "Originals", "sprites": "Sprites", "avatars": "Avatars",
+    "events": "Event covers", "shares": "Share cards",
+}
+
+
+def object_storage_usage_sync():
+    """Total object-storage usage + a per-category breakdown by summing the store's
+    object listing (each entry carries its byte size). No fixed-capacity API exists,
+    so capacity is only shown if OBJSTORE_QUOTA_MB is configured."""
+    key = init_storage()
+    resp = None
+    for attempt in range(2):
+        resp = requests.get(
+            f"{STORAGE_URL}/objects",
+            headers={"X-Storage-Key": key},
+            params={"prefix": APP_NAME + "/", "max_keys": 1000000},
+            timeout=90,
+        )
+        if resp.status_code == 403 and attempt == 0:
+            _reset_key(); key = init_storage(); continue
+        resp.raise_for_status()
+        break
+    d = resp.json()
+    objs = d.get("objects", []) or []
+    cats = {}
+    total = 0
+    for o in objs:
+        p = o.get("path", "") or ""
+        sz = o.get("size", 0) or 0
+        total += sz
+        seg = p.split("/")
+        raw = seg[1] if len(seg) > 1 else "other"
+        name = _OBJ_CAT.get(raw, "Other")
+        e = cats.setdefault(name, {"name": name, "bytes": 0, "count": 0})
+        e["bytes"] += sz
+        e["count"] += 1
+    categories = sorted(cats.values(), key=lambda x: x["bytes"], reverse=True)
+    quota_mb = os.environ.get("OBJSTORE_QUOTA_MB")
+    total_capacity = int(float(quota_mb) * 1024 * 1024) if quota_mb else None
+    return {
+        "ok": True,
+        "total_bytes": total,
+        "count": len(objs),
+        "truncated": bool(d.get("is_truncated")),
+        "categories": categories,
+        "total_capacity": total_capacity,
+        "percent": (round(total / total_capacity * 100, 1) if total_capacity else None),
+    }
+
+
+async def object_storage_usage():
+    from core.executors import run_io
+    try:
+        return await run_io(object_storage_usage_sync)
+    except Exception as e:
+        logger.error("object storage usage failed: %s", e)
+        return {"ok": False, "error": str(e)[:120]}
+
+
 # --- reads (backward-compatible) --------------------------------------------
 def _ip_is_public(ip_str: str) -> bool:
     try:
