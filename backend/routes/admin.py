@@ -75,6 +75,20 @@ async def system_health(_: dict = Depends(require_admin)):
             "render_cache_count": render_count, "ops_events": ops}
 
 
+@router.get("/admin/dependencies")
+async def admin_dependencies(refresh: bool = False, _: dict = Depends(require_admin)):
+    """Backend (PyPI) + frontend (npm) dependency versions with an update-needed
+    flag. Cached 6h (registry calls are slow); pass ?refresh=true to rebuild."""
+    from services.dependency_report import build_report
+    from datetime import datetime, timezone
+    report = await build_report(refresh=refresh)
+    ga = report.get("generated_at")
+    report["generated_at_iso"] = (
+        datetime.fromtimestamp(ga, timezone.utc).isoformat() if ga else None
+    )
+    return report
+
+
 @router.get("/admin/integrations-health")
 async def integrations_health(_: dict = Depends(require_admin)):
     """Live health of every external integration PixelGarage depends on. See
