@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-06 — Preview switched to Paddle SANDBOX (preview .env only; production unaffected)
+- Repointed PREVIEW Paddle from live → sandbox in backend/.env (PADDLE_ENV=sandbox, sandbox API key, sandbox product/price IDs, PADDLE_API_BASE=https://sandbox-api.paddle.com) and frontend/.env (REACT_APP_PADDLE_ENV=sandbox, test_ client token, sandbox price IDs). Restarted both services. Config verified: PADDLE_ENV=sandbox, API base sandbox, price→tier map loads. .env is gitignored → production deploy (Deploy UI env vars) is NOT affected; production must keep live Paddle values.
+- OPEN ITEM (user action, not code): the sandbox API key is UNDER-SCOPED — authenticates (GET /event-types 200) but 403 "forbidden" on /transactions, /subscriptions, /customers, which the app calls (POST /transactions checkout, PATCH /subscriptions, POST /customers/{id}/portal-sessions). Paid flows will 403 until the sandbox key is granted transactions + subscriptions + customers (read+write) scopes in Paddle sandbox → Developer Tools → Authentication.
+- OPEN ITEM (verify): PADDLE_WEBHOOK_SECRET was set to the provided value `ntfset_...` which looks like a notification-destination ID, not the signing secret (live one was `pdl_ntfset_..._<random>`). If webhook signature verification fails, replace with the destination's actual signing secret and point the sandbox notification destination at https://garage-demo.preview.emergentagent.com/api/webhook/paddle.
+
+
 ## 2026-06 — Code review of session changes + fixes
 - **Functional code review** of the session's changes (bcrypt 5 auth path, Tier-1 requirements pins, weekly dep-report email, integrations heartbeat retry+persistence, admin endpoint, CORS guard, DependenciesTab UI). Verdict: READY WITH FIXES.
 - **Fixed MEDIUM — motor pin drift**: `requirements.txt` still read `motor==3.3.1` while the tested/running env had `3.7.1` (the earlier edit was rolled back by the pre-existing whole-file install-check). A fresh deploy would have installed motor 3.3.1 against pymongo 4.17.0 (untested combo). Corrected to `motor==3.7.1`; verified all 22 other pins match the installed versions.
