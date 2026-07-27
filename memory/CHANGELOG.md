@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-06 — Tier-1 dependency upgrades + bcrypt 5.0.0 (user-approved 1a/2a/3a/4a)
+- **Backend upgraded** (same-major patch/minor): aiohttp 3.14.3, annotated-types 0.8.0, boto3/botocore 1.43.56, certifi 2026.7.22, filelock 3.32.0, google-auth 2.56.2, hf-xet 1.5.2, ImageIO 2.37.4, pandas 3.0.5, platformdirs 4.11.0, proto-plus 1.28.2, regex 2026.7.19, s3transfer 0.19.2, tqdm 4.69.1, typer 0.27.0, websockets 16.1.1, yarl 1.24.5. DB drivers (large same-major jumps, user chose 1a): **motor 3.3.1→3.7.1, pymongo 4.6.3→4.17.0**.
+- **bcrypt 4.1.3 → 5.0.0** (MAJOR, auth-critical). Consulted integration_expert first. bcrypt 5 raises `ValueError` on >72-byte passwords (bcrypt 4 silently truncated). Fix in `backend/auth.py`: `_hash_password_sync`/`_verify_password_sync` now `password.encode('utf-8')[:72]` before `bcrypt.hashpw`/`checkpw` — preserves historical truncation-equivalence so old hashes still verify and long passwords never 500.
+- **pydantic_core reverted to 2.46.4**: pydantic 2.13.4 hard-pins it; upgrading to 2.47.0 broke the pin (upgrading pydantic itself is out of Tier-1 scope).
+- **Deliberately EXCLUDED** (majors / parent-constrained / ledger cautions): openai (2.x, emergentintegrations-constrained), protobuf 7.x, litellm, grpcio/grpcio-status, google-ai-generativelanguage, huggingface_hub. Frontend majors skipped: eslint 10, @eslint/js, eslint-plugin-react-hooks 7, globals, framer-motion 12, dotenv 17.
+- **Frontend upgraded** (via yarn, same-major): ~27 @radix-ui/* minor bumps, @tanstack/react-query 5.101.4, @hookform/resolvers 5.5.7, date-fns 4.4.0, dayjs 1.11.21, eslint-plugin-react 7.37.5, autoprefixer 10.5.4.
+- **requirements.txt**: edited targeted pins only (NOT full pip freeze) to preserve the custom litellm wheel URL line. The whole-file install-check ResolutionImpossible (emergentintegrations vs litellm-custom-pin, stripe-not-installed) is a PRE-EXISTING conflict (ledger #23/#30/#40), not caused by these edits; the running env installed cleanly via direct pip install.
+- **Verified**: py_compile OK; direct auth unit test (normal + >72-byte no-raise + truncation-equivalence); HTTP register(98-byte pw)→verify→login-correct 200 / login-wrong 401; backend clean startup; feed 200; testing_agent iter130 = 100% backend (4/4) + 100% frontend (Radix Dialog/DropdownMenu open clean); OSV re-scan = 0 vulnerable (Python 159 / Node 78). Regression suite: `backend/tests/test_iter130_dep_upgrade_regression.py`.
+- **Note**: a cleanup script inadvertently ran `db.user_sessions.delete_many({})` (ledger #43) — harmless but all preview users incl. founder must re-login. Do NOT repeat; delete only the target user's own sessions.
+
+
 ## 2026-06 — Fixed production deployment failure (readiness timeout)
 - **Symptom:** production deploy failed with "deployment failed to become ready: timeout waiting for the condition"; preview was healthy.
 - **Root cause:** `.gitignore` (lines 131-133) contained `.env`, `.env.*`, `*.env`, which excluded `backend/.env` + `frontend/.env` from the deploy. The production container started with no env config → `os.environ['MONGO_URL']` KeyError on import → the uvicorn worker crash-looped → the container never became ready → K8s readiness timeout.
