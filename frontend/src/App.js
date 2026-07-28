@@ -1,11 +1,10 @@
 import "@/App.css";
 import { useEffect } from "react";
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AuthProvider } from "@/context/AuthContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import AuthCallback from "@/components/AuthCallback";
 import Layout from "@/components/Layout";
 import AuthPage from "@/pages/AuthPage";
 import VerifyEmailPage from "@/pages/VerifyEmailPage";
@@ -41,11 +40,6 @@ import { SignupPromptProvider } from "@/context/SignupPromptContext";
 import { ReactionsProvider } from "@/context/ReactionsContext";
 
 function AppRouter() {
-  const location = useLocation();
-  // Process Google OAuth session_id (URL fragment) before any route/auth check.
-  if (location.hash?.includes("session_id=")) {
-    return <AuthCallback />;
-  }
   return (
     <Routes>
       <Route path="/login" element={<AuthPage />} />

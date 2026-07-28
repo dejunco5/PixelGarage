@@ -4,6 +4,9 @@
 .idea/
 .vscode/
 
+# One-time local helper, not meant to ship — see frontend/public/fetch-emergent-cdn-assets.sh
+/frontend/public/fetch-emergent-cdn-assets.sh
+
 # Dependencies
 node_modules/
 /node_modules

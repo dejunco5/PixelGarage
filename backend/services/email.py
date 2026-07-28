@@ -315,8 +315,9 @@ async def send_account_exists_email(to: str, name: str, is_google: bool) -> bool
     an email that already has an account. Lets us keep the sign-up response
     generic (anti-enumeration) while still helping the real owner sign in."""
     if is_google:
-        how = ("You already have a PixelGarage account linked to Google. "
-               "Just tap <b>Continue with Google</b> to sign in — no password needed.")
+        how = ("You already have a PixelGarage account that was set up with Google sign-in, "
+               "which we no longer support. Use <b>Forgot password?</b> on the sign-in screen "
+               "to set a password and get back in.")
     else:
         how = ("You already have a PixelGarage account. You can sign in with your password below, "
                "or use <b>Forgot password?</b> on the sign-in screen if you've forgotten it.")

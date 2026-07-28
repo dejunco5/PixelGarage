@@ -44,8 +44,6 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    // If returning from Google OAuth, let AuthCallback exchange the session first.
-    if (window.location.hash?.includes("session_id=")) return;
     checkAuth();
   }, [checkAuth]);
 
@@ -111,15 +109,9 @@ export function AuthProvider({ children }) {
     setUser(ANON_USER);
   };
 
-  const loginWithGoogle = () => {
-    // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
-    const redirectUrl = window.location.origin + "/scan";
-    window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
-  };
-
   return (
     <AuthContext.Provider
-      value={{ user, setUser, checkAuth, login, mfaVerify, register, resendVerification, forgotPassword, resetPassword, verifyEmail, startDemo, logout, loginWithGoogle }}
+      value={{ user, setUser, checkAuth, login, mfaVerify, register, resendVerification, forgotPassword, resetPassword, verifyEmail, startDemo, logout }}
     >
       {children}
     </AuthContext.Provider>

@@ -76,7 +76,7 @@ app.add_middleware(
 # demo or upgrading to a real account) so demo visitors can't mutate data.
 _GUEST_WRITE_ALLOW = {
     "/api/auth/logout", "/api/auth/register", "/api/auth/login",
-    "/api/auth/google-session", "/api/auth/demo", "/api/support/dmca",
+    "/api/auth/demo", "/api/support/dmca",
     "/api/auth/verify-email", "/api/auth/resend-verification",
     "/api/auth/forgot-password", "/api/auth/reset-password",
     # Second login step: authenticated by the short-lived HttpOnly mfa_pending

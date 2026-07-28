@@ -849,52 +849,52 @@ html[data-theme="jgarage"] body::after {
     }
 
     html[data-theme="lunar"] body::after {
-        background: linear-gradient(rgba(12,6,8,0.32), rgba(12,6,8,0.42)), url("https://static.prod-images.emergentagent.com/jobs/2a839995-1bc2-4028-83b8-caa0eddbde65/images/c575237ca35c28c6872c70ef3da1d650beec9ef9efb7ce7026e4368f15b7b4ba.png") center / cover no-repeat;
+        background: linear-gradient(rgba(12,6,8,0.32), rgba(12,6,8,0.42)), url("/theme-backgrounds/lunar.png") center / cover no-repeat;
     }
     html[data-theme="diwali"] body::after {
-        background: linear-gradient(rgba(14,8,18,0.32), rgba(14,8,18,0.42)), url("https://static.prod-images.emergentagent.com/jobs/2a839995-1bc2-4028-83b8-caa0eddbde65/images/20724ed1142842c8c8b0eb407b593152cb9de698eeabac21f1b7d09b1bb240ec.png") center / cover no-repeat;
+        background: linear-gradient(rgba(14,8,18,0.32), rgba(14,8,18,0.42)), url("/theme-backgrounds/diwali.png") center / cover no-repeat;
     }
     html[data-theme="muertos"] body::after {
-        background: linear-gradient(rgba(10,8,20,0.32), rgba(10,8,20,0.42)), url("https://static.prod-images.emergentagent.com/jobs/2a839995-1bc2-4028-83b8-caa0eddbde65/images/878499ec507cd42cde93d5cdffd6ec2d76f1e74b95e6f55efe11fde439517a81.png") center / cover no-repeat;
+        background: linear-gradient(rgba(10,8,20,0.32), rgba(10,8,20,0.42)), url("/theme-backgrounds/muertos.png") center / cover no-repeat;
     }
     html[data-theme="christmas"] body::after {
-        background: linear-gradient(rgba(6,14,10,0.32), rgba(6,14,10,0.44)), url("https://static.prod-images.emergentagent.com/jobs/2a839995-1bc2-4028-83b8-caa0eddbde65/images/364e3baf3b6fad1878f8b90f54220c97ff4a8c9344afd4af759e04df12183706.png") center / cover no-repeat;
+        background: linear-gradient(rgba(6,14,10,0.32), rgba(6,14,10,0.44)), url("/theme-backgrounds/christmas.png") center / cover no-repeat;
     }
     html[data-theme="eid"] body::after {
-        background: linear-gradient(rgba(4,14,12,0.32), rgba(4,14,12,0.44)), url("https://static.prod-images.emergentagent.com/jobs/2a839995-1bc2-4028-83b8-caa0eddbde65/images/8b1ce453bd7dc0185b4b3776400b382ea2fd1429cef3d4d998e29f0fe750c99c.png") center / cover no-repeat;
+        background: linear-gradient(rgba(4,14,12,0.32), rgba(4,14,12,0.44)), url("/theme-backgrounds/eid.png") center / cover no-repeat;
     }
     html[data-theme="hanami"] body::after {
-        background: linear-gradient(rgba(255,250,252,0.30), rgba(255,250,252,0.42)), url("https://static.prod-images.emergentagent.com/jobs/2a839995-1bc2-4028-83b8-caa0eddbde65/images/a8f2260b68145e3b7931c19ea166d0b4f3ec9c1301da13bdc311d360208e90c1.png") center / cover no-repeat;
+        background: linear-gradient(rgba(255,250,252,0.30), rgba(255,250,252,0.42)), url("/theme-backgrounds/hanami.png") center / cover no-repeat;
     }
     html[data-theme="carnival"] body::after {
-        background: linear-gradient(rgba(12,6,18,0.34), rgba(12,6,18,0.44)), url("https://static.prod-images.emergentagent.com/jobs/2a839995-1bc2-4028-83b8-caa0eddbde65/images/894e85f7cd01eb86b4bfb1ab0a46bdff4ddffcef6f261bc04a82ed0747eba344.png") center / cover no-repeat;
+        background: linear-gradient(rgba(12,6,18,0.34), rgba(12,6,18,0.44)), url("/theme-backgrounds/carnival.png") center / cover no-repeat;
     }
     html[data-theme="oktoberfest"] body::after {
-        background: linear-gradient(rgba(248,251,255,0.28), rgba(248,251,255,0.40)), url("https://static.prod-images.emergentagent.com/jobs/2a839995-1bc2-4028-83b8-caa0eddbde65/images/c1d23b9404c4cade9320f41267a2cc7b0790a4bb327df1965d23af615f6af1f1.png") center / cover no-repeat;
+        background: linear-gradient(rgba(248,251,255,0.28), rgba(248,251,255,0.40)), url("/theme-backgrounds/oktoberfest.png") center / cover no-repeat;
     }
     html[data-theme="kwanzaa"] body::after {
-        background: linear-gradient(rgba(6,6,6,0.34), rgba(6,6,6,0.46)), url("https://static.prod-images.emergentagent.com/jobs/2a839995-1bc2-4028-83b8-caa0eddbde65/images/814754a6b50eb89bf8b9daef92972775fe6b9da7f482e6727108a0ab6bd3878d.png") center / cover no-repeat;
+        background: linear-gradient(rgba(6,6,6,0.34), rgba(6,6,6,0.46)), url("/theme-backgrounds/kwanzaa.png") center / cover no-repeat;
     }
     html[data-theme="halloween"] body::after {
-        background: linear-gradient(rgba(10,6,16,0.32), rgba(10,6,16,0.44)), url("https://static.prod-images.emergentagent.com/jobs/2a839995-1bc2-4028-83b8-caa0eddbde65/images/6891b26230b6c7ab6bfd9a4f84999c0a1a172770cbba835b3f716cc8fe16abfb.png") center / cover no-repeat;
+        background: linear-gradient(rgba(10,6,16,0.32), rgba(10,6,16,0.44)), url("/theme-backgrounds/halloween.png") center / cover no-repeat;
     }
     html[data-theme="holi"] body::after {
-        background: linear-gradient(rgba(255,253,250,0.32), rgba(255,253,250,0.44)), url("https://static.prod-images.emergentagent.com/jobs/2a839995-1bc2-4028-83b8-caa0eddbde65/images/45dffb67e339fa0adbfaefb1a157ba8c4915cab4758e4510ffb29818b44a5c98.png") center / cover no-repeat;
+        background: linear-gradient(rgba(255,253,250,0.32), rgba(255,253,250,0.44)), url("/theme-backgrounds/holi.png") center / cover no-repeat;
     }
     html[data-theme="midautumn"] body::after {
-        background: linear-gradient(rgba(6,8,18,0.32), rgba(6,8,18,0.44)), url("https://static.prod-images.emergentagent.com/jobs/2a839995-1bc2-4028-83b8-caa0eddbde65/images/57a14d96e566c317442ba6c89ef0ea5ec6d7fa270fd38ce14d8c7b7089950e61.png") center / cover no-repeat;
+        background: linear-gradient(rgba(6,8,18,0.32), rgba(6,8,18,0.44)), url("/theme-backgrounds/midautumn.png") center / cover no-repeat;
     }
     html[data-theme="midsummer"] body::after {
-        background: linear-gradient(rgba(250,253,246,0.28), rgba(250,253,246,0.40)), url("https://static.prod-images.emergentagent.com/jobs/2a839995-1bc2-4028-83b8-caa0eddbde65/images/54ce575625e2520abec1cef3fe0eed428c647cc2e5897b499848989f04fef21e.png") center / cover no-repeat;
+        background: linear-gradient(rgba(250,253,246,0.28), rgba(250,253,246,0.40)), url("/theme-backgrounds/midsummer.png") center / cover no-repeat;
     }
     html[data-theme="nye"] body::after {
-        background: linear-gradient(rgba(6,6,16,0.32), rgba(6,6,16,0.44)), url("https://static.prod-images.emergentagent.com/jobs/2a839995-1bc2-4028-83b8-caa0eddbde65/images/cad9153bef6c491ea7d48228a1d79a859510db602f0eea6faaaed7cbc710316d.png") center / cover no-repeat;
+        background: linear-gradient(rgba(6,6,16,0.32), rgba(6,6,16,0.44)), url("/theme-backgrounds/nye.png") center / cover no-repeat;
     }
     html[data-theme="stpatricks"] body::after {
-        background: linear-gradient(rgba(248,253,248,0.28), rgba(248,253,248,0.40)), url("https://static.prod-images.emergentagent.com/jobs/2a839995-1bc2-4028-83b8-caa0eddbde65/images/b24f50397604604cae246df3cc7608ce3e56af3e715985e5f0ef5c2ce27ee5fe.png") center / cover no-repeat;
+        background: linear-gradient(rgba(248,253,248,0.28), rgba(248,253,248,0.40)), url("/theme-backgrounds/stpatricks.png") center / cover no-repeat;
     }
     html[data-theme="aprilfools"] body::after {
-        background: linear-gradient(rgba(253,251,244,0.82), rgba(253,251,244,0.88)), url("https://static.prod-images.emergentagent.com/jobs/70f3d8ec-0df3-4c42-a573-0af88631cd64/images/9ec05cf2830ca6f60292b9b2a7149b0ed3d8650f7de8d838cf308525cca1fed2.jpeg") center / 420px repeat;
+        background: linear-gradient(rgba(253,251,244,0.82), rgba(253,251,244,0.88)), url("/theme-backgrounds/aprilfools.jpeg") center / 420px repeat;
     }
 
 
