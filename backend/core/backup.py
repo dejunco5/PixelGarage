@@ -7,11 +7,21 @@ recent RETENTION snapshots as gzipped `mongodump --archive` files.
 import asyncio
 import logging
 import os
+import re
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
 logger = logging.getLogger("backup")
+
+# mongodump can echo the --uri argument (which embeds the DB password) back
+# into its own stderr on certain failures (bad auth, malformed URI, ...).
+# Strip any credentialed connection string before it ever reaches the logs.
+_URI_CREDS_RE = re.compile(r"://[^/@\s]+:[^/@\s]+@")
+
+
+def _redact(text: str) -> str:
+    return _URI_CREDS_RE.sub("://***:***@", text)
 
 BACKUP_DIR = Path("/app/backups")
 RETENTION = 7  # keep the 7 most recent snapshots
@@ -62,7 +72,7 @@ def _run_dump() -> bool:
             capture_output=True, text=True, timeout=300,
         )
         if proc.returncode != 0:
-            logger.error("mongodump failed: %s", proc.stderr[-500:])
+            logger.error("mongodump failed: %s", _redact(proc.stderr[-500:]))
             if out.exists():
                 out.unlink(missing_ok=True)
             return False
@@ -70,7 +80,9 @@ def _run_dump() -> bool:
         logger.error("mongodump binary not found; backup skipped")
         return False
     except Exception as e:
-        logger.error("mongodump error: %s", e)
+        # str(e) can embed the full argv (e.g. subprocess.TimeoutExpired repr's
+        # the cmd list), which includes the credentialed --uri — redact it too.
+        logger.error("mongodump error: %s", _redact(str(e)))
         return False
     size = out.stat().st_size
     kept = _encrypt_file(out)

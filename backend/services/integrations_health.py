@@ -228,7 +228,22 @@ async def _evaluate_and_alert(results: list):
                 throttle_sec=900,
                 severity="critical" if status == "down" else "warning",
             )
-        elif status in ("ok", "configured") and prev in ("down", "degraded"):
+        elif status == "not_configured" and prev in ("ok", "configured"):
+            # A previously-working integration just lost its config (dropped/
+            # rotated key, env var typo on redeploy) rather than a fresh deploy
+            # that was simply never configured. For a security control like
+            # OpenAI moderation, "not_configured" means moderation silently goes
+            # from fail-CLOSED to disabled — that regression must page like a
+            # degraded state, not sit as a passive admin-panel line no one is
+            # watching.
+            await alert(
+                f"Integration lost configuration: {name}",
+                {"integration": name, "status": status, "detail": it.get("detail", "")},
+                throttle_key=f"integration_{name}",
+                throttle_sec=900,
+                severity="warning",
+            )
+        elif status in ("ok", "configured") and prev in ("down", "degraded", "not_configured"):
             # Recovery note (short throttle so it isn't suppressed by the failure key).
             await alert(
                 f"Integration recovered: {name}",
