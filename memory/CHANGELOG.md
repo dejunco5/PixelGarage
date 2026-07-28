@@ -1,5 +1,30 @@
 # Changelog
 
+## 2026-07 — Review follow-ups on the admin MFA / backup hardening below
+Independent security review of the 2026-06 MFA + backup work below found 6 issues; fixed all:
+1. An encrypted DB backup had been committed to git; `.gitignore` only excluded specific old
+   filenames, not the directory. Untracked the file and switched to a blanket
+   `backups/*.archive.gz*` pattern.
+2. `/auth/mfa/setup` and `/auth/mfa/disable` re-verified the admin's password without
+   consulting the `/auth/login` account lockout — a stolen session cookie was an unthrottled
+   password-guessing oracle. Both now check/record against the same `acct:<email>` counter.
+3. A correct password always minted a fresh 5-guess MFA challenge, so the 5-attempt cap didn't
+   bound total TOTP guesses over time. Added an account-level `mfa:<email>` failure counter
+   (same thresholds as password lockout) and reuse of a still-valid challenge instead of
+   replacing it on every `/auth/login` call.
+4. `mfa_challenges` had no TTL index (every other single-use token collection in this codebase
+   does) — abandoned login challenges were never cleaned up. Added `expires_at` TTL index.
+5. `MFA_RECOVERY_PEPPER` defaulted to `""` instead of gating MFA like `MFA_FERNET_KEY` does —
+   an operator who forgot to set it would silently get unpeppered recovery-code hashes. Now
+   disables MFA with a logged error if the pepper is missing.
+6. The TOTP replay guard (`mfa_last_step`) was check-then-write, allowing two concurrent
+   requests with the same valid code to both succeed. Made the claim atomic via
+   `find_one_and_update`.
+
+Verified: `python3 -m py_compile` + `ast.parse` on all touched files. No live Mongo/backend
+available in this session to re-run the e2e suite — flagging for a follow-up manual pass
+before merge.
+
 ## 2026-06 — Security hardening: admin MFA + login-lockout tune + encrypted backups
 Consulted integration_expert before any auth code (MFA). All three user-approved.
 
