@@ -1,3 +1,4 @@
+import logging
 import os
 from pathlib import Path
 from dotenv import load_dotenv
@@ -139,7 +140,17 @@ ACCOUNT_LOCKOUT_MIN = int(os.environ.get('ACCOUNT_LOCKOUT_MIN', '15'))
 # enabled; backups fall back to gzip-only with a warning). Never hardcode keys.
 MFA_ISSUER = os.environ.get('MFA_ISSUER', 'PixelGarage')
 MFA_FERNET_KEY = os.environ.get('MFA_FERNET_KEY')          # Fernet key: encrypts the TOTP secret at rest
-MFA_RECOVERY_PEPPER = os.environ.get('MFA_RECOVERY_PEPPER', '')  # server pepper for hashing recovery codes
+MFA_RECOVERY_PEPPER = os.environ.get('MFA_RECOVERY_PEPPER')  # server pepper for hashing recovery codes
+if MFA_FERNET_KEY and not MFA_RECOVERY_PEPPER:
+    # Recovery hashes are only meaningfully "peppered" SHA-256 if this is set —
+    # without it a leaked DB dump's recovery-code hashes are crackable offline
+    # (each code is only ~48 bits of entropy). Fail closed: disable MFA entirely
+    # rather than silently ship unpeppered hashes.
+    logging.getLogger(__name__).error(
+        "MFA_FERNET_KEY is set but MFA_RECOVERY_PEPPER is not — disabling MFA "
+        "until both are configured."
+    )
+    MFA_FERNET_KEY = None
 BACKUP_ENCRYPTION_KEY = os.environ.get('BACKUP_ENCRYPTION_KEY')  # Fernet key: encrypts nightly DB snapshots
 # Trusted reverse-proxy hops in front of the app. The real client IP is read
 # this many entries from the RIGHT of X-Forwarded-For, so a client-injected
