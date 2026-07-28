@@ -19,6 +19,32 @@ INTERVAL_SEC = 24 * 60 * 60
 FIRST_RUN_DELAY = 120  # seconds after boot
 
 
+def _encrypt_file(path: Path) -> Path:
+    """Encrypt a finished snapshot at rest with Fernet (AES-128-CBC + HMAC) using
+    BACKUP_ENCRYPTION_KEY, then remove the plaintext. Returns the path actually
+    kept. If no key is configured, the gzip file is kept as-is with a warning so
+    backups never silently stop. Decrypt with:
+        python -c "from cryptography.fernet import Fernet;import sys;\
+open(sys.argv[2],'wb').write(Fernet(KEY.encode()).decrypt(open(sys.argv[1],'rb').read()))"
+    """
+    key = os.environ.get("BACKUP_ENCRYPTION_KEY")
+    if not key:
+        logger.warning("BACKUP_ENCRYPTION_KEY not set — snapshot kept UNENCRYPTED: %s", path.name)
+        return path
+    try:
+        from cryptography.fernet import Fernet
+        enc_path = path.with_suffix(path.suffix + ".enc")
+        data = path.read_bytes()
+        enc_path.write_bytes(Fernet(key.encode()).encrypt(data))
+        os.chmod(enc_path, 0o600)
+        path.unlink(missing_ok=True)
+        logger.info("snapshot encrypted at rest: %s", enc_path.name)
+        return enc_path
+    except Exception as e:
+        logger.error("snapshot encryption failed (%s) — keeping gzip fallback: %s", path.name, e)
+        return path
+
+
 def _run_dump() -> bool:
     mongo_url = os.environ.get("MONGO_URL")
     db_name = os.environ.get("DB_NAME")
@@ -26,6 +52,7 @@ def _run_dump() -> bool:
         logger.warning("backup skipped: MONGO_URL/DB_NAME not set")
         return False
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+    os.chmod(BACKUP_DIR, 0o700)  # restrict backup dir to the owner only
     ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
     out = BACKUP_DIR / f"{db_name}_{ts}.archive.gz"
     try:
@@ -45,13 +72,18 @@ def _run_dump() -> bool:
     except Exception as e:
         logger.error("mongodump error: %s", e)
         return False
-    logger.info("mongo snapshot written: %s (%d bytes)", out.name, out.stat().st_size)
+    size = out.stat().st_size
+    kept = _encrypt_file(out)
+    logger.info("mongo snapshot written: %s (%d bytes raw)", kept.name, size)
     _prune()
     return True
 
 
 def _prune():
-    snaps = sorted(BACKUP_DIR.glob("*.archive.gz"), key=lambda p: p.stat().st_mtime, reverse=True)
+    snaps = sorted(
+        list(BACKUP_DIR.glob("*.archive.gz")) + list(BACKUP_DIR.glob("*.archive.gz.enc")),
+        key=lambda p: p.stat().st_mtime, reverse=True,
+    )
     for old in snaps[RETENTION:]:
         try:
             old.unlink()
@@ -65,7 +97,10 @@ async def _scheduler():
     while True:
         # Skip if a snapshot was already taken in the last 12h (survives restarts).
         try:
-            recent = sorted(BACKUP_DIR.glob("*.archive.gz"), key=lambda p: p.stat().st_mtime, reverse=True)
+            recent = sorted(
+                list(BACKUP_DIR.glob("*.archive.gz")) + list(BACKUP_DIR.glob("*.archive.gz.enc")),
+                key=lambda p: p.stat().st_mtime, reverse=True,
+            )
             fresh = recent and (datetime.now().timestamp() - recent[0].stat().st_mtime) < 12 * 60 * 60
         except Exception:
             fresh = False

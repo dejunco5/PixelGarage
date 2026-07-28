@@ -172,3 +172,19 @@ Medium/Low functional issues. Do not regress any control below.
   enforced + critical ops alert fires; (3) legacy pre-SEC-002 stored objects' Content-Type is
   neutralized by CSP script-src 'none' + nosniff; (4) events.py _ics_escape handles \n but not a
   lone \r (not exploitable — needs \r\n). None require a code change; revisit only if productizing.
+
+## Category 22 — Backup Security (added 2026-06)
+- Nightly mongodump snapshots (core/backup.py) → /app/backups, retention = 7 most recent.
+- ENCRYPTED AT REST: snapshots are Fernet-encrypted (AES-128-CBC + HMAC) with BACKUP_ENCRYPTION_KEY
+  (env only, never committed) and written as *.archive.gz.enc with 0600 perms; the plaintext .gz is
+  deleted immediately after encryption. Dir /app/backups is chmod 0700. Legacy pre-2026-06 plaintext
+  .gz snapshots were purged. If BACKUP_ENCRYPTION_KEY is unset, backup falls back to gzip-only and
+  logs a WARNING (never silently stops).
+- Contents: full DB incl. bcrypt password hashes (already hashed) + user PII → must stay encrypted.
+- Residual/notes: (a) /app is an EPHEMERAL container FS — these snapshots do NOT survive a pod
+  restart, so they are NOT a durable DR solution; for real DR, ship *.enc off-container to durable
+  storage (out of scope here). (b) Anyone with backend-container access already holds MONGO_URL +
+  env secrets, so encryption's marginal benefit is mainly protecting snapshots that leave the
+  container (image/volume snapshot, off-host copy). (c) Decrypt: Fernet(BACKUP_ENCRYPTION_KEY).decrypt(bytes).
+- Prod: set BACKUP_ENCRYPTION_KEY in Deploy UI; confirm backups aren't captured in any unencrypted
+  volume snapshot or image layer.
