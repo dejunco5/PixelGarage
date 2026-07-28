@@ -367,7 +367,9 @@ async def vehicle_blurb(record_id: str, request: Request, user: dict = Depends(c
         if not allowed:
             blurb = ""
     if blurb:
-        await db.car_records.update_one({"id": record_id}, {"$set": {"vehicle_blurb": blurb}})
+        await db.car_records.update_one(
+            {"id": record_id, "user_id": user["user_id"]}, {"$set": {"vehicle_blurb": blurb}}
+        )
     return {"blurb": blurb}
 
 
