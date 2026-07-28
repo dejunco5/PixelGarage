@@ -58,6 +58,14 @@ Medium/Low functional issues. Do not regress any control below.
   email outbox worker, scan reaper, render pool, ops_alerts, and the media proxy
   (prefix + `..` traversal guard).
 - Keep the CSRF/guest-write bypass list minimal (signed S2S endpoints only).
+- Concrete instance (2026-07): admin MFA was added only to the password-login path
+  in `/auth/login`; `/auth/google-session` (a second, independent session-issuing
+  path) shipped without the same gate, letting an MFA-enabled admin skip 2FA via
+  Google sign-in. FIXED — the gate now lives in a shared `_mfa_challenge_or_none`
+  helper called by every session-issuing route (`routes/auth.py`). Rule: whenever
+  a new auth control is added, grep for every place `create_session`/
+  `set_session_cookie` is called and confirm each one goes through it, not just
+  the primary one that prompted the change.
 
 ## Process rule
 - For ANY change touching auth/authz, payments, user input, external fetches, deps,
@@ -208,3 +216,39 @@ Post-implementation review of the Category 22 MFA/backup work above found and fi
 - The TOTP replay guard (`mfa_last_step`) is now an atomic compare-and-set
   (`find_one_and_update`) instead of check-then-write, closing a same-code-twice race
   between concurrent `/auth/mfa/verify` requests.
+
+## Full posture review (2026-07) — 22-category re-audit + fixes
+Independent full re-audit against every category above (not just the diff), using parallel
+read-only sweeps for BOLA/ownership, injection/XSS, SSRF, and file-upload/moderation, plus
+manual verification of headers, webhook, crypto, dependency hygiene, and admin gating.
+Verdict: the checklist's claims held up across the board. Findings and fixes:
+- **Category 6 (Context Rot):** MFA didn't cover `/auth/google-session` — see Category 6 above
+  for the fix (shared `_mfa_challenge_or_none` gate). Frontend: `AuthCallback.jsx` now redirects
+  to `/login?mfa=1` instead of treating an `mfa_required` response as a logged-in user;
+  `AuthPage.jsx` reads that param to enter the existing MFA step. (`/auth/verify-email` was
+  checked too — not a live bypass, since `email_verified` is never reset to `false` on an
+  already-verified account, so an MFA-enabled admin can never hit that path again.)
+- **Category 20/21 (AI safety):** moderation being disabled when `OPENAI_API_KEY` is unset is
+  intentional (unchanged), but `services/integrations_health.py`'s alerting never fired when a
+  *previously working* integration regressed to `not_configured` — a dropped/rotated key would
+  silently disable moderation with no page. `_evaluate_and_alert` now fires a warning-severity
+  alert on any `ok/configured → not_configured` transition (and clears/reports recovery
+  symmetrically), not just `down`/`degraded`.
+- **Category 1 (Secrets):** `core/backup.py` could log the Mongo URI's embedded credentials via
+  `mongodump`'s stderr on failure, or via `str(TimeoutExpired)` echoing the full argv. Both paths
+  now go through a `_redact()` helper that strips `user:pass@` before logging.
+- **Category 17 (Dependency bloat) / Category 5:** removed `passlib` from `requirements.txt` —
+  never imported anywhere; `bcrypt` is used directly for password hashing.
+- **Category 2 (BOLA), defense-in-depth:** `routes/garage.py`'s `vehicle_blurb` final
+  `update_one` now filters by `{"id", "user_id"}` like every other mutation in the file, instead
+  of relying solely on the earlier owner-scoped `find_one` gate earlier in the same handler.
+- **Follow-up, closed:** added `backend/tests/test_ssrf_remote_image_fetch.py` — pure unit
+  tests (no live backend/network needed) against `_ip_is_public`, `_resolve_public_ip`, and
+  `fetch_remote_image_sync` covering: public/private/loopback/link-local/reserved/multicast
+  classification, IPv4-mapped IPv6 (both the 169.254.169.254 metadata form and a public form),
+  a mixed public+private DNS response (must refuse the WHOLE host, not just filter the bad
+  record), non-http(s) schemes, IP-pinning (pool opened against the resolved IP, TLS
+  hostname/SNI still checked against the real host), redirects-disabled, and non-200 refusal.
+  Verified the suite actually catches regressions (not just passing trivially) via 3 mutation
+  checks: silently filtering instead of refusing a mixed-record host, and re-enabling redirects
+  both failed the suite as expected before being reverted.
