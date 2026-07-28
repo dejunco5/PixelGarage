@@ -1,7 +1,6 @@
 import io
 import re
 import json
-import uuid
 import os
 import asyncio
 import base64
@@ -11,11 +10,8 @@ from typing import Optional
 from fastapi import HTTPException
 from PIL import Image
 
-from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent
-
 from core.config import (
-    EMERGENT_LLM_KEY, VISION_MODEL, IMAGE_MODEL, LLM_MAX_EDGE, LLM_JPEG_QUALITY,
-    OPENAI_API_KEY, TEXT_FAST_MODEL,
+    LLM_MAX_EDGE, LLM_JPEG_QUALITY, OPENAI_API_KEY,
     GOOGLE_VISION_MODEL, GOOGLE_TEXT_MODEL, GOOGLE_IMAGE_MODEL,
 )
 from services.sprites import finalize_sprite
@@ -206,12 +202,10 @@ async def recognize_car(image_b64: str) -> dict:
         "around each plate and include partial or angled plates. If NO license plate is visible, set "
         "'plate_boxes' to an empty array []."
     )
-    msg = UserMessage(text=prompt, file_contents=[ImageContent(image_b64)])
     try:
         async with _AI_SEMAPHORE.slot():
             resp = await generate_text(
                 model_google=GOOGLE_VISION_MODEL,
-                model_emergent=VISION_MODEL,
                 system=system_message,
                 prompt=prompt,
                 images=[(image_b64, "image/jpeg")],
@@ -474,7 +468,6 @@ async def moderate_scene_prompt(text: str) -> tuple[bool, str]:
     try:
         resp = await generate_text(
             model_google=GOOGLE_TEXT_MODEL,
-            model_emergent=TEXT_FAST_MODEL,
             system=system_message,
             prompt=prompt,
             temperature=0.1,
@@ -588,7 +581,6 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
         async with _AI_SEMAPHORE.slot():
             images = await generate_image(
                 model_google=GOOGLE_IMAGE_MODEL,
-                model_emergent=IMAGE_MODEL,
                 system="You are a professional pixel-art sprite artist.",
                 prompt=prompt,
                 images=sprite_inputs,
@@ -647,7 +639,6 @@ async def generate_vehicle_info(make: str, model: str, year: str, vtype: str,
     )
     resp = await generate_text(
         model_google=GOOGLE_TEXT_MODEL,
-        model_emergent=VISION_MODEL,
         system=system_message,
         prompt=prompt,
         temperature=0.2,
@@ -697,7 +688,6 @@ async def generate_vehicle_blurb(clean_b64: str, car: dict) -> str:
         blurb_img = await asyncio.to_thread(downscale_for_llm, clean_b64)
         resp = await generate_text(
             model_google=GOOGLE_TEXT_MODEL,
-            model_emergent=TEXT_FAST_MODEL,
             system=system_message,
             prompt=prompt,
             images=[(blurb_img, "image/jpeg")],
