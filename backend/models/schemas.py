@@ -92,10 +92,6 @@ class VehicleInfoRequest(BaseModel):
     year_range: Optional[str] = None
 
 
-class GoogleSessionRequest(BaseModel):
-    session_id: str
-
-
 class DreamCar(BaseModel):
     make: Optional[str] = None
     model: Optional[str] = None
