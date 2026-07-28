@@ -76,6 +76,14 @@ Medium/Low functional issues. Do not regress any control below.
   otherwise intentionally unlimited (product decision); this only bounds a runaway abuse loop.
 - Rate gates on public/auth endpoints run FIRST, before any account lookup, so they can't
   become an enumeration oracle. Rate-event collections are TTL-indexed (auto-cleanup).
+- Login brute-force/credential-stuffing (routes/auth.py login, `_locked` checks): per-(IP,email)
+  lock (`MAX_FAILED`=5, `LOCKOUT_MIN`=15min) AND a per-account lock across all IPs
+  (`ACCOUNT_MAX_FAILED`=50, `ACCOUNT_LOCKOUT_MIN`=15min) catch distributed/botnet attempts against
+  one account. Keep both — do not remove/weaken. The separate admin-toggle IP auto-block
+  (core/ip_blocklist.py, `auto_block_enabled`) is INTENTIONALLY off by default: banning a raw IP
+  risks collateral damage on shared NAT/CGNAT/corporate proxies and can be weaponized (attacker
+  trips it from a victim's shared IP to lock out other legit users) — it's a manual escalation
+  tool for an admin watching a live attack, not an always-on control. Do not flip its default.
 
 ## 8. File Upload Security
 - All user-supplied images pass services/images.validate_image at the boundary: base64/byte-size
