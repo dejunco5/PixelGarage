@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException, Depends, Request
 from core.db import db
 from core.deps import current_user, optional_user
 from core.ratelimit import enforce_ai_rate
-from core.config import EMERGENT_LLM_KEY, SCAN_JOB_TIMEOUT_SEC, SCAN_MONTHLY_CEILING
+from core.config import SCAN_JOB_TIMEOUT_SEC, SCAN_MONTHLY_CEILING
 from models.schemas import RecognizeRequest, CarRecord
 from services.ai import downscale_for_llm, recognize_car, generate_sprite, fuzz_coord, blur_plate_regions, openai_moderate_image_flagged, moderate_user_text
 from services.images import validate_image
@@ -74,12 +74,9 @@ async def recognize(req: RecognizeRequest, request: Request, user: dict = Depend
     """Kick off an async recognition job and return its id immediately, so the
     slow AI work (recognize + sprite generation, ~30-40s) runs in the background
     instead of holding the request/worker. Poll GET /recognize/status/{job_id}."""
-    from core.config import AI_PROVIDER, GEMINI_API_KEY
-    if AI_PROVIDER == "google":
-        if not GEMINI_API_KEY:
-            raise HTTPException(status_code=500, detail="Gemini API key not configured")
-    elif not EMERGENT_LLM_KEY:
-        raise HTTPException(status_code=500, detail="LLM key not configured")
+    from core.config import GEMINI_API_KEY
+    if not GEMINI_API_KEY:
+        raise HTTPException(status_code=500, detail="Gemini API key not configured")
     await enforce_ai_rate(user["user_id"], request)
 
     # Per-user monthly cost backstop (SEC-003). Generous ceiling that normal use

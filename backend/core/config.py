@@ -9,7 +9,6 @@ load_dotenv(ROOT_DIR / '.env')
 MONGO_URL = os.environ['MONGO_URL']
 DB_NAME = os.environ['DB_NAME']
 
-EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY')
 OPENAI_API_KEY = os.environ.get('OPENAI_API_KEY')
 
 # Paddle (Merchant of Record) — handles tax/VAT/GST. Amounts live in the Paddle
@@ -165,17 +164,8 @@ TRUSTED_PROXY_HOPS = int(os.environ.get('TRUSTED_PROXY_HOPS', '3'))
 REGISTER_MAX_PER_IP = int(os.environ.get('REGISTER_MAX_PER_IP', '10'))
 REGISTER_WINDOW_MIN = int(os.environ.get('REGISTER_WINDOW_MIN', '60'))
 
-# AI models
-VISION_MODEL = "gemini-3.1-pro-preview"
-TEXT_FAST_MODEL = "gemini-3.5-flash"
-IMAGE_MODEL = "gemini-3.1-flash-image-preview"
-
-# AI provider switch: "google" = user's own Gemini key (google-genai SDK, Flash /
-# Flash-Image-Lite); "emergent" = Emergent Universal Key (emergentintegrations,
-# Pro vision / Nano Banana). Flip AI_PROVIDER in .env to revert.
-AI_PROVIDER = (os.environ.get('AI_PROVIDER') or 'google').lower()
+# AI: Gemini via the user's own key (google-genai SDK).
 GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY') or os.environ.get('GOOGLE_API_KEY')
-# Models used when AI_PROVIDER == "google" (own key).
 GOOGLE_VISION_MODEL = os.environ.get('GOOGLE_VISION_MODEL', 'gemini-flash-latest')
 GOOGLE_TEXT_MODEL = os.environ.get('GOOGLE_TEXT_MODEL', 'gemini-flash-latest')
 GOOGLE_IMAGE_MODEL = os.environ.get('GOOGLE_IMAGE_MODEL', 'gemini-3.1-flash-lite-image')

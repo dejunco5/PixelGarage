@@ -61,13 +61,9 @@ async def _check_openai():
 
 
 async def _check_ai_provider():
-    if cfg.AI_PROVIDER == "google":
-        if not cfg.GEMINI_API_KEY:
-            return {"status": "not_configured", "detail": "GEMINI_API_KEY not set"}
-        return {"status": "configured", "detail": "Gemini key set (not live-tested — vision calls are billable)"}
-    if not cfg.EMERGENT_LLM_KEY:
-        return {"status": "not_configured", "detail": "EMERGENT_LLM_KEY not set"}
-    return {"status": "configured", "detail": "Emergent LLM key set (not live-tested — calls are billable)"}
+    if not cfg.GEMINI_API_KEY:
+        return {"status": "not_configured", "detail": "GEMINI_API_KEY not set"}
+    return {"status": "configured", "detail": "Gemini key set (not live-tested — vision calls are billable)"}
 
 
 async def _check_paddle():
