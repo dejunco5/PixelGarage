@@ -454,6 +454,10 @@ async def mfa_verify(req: MfaCodeReq, request: Request, response: Response):
     if not ok:
         await db.mfa_challenges.update_one({"_id": challenge_id}, {"$inc": {"attempts": 1}})
         await log_security_event("login_mfa_failed", request, email=user.get("email"))
+        # Distinguish a genuinely-wrong code from a valid code whose 30s step was
+        # already consumed (e.g. logging in twice within the same window).
+        if now_step <= user.get("mfa_last_step", -1) and _mfa.verify_totp(secret, code):
+            raise HTTPException(status_code=401, detail="That code was just used — wait for your authenticator to show the next one.")
         raise HTTPException(status_code=401, detail="Invalid code. Please try again.")
 
     await db.mfa_challenges.delete_one({"_id": challenge_id})
