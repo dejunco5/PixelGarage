@@ -3,11 +3,10 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { consumeScrollTop } from "@/lib/scrollIntent";
 
 // Routes that are legitimate deep/public links — never yank these to /home
-// on a fresh session (shared routes, public profiles, privacy, login, OAuth).
+// on a fresh session (shared routes, public profiles, privacy, login).
 const DEEP_LINK_PREFIXES = ["/s/", "/gs/", "/u/", "/privacy", "/login", "/verify-email", "/reset-password"];
 
-function isDeepLink(pathname, hash) {
-  if (hash?.includes("session_id=")) return true;
+function isDeepLink(pathname) {
   return DEEP_LINK_PREFIXES.some((p) => pathname.startsWith(p));
 }
 
@@ -19,7 +18,7 @@ function scrollToTop() {
 }
 
 export default function NavigationManager() {
-  const { pathname, hash, key } = useLocation();
+  const { pathname, key } = useLocation();
   const navigate = useNavigate();
   const didSessionRedirect = useRef(false);
   const prevPath = useRef(pathname);
@@ -44,10 +43,10 @@ export default function NavigationManager() {
     didSessionRedirect.current = true;
     if (sessionStorage.getItem("pg-session-started")) return;
     sessionStorage.setItem("pg-session-started", "1");
-    if (pathname !== "/home" && !isDeepLink(pathname, hash)) {
+    if (pathname !== "/home" && !isDeepLink(pathname)) {
       navigate("/home", { replace: true });
     }
-  }, [pathname, hash, navigate]);
+  }, [pathname, navigate]);
 
   // 2) Scroll to top ONLY when the navigation came from the nav menu or another
   //    "go to a fresh page" action (they call markScrollTop() on click). Every

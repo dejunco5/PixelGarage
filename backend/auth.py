@@ -8,7 +8,6 @@ import hmac
 from datetime import datetime, timezone, timedelta
 
 import bcrypt
-import httpx
 from fastapi import HTTPException, Request
 
 from core.config import RESEND_API_KEY as _RESEND_KEY
@@ -19,7 +18,6 @@ COOKIE_NAME = "session_token"
 # CSRF double-submit cookie/header (defense-in-depth on top of SameSite=Lax).
 CSRF_COOKIE_NAME = "csrf_token"
 CSRF_HEADER_NAME = "X-CSRF-Token"
-EMERGENT_SESSION_URL = "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data"
 
 # Long-lived, HMAC-signed "remembered device" cookie used for new-device login
 # alerts (NOT for auth — it only decides whether to send the heads-up email).
@@ -228,11 +226,3 @@ async def get_current_user(request: Request, db) -> dict:
         await db.user_sessions.delete_one({"session_token": hash_token(token)})
         raise HTTPException(status_code=401, detail="Your account has been locked. Please contact support.")
     return user
-
-
-async def fetch_emergent_user(session_id: str) -> dict:
-    async with httpx.AsyncClient() as c:
-        r = await c.get(EMERGENT_SESSION_URL, headers={"X-Session-ID": session_id}, timeout=30)
-    if r.status_code != 200:
-        raise HTTPException(status_code=401, detail="Invalid or expired Google session")
-    return r.json()
