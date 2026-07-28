@@ -242,6 +242,13 @@ Verdict: the checklist's claims held up across the board. Findings and fixes:
 - **Category 2 (BOLA), defense-in-depth:** `routes/garage.py`'s `vehicle_blurb` final
   `update_one` now filters by `{"id", "user_id"}` like every other mutation in the file, instead
   of relying solely on the earlier owner-scoped `find_one` gate earlier in the same handler.
-- **Open item, not yet fixed:** no regression test exists for `fetch_remote_image_sync`'s SSRF
-  protections (public-IP-only resolution, IP-pinning, redirect-disable, IPv4-mapped
-  169.254.169.254 handling) — tracked as a follow-up.
+- **Follow-up, closed:** added `backend/tests/test_ssrf_remote_image_fetch.py` — pure unit
+  tests (no live backend/network needed) against `_ip_is_public`, `_resolve_public_ip`, and
+  `fetch_remote_image_sync` covering: public/private/loopback/link-local/reserved/multicast
+  classification, IPv4-mapped IPv6 (both the 169.254.169.254 metadata form and a public form),
+  a mixed public+private DNS response (must refuse the WHOLE host, not just filter the bad
+  record), non-http(s) schemes, IP-pinning (pool opened against the resolved IP, TLS
+  hostname/SNI still checked against the real host), redirects-disabled, and non-200 refusal.
+  Verified the suite actually catches regressions (not just passing trivially) via 3 mutation
+  checks: silently filtering instead of refusing a mixed-record host, and re-enabling redirects
+  both failed the suite as expected before being reverted.
