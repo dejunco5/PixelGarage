@@ -205,6 +205,10 @@ async def _run_startup():
         name="record_text",
     )
     await db.login_attempts.create_index("identifier")
+    # MFA login/setup challenges are short-lived tokens; auto-expire via TTL like
+    # every other single-use token collection (email_verifications, password_resets, ...).
+    await db.mfa_challenges.create_index("user_id", name="mfa_challenges_user")
+    await db.mfa_challenges.create_index("expires_at", expireAfterSeconds=0, name="mfa_challenges_ttl")
     # Registration throttle records auto-expire after their window (+buffer).
     from core.config import REGISTER_WINDOW_MIN as _rw
     await db.register_attempts.create_index("ip")

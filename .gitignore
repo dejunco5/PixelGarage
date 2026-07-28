@@ -120,9 +120,10 @@ frontend/node_modules/.cache/default-development/25.pack
 frontend/node_modules/.cache/default-development/27.pack
 frontend/node_modules/.cache/default-development/18.pack
 frontend/node_modules/.cache/default-development/18.pack
-backups/test_database_20260720_032941.archive.gz
-backups/test_database_20260720_032941.archive.gz
-backups/test_database_20260720_165100.archive.gz
+# DB snapshots (core/backup.py) — never commit these, encrypted or not: they
+# contain full user PII + password hashes and must not enter git history.
+backups/*.archive.gz
+backups/*.archive.gz.enc
 frontend/node_modules/.cache/default-development/19.pack
 frontend/node_modules/.cache/default-development/20.pack
 frontend/node_modules/.cache/default-development/31.pack
