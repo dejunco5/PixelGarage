@@ -188,3 +188,23 @@ Medium/Low functional issues. Do not regress any control below.
   container (image/volume snapshot, off-host copy). (c) Decrypt: Fernet(BACKUP_ENCRYPTION_KEY).decrypt(bytes).
 - Prod: set BACKUP_ENCRYPTION_KEY in Deploy UI; confirm backups aren't captured in any unencrypted
   volume snapshot or image layer.
+- `backups/*.archive.gz` and `backups/*.archive.gz.enc` are gitignored (blanket pattern, not
+  per-filename) — encrypted or not, snapshots must never enter git history since a key
+  rotation after a suspected leak wouldn't scrub already-committed history.
+
+## Category 22 addendum (2026-07) — MFA review follow-ups
+Post-implementation review of the Category 22 MFA/backup work above found and fixed:
+- `/auth/mfa/setup` and `/auth/mfa/disable` now honor the same `acct:<email>` lockout as
+  `/auth/login` — a live admin session was previously an unrated-limited password-guessing
+  side door around the account lockout.
+- Correct-password MFA challenges are now rate-limited at the account level (`mfa:<email>`,
+  same ACCOUNT_MAX_FAILED/ACCOUNT_LOCKOUT_MIN thresholds) and a still-valid `login` challenge
+  is reused rather than replaced on repeat `/auth/login` calls — closes a gap where an
+  attacker who already knew the password could mint unlimited fresh 5-guess TOTP windows.
+- `mfa_challenges` now has an `expires_at` TTL index (was relying only on manual expiry
+  checks; abandoned login challenges never got cleaned up).
+- `MFA_RECOVERY_PEPPER` unset (with `MFA_FERNET_KEY` set) now disables MFA entirely with a
+  logged error, instead of silently hashing recovery codes unpeppered.
+- The TOTP replay guard (`mfa_last_step`) is now an atomic compare-and-set
+  (`find_one_and_update`) instead of check-then-write, closing a same-code-twice race
+  between concurrent `/auth/mfa/verify` requests.
