@@ -12,7 +12,7 @@ from pymongo.errors import DuplicateKeyError
 
 import auth as auth_mod
 from core.db import db
-from core.deps import current_user, optional_user
+from core.deps import current_user, optional_user, require_admin
 from core.config import MAX_FAILED, LOCKOUT_MIN, ACCOUNT_MAX_FAILED, ACCOUNT_LOCKOUT_MIN, FREE_SCAN_LIMIT, TRUSTED_PROXY_HOPS, REGISTER_MAX_PER_IP, REGISTER_WINDOW_MIN, APP_URL, EMAIL_VERIFY_HOURS
 from models.schemas import RegisterRequest, LoginRequest, GoogleSessionRequest
 from services.users import public_user, scans_this_month
@@ -302,11 +302,185 @@ async def login(req: LoginRequest, request: Request, response: Response):
         )
 
     await db.login_attempts.delete_many({"identifier": {"$in": [identifier, acct_identifier]}})
+
+    # Admin MFA gate: if this admin has TOTP enabled, do NOT issue the session
+    # yet — hand back a short-lived MFA challenge (HttpOnly cookie) and require a
+    # valid code at /auth/mfa/verify before the real session cookie is set.
+    from services.mfa import mfa as _mfa
+    if user.get("is_admin") and user.get("mfa_enabled") and _mfa:
+        challenge_id = secrets.token_urlsafe(32)
+        await db.mfa_challenges.insert_one({
+            "_id": challenge_id,
+            "user_id": user["user_id"],
+            "kind": "login",
+            "attempts": 0,
+            "expires_at": datetime.now(timezone.utc) + timedelta(minutes=5),
+        })
+        response.set_cookie(
+            "mfa_pending", challenge_id, httponly=True, secure=True,
+            samesite="lax", max_age=300, path="/api/auth/mfa",
+        )
+        await log_security_event("login_mfa_required", request, email=email)
+        return {"mfa_required": True}
+
+    return await _issue_login_session(response, request, user)
+
+
+async def _issue_login_session(response: Response, request: Request, user: dict):
+    """Shared login tail: mint the session + CSRF cookies and emit a new-device
+    alert. Used by both a normal login and a completed MFA challenge."""
     token = await auth_mod.create_session(db, user["user_id"])
     auth_mod.set_session_cookie(response, token)
     auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token())
     await maybe_alert_new_device(request, response, user)
     return public_user(user)
+
+
+# --- Admin MFA (TOTP) --------------------------------------------------------
+class MfaPasswordReq(BaseModel):
+    password: str = Field(min_length=1, max_length=512)
+
+
+class MfaCodeReq(BaseModel):
+    code: str = Field(min_length=1, max_length=64)
+
+
+class MfaDisableReq(BaseModel):
+    password: str = Field(min_length=1, max_length=512)
+    code: str = Field(min_length=1, max_length=64)
+
+
+def _mfa_or_503():
+    from services.mfa import mfa as _mfa
+    if not _mfa:
+        raise HTTPException(status_code=503, detail="MFA is not configured on this server.")
+    return _mfa
+
+
+def _expired(dt) -> bool:
+    """motor returns naive UTC datetimes; coerce before comparing tz-aware."""
+    if dt is None:
+        return True
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt < datetime.now(timezone.utc)
+
+
+@router.get("/auth/mfa/status")
+async def mfa_status(user: dict = Depends(require_admin)):
+    from services.mfa import mfa as _mfa
+    return {"available": bool(_mfa), "enabled": bool(user.get("mfa_enabled"))}
+
+
+@router.post("/auth/mfa/setup")
+async def mfa_setup(req: MfaPasswordReq, user: dict = Depends(require_admin)):
+    """Begin enrollment: verify password, mint a PENDING secret + recovery codes,
+    and return the QR/otpauth URI. Nothing is enforced until /mfa/activate."""
+    _mfa = _mfa_or_503()
+    full = await db.users.find_one({"user_id": user["user_id"]})
+    if not full or not full.get("password_hash") or not await auth_mod.verify_password(req.password, full["password_hash"]):
+        raise HTTPException(status_code=401, detail="Password is incorrect.")
+    secret = _mfa.new_secret()
+    codes, code_hashes = _mfa.new_recovery_codes()
+    # One pending setup per admin: replace any prior pending challenge.
+    await db.mfa_challenges.delete_many({"user_id": user["user_id"], "kind": "setup"})
+    await db.mfa_challenges.insert_one({
+        "_id": secrets.token_urlsafe(32),
+        "user_id": user["user_id"],
+        "kind": "setup",
+        "secret_enc": _mfa.encrypt_secret(secret),
+        "recovery_hashes": code_hashes,
+        "expires_at": datetime.now(timezone.utc) + timedelta(minutes=10),
+    })
+    uri = _mfa.otpauth_uri(full["email"], secret)
+    # recovery_codes are shown ONCE here; only their hashes are ever stored.
+    return {"otpauth_uri": uri, "qr_data_url": _mfa.qr_data_url(uri), "recovery_codes": codes}
+
+
+@router.post("/auth/mfa/activate")
+async def mfa_activate(req: MfaCodeReq, request: Request, user: dict = Depends(require_admin)):
+    _mfa = _mfa_or_503()
+    ch = await db.mfa_challenges.find_one({"user_id": user["user_id"], "kind": "setup"})
+    if not ch or _expired(ch["expires_at"]):
+        raise HTTPException(status_code=400, detail="Setup expired — please start again.")
+    secret = _mfa.decrypt_secret(ch["secret_enc"])
+    if not _mfa.verify_totp(secret, req.code):
+        raise HTTPException(status_code=401, detail="That code didn't match. Check your authenticator and try again.")
+    await db.users.update_one({"user_id": user["user_id"]}, {"$set": {
+        "mfa_enabled": True,
+        "mfa_secret_enc": ch["secret_enc"],
+        "mfa_recovery_hashes": ch["recovery_hashes"],
+        "mfa_last_step": -1,  # replay guard applies to LOGIN codes only, not enrollment
+    }})
+    await db.mfa_challenges.delete_many({"user_id": user["user_id"], "kind": "setup"})
+    await log_security_event("mfa_enabled", request, email=user.get("email"))
+    return {"ok": True, "enabled": True}
+
+
+@router.post("/auth/mfa/verify")
+async def mfa_verify(req: MfaCodeReq, request: Request, response: Response):
+    """Second login step: authenticated by the HttpOnly mfa_pending cookie, not a
+    session (there is none yet). Verifies a TOTP (single-use per time-step) or a
+    one-time recovery code, then issues the real session."""
+    _mfa = _mfa_or_503()
+    challenge_id = request.cookies.get("mfa_pending")
+    if not challenge_id:
+        raise HTTPException(status_code=401, detail="No pending sign-in. Please log in again.")
+    ch = await db.mfa_challenges.find_one({"_id": challenge_id, "kind": "login"})
+    if not ch or _expired(ch["expires_at"]):
+        raise HTTPException(status_code=401, detail="Your sign-in timed out. Please log in again.")
+    if ch.get("attempts", 0) >= 5:
+        await db.mfa_challenges.delete_one({"_id": challenge_id})
+        response.delete_cookie("mfa_pending", path="/api/auth/mfa")
+        raise HTTPException(status_code=429, detail="Too many attempts. Please log in again.")
+
+    user = await db.users.find_one({"user_id": ch["user_id"]})
+    if not user or not user.get("mfa_enabled") or not user.get("mfa_secret_enc"):
+        raise HTTPException(status_code=401, detail="MFA is not active. Please log in again.")
+
+    secret = _mfa.decrypt_secret(user["mfa_secret_enc"])
+    now_step = _mfa.current_step()
+    code = (req.code or "").strip()
+    ok = False
+    if now_step > user.get("mfa_last_step", -1) and _mfa.verify_totp(secret, code):
+        await db.users.update_one({"user_id": user["user_id"]}, {"$set": {"mfa_last_step": now_step}})
+        ok = True
+    else:
+        # Recovery-code fallback (one-time use).
+        h = _mfa.recovery_hash(code)
+        if h in (user.get("mfa_recovery_hashes") or []):
+            await db.users.update_one({"user_id": user["user_id"]}, {"$pull": {"mfa_recovery_hashes": h}})
+            ok = True
+    if not ok:
+        await db.mfa_challenges.update_one({"_id": challenge_id}, {"$inc": {"attempts": 1}})
+        await log_security_event("login_mfa_failed", request, email=user.get("email"))
+        raise HTTPException(status_code=401, detail="Invalid code. Please try again.")
+
+    await db.mfa_challenges.delete_one({"_id": challenge_id})
+    response.delete_cookie("mfa_pending", path="/api/auth/mfa")
+    await log_security_event("login_mfa_success", request, email=user.get("email"))
+    return await _issue_login_session(response, request, user)
+
+
+@router.post("/auth/mfa/disable")
+async def mfa_disable(req: MfaDisableReq, request: Request, user: dict = Depends(require_admin)):
+    _mfa = _mfa_or_503()
+    full = await db.users.find_one({"user_id": user["user_id"]})
+    if not full or not await auth_mod.verify_password(req.password, full.get("password_hash") or ""):
+        raise HTTPException(status_code=401, detail="Password is incorrect.")
+    if not full.get("mfa_enabled"):
+        return {"ok": True, "enabled": False}
+    secret = _mfa.decrypt_secret(full["mfa_secret_enc"])
+    code = (req.code or "").strip()
+    ok = _mfa.verify_totp(secret, code) or _mfa.recovery_hash(code) in (full.get("mfa_recovery_hashes") or [])
+    if not ok:
+        raise HTTPException(status_code=401, detail="That code didn't match.")
+    await db.users.update_one({"user_id": user["user_id"]}, {
+        "$set": {"mfa_enabled": False},
+        "$unset": {"mfa_secret_enc": "", "mfa_last_step": "", "mfa_recovery_hashes": ""},
+    })
+    await log_security_event("mfa_disabled", request, email=user.get("email"))
+    return {"ok": True, "enabled": False}
 
 
 @router.post("/auth/google-session")

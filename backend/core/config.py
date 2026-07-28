@@ -128,10 +128,19 @@ MAX_FAILED = 5
 LOCKOUT_MIN = 15
 # Per-account (across all IPs) failed-login throttle — blunts DISTRIBUTED brute
 # force (botnet hitting one account from many IPs, which the per-(ip,email) lock
-# doesn't catch). Threshold is deliberately high so shared-NAT users and a short
-# lock window keep the victim-DoS surface small.
-ACCOUNT_MAX_FAILED = int(os.environ.get('ACCOUNT_MAX_FAILED', '50'))
+# doesn't catch). Tightened from 50 -> 15: bounds a single account to ~60
+# failed tries/hour regardless of IP, while a 15-min window keeps the victim-DoS
+# surface (an attacker deliberately locking a user out) small. Env-overridable.
+ACCOUNT_MAX_FAILED = int(os.environ.get('ACCOUNT_MAX_FAILED', '15'))
 ACCOUNT_LOCKOUT_MIN = int(os.environ.get('ACCOUNT_LOCKOUT_MIN', '15'))
+
+# --- Admin MFA (TOTP) + backup encryption ---------------------------------
+# All optional: if a key is unset the feature degrades safely (MFA can't be
+# enabled; backups fall back to gzip-only with a warning). Never hardcode keys.
+MFA_ISSUER = os.environ.get('MFA_ISSUER', 'PixelGarage')
+MFA_FERNET_KEY = os.environ.get('MFA_FERNET_KEY')          # Fernet key: encrypts the TOTP secret at rest
+MFA_RECOVERY_PEPPER = os.environ.get('MFA_RECOVERY_PEPPER', '')  # server pepper for hashing recovery codes
+BACKUP_ENCRYPTION_KEY = os.environ.get('BACKUP_ENCRYPTION_KEY')  # Fernet key: encrypts nightly DB snapshots
 # Trusted reverse-proxy hops in front of the app. The real client IP is read
 # this many entries from the RIGHT of X-Forwarded-For, so a client-injected
 # leftmost XFF value can't spoof the brute-force lockout key.

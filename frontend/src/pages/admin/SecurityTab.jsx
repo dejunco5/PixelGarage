@@ -88,6 +88,7 @@ export default function SecurityTab() {
   if (loading) return <div className="flex h-40 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
   return (
         <div data-testid="admin-security-panel">
+          <MfaCard />
           <div data-testid="admin-security-autoblock" className="mb-5 rounded-xl border-2 border-border bg-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-start gap-3">
@@ -320,3 +321,126 @@ export default function SecurityTab() {
         </div>
   );
 }
+
+function MfaCard() {
+  const [status, setStatus] = useState(null); // {available, enabled}
+  const [busy, setBusy] = useState(false);
+  const [pw, setPw] = useState("");
+  const [enroll, setEnroll] = useState(null); // {qr_data_url, otpauth_uri, recovery_codes}
+  const [code, setCode] = useState("");
+  const [disabling, setDisabling] = useState(false);
+  const [disPw, setDisPw] = useState("");
+  const [disCode, setDisCode] = useState("");
+
+  const load = useCallback(async () => {
+    try { const { data } = await api.get("/auth/mfa/status"); setStatus(data); }
+    catch { setStatus({ available: false, enabled: false }); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const beginSetup = async () => {
+    setBusy(true);
+    try {
+      const { data } = await api.post("/auth/mfa/setup", { password: pw });
+      setEnroll(data); setPw("");
+    } catch (e) { toast.error(e.response?.data?.detail || "Couldn't start MFA setup."); }
+    finally { setBusy(false); }
+  };
+  const activate = async () => {
+    setBusy(true);
+    try {
+      await api.post("/auth/mfa/activate", { code: code.trim() });
+      toast.success("Two-factor authentication is now on.");
+      setEnroll(null); setCode(""); load();
+    } catch (e) { toast.error(e.response?.data?.detail || "That code didn't match."); }
+    finally { setBusy(false); }
+  };
+  const disable = async () => {
+    setBusy(true);
+    try {
+      await api.post("/auth/mfa/disable", { password: disPw, code: disCode.trim() });
+      toast.success("Two-factor authentication disabled.");
+      setDisabling(false); setDisPw(""); setDisCode(""); load();
+    } catch (e) { toast.error(e.response?.data?.detail || "Couldn't disable MFA."); }
+    finally { setBusy(false); }
+  };
+
+  if (!status) return null;
+  if (!status.available) {
+    return (
+      <div data-testid="admin-mfa-card" className="mb-5 rounded-xl border-2 border-border bg-muted/30 p-4">
+        <div className="flex items-center gap-2 text-foreground"><ShieldAlert className="h-5 w-5 text-muted-foreground" />
+          <h3 className="font-fredoka text-base font-bold">Two-factor authentication</h3></div>
+        <p className="mt-1 font-nunito text-sm text-muted-foreground">MFA isn't configured on this server (missing MFA_FERNET_KEY).</p>
+      </div>
+    );
+  }
+  return (
+    <div data-testid="admin-mfa-card" className="mb-5 rounded-xl border-2 border-border bg-card p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <ShieldCheck className={`h-5 w-5 ${status.enabled ? "text-primary" : "text-muted-foreground"}`} />
+          <div>
+            <h3 className="font-fredoka text-base font-bold text-foreground">Two-factor authentication (admin)</h3>
+            <p className="font-nunito text-sm text-muted-foreground">
+              {status.enabled ? "On — you'll be asked for an authenticator code at sign-in." : "Add a second factor (TOTP) to protect the admin panel."}
+            </p>
+          </div>
+        </div>
+        {status.enabled
+          ? <button data-testid="mfa-disable-btn" onClick={() => setDisabling((v) => !v)} disabled={busy} className="rounded-lg border-2 border-destructive/40 bg-destructive/5 px-3 py-1.5 font-fredoka text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-60">Disable</button>
+          : null}
+      </div>
+
+      {status.enabled && disabling && (
+        <div data-testid="mfa-disable-form" className="mt-4 flex flex-wrap items-end gap-3 border-t-2 border-dashed border-border pt-4">
+          <div className="flex flex-col gap-1">
+            <label className="font-nunito text-xs font-semibold text-muted-foreground">Password</label>
+            <Input data-testid="mfa-disable-password" type="password" value={disPw} onChange={(e) => setDisPw(e.target.value)} className="w-48" placeholder="Password" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="font-nunito text-xs font-semibold text-muted-foreground">Auth or recovery code</label>
+            <Input data-testid="mfa-disable-code" value={disCode} onChange={(e) => setDisCode(e.target.value)} className="w-40" placeholder="123456" />
+          </div>
+          <button data-testid="mfa-disable-confirm" onClick={disable} disabled={busy || !disPw || !disCode.trim()} className="rounded-lg border-2 border-destructive/40 bg-destructive/5 px-4 py-2 font-fredoka text-xs font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-60">
+            {busy ? "Working…" : "Confirm disable"}
+          </button>
+        </div>
+      )}
+
+      {!status.enabled && !enroll && (
+        <div className="mt-4 flex flex-wrap items-end gap-3 border-t-2 border-dashed border-border pt-4">
+          <div className="flex flex-col gap-1">
+            <label className="font-nunito text-xs font-semibold text-muted-foreground">Confirm your password</label>
+            <Input data-testid="mfa-setup-password" type="password" value={pw} onChange={(e) => setPw(e.target.value)} className="w-56" placeholder="Password" />
+          </div>
+          <button data-testid="mfa-setup-btn" onClick={beginSetup} disabled={busy || !pw} className="btn-primary-cozy inline-flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-60">
+            {busy && <Loader2 className="h-4 w-4 animate-spin" />} Set up authenticator
+          </button>
+        </div>
+      )}
+
+      {enroll && (
+        <div data-testid="mfa-enroll" className="mt-4 border-t-2 border-dashed border-border pt-4">
+          <p className="mb-3 font-nunito text-sm text-foreground">1. Scan this QR in Google Authenticator / Authy:</p>
+          <img src={enroll.qr_data_url} alt="MFA QR code" className="mb-3 h-44 w-44 rounded-lg border-2 border-border bg-white p-2" />
+          <div className="mb-3 rounded-lg border-2 border-amber-300 bg-amber-50 p-3">
+            <p className="mb-1 font-fredoka text-xs font-bold text-amber-800">Save your recovery codes (shown once):</p>
+            <div className="grid grid-cols-2 gap-1 font-mono text-xs text-amber-900" data-testid="mfa-recovery-codes">
+              {enroll.recovery_codes.map((c) => <span key={c}>{c}</span>)}
+            </div>
+          </div>
+          <p className="mb-2 font-nunito text-sm text-foreground">2. Enter the current 6-digit code to activate:</p>
+          <div className="flex items-end gap-3">
+            <Input data-testid="mfa-activate-code" value={code} onChange={(e) => setCode(e.target.value)} className="w-40 tracking-widest" placeholder="123456" inputMode="numeric" />
+            <button data-testid="mfa-activate-btn" onClick={activate} disabled={busy || !code.trim()} className="btn-primary-cozy inline-flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-60">
+              {busy && <Loader2 className="h-4 w-4 animate-spin" />} Activate
+            </button>
+            <button data-testid="mfa-enroll-cancel" onClick={() => { setEnroll(null); setCode(""); }} className="font-nunito text-sm font-semibold text-muted-foreground hover:text-foreground">Cancel</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+

@@ -56,8 +56,16 @@ export function AuthProvider({ children }) {
 
   const login = async (email, password) => {
     const { data } = await api.post("/auth/login", { email, password });
+    if (data && data.mfa_required) return data; // caller shows the TOTP step
     setUser(data);
     checkAuth(); // enrich with pro status + scan usage
+    return data;
+  };
+
+  const mfaVerify = async (code) => {
+    const { data } = await api.post("/auth/mfa/verify", { code });
+    setUser(data);
+    checkAuth();
     return data;
   };
 
@@ -111,7 +119,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, setUser, checkAuth, login, register, resendVerification, forgotPassword, resetPassword, verifyEmail, startDemo, logout, loginWithGoogle }}
+      value={{ user, setUser, checkAuth, login, mfaVerify, register, resendVerification, forgotPassword, resetPassword, verifyEmail, startDemo, logout, loginWithGoogle }}
     >
       {children}
     </AuthContext.Provider>

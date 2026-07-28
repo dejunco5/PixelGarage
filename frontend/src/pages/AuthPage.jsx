@@ -7,7 +7,7 @@ import { LOGO_SRC } from "@/lib/appEnv";
 import PasswordStrength, { passwordWeakReason } from "@/components/PasswordStrength";
 
 export default function AuthPage() {
-  const { user, login, register, resendVerification, forgotPassword, loginWithGoogle } = useAuth();
+  const { user, login, mfaVerify, register, resendVerification, forgotPassword, loginWithGoogle } = useAuth();
   const [params] = useSearchParams();
   const [mode, setMode] = useState(() => {
     if (params.get("mode") === "register") return "register";
@@ -38,6 +38,9 @@ export default function AuthPage() {
   const [forgotSent, setForgotSent] = useState(false);
   const [forgotBusy, setForgotBusy] = useState(false);
   const [agreedTerms, setAgreedTerms] = useState(false);
+  // Admin MFA second step.
+  const [mfaStep, setMfaStep] = useState(false);
+  const [mfaCode, setMfaCode] = useState("");
   // Reset Link Rescue: timestamp of the last reset request + a "we already
   // sent it" note when the user taps resend again within the cooldown window.
   const [forgotSentAt, setForgotSentAt] = useState(0);
@@ -53,7 +56,12 @@ export default function AuthPage() {
     setBusy(true);
     try {
       if (mode === "login") {
-        await login(email, password);
+        const res = await login(email, password);
+        if (res && res.mfa_required) {
+          setMfaStep(true);
+          setBusy(false);
+          return;
+        }
       } else {
         const weak = passwordWeakReason(password, { email, name });
         if (weak) {
@@ -129,6 +137,74 @@ export default function AuthPage() {
       setForgotAgainMsg("Sent again — check your inbox.");
     }
   };
+
+  const submitMfa = async (e) => {
+    e.preventDefault();
+    setError("");
+    setBusy(true);
+    try {
+      await mfaVerify(mfaCode.trim());
+      // success → the `user` effect redirects into the app
+    } catch (err) {
+      setError(formatApiError(err.response?.data?.detail) || err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (mfaStep) {
+    return (
+      <div className="relative flex min-h-screen items-center justify-center px-4 py-10">
+        <div className="w-full max-w-md" data-testid="mfa-step">
+          <div className="mb-6 flex items-center justify-center gap-2">
+            <img src={LOGO_SRC} alt="PixelGarage" className="h-10 w-10 rounded-xl border-2 border-border object-cover" />
+            <span className="font-fredoka text-2xl font-bold tracking-tight text-foreground">
+              Pixel<span className="text-primary">Garage</span>
+            </span>
+          </div>
+          <div className="card-cozy px-6 py-8">
+            <h1 className="mb-2 font-fredoka text-2xl font-bold text-foreground">Two-factor verification</h1>
+            <p className="mb-5 font-nunito text-sm text-muted-foreground">
+              Enter the 6-digit code from your authenticator app. You can also use a one-time recovery code.
+            </p>
+            <form onSubmit={submitMfa} className="flex flex-col gap-4">
+              <input
+                data-testid="mfa-code-input"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                autoFocus
+                value={mfaCode}
+                onChange={(e) => setMfaCode(e.target.value)}
+                placeholder="123456"
+                className="input-cozy tracking-widest"
+              />
+              {error && (
+                <p data-testid="mfa-error" className="font-nunito text-sm font-semibold text-destructive">{error}</p>
+              )}
+              <button
+                data-testid="mfa-verify-btn"
+                type="submit"
+                disabled={busy || !mfaCode.trim()}
+                className="btn-primary-cozy inline-flex items-center justify-center gap-2 px-6 py-3 disabled:opacity-60"
+              >
+                {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+                Verify
+              </button>
+              <button
+                data-testid="mfa-cancel"
+                type="button"
+                onClick={() => { setMfaStep(false); setMfaCode(""); setError(""); setPassword(""); }}
+                className="font-nunito text-sm font-semibold text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline"
+              >
+                Back to sign in
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (forgotOpen) {
     return (

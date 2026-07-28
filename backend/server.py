@@ -79,6 +79,9 @@ _GUEST_WRITE_ALLOW = {
     "/api/auth/google-session", "/api/auth/demo", "/api/support/dmca",
     "/api/auth/verify-email", "/api/auth/resend-verification",
     "/api/auth/forgot-password", "/api/auth/reset-password",
+    # Second login step: authenticated by the short-lived HttpOnly mfa_pending
+    # cookie + challenge, not a session (none exists until MFA passes).
+    "/api/auth/mfa/verify",
     "/api/support/contact", "/api/support/bug",
     # Login-free, signed-token unsubscribe confirmation POST (RFC 8058 one-click).
     # Authenticated by the HMAC token in the URL, not a browser session/CSRF.
