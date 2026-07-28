@@ -14,7 +14,7 @@ import auth as auth_mod
 from core.db import db
 from core.deps import current_user, optional_user, require_admin
 from core.config import MAX_FAILED, LOCKOUT_MIN, ACCOUNT_MAX_FAILED, ACCOUNT_LOCKOUT_MIN, FREE_SCAN_LIMIT, TRUSTED_PROXY_HOPS, REGISTER_MAX_PER_IP, REGISTER_WINDOW_MIN, APP_URL, EMAIL_VERIFY_HOURS
-from models.schemas import RegisterRequest, LoginRequest, GoogleSessionRequest
+from models.schemas import RegisterRequest, LoginRequest
 from services.users import public_user, scans_this_month
 from services.gamification import apply_badges
 from services.email import send_verification_email, send_password_reset_email, send_welcome_email, send_account_exists_email, fire_email
@@ -572,56 +572,6 @@ async def mfa_disable(req: MfaDisableReq, request: Request, user: dict = Depends
     return {"ok": True, "enabled": False}
 
 
-@router.post("/auth/google-session")
-async def google_session(req: GoogleSessionRequest, request: Request, response: Response):
-    data = await auth_mod.fetch_emergent_user(req.session_id)
-    email = data["email"].lower().strip()
-    existing = await db.users.find_one({"email": email})
-    if existing:
-        if existing.get("is_locked"):
-            raise HTTPException(status_code=403, detail="Your account has been locked. Please contact support.")
-        user_id = existing["user_id"]
-        updates = {"name": data.get("name"), "picture": data.get("picture")}
-        if not existing.get("email_verified", False):
-            # Google proves ownership of this email. If a prior (unverified)
-            # password account pre-claimed it, take ownership and neutralize
-            # that local password (SEC-001: no merging into unverified accounts).
-            updates["email_verified"] = True
-            updates["password_hash"] = None
-            updates["auth_provider"] = "google"
-        await db.users.update_one({"user_id": user_id}, {"$set": updates})
-    else:
-        user_id = f"user_{uuid.uuid4().hex[:12]}"
-        await db.users.insert_one({
-            "user_id": user_id,
-            "email": email,
-            "name": data.get("name"),
-            "picture": data.get("picture"),
-            "password_hash": None,
-            "auth_provider": "google",
-            "email_verified": True,
-            "earned_badges": [],
-            "onboarded": False,
-            "terms_accepted_at": datetime.now(timezone.utc).isoformat(),
-            "terms_version": "2026-07-25",
-            "created_at": datetime.now(timezone.utc).isoformat(),
-        })
-        asyncio.create_task(send_welcome_email(email, data.get("name") or ""))
-
-    user = await db.users.find_one({"user_id": user_id}, {"_id": 0, "password_hash": 0})
-    # Same MFA gate as password login — Google sign-in must not be a way to skip
-    # an admin's second factor.
-    challenge = await _mfa_challenge_or_none(user, request, response)
-    if challenge is not None:
-        return challenge
-
-    token = await auth_mod.create_session(db, user_id, token=data.get("session_token"))
-    auth_mod.set_session_cookie(response, token)
-    auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token())
-    await maybe_alert_new_device(request, response, user)
-    return public_user(user)
-
-
 @router.post("/auth/verify-email")
 async def verify_email(req: VerifyEmailRequest, request: Request, response: Response):
     rec = await db.email_verifications.find_one({"token_hash": auth_mod.hash_token(req.token)})
@@ -658,7 +608,10 @@ async def forgot_password(req: ForgotPasswordRequest, request: Request):
     user = await db.users.find_one({"email": email})
     # Only email/password accounts get a reset link. Google-only accounts and
     # unknown emails fall through to the same generic response (no enumeration).
-    if user and user.get("auth_provider") == "email" and user.get("password_hash"):
+    # Accounts provisioned via the now-removed Google sign-in have no password —
+    # let them through too, so reset-password gives them a way to set one instead
+    # of being permanently locked out.
+    if user and (user.get("password_hash") or user.get("auth_provider") == "google"):
         await _send_password_reset(user["user_id"], email, user.get("name") or "", APP_URL)
     return {"ok": True}
 
@@ -687,10 +640,14 @@ async def reset_password(req: ResetPasswordRequest):
         raise HTTPException(status_code=400, detail="This reset link is invalid or has expired.")
     # Set the new password. Completing a reset proves email ownership, so we also
     # clear the email-verification gate (prevents a 'reset but still locked out' trap).
+    # auth_provider is normalized to "email" here too, since this is also how a
+    # legacy Google-provisioned account (no password) gets one and becomes a
+    # regular password account.
     await db.users.update_one(
         {"user_id": user["user_id"]},
         {"$set": {"password_hash": await auth_mod.hash_password(req.new_password),
                   "email_verified": True,
+                  "auth_provider": "email",
                   "password_changed_at": now.isoformat()}},
     )
     # Security-critical: invalidate ALL existing sessions and clear any lockout.
