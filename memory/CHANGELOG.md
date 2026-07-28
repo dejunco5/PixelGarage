@@ -29,8 +29,12 @@ Verified: `py_compile`/`ast.parse` on all touched Python files; manual trace of 
 regex against realistic mongodump failure strings; manual read-through of both changed JSX
 files (no frontend build tooling available in this sandbox to run a real lint/build).
 
-Open item carried to a follow-up: no regression test exists yet for `fetch_remote_image_sync`'s
-SSRF protections — next up.
+Follow-up (same day): added `backend/tests/test_ssrf_remote_image_fetch.py` — 20 pure unit
+tests against `services/storage.py`'s SSRF guard (`_ip_is_public`, `_resolve_public_ip`,
+`fetch_remote_image_sync`), no live backend/network required. Ran the full suite locally
+(20/20 pass) and validated it actually catches regressions via 3 mutation checks (filter-not-
+refuse on a mixed public/private DNS response, and re-enabling redirects both correctly failed
+the suite before being reverted).
 
 ## 2026-07 — Review follow-ups on the admin MFA / backup hardening below
 Independent security review of the 2026-06 MFA + backup work below found 6 issues; fixed all:
