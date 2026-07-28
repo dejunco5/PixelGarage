@@ -325,43 +325,56 @@ async def login(req: LoginRequest, request: Request, response: Response):
 
     await db.login_attempts.delete_many({"identifier": {"$in": [identifier, acct_identifier]}})
 
-    # Admin MFA gate: if this admin has TOTP enabled, do NOT issue the session
-    # yet — hand back a short-lived MFA challenge (HttpOnly cookie) and require a
-    # valid code at /auth/mfa/verify before the real session cookie is set.
-    from services.mfa import mfa as _mfa
-    if user.get("is_admin") and user.get("mfa_enabled") and _mfa:
-        # A correct password alone must not grant a fresh 5-guess budget against
-        # the live TOTP: (a) an account-level counter across ALL challenges
-        # blocks further attempts after repeated MFA failures, same thresholds
-        # as the password lockout above; (b) a still-valid challenge is reused
-        # rather than replaced, so repeatedly calling /login can't reset the
-        # per-challenge attempt cap either.
-        mfa_identifier = f"mfa:{email}"
-        if await _is_locked(mfa_identifier, ACCOUNT_MAX_FAILED, ACCOUNT_LOCKOUT_MIN):
-            await log_security_event("login_mfa_lockout", request, email=email)
-            raise HTTPException(status_code=429, detail="Too many failed authenticator attempts. Try again in 15 minutes.")
-
-        existing = await db.mfa_challenges.find_one({"user_id": user["user_id"], "kind": "login"})
-        if existing and not _expired(existing["expires_at"]):
-            challenge_id = existing["_id"]
-        else:
-            challenge_id = secrets.token_urlsafe(32)
-            await db.mfa_challenges.delete_many({"user_id": user["user_id"], "kind": "login"})
-            await db.mfa_challenges.insert_one({
-                "_id": challenge_id,
-                "user_id": user["user_id"],
-                "kind": "login",
-                "attempts": 0,
-                "expires_at": datetime.now(timezone.utc) + timedelta(minutes=5),
-            })
-        response.set_cookie(
-            "mfa_pending", challenge_id, httponly=True, secure=True,
-            samesite="lax", max_age=300, path="/api/auth/mfa",
-        )
-        await log_security_event("login_mfa_required", request, email=email)
-        return {"mfa_required": True}
+    challenge = await _mfa_challenge_or_none(user, request, response)
+    if challenge is not None:
+        return challenge
 
     return await _issue_login_session(response, request, user)
+
+
+async def _mfa_challenge_or_none(user: dict, request: Request, response: Response):
+    """Admin MFA gate, shared by EVERY session-issuing path (password login,
+    Google OAuth) — a control like this is only as strong as its weakest
+    session-issuing path, so it must not live inside just one of them. If this
+    admin has TOTP enabled, mint/reuse a short-lived MFA challenge (HttpOnly
+    cookie) and return the {'mfa_required': True} payload the caller should
+    return immediately instead of issuing a session. Returns None when the
+    caller should proceed to a normal session.
+    """
+    from services.mfa import mfa as _mfa
+    if not (user.get("is_admin") and user.get("mfa_enabled") and _mfa):
+        return None
+    email = (user.get("email") or "").lower().strip()
+    # A correct password/OAuth proof alone must not grant a fresh 5-guess budget
+    # against the live TOTP: (a) an account-level counter across ALL challenges
+    # blocks further attempts after repeated MFA failures, same thresholds as
+    # the password lockout; (b) a still-valid challenge is reused rather than
+    # replaced, so repeatedly calling the login endpoint can't reset the
+    # per-challenge attempt cap either.
+    mfa_identifier = f"mfa:{email}"
+    if await _is_locked(mfa_identifier, ACCOUNT_MAX_FAILED, ACCOUNT_LOCKOUT_MIN):
+        await log_security_event("login_mfa_lockout", request, email=email)
+        raise HTTPException(status_code=429, detail="Too many failed authenticator attempts. Try again in 15 minutes.")
+
+    existing = await db.mfa_challenges.find_one({"user_id": user["user_id"], "kind": "login"})
+    if existing and not _expired(existing["expires_at"]):
+        challenge_id = existing["_id"]
+    else:
+        challenge_id = secrets.token_urlsafe(32)
+        await db.mfa_challenges.delete_many({"user_id": user["user_id"], "kind": "login"})
+        await db.mfa_challenges.insert_one({
+            "_id": challenge_id,
+            "user_id": user["user_id"],
+            "kind": "login",
+            "attempts": 0,
+            "expires_at": datetime.now(timezone.utc) + timedelta(minutes=5),
+        })
+    response.set_cookie(
+        "mfa_pending", challenge_id, httponly=True, secure=True,
+        samesite="lax", max_age=300, path="/api/auth/mfa",
+    )
+    await log_security_event("login_mfa_required", request, email=email)
+    return {"mfa_required": True}
 
 
 async def _issue_login_session(response: Response, request: Request, user: dict):
@@ -594,10 +607,17 @@ async def google_session(req: GoogleSessionRequest, request: Request, response: 
             "created_at": datetime.now(timezone.utc).isoformat(),
         })
         asyncio.create_task(send_welcome_email(email, data.get("name") or ""))
+
+    user = await db.users.find_one({"user_id": user_id}, {"_id": 0, "password_hash": 0})
+    # Same MFA gate as password login — Google sign-in must not be a way to skip
+    # an admin's second factor.
+    challenge = await _mfa_challenge_or_none(user, request, response)
+    if challenge is not None:
+        return challenge
+
     token = await auth_mod.create_session(db, user_id, token=data.get("session_token"))
     auth_mod.set_session_cookie(response, token)
     auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token())
-    user = await db.users.find_one({"user_id": user_id}, {"_id": 0, "password_hash": 0})
     await maybe_alert_new_device(request, response, user)
     return public_user(user)
 

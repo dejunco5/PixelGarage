@@ -21,6 +21,12 @@ export default function AuthCallback() {
     api
       .post("/auth/google-session", { session_id: sid })
       .then(({ data }) => {
+        if (data && data.mfa_required) {
+          // Second factor required — the mfa_pending cookie is already set;
+          // hand off to the login page's MFA step to collect the code.
+          navigate("/login?mfa=1", { replace: true });
+          return;
+        }
         setUser(data);
         navigate("/home", { replace: true });
       })

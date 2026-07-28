@@ -38,8 +38,10 @@ export default function AuthPage() {
   const [forgotSent, setForgotSent] = useState(false);
   const [forgotBusy, setForgotBusy] = useState(false);
   const [agreedTerms, setAgreedTerms] = useState(false);
-  // Admin MFA second step.
-  const [mfaStep, setMfaStep] = useState(false);
+  // Admin MFA second step. Also enterable via ?mfa=1 (Google-login callback
+  // hands off here when the account requires a second factor — the
+  // HttpOnly mfa_pending cookie is already set server-side).
+  const [mfaStep, setMfaStep] = useState(() => params.get("mfa") === "1");
   const [mfaCode, setMfaCode] = useState("");
   // Reset Link Rescue: timestamp of the last reset request + a "we already
   // sent it" note when the user taps resend again within the cooldown window.

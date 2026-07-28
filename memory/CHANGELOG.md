@@ -1,5 +1,37 @@
 # Changelog
 
+## 2026-07 — Full 22-category security posture re-audit + fixes
+Independent re-audit of the whole app against memory/SECURITY_CHECKLIST.md (not just a diff),
+using parallel read-only sweeps (BOLA/ownership across every route, injection/XSS, SSRF,
+file-upload/moderation ordering) plus manual verification of headers, webhook, crypto, deps,
+and admin gating. Checklist claims held up; fixed what didn't:
+1. **MFA bypass via Google OAuth** — `/auth/google-session` issued a full session without ever
+   checking `mfa_enabled`, so an MFA-enabled admin could skip 2FA entirely by signing in with
+   Google instead of a password. Extracted the MFA-challenge logic from `/auth/login` into a
+   shared `_mfa_challenge_or_none()` helper and call it from both session-issuing routes.
+   Frontend: `AuthCallback.jsx` now redirects to `/login?mfa=1` on an `mfa_required` response
+   instead of treating it as a logged-in user; `AuthPage.jsx` reads that param to show its
+   existing MFA-code step.
+2. **Silent moderation blackout, no alert** — `OPENAI_API_KEY` going missing (dropped/rotated
+   key, env var typo) silently disables content moderation with no page, only a passive admin
+   panel line. `services/integrations_health.py`'s `_evaluate_and_alert` now fires a warning on
+   any `ok/configured → not_configured` regression, not just `down`/`degraded`.
+3. **Credential leak via subprocess logging** — `core/backup.py` logged raw `mongodump` stderr
+   and exception text on failure, either of which can embed the Mongo URI's `user:pass@`. Added
+   a `_redact()` helper and applied it to both logging sites.
+4. **Unused dependency** — removed `passlib` from `requirements.txt` (never imported; `bcrypt`
+   is used directly).
+5. **BOLA hardening** — `routes/garage.py`'s `vehicle_blurb` update now filters by
+   `{id, user_id}` like every other mutation in the file, instead of relying solely on an
+   earlier find in the same handler (not currently exploitable, but inconsistent).
+
+Verified: `py_compile`/`ast.parse` on all touched Python files; manual trace of the redaction
+regex against realistic mongodump failure strings; manual read-through of both changed JSX
+files (no frontend build tooling available in this sandbox to run a real lint/build).
+
+Open item carried to a follow-up: no regression test exists yet for `fetch_remote_image_sync`'s
+SSRF protections — next up.
+
 ## 2026-07 — Review follow-ups on the admin MFA / backup hardening below
 Independent security review of the 2026-06 MFA + backup work below found 6 issues; fixed all:
 1. An encrypted DB backup had been committed to git; `.gitignore` only excluded specific old
