@@ -12,8 +12,7 @@ const IS_MOBILE =
   typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
 // Generic, license-free demo car shown pre-loaded for demo-mode visitors.
-const DEMO_PHOTO =
-  "https://static.prod-images.emergentagent.com/jobs/2a839995-1bc2-4028-83b8-caa0eddbde65/images/3e151905e1efe0e3cc7cac5bd2d60272468d2877e92db917f9d19bad9e1623c9.png";
+const DEMO_PHOTO = "/demo/demo-photo.png";
 
 export default function CapturePanel({ onChange, demo = false }) {
   const [mode, setMode] = useState(IS_MOBILE ? "camera" : "upload");
