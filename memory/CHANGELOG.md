@@ -1,5 +1,29 @@
 # Changelog
 
+## 2026-06 — Security hardening: admin MFA + login-lockout tune + encrypted backups
+Consulted integration_expert before any auth code (MFA). All three user-approved.
+
+### (a) Login brute-force lockout tuned
+- `ACCOUNT_MAX_FAILED` 50 → 15 (per-account across all IPs; env-overridable). Bounds a single account to ~60 failed tries/hr regardless of IP while keeping victim-DoS surface small.
+- Did NOT default the IP auto-block on: per OWASP guidance from integration_expert, defaulting it risks shared-NAT/proxy false positives + DoS. Kept opt-in (admin can enable). This revises my earlier suggestion.
+
+### (b) Admin TOTP MFA (2FA)
+- New `services/mfa.py` (pyotp TOTP + Fernet-encrypted secret at rest; recovery codes stored as peppered SHA-256 hashes). Optional: disabled gracefully if MFA_FERNET_KEY unset.
+- `routes/auth.py`: login gate — admins with mfa_enabled get {mfa_required:true} + short-lived HttpOnly `mfa_pending` cookie instead of a session; endpoints GET/POST /api/auth/mfa/{status,setup,activate,verify,disable}. verify accepts a single-use-per-step TOTP or a one-time recovery code; 5 wrong attempts/challenge → 429. `/api/auth/mfa/verify` added to guest-write allowlist (pre-session). Shared `_issue_login_session` helper.
+- Enrollment is OPT-IN (admins log in normally until they enable; enforced once enabled) — safe rollout, won't lock out the founder. Can be made mandatory later.
+- Frontend: AuthPage MFA step (data-testid mfa-step), AuthContext.mfaVerify, SecurityTab MfaCard (enable via password → QR + 10 recovery codes → activate; inline disable form).
+- Env added (backend/.env, gitignored): MFA_ISSUER, MFA_FERNET_KEY, MFA_RECOVERY_PEPPER.
+- Fixes during build: motor returns naive datetimes → added `_expired()` tz-coercion; don't consume the TOTP step at activation (replay guard is login-only) so an immediate first login works.
+- Verified: backend e2e (requests+pyotp, 6/6: setup/activate wrong+right, login→mfa_required, verify wrong+right, recovery once+reuse-blocked). Frontend testing_agent iter131 = 7/7 flows PASS incl. non-admin regression (no MFA prompt).
+
+### (c) Encrypted DB backups + checklist Category 22
+- `core/backup.py`: nightly mongodump now Fernet-encrypted at rest (BACKUP_ENCRYPTION_KEY) → *.archive.gz.enc (0600), plaintext deleted post-encryption; /app/backups chmod 0700; retention handles both .gz/.enc. Falls back to gzip + WARNING if key unset. Purged 6 legacy plaintext snapshots. Verified: new backup encrypts + decrypts to valid gzip.
+- Added SECURITY_CHECKLIST.md "Category 22 — Backup Security" (notes /app is ephemeral → not durable DR; ship .enc off-container for real DR).
+
+### Deploy note
+Set MFA_ISSUER, MFA_FERNET_KEY, MFA_RECOVERY_PEPPER, BACKUP_ENCRYPTION_KEY in the Deploy UI for production (they're gitignored). Env keys were generated fresh for preview.
+
+
 ## 2026-06 — Paddle SANDBOX smoke test (preview) — PASS
 - Webhook secret corrected to the real signing secret (pdl_ntfset_..._<random>). API key scopes updated by user.
 - Verified: (1) backend in sandbox mode (PADDLE_ENV=sandbox, base https://sandbox-api.paddle.com); (2) sandbox API key authenticates and now has transactions/subscriptions/customers read+write scopes (all GET probes 200) — the endpoints the app calls (portal-sessions, subscription PATCH); prices:read not granted but the app never calls /prices; (3) webhook signature verification correct with the new secret — against the app directly: wrong secret→401 "Invalid signature", correct secret→403 "Source IP not allowed" (signature passed, then IP allowlist blocks the non-Paddle test IP; real Paddle IPs will reach 200); (4) frontend on sandbox (test_ client token + sandbox price IDs), /pro page renders plans with no Paddle.js init errors.
