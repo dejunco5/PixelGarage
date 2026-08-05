@@ -90,7 +90,7 @@ class TestAllTerrainBadgeLogic:
     def test_all_terrain_awarded_for_4_types(self):
         # Import evaluate_badges directly since it's pure Python
         import sys
-        sys.path.insert(0, "/app/backend")
+        sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         from badges import evaluate_badges
 
         records = [
@@ -104,7 +104,7 @@ class TestAllTerrainBadgeLogic:
 
     def test_all_terrain_not_awarded_for_3_types(self):
         import sys
-        sys.path.insert(0, "/app/backend")
+        sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         from badges import evaluate_badges
 
         records = [
@@ -118,7 +118,7 @@ class TestAllTerrainBadgeLogic:
     def test_legacy_car_records_count_as_car_type(self):
         """Legacy records without vehicle_type should still count (make known -> car)."""
         import sys
-        sys.path.insert(0, "/app/backend")
+        sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         from badges import evaluate_badges
 
         # 4 cars via legacy make, no vehicle_type key => only 1 type (car)
@@ -134,7 +134,7 @@ class TestAllTerrainBadgeLogic:
 
     def test_none_vehicle_type_not_counted(self):
         import sys
-        sys.path.insert(0, "/app/backend")
+        sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         from badges import evaluate_badges
 
         records = [

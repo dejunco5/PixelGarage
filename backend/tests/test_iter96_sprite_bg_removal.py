@@ -103,7 +103,8 @@ class TestRealScanPipeline:
     def test_real_scan_no_bg_fields(self, demo_client, mongo):
         # Load small car photo (~52KB, well within bounds).
         import base64
-        with open("/app/test_reports/car.jpg", "rb") as f:
+        _repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        with open(os.path.join(_repo_root, "test_reports", "car.jpg"), "rb") as f:
             b64 = base64.b64encode(f.read()).decode()
 
         r = demo_client.post(f"{BASE_URL}/api/recognize",

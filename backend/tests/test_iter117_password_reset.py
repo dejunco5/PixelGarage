@@ -19,8 +19,8 @@ import requests
 from dotenv import load_dotenv
 from motor.motor_asyncio import AsyncIOMotorClient
 
-sys.path.insert(0, "/app/backend")
-load_dotenv("/app/backend/.env")
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
 import auth as auth_mod  # noqa: E402
 
 BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")

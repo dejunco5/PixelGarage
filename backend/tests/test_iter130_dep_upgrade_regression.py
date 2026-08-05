@@ -17,7 +17,7 @@ import pytest
 import requests
 from dotenv import load_dotenv
 
-load_dotenv("/app/backend/.env")
+load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
 
 BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 API = f"{BASE_URL}/api"
@@ -37,7 +37,7 @@ def _mk_email():
 async def _inject_verify(email: str, raw_token: str):
     from motor.motor_asyncio import AsyncIOMotorClient
     import sys
-    sys.path.insert(0, "/app/backend")
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     import auth as auth_mod  # type: ignore
 
     client = AsyncIOMotorClient(MONGO_URL)

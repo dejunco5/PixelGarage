@@ -212,7 +212,7 @@ class TestLegacyBase64BackwardCompat:
         )
         data_url = "data:image/png;base64," + base64.b64encode(png).decode()
         import sys
-        sys.path.insert(0, "/app/backend")
+        sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         from services.storage import load_bytes_mime_sync
         res = load_bytes_mime_sync(data_url)
         assert res is not None
@@ -226,7 +226,7 @@ class TestLegacyBase64BackwardCompat:
         )
         bare = base64.b64encode(png).decode()
         import sys
-        sys.path.insert(0, "/app/backend")
+        sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         from services.storage import load_bytes_mime_sync
         res = load_bytes_mime_sync(bare)
         assert res is not None
@@ -234,7 +234,7 @@ class TestLegacyBase64BackwardCompat:
 
     def test_path_from_value_variants(self):
         import sys
-        sys.path.insert(0, "/app/backend")
+        sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         from services.storage import path_from_value, MEDIA_ROUTE, APP_NAME
         assert path_from_value(f"{MEDIA_ROUTE}{APP_NAME}/originals/u/x.png") == f"{APP_NAME}/originals/u/x.png"
         assert path_from_value(f"{APP_NAME}/sprites/u/x.png") == f"{APP_NAME}/sprites/u/x.png"

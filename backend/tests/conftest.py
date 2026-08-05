@@ -53,7 +53,8 @@ def fresh_user_client(base_url):
 
 @pytest.fixture(scope="session")
 def car_image_b64():
-    path = '/tmp/car.jpg' if os.path.exists('/tmp/car.jpg') else '/app/test_reports/car.jpg'
+    _repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    path = '/tmp/car.jpg' if os.path.exists('/tmp/car.jpg') else os.path.join(_repo_root, 'test_reports', 'car.jpg')
     with open(path, 'rb') as f:
         return base64.b64encode(f.read()).decode('utf-8')
 

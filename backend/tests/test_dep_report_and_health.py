@@ -14,7 +14,7 @@ import asyncio
 
 from dotenv import load_dotenv
 
-load_dotenv("/app/backend/.env")
+load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
 
 
 def _db():

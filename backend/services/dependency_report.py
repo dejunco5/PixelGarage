@@ -4,6 +4,7 @@ Node (frontend) packages, with an "update needed" flag.
 Latest versions come from PyPI / the npm registry (concurrent, bounded, cached),
 so this is admin-only and manually refreshed — not something on a hot path.
 """
+import os
 import re
 import json
 import time
@@ -16,8 +17,9 @@ import httpx
 logger = logging.getLogger("deps")
 
 _REQS = Path(__file__).resolve().parent.parent / "requirements.txt"
-_PKG_JSON = Path("/app/frontend/package.json")
-_NODE_MODULES = Path("/app/frontend/node_modules")
+_REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+_PKG_JSON = Path(os.environ.get("FRONTEND_PKG_JSON") or (_REPO_ROOT / "frontend" / "package.json"))
+_NODE_MODULES = Path(os.environ.get("FRONTEND_NODE_MODULES") or (_REPO_ROOT / "frontend" / "node_modules"))
 
 _CACHE = {"data": None, "ts": 0.0}
 _CACHE_TTL = 6 * 3600  # 6h — registries don't move fast; admin can force refresh

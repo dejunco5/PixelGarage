@@ -178,9 +178,12 @@ async def security_headers(request, call_next):
 
 async def _run_startup():
     try:
-        from services.storage import init_storage
-        await asyncio.to_thread(init_storage)
-        logger.info("Object storage initialized")
+        from services.storage import storage_configured, check_connection_sync
+        if storage_configured():
+            await asyncio.to_thread(check_connection_sync)
+            logger.info("Object storage initialized")
+        else:
+            logger.warning("Object storage not configured — STORAGE_* env vars unset")
     except Exception as e:
         logger.error(f"Object storage init failed: {e}")
     await db.users.create_index("email", unique=True)

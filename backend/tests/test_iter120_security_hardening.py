@@ -15,7 +15,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 FOUNDER_EMAIL = "darkeyedjunco510@icloud.com"
 
-load_dotenv("/app/backend/.env")
+load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
 MONGO_URL = os.environ["MONGO_URL"]
 DB_NAME = os.environ["DB_NAME"]
 
@@ -162,7 +162,7 @@ def _make_token(email: str) -> str:
 def test_unsubscribe_get_is_non_mutating(s):
     from services.email import _unsub_token
     import sys
-    sys.path.insert(0, "/app/backend")
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     token = _unsub_token(FOUNDER_EMAIL)
 
     async def _get_digest():
@@ -191,7 +191,7 @@ def test_unsubscribe_get_invalid_token_400(s):
 
 def test_unsubscribe_post_mutates_and_restore():
     import sys
-    sys.path.insert(0, "/app/backend")
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     from services.email import _unsub_token
     token = _unsub_token(FOUNDER_EMAIL)
 
@@ -245,7 +245,7 @@ def test_unsubscribe_post_invalid_token_400():
 def test_unsubscribe_post_not_blocked_by_demo_readonly():
     """Login-free POST must not return 403 demo_readonly/csrf_failed."""
     import sys
-    sys.path.insert(0, "/app/backend")
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     from services.email import _unsub_token
     token = _unsub_token(FOUNDER_EMAIL)
     # Fresh session (no cookies)

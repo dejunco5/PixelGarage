@@ -26,9 +26,9 @@ from http.cookies import SimpleCookie
 import pytest
 import requests
 
-sys.path.insert(0, "/app/backend")
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from dotenv import load_dotenv  # noqa: E402
-load_dotenv("/app/backend/.env")
+load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
 
 from motor.motor_asyncio import AsyncIOMotorClient  # noqa: E402
 import auth as auth_mod  # noqa: E402

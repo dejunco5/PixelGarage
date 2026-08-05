@@ -17,8 +17,8 @@ import pytest
 import requests
 from dotenv import load_dotenv
 
-load_dotenv("/app/backend/.env")
-load_dotenv("/app/frontend/.env")
+load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
+load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "frontend", ".env"))
 
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL").rstrip("/")
 API = f"{BASE_URL}/api"
@@ -135,7 +135,7 @@ def verified_session():
 
     # Inject verification token via Mongo
     import sys
-    sys.path.insert(0, "/app/backend")
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     from motor.motor_asyncio import AsyncIOMotorClient
     import auth as auth_mod
     from datetime import datetime, timezone, timedelta

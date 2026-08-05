@@ -16,7 +16,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 from dotenv import load_dotenv
 
 # Load backend .env so MONGO_URL / DB_NAME are available regardless of pytest cwd.
-load_dotenv("/app/backend/.env")
+load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
 
 BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 MONGO_URL = os.environ["MONGO_URL"]
@@ -52,7 +52,7 @@ async def _register_and_verify(email: str, password: str, name: str = "TESTSEC")
     /api/auth/verify-email. Returns a requests.Session with the auth cookies +
     CSRF header pre-set."""
     import sys
-    sys.path.insert(0, "/app/backend")
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     import auth as auth_mod  # local backend module
 
     s = requests.Session()

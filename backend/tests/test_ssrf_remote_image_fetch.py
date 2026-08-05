@@ -17,10 +17,11 @@ these three properties (e.g. dropping the IPv4-mapped-IPv6 unwrap, or
 re-enabling redirects) fails here immediately instead of only being caught by
 a manual audit.
 """
+import os
 import sys
 from unittest.mock import patch, MagicMock
 
-sys.path.insert(0, "/app/backend")
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from services.storage import _ip_is_public, _resolve_public_ip, fetch_remote_image_sync  # noqa: E402
 
 

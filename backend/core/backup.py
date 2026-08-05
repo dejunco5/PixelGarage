@@ -23,7 +23,7 @@ _URI_CREDS_RE = re.compile(r"://[^/@\s]+:[^/@\s]+@")
 def _redact(text: str) -> str:
     return _URI_CREDS_RE.sub("://***:***@", text)
 
-BACKUP_DIR = Path("/app/backups")
+BACKUP_DIR = Path(os.environ.get("BACKUP_DIR") or (Path(__file__).resolve().parent.parent.parent / "backups"))
 RETENTION = 7  # keep the 7 most recent snapshots
 INTERVAL_SEC = 24 * 60 * 60
 FIRST_RUN_DELAY = 120  # seconds after boot

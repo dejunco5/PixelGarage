@@ -17,12 +17,12 @@ from pymongo import MongoClient
 from dotenv import load_dotenv
 
 # --- config ------------------------------------------------------------------
-BACKEND_ENV = Path("/app/frontend/.env")
+BACKEND_ENV = Path(__file__).resolve().parent.parent.parent / "frontend" / ".env"
 load_dotenv(BACKEND_ENV)
 BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 API = f"{BASE_URL}/api"
 
-load_dotenv("/app/backend/.env")
+load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
 MONGO_URL = os.environ["MONGO_URL"]
 DB_NAME = os.environ["DB_NAME"]
 
