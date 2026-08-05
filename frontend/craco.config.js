@@ -98,6 +98,24 @@ let webpackConfig = {
       if (config.enableHealthCheck && healthPluginInstance) {
         webpackConfig.plugins.push(healthPluginInstance);
       }
+
+      // css-loader otherwise tries to resolve root-relative url(...) refs (e.g.
+      // /theme-backgrounds/lunar.png, served from the public/ folder at runtime)
+      // as webpack modules under src/ and fails to find them. Leave them as-is
+      // so the browser fetches them from the site root instead.
+      const oneOfRule = webpackConfig.module.rules.find((rule) => Array.isArray(rule.oneOf));
+      if (oneOfRule) {
+        oneOfRule.oneOf.forEach((rule) => {
+          if (!Array.isArray(rule.use)) return;
+          rule.use.forEach((useEntry) => {
+            if (typeof useEntry !== "object" || !useEntry.loader) return;
+            if (!/[\\/]css-loader[\\/]/.test(useEntry.loader)) return;
+            useEntry.options = useEntry.options || {};
+            useEntry.options.url = { filter: (url) => !url.startsWith("/") };
+          });
+        });
+      }
+
       return webpackConfig;
     },
   },
