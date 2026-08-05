@@ -1,4 +1,6 @@
-"""Emergent object storage: keep large image blobs out of MongoDB.
+"""S3-compatible object storage (Cloudflare R2 in prod; point at any
+S3-compatible provider via STORAGE_* env vars). Keeps large image blobs out
+of MongoDB.
 
 New writes upload bytes to the object store and we persist a small media URL
 (``/api/media/{path}``) in place of the old base64 data URLs. Readers use the
@@ -9,19 +11,24 @@ import os
 import uuid
 import base64
 import logging
-import asyncio
 import socket
 import ipaddress
 from urllib.parse import urlparse
 
-import requests
+import boto3
+from botocore.config import Config as BotoConfig
+
 import urllib3
 import certifi
 
 logger = logging.getLogger("storage")
 
-STORAGE_URL = "https://integrations.emergentagent.com/objstore/api/v1/storage"
-EMERGENT_KEY = os.environ.get("EMERGENT_LLM_KEY")
+STORAGE_ENDPOINT_URL = os.environ.get("STORAGE_ENDPOINT_URL")
+STORAGE_BUCKET = os.environ.get("STORAGE_BUCKET")
+STORAGE_ACCESS_KEY_ID = os.environ.get("STORAGE_ACCESS_KEY_ID")
+STORAGE_SECRET_ACCESS_KEY = os.environ.get("STORAGE_SECRET_ACCESS_KEY")
+STORAGE_REGION = os.environ.get("STORAGE_REGION", "auto")
+
 APP_NAME = "pixelgarage"
 MEDIA_ROUTE = "/api/media/"
 
@@ -42,52 +49,49 @@ def _sniff_image_mime(data, fallback="image/png"):
     except Exception:
         return fallback
 
-_storage_key = None
+
+def storage_configured() -> bool:
+    return bool(STORAGE_ENDPOINT_URL and STORAGE_BUCKET and STORAGE_ACCESS_KEY_ID and STORAGE_SECRET_ACCESS_KEY)
 
 
-def init_storage():
-    """Init once; the storage_key is session-scoped and reused globally."""
-    global _storage_key
-    if _storage_key:
-        return _storage_key
-    if not EMERGENT_KEY:
-        raise RuntimeError("EMERGENT_LLM_KEY not configured")
-    resp = requests.post(f"{STORAGE_URL}/init", json={"emergent_key": EMERGENT_KEY}, timeout=30)
-    resp.raise_for_status()
-    _storage_key = resp.json()["storage_key"]
-    return _storage_key
+_client = None
 
 
-def _reset_key():
-    global _storage_key
-    _storage_key = None
+def _get_client():
+    """Init once; the boto3 client is stateless/thread-safe and reused globally."""
+    global _client
+    if _client is not None:
+        return _client
+    if not storage_configured():
+        raise RuntimeError(
+            "Object storage not configured — set STORAGE_ENDPOINT_URL, STORAGE_BUCKET, "
+            "STORAGE_ACCESS_KEY_ID, STORAGE_SECRET_ACCESS_KEY"
+        )
+    _client = boto3.client(
+        "s3",
+        endpoint_url=STORAGE_ENDPOINT_URL,
+        aws_access_key_id=STORAGE_ACCESS_KEY_ID,
+        aws_secret_access_key=STORAGE_SECRET_ACCESS_KEY,
+        region_name=STORAGE_REGION,
+        config=BotoConfig(signature_version="s3v4"),
+    )
+    return _client
+
+
+def check_connection_sync():
+    """Lightweight reachability check for the admin health endpoint."""
+    _get_client().head_bucket(Bucket=STORAGE_BUCKET)
 
 
 def _put(path, data, content_type):
-    key = init_storage()
-    for attempt in range(2):
-        resp = requests.put(
-            f"{STORAGE_URL}/objects/{path}",
-            headers={"X-Storage-Key": key, "Content-Type": content_type},
-            data=data, timeout=120,
-        )
-        if resp.status_code == 403 and attempt == 0:
-            _reset_key(); key = init_storage(); continue
-        resp.raise_for_status()
-        return resp.json()
+    _get_client().put_object(Bucket=STORAGE_BUCKET, Key=path, Body=data, ContentType=content_type)
 
 
 def _get(path):
-    key = init_storage()
-    for attempt in range(2):
-        resp = requests.get(
-            f"{STORAGE_URL}/objects/{path}",
-            headers={"X-Storage-Key": key}, timeout=60,
-        )
-        if resp.status_code == 403 and attempt == 0:
-            _reset_key(); key = init_storage(); continue
-        resp.raise_for_status()
-        return resp.content, resp.headers.get("Content-Type", "application/octet-stream")
+    obj = _get_client().get_object(Bucket=STORAGE_BUCKET, Key=path)
+    data = obj["Body"].read()
+    content_type = obj.get("ContentType") or "application/octet-stream"
+    return data, content_type
 
 
 # --- data URL helpers --------------------------------------------------------
@@ -163,44 +167,34 @@ _OBJ_CAT = {
 
 
 def object_storage_usage_sync():
-    """Total object-storage usage + a per-category breakdown by summing the store's
-    object listing (each entry carries its byte size). No fixed-capacity API exists,
-    so capacity is only shown if OBJSTORE_QUOTA_MB is configured."""
-    key = init_storage()
-    resp = None
-    for attempt in range(2):
-        resp = requests.get(
-            f"{STORAGE_URL}/objects",
-            headers={"X-Storage-Key": key},
-            params={"prefix": APP_NAME + "/", "max_keys": 1000000},
-            timeout=90,
-        )
-        if resp.status_code == 403 and attempt == 0:
-            _reset_key(); key = init_storage(); continue
-        resp.raise_for_status()
-        break
-    d = resp.json()
-    objs = d.get("objects", []) or []
+    """Total object-storage usage + a per-category breakdown by summing the
+    bucket's object listing (each entry carries its byte size). No fixed-capacity
+    API exists, so capacity is only shown if OBJSTORE_QUOTA_MB is configured."""
+    client = _get_client()
+    paginator = client.get_paginator("list_objects_v2")
     cats = {}
     total = 0
-    for o in objs:
-        p = o.get("path", "") or ""
-        sz = o.get("size", 0) or 0
-        total += sz
-        seg = p.split("/")
-        raw = seg[1] if len(seg) > 1 else "other"
-        name = _OBJ_CAT.get(raw, "Other")
-        e = cats.setdefault(name, {"name": name, "bytes": 0, "count": 0})
-        e["bytes"] += sz
-        e["count"] += 1
+    count = 0
+    for page in paginator.paginate(Bucket=STORAGE_BUCKET, Prefix=APP_NAME + "/"):
+        for obj in page.get("Contents", []) or []:
+            p = obj.get("Key", "") or ""
+            sz = obj.get("Size", 0) or 0
+            total += sz
+            count += 1
+            seg = p.split("/")
+            raw = seg[1] if len(seg) > 1 else "other"
+            name = _OBJ_CAT.get(raw, "Other")
+            e = cats.setdefault(name, {"name": name, "bytes": 0, "count": 0})
+            e["bytes"] += sz
+            e["count"] += 1
     categories = sorted(cats.values(), key=lambda x: x["bytes"], reverse=True)
     quota_mb = os.environ.get("OBJSTORE_QUOTA_MB")
     total_capacity = int(float(quota_mb) * 1024 * 1024) if quota_mb else None
     return {
         "ok": True,
         "total_bytes": total,
-        "count": len(objs),
-        "truncated": bool(d.get("is_truncated")),
+        "count": count,
+        "truncated": False,
         "categories": categories,
         "total_capacity": total_capacity,
         "percent": (round(total / total_capacity * 100, 1) if total_capacity else None),

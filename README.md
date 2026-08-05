@@ -21,6 +21,11 @@ cp .env.example .env   # fill in MONGO_URL, SECRET_KEY, PADDLE_ENV at minimum
 
 Requires a MongoDB instance — point `MONGO_URL` at a real MongoDB (local or Atlas).
 
+Image uploads (scans, avatars, event covers, share cards) require object
+storage — set `STORAGE_ENDPOINT_URL`/`STORAGE_BUCKET`/`STORAGE_ACCESS_KEY_ID`/
+`STORAGE_SECRET_ACCESS_KEY` to a Cloudflare R2 bucket (or any S3-compatible
+provider). Use a separate bucket for local dev than production.
+
 ### Frontend
 
 ```

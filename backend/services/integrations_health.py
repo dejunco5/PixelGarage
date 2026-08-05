@@ -39,12 +39,12 @@ async def _check_redis():
 
 
 async def _check_storage():
-    from services.storage import init_storage, EMERGENT_KEY
-    if not EMERGENT_KEY:
-        return {"status": "not_configured", "detail": "EMERGENT_LLM_KEY not set"}
+    from services.storage import storage_configured, check_connection_sync
+    if not storage_configured():
+        return {"status": "not_configured", "detail": "STORAGE_* env vars not set"}
     from core.executors import run_io
-    await run_io(init_storage)
-    return {"status": "ok", "detail": "object store session initialised"}
+    await run_io(check_connection_sync)
+    return {"status": "ok", "detail": "bucket reachable"}
 
 
 async def _check_openai():
