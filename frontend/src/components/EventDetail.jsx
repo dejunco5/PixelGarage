@@ -8,6 +8,7 @@ import {
 import api, { formatApiError } from "@/lib/api";
 import { SkeletonCard } from "@/components/Skeleton";
 import { useAuth } from "@/context/AuthContext";
+import { useSignupPrompt } from "@/context/SignupPromptContext";
 import { useConfirm } from "@/context/ConfirmContext";
 import { announceBadges } from "@/lib/badges";
 import { eventWhenLong, eventStart, eventEnd, eventViewerEquiv, recurrenceLabel, eventTypeIcon } from "@/lib/eventUtils";
@@ -17,6 +18,7 @@ import ReportDialog from "@/components/ReportDialog";
 
 export default function EventDetail({ eventId, onChanged, onClose }) {
   const { user } = useAuth();
+  const { promptSignup } = useSignupPrompt();
   const confirm = useConfirm();
   const navigate = useNavigate();
   const [ev, setEv] = useState(null);
@@ -42,7 +44,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
   useEffect(() => { fetchEvent(); }, [fetchEvent]);
 
   const toggleInterested = async () => {
-    if (isGuest) return toast.info("Sign up to save events you're interested in.");
+    if (isGuest) return promptSignup("Create a free account to save events you're interested in.");
     setBusy(true);
     try {
       const { data } = await api.post(`/events/${ev.id}/interested`);
@@ -56,7 +58,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
   };
 
   const doCheckin = async () => {
-    if (isGuest) return toast.info("Sign up to check in to events.");
+    if (isGuest) return promptSignup("Create a free account to check in to events.");
     if (ev.is_checked_in) {
       setChecking(true);
       try {
@@ -101,7 +103,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
   };
 
   const report = () => {
-    if (isGuest) return toast.info("Sign up to report events.");
+    if (isGuest) return promptSignup("Create a free account to report events.");
     setShowReport(true);
   };
 

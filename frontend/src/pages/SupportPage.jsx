@@ -164,19 +164,19 @@ export default function SupportPage() {
   );
 
   return (
-    <div data-testid="support-page">
+    <div data-testid="support-page" className="mx-auto max-w-2xl">
       <PageHeader
         icon={LifeBuoy}
         title="Support"
         subtitle="Questions, bugs, or copyright — reach us here or on Discord."
         testid="support-header"
       />
-      <p className="-mt-4 mb-8 max-w-2xl font-nunito text-sm text-muted-foreground">
+      <p className="-mt-4 mb-8 font-nunito text-sm text-muted-foreground">
         Prefer email? Reach us any time at {mailto(SUPPORT_EMAIL, "support-contact-email")}.
       </p>
 
       {/* Action buttons */}
-      <div className="mb-10 grid max-w-2xl gap-3">
+      <div className="mb-10 grid gap-3">
         <a
           href={DISCORD_URL}
           target="_blank"
@@ -221,7 +221,7 @@ export default function SupportPage() {
       {/* Fan-art positioning */}
       <div
         data-testid="support-fanart-note"
-        className="mb-4 flex max-w-2xl items-start gap-3 rounded-2xl border-2 border-b-4 border-secondary/40 bg-secondary/5 p-5"
+        className="mb-4 flex items-start gap-3 rounded-2xl border-2 border-b-4 border-secondary/40 bg-secondary/5 p-5"
       >
         <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary/15 text-secondary">
           <Sparkles className="h-5 w-5" />
@@ -237,7 +237,7 @@ export default function SupportPage() {
         </div>
       </div>
 
-      <p className="max-w-2xl font-nunito text-sm text-muted-foreground">
+      <p className="font-nunito text-sm text-muted-foreground">
         Prefer email? Reach us any time at {mailto(SUPPORT_EMAIL, "contact-email-link")} for general
         questions, bug reports, or copyright notices.
       </p>

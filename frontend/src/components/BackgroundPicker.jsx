@@ -425,11 +425,12 @@ export default function BackgroundPicker({ value, onChange }) {
       {trigger}
       {isDesktop ? (
         <Dialog open={open} onOpenChange={setOpen}>
-          <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto" data-testid="background-overlay">
-            <DialogHeader><DialogTitle className="font-fredoka">Sprite background</DialogTitle>
+          <DialogContent className="flex max-h-[85vh] max-w-2xl flex-col gap-0 overflow-hidden p-0" data-testid="background-overlay">
+            <DialogHeader className="px-6 pb-4 pt-6">
+              <DialogTitle className="font-fredoka">Sprite background</DialogTitle>
               <DialogDescription className="sr-only">Choose the background and finish for your generated pixel-art sprite.</DialogDescription>
             </DialogHeader>
-            {body}
+            <div className="overflow-y-auto px-6 pb-6">{body}</div>
           </DialogContent>
         </Dialog>
       ) : (

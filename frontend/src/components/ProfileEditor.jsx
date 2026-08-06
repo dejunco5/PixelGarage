@@ -414,16 +414,16 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         data-testid="profile-editor"
-        className="max-h-[88vh] max-w-lg overflow-y-auto rounded-2xl border-2 border-border"
+        className="flex max-h-[88vh] max-w-lg flex-col gap-0 overflow-hidden rounded-2xl border-2 border-border p-0"
       >
-        <DialogHeader>
+        <DialogHeader className="px-6 pb-2 pt-6">
           <DialogTitle className="font-fredoka text-2xl font-bold">Edit profile</DialogTitle>
           <DialogDescription className="font-nunito">
             Customize how you show up around the garage.
           </DialogDescription>
         </DialogHeader>
-        {body}
-        <DialogFooter>{footerButtons}</DialogFooter>
+        <div className="overflow-y-auto px-6 pb-4">{body}</div>
+        <DialogFooter className="border-t-2 border-border px-6 py-4">{footerButtons}</DialogFooter>
       </DialogContent>
     </Dialog>
   );

@@ -54,7 +54,8 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
   const signUp = useCallback(async () => {
     localStorage.setItem("pg-signup-intent", "1");
     await logout();
-  }, [logout]);
+    navigate("/login?mode=register");
+  }, [logout, navigate]);
 
   // How many distinct generations of THIS make+model the user has collected.
   const generationsCollected = useMemo(() => {

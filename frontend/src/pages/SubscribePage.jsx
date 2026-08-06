@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Crown, Heart, Check, Loader2, Sparkles, ShieldCheck } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { useSignupPrompt } from "@/context/SignupPromptContext";
 import { useConfirm } from "@/context/ConfirmContext";
 import { previewPrices, openSubscribeCheckout } from "@/lib/paddle";
 import { tiers, UNKNOWN_COUNTRY } from "@/config/tiers";
@@ -23,6 +24,7 @@ const fmtMoney = (minor, currency) => {
 
 export default function SubscribePage() {
   const { user, checkAuth } = useAuth();
+  const { promptSignup } = useSignupPrompt();
   const navigate = useNavigate();
   const confirm = useConfirm();
   const isAdmin = !!user?.is_admin;
@@ -85,7 +87,7 @@ export default function SubscribePage() {
 
   const subscribe = async (tier) => {
     if (!user || user.is_guest) {
-      toast.info("Please sign in to subscribe.");
+      promptSignup("Create a free account first — then you can subscribe.");
       return;
     }
     const priceId = tier.priceId[period];

@@ -11,6 +11,7 @@ import api from "@/lib/api";
 import { SkeletonProfile } from "@/components/Skeleton";
 import { tierColor } from "@/lib/badges";
 import { useAuth } from "@/context/AuthContext";
+import { useSignupPrompt } from "@/context/SignupPromptContext";
 import { refreshNotifications } from "@/lib/notifications";
 import ProfileStandings from "@/components/ProfileStandings";
 import TierPills from "@/components/TierPills";
@@ -92,6 +93,7 @@ export default function PublicProfilePage() {
   const { userId } = useParams();
   const navigate = useNavigate();
   const { user: authUser } = useAuth();
+  const { promptSignup } = useSignupPrompt();
   const [data, setData] = useState(null);
   const [notFound, setNotFound] = useState(false);
   const [following, setFollowing] = useState(false);
@@ -120,7 +122,7 @@ export default function PublicProfilePage() {
   const toggleFollow = async () => {
     if (busy) return;
     if (isGuest) {
-      toast.error("Sign up to follow drivers.");
+      promptSignup("Create a free account to follow drivers.");
       return;
     }
     setBusy(true);

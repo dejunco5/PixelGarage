@@ -84,9 +84,9 @@ export default function BadgeVault({ open, onOpenChange, badges, recentIds = [],
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         data-testid="badge-vault-overlay"
-        className="max-h-[85vh] overflow-y-auto rounded-2xl border-2 border-border sm:max-w-2xl"
+        className="flex max-h-[85vh] flex-col gap-0 overflow-hidden rounded-2xl border-2 border-border p-0 sm:max-w-2xl"
       >
-        <DialogHeader>
+        <DialogHeader className="px-6 pb-4 pt-6">
           <DialogTitle className="flex items-center gap-2 font-fredoka text-2xl">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/15 text-primary">
               <Award className="h-5 w-5" />
@@ -95,7 +95,7 @@ export default function BadgeVault({ open, onOpenChange, badges, recentIds = [],
           </DialogTitle>
           <DialogDescription className="font-nunito text-sm">{subtitle}</DialogDescription>
         </DialogHeader>
-        {content}
+        <div className="overflow-y-auto px-6 pb-6">{content}</div>
       </DialogContent>
     </Dialog>
   );

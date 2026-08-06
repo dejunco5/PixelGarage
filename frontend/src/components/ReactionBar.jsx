@@ -2,6 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { useSignupPrompt } from "@/context/SignupPromptContext";
 import { REACTIONS, EMPTY_COUNTS } from "@/lib/reactions";
 import { playSfx } from "@/lib/sfx";
 import { useReactionStore, reactionKey } from "@/context/ReactionsContext";
@@ -17,6 +18,7 @@ import { useReactionStore, reactionKey } from "@/context/ReactionsContext";
 export default function ReactionBar({ targetType, targetId, counts, myReaction, testidPrefix, onChange }) {
   const { user } = useAuth();
   const isGuest = user?.is_guest;
+  const { promptSignup } = useSignupPrompt();
   const store = useReactionStore();
   const [busy, setBusy] = useState(false);
   const [pop, setPop] = useState(null);
@@ -29,7 +31,7 @@ export default function ReactionBar({ targetType, targetId, counts, myReaction, 
   const react = async (e, rkey) => {
     e.stopPropagation();
     if (isGuest) {
-      toast.info("Create a free account to react to community posts.");
+      promptSignup("Create a free account to react to community posts.");
       return;
     }
     if (busy) return;

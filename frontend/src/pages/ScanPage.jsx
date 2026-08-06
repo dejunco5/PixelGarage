@@ -88,6 +88,7 @@ export default function ScanPage() {
   const goSignup = async () => {
     localStorage.setItem("pg-signup-intent", "1");
     await logout();
+    navigate("/login?mode=register");
   };
 
   const handleImage = async (base64) => {

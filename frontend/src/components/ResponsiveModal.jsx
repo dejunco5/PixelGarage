@@ -45,8 +45,11 @@ export function ResponsiveModal({ open, onOpenChange, title, description, testid
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent data-testid={testid} className="max-h-[88vh] max-w-lg overflow-y-auto">
-        <DialogHeader>
+      <DialogContent
+        data-testid={testid}
+        className="flex max-h-[88vh] max-w-lg flex-col gap-0 overflow-hidden p-0"
+      >
+        <DialogHeader className="px-6 pb-4 pt-6">
           <DialogTitle className="font-fredoka text-2xl text-foreground">{title}</DialogTitle>
           {description && (
             <DialogDescription className="font-nunito text-muted-foreground">
@@ -54,7 +57,7 @@ export function ResponsiveModal({ open, onOpenChange, title, description, testid
             </DialogDescription>
           )}
         </DialogHeader>
-        {children}
+        <div className="overflow-y-auto px-6 pb-6">{children}</div>
       </DialogContent>
     </Dialog>
   );

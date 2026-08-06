@@ -1150,16 +1150,25 @@ html[data-theme="jgarage"] body::after {
     opacity: 0;
 }
 
+html {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+}
 ::-webkit-scrollbar {
     width: 10px;
     height: 10px;
 }
 ::-webkit-scrollbar-track {
-    background: #0b0c10;
+    background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-    background: #1e2230;
-    border: 1px solid #00ffff33;
+    background-color: hsl(var(--border));
+    background-clip: padding-box;
+    border: 2px solid transparent;
+    border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background-color: hsl(var(--muted-foreground) / 0.5);
 }
 
 @media (prefers-reduced-motion: reduce) {

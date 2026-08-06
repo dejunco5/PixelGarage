@@ -31,7 +31,7 @@ export default function SpotlightCard({ className = "" }) {
 
   const isGuest = !user || user.is_guest;
   const spotted = !isGuest && spot.progress > 0;
-  const to = isGuest ? "/login" : "/scan";
+  const to = isGuest ? "/login?mode=register" : "/scan";
   const cta = isGuest ? "Sign up to play along" : spotted ? "Spot another" : "Scan a matching ride";
 
   return (

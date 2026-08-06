@@ -1,4 +1,5 @@
 import { Lock } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 
 // Subtle, reusable "this needs a free account" nudge shown only to demo guests.
@@ -10,11 +11,13 @@ export default function SignUpNudge({
   className = "",
 }) {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
   if (!user?.is_guest) return null;
 
   const signUp = async () => {
     localStorage.setItem("pg-signup-intent", "1");
     await logout();
+    navigate("/login?mode=register");
   };
 
   return (

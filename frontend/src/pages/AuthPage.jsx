@@ -5,9 +5,13 @@ import { useAuth } from "@/context/AuthContext";
 import { formatApiError } from "@/lib/api";
 import { LOGO_SRC } from "@/lib/appEnv";
 import PasswordStrength, { passwordWeakReason } from "@/components/PasswordStrength";
+import LegalModal from "@/components/LegalModal";
 
 export default function AuthPage() {
   const { user, login, mfaVerify, register, resendVerification, forgotPassword } = useAuth();
+  // Shown inline (never a navigation) so agreeing to the terms can't wipe out
+  // a half-filled sign-up form — see LegalModal.
+  const [legalDoc, setLegalDoc] = useState(null);
   const [params] = useSearchParams();
   const [mode, setMode] = useState(() => {
     if (params.get("mode") === "register") return "register";
@@ -419,9 +423,23 @@ export default function AuthPage() {
               />
               <span>
                 I agree to the{" "}
-                <Link to="/terms" target="_blank" rel="noreferrer" className="font-semibold text-primary underline">Terms of Service</Link>{" "}
+                <button
+                  type="button"
+                  data-testid="open-terms-modal"
+                  onClick={() => setLegalDoc("terms")}
+                  className="font-semibold text-primary underline"
+                >
+                  Terms of Service
+                </button>{" "}
                 and{" "}
-                <Link to="/privacy" target="_blank" rel="noreferrer" className="font-semibold text-primary underline">Privacy Policy</Link>.
+                <button
+                  type="button"
+                  data-testid="open-privacy-modal"
+                  onClick={() => setLegalDoc("privacy")}
+                  className="font-semibold text-primary underline"
+                >
+                  Privacy Policy
+                </button>.
               </span>
             </label>
           )}
@@ -461,6 +479,7 @@ export default function AuthPage() {
           ← Back to browsing
         </Link>
       </div>
+      <LegalModal doc={legalDoc} onOpenChange={() => setLegalDoc(null)} />
     </div>
   );
 }

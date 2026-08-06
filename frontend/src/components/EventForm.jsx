@@ -330,12 +330,12 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg" data-testid="event-form">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg" data-testid="event-form">
+        <DialogHeader className="px-6 pb-4 pt-6">
           <DialogTitle className="font-fredoka">{heading}</DialogTitle>
           <DialogDescription className="sr-only">Fill in the event details, set a location on the map, and choose a date and time.</DialogDescription>
         </DialogHeader>
-        {body}
+        <div className="overflow-y-auto px-6 pb-6">{body}</div>
       </DialogContent>
     </Dialog>
   );

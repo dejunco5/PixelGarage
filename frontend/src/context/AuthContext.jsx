@@ -93,13 +93,6 @@ export function AuthProvider({ children }) {
     return data;
   };
 
-  const startDemo = async () => {
-    const { data } = await api.post("/auth/demo");
-    setUser(data);
-    checkAuth();
-    return data;
-  };
-
   const logout = async () => {
     try {
       await api.post("/auth/logout");
@@ -111,7 +104,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, setUser, checkAuth, login, mfaVerify, register, resendVerification, forgotPassword, resetPassword, verifyEmail, startDemo, logout }}
+      value={{ user, setUser, checkAuth, login, mfaVerify, register, resendVerification, forgotPassword, resetPassword, verifyEmail, logout }}
     >
       {children}
     </AuthContext.Provider>

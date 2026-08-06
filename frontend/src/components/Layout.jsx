@@ -3,7 +3,6 @@ import { NavLink, useNavigate, useLocation, Outlet, Link } from "react-router-do
 import { User, LogOut, Crown, Settings, LifeBuoy, ShieldCheck, ChevronDown, LogIn, UserPlus } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
-import { useSignupPrompt } from "@/context/SignupPromptContext";
 import api from "@/lib/api";
 import { CORE_LINKS } from "@/lib/nav";
 import { markScrollTop } from "@/lib/scrollIntent";
@@ -38,7 +37,6 @@ import {
 export default function Layout() {
   const { user, logout } = useAuth();
   const { fireThemeEvent } = useSettings();
-  const { promptSignup } = useSignupPrompt();
   const logoTaps = useRef({ n: 0, t: 0 });
 
   // Hidden gesture: 7 quick logo taps unlocks the "Arcade Noir" secret theme.
@@ -60,20 +58,6 @@ export default function Layout() {
   // the tap-friendly account Drawer — Radix dropdowns need two taps on touch.
   const useDrawerMenu = isMobile || isTouch;
   const isGuest = user?.is_guest;
-
-  // Guests explore read-only; personal (write) destinations nudge to sign up
-  // instead of navigating. Returns true if the click was intercepted.
-  const GUEST_NUDGE = {
-    "/profile": "Create a free account to build your own profile.",
-    "/settings": "Create a free account to change your settings.",
-  };
-  const guestIntercept = (to) => {
-    if (isGuest && GUEST_NUDGE[to]) {
-      promptSignup(GUEST_NUDGE[to]);
-      return true;
-    }
-    return false;
-  };
   const [menuOpen, setMenuOpen] = useState(false);
   const [adminUnread, setAdminUnread] = useState(0);
   const headerRef = useRef(null);
@@ -235,7 +219,6 @@ export default function Layout() {
                         data-testid={it.testid}
                         onClick={() => {
                           setMenuOpen(false);
-                          if (guestIntercept(it.to)) return;
                           markScrollTop();
                           navigate(it.to);
                         }}
