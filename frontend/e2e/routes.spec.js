@@ -13,7 +13,9 @@ test('record a route manually, save it, and view its detail page', async ({ page
   await page.goto('/routes/new?mode=manual');
   await expect(page.getByTestId('route-record-page')).toBeVisible();
 
-  const map = page.locator('.leaflet-container, [class*="map"]').first();
+  // .leaflet-container only — the earlier [class*="map"] fallback matched a
+  // lucide-map icon SVG elsewhere on the page instead of the actual map.
+  const map = page.locator('.leaflet-container').first();
   await map.click({ position: { x: 120, y: 120 } });
   await map.click({ position: { x: 220, y: 180 } });
 

@@ -1,4 +1,5 @@
 const { markEmailVerified } = require('./db');
+const { dismissOnboarding } = require('./ui');
 
 // Registers a fresh throwaway user via the real UI, verifies via direct Mongo
 // write (mirrors backend/tests/conftest.py's register_and_verify — there's no
@@ -26,6 +27,7 @@ async function registerAndLogin(page, { name = 'E2E Test User' } = {}) {
   await page.getByTestId('auth-submit').click();
 
   await page.waitForURL('**/home');
+  await dismissOnboarding(page);
 
   return { email, password, name };
 }
