@@ -4,7 +4,7 @@ import {
   TrendingUp, Shapes, Trophy, Zap, Gauge, Gem, MapPin, CalendarPlus,
   Route as RouteIcon, Users, Layers, Compass, Award, User, Flame, Sticker, Palette, Heart, Target, X, PartyPopper,
 } from "lucide-react";
-import api from "@/lib/api";
+import api, { mediaUrl } from "@/lib/api";
 import RoutePreview from "@/components/RoutePreview";
 import { SkeletonStatGrid, SkeletonRows, SkeletonCard } from "@/components/Skeleton";
 import FeedCard from "@/components/FeedCard";
@@ -435,7 +435,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
                 title={`${r.make} ${r.model}`}
                 className="group flex flex-col items-center gap-1 rounded-xl border-2 border-border bg-card p-2 transition-transform hover:-translate-y-0.5"
               >
-                <img src={r.sprite_image} alt={`${r.make} ${r.model}`} className="h-12 w-full object-contain" />
+                <img src={mediaUrl(r.sprite_image)} alt={`${r.make} ${r.model}`} className="h-12 w-full object-contain" />
                 <span className="line-clamp-1 w-full text-center font-fredoka text-[10px] font-semibold text-foreground">
                   {r.model}
                 </span>
@@ -477,7 +477,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
                     <RoutePreview path={t.path} className="h-full w-full" />
                   </div>
                 ) : (
-                  <img src={t.sprite_image} alt={t.label} className="h-12 w-full object-contain" />
+                  <img src={mediaUrl(t.sprite_image)} alt={t.label} className="h-12 w-full object-contain" />
                 )}
                 <span className="line-clamp-1 w-full text-center font-fredoka text-[10px] font-semibold text-foreground">
                   {t.label}
@@ -539,7 +539,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
                         {i + 1}
                       </span>
                       {r.picture ? (
-                        <img src={r.picture} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+                        <img src={mediaUrl(r.picture)} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
                       ) : (
                         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
                           <User className="h-3.5 w-3.5" />
@@ -620,7 +620,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
                       {i + 1}
                     </span>
                     {r.picture ? (
-                      <img src={r.picture} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+                      <img src={mediaUrl(r.picture)} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
                     ) : (
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
                         <User className="h-3.5 w-3.5" />
@@ -644,7 +644,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
                     {me.rank}
                   </span>
                   {user?.picture ? (
-                    <img src={user.picture} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+                    <img src={mediaUrl(user.picture)} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
                   ) : (
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary">
                       <User className="h-3.5 w-3.5" />

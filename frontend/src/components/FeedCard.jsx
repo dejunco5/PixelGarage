@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, useMap } from "react-leaflet";
 import { MapPin, User, Trash2, Loader2, Flag } from "lucide-react";
-import api, { API } from "@/lib/api";
+import api, { API, mediaUrl } from "@/lib/api";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
@@ -78,7 +78,7 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
     setOverlayVisible(false); // hide front overlays for the whole animation
     setFlipped((f) => !f);
   };
-  const img = mode === "sprite" && hasSprite ? item.sprite_image : item.original_image;
+  const img = mediaUrl(mode === "sprite" && hasSprite ? item.sprite_image : item.original_image);
 
   const hasLoc = item.lat != null && item.lng != null;
   const obscured = item.location_precision === "obscured";
@@ -246,7 +246,7 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
             >
               {item.user_picture ? (
                 <img
-                  src={item.user_picture}
+                  src={mediaUrl(item.user_picture)}
                   alt="driver"
                   className="h-11 w-11 shrink-0 rounded-full object-cover"
                 />

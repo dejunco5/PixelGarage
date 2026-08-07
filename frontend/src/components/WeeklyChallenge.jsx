@@ -5,7 +5,7 @@ import {
   CarFront, Crown, Star, Waves, Snowflake, Dumbbell, Ship, Plane,
   Caravan, Hourglass, Tag, Building2, Upload, TreePine, Radio,
 } from "lucide-react";
-import api from "@/lib/api";
+import api, { mediaUrl } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { Skeleton } from "@/components/Skeleton";
 
@@ -28,7 +28,7 @@ function timeLeft(iso) {
 function Avatar({ c }) {
   return c.picture ? (
     <img
-      src={c.picture}
+      src={mediaUrl(c.picture)}
       alt={c.name}
       title={`${c.name} · ${c.value}`}
       className="h-7 w-7 rounded-full border-2 border-card object-cover"

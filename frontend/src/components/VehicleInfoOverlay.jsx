@@ -8,7 +8,7 @@ import SpriteVignette from "@/components/SpriteVignette";
 import SpotlightPills from "@/components/SpotlightPills";
 import RarityBadge from "@/components/RarityBadge";
 import SignUpNudge from "@/components/SignUpNudge";
-import api from "@/lib/api";
+import api, { mediaUrl } from "@/lib/api";
 import { shareSprite } from "@/lib/share";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import { VehicleTraitChips, VehicleTraitSelector } from "@/components/VehicleTraits";
@@ -202,8 +202,9 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
 
   if (!item) return null;
 
-  const src =
-    mode === "sprite" && hasSprite ? effectiveSprite : item.original_image;
+  const src = mediaUrl(
+    mode === "sprite" && hasSprite ? effectiveSprite : item.original_image
+  );
   const colorLivery = formatColorLivery(item);
   const trimText = formatTrim(item);
   // Photo-based (recognized) values are authoritative in the overlay.

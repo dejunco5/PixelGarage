@@ -3,7 +3,7 @@ import { RotateCcw, Car, Check, Repeat, Loader2, Key, Share2, PenLine, Tag } fro
 import { shareSprite } from "@/lib/share";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import RarityBadge from "@/components/RarityBadge";
-import api from "@/lib/api";
+import api, { mediaUrl } from "@/lib/api";
 import { celebrate } from "@/lib/badges";
 import { toast } from "sonner";
 
@@ -80,7 +80,7 @@ export default function ResultView({
       cancelled = true;
     };
   }, [unknown, result.make, result.model, result.vehicle_type, result.livery]);
-  const spriteSrc = result.sprite_image;
+  const spriteSrc = mediaUrl(result.sprite_image);
 
   return (
     <section data-testid="result-view">
@@ -177,7 +177,7 @@ export default function ResultView({
             </p>
             <BeforeAfterSlider
               className="mx-auto max-w-md"
-              before={result.original_image}
+              before={mediaUrl(result.original_image)}
               after={spriteSrc}
               beforeLabel="Photo"
               afterLabel="Sprite"
@@ -202,7 +202,7 @@ export default function ResultView({
                 />
               ) : result.original_image ? (
                 <img
-                  src={result.original_image}
+                  src={mediaUrl(result.original_image)}
                   alt="original"
                   data-testid="result-original"
                   className="max-h-[420px] w-full bg-muted object-contain"

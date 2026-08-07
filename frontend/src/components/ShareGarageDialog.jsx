@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Loader2, Check, Share2, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
-import api, { formatApiError } from "@/lib/api";
+import api, { formatApiError, mediaUrl } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import ShareOptions, { ShareMenuItem } from "@/components/ShareOptions";
 import {
@@ -106,7 +106,7 @@ export function ShareGarageDialog({ open, onOpenChange }) {
                   >
                     <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-muted">
                       <img
-                        src={it.sprite_image}
+                        src={mediaUrl(it.sprite_image)}
                         alt={`${it.make} ${it.model}`}
                         className="h-full w-full object-contain"
                       />

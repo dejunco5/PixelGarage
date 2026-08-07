@@ -5,7 +5,7 @@ import {
   Users, Activity, UserPlus, ShieldCheck, Crown, Heart, UserCog, Gem,
   Lock, Unlock, Search, Loader2, Trash2, UserX, Wrench, Eye,
 } from "lucide-react";
-import api from "@/lib/api";
+import api, { mediaUrl } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
 import { Badge, StatCard, pokeBadge } from "./shared";
@@ -213,7 +213,7 @@ export default function UsersTab() {
                     className="group flex items-center gap-3 text-left"
                   >
                     {u.picture ? (
-                      <img src={u.picture} alt="" className="h-9 w-9 rounded-full object-cover" />
+                      <img src={mediaUrl(u.picture)} alt="" className="h-9 w-9 rounded-full object-cover" />
                     ) : (
                       <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/15 text-primary">
                         <UserCog className="h-4 w-4" />

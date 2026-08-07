@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Sparkles, ChevronRight, User } from "lucide-react";
-import api from "@/lib/api";
+import api, { mediaUrl } from "@/lib/api";
 import SpriteVignette from "@/components/SpriteVignette";
 import MediaPopout from "@/components/MediaPopout";
 import { useReactionStore } from "@/context/ReactionsContext";
@@ -71,7 +71,7 @@ export default function SceneGallery({ onOpenScenes }) {
             <div className="relative aspect-square w-full overflow-hidden bg-muted">
               {item.sprite_image && (
                 <img
-                  src={item.sprite_image}
+                  src={mediaUrl(item.sprite_image)}
                   alt={`${item.make || ""} ${item.model || ""}`.trim()}
                   loading="lazy"
                   className="h-full w-full object-cover"
@@ -96,7 +96,7 @@ export default function SceneGallery({ onOpenScenes }) {
               >
                 {item.user_picture ? (
                   <img
-                    src={item.user_picture}
+                    src={mediaUrl(item.user_picture)}
                     alt="driver"
                     className="h-4 w-4 shrink-0 rounded-full object-cover"
                   />

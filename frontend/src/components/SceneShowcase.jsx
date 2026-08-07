@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Trophy, Heart, User } from "lucide-react";
-import api from "@/lib/api";
+import api, { mediaUrl } from "@/lib/api";
 import SpriteVignette from "@/components/SpriteVignette";
 import MediaPopout from "@/components/MediaPopout";
 import { useReactionStore, reactionKey } from "@/context/ReactionsContext";
@@ -67,7 +67,7 @@ export default function SceneShowcase() {
               <div className="relative aspect-square w-full overflow-hidden bg-muted">
                 {s.sprite_image && (
                   <img
-                    src={s.sprite_image}
+                    src={mediaUrl(s.sprite_image)}
                     alt={name}
                     loading="lazy"
                     className="h-full w-full object-cover"
@@ -102,7 +102,7 @@ export default function SceneShowcase() {
                 >
                   {s.user_picture ? (
                     <img
-                      src={s.user_picture}
+                      src={mediaUrl(s.user_picture)}
                       alt="driver"
                       className="h-4 w-4 shrink-0 rounded-full object-cover"
                     />

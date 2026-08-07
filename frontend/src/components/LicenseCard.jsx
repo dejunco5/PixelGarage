@@ -1,6 +1,7 @@
 import { Star, MapPin, Pencil, IdCard, Car } from "lucide-react";
 import TierPills from "@/components/TierPills";
 import { ringClass } from "@/lib/tier";
+import { mediaUrl } from "@/lib/api";
 
 // Turn an opaque user id into a fun, stable license number: "PG 4F2A 91C7".
 function licenseNumber(userId) {
@@ -154,7 +155,7 @@ export default function LicenseCard({
             {picture ? (
               <img
                 data-testid={`${testidPrefix}-avatar`}
-                src={picture}
+                src={mediaUrl(picture)}
                 alt="license photo"
                 className={`h-28 w-28 rounded-lg object-cover ${ringClass(statusUser)}`}
               />

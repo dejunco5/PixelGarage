@@ -5,7 +5,7 @@ import {
   Loader2, MapPin, Calendar, Users, Star, Link as LinkIcon, Flag,
   Pencil, Trash2, User, Repeat, CalendarPlus, MapPinCheck, CheckCircle2, ShieldCheck,
 } from "lucide-react";
-import api, { formatApiError } from "@/lib/api";
+import api, { formatApiError, mediaUrl } from "@/lib/api";
 import { SkeletonCard } from "@/components/Skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { useSignupPrompt } from "@/context/SignupPromptContext";
@@ -170,7 +170,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
               className="flex items-center gap-1.5 disabled:cursor-default"
             >
               {ev.creator_picture ? (
-                <img src={ev.creator_picture} alt="" className="h-6 w-6 rounded-full object-cover" />
+                <img src={mediaUrl(ev.creator_picture)} alt="" className="h-6 w-6 rounded-full object-cover" />
               ) : (
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/15 text-primary">
                   <User className="h-3 w-3" />
@@ -222,7 +222,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
                 {ev.checkins.map((c, i) => (
                   <span key={c.user_id || i} className="relative" title={c.user_name}>
                     {c.user_picture ? (
-                      <img src={c.user_picture} alt="" className="h-8 w-8 rounded-full border-2 border-card object-cover" />
+                      <img src={mediaUrl(c.user_picture)} alt="" className="h-8 w-8 rounded-full border-2 border-card object-cover" />
                     ) : (
                       <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-card bg-primary/15 text-primary"><User className="h-4 w-4" /></span>
                     )}

@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, Circle, Popup, useMap } from "react-leaflet";
 import { Map as MapIcon, Loader2, User, Route as RouteIcon, Clock, LocateFixed, Flame, Heart, CalendarDays, MapPin, Repeat } from "lucide-react";
 import { toast } from "sonner";
-import api from "@/lib/api";
+import api, { mediaUrl } from "@/lib/api";
 import { carIcon, routeIcon, eventIcon, meIcon, haversineKm, formatWhen, themeColor } from "@/lib/mapUtils";
 import RoutePreview from "@/components/RoutePreview";
 import RetroLoader from "@/components/RetroLoader";
@@ -66,7 +66,7 @@ function RoutePopup({ r }) {
           className="flex min-w-0 items-center gap-1.5 text-left disabled:cursor-default"
         >
           {r.user_picture ? (
-            <img src={r.user_picture} alt="driver" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+            <img src={mediaUrl(r.user_picture)} alt="driver" className="h-7 w-7 shrink-0 rounded-full object-cover" />
           ) : (
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
               <User className="h-3.5 w-3.5" />
@@ -92,7 +92,7 @@ function RoutePopup({ r }) {
 function ScanPopup({ point, detail }) {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const img = detail && (detail.sprite_image || detail.original_image);
+  const img = mediaUrl(detail && (detail.sprite_image || detail.original_image));
   const mine = user && point.user_id && user.user_id === point.user_id;
   const openCard = () =>
     navigate(mine ? `/garage?focus=${point.id}` : `/feed?focus=${point.id}`);
@@ -127,7 +127,7 @@ function ScanPopup({ point, detail }) {
         >
           {point.user_picture ? (
             <img
-              src={point.user_picture}
+              src={mediaUrl(point.user_picture)}
               alt="driver"
               className="h-7 w-7 shrink-0 rounded-full object-cover"
             />

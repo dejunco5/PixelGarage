@@ -1,7 +1,19 @@
 import axios from "axios";
 import { toast } from "sonner";
 
-const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+const ORIGIN = (process.env.REACT_APP_BACKEND_URL || "").replace(/\/$/, "");
+const API = `${ORIGIN}/api`;
+
+// Stored images (sprites, originals, avatars, event covers, share cards) come
+// back from the API as relative /api/media/... paths once persisted to object
+// storage (see backend/services/storage.py). In local dev the frontend and
+// backend run on different ports, so a bare relative src resolves against the
+// wrong origin — prefix it with the backend origin. Data URLs, absolute
+// http(s) URLs, and empty values pass through unchanged.
+export function mediaUrl(value) {
+  if (typeof value !== "string" || !value.startsWith("/api/media/")) return value;
+  return `${ORIGIN}${value}`;
+}
 
 const api = axios.create({
   baseURL: API,

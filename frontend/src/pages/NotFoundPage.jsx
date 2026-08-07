@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Home, Compass, Shuffle } from "lucide-react";
-import api from "@/lib/api";
+import api, { mediaUrl } from "@/lib/api";
 import { LOGO_SRC } from "@/lib/appEnv";
 
 export default function NotFoundPage() {
@@ -64,7 +64,7 @@ export default function NotFoundPage() {
             className={`rounded-2xl border-2 border-b-4 border-border bg-card p-3 shadow-sm transition-transform ${canShuffle ? "cursor-pointer hover:-translate-y-0.5 hover:border-primary active:translate-y-0" : "cursor-default"}`}
           >
             <img
-              src={current.sprite_image}
+              src={mediaUrl(current.sprite_image)}
               alt={`${current.make || ""} ${current.model || ""} pixel sprite`}
               data-testid="notfound-sprite-img"
               style={{ imageRendering: "pixelated" }}

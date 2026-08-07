@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Loader2, Sparkles, ScanLine, ArrowRight, Trophy, Car } from "lucide-react";
-import api from "@/lib/api";
+import api, { mediaUrl } from "@/lib/api";
 import { LOGO_SRC } from "@/lib/appEnv";
 
 export default function GarageSharePage() {
@@ -58,7 +58,7 @@ export default function GarageSharePage() {
           <div className="flex flex-col items-center gap-3 border-b-2 border-border/60 p-6 text-center">
             {data.owner_picture ? (
               <img
-                src={data.owner_picture}
+                src={mediaUrl(data.owner_picture)}
                 alt={data.owner_name || "Driver"}
                 className="h-14 w-14 rounded-full border-2 border-border object-cover"
               />
@@ -93,7 +93,7 @@ export default function GarageSharePage() {
               >
                 <div className="flex aspect-square items-center justify-center overflow-hidden">
                   <img
-                    src={s.sprite_image}
+                    src={mediaUrl(s.sprite_image)}
                     alt={`${s.make} ${s.model} pixel sprite`}
                     className="h-full w-full object-contain"
                   />

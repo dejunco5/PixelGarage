@@ -7,7 +7,7 @@ import {
   Flower, PartyPopper, Beer, Ghost, Clover, Sun, Gift, Moon, Palette, Globe,
   UserPlus, UserCheck, Users, TrendingUp, Lock,
 } from "lucide-react";
-import api from "@/lib/api";
+import api, { mediaUrl } from "@/lib/api";
 import { SkeletonProfile } from "@/components/Skeleton";
 import { tierColor } from "@/lib/badges";
 import { useAuth } from "@/context/AuthContext";
@@ -65,7 +65,7 @@ function FollowList({ userId, kind, onClose, onNavigate }) {
                     className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-muted"
                   >
                     {u.picture ? (
-                      <img src={u.picture} alt={u.name} className="h-9 w-9 rounded-full border-2 border-border object-cover" />
+                      <img src={mediaUrl(u.picture)} alt={u.name} className="h-9 w-9 rounded-full border-2 border-border object-cover" />
                     ) : (
                       <span className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-border bg-primary/15 font-fredoka text-sm font-bold text-primary">
                         {(u.name || "?").charAt(0).toUpperCase()}
@@ -168,7 +168,7 @@ export default function PublicProfilePage() {
         </button>
         <div className="card-cozy mx-auto max-w-md px-6 py-14 text-center">
           {data.picture ? (
-            <img src={data.picture} alt="" className="mx-auto mb-4 h-20 w-20 rounded-full border-2 border-border object-cover" />
+            <img src={mediaUrl(data.picture)} alt="" className="mx-auto mb-4 h-20 w-20 rounded-full border-2 border-border object-cover" />
           ) : (
             <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full border-2 border-border bg-muted">
               <User className="h-9 w-9 text-muted-foreground" />
@@ -289,7 +289,7 @@ export default function PublicProfilePage() {
               >
                 <div className="card-cozy aspect-square w-full overflow-hidden">
                   <img
-                    src={v.sprite_image}
+                    src={mediaUrl(v.sprite_image)}
                     alt={`${v.make} ${v.model}`}
                     className="h-full w-full object-cover"
                   />

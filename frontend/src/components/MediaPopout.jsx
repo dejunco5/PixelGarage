@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { User } from "lucide-react";
+import { mediaUrl } from "@/lib/api";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import SpriteVignette from "@/components/SpriteVignette";
 import CardMediaToggle from "@/components/CardMediaToggle";
@@ -19,7 +20,7 @@ export default function MediaPopout({ item, open, onClose, mode: modeProp, setMo
   const setMode = setModeProp ?? setOverride;
 
   const name = item ? `${item.make || ""} ${item.model || ""}`.trim() || "Vehicle" : "";
-  const img = mode === "sprite" && hasSprite ? item?.sprite_image : item?.original_image;
+  const img = mediaUrl(mode === "sprite" && hasSprite ? item?.sprite_image : item?.original_image);
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
@@ -67,7 +68,7 @@ export default function MediaPopout({ item, open, onClose, mode: modeProp, setMo
               >
                 {item.user_picture ? (
                   <img
-                    src={item.user_picture}
+                    src={mediaUrl(item.user_picture)}
                     alt="driver"
                     className="h-7 w-7 shrink-0 rounded-full object-cover"
                   />

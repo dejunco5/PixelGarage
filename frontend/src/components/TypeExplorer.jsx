@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Loader2, ScanLine, ArrowRight, Check } from "lucide-react";
-import api from "@/lib/api";
+import api, { mediaUrl } from "@/lib/api";
 import { SkeletonFeedGrid } from "@/components/Skeleton";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { VEHICLE_TYPES, VEHICLE_TYPE_COUNT, caughtTypeCount, nextThreshold } from "@/lib/vehicleTypes";
@@ -150,7 +150,7 @@ export default function TypeExplorer({ counts = {}, onViewAll }) {
                         className="flex flex-col items-center gap-1 rounded-xl border-2 border-border bg-card p-2"
                       >
                         <img
-                          src={v.sprite_image || v.original_image}
+                          src={mediaUrl(v.sprite_image || v.original_image)}
                           alt={`${v.make} ${v.model}`}
                           className="h-12 w-full object-contain"
                         />

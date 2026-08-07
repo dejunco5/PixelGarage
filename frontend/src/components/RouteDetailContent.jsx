@@ -5,7 +5,7 @@ import {
   Route as RouteIcon, Loader2, Trash2, Flame,
   Globe, Lock, EyeOff, User, Radio, MousePointerClick, Upload, Navigation, Download, MapPinned, PenLine, Flag,
 } from "lucide-react";
-import api from "@/lib/api";
+import api, { mediaUrl } from "@/lib/api";
 import { SkeletonCard } from "@/components/Skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
@@ -438,7 +438,7 @@ ${trkpts}
           >
             {route.vehicle.sprite_image && (
               <img
-                src={route.vehicle.sprite_image}
+                src={mediaUrl(route.vehicle.sprite_image)}
                 alt=""
                 className="h-12 w-12 rounded-lg border-2 border-border object-cover"
               />
@@ -460,7 +460,7 @@ ${trkpts}
           className="flex items-center gap-2.5"
         >
           {route.user_picture ? (
-            <img src={route.user_picture} alt="" className="h-9 w-9 rounded-full object-cover" />
+            <img src={mediaUrl(route.user_picture)} alt="" className="h-9 w-9 rounded-full object-cover" />
           ) : (
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/15 text-primary">
               <User className="h-4 w-4" />

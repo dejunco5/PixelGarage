@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Gem, Heart, Layers, Compass, Shapes, Sticker, Target, Award, Loader2, Trophy } from "lucide-react";
-import api from "@/lib/api";
+import api, { mediaUrl } from "@/lib/api";
 import { formatDistance } from "@/lib/routeUtils";
 import { SkeletonRows } from "@/components/Skeleton";
 
@@ -50,7 +50,7 @@ export default function ProfileStandings({ userId, isSelf = true }) {
       onClick={() => goTile(v.id, kind)}
       className="flex items-center gap-3 rounded-xl border-2 border-border bg-card p-2 text-left transition-transform duration-150 hover:-translate-y-0.5"
     >
-      <img src={v.sprite_image} alt={v.label} className="h-12 w-16 shrink-0 rounded-lg object-cover" />
+      <img src={mediaUrl(v.sprite_image)} alt={v.label} className="h-12 w-16 shrink-0 rounded-lg object-cover" />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-fredoka text-sm font-semibold text-foreground">{v.label}</span>
         <span className="flex items-center gap-1 font-vt323 text-sm uppercase tracking-wide text-primary">

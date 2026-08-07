@@ -8,7 +8,7 @@ import { formatWhen, formatColorLivery, formatTrim, placeLabelFromAddress } from
 import { useSettings } from "@/context/SettingsContext";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
-import { API } from "@/lib/api";
+import { API, mediaUrl } from "@/lib/api";
 
 function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
   const { settings } = useSettings();
@@ -19,7 +19,7 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
     hasSprite && settings.defaultMedia === "sprite" ? "sprite" : "photo"
   );
   const [tilt, setTilt] = useState(hint);
-  const src = mode === "sprite" && hasSprite ? item.sprite_image : item.original_image;
+  const src = mediaUrl(mode === "sprite" && hasSprite ? item.sprite_image : item.original_image);
   const hasLoc = item.lat != null && item.lng != null;
   const colorLivery = formatColorLivery(item);
   const trimText = formatTrim(item);

@@ -3,7 +3,7 @@ import { NavLink, useNavigate, useLocation, Outlet, Link } from "react-router-do
 import { User, LogOut, Crown, Settings, LifeBuoy, ShieldCheck, ChevronDown, LogIn, UserPlus } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
-import api from "@/lib/api";
+import api, { mediaUrl } from "@/lib/api";
 import { CORE_LINKS } from "@/lib/nav";
 import { markScrollTop } from "@/lib/scrollIntent";
 import { LOGO_SRC } from "@/lib/appEnv";
@@ -172,7 +172,7 @@ export default function Layout() {
                   className="relative flex items-center gap-1 rounded-xl border-2 border-b-4 border-border bg-card py-1 pl-1 pr-1.5 text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
                 >
                   {user?.picture ? (
-                    <img src={user.picture} alt="" className="h-7 w-7 rounded-lg object-cover" />
+                    <img src={mediaUrl(user.picture)} alt="" className="h-7 w-7 rounded-lg object-cover" />
                   ) : (
                     <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/15 text-primary">
                       <User className="h-4 w-4" />
@@ -264,7 +264,7 @@ export default function Layout() {
                   className="relative flex items-center gap-1 rounded-xl border-2 border-b-4 border-border bg-card py-1 pl-1 pr-1.5 text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
                 >
                   {user?.picture ? (
-                    <img src={user.picture} alt="" className="h-7 w-7 rounded-lg object-cover" />
+                    <img src={mediaUrl(user.picture)} alt="" className="h-7 w-7 rounded-lg object-cover" />
                   ) : (
                     <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/15 text-primary">
                       <User className="h-4 w-4" />
