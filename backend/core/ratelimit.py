@@ -1,3 +1,4 @@
+import os
 from datetime import datetime, timezone, timedelta
 
 from fastapi import HTTPException, Request
@@ -69,7 +70,7 @@ async def enforce_support_rate(request: Request):
 # per-IP on EVERY submission regardless of whether the email maps to a real
 # account, so it can't be used to enumerate accounts.
 FORGOT_PW_WINDOW_MIN = 60
-FORGOT_PW_MAX_PER_IP = 8
+FORGOT_PW_MAX_PER_IP = int(os.environ.get('FORGOT_PW_MAX_PER_IP', '8'))
 
 
 async def enforce_forgot_password_rate(request: Request):

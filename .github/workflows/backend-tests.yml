@@ -8,7 +8,12 @@ name: backend-tests
 # before this workflow can pass test_moderation_iter99.py.
 # Only test_iter111_google_gemini_scan.py stays excluded: its entire purpose is
 # validating the REAL Gemini integration end-to-end, which fake mode would defeat.
-# See memory/pixelgarage_ci_deferred.md for the full paid-API-call inventory.
+# Also deselected: 4 tests that assume a persistent, pre-populated dev database
+# (a real BOOTSTRAP_ADMIN_EMAIL "founder" account, seeded community/feed content)
+# that no fixture or script in this repo actually provisions — they only ever
+# passed against the maintainer's long-lived local Mongo, never a fresh one.
+# See memory/pixelgarage_ci_deferred.md for the full paid-API-call inventory
+# and this shared-state investigation.
 
 on:
   push:
@@ -55,6 +60,15 @@ jobs:
       # spread-out runs. Raising the ceiling here doesn't touch the real
       # production default (10/hour); no test asserts on this specific value.
       REGISTER_MAX_PER_IP: "1000"
+      # Same rationale as REGISTER_MAX_PER_IP — core/ratelimit.py made this
+      # env-configurable to match (it was previously hardcoded to 8).
+      FORGOT_PW_MAX_PER_IP: "1000"
+      # Throwaway keypair generated locally for this workflow only (no external
+      # account needed — see backend/.env.example). Just needs to be a valid,
+      # correctly-paired EC keypair so pywebpush doesn't error; nothing real
+      # ever gets pushed to a real browser endpoint in CI.
+      VAPID_PUBLIC_KEY: "REDACTED_VAPID_PUBLIC_KEY"
+      VAPID_PRIVATE_KEY: "REDACTED_VAPID_PRIVATE_KEY"
       FAKE_AI: "1"
       # Non-empty but never actually used for a real call — routes/scan.py checks
       # GEMINI_API_KEY for truthiness before dispatch; FAKE_AI short-circuits
@@ -112,12 +126,18 @@ jobs:
         timeout-minutes: 15
         run: |
           # -n 0 overrides pytest.ini's addopts -n 2 (see pytest.ini's own comment
-          # on how to run serially) — diagnostic-only, to isolate whether the prior
-          # run's simultaneous "node down: Not properly terminated" xdist worker
-          # crashes at 85% were parallelism/memory-pressure related.
+          # on how to run serially) deliberately, not just for diagnosis: 2
+          # parallel workers doing real image-processing/network work on a
+          # standard runner caused both xdist workers to die simultaneously
+          # ("node down: Not properly terminated") at 85% through the suite.
+          # Serial mode reproduces none of that and still finishes in <4 min.
           pytest tests/ -n 0 \
             --timeout=90 --timeout-method=thread \
-            --ignore=tests/test_iter111_google_gemini_scan.py
+            --ignore=tests/test_iter111_google_gemini_scan.py \
+            --deselect=tests/test_admin_users_and_stats.py::TestUserStatsValues::test_total_users_and_invariants \
+            --deselect=tests/test_admin_users_and_stats.py::TestListUsers::test_admin_lists_real_users \
+            --deselect=tests/test_community.py::TestCommunityLeaderboards::test_expected_seed_counts \
+            --deselect=tests/test_traits_spotters.py::TestFeedTraits::test_feed_records_expose_traits
 
       - name: Show diagnostics on failure
         if: failure()
