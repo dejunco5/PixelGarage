@@ -13,6 +13,11 @@ node_modules/
 /.pnp
 .pnp.js
 .yarn/install-state.gz
+
+# Playwright (frontend/e2e)
+frontend/playwright-report/
+frontend/test-results/
+frontend/blob-report/
 .yarn/*
 !.yarn/patches
 !.yarn/plugins
