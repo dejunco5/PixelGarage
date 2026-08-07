@@ -8,6 +8,18 @@ const { dismissOnboarding } = require('./helpers/ui');
 // "Demo Mode" onboarding tour + cookie banner on first visit, same as
 // freshly-logged-in users (see helpers/ui.js).
 test.describe('guest browsing (no auth)', () => {
+  // NavigationManager.jsx: on a genuinely brand-new browser session (no
+  // pg-session-started in sessionStorage — true for every fresh Playwright
+  // context), the app force-redirects any non-deep-link path to /home. /feed
+  // and /map aren't in its DEEP_LINK_PREFIXES allowlist, so a bare
+  // page.goto('/feed') always lands on /home first. That's real, deliberate
+  // product behavior (cold app open goes Home) — simulate a returning
+  // session so this test can check the feed/map pages themselves rather than
+  // the redirect.
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => sessionStorage.setItem('pg-session-started', '1'));
+  });
+
   test('home page loads', async ({ page }) => {
     await page.goto('/home');
     await dismissOnboarding(page);
