@@ -109,13 +109,20 @@ jobs:
 
       - name: Run backend test suite (real Gemini integration test excluded)
         working-directory: backend
-        timeout-minutes: 12
+        timeout-minutes: 15
         run: |
-          pytest tests/ \
+          # -n 0 overrides pytest.ini's addopts -n 2 (see pytest.ini's own comment
+          # on how to run serially) — diagnostic-only, to isolate whether the prior
+          # run's simultaneous "node down: Not properly terminated" xdist worker
+          # crashes at 85% were parallelism/memory-pressure related.
+          pytest tests/ -n 0 \
             --timeout=90 --timeout-method=thread \
             --ignore=tests/test_iter111_google_gemini_scan.py
 
-      - name: Show backend server log on failure
+      - name: Show diagnostics on failure
         if: failure()
         working-directory: backend
-        run: cat server.log || true
+        run: |
+          echo "--- free -h ---"; free -h || true
+          echo "--- dmesg (OOM-killer evidence) ---"; sudo dmesg 2>/dev/null | grep -iE "killed process|out of memory|oom" | tail -20 || true
+          echo "--- server.log ---"; cat server.log || true
