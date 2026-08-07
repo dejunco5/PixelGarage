@@ -1,5 +1,7 @@
 """Gemini calls via the user's own API key, using the official `google-genai` SDK."""
 import base64
+import json
+import os
 import logging
 from typing import List, Optional, Tuple
 
@@ -9,7 +11,62 @@ logger = logging.getLogger(__name__)
 
 Image = Tuple[str, str]  # (base64 without data-url prefix, mime type)
 
+# CI/test-only stand-in: when set, generate_text/generate_image return
+# deterministic canned data instead of calling the real Gemini API. Must be an
+# explicit opt-in (never a default) so it can't accidentally activate in prod.
+# See .github/workflows/backend-tests.yml — real Gemini cost/flakiness is the
+# reason this exists rather than just excluding those tests from CI.
+FAKE_AI = os.environ.get("FAKE_AI", "").strip().lower() in ("1", "true", "yes")
+
 _google_client = None
+
+
+def _fake_generate_text(prompt: str, system: str, json_mode: bool) -> str:
+    """Deterministic canned responses, keyed off distinguishing substrings in
+    the real prompts (see services/ai.py) so each caller gets a shape it can
+    parse. Content is plausible but fixed — good enough for tests that assert
+    on shape/validity, not on recognizing a specific photo's real contents."""
+    if "plate_boxes" in prompt:
+        # services.ai.recognize_car
+        return json.dumps({
+            "vehicle_type": "Car", "make": "Honda", "model": "Civic", "trim": "EX",
+            "year": "2020", "color": "Blue", "livery": "", "body_type": "Sedan",
+            "confidence": "High", "description": "A well-known compact sedan.",
+            "photo_description": "A blue Honda Civic sedan.",
+            "year_range": "2016-2021", "generation": "10th generation",
+            "hint": "", "plate_boxes": [],
+        })
+    if "fun_facts" in prompt:
+        # services.ai.generate_vehicle_info
+        return json.dumps({
+            "specs": [
+                {"label": "Horsepower", "value": "158 hp"},
+                {"label": "Top speed", "value": "125 mph"},
+                {"label": "0-60 mph", "value": "8.2 s"},
+                {"label": "Engine", "value": "2.0L I4"},
+                {"label": "Price (MSRP range)", "value": "$22,000-$28,000"},
+            ],
+            "summary": "A fake-mode placeholder summary standing in for the real "
+                        "encyclopedia entry, used so CI can exercise this endpoint "
+                        "without a live Gemini call.",
+            "fun_facts": ["Fake fact one.", "Fake fact two."],
+            "year_range": "2016-2021", "generation": "10th generation",
+        })
+    if "usable background for a vehicle sprite" in prompt:
+        # services.ai.moderate_scene_prompt (relevance check)
+        return json.dumps({"allowed": True, "reason": ""})
+    if not json_mode:
+        # services.ai.generate_vehicle_blurb
+        return "A tidy blue sedan with clean factory lines and a confident stance."
+    return json.dumps({})
+
+
+def _fake_generate_image() -> List[bytes]:
+    import io
+    from PIL import Image as PILImage
+    buf = io.BytesIO()
+    PILImage.new("RGBA", (64, 64), (60, 120, 200, 255)).save(buf, format="PNG")
+    return [buf.getvalue()]
 
 
 def _google():
@@ -34,6 +91,8 @@ async def generate_text(*, model_google: str, system: str, prompt: str,
                         images: Optional[List[Image]] = None,
                         temperature: Optional[float] = None, json_mode: bool = False) -> str:
     """Text (or text+image) generation. Returns the model's text output."""
+    if FAKE_AI:
+        return _fake_generate_text(prompt, system, json_mode)
     from google.genai import types
     cfg = {}
     if system:
@@ -53,6 +112,8 @@ async def generate_text(*, model_google: str, system: str, prompt: str,
 async def generate_image(*, model_google: str, system: str, prompt: str,
                          images: Optional[List[Image]] = None) -> List[bytes]:
     """Image generation/editing. Returns a list of raw image byte blobs."""
+    if FAKE_AI:
+        return _fake_generate_image()
     from google.genai import types
     # Image models are finicky about system_instruction; fold it into the prompt.
     full_prompt = f"{system}\n\n{prompt}" if system else prompt

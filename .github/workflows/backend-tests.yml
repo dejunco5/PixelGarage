@@ -1,0 +1,102 @@
+name: backend-tests
+
+# Scoped CI: runs the backend suite against a real MongoDB + a local MinIO
+# standing in for object storage. Gemini calls are replaced with deterministic
+# fake responses (services/gemini_client.py: FAKE_AI) since they cost real
+# money per call; OpenAI moderation calls are real (that endpoint is free) via
+# the OPENAI_API_KEY repo secret — set one under Settings > Secrets > Actions
+# before this workflow can pass test_moderation_iter99.py.
+# Only test_iter111_google_gemini_scan.py stays excluded: its entire purpose is
+# validating the REAL Gemini integration end-to-end, which fake mode would defeat.
+# See memory/pixelgarage_ci_deferred.md for the full paid-API-call inventory.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --eval 'db.runCommand(\"ping\")'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      MONGO_URL: mongodb://localhost:27017
+      DB_NAME: pixelgarage_ci
+      REACT_APP_BACKEND_URL: http://localhost:8001
+      SECRET_KEY: ci-only-not-a-real-secret
+      CORS_ORIGINS: http://localhost:3000
+      PADDLE_ENV: sandbox
+      STORAGE_ENDPOINT_URL: http://localhost:9000
+      STORAGE_BUCKET: pixelgarage-ci
+      STORAGE_ACCESS_KEY_ID: ciminioadmin
+      STORAGE_SECRET_ACCESS_KEY: ciminiosecret
+      STORAGE_REGION: us-east-1
+      FAKE_AI: "1"
+      # Non-empty but never actually used for a real call — routes/scan.py checks
+      # GEMINI_API_KEY for truthiness before dispatch; FAKE_AI short-circuits
+      # every real network call before that key's value would matter.
+      GEMINI_API_KEY: fake-ci-key-not-real
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Start MinIO (free S3-compatible stand-in for object storage)
+        run: |
+          docker run -d --name minio -p 9000:9000 \
+            -e MINIO_ROOT_USER=$STORAGE_ACCESS_KEY_ID \
+            -e MINIO_ROOT_PASSWORD=$STORAGE_SECRET_ACCESS_KEY \
+            minio/minio server /data
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:9000/minio/health/live && break
+            sleep 1
+          done
+
+      - name: Create MinIO bucket
+        run: |
+          docker run --rm --network host \
+            -e MC_HOST_ci=http://$STORAGE_ACCESS_KEY_ID:$STORAGE_SECRET_ACCESS_KEY@localhost:9000 \
+            minio/mc mb ci/$STORAGE_BUCKET --ignore-existing
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Start backend server
+        working-directory: backend
+        run: |
+          nohup python -m uvicorn server:app --host 0.0.0.0 --port 8001 > server.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:8001/api/feed && break
+            sleep 1
+          done
+
+      - name: Run backend test suite (real Gemini integration test excluded)
+        working-directory: backend
+        run: |
+          pytest tests/ \
+            --ignore=tests/test_iter111_google_gemini_scan.py
+
+      - name: Show backend server log on failure
+        if: failure()
+        working-directory: backend
+        run: cat server.log || true
