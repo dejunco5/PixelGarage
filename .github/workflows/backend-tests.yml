@@ -37,11 +37,23 @@ jobs:
       SECRET_KEY: ci-only-not-a-real-secret
       CORS_ORIGINS: http://localhost:3000
       PADDLE_ENV: sandbox
+      # core/config.py: APP_URL defaults to the production https:// domain when
+      # unset, which makes IS_LOCAL_DEV false and COOKIE_SECURE true. Tests run
+      # over plain http://localhost, and a Secure cookie is never sent back over
+      # non-HTTPS — every "logged in" session then 401s on the next request.
+      # Must contain "localhost"/"127.0.0.1" to flip COOKIE_SECURE off.
+      APP_URL: http://localhost:8001
       STORAGE_ENDPOINT_URL: http://localhost:9000
       STORAGE_BUCKET: pixelgarage-ci
       STORAGE_ACCESS_KEY_ID: ciminioadmin
       STORAGE_SECRET_ACCESS_KEY: ciminiosecret
       STORAGE_REGION: us-east-1
+      # The whole suite registers far more throwaway accounts in one compressed
+      # burst than the per-IP signup limiter (routes/auth.py) was sized for —
+      # every test file runs from the same CI-runner IP, unlike normal manual/
+      # spread-out runs. Raising the ceiling here doesn't touch the real
+      # production default (10/hour); no test asserts on this specific value.
+      REGISTER_MAX_PER_IP: "1000"
       FAKE_AI: "1"
       # Non-empty but never actually used for a real call — routes/scan.py checks
       # GEMINI_API_KEY for truthiness before dispatch; FAKE_AI short-circuits
