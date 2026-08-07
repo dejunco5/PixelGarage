@@ -49,7 +49,13 @@ TEST_PASSWORD = "Qz7" + uuid.uuid4().hex[:14] + "!9"
 
 
 def _run(coro):
-    return asyncio.get_event_loop().run_until_complete(coro)
+    # asyncio.run() (not get_event_loop()) — other test modules in this suite
+    # call asyncio.run() themselves, which clears the thread's "current" event
+    # loop on exit; when running serially (single process/thread, not one
+    # xdist worker per module) a later get_event_loop().run_until_complete()
+    # here then raises "There is no current event loop". Same fix as
+    # conftest.py's own _run() helper.
+    return asyncio.run(coro)
 
 
 async def _mark_verified(email: str):

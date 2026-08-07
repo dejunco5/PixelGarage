@@ -155,7 +155,11 @@ class TestGetRouteDoesNotNotify:
                 f"route={rid} — it must not fire owner notifications."
             )
 
-        asyncio.get_event_loop().run_until_complete(_run())
+        # asyncio.run() (not get_event_loop()) — see conftest.py's _run() helper
+        # docstring: other test modules call asyncio.run() themselves, which
+        # clears the thread's event loop on exit and breaks a later
+        # get_event_loop().run_until_complete() in the same (serial) process.
+        asyncio.run(_run())
 
 
 class TestTrendingEndpointRegression:
