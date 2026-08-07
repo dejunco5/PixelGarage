@@ -26,6 +26,14 @@ Medium/Low functional issues. Do not regress any control below.
   is_admin, is_pro/pro_until, is_supporter, tier, subscription state, ownership user_id,
   email_verified, is_locked, or share/ownership ids from the client. Apply allowlisted
   fields only on profile/settings updates.
+- Concrete instance (2026-08-07): all four auth cookies (session, CSRF, device-remember,
+  mfa_pending) hardcoded `secure=True`, which browsers refuse to store over plain HTTP —
+  broke local dev login on Safari (session never persisted; every attempt looked like a
+  new device, firing a fresh new-device-login alert each time). FIXED — introduced
+  `core.config.IS_LOCAL_DEV`/`COOKIE_SECURE` (true unless APP_URL is localhost/127.0.0.1/
+  .preview.emergentagent.com) and every `set_cookie` call now uses `secure=COOKIE_SECURE`.
+  Production (a real https:// APP_URL) is unaffected — still always Secure. Rule: any new
+  auth cookie must use `COOKIE_SECURE`, never a hardcoded `secure=True`.
 
 ## 3. Injection & XSS
 - Mongo: typed Pydantic scalars only; allowlisted sort/filter fields; `re.escape()` on

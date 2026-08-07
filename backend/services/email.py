@@ -11,7 +11,7 @@ from datetime import datetime, timezone, timedelta
 
 import resend
 
-from core.config import RESEND_API_KEY, RESEND_FROM, APP_URL, ADMIN_INBOX, REPLY_TO, SIGNING_SECRET
+from core.config import RESEND_API_KEY, RESEND_FROM, APP_URL, ADMIN_INBOX, REPLY_TO, SIGNING_SECRET, IS_LOCAL_DEV
 
 logger = logging.getLogger("email")
 
@@ -24,11 +24,7 @@ _UNSUB_SECRET = SIGNING_SECRET.encode("utf-8")
 # Mirror the frontend's logo logic (see frontend/src/lib/appEnv.js): preview and
 # local builds use the TEST-badged logo so test emails are never mistaken for a
 # real one; the deployed production domain uses the normal PixelGarage logo.
-_IS_TEST_BUILD = (
-    ".preview.emergentagent.com" in APP_URL
-    or "localhost" in APP_URL
-    or "127.0.0.1" in APP_URL
-)
+_IS_TEST_BUILD = IS_LOCAL_DEV
 LOGO_URL = f"{APP_URL}/{'test-logo-header.png' if _IS_TEST_BUILD else 'logo-header.png'}"
 
 # App social accounts (text links in email footers — icons don't render

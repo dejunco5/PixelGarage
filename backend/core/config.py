@@ -104,6 +104,18 @@ REPLY_TO = os.environ.get('REPLY_TO', 'info@pixelgarage.net')
 APP_URL = (os.environ.get('APP_URL') or 'https://pixelgarage.net').rstrip('/')
 EMAIL_VERIFY_HOURS = int(os.environ.get('EMAIL_VERIFY_HOURS', '24'))
 
+# Local/preview builds serve over plain HTTP, where a browser will never store
+# a Secure cookie — Chrome/Firefox carve out an exception for the literal
+# "localhost" hostname, but Safari does not honor it reliably, so auth cookies
+# drop Secure only in these environments. A real https:// APP_URL (production)
+# always keeps Secure.
+IS_LOCAL_DEV = (
+    "localhost" in APP_URL
+    or "127.0.0.1" in APP_URL
+    or ".preview.emergentagent.com" in APP_URL
+)
+COOKIE_SECURE = not IS_LOCAL_DEV
+
 # HMAC signing secret for stateless tokens (device-recognition cookie, one-time
 # "that wasn't me" action tokens, unsubscribe tokens). Prefer a dedicated
 # SECRET_KEY; fall back to RESEND_API_KEY only for continuity. Fail fast if

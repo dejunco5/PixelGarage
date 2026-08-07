@@ -13,7 +13,7 @@ from pymongo.errors import DuplicateKeyError
 import auth as auth_mod
 from core.db import db
 from core.deps import current_user, optional_user, require_admin
-from core.config import MAX_FAILED, LOCKOUT_MIN, ACCOUNT_MAX_FAILED, ACCOUNT_LOCKOUT_MIN, FREE_SCAN_LIMIT, TRUSTED_PROXY_HOPS, REGISTER_MAX_PER_IP, REGISTER_WINDOW_MIN, APP_URL, EMAIL_VERIFY_HOURS
+from core.config import MAX_FAILED, LOCKOUT_MIN, ACCOUNT_MAX_FAILED, ACCOUNT_LOCKOUT_MIN, FREE_SCAN_LIMIT, TRUSTED_PROXY_HOPS, REGISTER_MAX_PER_IP, REGISTER_WINDOW_MIN, APP_URL, EMAIL_VERIFY_HOURS, COOKIE_SECURE
 from models.schemas import RegisterRequest, LoginRequest
 from services.users import public_user, scans_this_month
 from services.gamification import apply_badges
@@ -370,7 +370,7 @@ async def _mfa_challenge_or_none(user: dict, request: Request, response: Respons
             "expires_at": datetime.now(timezone.utc) + timedelta(minutes=5),
         })
     response.set_cookie(
-        "mfa_pending", challenge_id, httponly=True, secure=True,
+        "mfa_pending", challenge_id, httponly=True, secure=COOKIE_SECURE,
         samesite="lax", max_age=300, path="/api/auth/mfa",
     )
     await log_security_event("login_mfa_required", request, email=email)

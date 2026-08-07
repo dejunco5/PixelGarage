@@ -12,6 +12,7 @@ from fastapi import HTTPException, Request
 
 from core.config import RESEND_API_KEY as _RESEND_KEY
 from core.config import SIGNING_SECRET as _SIGNING_SECRET
+from core.config import COOKIE_SECURE
 
 SESSION_DAYS = 7
 COOKIE_NAME = "session_token"
@@ -71,7 +72,7 @@ def verify_device_cookie(user_id: str, token: str):
 
 def set_device_cookie(response, value: str):
     response.set_cookie(
-        key=DEVICE_COOKIE_NAME, value=value, httponly=True, secure=True,
+        key=DEVICE_COOKIE_NAME, value=value, httponly=True, secure=COOKIE_SECURE,
         samesite="lax", max_age=DEVICE_DAYS * 24 * 3600, path="/",
     )
 
@@ -169,7 +170,7 @@ def set_session_cookie(response, token: str):
         key=COOKIE_NAME,
         value=token,
         httponly=True,
-        secure=True,
+        secure=COOKIE_SECURE,
         samesite="lax",
         max_age=SESSION_DAYS * 24 * 3600,
         path="/",
@@ -182,7 +183,7 @@ def set_csrf_cookie(response, token: str):
         key=CSRF_COOKIE_NAME,
         value=token,
         httponly=False,
-        secure=True,
+        secure=COOKIE_SECURE,
         samesite="lax",
         max_age=SESSION_DAYS * 24 * 3600,
         path="/",
