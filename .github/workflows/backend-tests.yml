@@ -68,11 +68,13 @@ jobs:
       # env-configurable to match (it was previously hardcoded to 8).
       FORGOT_PW_MAX_PER_IP: "1000"
       # Throwaway keypair generated locally for this workflow only (no external
-      # account needed — see backend/.env.example). Just needs to be a valid,
-      # correctly-paired EC keypair so pywebpush doesn't error; nothing real
-      # ever gets pushed to a real browser endpoint in CI.
-      VAPID_PUBLIC_KEY: "REDACTED_VAPID_PUBLIC_KEY"
-      VAPID_PRIVATE_KEY: "REDACTED_VAPID_PRIVATE_KEY"
+      # account needed — see backend/.env.example), stored as repo secrets per
+      # the security checklist's "no VAPID keys in tracked source" rule (an
+      # earlier commit inlined them directly here — fixed). Just needs to be a
+      # valid, correctly-paired EC keypair so pywebpush doesn't error; nothing
+      # real ever gets pushed to a real browser endpoint in CI.
+      VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+      VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
       FAKE_AI: "1"
       # Non-empty but never actually used for a real call — routes/scan.py checks
       # GEMINI_API_KEY for truthiness before dispatch; FAKE_AI short-circuits
