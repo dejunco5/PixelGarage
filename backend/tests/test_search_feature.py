@@ -5,9 +5,26 @@ Also runs a regression pass on the previously working endpoints:
 """
 
 import os
+import uuid
+import pytest
 
+from conftest import register_and_verify, login_session, seed_car_record, _run, _cleanup_user
 
 BASE = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
+
+
+@pytest.fixture(scope="module")
+def demo_client():
+    # Self-seeded: this file's search/type-counts assertions need a known
+    # Porsche (Car) and Boeing (Airplane) in the garage — the old always-seeded
+    # demo@pixelgarage.app account had these; a bare fresh account has neither.
+    email = f"searchtest_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    register_and_verify(email, name="TEST Search")
+    s = login_session(email)
+    seed_car_record(s.user_id, make="Porsche", model="911", vehicle_type="Car")
+    seed_car_record(s.user_id, make="Boeing", model="747", vehicle_type="Airplane")
+    yield s
+    _run(_cleanup_user(email))
 
 
 # ------------------------------------------------------------------ helpers
@@ -158,14 +175,14 @@ class TestExistingEndpointRegressions:
         r = _get(demo_client, "/auth/me")
         assert r.status_code == 200
         me = r.json()
-        assert me.get("email") == "demo@pixelgarage.app"
+        assert me.get("email") == demo_client.email
 
     def test_profile(self, demo_client):
         r = _get(demo_client, "/profile")
         assert r.status_code == 200
         body = r.json()
         # profile is {user, stats, badges}
-        assert "user" in body and body["user"].get("email") == "demo@pixelgarage.app"
+        assert "user" in body and body["user"].get("email") == demo_client.email
         assert "stats" in body
 
     def test_routes_mine(self, demo_client):

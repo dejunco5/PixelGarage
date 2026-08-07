@@ -9,48 +9,31 @@ Covers:
 - Non-admin: GET /api/admin/reports returns 403
 - Admin can delete reported content via /garage|/routes|/events/{id}
 - Old /api/events/{id}/report is gone (404)
+
+All accounts here are self-seeded throwaways — no dependency on any specific
+pre-existing account or vehicle (the old hardcoded tester@pixelgarage.app and
+the real founder's vehicle id have both been removed/rotated since this file
+was written, and reporting content against the real founder's account is
+avoided on principle even though it's non-destructive).
 """
 
 import os
 import uuid
-import time
+import asyncio
 import pytest
 import requests
 from motor.motor_asyncio import AsyncIOMotorClient
-import asyncio
+
+from conftest import register_and_verify, login_session, seed_car_record, _run, _cleanup_user
 
 BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 API = f"{BASE_URL}/api"
-
-TESTER_EMAIL = "tester@pixelgarage.app"
-TESTER_PASSWORD = os.getenv("TEST_USER_PASSWORD") or ("Qa" + uuid.uuid4().hex[:12] + "!7")
-TESTER_UID = "user_aab51ff54de6"
-TESTER_VEHICLE_ID = "car_6dc0e6721e1d"
-
-FOUNDER_UID = "user_f8004ab93c98"
-FOUNDER_VEHICLE_ID = "575e794f-9a9d-4ab1-bbe1-afeef6b2edf6"
 
 MONGO_URL = os.environ.get("MONGO_URL", "mongodb://localhost:27017")
 DB_NAME = os.environ.get("DB_NAME", "test_database")
 
 
 # ---------- helpers ----------
-
-def _mk_session():
-    s = requests.Session()
-    s.headers.update({"Content-Type": "application/json"})
-    return s
-
-
-def _register(session, email, name, password="TestPass9!"):
-    r = session.post(f"{API}/auth/register", json={"email": email, "password": password, "name": name})
-    return r
-
-
-def _login(session, email, password):
-    r = session.post(f"{API}/auth/login", json={"email": email, "password": password})
-    return r
-
 
 async def _db():
     c = AsyncIOMotorClient(MONGO_URL)
@@ -60,20 +43,6 @@ async def _db():
 async def _grant_admin(email):
     db = await _db()
     await db.users.update_one({"email": email}, {"$set": {"is_admin": True}})
-
-
-async def _delete_user_and_data(email):
-    db = await _db()
-    u = await db.users.find_one({"email": email}, {"_id": 0, "user_id": 1})
-    if not u:
-        return
-    uid = u["user_id"]
-    await db.car_records.delete_many({"user_id": uid})
-    await db.routes.delete_many({"user_id": uid})
-    await db.events.delete_many({"creator_id": uid})
-    await db.content_reports.delete_many({"reporter_id": uid})
-    await db.user_sessions.delete_many({"user_id": uid})
-    await db.users.delete_one({"user_id": uid})
 
 
 async def _clear_reports_for(target_type, target_id):
@@ -92,11 +61,8 @@ def rand():
 def owner(rand):
     """Throwaway user that owns a route + event to be reported."""
     email = f"qa_owner_{rand}@example.com"
-    s = _mk_session()
-    r = _register(s, email, "QA Owner")
-    assert r.status_code in (200, 201), f"register owner failed: {r.status_code} {r.text}"
-    # Some deployments auto-login on register — normalize by logging in.
-    _login(s, email, "TestPass9!")
+    register_and_verify(email, name="QA Owner")
+    s = login_session(email)
 
     # Create a public route
     pts = [{"lat": 37.77, "lng": -122.42}, {"lat": 37.78, "lng": -122.41}]
@@ -125,50 +91,90 @@ def owner(rand):
 
     data = {"email": email, "session": s, "route_id": route_id, "event_id": event_id}
     yield data
-    # teardown
-    asyncio.run(_delete_user_and_data(email))
+    _run(_cleanup_user(email))
 
 
 @pytest.fixture(scope="module")
 def admin_user(rand):
     """Throwaway admin used for admin endpoint tests."""
     email = f"qa_admin_{rand}@example.com"
-    s = _mk_session()
-    r = _register(s, email, "QA Admin")
-    assert r.status_code in (200, 201), f"register admin failed: {r.status_code} {r.text}"
-    _login(s, email, "TestPass9!")
-    asyncio.run(_grant_admin(email))
+    register_and_verify(email, name="QA Admin")
+    s = login_session(email)
+    _run(_grant_admin(email))
     # Re-login to refresh session claims (admin flag is derived server-side per request anyway)
-    _login(s, email, "TestPass9!")
+    s = login_session(email)
     yield {"email": email, "session": s}
-    asyncio.run(_delete_user_and_data(email))
+    _run(_cleanup_user(email))
 
 
 @pytest.fixture(scope="module")
-def tester_session():
-    s = _mk_session()
-    r = _login(s, TESTER_EMAIL, TESTER_PASSWORD)
-    if r.status_code != 200:
-        pytest.skip(f"tester login failed: {r.status_code} {r.text}")
-    return s
+def tester(rand):
+    """Throwaway 'reporter' user — also owns a vehicle/route/event of its own,
+    used for the own-content-blocked tests."""
+    email = f"qa_tester_{rand}@example.com"
+    register_and_verify(email, name="QA Tester")
+    s = login_session(email)
+    vehicle = seed_car_record(s.user_id, make="Toyota", model="Corolla")
+
+    pts = [{"lat": 40.0, "lng": -74.0}, {"lat": 40.01, "lng": -74.01}]
+    rr = s.post(f"{API}/routes", json={
+        "name": "Tester Own Route", "points": pts, "visibility": "public", "source": "manual",
+    })
+    assert rr.status_code == 200, rr.text
+    route_id = rr.json()["id"]
+
+    from datetime import datetime, timezone, timedelta
+    start = (datetime.now(timezone.utc) + timedelta(days=2)).isoformat()
+    er = s.post(f"{API}/events", json={
+        "title": "Tester Own Meet", "type": "Meet",
+        "location": {"name": "Tester Spot", "lat": 40.0, "lng": -74.0, "precision": "exact"},
+        "start_at": start,
+    })
+    assert er.status_code == 200, er.text
+    event_id = er.json()["id"]
+
+    data = {
+        "email": email, "session": s, "vehicle_id": vehicle["id"],
+        "route_id": route_id, "event_id": event_id,
+    }
+    yield data
+    _run(_cleanup_user(email))
+
+
+@pytest.fixture(scope="module")
+def tester_session(tester):
+    return tester["session"]
+
+
+@pytest.fixture(scope="module")
+def target(rand):
+    """Throwaway 'victim' user whose vehicle gets reported by tester — a
+    stand-in for what used to be a specific real founder-owned vehicle."""
+    email = f"qa_target_{rand}@example.com"
+    register_and_verify(email, name="QA Target")
+    s = login_session(email)
+    vehicle = seed_car_record(s.user_id, make="Ferrari", model="488")
+    data = {"email": email, "session": s, "user_id": s.user_id, "vehicle_id": vehicle["id"]}
+    yield data
+    _run(_cleanup_user(email))
 
 
 @pytest.fixture(scope="module", autouse=True)
-def _clear_state():
-    # Purge any leftover reports on the well-known targets before we begin.
-    asyncio.run(_clear_reports_for("vehicle", FOUNDER_VEHICLE_ID))
-    asyncio.run(_clear_reports_for("vehicle", TESTER_VEHICLE_ID))
+def _clear_state(tester, target):
+    # Purge any leftover reports on these targets before we begin.
+    _run(_clear_reports_for("vehicle", target["vehicle_id"]))
+    _run(_clear_reports_for("vehicle", tester["vehicle_id"]))
     yield
-    asyncio.run(_clear_reports_for("vehicle", FOUNDER_VEHICLE_ID))
-    asyncio.run(_clear_reports_for("vehicle", TESTER_VEHICLE_ID))
+    _run(_clear_reports_for("vehicle", target["vehicle_id"]))
+    _run(_clear_reports_for("vehicle", tester["vehicle_id"]))
 
 
 # ---------- tests ----------
 
 class TestReportSubmission:
-    def test_report_vehicle_success(self, tester_session):
+    def test_report_vehicle_success(self, tester_session, target):
         r = tester_session.post(f"{API}/report", json={
-            "target_type": "vehicle", "target_id": FOUNDER_VEHICLE_ID, "reason": "Spam"
+            "target_type": "vehicle", "target_id": target["vehicle_id"], "reason": "Spam"
         })
         assert r.status_code == 200, r.text
         assert r.json() == {"reported": True}
@@ -194,68 +200,51 @@ class TestReportSubmission:
         assert r.status_code == 404, r.text
 
     def test_report_unauthenticated_denied(self):
-        s = _mk_session()  # no cookies
+        s = requests.Session()  # no cookies
         r = s.post(f"{API}/report", json={
-            "target_type": "vehicle", "target_id": FOUNDER_VEHICLE_ID, "reason": "Spam"
+            "target_type": "vehicle", "target_id": "any-id", "reason": "Spam"
         })
         assert r.status_code in (401, 403), r.text
 
 
 class TestOwnContentBlocked:
-    def test_cannot_report_own_vehicle(self, tester_session):
+    def test_cannot_report_own_vehicle(self, tester_session, tester):
         r = tester_session.post(f"{API}/report", json={
-            "target_type": "vehicle", "target_id": TESTER_VEHICLE_ID, "reason": "Spam"
+            "target_type": "vehicle", "target_id": tester["vehicle_id"], "reason": "Spam"
         })
         assert r.status_code == 400, r.text
         detail = r.json().get("detail", "")
         assert "own" in detail.lower(), detail
 
-    def test_cannot_report_own_route(self, tester_session):
-        # tester owns "Coastal Sunset Cruise"
-        route = asyncio.run(_get_tester_route())
-        assert route, "tester route missing"
+    def test_cannot_report_own_route(self, tester_session, tester):
         r = tester_session.post(f"{API}/report", json={
-            "target_type": "route", "target_id": route, "reason": "Spam"
+            "target_type": "route", "target_id": tester["route_id"], "reason": "Spam"
         })
         assert r.status_code == 400, r.text
 
-    def test_cannot_report_own_event(self, tester_session):
-        event = asyncio.run(_get_tester_event())
-        assert event, "tester event missing"
+    def test_cannot_report_own_event(self, tester_session, tester):
         r = tester_session.post(f"{API}/report", json={
-            "target_type": "event", "target_id": event, "reason": "Spam"
+            "target_type": "event", "target_id": tester["event_id"], "reason": "Spam"
         })
         assert r.status_code == 400, r.text
-
-
-async def _get_tester_route():
-    db = await _db()
-    d = await db.routes.find_one({"user_id": TESTER_UID}, {"_id": 0, "id": 1})
-    return d["id"] if d else None
-
-
-async def _get_tester_event():
-    db = await _db()
-    d = await db.events.find_one({"creator_id": TESTER_UID}, {"_id": 0, "id": 1})
-    return d["id"] if d else None
 
 
 class TestDedupe:
-    def test_same_reporter_same_target_single_row(self, tester_session):
+    def test_same_reporter_same_target_single_row(self, tester_session, tester, target):
         # Ensure clean state for this target
-        asyncio.run(_clear_reports_for("vehicle", FOUNDER_VEHICLE_ID))
+        _run(_clear_reports_for("vehicle", target["vehicle_id"]))
         # First report
         r1 = tester_session.post(f"{API}/report", json={
-            "target_type": "vehicle", "target_id": FOUNDER_VEHICLE_ID, "reason": "Spam"
+            "target_type": "vehicle", "target_id": target["vehicle_id"], "reason": "Spam"
         })
         assert r1.status_code == 200
         # Second report (different reason)
         r2 = tester_session.post(f"{API}/report", json={
-            "target_type": "vehicle", "target_id": FOUNDER_VEHICLE_ID, "reason": "Offensive"
+            "target_type": "vehicle", "target_id": target["vehicle_id"], "reason": "Offensive"
         })
         assert r2.status_code == 200
 
-        count, reason = asyncio.run(_count_and_reason(TESTER_UID, "vehicle", FOUNDER_VEHICLE_ID))
+        count, reason = _run(_count_and_reason(tester["session"].user_id, "vehicle", target["vehicle_id"]))
         assert count == 1, f"expected dedupe -> 1 row, got {count}"
         assert reason == "Offensive", f"expected reason updated, got {reason}"
 
@@ -276,14 +265,14 @@ class TestAdminReportsAccess:
         assert r.status_code == 403, r.text
 
     def test_unauthenticated_forbidden(self):
-        s = _mk_session()
+        s = requests.Session()
         r = s.get(f"{API}/admin/reports")
         assert r.status_code in (401, 403)
 
-    def test_admin_can_list_reports(self, admin_user, tester_session, owner):
+    def test_admin_can_list_reports(self, admin_user, tester_session, owner, target):
         # Ensure at least one report exists across all three types
         for tt, tid, reason in [
-            ("vehicle", FOUNDER_VEHICLE_ID, "Spam"),
+            ("vehicle", target["vehicle_id"], "Spam"),
             ("route", owner["route_id"], "Inappropriate"),
             ("event", owner["event_id"], "Offensive"),
         ]:
@@ -299,23 +288,23 @@ class TestAdminReportsAccess:
         assert {"vehicle", "route", "event"}.issubset(types_seen), f"missing types: {types_seen}"
 
         # Vehicle group should have count>=1 and content summary attached.
-        v = next(g for g in groups if g["target_type"] == "vehicle" and g["target_id"] == FOUNDER_VEHICLE_ID)
+        v = next(g for g in groups if g["target_type"] == "vehicle" and g["target_id"] == target["vehicle_id"])
         assert v["count"] >= 1
         assert v["content"] is not None
         assert "title" in v["content"]
         assert "owner_id" in v["content"]
-        assert v["content"]["owner_id"] == FOUNDER_UID
+        assert v["content"]["owner_id"] == target["user_id"]
 
 
 class TestAdminClear:
-    def test_clear_reports_removes_group(self, admin_user, tester_session):
-        asyncio.run(_clear_reports_for("vehicle", FOUNDER_VEHICLE_ID))
+    def test_clear_reports_removes_group(self, admin_user, tester_session, target):
+        _run(_clear_reports_for("vehicle", target["vehicle_id"]))
         # create a report
         tester_session.post(f"{API}/report", json={
-            "target_type": "vehicle", "target_id": FOUNDER_VEHICLE_ID, "reason": "Spam"
+            "target_type": "vehicle", "target_id": target["vehicle_id"], "reason": "Spam"
         })
         r = admin_user["session"].post(f"{API}/admin/reports/clear", json={
-            "target_type": "vehicle", "target_id": FOUNDER_VEHICLE_ID
+            "target_type": "vehicle", "target_id": target["vehicle_id"]
         })
         assert r.status_code == 200, r.text
         cleared = r.json().get("cleared", 0)
@@ -324,7 +313,7 @@ class TestAdminClear:
         # After clearing, open reports list shouldn't include this target
         r2 = admin_user["session"].get(f"{API}/admin/reports")
         ids = [(g["target_type"], g["target_id"]) for g in r2.json()["reports"]]
-        assert ("vehicle", FOUNDER_VEHICLE_ID) not in ids
+        assert ("vehicle", target["vehicle_id"]) not in ids
 
 
 class TestAdminDeleteReportedContent:
@@ -345,11 +334,10 @@ class TestAdminDeleteReportedContent:
         assert dr.status_code in (200, 204), dr.text
 
         # Confirm the route is gone
-        import asyncio as _a
         async def _gone():
             db = await _db()
             return await db.routes.find_one({"id": rid})
-        assert _a.run(_gone()) is None
+        assert _run(_gone()) is None
 
 
 class TestLegacyEventReportRemoved:

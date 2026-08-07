@@ -76,11 +76,16 @@ def admin_session(state):
     state["user_ids"].add(uid)
 
     s = requests.Session()
-    domain = BASE_URL.split("://", 1)[1].split("/", 1)[0]
-    s.cookies.set(auth_mod.COOKIE_NAME, raw, domain=domain)
+    # No explicit `domain=` — a cookie set with a host:port string (e.g.
+    # "localhost:8001") never matches the request host during requests'
+    # cookiejar lookup, so it's silently never sent (every subsequent call on
+    # `s` would look unauthenticated and 403 via demo_readonly). Omitting
+    # `domain` stores it as host-independent, which requests happily attaches
+    # to any request made through this session.
+    s.cookies.set(auth_mod.COOKIE_NAME, raw)
     # Set the CSRF double-submit pair (readable cookie + header echo).
     csrf_val = "qa_csrf_" + uuid.uuid4().hex
-    s.cookies.set(auth_mod.CSRF_COOKIE_NAME, csrf_val, domain=domain)
+    s.cookies.set(auth_mod.CSRF_COOKIE_NAME, csrf_val)
     s.headers.update({
         "Content-Type": "application/json",
         auth_mod.CSRF_HEADER_NAME: csrf_val,

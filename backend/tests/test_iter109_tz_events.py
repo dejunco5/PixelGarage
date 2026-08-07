@@ -14,6 +14,8 @@ import time
 import pytest
 import requests
 
+from conftest import register_and_verify, login_session
+
 BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 API = f"{BASE_URL}/api"
 
@@ -24,13 +26,11 @@ def _rand(n=8):
 
 @pytest.fixture(scope="module")
 def user_session():
-    s = requests.Session()
-    s.headers.update({"Content-Type": "application/json"})
-    email = f"qa_pgtest+{_rand()}@example.com"
-    r = s.post(f"{API}/auth/register", json={
-        "email": email, "password": "TestPass9!", "name": f"QA {_rand(4)}",
-    })
-    assert r.status_code in (200, 201), f"register failed: {r.status_code} {r.text[:400]}"
+    # Registration alone no longer issues a session (hard email-verify gate) —
+    # must verify + log in separately.
+    email = f"qa_pgtest_{_rand()}@example.com"
+    register_and_verify(email, name=f"QA {_rand(4)}")
+    s = login_session(email)
     s.email = email
     yield s
     # Cleanup: delete account (also removes user + sessions)

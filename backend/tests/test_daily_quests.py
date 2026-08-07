@@ -3,10 +3,28 @@ badges (quest_1), streak (only both done), community leaderboard 'quests' board,
 guest no-op behavior."""
 import os
 import uuid
+import asyncio
 import pytest
 import requests
 
+from conftest import MONGO_URL, DB_NAME
+
 BASE_URL = os.environ['REACT_APP_BACKEND_URL'].rstrip('/')
+
+
+@pytest.fixture(autouse=True)
+def _reset_register_throttle():
+    # Heavy fresh_user_client usage in this file — well over
+    # REGISTER_MAX_PER_IP (10/hour). Wipe before every test.
+    async def _wipe():
+        from motor.motor_asyncio import AsyncIOMotorClient
+        c = AsyncIOMotorClient(MONGO_URL)
+        try:
+            await c[DB_NAME].register_attempts.delete_many({})
+        finally:
+            c.close()
+    asyncio.run(_wipe())
+    yield
 
 
 # ---------- helpers ----------------------------------------------------------
@@ -17,14 +35,24 @@ def _today_endpoint(client):
     return r.json()
 
 
+# Quest kinds that depend on real-world date/time (weekday, local hour) and
+# can't be deterministically satisfied by any route payload — see
+# services/quests.py::_check_route. Callers must skip when today's assigned
+# quest is one of these, the same way they already skip route_vehicle when a
+# fresh user has no garage to attach.
+UNSATISFIABLE_ROUTE_KINDS = {"route_weekend", "route_dawn"}
+
+
 def _make_route_matching(quest_id: str, existing_vehicle_id: str = None):
     """Craft a route payload that will complete the given daily route quest.
 
     Falls back to a generic route so route_any/route_source:live still fits.
+    Callers must check UNSATISFIABLE_ROUTE_KINDS first — this doesn't handle
+    date/time-gated kinds at all.
     """
     base = {
         "name": f"TEST_quest_{uuid.uuid4().hex[:6]}",
-        "description": "route created by daily-quest test",
+        "description": "route created by daily-quest test",  # also satisfies route_notes
         "points": [{"lat": 40.0 + i * 0.01, "lng": -73.0 + i * 0.01} for i in range(30)],
         "duration_sec": 900,
         "source": "manual",
@@ -45,7 +73,13 @@ def _make_route_matching(quest_id: str, existing_vehicle_id: str = None):
     elif kind == "route_vehicle":
         if existing_vehicle_id:
             base["vehicle_id"] = existing_vehicle_id
-    # route_any and everything else -> base is fine (it's already a route)
+    elif kind == "route_loop":
+        # Round trip: first and last point within 0.5km (_check_route).
+        base["points"] = [{"lat": 40.0, "lng": -73.0}, {"lat": 40.05, "lng": -73.0}, {"lat": 40.001, "lng": -73.001}]
+    elif kind == "route_duration":
+        base["duration_sec"] = 1900  # needs >= 1800
+    # route_any, route_notes (description already set above), and everything
+    # else -> base is fine as-is.
     return base
 
 
@@ -116,6 +150,9 @@ class TestRouteQuestCompletion:
         was_done = bool(route_q.get("done"))
         prev_total = today["total_completed"]
 
+        if route_q["id"] in UNSATISFIABLE_ROUTE_KINDS:
+            pytest.skip(f"{route_q['id']} depends on real date/time, not deterministically satisfiable")
+
         # Try to attach an existing vehicle if quest needs it
         veh_id = None
         if route_q["id"] == "route_vehicle":
@@ -157,6 +194,23 @@ class TestRouteQuestCompletion:
 # ---------- scan quest completion via collect endpoint ----------------------
 
 class TestScanQuestCompletion:
+    @staticmethod
+    @pytest.fixture(scope="class")
+    def demo_client(base_url):
+        """Overrides conftest's empty demo_client with one seeded with a
+        Porsche (Car) and a motorcycle so at least scan_any / scan_type /
+        scan_color quests have a matching record to find; anything more
+        specific (marque/body/age/EV) still falls through to the file's own
+        existing pytest.skip."""
+        from conftest import register_and_verify, login_session, seed_car_record, _run, _cleanup_user
+        email = f"scanquests_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+        register_and_verify(email, name="TEST Scan Quests")
+        s = login_session(email)
+        seed_car_record(s.user_id, make="Porsche", model="911", vehicle_type="Car", color="Red")
+        seed_car_record(s.user_id, make="Honda", model="CBR", vehicle_type="Motorcycle", color="Black")
+        yield s
+        _run(_cleanup_user(email))
+
     def test_collect_response_has_completed_quests_array(self, demo_client):
         gr = demo_client.get(f"{BASE_URL}/api/garage?limit=1").json()
         assert gr, "demo user has no garage records"
@@ -200,6 +254,8 @@ class TestStreakSemantics:
         if route_q["id"] == "route_vehicle":
             # fresh user has no garage; skip in that unlikely case
             pytest.skip("route_vehicle needs an owned vehicle; fresh user has none")
+        if route_q["id"] in UNSATISFIABLE_ROUTE_KINDS:
+            pytest.skip(f"{route_q['id']} depends on real date/time, not deterministically satisfiable")
         payload = _make_route_matching(route_q["id"], existing_vehicle_id=veh_id)
         r = fresh_user_client.post(f"{BASE_URL}/api/routes", json=payload)
         assert r.status_code == 200, r.text
@@ -216,6 +272,8 @@ class TestStreakSemantics:
         route_q = next(q for q in base["quests"] if q["cat"] == "route")
         if route_q["id"] == "route_vehicle":
             pytest.skip("route_vehicle needs an owned vehicle; fresh user has none")
+        if route_q["id"] in UNSATISFIABLE_ROUTE_KINDS:
+            pytest.skip(f"{route_q['id']} depends on real date/time, not deterministically satisfiable")
         payload = _make_route_matching(route_q["id"])
         r = fresh_user_client.post(f"{BASE_URL}/api/routes", json=payload)
         assert r.status_code == 200, r.text

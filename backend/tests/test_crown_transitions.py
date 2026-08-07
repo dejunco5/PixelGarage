@@ -60,27 +60,31 @@ async def main():
         assert reclaim and not first, "reclaim should fire loved_back only"
 
         # ---- C) OVERTAKEN (previous #1 gets nudged) ----
-        # Seed a real demo-owned vehicle as the previous #1, then top_id takes over.
-        demo = await db.users.find_one({"email": "demo@pixelgarage.app"}, {"_id": 0, "user_id": 1})
+        # Seed some other real, non-guest owner's vehicle as the previous #1,
+        # then top_id takes over. Any real owner works — this is a read-only
+        # lookup, not tied to a specific account (the old hardcoded
+        # demo@pixelgarage.app account was permanently removed).
         prev_vid_doc = await db.car_records.find_one(
-            {"user_id": demo["user_id"], "sprite_image": {"$nin": [None, ""]}, "id": {"$ne": top_id}},
-            {"_id": 0, "id": 1},
+            {"user_id": {"$ne": None}, "sprite_image": {"$nin": [None, ""]}, "id": {"$ne": top_id}},
+            {"_id": 0, "id": 1, "user_id": 1},
         )
+        assert prev_vid_doc, "no other real vehicle available to seed as previous #1; cannot test"
         prev_vid = prev_vid_doc["id"]
+        prev_owner_id = prev_vid_doc["user_id"]
         await db.spotlight_state.delete_one({"_id": "current"})
         await db.spotlight_state.insert_one({
             "_id": "current", "loved_top_id": prev_vid, "loved_crown_history": [],
         })
-        await db.notifications.delete_many({"user_id": demo["user_id"], "dedupe_key": f"loved_out:{prev_vid}:{WEEK}"})
+        await db.notifications.delete_many({"user_id": prev_owner_id, "dedupe_key": f"loved_out:{prev_vid}:{WEEK}"})
         await _maybe_notify_most_loved(top_id)
         overtaken = await db.notifications.find_one(
-            {"user_id": demo["user_id"], "dedupe_key": f"loved_out:{prev_vid}:{WEEK}"}
+            {"user_id": prev_owner_id, "dedupe_key": f"loved_out:{prev_vid}:{WEEK}"}
         )
         print("C overtaken:", overtaken["title"] if overtaken else None, "|", overtaken["body"] if overtaken else None)
         assert overtaken, "overtaken nudge should fire for the previous #1 owner"
 
         # cleanup C notification
-        await db.notifications.delete_many({"user_id": demo["user_id"], "dedupe_key": f"loved_out:{prev_vid}:{WEEK}"})
+        await db.notifications.delete_many({"user_id": prev_owner_id, "dedupe_key": f"loved_out:{prev_vid}:{WEEK}"})
         print("OK — first-time, reclaim, and overtaken all verified.")
     finally:
         # Remove all test notifications for the #1 owner + restore original state.

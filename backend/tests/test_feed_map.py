@@ -8,11 +8,13 @@ Coverage:
 - GET /api/public/scan/{id}: auth required, returns full record with images,
   404 for unknown id.
 - POST /api/recognize: accepts optional lat/lng/location_precision fields
-  without a 422 validation error. If AI budget is exhausted (402) we treat that
-  as an acceptable "accepted the schema" outcome (documented in test).
+  without a 422 validation error — verified at zero AI cost by pairing them
+  with a deliberately-invalid image (see TestRecognizeLocationSchema).
+- services/ai.py::fuzz_coord: obscured-location rounding/fuzzing, unit-tested
+  directly (TestFuzzCoordRounding) since it's no longer exercised end-to-end.
 
-NOTE: Some located seed records already exist for the demo user; those are
-sufficient to validate feed/map even when LLM budget is exhausted.
+NOTE: Feed/map fixtures self-seed a throwaway account's located records
+directly via Mongo, independent of any AI recognition credits.
 """
 import os
 import uuid
@@ -23,10 +25,23 @@ import requests
 from pymongo import MongoClient
 from datetime import datetime, timezone
 
+from conftest import register_and_verify, login_session, _run, _cleanup_user
 
 BASE_URL = os.environ['REACT_APP_BACKEND_URL'].rstrip('/')
 MONGO_URL = os.environ['MONGO_URL']
 DB_NAME = os.environ['DB_NAME']
+
+
+@pytest.fixture(scope="module")
+def demo_client():
+    # Self-seeded throwaway account — the old demo@pixelgarage.app account was
+    # permanently removed. Module-scoped so seeded_located_scans below can
+    # seed content directly for this same account.
+    email = f"feedmap_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    register_and_verify(email, name="TEST Feed Map")
+    s = login_session(email)
+    yield s
+    _run(_cleanup_user(email))
 
 
 # Feed-required response fields (per review request).
@@ -50,12 +65,9 @@ def _iso_parse(s):
 # of AI recognition credits). Creates a couple of TEST_ located scans for the
 # demo user so feed/map always have at least this data. ----------------
 @pytest.fixture(scope="module")
-def seeded_located_scans():
+def seeded_located_scans(demo_client):
     mc = MongoClient(MONGO_URL)
     db = mc[DB_NAME]
-
-    demo = db.users.find_one({"email": "demo@pixelgarage.app"})
-    assert demo, "Demo user not found in DB; cannot seed feed/map fixtures."
 
     now = datetime.now(timezone.utc)
     seed_docs = []
@@ -66,8 +78,8 @@ def seeded_located_scans():
     ]):
         seed_docs.append({
             "id": f"TEST_{uuid.uuid4().hex[:12]}",
-            "user_id": demo["user_id"],
-            "user_name": demo.get("name") or "Demo Driver",
+            "user_id": demo_client.user_id,
+            "user_name": "TEST Feed Map",
             "make": make,
             "model": model,
             "year": "2024",
@@ -93,9 +105,10 @@ def seeded_located_scans():
 
 # ---------------- /api/feed ----------------
 class TestFeed:
-    def test_feed_requires_auth(self, api, base_url):
+    def test_feed_guest_readable(self, api, base_url):
+        # optional_user-gated: anonymous callers get 200, not 401.
         r = api.get(f"{base_url}/api/feed")
-        assert r.status_code == 401
+        assert r.status_code == 200
 
     def test_feed_returns_list_with_expected_fields(
         self, demo_client, base_url, seeded_located_scans
@@ -156,29 +169,30 @@ class TestFeed:
     def test_feed_aggregates_all_users(
         self, demo_client, base_url, seeded_located_scans
     ):
-        # Register a brand-new user; their (empty) auth must still see the
-        # demo user's seeded records => feed is global, not per-user.
-        s = requests.Session()
-        s.headers.update({"Content-Type": "application/json"})
+        # Register+verify+login a brand-new user; their (empty) auth must
+        # still see the seeded records => feed is global, not per-user.
         email = f"feedviewer_{uuid.uuid4().hex[:8]}@pixelgarage.io"
-        r = s.post(f"{base_url}/api/auth/register",
-                   json={"email": email, "password": "Feed1234!", "name": "TEST FeedViewer"})
-        assert r.status_code == 200
-        # This user has 0 scans of their own, garage should be empty.
-        assert s.get(f"{base_url}/api/garage").json() == []
-        # But /feed must show demo's seeded scans.
-        r2 = s.get(f"{base_url}/api/feed?limit=50")
-        assert r2.status_code == 200
-        seed_ids = {d["id"] for d in seeded_located_scans}
-        feed_ids = {it["id"] for it in r2.json()}
-        assert seed_ids & feed_ids, "Fresh user's feed did not include demo's seeded scans"
+        register_and_verify(email, name="TEST FeedViewer")
+        s = login_session(email)
+        try:
+            # This user has 0 scans of their own, garage should be empty.
+            assert s.get(f"{base_url}/api/garage").json() == []
+            # But /feed must show the seeded scans.
+            r2 = s.get(f"{base_url}/api/feed?limit=50")
+            assert r2.status_code == 200
+            seed_ids = {d["id"] for d in seeded_located_scans}
+            feed_ids = {it["id"] for it in r2.json()}
+            assert seed_ids & feed_ids, "Fresh user's feed did not include the seeded scans"
+        finally:
+            _run(_cleanup_user(email))
 
 
 # ---------------- /api/map/points ----------------
 class TestMapPoints:
-    def test_map_requires_auth(self, api, base_url):
+    def test_map_guest_readable(self, api, base_url):
+        # optional_user-gated: anonymous callers get 200, not 401.
         r = api.get(f"{base_url}/api/map/points")
-        assert r.status_code == 401
+        assert r.status_code == 200
 
     def test_map_only_located_and_trimmed_payload(
         self, demo_client, base_url, seeded_located_scans
@@ -208,9 +222,11 @@ class TestMapPoints:
 
 # ---------------- /api/public/scan/{id} ----------------
 class TestPublicScan:
-    def test_public_scan_requires_auth(self, api, base_url):
+    def test_public_scan_guest_readable(self, api, base_url):
+        # optional_user-gated: anonymous callers reach the handler (404 for a
+        # nonexistent id), not 401.
         r = api.get(f"{base_url}/api/public/scan/anything")
-        assert r.status_code == 401
+        assert r.status_code == 404
 
     def test_public_scan_returns_images(
         self, demo_client, base_url, seeded_located_scans
@@ -231,17 +247,11 @@ class TestPublicScan:
         r = demo_client.get(f"{base_url}/api/public/scan/does-not-exist-xyz-{uuid.uuid4().hex}")
         assert r.status_code == 404
 
-    def test_public_scan_visible_to_other_users(
-        self, base_url, seeded_located_scans
-    ):
-        # Someone other than demo can still fetch demo's scan by id.
-        s = requests.Session()
-        s.headers.update({"Content-Type": "application/json"})
-        email = f"pubv_{uuid.uuid4().hex[:8]}@pixelgarage.io"
-        s.post(f"{base_url}/api/auth/register",
-               json={"email": email, "password": "Pub1234!", "name": "TEST Pub"})
+    def test_public_scan_visible_to_other_users(self, api, base_url, seeded_located_scans):
+        # optional_user-gated: even a fully anonymous caller (the strongest
+        # case of "not the owner") can fetch a scan by id.
         target = seeded_located_scans[1]
-        r = s.get(f"{base_url}/api/public/scan/{target['id']}")
+        r = api.get(f"{base_url}/api/public/scan/{target['id']}")
         assert r.status_code == 200
         assert r.json()["id"] == target["id"]
 
@@ -249,85 +259,54 @@ class TestPublicScan:
 # ---------------- POST /api/recognize schema acceptance ----------------
 class TestRecognizeLocationSchema:
     """Validate that the recognize endpoint accepts the new optional location
-    fields without a 422 validation error. We intentionally allow 402/502 as
-    'schema-accepted-but-LLM-failed' outcomes so this test does not depend on
-    LLM budget."""
+    fields without a 422 validation error — at zero AI cost.
 
-    _TINY_JPEG_B64 = None
+    /api/recognize is now async: a request that passes Pydantic + image
+    validation gets a 200 {job_id} and its real AI work is dispatched as a
+    background task immediately, whether or not the caller ever polls for
+    the result. So the only way to test "these optional fields don't cause
+    a 422" without actually paying for AI is to pair them with a
+    deliberately-invalid image: RecognizeRequest validates lat/lng/
+    location_precision first (proving/disproving 422), and validate_image()
+    (routes/scan.py) then rejects the bad image with 400 BEFORE the
+    monthly-ceiling check or AI dispatch ever runs (see the equivalent
+    zero-cost pattern in test_iter95_security_hardening.py)."""
 
-    @classmethod
-    def _tiny_jpeg(cls):
-        if cls._TINY_JPEG_B64:
-            return cls._TINY_JPEG_B64
-        from PIL import Image
-        import io
-        img = Image.new("RGB", (16, 16), color=(200, 20, 20))
-        buf = io.BytesIO()
-        img.save(buf, format="JPEG", quality=60)
-        cls._TINY_JPEG_B64 = base64.b64encode(buf.getvalue()).decode("utf-8")
-        return cls._TINY_JPEG_B64
+    _BAD_IMAGE = "not-a-real-image"
 
     def _post(self, demo_client, base_url, payload):
-        return demo_client.post(f"{base_url}/api/recognize", json=payload, timeout=180)
+        return demo_client.post(f"{base_url}/api/recognize",
+                                json={"image_base64": self._BAD_IMAGE, **payload}, timeout=15)
 
     def test_recognize_accepts_exact_location(self, demo_client, base_url):
         r = self._post(demo_client, base_url, {
-            "image_base64": self._tiny_jpeg(),
-            "lat": 40.758,
-            "lng": -73.985,
-            "location_precision": "exact",
+            "lat": 40.758, "lng": -73.985, "location_precision": "exact",
         })
-        # 422 is the only outcome the spec explicitly forbids.
-        assert r.status_code != 422, f"recognize rejected new schema: {r.text}"
-
-        if r.status_code == 200:
-            rec = r.json()["record"]
-            assert rec["lat"] == 40.758
-            assert rec["lng"] == -73.985
-            assert rec["location_precision"] == "exact"
-            # cleanup: delete the newly created record so we don't pollute
-            demo_client.delete(f"{base_url}/api/garage/{rec['id']}")
-        else:
-            # Acceptable: LLM budget / recognition failure — schema-accept only.
-            assert r.status_code in (402, 502, 500), (
-                f"unexpected recognize status: {r.status_code} {r.text[:200]}"
-            )
+        assert r.status_code == 400, f"expected 400 (bad image, not 422): {r.status_code} {r.text}"
 
     def test_recognize_accepts_obscured_location(self, demo_client, base_url):
-        in_lat, in_lng = 34.052, -118.244
         r = self._post(demo_client, base_url, {
-            "image_base64": self._tiny_jpeg(),
-            "lat": in_lat,
-            "lng": in_lng,
-            "location_precision": "obscured",
+            "lat": 34.052, "lng": -118.244, "location_precision": "obscured",
         })
-        assert r.status_code != 422, f"recognize rejected new schema: {r.text}"
-
-        if r.status_code == 200:
-            rec = r.json()["record"]
-            # Fuzzed: rounded to 3 decimals AND offset within ~500m
-            assert rec["location_precision"] == "obscured"
-            assert rec["lat"] is not None and rec["lng"] is not None
-            # Rounded to 3 decimals -> string representation has <=3 fractional digits
-            assert abs(rec["lat"] - in_lat) < 0.01
-            assert abs(rec["lng"] - in_lng) < 0.01
-            # Coordinates were rounded to 3 decimals
-            assert round(rec["lat"], 3) == rec["lat"]
-            assert round(rec["lng"], 3) == rec["lng"]
-            demo_client.delete(f"{base_url}/api/garage/{rec['id']}")
-        else:
-            assert r.status_code in (402, 502, 500)
+        assert r.status_code == 400, f"expected 400 (bad image, not 422): {r.status_code} {r.text}"
 
     def test_recognize_accepts_no_location(self, demo_client, base_url):
-        r = self._post(demo_client, base_url, {
-            "image_base64": self._tiny_jpeg(),
-        })
-        assert r.status_code != 422, f"recognize rejected base schema: {r.text}"
-        if r.status_code == 200:
-            rec = r.json()["record"]
-            assert rec["lat"] is None
-            assert rec["lng"] is None
-            assert rec["location_precision"] is None
-            demo_client.delete(f"{base_url}/api/garage/{rec['id']}")
-        else:
-            assert r.status_code in (402, 502, 500)
+        r = self._post(demo_client, base_url, {})
+        assert r.status_code == 400, f"expected 400 (bad image, not 422): {r.status_code} {r.text}"
+
+
+class TestFuzzCoordRounding:
+    """Direct unit coverage (zero AI cost) for the obscured-location fuzzing
+    that TestRecognizeLocationSchema above can no longer exercise end-to-end
+    without a real AI call — services/ai.py::fuzz_coord is what routes/scan.py
+    applies when location_precision == 'obscured'."""
+
+    def test_fuzz_coord_rounds_and_stays_close(self):
+        from services.ai import fuzz_coord
+        in_lat, in_lng = 34.052, -118.244
+        for _ in range(20):
+            jlat, jlng = fuzz_coord(in_lat, in_lng)
+            assert round(jlat, 3) == jlat
+            assert round(jlng, 3) == jlng
+            assert abs(jlat - in_lat) < 0.01
+            assert abs(jlng - in_lng) < 0.01

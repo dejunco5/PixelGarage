@@ -1,6 +1,17 @@
-"""Monetization backend tests: /auth/me pro fields, free scan
-limit (402), and Pro unlimited scans. LLM spend is avoided by pre-seeding
-car_records via Mongo to hit the free-limit gate BEFORE any LLM call.
+"""Monetization backend tests: /auth/me pro fields, and the monthly scan
+ceiling (429). LLM spend is avoided by pre-seeding car_records via Mongo to
+hit the ceiling gate BEFORE any LLM call.
+
+Uses freshly-registered, verified throwaway users (see conftest.py) rather
+than the old seeded demo@pixelgarage.app account (permanently removed
+2026-07-23).
+
+Product note: scanning is no longer capped for free users specifically —
+"Scanning is unlimited for everyone now (Pro only removes ads)" (routes/auth.py
+/auth/me: scan_limit is always null). The old FREE_SCAN_LIMIT=20/402 paywall
+this file originally tested has been replaced by SCAN_MONTHLY_CEILING (165,
+env-tunable) — a cost/abuse backstop that applies EQUALLY to free and Pro
+users (routes/scan.py), not a monetization gate. Rewritten to test that.
 """
 import os
 import uuid
@@ -9,16 +20,15 @@ import io
 from datetime import datetime, timezone, timedelta
 
 import pytest
-import requests
 from pymongo import MongoClient
 from PIL import Image
 
-BASE_URL = os.environ['REACT_APP_BACKEND_URL'].rstrip('/')
-MONGO_URL = os.environ.get('MONGO_URL', 'mongodb://localhost:27017')
-DB_NAME = os.environ.get('DB_NAME', 'test_database')
+from conftest import register_and_verify, login_session, _run, _cleanup_user
+from core.config import SCAN_MONTHLY_CEILING
 
-DEMO_EMAIL = "demo@pixelgarage.app"
-DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "")
+BASE_URL = os.environ['REACT_APP_BACKEND_URL'].rstrip('/')
+MONGO_URL = os.environ['MONGO_URL']
+DB_NAME = os.environ['DB_NAME']
 
 
 @pytest.fixture(scope="module")
@@ -31,25 +41,21 @@ def mongo():
 
 @pytest.fixture()
 def demo_session():
-    s = requests.Session()
-    s.headers.update({"Content-Type": "application/json"})
-    r = s.post(f"{BASE_URL}/api/auth/login",
-               json={"email": DEMO_EMAIL, "password": DEMO_PASSWORD})
-    assert r.status_code == 200, f"demo login failed: {r.status_code} {r.text}"
-    return s
+    email = f"montest_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    register_and_verify(email, name="TEST Monetization")
+    s = login_session(email)
+    yield s
+    _run(_cleanup_user(email))
 
 
 @pytest.fixture()
 def fresh_user():
-    """Register a brand-new user for isolation. Returns (session, user_id, email)."""
-    s = requests.Session()
-    s.headers.update({"Content-Type": "application/json"})
+    """Register+verify+login a brand-new user for isolation. Returns (session, user_id, email)."""
     email = f"test_mon_{uuid.uuid4().hex[:10]}@pixelgarage.io"
-    r = s.post(f"{BASE_URL}/api/auth/register",
-               json={"email": email, "password": os.getenv("TEST_USER_PASSWORD") or ("Qa" + uuid.uuid4().hex[:12] + "!7"), "name": "TEST Monetization"})
-    assert r.status_code == 200, f"register failed: {r.status_code} {r.text}"
-    user_id = r.json()["user_id"]
-    return s, user_id, email
+    register_and_verify(email, name="TEST Monetization")
+    s = login_session(email)
+    yield s, s.user_id, email
+    _run(_cleanup_user(email))
 
 
 def tiny_png_b64() -> str:
@@ -62,21 +68,21 @@ def tiny_png_b64() -> str:
 # --------- /auth/me pro fields ---------
 class TestAuthMeProFields:
     def test_me_free_user_has_pro_fields(self, demo_session, mongo):
-        # Ensure demo is NOT pro for this test
-        mongo.users.update_one({"email": DEMO_EMAIL}, {"$unset": {"pro_until": ""}})
         r = demo_session.get(f"{BASE_URL}/api/auth/me")
         assert r.status_code == 200
         data = r.json()
-        assert data["email"] == DEMO_EMAIL
+        assert data["email"] == demo_session.email
         assert data["is_pro"] == False
         assert data["pro_until"] in (None, "", None) or data.get("pro_until") is None
         assert isinstance(data["scans_used"], int)
         assert data["scans_used"] >= 0
-        assert data["scan_limit"] == 20  # FREE_SCAN_LIMIT
+        # Scanning is unlimited for everyone now (Pro only removes ads) —
+        # scan_limit is always null, not a free-tier cap.
+        assert data["scan_limit"] is None
 
     def test_me_pro_user_scan_limit_null(self, demo_session, mongo):
         future = (datetime.now(timezone.utc) + timedelta(days=15)).isoformat()
-        mongo.users.update_one({"email": DEMO_EMAIL}, {"$set": {"pro_until": future}})
+        mongo.users.update_one({"email": demo_session.email}, {"$set": {"pro_until": future}})
         try:
             r = demo_session.get(f"{BASE_URL}/api/auth/me")
             assert r.status_code == 200
@@ -86,60 +92,50 @@ class TestAuthMeProFields:
             assert data["scan_limit"] is None
             assert isinstance(data["scans_used"], int)
         finally:
-            mongo.users.update_one({"email": DEMO_EMAIL}, {"$unset": {"pro_until": ""}})
+            mongo.users.update_one({"email": demo_session.email}, {"$unset": {"pro_until": ""}})
 
 
-# --------- Scan limit enforcement (no real LLM calls) ---------
+# --------- Monthly scan ceiling: a cost/abuse backstop, NOT a paywall ---------
+# routes/scan.py counts db.scan_events (NOT car_records — a common trap; that
+# collection tracks garage content, not scan attempts) against
+# SCAN_MONTHLY_CEILING before any AI work. It applies identically regardless
+# of is_pro — there is no free/Pro distinction here anymore.
+def _seed_scan_events(mongo, user_id: str, count: int):
+    now = datetime.now(timezone.utc)
+    docs = [{
+        "user_id": user_id,
+        "created_at": now.isoformat(),
+        "ts": now,
+        "job_id": f"seed_{user_id}_{i}",
+    } for i in range(count)]
+    mongo.scan_events.insert_many(docs)
+
+
 class TestScanLimit:
-    def test_free_user_402_after_20_scans_this_month(self, fresh_user, mongo):
+    def test_429_after_ceiling_scans_this_month(self, fresh_user, mongo):
         session, user_id, email = fresh_user
-        # Inject 20 lightweight car_records for this user in the current month.
-        now_iso = datetime.now(timezone.utc).isoformat()
-        docs = [{
-            "id": f"seed_{user_id}_{i}",
-            "user_id": user_id,
-            "user_name": "TEST",
-            "vehicle_type": "Car",
-            "make": "Seed",
-            "model": f"M{i}",
-            "original_image": "data:image/jpeg;base64,AAAA",
-            "sprite_image": None,
-            "created_at": now_iso,
-        } for i in range(20)]
-        mongo.car_records.insert_many(docs)
+        _seed_scan_events(mongo, user_id, SCAN_MONTHLY_CEILING)
 
         try:
-            # /auth/me should report scans_used >= 20
             me = session.get(f"{BASE_URL}/api/auth/me").json()
             assert me["is_pro"] == False
-            assert me["scans_used"] >= 20
-            assert me["scan_limit"] == 20
+            assert me["scans_used"] >= SCAN_MONTHLY_CEILING
+            assert me["scan_limit"] is None  # not a tier-based cap — see note above
 
-            # Now /api/recognize must reject with 402 BEFORE any LLM call.
+            # /api/recognize must reject with 429 BEFORE any LLM call.
             r = session.post(f"{BASE_URL}/api/recognize",
                              json={"image_base64": tiny_png_b64()})
-            assert r.status_code == 402, f"expected 402 got {r.status_code}: {r.text}"
-            detail = r.json().get("detail", "").lower()
-            assert "pro" in detail or "upgrade" in detail or "scan" in detail
+            assert r.status_code == 429, f"expected 429 got {r.status_code}: {r.text}"
+            assert "scan limit" in r.json().get("detail", "").lower()
         finally:
-            mongo.car_records.delete_many({"user_id": user_id})
+            mongo.scan_events.delete_many({"user_id": user_id})
 
-    def test_pro_user_bypasses_free_limit(self, fresh_user, mongo):
+    def test_pro_user_is_equally_gated_by_ceiling(self, fresh_user, mongo):
+        """Pro does NOT bypass the ceiling — it's a cost backstop, not a
+        monetization gate. Regression guard against re-introducing a
+        Pro-bypass (which would defeat the abuse protection SEC-003 exists for)."""
         session, user_id, email = fresh_user
-        # Seed 25 records AND flip user to Pro. Expect: no 402 on the limit gate.
-        now_iso = datetime.now(timezone.utc).isoformat()
-        docs = [{
-            "id": f"seed_{user_id}_{i}",
-            "user_id": user_id,
-            "user_name": "TEST",
-            "vehicle_type": "Car",
-            "make": "Seed",
-            "model": f"M{i}",
-            "original_image": "data:image/jpeg;base64,AAAA",
-            "sprite_image": None,
-            "created_at": now_iso,
-        } for i in range(25)]
-        mongo.car_records.insert_many(docs)
+        _seed_scan_events(mongo, user_id, SCAN_MONTHLY_CEILING)
         future = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
         mongo.users.update_one({"user_id": user_id}, {"$set": {"pro_until": future}})
 
@@ -147,18 +143,11 @@ class TestScanLimit:
             me = session.get(f"{BASE_URL}/api/auth/me").json()
             assert me["is_pro"] == True
             assert me["scan_limit"] is None
-            assert me["scans_used"] >= 25
+            assert me["scans_used"] >= SCAN_MONTHLY_CEILING
 
-            # Send a deliberately invalid base64 payload so the LLM is NEVER called
-            # (limit-check passes for Pro, base64.b64decode(validate=True) fails
-            # with 400 in the /recognize handler). That proves the free-limit
-            # gate did NOT block the Pro user.
             r = session.post(f"{BASE_URL}/api/recognize",
-                             json={"image_base64": "!!not_base64!!"})
-            # If Pro was denied by the free-limit gate, we'd see 402. We must NOT.
-            assert r.status_code != 402, f"Pro user incorrectly gated: {r.text}"
-            # Should be 400 (invalid image) — proves handler passed the gate.
-            assert r.status_code == 400, f"unexpected: {r.status_code} {r.text}"
+                             json={"image_base64": tiny_png_b64()})
+            assert r.status_code == 429, f"Pro user was NOT gated by the ceiling: {r.status_code} {r.text}"
         finally:
-            mongo.car_records.delete_many({"user_id": user_id})
+            mongo.scan_events.delete_many({"user_id": user_id})
             mongo.users.update_one({"user_id": user_id}, {"$unset": {"pro_until": ""}})

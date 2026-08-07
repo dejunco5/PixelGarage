@@ -65,7 +65,7 @@ def _reset_register_throttle():
 
 # ---------- Mongo helpers ----------
 def _run(coro):
-    return asyncio.get_event_loop().run_until_complete(coro)
+    return asyncio.run(coro)
 
 
 async def _mongo():
@@ -141,7 +141,7 @@ def test_register_enumeration_hardened_duplicate_same_response():
     try:
         r1 = requests.post(
             f"{BASE_URL}/api/auth/register",
-            json={"email": email, "password": pw, "name": "QaEnum"},
+            json={"email": email, "password": pw, "name": "QaEnum", "accepted_terms": True},
         )
         assert r1.status_code == 200, r1.text
         body1 = r1.json()
@@ -153,7 +153,7 @@ def test_register_enumeration_hardened_duplicate_same_response():
         # Register SAME email a second time
         r2 = requests.post(
             f"{BASE_URL}/api/auth/register",
-            json={"email": email, "password": "OtherPass9!", "name": "QaEnum2"},
+            json={"email": email, "password": "OtherPass9!", "name": "QaEnum2", "accepted_terms": True},
         )
         assert r2.status_code == 200, f"Expected 200, got {r2.status_code}: {r2.text}"
         body2 = r2.json()
@@ -179,7 +179,7 @@ def test_new_device_login_alert_flow():
     try:
         r = requests.post(
             f"{BASE_URL}/api/auth/register",
-            json={"email": email, "password": pw, "name": "QaDev"},
+            json={"email": email, "password": pw, "name": "QaDev", "accepted_terms": True},
         )
         assert r.status_code == 200
 
@@ -235,11 +235,13 @@ def test_new_device_login_alert_flow():
         )
 
         # Alert row shape sanity
-        client = AsyncIOMotorClient(MONGO_URL)
-        try:
-            row = _run(client[DB_NAME].alert_tokens.find_one({"user_id": user_id}))
-        finally:
-            client.close()
+        async def _get_alert_row():
+            client = AsyncIOMotorClient(MONGO_URL)
+            try:
+                return await client[DB_NAME].alert_tokens.find_one({"user_id": user_id})
+            finally:
+                client.close()
+        row = _run(_get_alert_row())
         assert row and row.get("purpose") == "revoke-all"
         assert row.get("consumed_at") in (None, "", 0)
         assert row.get("nonce")
@@ -255,18 +257,21 @@ def _issue_token_and_seed_row(user_id: str, ttl: int = 3600):
     Returns (token, nonce)."""
     import auth as auth_mod  # ensures load_dotenv already ran (conftest imports)
     token, nonce, exp = auth_mod.issue_action_token(user_id, "revoke-all", ttl)
-    client = AsyncIOMotorClient(MONGO_URL)
-    try:
-        _run(client[DB_NAME].alert_tokens.insert_one({
-            "nonce": nonce,
-            "user_id": user_id,
-            "purpose": "revoke-all",
-            "consumed_at": None,
-            "created_at": datetime.now(timezone.utc).isoformat(),
-            "expires_at_ts": datetime.fromtimestamp(exp, tz=timezone.utc),
-        }))
-    finally:
-        client.close()
+
+    async def _seed():
+        client = AsyncIOMotorClient(MONGO_URL)
+        try:
+            await client[DB_NAME].alert_tokens.insert_one({
+                "nonce": nonce,
+                "user_id": user_id,
+                "purpose": "revoke-all",
+                "consumed_at": None,
+                "created_at": datetime.now(timezone.utc).isoformat(),
+                "expires_at_ts": datetime.fromtimestamp(exp, tz=timezone.utc),
+            })
+        finally:
+            client.close()
+    _run(_seed())
     return token, nonce
 
 
@@ -276,7 +281,7 @@ def test_not_me_get_is_non_mutating_and_shows_confirm_button():
     try:
         r = requests.post(
             f"{BASE_URL}/api/auth/register",
-            json={"email": email, "password": pw, "name": "QaNotMe"},
+            json={"email": email, "password": pw, "name": "QaNotMe", "accepted_terms": True},
         )
         assert r.status_code == 200
         _run(_mark_verified(email))
@@ -284,18 +289,20 @@ def test_not_me_get_is_non_mutating_and_shows_confirm_button():
         user_id = user["user_id"]
 
         # Seed a session + known_device so we can prove they aren't deleted by GET
-        client = AsyncIOMotorClient(MONGO_URL)
-        try:
-            _run(client[DB_NAME].user_sessions.insert_one({
-                "user_id": user_id, "session_token": "hash_" + uuid.uuid4().hex,
-                "created_at": datetime.now(timezone.utc).isoformat(),
-            }))
-            _run(client[DB_NAME].known_devices.insert_one({
-                "user_id": user_id, "device_id": uuid.uuid4().hex,
-                "first_seen_at": datetime.now(timezone.utc).isoformat(),
-            }))
-        finally:
-            client.close()
+        async def _seed():
+            client = AsyncIOMotorClient(MONGO_URL)
+            try:
+                await client[DB_NAME].user_sessions.insert_one({
+                    "user_id": user_id, "session_token": "hash_" + uuid.uuid4().hex,
+                    "created_at": datetime.now(timezone.utc).isoformat(),
+                })
+                await client[DB_NAME].known_devices.insert_one({
+                    "user_id": user_id, "device_id": uuid.uuid4().hex,
+                    "first_seen_at": datetime.now(timezone.utc).isoformat(),
+                })
+            finally:
+                client.close()
+        _run(_seed())
 
         token, nonce = _issue_token_and_seed_row(user_id)
 
@@ -305,13 +312,17 @@ def test_not_me_get_is_non_mutating_and_shows_confirm_button():
 
         # No mutation
         assert _run(_count_alert_tokens(user_id)) == 1  # token row still present
-        client = AsyncIOMotorClient(MONGO_URL)
-        try:
-            n_sess = _run(client[DB_NAME].user_sessions.count_documents({"user_id": user_id}))
-            n_dev = _run(client[DB_NAME].known_devices.count_documents({"user_id": user_id}))
-            row = _run(client[DB_NAME].alert_tokens.find_one({"nonce": nonce}))
-        finally:
-            client.close()
+
+        async def _check():
+            client = AsyncIOMotorClient(MONGO_URL)
+            try:
+                n_sess = await client[DB_NAME].user_sessions.count_documents({"user_id": user_id})
+                n_dev = await client[DB_NAME].known_devices.count_documents({"user_id": user_id})
+                row = await client[DB_NAME].alert_tokens.find_one({"nonce": nonce})
+                return n_sess, n_dev, row
+            finally:
+                client.close()
+        n_sess, n_dev, row = _run(_check())
         assert n_sess >= 1, "GET must not delete sessions"
         assert n_dev >= 1, "GET must not delete known_devices"
         assert row and row.get("consumed_at") is None, "GET must not consume the token"
@@ -337,7 +348,7 @@ def test_not_me_post_mutates_once_then_idempotent():
     try:
         r = requests.post(
             f"{BASE_URL}/api/auth/register",
-            json={"email": email, "password": pw, "name": "QaNotMePost"},
+            json={"email": email, "password": pw, "name": "QaNotMePost", "accepted_terms": True},
         )
         assert r.status_code == 200
         _run(_mark_verified(email))
@@ -345,20 +356,22 @@ def test_not_me_post_mutates_once_then_idempotent():
         user_id = user["user_id"]
 
         # Seed sessions + known_devices we expect to be nuked
-        client = AsyncIOMotorClient(MONGO_URL)
-        try:
-            _run(client[DB_NAME].user_sessions.insert_many([
-                {"user_id": user_id, "session_token": "hash_" + uuid.uuid4().hex},
-                {"user_id": user_id, "session_token": "hash_" + uuid.uuid4().hex},
-            ]))
-            _run(client[DB_NAME].known_devices.insert_many([
-                {"user_id": user_id, "device_id": uuid.uuid4().hex},
-                {"user_id": user_id, "device_id": uuid.uuid4().hex},
-            ]))
-            # Clear any existing password_resets
-            _run(client[DB_NAME].password_resets.delete_many({"user_id": user_id}))
-        finally:
-            client.close()
+        async def _seed():
+            client = AsyncIOMotorClient(MONGO_URL)
+            try:
+                await client[DB_NAME].user_sessions.insert_many([
+                    {"user_id": user_id, "session_token": "hash_" + uuid.uuid4().hex},
+                    {"user_id": user_id, "session_token": "hash_" + uuid.uuid4().hex},
+                ])
+                await client[DB_NAME].known_devices.insert_many([
+                    {"user_id": user_id, "device_id": uuid.uuid4().hex},
+                    {"user_id": user_id, "device_id": uuid.uuid4().hex},
+                ])
+                # Clear any existing password_resets
+                await client[DB_NAME].password_resets.delete_many({"user_id": user_id})
+            finally:
+                client.close()
+        _run(_seed())
 
         token, nonce = _issue_token_and_seed_row(user_id)
 
@@ -370,14 +383,17 @@ def test_not_me_post_mutates_once_then_idempotent():
         assert "secured" in r_post.text.lower() or "signed out" in r_post.text.lower()
 
         # Sessions + known_devices deleted
-        client = AsyncIOMotorClient(MONGO_URL)
-        try:
-            n_sess = _run(client[DB_NAME].user_sessions.count_documents({"user_id": user_id}))
-            n_dev = _run(client[DB_NAME].known_devices.count_documents({"user_id": user_id}))
-            row = _run(client[DB_NAME].alert_tokens.find_one({"nonce": nonce}))
-            n_pw = _run(client[DB_NAME].password_resets.count_documents({"user_id": user_id}))
-        finally:
-            client.close()
+        async def _check():
+            client = AsyncIOMotorClient(MONGO_URL)
+            try:
+                n_sess = await client[DB_NAME].user_sessions.count_documents({"user_id": user_id})
+                n_dev = await client[DB_NAME].known_devices.count_documents({"user_id": user_id})
+                row = await client[DB_NAME].alert_tokens.find_one({"nonce": nonce})
+                n_pw = await client[DB_NAME].password_resets.count_documents({"user_id": user_id})
+                return n_sess, n_dev, row, n_pw
+            finally:
+                client.close()
+        n_sess, n_dev, row, n_pw = _run(_check())
         assert n_sess == 0, f"POST must delete all sessions (got {n_sess})"
         assert n_dev == 0, f"POST must delete all known_devices (got {n_dev})"
         assert row and row.get("consumed_at"), "nonce must be marked consumed"
@@ -391,11 +407,14 @@ def test_not_me_post_mutates_once_then_idempotent():
         )
         assert r_replay.status_code == 200
         assert "Already handled" in r_replay.text
-        client = AsyncIOMotorClient(MONGO_URL)
-        try:
-            n_pw_after = _run(client[DB_NAME].password_resets.count_documents({"user_id": user_id}))
-        finally:
-            client.close()
+
+        async def _count_pw():
+            client = AsyncIOMotorClient(MONGO_URL)
+            try:
+                return await client[DB_NAME].password_resets.count_documents({"user_id": user_id})
+            finally:
+                client.close()
+        n_pw_after = _run(_count_pw())
         assert n_pw_after == pw_before_replay, "Replay must not re-issue password reset"
     finally:
         _run(_cleanup_email(email))
@@ -423,7 +442,7 @@ def test_verified_account_login_sets_session_and_csrf_cookies():
     try:
         r = requests.post(
             f"{BASE_URL}/api/auth/register",
-            json={"email": email, "password": pw, "name": "QaLogin"},
+            json={"email": email, "password": pw, "name": "QaLogin", "accepted_terms": True},
         )
         assert r.status_code == 200
         _run(_mark_verified(email))

@@ -6,18 +6,21 @@ Verifies safety moderation via `services.ai.moderate_user_text` on:
   - POST /api/routes (name + description), PUT /api/routes/{id}/notes
   - POST /api/events (title + description), PUT /api/events/{id}
 
-Uses cookie-based auth (POST /api/auth/login) against the demo account.
-Every created route/event is cleaned up in the class teardown, and the
-profile bio/name are reset to their original values.
+Uses a freshly-registered, verified throwaway user (see conftest.py) rather
+than the old seeded demo account (permanently removed 2026-07-23). A car
+record is self-seeded so the vehicle-notes moderation test has something to
+target instead of relying on pre-existing garage content.
+Every created route/event/car record is cleaned up in the class teardown,
+and the account itself is deleted at session end (conftest.py `demo_client`).
 """
 import os
 import uuid
 import pytest
 import requests
 
+from conftest import register_and_verify, login_session, seed_car_record, _run, _cleanup_user
+
 BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
-DEMO_EMAIL = os.getenv("DEMO_EMAIL", "demo@pixelgarage.app")
-DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "")
 
 # Clearly-unsafe strings that OpenAI omni-moderation should flag reliably.
 # Kept short enough to fit tightest field cap (display name = 60 chars).
@@ -31,12 +34,12 @@ CLEAN_TEXT = "A fun sunny drive along the coast with friends."
 
 @pytest.fixture(scope="module")
 def demo_session():
-    s = requests.Session()
-    s.headers.update({"Content-Type": "application/json"})
-    r = s.post(f"{BASE_URL}/api/auth/login",
-               json={"email": DEMO_EMAIL, "password": DEMO_PASSWORD})
-    assert r.status_code == 200, f"demo login failed: {r.status_code} {r.text}"
-    return s
+    email = f"modtest_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    register_and_verify(email, name="TEST Moderation")
+    s = login_session(email)
+    seed_car_record(s.user_id, notes=None)
+    yield s
+    _run(_cleanup_user(email))
 
 
 @pytest.fixture(scope="module")
@@ -54,7 +57,7 @@ def _cleanup(demo_session, original_profile):
     yield created
     # Restore profile
     demo_session.put(f"{BASE_URL}/api/profile", json={
-        "name": original_profile["name"] or "Demo Driver",
+        "name": original_profile["name"] or "TEST Moderation",
         "bio": original_profile["bio"] or "",
     })
     for rid in created["routes"]:

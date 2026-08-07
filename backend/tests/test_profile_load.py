@@ -10,19 +10,23 @@ Covers:
   to redirect to /login instead of a dead-end error screen.
 """
 import uuid
+import pytest
 import requests
+
+from conftest import register_and_verify, login_session, _run, _cleanup_user
 
 
 # ---------------- helpers ----------------
-def _fresh_user_session(base_url):
-    s = requests.Session()
-    s.headers.update({"Content-Type": "application/json"})
+@pytest.fixture()
+def fresh_session():
+    # Registration alone no longer issues a session (routes/auth.py: hard
+    # email-verify gate) — must verify + log in separately, unlike the old
+    # architecture this test predates.
     email = f"proftest_{uuid.uuid4().hex[:10]}@pixelgarage.io"
-    r = s.post(f"{base_url}/api/auth/register",
-               json={"email": email, "password": "Prof1234!",
-                     "name": "TEST Profile"})
-    assert r.status_code == 200, f"register failed: {r.status_code} {r.text}"
-    return s, email
+    register_and_verify(email, name="TEST Profile")
+    s = login_session(email)
+    yield s, email
+    _run(_cleanup_user(email))
 
 
 # ---------------- demo user profile ----------------
@@ -37,8 +41,8 @@ class TestDemoProfileLoads:
             assert k in data, f"missing key {k}"
 
         # user block
-        assert data["user"]["email"] == "demo@pixelgarage.app"
-        assert data["user"]["name"] == "Demo Driver"
+        assert data["user"]["email"] == demo_client.email
+        assert data["user"]["name"]
 
         # stats block
         stats = data["stats"]
@@ -60,8 +64,8 @@ class TestDemoProfileLoads:
 
 # ---------------- fresh user profile ----------------
 class TestFreshUserProfileLoads:
-    def test_fresh_profile_200_zero_scans_all_locked(self, base_url):
-        s, email = _fresh_user_session(base_url)
+    def test_fresh_profile_200_zero_scans_all_locked(self, fresh_session, base_url):
+        s, email = fresh_session
         r = s.get(f"{base_url}/api/profile")
         assert r.status_code == 200, r.text
         data = r.json()
@@ -78,8 +82,8 @@ class TestFreshUserProfileLoads:
         for b in data["badges"]:
             assert b["earned"] is False, f"badge {b['id']} unexpectedly earned"
 
-    def test_fresh_garage_200_empty(self, base_url):
-        s, _ = _fresh_user_session(base_url)
+    def test_fresh_garage_200_empty(self, fresh_session, base_url):
+        s, _ = fresh_session
         r = s.get(f"{base_url}/api/garage")
         assert r.status_code == 200
         assert r.json() == []

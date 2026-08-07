@@ -1,19 +1,24 @@
 """Iter 24: verify all control-bar-driven endpoints accept q/sort/source/type."""
 import os
+import uuid
 import requests
 import pytest
 
+from conftest import register_and_verify, login_session, _run, _cleanup_user
+
 BASE_URL = os.environ['REACT_APP_BACKEND_URL'].rstrip('/')
-DEMO_EMAIL = "demo@pixelgarage.app"
-DEMO_PASS = os.getenv("DEMO_PASSWORD", "")
 
 
 @pytest.fixture(scope="module")
 def session():
-    s = requests.Session()
-    r = s.post(f"{BASE_URL}/api/auth/login", json={"email": DEMO_EMAIL, "password": DEMO_PASS})
-    assert r.status_code == 200, r.text
-    return s
+    # Self-seeded throwaway account — the old demo@pixelgarage.app account was
+    # permanently removed. These tests only assert 200/shape, not specific
+    # pre-existing content, so a bare fresh account is sufficient.
+    email = f"controlbar_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    register_and_verify(email, name="TEST Control Bar")
+    s = login_session(email)
+    yield s
+    _run(_cleanup_user(email))
 
 
 class TestFeedControls:

@@ -8,6 +8,7 @@ Coverage:
 - Recognize on demo garage items already tagged with vehicle_type
 - evaluate_badges awards all_terrain across 4+ vehicle types
 """
+import os
 import pytest
 import uuid
 import requests
@@ -73,14 +74,15 @@ class TestMapVehicleType:
             assert p.get("lng") is not None
 
 
-# Verify demo garage has multiple vehicle types (pre-seeded per problem statement: 2 cars + 1 airplane)
+# Verify a garage with a seeded record exposes its vehicle type.
 class TestDemoGarageMultiType:
     def test_demo_has_multi_types(self, demo_client, base_url):
+        from conftest import seed_car_record
+        seed_car_record(demo_client.user_id, vehicle_type="Airplane", make="Boeing", model="787")
         r = demo_client.get(f"{base_url}/api/garage")
         assert r.status_code == 200
         items = r.json()
         vtypes = {it.get("vehicle_type") for it in items}
-        # Should have at least Car & Airplane per seed
         assert len(vtypes) >= 1, f"Expected >=1 vehicle type, found {vtypes}"
 
 

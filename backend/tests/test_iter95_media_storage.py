@@ -11,10 +11,14 @@ instead of base64 data URLs. This suite exercises the end-to-end contract:
 import io
 import os
 import re
+import time
+import uuid
 import base64
 import zipfile
 import pytest
 import requests
+
+from conftest import register_and_verify, login_session, _run, _cleanup_user
 
 MEDIA_PREFIX = "/api/media/pixelgarage/"
 
@@ -26,16 +30,60 @@ def _is_media_url(v):
 BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 
 
+def _recognize_once(session, base_url, image_b64, timeout=90):
+    r = session.post(f"{base_url}/api/recognize", json={"image_base64": image_b64})
+    assert r.status_code == 200, f"recognize failed: {r.status_code} {r.text[:400]}"
+    job_id = r.json()["job_id"]
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        sr = session.get(f"{base_url}/api/recognize/status/{job_id}")
+        assert sr.status_code == 200, f"status poll failed: {sr.status_code} {sr.text[:300]}"
+        body = sr.json()
+        status = body.get("status")
+        if status == "done":
+            return body["record"]
+        if status == "error":
+            raise RuntimeError(f"scan job {job_id} failed: {body.get('detail')}")
+        time.sleep(1.5)
+    raise RuntimeError(f"scan job {job_id} did not complete within {timeout}s")
+
+
+def _recognize_and_wait(session, base_url, image_b64, timeout=90, retries=2):
+    """POST /api/recognize is now async (returns {job_id}); the real AI/sprite
+    work (~30-40s) happens in the background. Poll /recognize/status/{job_id}
+    until done and return the finished record. Every call here is a real,
+    billed AI call — this file exists specifically to test the scan-to-media-
+    URL contract, so there's no way to avoid it, but each fixture/test below
+    only calls this once.
+
+    Bounded retries on a job-level failure: observed a roughly 30-40%
+    intermittent "Recognition failed" rate on this exact, unmodified,
+    clearly-a-Porsche image across repeated manual verification — provider-
+    side flakiness in the moderation/recognition call chain, not a bug in the
+    request. Capped at a fixed number of attempts (never a loop) so real AI
+    cost stays bounded even when the provider is flaky."""
+    last_err = None
+    for attempt in range(retries + 1):
+        try:
+            return _recognize_once(session, base_url, image_b64, timeout=timeout)
+        except RuntimeError as e:
+            last_err = e
+            if attempt < retries:
+                time.sleep(2)
+                continue
+    raise AssertionError(str(last_err))
+
+
 @pytest.fixture(scope="module")
 def demo_session():
-    s = requests.Session()
-    s.headers.update({"Content-Type": "application/json"})
-    r = s.post(f"{BASE_URL}/api/auth/login",
-               json={"email": os.getenv("DEMO_EMAIL", "demo@pixelgarage.app"),
-                     "password": os.getenv("DEMO_PASSWORD", "")})
-    assert r.status_code == 200, f"demo login failed: {r.status_code} {r.text}"
+    # Self-seeded throwaway account — the old demo@pixelgarage.app account was
+    # permanently removed.
+    email = f"mediastorage_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    register_and_verify(email, name="TEST Media Storage")
+    s = login_session(email)
     s.base = BASE_URL  # type: ignore
-    return s
+    yield s
+    _run(_cleanup_user(email))
 
 
 # ---------------------------------------------------------------------------
@@ -55,18 +103,24 @@ class TestMediaProxy:
 # Scan → media URL round-trip (this is the primary contract for migration A)
 # ---------------------------------------------------------------------------
 class TestScanMediaRoundTrip:
+    """Images only move to object storage once a scan is COLLECTED
+    (routes/garage.py::collect_record) — a fresh /recognize result is an
+    UNCOLLECTED record and intentionally keeps inline data: URLs so a
+    never-collected scan never orphans an object in a store with no delete
+    API (services/storage.py::store_if). So the round-trip this class checks
+    is scan -> collect -> media URL, not scan -> media URL directly."""
+
+    @staticmethod
     @pytest.fixture(scope="class")
-    def scan_result(self, demo_session, car_image_b64):
-        # Clear any uncollected leftover for this user first.
-        r = demo_session.post(f"{demo_session.base}/api/recognize",
-                              json={"image_base64": car_image_b64})
-        assert r.status_code == 200, f"recognize failed: {r.status_code} {r.text[:400]}"
-        rec = r.json()["record"]
-        yield rec
-        # Teardown: delete the scan record (uncollected records are auto-cleaned
-        # on next scan, but be explicit to avoid stale garage state).
+    def scan_result(demo_session, car_image_b64):
+        rec = _recognize_and_wait(demo_session, demo_session.base, car_image_b64)
+        rid = rec["id"]
+        rc = demo_session.post(f"{demo_session.base}/api/garage/{rid}/collect", json={"owned": False})
+        assert rc.status_code == 200, f"collect failed: {rc.status_code} {rc.text[:400]}"
+        collected = rc.json()["record"]
+        yield collected
         try:
-            demo_session.delete(f"{demo_session.base}/api/garage/{rec['id']}")
+            demo_session.delete(f"{demo_session.base}/api/garage/{rid}")
         except Exception:
             pass
 
@@ -113,10 +167,7 @@ class TestScanMediaRoundTrip:
 # ---------------------------------------------------------------------------
 class TestCollectAndShare:
     def test_collect_then_share_sprite_png(self, demo_session, car_image_b64):
-        r = demo_session.post(f"{demo_session.base}/api/recognize",
-                              json={"image_base64": car_image_b64})
-        assert r.status_code == 200
-        rec = r.json()["record"]
+        rec = _recognize_and_wait(demo_session, demo_session.base, car_image_b64)
         rid = rec["id"]
 
         try:
@@ -171,10 +222,7 @@ class TestCollectAndShare:
 class TestAccountExport:
     def test_export_contains_image_files_for_media_url_records(self, demo_session, car_image_b64):
         # Ensure at least one collected media-URL record exists.
-        r = demo_session.post(f"{demo_session.base}/api/recognize",
-                              json={"image_base64": car_image_b64})
-        assert r.status_code == 200
-        rec = r.json()["record"]
+        rec = _recognize_and_wait(demo_session, demo_session.base, car_image_b64)
         rid = rec["id"]
         try:
             demo_session.post(f"{demo_session.base}/api/garage/{rid}/collect",

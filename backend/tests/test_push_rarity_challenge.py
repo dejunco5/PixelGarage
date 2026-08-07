@@ -7,6 +7,9 @@ import pytest
 import requests
 from pymongo import MongoClient
 
+from services.challenge import active_challenge
+from spotlights import _BODY_KEYWORDS, KEI_MODELS
+
 
 MONGO_URL = os.environ["MONGO_URL"]
 DB_NAME = os.environ["DB_NAME"]
@@ -20,10 +23,10 @@ def mongo():
 
 
 @pytest.fixture(scope="module")
-def demo_user_id(mongo):
-    u = mongo.users.find_one({"email": "demo@pixelgarage.app"}, {"user_id": 1, "_id": 0})
-    assert u, "demo user must exist"
-    return u["user_id"]
+def demo_user_id(demo_client):
+    # The old demo@pixelgarage.app account was permanently removed; use the
+    # self-seeded throwaway demo_client's own id instead.
+    return demo_client.user_id
 
 
 # ---- Web Push ---------------------------------------------------------------
@@ -186,84 +189,79 @@ class TestChallenge:
         assert "total" in d and "target" in d
 
     def test_challenge_seeded_progress(self, demo_client, base_url, mongo, demo_user_id):
-        # Read the active challenge first, then seed matching data
+        # Read the active challenge first, then seed matching data. Built
+        # generically from the live CHALLENGES catalogue (services/challenge.py)
+        # rather than a hardcoded id->criteria map, since that catalogue has
+        # grown well past the handful of ids this test originally covered and
+        # now includes criteria (vehicle_type/color/body/age_min/kei/livery,
+        # route tag/source/distance-metric) the old per-id branches never set.
         r = demo_client.get(f"{base_url}/api/community/challenge")
         assert r.status_code == 200
         before = r.json()
 
-        from datetime import datetime as _dt, timezone as _tz
-        now = _dt.now(_tz.utc)
-        now_iso = now.isoformat()
-        active_id = before["id"]
-        kind = before["kind"]
+        ch = active_challenge()
+        assert ch["id"] == before["id"], "active_challenge() must match the API's active challenge"
+
+        now_iso = datetime.now(timezone.utc).isoformat()
         seeded_car_ids = []
         seeded_route_ids = []
 
         try:
-            if kind == "scan":
-                # Determine what to seed based on challenge id
-                # We'll seed 5 records matching. Determine make/vehicle_type/color.
-                match_maker = None
-                make = None
-                vtype = "Car"
-                color = "blue"
-                if active_id == "exotic_hunt":
-                    make = "Ferrari"
-                elif active_id == "go_green":
-                    make = "Tesla"
-                elif active_id == "two_wheels":
-                    make = "Honda"; vtype = "Motorcycle"
-                elif active_id == "red_alert":
-                    make = "Toyota"; color = "red"
-                elif active_id == "keep_trucking":
-                    make = "Ford"; vtype = "Truck"
-                elif active_id == "jdm_week":
-                    make = "Toyota"
-                elif active_id == "german_week":
-                    make = "BMW"
-                else:
-                    make = "Toyota"
+            if ch["kind"] == "scan":
+                doc = {
+                    "user_id": demo_user_id,
+                    "make": "Toyota",
+                    "model": "Test",
+                    "vehicle_type": "Car",
+                    "color": "blue",
+                    "sprite_image": "data:image/png;base64,iVBOR",
+                    "collected": True,
+                    "created_at": now_iso,
+                }
+                if ch.get("make_in"):
+                    doc["make"] = list(ch["make_in"])[0]
+                if ch.get("vehicle_type"):
+                    doc["vehicle_type"] = ch["vehicle_type"]
+                if ch.get("color"):
+                    doc["color"] = ch["color"]
+                if ch.get("livery"):
+                    doc["livery"] = "TestLivery"
+                if ch.get("body"):
+                    doc["body_type"] = _BODY_KEYWORDS[ch["body"]][0]
+                if ch.get("age_min"):
+                    doc["year"] = str(datetime.now(timezone.utc).year - ch["age_min"] - 1)
+                if ch.get("kei"):
+                    mk, kws = next(iter(KEI_MODELS.items()))
+                    doc["make"] = mk
+                    doc["model"] = kws[0]
 
                 for _ in range(5):
                     cid = str(uuid.uuid4())
                     seeded_car_ids.append(cid)
-                    mongo.car_records.insert_one({
-                        "id": cid,
-                        "user_id": demo_user_id,
-                        "make": make,
-                        "model": "Test",
-                        "vehicle_type": vtype,
-                        "color": color,
-                        "sprite_image": "data:image/png;base64,iVBOR",
-                        "collected": True,
-                        "created_at": now_iso,
-                    })
+                    mongo.car_records.insert_one({"id": cid, **doc})
             else:  # route
-                # Seed 5 routes for the demo user in the current week
-                tag_needed = None
-                if active_id == "scenic_week":
-                    tag_needed = "scenic"
+                doc = {
+                    "user_id": demo_user_id,
+                    "name": "TEST Route",
+                    "distance_km": 20.0,
+                    "created_at": now_iso,
+                    "points": [],
+                }
+                if ch.get("tag"):
+                    doc["tags"] = [ch["tag"]]
+                if ch.get("source"):
+                    doc["source"] = ch["source"]
                 for _ in range(5):
                     rid = str(uuid.uuid4())
                     seeded_route_ids.append(rid)
-                    doc = {
-                        "id": rid,
-                        "user_id": demo_user_id,
-                        "name": "TEST Route",
-                        "distance_km": 20.0,
-                        "created_at": now_iso,
-                        "points": [],
-                    }
-                    if tag_needed:
-                        doc["tags"] = [tag_needed]
-                    mongo.routes.insert_one(doc)
+                    mongo.routes.insert_one({"id": rid, **doc})
 
             # Fetch again and verify total went up
             r = demo_client.get(f"{base_url}/api/community/challenge")
             assert r.status_code == 200
             after = r.json()
             # It's the same challenge id (deterministic ISO week)
-            assert after["id"] == active_id
+            assert after["id"] == ch["id"]
             assert after["total"] > before["total"], f"total should increase: before {before['total']} after {after['total']}"
             # me reflects demo user's contribution
             assert after["me"] >= before.get("me", 0)

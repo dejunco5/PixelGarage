@@ -14,16 +14,16 @@ The test creates ONE route and ONE event as the real demo user, verifies guest
 parity, then DELETES both so the live app is left untouched.
 """
 import os
+import uuid
 from datetime import datetime, timezone, timedelta
 
 import pytest
 import requests
 
+from conftest import register_and_verify, login_session, _run, _cleanup_user
+
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "http://localhost:8001").rstrip("/")
 API = f"{BASE_URL}/api"
-
-DEMO_EMAIL = "demo@pixelgarage.app"
-DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "")
 
 
 # ---------- session helpers ----------
@@ -35,14 +35,12 @@ def _guest_session():
 
 
 def _real_session():
-    s = requests.Session()
-    r = s.post(
-        f"{API}/auth/login",
-        json={"email": DEMO_EMAIL, "password": DEMO_PASSWORD},
-        timeout=30,
-    )
-    assert r.status_code == 200, f"real login failed: {r.status_code} {r.text[:300]}"
-    return s, r.json()
+    # Self-seeded throwaway account — the old demo@pixelgarage.app account was
+    # permanently removed.
+    email = f"guestparity_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    register_and_verify(email, name="TEST Guest Parity")
+    s = login_session(email)
+    return s, {"email": email, "user_id": s.user_id}
 
 
 # ---------- shared fixture: create route+event as real user, delete after ----------
@@ -98,6 +96,7 @@ def seeded_live_data():
         real.delete(f"{API}/events/{event_id}", timeout=20)
     except Exception as e:
         print(f"event cleanup error: {e}")
+    _run(_cleanup_user(real_me["email"]))
 
 
 # ---------- 1. Auth sanity ----------
@@ -110,7 +109,7 @@ class TestSessionsSanity:
     def test_real_not_guest(self, seeded_live_data):
         me = seeded_live_data["real"].get(f"{API}/auth/me").json()
         assert me.get("is_guest") is not True
-        assert (me.get("email") or "").lower() == DEMO_EMAIL
+        assert (me.get("email") or "").lower() == seeded_live_data["real_me"]["email"]
 
 
 # ---------- 2. Route parity ----------

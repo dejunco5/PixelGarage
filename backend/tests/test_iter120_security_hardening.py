@@ -13,7 +13,6 @@ from dotenv import load_dotenv
 from motor.motor_asyncio import AsyncIOMotorClient
 
 BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
-FOUNDER_EMAIL = "darkeyedjunco510@icloud.com"
 
 load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
 MONGO_URL = os.environ["MONGO_URL"]
@@ -23,6 +22,32 @@ DB_NAME = os.environ["DB_NAME"]
 @pytest.fixture(scope="module")
 def s():
     return requests.Session()
+
+
+@pytest.fixture(scope="module")
+def target_email():
+    """A throwaway, real (password-holding) account — NOT the user's own real
+    account. forgot-password sends a genuine email via Resend to a real
+    account's real inbox, and the unsubscribe tests directly mutate account
+    preferences via Mongo; both must never target darkeyedjunco510@icloud.com
+    (the actual user's real email address)."""
+    email = f"qa_iter120_unsub_{uuid.uuid4().hex[:10]}@example.com"
+    r = requests.post(f"{BASE_URL}/api/auth/register", json={
+        "email": email, "password": "TestPass9!", "name": "QA Unsub",
+        "accepted_terms": True,
+    })
+    assert r.status_code == 200, r.text
+    yield email
+
+    async def _cleanup():
+        client = AsyncIOMotorClient(MONGO_URL)
+        try:
+            await client[DB_NAME].users.delete_one({"email": email})
+            await client[DB_NAME].email_verifications.delete_many({"email": email})
+            await client[DB_NAME].password_resets.delete_many({"email": email})
+        finally:
+            client.close()
+    asyncio.run(_cleanup())
 
 
 # ---------- 1. Security headers ----------
@@ -56,19 +81,22 @@ def test_security_headers_on_session_and_body_intact(s):
 
 
 # ---------- 2. Forgot-password throttle ----------
-def test_forgot_password_generic_and_throttle(s):
+def test_forgot_password_generic_and_throttle(s, target_email):
     """Should return generic {ok:true} for existing + unknown emails,
     and 429 after cap (8/hr per IP). If prior runs hit the cap, we may see
     429 immediately — treat that as pass (documented in review)."""
     seen_ok = 0
     seen_429 = False
-    # Alternate a real founder email and an unknown example.com to prove
-    # both produce identical status codes (no enumeration).
+    # Alternate a real (throwaway) account email and an unknown example.com to
+    # prove both produce identical status codes (no enumeration). Using a real
+    # account here means /auth/forgot-password actually sends an email via
+    # Resend — target_email is a disposable @example.com account, never the
+    # user's own real address.
     emails = [
         f"unknown_{uuid.uuid4().hex[:8]}@example.com",
-        FOUNDER_EMAIL,
+        target_email,
         f"unknown_{uuid.uuid4().hex[:8]}@example.com",
-        FOUNDER_EMAIL,
+        target_email,
         f"unknown_{uuid.uuid4().hex[:8]}@example.com",
         f"unknown_{uuid.uuid4().hex[:8]}@example.com",
         f"unknown_{uuid.uuid4().hex[:8]}@example.com",
@@ -104,7 +132,7 @@ def test_register_returns_verification_sent(s):
     email = f"qa_iter120_{uuid.uuid4().hex[:10]}@example.com"
     r = s.post(
         f"{BASE_URL}/api/auth/register",
-        json={"email": email, "password": "TestPass9!", "name": "QaSec"},
+        json={"email": email, "password": "TestPass9!", "name": "QaSec", "accepted_terms": True},
     )
     assert r.status_code == 200, r.text
     body = r.json()
@@ -120,7 +148,7 @@ def test_register_returns_verification_sent(s):
             await client[DB_NAME].email_verifications.delete_many({"email": email})
         finally:
             client.close()
-    asyncio.get_event_loop().run_until_complete(_rm())
+    asyncio.run(_rm())
 
 
 def test_login_unverified_returns_403_email_unverified():
@@ -130,7 +158,7 @@ def test_login_unverified_returns_403_email_unverified():
     sess = requests.Session()
     r = sess.post(
         f"{BASE_URL}/api/auth/register",
-        json={"email": email, "password": pw, "name": "QaUnverified"},
+        json={"email": email, "password": pw, "name": "QaUnverified", "accepted_terms": True},
     )
     assert r.status_code == 200
 
@@ -150,7 +178,7 @@ def test_login_unverified_returns_403_email_unverified():
             await client[DB_NAME].email_verifications.delete_many({"email": email})
         finally:
             client.close()
-    asyncio.get_event_loop().run_until_complete(_rm())
+    asyncio.run(_rm())
 
 
 # ---------- 4. Unsubscribe GET/POST ----------
@@ -159,27 +187,27 @@ def _make_token(email: str) -> str:
     return _unsub_token(email)
 
 
-def test_unsubscribe_get_is_non_mutating(s):
+def test_unsubscribe_get_is_non_mutating(s, target_email):
     from services.email import _unsub_token
     import sys
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    token = _unsub_token(FOUNDER_EMAIL)
+    token = _unsub_token(target_email)
 
     async def _get_digest():
         client = AsyncIOMotorClient(MONGO_URL)
         try:
-            u = await client[DB_NAME].users.find_one({"email": FOUNDER_EMAIL})
+            u = await client[DB_NAME].users.find_one({"email": target_email})
             return ((u or {}).get("preferences") or {}).get("emailDigest")
         finally:
             client.close()
 
-    before = asyncio.get_event_loop().run_until_complete(_get_digest())
+    before = asyncio.run(_get_digest())
     r = s.get(f"{BASE_URL}/api/email/unsubscribe", params={"token": token})
     assert r.status_code == 200
     assert "Yes, unsubscribe" in r.text
     assert "form" in r.text.lower()
     # No mutation
-    after = asyncio.get_event_loop().run_until_complete(_get_digest())
+    after = asyncio.run(_get_digest())
     assert after == before, f"GET mutated emailDigest: {before} -> {after}"
 
 
@@ -189,16 +217,16 @@ def test_unsubscribe_get_invalid_token_400(s):
     assert "Link problem" in r.text
 
 
-def test_unsubscribe_post_mutates_and_restore():
+def test_unsubscribe_post_mutates_and_restore(target_email):
     import sys
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     from services.email import _unsub_token
-    token = _unsub_token(FOUNDER_EMAIL)
+    token = _unsub_token(target_email)
 
     async def _get():
         client = AsyncIOMotorClient(MONGO_URL)
         try:
-            u = await client[DB_NAME].users.find_one({"email": FOUNDER_EMAIL})
+            u = await client[DB_NAME].users.find_one({"email": target_email})
             return ((u or {}).get("preferences") or {}).get("emailDigest")
         finally:
             client.close()
@@ -207,34 +235,34 @@ def test_unsubscribe_post_mutates_and_restore():
         client = AsyncIOMotorClient(MONGO_URL)
         try:
             await client[DB_NAME].users.update_one(
-                {"email": FOUNDER_EMAIL},
+                {"email": target_email},
                 {"$set": {"preferences.emailDigest": val or "off"}},
             )
         finally:
             client.close()
 
-    original = asyncio.get_event_loop().run_until_complete(_get())
+    original = asyncio.run(_get())
 
     # Temporarily set to 'daily' so we can observe a mutation to 'off'
     async def _seed_daily():
         client = AsyncIOMotorClient(MONGO_URL)
         try:
             await client[DB_NAME].users.update_one(
-                {"email": FOUNDER_EMAIL},
+                {"email": target_email},
                 {"$set": {"preferences.emailDigest": "daily"}},
             )
         finally:
             client.close()
-    asyncio.get_event_loop().run_until_complete(_seed_daily())
+    asyncio.run(_seed_daily())
 
     try:
         r = requests.post(f"{BASE_URL}/api/email/unsubscribe", params={"token": token})
         assert r.status_code == 200, r.text
-        after = asyncio.get_event_loop().run_until_complete(_get())
+        after = asyncio.run(_get())
         assert after == "off", f"POST did not set emailDigest to off (got {after})"
     finally:
         # Restore original ("off" per task instructions)
-        asyncio.get_event_loop().run_until_complete(_restore("off"))
+        asyncio.run(_restore("off"))
 
 
 def test_unsubscribe_post_invalid_token_400():
@@ -242,12 +270,12 @@ def test_unsubscribe_post_invalid_token_400():
     assert r.status_code == 400
 
 
-def test_unsubscribe_post_not_blocked_by_demo_readonly():
+def test_unsubscribe_post_not_blocked_by_demo_readonly(target_email):
     """Login-free POST must not return 403 demo_readonly/csrf_failed."""
     import sys
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     from services.email import _unsub_token
-    token = _unsub_token(FOUNDER_EMAIL)
+    token = _unsub_token(target_email)
     # Fresh session (no cookies)
     r = requests.post(f"{BASE_URL}/api/email/unsubscribe", params={"token": token})
     assert r.status_code == 200, f"Expected 200, got {r.status_code}: {r.text[:300]}"
@@ -256,9 +284,9 @@ def test_unsubscribe_post_not_blocked_by_demo_readonly():
         client = AsyncIOMotorClient(MONGO_URL)
         try:
             await client[DB_NAME].users.update_one(
-                {"email": FOUNDER_EMAIL},
+                {"email": target_email},
                 {"$set": {"preferences.emailDigest": "off"}},
             )
         finally:
             client.close()
-    asyncio.get_event_loop().run_until_complete(_restore())
+    asyncio.run(_restore())

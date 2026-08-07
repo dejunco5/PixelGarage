@@ -18,10 +18,10 @@ from datetime import datetime, timezone
 import pytest
 from pymongo import MongoClient
 
+from conftest import register_and_verify, login_session, _run, _cleanup_user
 
 MONGO_URL = os.environ["MONGO_URL"]
 DB_NAME = os.environ["DB_NAME"]
-FOUNDER_ID = "user_f8004ab93c98"
 
 TINY_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABAQMAAAAl21bKAAAAA1BMVEUAAACnej3aAAAAAXRSTlMAQObYZgAAAAtJREFUCJljYAAAAAIAAeIhvDMAAAAASUVORK5CYII="
 
@@ -34,10 +34,21 @@ def mongo():
 
 
 @pytest.fixture(scope="module")
-def demo_user_id(mongo):
-    u = mongo.users.find_one({"email": "demo@pixelgarage.app"}, {"user_id": 1, "_id": 0})
-    assert u, "demo user must exist"
-    return u["user_id"]
+def demo_client():
+    # This file directly force-writes xp/level/earned_badges to a canonical
+    # baseline via Mongo — a dedicated self-seeded throwaway account (not the
+    # shared session-scoped conftest demo_client) so those destructive resets
+    # can never race with or clobber other test files sharing that fixture.
+    email = f"xplevels_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    register_and_verify(email, name="TEST XP Levels")
+    s = login_session(email)
+    yield s
+    _run(_cleanup_user(email))
+
+
+@pytest.fixture(scope="module")
+def demo_user_id(demo_client):
+    return demo_client.user_id
 
 
 def _restore_demo_baseline(mongo, demo_user_id):
@@ -332,8 +343,8 @@ class TestLevelUpCrossing:
 # ---- Public profile includes level ------------------------------------------
 
 class TestPublicProfileLevel:
-    def test_public_profile_has_level_object(self, demo_client, base_url):
-        r = demo_client.get(f"{base_url}/api/users/{FOUNDER_ID}/public")
+    def test_public_profile_has_level_object(self, demo_client, base_url, demo_user_id):
+        r = demo_client.get(f"{base_url}/api/users/{demo_user_id}/public")
         assert r.status_code == 200, r.text
         data = r.json()
         assert "level" in data, "public profile missing 'level' object"

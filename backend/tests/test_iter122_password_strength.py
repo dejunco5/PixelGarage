@@ -39,7 +39,7 @@ DB_NAME = os.environ["DB_NAME"]
 
 # ---------- helpers ----------
 def _run(coro):
-    return asyncio.get_event_loop().run_until_complete(coro)
+    return asyncio.run(coro)
 
 
 async def _cleanup_email(email: str):
@@ -118,7 +118,7 @@ def test_register_rejects_weak_passwords_and_creates_no_user():
         for label, pw in WEAK_CASES:
             r = requests.post(
                 f"{BASE_URL}/api/auth/register",
-                json={"email": email, "password": pw, "name": "QaPwReg"},
+                json={"email": email, "password": pw, "name": "QaPwReg", "accepted_terms": True},
             )
             assert r.status_code == 400, f"[{label}] expected 400, got {r.status_code}: {r.text}"
             body = r.json()
@@ -134,7 +134,7 @@ def test_register_rejects_weak_passwords_and_creates_no_user():
         try:
             r = requests.post(
                 f"{BASE_URL}/api/auth/register",
-                json={"email": js_email, "password": f"{local}99xY", "name": "John"},
+                json={"email": js_email, "password": f"{local}99xY", "name": "John", "accepted_terms": True},
             )
             # johnsmith99xY — contains local-part → weak
             assert r.status_code == 400, r.text
@@ -147,7 +147,7 @@ def test_register_rejects_weak_passwords_and_creates_no_user():
         strong = "Tr0ub4dour&Spark"
         r = requests.post(
             f"{BASE_URL}/api/auth/register",
-            json={"email": email, "password": strong, "name": "QaPwReg"},
+            json={"email": email, "password": strong, "name": "QaPwReg", "accepted_terms": True},
         )
         assert r.status_code == 200, r.text
         assert r.json() == {"status": "verification_sent", "email": email}
@@ -167,7 +167,7 @@ def test_reset_password_weak_gate_does_not_consume_token():
         # Create + verify
         r = requests.post(
             f"{BASE_URL}/api/auth/register",
-            json={"email": email, "password": initial_pw, "name": "QaPwReset"},
+            json={"email": email, "password": initial_pw, "name": "QaPwReset", "accepted_terms": True},
         )
         assert r.status_code == 200, r.text
         _run(_mark_verified(email))
@@ -253,7 +253,7 @@ def test_change_password_weak_and_strong_paths():
     try:
         r = requests.post(
             f"{BASE_URL}/api/auth/register",
-            json={"email": email, "password": initial_pw, "name": "QaPwChg"},
+            json={"email": email, "password": initial_pw, "name": "QaPwChg", "accepted_terms": True},
         )
         assert r.status_code == 200, r.text
         _run(_mark_verified(email))
@@ -324,7 +324,7 @@ def test_regression_register_verify_login_still_works():
     try:
         r = requests.post(
             f"{BASE_URL}/api/auth/register",
-            json={"email": email, "password": pw, "name": "QaPwReg2"},
+            json={"email": email, "password": pw, "name": "QaPwReg2", "accepted_terms": True},
         )
         assert r.status_code == 200, r.text
         assert r.json() == {"status": "verification_sent", "email": email}

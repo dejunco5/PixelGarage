@@ -1,13 +1,20 @@
-"""Security hardening pass (SEC-001, SEC-002, SEC-003, admin regex, XFF lockout, profile picture)."""
+"""Security hardening pass (SEC-001, SEC-002, SEC-003, admin regex, XFF lockout, profile picture).
+
+AI-cost note: /api/recognize triggers a real background Gemini call on any
+request that passes validation and the monthly-ceiling gate, regardless of
+whether the caller polls for the result. Only test_valid_tiny_png_accepted
+below is allowed to reach that point (one real call); every other test either
+fails validation before dispatch or is rejected by the ceiling gate before
+any AI work is scheduled.
+"""
 import os
 import io
-import re
 import time
 import base64
 import uuid
 import asyncio
-import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -15,6 +22,9 @@ import requests
 from PIL import Image
 from pymongo import MongoClient
 from dotenv import load_dotenv
+
+from conftest import register_and_verify, login_session, _run, _cleanup_user
+from core.config import SCAN_MONTHLY_CEILING, TRUSTED_PROXY_HOPS
 
 # --- config ------------------------------------------------------------------
 BACKEND_ENV = Path(__file__).resolve().parent.parent.parent / "frontend" / ".env"
@@ -25,10 +35,6 @@ API = f"{BASE_URL}/api"
 load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
 MONGO_URL = os.environ["MONGO_URL"]
 DB_NAME = os.environ["DB_NAME"]
-
-DEMO_EMAIL = "demo@pixelgarage.app"
-DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "")
-FREE_SCAN_LIMIT = 20
 
 mongo_client = MongoClient(MONGO_URL)
 mdb = mongo_client[DB_NAME]
@@ -42,11 +48,13 @@ def _tiny_png_b64(w=32, h=32) -> str:
     return base64.b64encode(buf.getvalue()).decode("ascii")
 
 
-def _demo_session() -> requests.Session:
-    s = requests.Session()
-    r = s.post(f"{API}/auth/login", json={"email": DEMO_EMAIL, "password": DEMO_PASSWORD}, timeout=15)
-    assert r.status_code == 200, f"demo login failed: {r.status_code} {r.text[:200]}"
-    return s
+def _new_session(name="TEST Security"):
+    """Self-seeded throwaway account — the old demo@pixelgarage.app account
+    was permanently removed. Returns (session, email)."""
+    email = f"sechardening_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    register_and_verify(email, name=name)
+    s = login_session(email)
+    return s, email
 
 
 def _guest_session() -> requests.Session:
@@ -87,92 +95,110 @@ class TestSEC001VehicleInfoGuestLock:
 
 # --- SEC-003: image ingestion bounds ----------------------------------------
 class TestSEC003ImageValidation:
-    def setup_method(self):
-        self.sess = _demo_session()
-        me = self.sess.get(f"{API}/auth/me", timeout=10).json()
-        self.uid = me["user_id"]
+    # setup_class/teardown_class (not setup_method): one registration shared
+    # across this class's 3 tests, not one per test — REGISTER_MAX_PER_IP is a
+    # real per-hour constraint and this file already registers several
+    # throwaway accounts across its other classes.
+    @classmethod
+    def setup_class(cls):
+        cls.sess, cls.email = _new_session()
+        me = cls.sess.get(f"{API}/auth/me", timeout=10).json()
+        cls.uid = me["user_id"]
 
-    def teardown_method(self):
-        mdb.car_records.delete_many({"user_id": self.uid, "collected": False})
-        mdb.scan_jobs.delete_many({"user_id": self.uid})
-        # Only clear the scan_events created by *this* test's jobs
-        mdb.scan_events.delete_many({"user_id": self.uid, "job_id": {"$exists": True}})
+    @classmethod
+    def teardown_class(cls):
+        mdb.car_records.delete_many({"user_id": cls.uid, "collected": False})
+        mdb.scan_jobs.delete_many({"user_id": cls.uid})
+        mdb.scan_events.delete_many({"user_id": cls.uid, "job_id": {"$exists": True}})
+        _run(_cleanup_user(cls.email))
 
     def test_valid_tiny_png_accepted(self):
+        # The only test in this file that reaches real AI dispatch (1 call).
         r = self.sess.post(f"{API}/recognize", json={"image_base64": _tiny_png_b64()}, timeout=15)
         assert r.status_code == 200, r.text
         data = r.json()
         assert "job_id" in data and data.get("status") == "processing"
 
     def test_non_image_base64_rejected(self):
+        # Fails validate_image() before any AI dispatch -> no AI cost.
         garbage_b64 = base64.b64encode(b"AAAAAAAAAAAAAAA").decode()
         r = self.sess.post(f"{API}/recognize", json={"image_base64": garbage_b64}, timeout=15)
         assert r.status_code == 400, f"expected 400, got {r.status_code} {r.text}"
 
     def test_non_base64_garbage_rejected(self):
+        # Fails validate_image() before any AI dispatch -> no AI cost.
         r = self.sess.post(f"{API}/recognize", json={"image_base64": "!!!notbase64!!!"}, timeout=15)
         assert r.status_code == 400, f"expected 400, got {r.status_code} {r.text}"
 
 
-# --- SEC-002: free-scan quota race ------------------------------------------
-class TestSEC002ConcurrencyRace:
-    """The critical regression: burst N>1 recognize requests when priming is at
-    FREE_SCAN_LIMIT-1 (=19). Exactly ONE should return 200/job_id, others 402,
-    AND scan_events count for the user must be EXACTLY 20 (no over-count)."""
+# --- SEC-002: monthly scan ceiling -------------------------------------------
+class TestSEC002MonthlyCeiling:
+    """Scanning itself is now unlimited (routes/scan.py: 'Scanning is unlimited
+    for all users — Pro's only benefit is removing ads'); the old FREE_SCAN_LIMIT
+    exactly-one-admitted concurrency race this class used to test no longer
+    exists as a mechanism — there is no per-request quota reservation to race
+    below the ceiling. What remains, and is still worth testing, is the
+    per-user monthly cost-backstop (SCAN_MONTHLY_CEILING): once a user is AT
+    the ceiling, /recognize must reject with 429 BEFORE image validation or AI
+    dispatch, so this test costs zero real AI calls — the ceiling check
+    (routes/scan.py) runs before validate_image()."""
+
+    @classmethod
+    def setup_class(cls):
+        cls.sess, cls.email = _new_session()
+        me = cls.sess.get(f"{API}/auth/me", timeout=10).json()
+        cls.uid = me["user_id"]
+        # scan_limit is no longer surfaced per-user (uniform ceiling applies to everyone).
+        assert me.get("scan_limit") is None
+
+    @classmethod
+    def teardown_class(cls):
+        mdb.scan_events.delete_many({"user_id": cls.uid})
+        mdb.scan_jobs.delete_many({"user_id": cls.uid})
+        mdb.car_records.delete_many({"user_id": cls.uid})
+        _run(_cleanup_user(cls.email))
 
     def setup_method(self):
-        # Fresh isolated user
-        self.email = f"test_sec002_{uuid.uuid4().hex[:8]}@example.com"
-        self.password = os.getenv("TEST_USER_PASSWORD") or ("Qa" + uuid.uuid4().hex[:12] + "!7")
-        self.sess = requests.Session()
-        r = self.sess.post(
-            f"{API}/auth/register",
-            json={"email": self.email, "password": self.password, "name": "Sec002 Tester"},
-            timeout=15,
-        )
-        assert r.status_code == 200, r.text
-        me = self.sess.get(f"{API}/auth/me", timeout=10).json()
-        self.uid = me["user_id"]
-        assert me.get("scan_limit") == FREE_SCAN_LIMIT
-
-        # Prime 19 fake scan_events for this month
-        from datetime import datetime, timezone
-        now = datetime.now(timezone.utc)
-        docs = [
-            {
-                "user_id": self.uid,
-                "created_at": now.isoformat(),
-                "ts": now,
-                # No job_id — these are "past" completed scans
-            }
-            for _ in range(19)
-        ]
-        mdb.scan_events.insert_many(docs)
-        assert mdb.scan_events.count_documents({"user_id": self.uid}) == 19
-
-    def teardown_method(self):
+        # Prime scan_events to exactly the ceiling for this month, fresh per test.
         mdb.scan_events.delete_many({"user_id": self.uid})
-        mdb.scan_jobs.delete_many({"user_id": self.uid})
-        mdb.car_records.delete_many({"user_id": self.uid})
-        mdb.user_sessions.delete_many({"user_id": self.uid})
-        mdb.users.delete_one({"user_id": self.uid})
+        now = datetime.now(timezone.utc)
+        docs = [{"user_id": self.uid, "created_at": now.isoformat(), "ts": now}
+                for _ in range(SCAN_MONTHLY_CEILING)]
+        mdb.scan_events.insert_many(docs)
+        assert mdb.scan_events.count_documents({"user_id": self.uid}) == SCAN_MONTHLY_CEILING
 
-    def test_concurrent_burst_only_one_admitted(self):
-        # Fire 8 parallel requests
-        img = _tiny_png_b64()
-        cookies = self.sess.cookies
+    def test_at_ceiling_rejected_before_ai_dispatch(self):
+        # Garbage payload on purpose: if the ceiling gate is ever reordered
+        # after image validation, this would 400 instead of 429 and the test
+        # would fail loudly rather than silently spending an AI call.
+        r = self.sess.post(f"{API}/recognize", json={"image_base64": "not-a-real-image"}, timeout=15)
+        assert r.status_code == 429, f"expected 429 at ceiling, got {r.status_code} {r.text}"
+
+        events_count = mdb.scan_events.count_documents({"user_id": self.uid})
+        assert events_count == SCAN_MONTHLY_CEILING, (
+            f"a rejected-at-ceiling request must not reserve a scan_event, "
+            f"got {events_count} (expected {SCAN_MONTHLY_CEILING})"
+        )
+
+    def test_concurrent_burst_at_ceiling_all_rejected(self):
+        # No per-request reservation exists below the ceiling anymore, so the
+        # only concurrency property left to verify is that a burst AT the
+        # ceiling is uniformly rejected (no request slips through), still
+        # without spending any real AI calls (garbage image, same as above).
+        csrf = self.sess.headers.get("X-CSRF-Token", "")
 
         def fire(i):
             try:
                 r = requests.post(
                     f"{API}/recognize",
-                    json={"image_base64": img},
-                    cookies=cookies,
+                    json={"image_base64": "not-a-real-image"},
+                    cookies=self.sess.cookies,
+                    headers={"X-CSRF-Token": csrf},
                     timeout=20,
                 )
-                return (i, r.status_code, r.text[:200])
+                return (i, r.status_code)
             except Exception as e:
-                return (i, "ERR", str(e))
+                return (i, "ERR")
 
         results = []
         with ThreadPoolExecutor(max_workers=8) as ex:
@@ -181,33 +207,21 @@ class TestSEC002ConcurrencyRace:
                 results.append(f.result())
 
         codes = [r[1] for r in results]
-        print(f"[SEC-002] response codes: {codes}")
-
-        ok_count = sum(1 for c in codes if c == 200)
-        over_count = sum(1 for c in codes if c == 402)
-
-        # Give the worker a moment to record any refunds on failed jobs
-        time.sleep(2)
-
-        events_count = mdb.scan_events.count_documents({"user_id": self.uid})
-        print(f"[SEC-002] ok={ok_count} over={over_count} scan_events={events_count}")
-
-        assert ok_count == 1, f"expected exactly 1 admitted request, got {ok_count}. codes={codes}"
-        assert over_count == 7, f"expected 7 quota-exceeded, got {over_count}. codes={codes}"
-        assert events_count == 20, (
-            f"scan_events must converge to EXACTLY 20 (prime 19 + 1 admitted), got {events_count}"
-        )
+        assert all(c == 429 for c in codes), f"expected all 429 at ceiling, got {codes}"
 
 
 # --- Admin regex escaping (P3) ----------------------------------------------
 class TestAdminRegexEscape:
-    def setup_method(self):
-        # Elevate demo to admin
-        mdb.users.update_one({"email": DEMO_EMAIL}, {"$set": {"is_admin": True}})
-        self.sess = _demo_session()
+    @classmethod
+    def setup_class(cls):
+        cls.sess, cls.email = _new_session(name="TEST Admin Regex")
+        mdb.users.update_one({"email": cls.email}, {"$set": {"is_admin": True}})
+        # Re-login so /auth/me and downstream admin checks see the fresh flag.
+        cls.sess = login_session(cls.email)
 
-    def teardown_method(self):
-        mdb.users.update_one({"email": DEMO_EMAIL}, {"$unset": {"is_admin": ""}})
+    @classmethod
+    def teardown_class(cls):
+        _run(_cleanup_user(cls.email))
 
     def test_regex_wildcard_literal_zero_matches(self):
         # '.*' url-encoded — must return 0 users since escaped
@@ -217,10 +231,11 @@ class TestAdminRegexEscape:
         assert len(users) == 0, f"'.*' literal should match 0 users, got {len(users)}"
 
     def test_regex_normal_search_still_matches(self):
-        r = self.sess.get(f"{API}/admin/users", params={"search": "demo"}, timeout=15)
+        term = self.email.split("@")[0][:12]
+        r = self.sess.get(f"{API}/admin/users", params={"search": term}, timeout=15)
         assert r.status_code == 200, r.text
         users = r.json().get("users", [])
-        assert any(u.get("email") == DEMO_EMAIL for u in users), "demo account should match 'demo'"
+        assert any(u.get("email") == self.email for u in users), f"own account should match '{term}'"
 
     def test_redos_input_returns_fast(self):
         t0 = time.time()
@@ -234,17 +249,37 @@ class TestAdminRegexEscape:
 class TestLoginLockoutXFF:
     def setup_method(self):
         _clear_lockout()
+        self.email = f"sechardening_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+        register_and_verify(self.email, name="TEST Lockout XFF")
 
     def teardown_method(self):
         _clear_lockout()
+        _run(_cleanup_user(self.email))
 
     def test_lockout_triggers_and_xff_spoof_cannot_bypass(self):
+        # _client_ip() (routes/auth.py) reads the entry TRUSTED_PROXY_HOPS from
+        # the RIGHT of X-Forwarded-For — i.e. only the value a real trusted
+        # proxy appended, never a client-supplied leftmost value. Locally
+        # there's no real proxy prepending those trusted hops, so a bare
+        # "X-Forwarded-For: 1.2.3.4" with too few segments falls through to
+        # index 0 and IS trusted (len(parts) - TRUSTED_PROXY_HOPS clamps to 0)
+        # — that's an artifact of not having a real ingress in front of this
+        # test run, not a bypass of the actual protection. To exercise the
+        # real code path, every request (baseline AND the "spoof" attempt)
+        # carries a full TRUSTED_PROXY_HOPS-deep chain with the SAME trusted
+        # segment; only the untrusted leftmost, client-supplied value differs.
+        trusted_hops = [f"203.0.113.{i}" for i in range(10, 10 + TRUSTED_PROXY_HOPS)]
+
+        def xff(claimed_client_ip):
+            return ", ".join([claimed_client_ip] + trusted_hops)
+
         s = requests.Session()
-        # 5 wrong-password attempts
+        # 5 wrong-password attempts, all behind the same trusted hop chain.
         for i in range(5):
             r = s.post(
                 f"{API}/auth/login",
-                json={"email": DEMO_EMAIL, "password": f"WrongPass{i}!"},
+                json={"email": self.email, "password": f"WrongPass{i}!"},
+                headers={"X-Forwarded-For": xff("9.9.9.9")},
                 timeout=10,
             )
             assert r.status_code == 401, f"attempt {i+1}: expected 401, got {r.status_code}"
@@ -252,34 +287,34 @@ class TestLoginLockoutXFF:
         # 6th attempt -> 429
         r6 = s.post(
             f"{API}/auth/login",
-            json={"email": DEMO_EMAIL, "password": "WrongAgain!"},
+            json={"email": self.email, "password": "WrongAgain!"},
+            headers={"X-Forwarded-For": xff("9.9.9.9")},
             timeout=10,
         )
         assert r6.status_code == 429, f"6th attempt expected 429, got {r6.status_code} {r6.text[:200]}"
 
-        # Try to bypass with spoofed leftmost X-Forwarded-For header
+        # Try to bypass by changing only the untrusted leftmost segment —
+        # the trusted hops (and therefore the computed real IP) are unchanged.
         r7 = s.post(
             f"{API}/auth/login",
-            json={"email": DEMO_EMAIL, "password": "WrongOnceMore!"},
-            headers={"X-Forwarded-For": "1.2.3.4"},
+            json={"email": self.email, "password": "WrongOnceMore!"},
+            headers={"X-Forwarded-For": xff("1.2.3.4")},
             timeout=10,
         )
         assert r7.status_code == 429, (
-            f"spoofed XFF must NOT reset lockout; expected 429, got {r7.status_code} {r7.text[:200]}"
+            f"spoofed leftmost XFF must NOT reset lockout; expected 429, got {r7.status_code} {r7.text[:200]}"
         )
 
 
 # --- Profile picture validation (P3) ----------------------------------------
 class TestProfilePictureValidation:
-    def setup_method(self):
-        self.sess = _demo_session()
-        # Save the original picture to restore after
-        me = self.sess.get(f"{API}/auth/me", timeout=10).json()
-        self.original_pic = me.get("picture")
+    @classmethod
+    def setup_class(cls):
+        cls.sess, cls.email = _new_session(name="TEST Profile Picture")
 
-    def teardown_method(self):
-        # Restore avatar to null via empty string
-        self.sess.put(f"{API}/profile", json={"picture": ""}, timeout=10)
+    @classmethod
+    def teardown_class(cls):
+        _run(_cleanup_user(cls.email))
 
     def test_external_url_rejected(self):
         r = self.sess.put(
@@ -312,14 +347,17 @@ class TestRegressionCoreReads:
         assert r.status_code == 200
         assert isinstance(r.json(), list)
 
-    def test_demo_login_and_me(self):
-        s = _demo_session()
-        me = s.get(f"{API}/auth/me", timeout=10)
-        assert me.status_code == 200
-        data = me.json()
-        assert data.get("email") == DEMO_EMAIL
-        assert "scans_used" in data
-        assert "scan_limit" in data
+    def test_login_and_me(self):
+        s, email = _new_session(name="TEST Regression")
+        try:
+            me = s.get(f"{API}/auth/me", timeout=10)
+            assert me.status_code == 200
+            data = me.json()
+            assert data.get("email") == email
+            assert "scans_used" in data
+            assert "scan_limit" in data
+        finally:
+            _run(_cleanup_user(email))
 
     def test_events_list(self):
         r = requests.get(f"{API}/events", timeout=10)

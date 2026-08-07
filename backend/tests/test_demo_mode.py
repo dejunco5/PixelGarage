@@ -10,11 +10,10 @@ import uuid
 import pytest
 import requests
 
+from conftest import register_and_verify, login_session, _run, _cleanup_user
+
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "http://localhost:8001").rstrip("/")
 API = f"{BASE_URL}/api"
-
-DEMO_EMAIL = "demo@pixelgarage.app"
-DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "")
 
 
 def _guest_session():
@@ -24,11 +23,16 @@ def _guest_session():
     return s, r.json()
 
 
-def _real_session():
-    s = requests.Session()
-    r = s.post(f"{API}/auth/login", json={"email": DEMO_EMAIL, "password": DEMO_PASSWORD}, timeout=30)
-    assert r.status_code == 200, r.text
-    return s, r.json()
+@pytest.fixture(scope="module")
+def real_client():
+    # Self-seeded throwaway account — the old demo@pixelgarage.app account was
+    # permanently removed. Only used by the two "real (non-guest) user"
+    # regression tests below; every other test in this file is guest-only.
+    email = f"demomode_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    register_and_verify(email, name="TEST Demo Mode")
+    s = login_session(email)
+    yield s
+    _run(_cleanup_user(email))
 
 
 class TestDemoAuth:
@@ -147,10 +151,9 @@ class TestDummyScanPreserved:
 class TestNoLeakedDemoData:
     """No persona/guest 'DemoDriver' data should ever appear in the live feed."""
 
-    def test_no_demodriver_in_feed(self):
-        s, _ = _real_session()
+    def test_no_demodriver_in_feed(self, real_client):
         _guest_session()  # ensure a guest exists
-        r = s.get(f"{API}/feed", params={"limit": 200})
+        r = real_client.get(f"{API}/feed", params={"limit": 200})
         assert r.status_code == 200
         payload = r.json()
         entries = payload if isinstance(payload, list) else payload.get("items", [])
@@ -161,15 +164,13 @@ class TestNoLeakedDemoData:
 class TestRealUserRegression:
     """Real login must remain unaffected: writes are NOT blocked."""
 
-    def test_real_user_write_not_blocked(self):
-        s, _ = _real_session()
+    def test_real_user_write_not_blocked(self, real_client):
         # Empty body -> 422 validation (proves the write reached the handler and
         # was NOT intercepted by the demo_readonly middleware).
-        r = s.post(f"{API}/events", json={})
+        r = real_client.post(f"{API}/events", json={})
         assert r.status_code != 403
         assert r.json().get("code") != "demo_readonly"
 
-    def test_real_user_auth_me_not_guest(self):
-        s, _ = _real_session()
-        me = s.get(f"{API}/auth/me").json()
+    def test_real_user_auth_me_not_guest(self, real_client):
+        me = real_client.get(f"{API}/auth/me").json()
         assert not me.get("is_guest"), "real demo should not be marked guest"

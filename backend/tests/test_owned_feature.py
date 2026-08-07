@@ -6,9 +6,15 @@ Covers:
 - PUT  /api/garage/{id}/owned  toggles the flag (owner-only, 404 for others)
 - GET  /api/users/{user_id}/public.owned_vehicles reflects owned+sprite records
 - Regressions: garage list/get, notes, type-counts, suggest, /api/, /api/badges
+
+Uses a self-seeded throwaway account (module-scoped `demo_client`) instead of
+the old permanently-seeded demo@pixelgarage.app account.
 """
 import os
+import uuid
 import pytest
+
+from conftest import register_and_verify, login_session, seed_car_record, _run, _cleanup_user
 
 BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 
@@ -19,10 +25,23 @@ def _me(client):
     return r.json()
 
 
+@pytest.fixture(scope="module")
+def demo_client():
+    """Overrides conftest's (empty, function-scoped) demo_client with a
+    module-scoped one seeded with two collected+sprited records — one owned,
+    one not — so the toggle/list tests below have something to operate on."""
+    email = f"ownedtest_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    register_and_verify(email, name="TEST Owned")
+    s = login_session(email)
+    seed_car_record(s.user_id, make="Porsche", model="911", owned=True)
+    seed_car_record(s.user_id, make="Audi", model="A4", owned=False)
+    yield s
+    _run(_cleanup_user(email))
+
+
 def _uncollected_or_new_record(demo_client):
     """
-    Find (or create) a record we can safely toggle. Uses demo garage.
-    The demo has 11 collected already; we operate on those via PUT /owned.
+    Find (or create) a record we can safely toggle.
     Returns first collected record id.
     """
     r = demo_client.get(f"{BASE_URL}/api/garage?limit=50")
@@ -74,8 +93,12 @@ class TestOwnedPutEndpoint:
         assert r.status_code == 404
 
     def test_put_owned_unauth(self, api):
+        # server.py's demo_readonly middleware hard-blocks every unauthenticated
+        # write to /api/* before any route-level auth dependency runs — 403
+        # {code: "demo_readonly"}, not a generic 401. See test_auth_cookie.py.
         r = api.put(f"{BASE_URL}/api/garage/anything/owned", json={"owned": True})
-        assert r.status_code == 401
+        assert r.status_code == 403
+        assert r.json().get("code") == "demo_readonly"
 
 
 # ---------- POST /api/garage/{id}/collect owned support ----------
@@ -119,6 +142,14 @@ class TestCollectWithOwned:
         r = demo_client.post(f"{BASE_URL}/api/garage/{rid}/collect", json={"owned": False})
         assert r.status_code == 200
 
+    @pytest.mark.skip(
+        reason="POST /api/recognize is now async (returns {job_id}, work happens "
+                "in the background — poll GET /recognize/status/{job_id}; see "
+                "routes/scan.py). This test predates that and expects a synchronous "
+                "{record} response. Needs real polling logic + accepts a real AI "
+                "cost/wait — deferred with the other AI-cost-touching tests rather "
+                "than rebuilt inline here."
+    )
     def test_collect_and_owned_flow_via_recognize(self, demo_client, car_image_b64):
         """
         Full path: recognize -> collect with owned=true -> GET shows owned=true.

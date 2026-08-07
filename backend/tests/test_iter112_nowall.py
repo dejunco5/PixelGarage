@@ -14,6 +14,8 @@ import uuid
 import requests
 import pytest
 
+from conftest import register_and_verify, login_session
+
 BASE = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 API = f"{BASE}/api"
 
@@ -27,17 +29,12 @@ def anon():
 
 @pytest.fixture(scope="module")
 def throwaway():
-    """Register a throwaway account. Cleaned up in the final test."""
-    s = requests.Session()
-    s.headers.update({"Content-Type": "application/json"})
-    email = f"qa_nowall+{uuid.uuid4().hex[:8]}@example.com"
-    password = "TestPass9!"
-    r = s.post(f"{API}/auth/register", json={
-        "email": email, "password": password, "name": "QA NoWall"
-    })
-    if r.status_code != 200:
-        # rate-limit fallback: skip auth-required tests but still allow anon tests
-        pytest.skip(f"register failed {r.status_code}: {r.text[:200]}")
+    """Register+verify+login a throwaway account. Cleaned up in the final
+    test. Registration alone no longer issues a session (hard email-verify
+    gate) — must verify + log in separately."""
+    email = f"qa_nowall_{uuid.uuid4().hex[:8]}@example.com"
+    register_and_verify(email, name="QA NoWall")
+    s = login_session(email)
     s.email = email
     return s
 

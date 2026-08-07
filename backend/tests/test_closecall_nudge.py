@@ -1,5 +1,5 @@
 """Ad-hoc test for the 'close call' Most Loved nudge. Temporarily adds heart
-reactions to a demo-owned vehicle so it sits within 2 hearts of #1, runs
+reactions to a real owned vehicle so it sits within 2 hearts of #1, runs
 _spotlights, asserts the close-call nudge fires, then removes the added
 reactions + notification. Run: python -m tests.test_closecall_nudge
 """
@@ -14,11 +14,15 @@ FAKE_PREFIX = "closecalltest_"
 
 
 async def main():
-    demo = await db.users.find_one({"email": "demo@pixelgarage.app"}, {"_id": 0, "user_id": 1})
-    uid = demo["user_id"]
+    # Any real, non-guest owned vehicle — a read-only lookup, not tied to a
+    # specific account (the old hardcoded demo@pixelgarage.app account was
+    # permanently removed).
     veh = await db.car_records.find_one(
-        {"user_id": uid, "sprite_image": {"$nin": [None, ""]}}, {"_id": 0, "id": 1, "make": 1, "model": 1}
+        {"user_id": {"$ne": None}, "sprite_image": {"$nin": [None, ""]}},
+        {"_id": 0, "id": 1, "make": 1, "model": 1, "user_id": 1},
     )
+    assert veh, "no vehicle available to test with"
+    uid = veh["user_id"]
     vid = veh["id"]
     week = datetime.now(timezone.utc).strftime("%G-W%V")
 

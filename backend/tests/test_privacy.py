@@ -39,9 +39,11 @@ async def _inject_verify(email):
 
 def register_and_verify(email):
     s = requests.Session()
-    r = s.post(f"{BASE}/api/auth/register", json={"email": email, "password": PW, "name": "Priv Tester"})
+    r = s.post(f"{BASE}/api/auth/register", json={
+        "email": email, "password": PW, "name": "Priv Tester", "accepted_terms": True,
+    })
     assert r.status_code == 200, r.text
-    raw, uid = asyncio.get_event_loop().run_until_complete(_inject_verify(email))
+    raw, uid = asyncio.run(_inject_verify(email))
     r = s.post(f"{BASE}/api/auth/verify-email", json={"token": raw})
     assert r.status_code == 200, r.text
     return s, uid
@@ -60,7 +62,7 @@ def accounts():
             await db.user_sessions.delete_many({"user_id": _uid})
             await db.email_verifications.delete_many({"email": em})
     try:
-        asyncio.get_event_loop().run_until_complete(_cleanup())
+        asyncio.run(_cleanup())
     except Exception as e:
         print("cleanup error:", e)
 

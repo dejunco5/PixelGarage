@@ -3,32 +3,44 @@
 Auth model: JSON POST /api/auth/login → HttpOnly session cookie + CSRF cookie.
 CSRF token must be sent as X-CSRF-Token header for state-changing (POST) requests.
 """
+import uuid
 import os
 import pytest
 import requests
 
-BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
-ADMIN_EMAIL = "qa_admin_split@example.com"
-ADMIN_PASSWORD = "AdminSplit9!"
+from conftest import register_and_verify, login_session, MONGO_URL, DB_NAME, _run, _cleanup_user
 
-EXPECTED_TOTAL = 18
+BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
+ADMIN_PASSWORD = "Tr0ub4dour&Spark"
+
+EXPECTED_TOTAL = 19
 EXPECTED_GROUPS = {"Payments", "Config & env", "Security & infra", "Ops & legal"}
 
 
 @pytest.fixture(scope="module")
-def admin_session():
-    s = requests.Session()
-    r = s.post(
-        f"{BASE_URL}/api/auth/login",
-        json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD},
-        timeout=30,
-    )
-    assert r.status_code == 200, f"admin login failed: {r.status_code} {r.text}"
-    # csrf cookie
-    csrf = s.cookies.get("csrf_token") or s.cookies.get("csrftoken") or s.cookies.get("csrf")
-    if csrf:
-        s.headers.update({"X-CSRF-Token": csrf})
-    return s
+def ADMIN_EMAIL():
+    return f"qa_admin_split_{uuid.uuid4().hex[:8]}@example.com"
+
+
+@pytest.fixture(scope="module")
+def admin_session(ADMIN_EMAIL):
+    # Self-seeded throwaway admin account — promoted via is_admin (NOT
+    # founder), the old hardcoded qa_admin_split@example.com account no
+    # longer exists.
+    register_and_verify(ADMIN_EMAIL, password=ADMIN_PASSWORD, name="QA Admin Split")
+
+    async def _promote():
+        from motor.motor_asyncio import AsyncIOMotorClient
+        c = AsyncIOMotorClient(MONGO_URL)
+        try:
+            await c[DB_NAME].users.update_one({"email": ADMIN_EMAIL}, {"$set": {"is_admin": True}})
+        finally:
+            c.close()
+    _run(_promote())
+
+    s = login_session(ADMIN_EMAIL, password=ADMIN_PASSWORD)
+    yield s
+    _run(_cleanup_user(ADMIN_EMAIL))
 
 
 @pytest.fixture(scope="module")
@@ -65,7 +77,7 @@ class TestLaunchChecklistCRUD:
             assert isinstance(it["done"], bool)
         assert isinstance(data["done"], int)
 
-    def test_toggle_persistence_and_count(self, admin_session):
+    def test_toggle_persistence_and_count(self, admin_session, ADMIN_EMAIL):
         item_id = "env_secret_key"
         # Get baseline
         r0 = admin_session.get(f"{BASE_URL}/api/admin/launch-checklist", timeout=15)

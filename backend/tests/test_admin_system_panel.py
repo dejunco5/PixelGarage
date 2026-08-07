@@ -1,32 +1,98 @@
 """Backend tests for Admin System panel + email outbox + CDN share images."""
+import io
 import os
-import re
+import uuid
+import base64
 import requests
 import pytest
+from PIL import Image
 
-BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://garage-demo.preview.emergentagent.com").rstrip("/")
-ADMIN_EMAIL = "qa_sys_panel@resend.dev"
-ADMIN_PASSWORD = "Zephyr7!Bolt9"
-SHARE_ID = "qguX8b1fu70"
+from conftest import (
+    register_and_verify, login_session, seed_car_record,
+    MONGO_URL, DB_NAME, _run, _cleanup_user,
+)
+
+BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
+ADMIN_PASSWORD = "Tr0ub4dour&Spark"
 
 
 @pytest.fixture(scope="module")
-def admin_session():
-    s = requests.Session()
-    r = s.post(f"{BASE_URL}/api/auth/login",
-               json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD},
-               timeout=15)
-    assert r.status_code == 200, f"login failed: {r.status_code} {r.text[:300]}"
-    # CSRF cookie
-    csrf = s.cookies.get("csrf_token") or s.cookies.get("csrftoken") or s.cookies.get("XSRF-TOKEN")
-    if csrf:
-        s.headers.update({"X-CSRF-Token": csrf, "X-CSRFToken": csrf, "X-XSRF-TOKEN": csrf})
-    return s
+def admin_email():
+    return f"qa_sys_panel_{uuid.uuid4().hex[:8]}@example.com"
+
+
+@pytest.fixture(scope="module")
+def admin_session(admin_email):
+    # Self-seeded throwaway admin — promoted via is_admin (NOT founder); the
+    # old hardcoded qa_sys_panel@resend.dev account no longer exists.
+    register_and_verify(admin_email, password=ADMIN_PASSWORD, name="QA Sys Panel")
+
+    async def _promote():
+        from motor.motor_asyncio import AsyncIOMotorClient
+        c = AsyncIOMotorClient(MONGO_URL)
+        try:
+            await c[DB_NAME].users.update_one({"email": admin_email}, {"$set": {"is_admin": True}})
+        finally:
+            c.close()
+    _run(_promote())
+
+    s = login_session(admin_email, password=ADMIN_PASSWORD)
+    yield s
+    _run(_cleanup_user(admin_email))
 
 
 @pytest.fixture(scope="module")
 def anon_session():
     return requests.Session()
+
+
+@pytest.fixture(scope="module")
+def seeded_failed_email():
+    """Self-seed a failed email_outbox row (no dependency on a manually
+    created record that no longer exists)."""
+    async def _seed():
+        from datetime import datetime, timezone
+        from motor.motor_asyncio import AsyncIOMotorClient
+        c = AsyncIOMotorClient(MONGO_URL)
+        try:
+            res = await c[DB_NAME].email_outbox.insert_one({
+                "to": "qa_seeded_failed@example.com",
+                "subject": "QA seeded failed email",
+                "status": "failed",
+                "attempts": 1,
+                "created_at": datetime.now(timezone.utc),
+                "last_error_at": datetime.now(timezone.utc),
+            })
+            return res.inserted_id
+        finally:
+            c.close()
+    oid = _run(_seed())
+    yield oid
+
+    async def _cleanup():
+        from motor.motor_asyncio import AsyncIOMotorClient
+        c = AsyncIOMotorClient(MONGO_URL)
+        try:
+            await c[DB_NAME].email_outbox.delete_one({"_id": oid})
+        finally:
+            c.close()
+    _run(_cleanup())
+
+
+@pytest.fixture(scope="module")
+def seeded_share(admin_session):
+    """Self-seed a collected car record + mint a real share id — zero AI cost
+    (a synthetic PNG sprite, same pattern as test_share_feature.py). The old
+    hardcoded SHARE_ID no longer exists."""
+    me = admin_session.get(f"{BASE_URL}/api/auth/me", timeout=15).json()
+    img = Image.new("RGBA", (64, 64), (200, 40, 40, 255))
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    sprite = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+    rec = seed_car_record(me["user_id"], make="Porsche", model="911", sprite_image=sprite)
+    r = admin_session.post(f"{BASE_URL}/api/garage/{rec['id']}/share", timeout=15)
+    assert r.status_code == 200, r.text
+    return r.json()["share_id"]
 
 
 class TestAdminProtection:
@@ -45,42 +111,35 @@ class TestAdminEndpoints:
         assert r.status_code == 200, r.text[:400]
         data = r.json()
         assert isinstance(data, dict)
-        print("system-health keys:", list(data.keys()))
-        print("system-health payload sample:", str(data)[:600])
 
-    def test_email_outbox_list(self, admin_session):
+    def test_email_outbox_list(self, admin_session, seeded_failed_email):
         r = admin_session.get(f"{BASE_URL}/api/admin/email-outbox", timeout=15)
         assert r.status_code == 200, r.text[:400]
         data = r.json()
-        # Accept list or dict wrapping list
         items = data if isinstance(data, list) else data.get("items") or data.get("emails") or []
-        print("email-outbox count:", len(items))
-        # Look for the seeded failed doc
         subjects = [str(i.get("subject", "")) for i in items]
         assert any("QA seeded failed email" in s for s in subjects), \
             f"seeded 'QA seeded failed email' not found. subjects sample: {subjects[:10]}"
 
-    def test_email_outbox_retry_single(self, admin_session):
+    def test_email_outbox_retry_single(self, admin_session, seeded_failed_email):
         r = admin_session.get(f"{BASE_URL}/api/admin/email-outbox", timeout=15)
         items = r.json() if isinstance(r.json(), list) else (r.json().get("items") or r.json().get("emails") or [])
-        failed = [i for i in items if str(i.get("status", "")).lower() == "failed"]
-        if not failed:
-            pytest.skip("no failed emails available to retry (may have been requeued already)")
+        failed = [i for i in items if str(i.get("status", "")).lower() == "failed"
+                  and i.get("subject") == "QA seeded failed email"]
+        assert failed, "seeded failed email not found to retry"
         target = failed[0]
         eid = target.get("id") or target.get("_id") or target.get("email_id")
         assert eid, f"no id field in outbox item: {target}"
         r2 = admin_session.post(f"{BASE_URL}/api/admin/email-outbox/retry",
                                 json={"id": eid}, timeout=15)
         assert r2.status_code in (200, 202), f"retry failed {r2.status_code} {r2.text[:300]}"
-        print("retry response:", r2.json())
 
 
 class TestShareCDN:
-    def test_polaroid_redirects_to_media(self):
-        r = requests.get(f"{BASE_URL}/api/s/{SHARE_ID}/polaroid.png",
+    def test_polaroid_redirects_to_media(self, seeded_share):
+        r = requests.get(f"{BASE_URL}/api/s/{seeded_share}/polaroid.png",
                          allow_redirects=False, timeout=20)
         # Accept 302 redirect OR 200 inline fallback (spec says redirect preferred)
-        print("polaroid status:", r.status_code, "Location:", r.headers.get("Location"))
         assert r.status_code in (200, 302, 307), f"unexpected status {r.status_code}"
         if r.status_code in (302, 307):
             loc = r.headers.get("Location", "")

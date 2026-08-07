@@ -51,15 +51,33 @@ def test_login_nonexistent_email_generic_401():
 
 
 def test_login_existing_email_wrong_password_generic_401():
-    # Use founder email (exists) with a definitely-wrong password
-    founder = "darkeyedjunco510@icloud.com"
-    r = requests.post(f"{API}/auth/login", json={
-        "email": founder,
-        "password": "definitely_wrong_" + secrets.token_hex(6),
+    # A wrong-password attempt against a real (throwaway) account, not the
+    # user's own real account — login.py tracks a failed-attempt counter
+    # keyed by account email ACROSS ALL IPs (not just per-IP), so repeatedly
+    # probing the real founder's email here would risk eventually locking the
+    # user out of their own account.
+    email = f"qa_scale_wp_{secrets.token_hex(4)}@example.com"
+    r0 = requests.post(f"{API}/auth/register", json={
+        "email": email, "password": THROWAWAY_PASS, "name": "QA WrongPw",
+        "accepted_terms": True,
     })
-    # Should be identical body to nonexistent path
-    assert r.status_code == 401, r.text
-    assert r.json().get("detail") == "Invalid email or password."
+    assert r0.status_code == 200, r0.text
+    try:
+        r = requests.post(f"{API}/auth/login", json={
+            "email": email,
+            "password": "definitely_wrong_" + secrets.token_hex(6),
+        })
+        # Should be identical body to nonexistent path
+        assert r.status_code == 401, r.text
+        assert r.json().get("detail") == "Invalid email or password."
+    finally:
+        async def _cleanup():
+            from motor.motor_asyncio import AsyncIOMotorClient
+            db = AsyncIOMotorClient(os.environ["MONGO_URL"])[os.environ["DB_NAME"]]
+            await db.users.delete_many({"email": email})
+            await db.login_attempts.delete_many({"identifier": {"$regex": f":{email}$"}})
+            await db.login_attempts.delete_many({"identifier": f"acct:{email}"})
+        asyncio.run(_cleanup())
 
 
 # ---- Registration anti-enumeration ----
@@ -157,7 +175,7 @@ def verified_session():
         })
         return u["user_id"]
 
-    uid = asyncio.get_event_loop().run_until_complete(inject())
+    uid = asyncio.run(inject())
 
     # Verify email
     sess = requests.Session()
@@ -178,7 +196,7 @@ def verified_session():
         await db.email_verifications.delete_many({"email": email})
         await db.sessions.delete_many({"user_id": uid})
     try:
-        asyncio.get_event_loop().run_until_complete(cleanup())
+        asyncio.run(cleanup())
     except Exception:
         pass
 

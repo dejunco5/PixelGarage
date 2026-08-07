@@ -3,10 +3,29 @@ quests, streaks, spotlights + list/count/read/read-all/clear endpoints, dedupe,
 spotlight re-verify, and guest gating."""
 import os
 import uuid
+import asyncio
 import pytest
 import requests
 
+from conftest import MONGO_URL, DB_NAME
+
 BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
+
+
+@pytest.fixture(autouse=True)
+def _reset_register_throttle():
+    # This file registers a fresh user (fresh_user_client) per test — well
+    # over REGISTER_MAX_PER_IP (10/hour) across the whole file. Wipe before
+    # every test rather than just once, so the count never accumulates.
+    async def _wipe():
+        from motor.motor_asyncio import AsyncIOMotorClient
+        c = AsyncIOMotorClient(MONGO_URL)
+        try:
+            await c[DB_NAME].register_attempts.delete_many({})
+        finally:
+            c.close()
+    asyncio.run(_wipe())
+    yield
 
 
 # ---------------- helpers ---------------------------------------------------
@@ -26,6 +45,12 @@ def _count(client):
     r = client.get(f"{BASE_URL}/api/notifications/count")
     assert r.status_code == 200, r.text
     return r.json()["unread"]
+
+
+# Quest kinds that depend on real-world date/time (weekday, local hour) and
+# can't be deterministically satisfied by any route payload — see
+# services/quests.py::_check_route. Mirrors test_daily_quests.py.
+UNSATISFIABLE_ROUTE_KINDS = {"route_weekend", "route_dawn"}
 
 
 def _make_10km_route():
@@ -85,9 +110,11 @@ class TestBadgeNotifications:
         data = _list(fresh_user_client)
         badge_items = [it for it in data["items"] if it["type"] == "badge"]
         assert badge_items, "expected type=badge notifications"
-        # All badge notifs deep-link to /profile per spec.
+        # All badge notifs deep-link to /profile (now with a ?badge=<id> param
+        # so the profile page can focus the specific badge in the vault).
         for it in badge_items:
-            assert it.get("link") == "/profile", f"badge notif link should be /profile, got {it.get('link')}"
+            link = it.get("link") or ""
+            assert link.startswith("/profile"), f"badge notif link should start with /profile, got {link}"
         # Expect dist_10 by title/body (title format: 'Badge unlocked: <name>').
         titles = " | ".join(it["title"].lower() for it in badge_items)
         assert "warmed up" in titles or "dist" in titles or "10" in titles, \
@@ -118,6 +145,8 @@ class TestQuestNotifications:
         assert route_q, "no route quest today"
         if route_q["id"] == "route_vehicle":
             pytest.skip("route_vehicle needs an owned vehicle; fresh user has none")
+        if route_q["id"] in UNSATISFIABLE_ROUTE_KINDS:
+            pytest.skip(f"{route_q['id']} is date/time-gated; can't be satisfied deterministically")
 
         payload = _make_10km_route()  # base is 20km+, satisfies route_distance
         kind, _, param = route_q["id"].partition(":")
@@ -125,6 +154,11 @@ class TestQuestNotifications:
             payload["tags"] = [param]
         elif kind == "route_source":
             payload["source"] = param
+        elif kind == "route_loop":
+            # Round trip: first and last point within 0.5km (_check_route).
+            payload["points"] = [{"lat": 40.0, "lng": -73.0}, {"lat": 40.05, "lng": -73.0}, {"lat": 40.001, "lng": -73.001}]
+        elif kind == "route_duration":
+            payload["duration_sec"] = 1900  # needs >= 1800
 
         r = fresh_user_client.post(f"{BASE_URL}/api/routes", json=payload)
         assert r.status_code == 200

@@ -14,20 +14,21 @@ from zoneinfo import ZoneInfo
 import pytest
 import requests
 
+from conftest import register_and_verify, login_session
+
 BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
-TEST_PASSWORD = os.getenv("TEST_USER_PASSWORD", "TestPass9!")
+# Not "TestPass9!" — the weak-password gate (iter122) rejects passwords that
+# share a substring with the account name, and "Test" appears in both that
+# password and the "QA TZ Test" name used below.
+TEST_PASSWORD = os.getenv("TEST_USER_PASSWORD", "Tr0ub4dour&Spark")
 
 
 def _register():
-    """Register a throwaway QA account (qa_pgtest+<rand>) and return the session."""
-    s = requests.Session()
-    s.headers.update({"Content-Type": "application/json"})
-    email = f"qa_pgtest+{uuid.uuid4().hex[:10]}@example.com"
-    r = s.post(
-        f"{BASE_URL}/api/auth/register",
-        json={"email": email, "password": TEST_PASSWORD, "name": "QA TZ Test"},
-    )
-    assert r.status_code == 200, f"register failed: {r.status_code} {r.text}"
+    """Register+verify+login a throwaway QA account and return the session.
+    Registration alone no longer issues a session (hard email-verify gate)."""
+    email = f"qa_pgtest_{uuid.uuid4().hex[:10]}@example.com"
+    register_and_verify(email, password=TEST_PASSWORD, name="QA TZ Test")
+    s = login_session(email, password=TEST_PASSWORD)
     s.email = email  # type: ignore[attr-defined]
     return s
 

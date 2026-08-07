@@ -66,7 +66,8 @@ def test_register_returns_verification_sent_no_cookies(client, created_emails):
     created_emails.append(email)
     r = client.post(
         f"{BASE_URL}/api/auth/register",
-        json={"name": "QA Iter116", "email": email, "password": "TestPass9!"},
+        json={"name": "QA Iter116", "email": email, "password": "TestPass9!",
+              "accepted_terms": True},
     )
     assert r.status_code == 200, r.text
     data = r.json()

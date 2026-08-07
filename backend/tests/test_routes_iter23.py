@@ -119,9 +119,10 @@ class TestRoutesSortSource:
 
 
 class TestMapRoutes:
-    def test_map_routes_requires_auth(self, api, base_url):
+    def test_map_routes_guest_readable(self, api, base_url):
+        # optional_user-gated: anonymous callers get 200, not 401.
         r = api.get(f"{base_url}/api/map/routes")
-        assert r.status_code == 401
+        assert r.status_code == 200
 
     def test_map_routes_returns_public_only_with_start_and_path(
         self, demo_client, base_url, sample_points_long
@@ -161,15 +162,32 @@ class TestMapRoutes:
 
 
 class TestCoastalCruiseDemo:
-    """The Coastal Cruise demo route is supposed to exist for demo@pixelgarage.app."""
-    def test_coastal_cruise_visible_in_my_routes(self, demo_client, base_url):
+    """Coastal Cruise used to be a permanently-seeded route on the old
+    demo@pixelgarage.app account (permanently removed). Self-seed an
+    equivalent public route here instead of assuming pre-existing content."""
+
+    @pytest.fixture()
+    def coastal_cruise(self, demo_client, base_url):
+        r = demo_client.post(f"{base_url}/api/routes", json={
+            "name": "Coastal Cruise",
+            "description": "TEST route for iter23 map/visibility coverage",
+            "points": [{"lat": 36.60, "lng": -121.90}, {"lat": 36.62, "lng": -121.92}],
+            "source": "manual",
+            "visibility": "public",
+        })
+        assert r.status_code == 200, r.text
+        route = r.json()
+        yield route
+        demo_client.delete(f"{base_url}/api/routes/{route['id']}")
+
+    def test_coastal_cruise_visible_in_my_routes(self, demo_client, base_url, coastal_cruise):
         r = demo_client.get(f"{base_url}/api/routes?limit=50")
         assert r.status_code == 200
         names = [x["name"] for x in r.json()]
         assert any("Coastal Cruise" in n for n in names), \
-            f"Coastal Cruise demo route not found in demo user's routes: {names}"
+            f"Coastal Cruise route not found in demo user's routes: {names}"
 
-    def test_coastal_cruise_appears_on_map_if_public(self, demo_client, base_url):
+    def test_coastal_cruise_appears_on_map_if_public(self, demo_client, base_url, coastal_cruise):
         # Find it in my routes
         r = demo_client.get(f"{base_url}/api/routes?limit=50")
         mine = r.json()

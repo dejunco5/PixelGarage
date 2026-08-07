@@ -1,7 +1,27 @@
-"""Backend tests for the new Traits feature + Brand Spotters leaderboard (iter 36)."""
+"""Backend tests for the new Traits feature + Brand Spotters leaderboard (iter 36).
+
+Uses a self-seeded throwaway account (module-scoped `demo_client`) instead of
+the old permanently-seeded demo@pixelgarage.app account — one garage record,
+with traits pre-set, so the notes/collect/feed trait checks have something to
+operate on.
+"""
 import os
+import uuid
+import pytest
+
+from conftest import register_and_verify, login_session, seed_car_record, _run, _cleanup_user
 
 BASE_URL = os.environ['REACT_APP_BACKEND_URL'].rstrip('/')
+
+
+@pytest.fixture(scope="module")
+def demo_client():
+    email = f"traitstest_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    register_and_verify(email, name="TEST Traits")
+    s = login_session(email)
+    seed_car_record(s.user_id, make="Porsche", model="911", traits=["pristine"])
+    yield s
+    _run(_cleanup_user(email))
 
 
 # ---------- Brand Spotters leaderboard ---------- #
@@ -122,7 +142,10 @@ class TestCollectTraits:
 # ---------- Feed includes traits ---------- #
 class TestFeedTraits:
     def test_feed_records_expose_traits(self, demo_client):
-        r = demo_client.get(f"{BASE_URL}/api/feed?limit=30")
+        # Filter directly by the seeded trait rather than scanning the newest
+        # 30 global feed items — the global feed is shared across every test
+        # in the suite, so a fixed-size unfiltered page is not reliable.
+        r = demo_client.get(f"{BASE_URL}/api/feed?limit=30&trait=pristine")
         assert r.status_code == 200
         docs = r.json()
         # At least one seeded record has traits per PRD

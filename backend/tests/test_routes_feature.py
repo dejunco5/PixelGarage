@@ -31,7 +31,7 @@ class TestRegression:
         r = demo_client.get(f"{BASE_URL}/api/auth/me")
         assert r.status_code == 200
         me = r.json()
-        assert me["email"] == "demo@pixelgarage.app"
+        assert me["email"] == demo_client.email
         assert "user_id" in me
         assert "is_pro" in me
         assert "scans_used" in me
@@ -46,7 +46,7 @@ class TestRegression:
         assert r.status_code == 200
         data = r.json()
         # /api/profile returns { user: {...}, stats: {...}, badges: [...] }
-        assert data["user"]["email"] == "demo@pixelgarage.app"
+        assert data["user"]["email"] == demo_client.email
 
     def test_feed(self, demo_client):
         r = demo_client.get(f"{BASE_URL}/api/feed")

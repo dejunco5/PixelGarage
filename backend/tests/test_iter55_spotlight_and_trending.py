@@ -5,10 +5,26 @@
   covered elsewhere; we just verify the shape here).
 """
 import os
+import uuid
 import pytest
 import requests
 
+from conftest import register_and_verify, login_session, seed_car_record, _run, _cleanup_user
+
 BASE_URL = os.environ['REACT_APP_BACKEND_URL'].rstrip('/')
+
+
+@pytest.fixture(scope="module")
+def demo_client():
+    # Self-seeded: the global /api/feed this file exercises is empty for a
+    # bare freshly-registered account (no public car_records anywhere from
+    # this account), unlike the old always-populated demo@pixelgarage.app.
+    email = f"spotlighttrend_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    register_and_verify(email, name="TEST Spotlight Trending")
+    s = login_session(email)
+    seed_car_record(s.user_id, make="Porsche", model="911")
+    yield s
+    _run(_cleanup_user(email))
 
 
 # --- /api/community/spotlight-flags -----------------------------------------
@@ -57,10 +73,10 @@ class TestSpotlightFlags:
         if loved_vehicles:
             assert any(data.get(x["id"], {}).get("top_liked") for x in loved_vehicles[:3])
 
-    def test_requires_auth(self, api):
+    def test_guest_readable(self, api):
+        # optional_user-gated: anonymous callers get 200, not 401/403.
         r = api.get(f"{BASE_URL}/api/community/spotlight-flags?ids=x,y")
-        # current_user should reject unauthenticated
-        assert r.status_code in (401, 403)
+        assert r.status_code == 200
 
 
 # --- /api/routes/trending ---------------------------------------------------

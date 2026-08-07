@@ -39,6 +39,12 @@ DB_NAME = os.environ["DB_NAME"]
 
 STRONG_PW = "Tr0ub4dour&Spark"
 
+# Cookie 'Secure' is dropped in local dev (core.config.COOKIE_SECURE) since a
+# browser never stores a Secure cookie over plain HTTP — see test_auth_cookie.py.
+EXPECT_SECURE = not (
+    "localhost" in BASE_URL or "127.0.0.1" in BASE_URL or ".preview.emergentagent.com" in BASE_URL
+)
+
 
 # ---------------- helpers ----------------
 
@@ -183,7 +189,8 @@ class TestCookieAuthLifecycle:
         # (single header string joined by requests: contains multiple cookies)
         assert "HttpOnly" in raw_set_cookies
         assert "SameSite=lax" in raw_set_cookies.lower() or "samesite=lax" in raw_set_cookies.lower()
-        assert "Secure" in raw_set_cookies
+        assert ("Secure" in raw_set_cookies) == EXPECT_SECURE, \
+            f"Expected secure={EXPECT_SECURE} in Set-Cookie, got: {raw_set_cookies}"
 
         # 4) /auth/me with cookie -> 200
         r = s.get(f"{BASE_URL}/api/auth/me")
@@ -313,7 +320,11 @@ class TestAdminSecurityEvents:
             return uid, token
         uid, token = asyncio.run(_setup())
         s = requests.Session()
-        s.cookies.set(auth_mod.COOKIE_NAME, token, domain=BASE_URL.split("://", 1)[1].split("/", 1)[0])
+        # No explicit `domain=` — a cookie set with a host:port string never
+        # matches the request host during requests' cookiejar lookup, so it's
+        # silently never sent (see test_iter124_ip_blocklist.py for the same
+        # bug and a fuller explanation).
+        s.cookies.set(auth_mod.COOKIE_NAME, token)
         return s, uid
 
     def test_admin_lists_events_and_top_ips(self, created_state):

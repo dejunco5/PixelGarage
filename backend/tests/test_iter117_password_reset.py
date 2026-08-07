@@ -61,7 +61,8 @@ def _new_session():
 def _register_and_verify(email, password="TestPass9!"):
     """Register + verify a fresh user via token injection. Returns an authed session."""
     s = _new_session()
-    r = s.post(f"{BASE_URL}/api/auth/register", json={"name": "QA117", "email": email, "password": password})
+    r = s.post(f"{BASE_URL}/api/auth/register",
+               json={"name": "QA117", "email": email, "password": password, "accepted_terms": True})
     assert r.status_code == 200, r.text
     assert r.json().get("status") == "verification_sent"
 
@@ -243,7 +244,8 @@ def test_register_still_returns_verification_sent(created_emails):
     email = _rand_email()
     created_emails.append(email)
     r = _new_session().post(f"{BASE_URL}/api/auth/register",
-                            json={"name": "QA117R", "email": email, "password": "TestPass9!"})
+                            json={"name": "QA117R", "email": email, "password": "TestPass9!",
+                                  "accepted_terms": True})
     assert r.status_code == 200
     assert r.json().get("status") == "verification_sent"
 

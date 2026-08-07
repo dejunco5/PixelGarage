@@ -6,24 +6,35 @@ Iter54 backend tests:
   (only /routes/trending fires the owner notification).
 """
 import os
+import uuid
 import asyncio
 import pytest
 import requests
 from datetime import datetime, timezone
 
+from conftest import register_and_verify, login_session, _run, _cleanup_user
+
 BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
-DEMO_EMAIL = "demo@pixelgarage.app"
-DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "")
 
 
 @pytest.fixture(scope="module")
 def demo_session():
-    s = requests.Session()
-    s.headers.update({"Content-Type": "application/json"})
-    r = s.post(f"{BASE_URL}/api/auth/login",
-               json={"email": DEMO_EMAIL, "password": DEMO_PASSWORD})
-    assert r.status_code == 200, f"demo login failed: {r.status_code} {r.text}"
-    return s
+    # Self-seeded throwaway account — the old demo@pixelgarage.app account was
+    # permanently removed. Seed a public route so "demo's own routes"
+    # assertions below have something to work with.
+    email = f"trendingrank_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    register_and_verify(email, name="TEST Trending Rank")
+    s = login_session(email)
+    r = s.post(f"{BASE_URL}/api/routes", json={
+        "name": "TEST_trending_rank_route",
+        "description": "iter54 trending rank coverage",
+        "points": [{"lat": 40.0 + i * 0.01, "lng": -73.0 + i * 0.01} for i in range(10)],
+        "source": "manual",
+        "visibility": "public",
+    })
+    assert r.status_code == 200, r.text
+    yield s
+    _run(_cleanup_user(email))
 
 
 @pytest.fixture(scope="module")

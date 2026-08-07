@@ -2,7 +2,51 @@
 # - GET /api/community/stats   (10 global stat fields)
 # - GET /api/community/leaderboards (4 boards: collectors, explorers, diverse, badges)
 
+import os
+import uuid
 import pytest
+
+from conftest import register_and_verify, login_session, seed_car_record, MONGO_URL, DB_NAME, _run, _cleanup_user
+
+
+async def _invalidate_leaderboard_cache():
+    # routes/community.py caches the leaderboard aggregation for 60s under this
+    # exact key (core/cache.py). Without invalidating it, a record seeded by
+    # this fixture can be invisible to the very next request for up to 60s.
+    redis_url = os.environ.get("REDIS_URL")
+    if not redis_url:
+        return  # in-memory fallback cache lives in the backend process; can't reach it from here
+    import redis.asyncio as aioredis
+    r = aioredis.from_url(redis_url, encoding="utf-8", decode_responses=True)
+    try:
+        await r.delete("community:leaderboard_rows")
+    finally:
+        await r.aclose()
+
+
+@pytest.fixture(scope="module")
+def demo_client():
+    # Self-seeded: the global leaderboards/stats boards need at least one real
+    # user with qualifying data to guarantee non-empty boards — a bare fresh
+    # account (or an empty shared DB, depending on test ordering) can't.
+    email = f"communitytest_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    register_and_verify(email, name="TEST Community")
+    s = login_session(email)
+    seed_car_record(s.user_id, make="Porsche", model="911")
+
+    async def _grant_badge():
+        from motor.motor_asyncio import AsyncIOMotorClient
+        c = AsyncIOMotorClient(MONGO_URL)
+        try:
+            await c[DB_NAME].users.update_one(
+                {"user_id": s.user_id}, {"$set": {"earned_badges": ["first_scan"]}}
+            )
+        finally:
+            c.close()
+    _run(_grant_badge())
+    _run(_invalidate_leaderboard_cache())
+    yield s
+    _run(_cleanup_user(email))
 
 
 # ------- stats -------
@@ -22,9 +66,10 @@ STAT_FIELDS = [
 
 
 class TestCommunityStats:
-    def test_requires_auth(self, api, base_url):
+    def test_guest_readable(self, api, base_url):
+        # optional_user-gated: anonymous callers get 200, not 401.
         r = api.get(f"{base_url}/api/community/stats")
-        assert r.status_code == 401, f"expected 401 got {r.status_code}"
+        assert r.status_code == 200, f"expected 200 got {r.status_code}"
 
     def test_returns_all_ten_stat_fields(self, demo_client, base_url):
         r = demo_client.get(f"{base_url}/api/community/stats")
@@ -69,9 +114,10 @@ BOARDS = ["collectors", "explorers", "diverse", "badges"]
 
 
 class TestCommunityLeaderboards:
-    def test_requires_auth(self, api, base_url):
+    def test_guest_readable(self, api, base_url):
+        # optional_user-gated: anonymous callers get 200, not 401.
         r = api.get(f"{base_url}/api/community/leaderboards")
-        assert r.status_code == 401
+        assert r.status_code == 200
 
     def test_returns_all_four_boards(self, demo_client, base_url):
         r = demo_client.get(f"{base_url}/api/community/leaderboards")
@@ -143,4 +189,4 @@ class TestRegression:
     def test_auth_me_still_works(self, demo_client, base_url):
         r = demo_client.get(f"{base_url}/api/auth/me")
         assert r.status_code == 200
-        assert r.json().get("email") == "demo@pixelgarage.app"
+        assert r.json().get("email") == demo_client.email

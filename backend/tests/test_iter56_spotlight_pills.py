@@ -5,10 +5,25 @@
 - loved_rank / hearts are int for flagged top_liked; None for non-liked.
 """
 import os
+import uuid
 import pytest
 import requests
 
+from conftest import register_and_verify, login_session, seed_car_record, _run, _cleanup_user
+
 BASE_URL = os.environ['REACT_APP_BACKEND_URL'].rstrip('/')
+
+
+@pytest.fixture(scope="module")
+def demo_client():
+    # Self-seeded: see test_iter55_spotlight_and_trending.py for why the
+    # global /api/feed needs a seeded record for a fresh throwaway account.
+    email = f"spotlightpills_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    register_and_verify(email, name="TEST Spotlight Pills")
+    s = login_session(email)
+    seed_car_record(s.user_id, make="Porsche", model="911")
+    yield s
+    _run(_cleanup_user(email))
 
 
 class TestSpotlightFlagsNewSchema:
@@ -26,7 +41,9 @@ class TestSpotlightFlagsNewSchema:
         )
         assert r.status_code == 200, r.text
         data = r.json()
-        expected_keys = {"rarest", "rarest_count", "top_liked", "loved_rank", "hearts"}
+        # "rarity" (a per-vehicle rarity tier) was added after this test was
+        # written — see routes/community.py::spotlight_flags.
+        expected_keys = {"rarest", "rarest_count", "top_liked", "loved_rank", "hearts", "rarity"}
         for i in ids:
             assert i in data
             row = data[i]
@@ -83,6 +100,7 @@ class TestSpotlightFlagsNewSchema:
             assert row["loved_rank"] is None
             assert row["hearts"] is None
 
-    def test_requires_auth(self, api):
+    def test_guest_readable(self, api):
+        # optional_user-gated: anonymous callers get 200, not 401/403.
         r = api.get(f"{BASE_URL}/api/community/spotlight-flags?ids=x,y")
-        assert r.status_code in (401, 403)
+        assert r.status_code == 200

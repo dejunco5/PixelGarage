@@ -1,9 +1,14 @@
 """Tests for the new FOLLOW system, rarity badges, feed following-filter, and
 rarity reveal endpoint. Follows request ids iteration_82.
 
+Uses two self-seeded throwaway accounts (demo_client follows founder_client)
+instead of the real founder/bootstrap-admin account — that account must never
+be touched by automated test writes (follow docs, notifications, seeded
+car_records/routes all used to be written directly against it).
+
 Cleanup rules:
 - All seeded car_records, routes, follows and follow-notifications are cleaned
-  in fixture teardown so the demo/founder accounts stay in their baseline.
+  in fixture teardown.
 - Demo user's earned_badges is snapshotted and restored after tests that recompute.
 """
 import os
@@ -13,10 +18,10 @@ from datetime import datetime, timezone
 import pytest
 from pymongo import MongoClient
 
+from conftest import register_and_verify, login_session, _run, _cleanup_user
 
 MONGO_URL = os.environ["MONGO_URL"]
 DB_NAME = os.environ["DB_NAME"]
-FOUNDER_ID = "user_f8004ab93c98"
 
 
 @pytest.fixture(scope="module")
@@ -27,14 +32,37 @@ def mongo():
 
 
 @pytest.fixture(scope="module")
-def demo_user_id(mongo):
-    u = mongo.users.find_one({"email": "demo@pixelgarage.app"}, {"user_id": 1, "_id": 0})
-    assert u, "demo user must exist"
-    return u["user_id"]
+def demo_client():
+    email = f"followtest_a_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    register_and_verify(email, name="TEST Follow A")
+    s = login_session(email)
+    yield s
+    _run(_cleanup_user(email))
+
+
+@pytest.fixture(scope="module")
+def demo_user_id(demo_client):
+    return demo_client.user_id
+
+
+@pytest.fixture(scope="module")
+def founder_client():
+    # Standing in for the "founder" role in these tests — a throwaway account,
+    # NOT the real bootstrap admin (see module docstring).
+    email = f"followtest_b_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    register_and_verify(email, name="TEST Follow B")
+    s = login_session(email)
+    yield s
+    _run(_cleanup_user(email))
+
+
+@pytest.fixture(scope="module")
+def FOUNDER_ID(founder_client):
+    return founder_client.user_id
 
 
 @pytest.fixture()
-def clean_follow(mongo, demo_user_id):
+def clean_follow(mongo, demo_user_id, FOUNDER_ID):
     """Ensure no follow docs and no follow notifications for demo<->founder before/after."""
     q = {
         "$or": [
@@ -54,12 +82,12 @@ def clean_follow(mongo, demo_user_id):
 # ---- Follow backend ----------------------------------------------------------
 
 class TestFollowBackend:
-    def test_follow_requires_auth(self, api, base_url):
+    def test_follow_requires_auth(self, api, base_url, FOUNDER_ID):
         r = api.post(f"{base_url}/api/users/{FOUNDER_ID}/follow")
         assert r.status_code in (401, 403), r.text
 
     def test_follow_founder_creates_doc_and_notification(
-        self, demo_client, base_url, mongo, demo_user_id, clean_follow
+        self, demo_client, base_url, mongo, demo_user_id, FOUNDER_ID, clean_follow
     ):
         r = demo_client.post(f"{base_url}/api/users/{FOUNDER_ID}/follow")
         assert r.status_code == 200, r.text
@@ -79,7 +107,7 @@ class TestFollowBackend:
         assert note.get("link") == f"/u/{demo_user_id}"
 
     def test_follow_is_idempotent_no_duplicate_notif(
-        self, demo_client, base_url, mongo, demo_user_id, clean_follow
+        self, demo_client, base_url, mongo, demo_user_id, FOUNDER_ID, clean_follow
     ):
         demo_client.post(f"{base_url}/api/users/{FOUNDER_ID}/follow")
         demo_client.post(f"{base_url}/api/users/{FOUNDER_ID}/follow")
@@ -114,7 +142,7 @@ class TestFollowBackend:
             mongo.users.delete_one({"user_id": gid})
 
     def test_unfollow_removes_doc(
-        self, demo_client, base_url, mongo, demo_user_id, clean_follow
+        self, demo_client, base_url, mongo, demo_user_id, FOUNDER_ID, clean_follow
     ):
         demo_client.post(f"{base_url}/api/users/{FOUNDER_ID}/follow")
         r = demo_client.post(f"{base_url}/api/users/{FOUNDER_ID}/unfollow")
@@ -125,7 +153,7 @@ class TestFollowBackend:
         ) == 0
 
     def test_followers_and_following_listings(
-        self, demo_client, base_url, demo_user_id, clean_follow
+        self, demo_client, base_url, demo_user_id, FOUNDER_ID, clean_follow
     ):
         demo_client.post(f"{base_url}/api/users/{FOUNDER_ID}/follow")
 
@@ -150,14 +178,14 @@ class TestFollowBackend:
         assert target["is_following"] is True
         assert target["is_me"] is False
 
-    def test_followers_listing_requires_auth(self, api, base_url):
+    def test_followers_listing_requires_auth(self, api, base_url, FOUNDER_ID):
         r = api.get(f"{base_url}/api/users/{FOUNDER_ID}/followers")
         assert r.status_code in (401, 403)
         r = api.get(f"{base_url}/api/users/{FOUNDER_ID}/following")
         assert r.status_code in (401, 403)
 
     def test_public_profile_includes_counts_and_is_following(
-        self, demo_client, base_url, demo_user_id, clean_follow
+        self, demo_client, base_url, demo_user_id, FOUNDER_ID, clean_follow
     ):
         # Before follow
         r = demo_client.get(f"{base_url}/api/users/{FOUNDER_ID}/public")
@@ -179,7 +207,7 @@ class TestFollowBackend:
 # ---- Follow guest read-only -------------------------------------------------
 
 class TestFollowGuestBlock:
-    def test_guest_cannot_follow(self, api, base_url):
+    def test_guest_cannot_follow(self, api, base_url, FOUNDER_ID):
         r = api.post(f"{base_url}/api/auth/demo")
         assert r.status_code == 200
         r = api.post(f"{base_url}/api/users/{FOUNDER_ID}/follow")
@@ -190,7 +218,7 @@ class TestFollowGuestBlock:
         except Exception:
             pass  # detail structure may vary; 403 is the essential check
 
-    def test_guest_can_read_public_profile(self, api, base_url):
+    def test_guest_can_read_public_profile(self, api, base_url, FOUNDER_ID):
         r = api.post(f"{base_url}/api/auth/demo")
         assert r.status_code == 200
         r = api.get(f"{base_url}/api/users/{FOUNDER_ID}/public")
@@ -202,7 +230,7 @@ class TestFollowGuestBlock:
 # ---- Feed following filter --------------------------------------------------
 
 @pytest.fixture()
-def seeded_founder_content(mongo, clean_follow):
+def seeded_founder_content(mongo, clean_follow, FOUNDER_ID):
     """Seed 2 founder cars + 1 founder route so feed?following=true returns them."""
     now = datetime.now(timezone.utc).isoformat()
     tiny_png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABAQMAAAAl21bKAAAAA1BMVEUAAACnej3aAAAAAXRSTlMAQObYZgAAAAtJREFUCJljYAAAAAIAAeIhvDMAAAAASUVORK5CYII="
@@ -227,7 +255,7 @@ def seeded_founder_content(mongo, clean_follow):
         "visibility": "public",
         "created_at": now,
         "points": [{"lat": 40.7, "lng": -74.0}, {"lat": 40.71, "lng": -74.01}],
-        "user_name": "dejunco5",
+        "user_name": "TEST Follow B",
     })
     yield {"car_ids": car_ids, "route_id": route_id}
     mongo.car_records.delete_many({"id": {"$in": car_ids}})
@@ -246,7 +274,7 @@ class TestFeedFollowingFilter:
         assert r.json() == []
 
     def test_vehicles_feed_following_shows_only_followed(
-        self, demo_client, base_url, seeded_founder_content
+        self, demo_client, base_url, FOUNDER_ID, seeded_founder_content
     ):
         # Sanity: without following param the founder items appear
         r = demo_client.get(f"{base_url}/api/feed", params={"limit": 50})
@@ -280,7 +308,7 @@ class TestFeedFollowingFilter:
         assert r.json() == []
 
     def test_routes_feed_following_shows_only_followed(
-        self, demo_client, base_url, seeded_founder_content
+        self, demo_client, base_url, FOUNDER_ID, seeded_founder_content
     ):
         demo_client.post(f"{base_url}/api/users/{FOUNDER_ID}/follow")
         r = demo_client.get(f"{base_url}/api/routes/feed", params={"following": "true"})

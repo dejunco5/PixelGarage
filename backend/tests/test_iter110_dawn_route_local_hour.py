@@ -14,6 +14,8 @@ import pytest
 import requests
 from dotenv import load_dotenv
 
+from conftest import register_and_verify, login_session
+
 load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
 
 BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
@@ -25,16 +27,12 @@ def _rand(n=8):
 
 
 def _register():
-    s = requests.Session()
-    s.headers.update({"Content-Type": "application/json"})
-    email = f"qa_pgtest+{_rand()}@example.com"
-    r = s.post(f"{API}/auth/register", json={
-        "email": email, "password": "TestPass9!", "name": f"QA {_rand(4)}",
-    })
-    assert r.status_code in (200, 201), f"register failed: {r.status_code} {r.text[:400]}"
+    # Registration alone no longer issues a session (hard email-verify gate) —
+    # must verify + log in separately.
+    email = f"qa_pgtest_{_rand()}@example.com"
+    register_and_verify(email, name=f"QA {_rand(4)}")
+    s = login_session(email)
     s.email = email
-    me = s.get(f"{API}/auth/me").json()
-    s.user_id = me["user_id"]
     return s
 
 

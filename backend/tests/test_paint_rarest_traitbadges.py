@@ -2,11 +2,50 @@
  - Combined livery/color filter endpoints (garage + feed)
  - /community/rarest spotlight
  - Trait Hunter badge set (trait_first / trait_variety_5/10/15) + total badge count = 111
+
+Uses a self-seeded throwaway account (module-scoped `demo_client`) instead of
+the old permanently-seeded demo@pixelgarage.app account: 5 records, each with
+a color/livery/distinct trait, so the paint-filter and trait-badge tests have
+real content instead of relying on their built-in "skip if empty" fallback.
 """
 import os
+import uuid
 import pytest
 
+from conftest import register_and_verify, login_session, seed_car_record, MONGO_URL, DB_NAME, _run, _cleanup_user
+
 BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
+
+
+@pytest.fixture(scope="module")
+def demo_client():
+    email = f"paintbadges_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    register_and_verify(email, name="TEST Paint Badges")
+    s = login_session(email)
+    colors = ["Red", "Blue", "Black"]
+    traits = ["pristine", "modified", "classic", "vintage", "luxury"]
+    for i, trait in enumerate(traits):
+        seed_car_record(
+            s.user_id, make="Porsche", model=f"Test{i}",
+            color=colors[i % len(colors)],
+            livery="Racing Stripe" if i == 0 else None,
+            traits=[trait],
+        )
+
+    async def _mark_earned():
+        from motor.motor_asyncio import AsyncIOMotorClient
+        c = AsyncIOMotorClient(MONGO_URL)
+        try:
+            await c[DB_NAME].users.update_one(
+                {"user_id": s.user_id},
+                {"$set": {"earned_badges": ["trait_first", "trait_variety_5"]}},
+            )
+        finally:
+            c.close()
+    _run(_mark_earned())
+
+    yield s
+    _run(_cleanup_user(email))
 
 
 # ---------- /garage/color-counts ---------------------------------------------

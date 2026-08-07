@@ -1,5 +1,5 @@
 """Ad-hoc integration test for competition nudges in core/digest._spotlights.
-Seeds a fake previous spotlight_state (a demo-owned vehicle held Rarest + was #1
+Seeds a fake previous spotlight_state (a real owned vehicle held Rarest + was #1
 Most Loved) so the next run detects it dropped out / was overtaken, and asserts
 the two nudge notifications fire. Cleans up after itself. Run: python -m tests.test_competition_nudges
 """
@@ -11,14 +11,15 @@ from core.digest import _spotlights
 
 
 async def main():
-    # A real demo-owned vehicle that is NOT currently in Rarest Finds / #1 Most Loved.
-    demo = await db.users.find_one({"email": "demo@pixelgarage.app"}, {"_id": 0, "user_id": 1})
-    assert demo, "demo account missing"
-    uid = demo["user_id"]
+    # Any real, non-guest owned vehicle that is NOT currently in Rarest Finds /
+    # #1 Most Loved — a read-only lookup, not tied to a specific account (the
+    # old hardcoded demo@pixelgarage.app account was permanently removed).
     veh = await db.car_records.find_one(
-        {"user_id": uid, "sprite_image": {"$nin": [None, ""]}}, {"_id": 0, "id": 1, "make": 1, "model": 1}
+        {"user_id": {"$ne": None}, "sprite_image": {"$nin": [None, ""]}},
+        {"_id": 0, "id": 1, "make": 1, "model": 1, "user_id": 1},
     )
-    assert veh, "no demo vehicle"
+    assert veh, "no vehicle available to test with"
+    uid = veh["user_id"]
     vid = veh["id"]
     label = f"{veh['make']} {veh['model']}"
     week = datetime.now(timezone.utc).strftime("%G-W%V")
