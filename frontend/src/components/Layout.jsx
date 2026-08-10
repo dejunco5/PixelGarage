@@ -110,6 +110,14 @@ export default function Layout() {
         <DemoBanner />
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-8">
           <Link to="/home" data-testid="header-logo-link" onClick={markScrollTop} className="flex items-center gap-2">
+            {/* onClick here is a decorative mouse/touch-only "7 taps" easter
+                egg layered on an image that's already inside the interactive
+                Link above; a keyboard user reaches the same destination via
+                the Link's own Enter key. Giving this img its own tabIndex/
+                role would create an invalid nested-interactive element —
+                jsx-a11y/click-events-have-key-events and
+                no-noninteractive-element-interactions are disabled for this
+                file in eslint.config.js. */}
             <img
               src={LOGO_SRC}
               alt="PixelGarage"

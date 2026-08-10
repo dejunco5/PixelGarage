@@ -33,6 +33,10 @@ const CommandDialog = ({
 }
 
 const CommandInput = React.forwardRef(({ className, ...props }, ref) => (
+  // cmdk-input-wrapper is the cmdk library's own attribute, targeted by the
+  // Tailwind arbitrary selectors on <Command> above (e.g.
+  // [&_[cmdk-input-wrapper]_svg]:h-5) — not a real DOM/React property.
+  // eslint-disable-next-line react/no-unknown-property
   <div className="flex items-center border-b px-3" cmdk-input-wrapper="">
     <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
     <CommandPrimitive.Input

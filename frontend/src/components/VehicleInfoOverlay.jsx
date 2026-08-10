@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Lock, Key, MapPin, Route as RouteIcon, Clock, Share2, Tag, Trash2, GitBranch, Camera } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Lock, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import SpriteVignette from "@/components/SpriteVignette";
@@ -9,7 +9,6 @@ import SpotlightPills from "@/components/SpotlightPills";
 import RarityBadge from "@/components/RarityBadge";
 import SignUpNudge from "@/components/SignUpNudge";
 import api, { mediaUrl } from "@/lib/api";
-import { shareSprite } from "@/lib/share";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import { VehicleTraitChips, VehicleTraitSelector } from "@/components/VehicleTraits";
 import { formatDistance, formatDuration, formatDrivenDate } from "@/lib/routeUtils";

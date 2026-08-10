@@ -179,6 +179,12 @@ export default function AuthPage() {
                 type="text"
                 inputMode="numeric"
                 autoComplete="one-time-code"
+                // Appears in direct response to submitting login credentials
+                // (not on initial page load, which is the rule's real
+                // concern) — focusing the code field so the user can type
+                // immediately is standard, expected MFA UX
+                // (jsx-a11y/no-autofocus disabled for this file in
+                // eslint.config.js).
                 autoFocus
                 value={mfaCode}
                 onChange={(e) => setMfaCode(e.target.value)}

@@ -136,7 +136,15 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
     <div
       data-testid={`feed-card-${item.id}`}
       className="[perspective:1400px]"
+      role="button"
+      tabIndex={0}
       onClick={handleFlip}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          handleFlip();
+        }
+      }}
     >
       <div
         className={`relative h-80 w-full cursor-pointer transition-transform duration-500 [transform-style:preserve-3d] ${
@@ -150,17 +158,22 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
         {/* FRONT */}
         <div className="card-cozy absolute inset-0 flex flex-col overflow-hidden p-0 [backface-visibility:hidden]">
           <div className="relative aspect-video overflow-hidden bg-muted">
-            <img
-              key={mode}
-              src={img}
-              alt={`${item.make} ${item.model}`}
+            <button
+              type="button"
               data-testid={`feed-image-${item.id}`}
               onClick={(e) => {
                 e.stopPropagation();
                 setShowImage(true);
               }}
-              className="h-full w-full cursor-zoom-in object-cover animate-in fade-in duration-300"
-            />
+              className="block h-full w-full cursor-zoom-in"
+            >
+              <img
+                key={mode}
+                src={img}
+                alt={`${item.make} ${item.model}`}
+                className="h-full w-full object-cover animate-in fade-in duration-300"
+              />
+            </button>
             {mode === "sprite" && hasSprite && <SpriteVignette testid={`feed-vignette-${item.id}`} />}
             {hasSprite && overlayVisible && (
               <div className="absolute left-2 top-2">

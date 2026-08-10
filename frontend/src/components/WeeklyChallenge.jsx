@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import {
   Trophy, Flame, Leaf, Bike, Palette, Truck, Route as RouteIcon,
-  MapPinned, Mountain, Zap, Cog, Users, CheckCircle2, Loader2,
+  MapPinned, Mountain, Zap, Cog, Users, CheckCircle2,
   CarFront, Crown, Star, Waves, Snowflake, Dumbbell, Ship, Plane,
   Caravan, Hourglass, Tag, Building2, Upload, TreePine, Radio,
 } from "lucide-react";

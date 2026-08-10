@@ -28,9 +28,18 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
   return (
     <div
       data-testid={`route-card-${r.id}`}
+      role="button"
+      tabIndex={0}
       onClick={() => {
         setTilt(false);
         openRoute(r.id, { from: origin });
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          setTilt(false);
+          openRoute(r.id, { from: origin });
+        }
       }}
       className={`card-cozy group flex cursor-pointer flex-col overflow-hidden p-0 transition-transform duration-200 hover:-translate-y-1 ${
         tilt ? "animate-hint-tilt-flat" : ""

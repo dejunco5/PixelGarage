@@ -8,7 +8,7 @@ import {
 import api, { mediaUrl } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
-import { Badge, StatCard, pokeBadge } from "./shared";
+import { Badge, StatCard } from "./shared";
 
 export default function UsersTab() {
   const { user } = useAuth();

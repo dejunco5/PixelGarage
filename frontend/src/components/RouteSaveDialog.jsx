@@ -68,6 +68,17 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
     };
   }, [open, isMobile]);
 
+  // Keyboard equivalent of the desktop backdrop's click-to-dismiss (below) —
+  // mobile uses the Drawer component, which already handles Escape itself.
+  useEffect(() => {
+    if (!open || isMobile) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape" && !saving) onOpenChange(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open, isMobile, saving, onOpenChange]);
+
   const distance = pathDistanceKm(points || []);
 
   const submit = async () => {
@@ -284,10 +295,15 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
   if (!open) return null;
 
   return createPortal(
+    // Click-outside-to-dismiss backdrop; Escape (above) is the keyboard
+    // equivalent — an invisible full-screen overlay shouldn't be a tab stop
+    // (jsx-a11y/no-static-element-interactions disabled for this file in
+    // eslint.config.js).
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
       onMouseDown={() => !saving && onOpenChange(false)}
     >
+      {/* Stops clicks inside the dialog from bubbling to the backdrop above. */}
       <div
         data-testid="route-save-dialog"
         onMouseDown={(e) => e.stopPropagation()}

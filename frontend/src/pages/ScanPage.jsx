@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Crown, ScanLine, PartyPopper, X, Aperture } from "lucide-react";
-import api, { formatApiError } from "@/lib/api";
+import api from "@/lib/api";
 import CapturePanel from "@/components/CapturePanel";
 import ProcessingOverlay from "@/components/ProcessingOverlay";
 import ResultView from "@/components/ResultView";
@@ -210,7 +210,7 @@ export default function ScanPage() {
       } else {
         navigate("/garage");
       }
-    } catch (e) {
+    } catch {
       toast.error("Couldn't collect this scan. Please try again.");
     } finally {
       setCollecting(false);

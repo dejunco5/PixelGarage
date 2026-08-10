@@ -57,6 +57,12 @@ export default function ReactionBar({ targetType, targetId, counts, myReaction, 
   };
 
   return (
+    // onClick here only stops propagation to a parent card's own click
+    // handler (e.g. card-flip); the actual interactive targets are the
+    // reaction buttons rendered inside, which already have their own
+    // keyboard support (jsx-a11y/click-events-have-key-events and
+    // no-static-element-interactions disabled for this file in
+    // eslint.config.js).
     <div
       data-testid={`${testidPrefix}-reactions`}
       onClick={(e) => e.stopPropagation()}

@@ -69,7 +69,6 @@ const FINISHES = [
   { key: "duotone", label: "Duotone", Icon: Contrast },
   { key: "card", label: "Card", Icon: CreditCard },
 ];
-const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const MAX_PROMPT = 200;
 const MODE_LABEL = Object.fromEntries(BG_MODES.map((m) => [m.key, m.label]));
 

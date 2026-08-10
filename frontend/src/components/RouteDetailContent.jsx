@@ -84,7 +84,7 @@ export default function RouteDetailContent({ id, variant = "page", onClose, onDe
         setNoteText(data.description || "");
         setTagsSel(data.tags || []);
       })
-      .catch((err) => {
+      .catch(() => {
         if (!active) return;
         setNotFound(true);
       });

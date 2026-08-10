@@ -85,7 +85,7 @@ function groupByDate(items) {
 // A single notification row. On mobile it supports swipe gestures:
 //   swipe RIGHT  -> dismiss (delete)
 //   swipe LEFT   -> toggle read/unread
-function NotificationRow({ n, isMobile, hint, onOpen, onToggle, onDismiss }) {
+function NotificationRow({ n, hint, onOpen, onToggle, onDismiss }) {
   const Icon = ICONS[n.icon] || Bell;
   const [dx, setDx] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -654,7 +654,6 @@ export default function NotificationBell() {
                     <NotificationRow
                       key={n.id}
                       n={n}
-                      isMobile={isMobile}
                       hint={hint && n.id === firstId}
                       onOpen={onItemClick}
                       onToggle={toggleRead}

@@ -86,7 +86,15 @@ export default function HomeBanner({ firstName }) {
     <div
       data-testid="home-banner"
       data-bucket={bucket}
+      role="button"
+      tabIndex={0}
       onClick={handleWarmUp}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          handleWarmUp();
+        }
+      }}
       className={`relative mb-8 h-72 cursor-pointer select-none overflow-hidden rounded-3xl border-2 border-b-4 border-border shadow-[0_6px_0_0_hsl(var(--border))] sm:h-80 lg:h-96 ${
         revving ? "banner-rev" : ""
       }`}
@@ -94,7 +102,12 @@ export default function HomeBanner({ firstName }) {
       {/* Holiday particles BEHIND the scene (depth) */}
       <HolidayEffects scoped place="back" />
 
-      {/* Banner scene */}
+      {/* Banner scene. onLoad here only triggers a fade-in once the image is
+          ready; jsx-a11y/no-noninteractive-element-interactions is disabled
+          for this file in eslint.config.js — its default handler set groups
+          onLoad under "image events" alongside real interaction handlers,
+          but it has no keyboard/click semantics to fix; this <img> isn't
+          interactive and shouldn't be made focusable. */}
       <img
         ref={imgRef}
         src={src}

@@ -29,7 +29,6 @@ const PRICE_IDS = {
 Object.entries(PRICE_IDS).forEach(([tier, ids]) =>
   Object.entries(ids).forEach(([period, id]) => {
     if (!id) {
-      // eslint-disable-next-line no-console
       console.error(`Missing Paddle price ID env for ${tier}.${period} — set REACT_APP_PADDLE_${tier.toUpperCase()}_${period.toUpperCase()}_PRICE_ID`);
     }
   })

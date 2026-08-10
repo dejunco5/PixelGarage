@@ -156,7 +156,7 @@ export default function LicenseCard({
               <img
                 data-testid={`${testidPrefix}-avatar`}
                 src={mediaUrl(picture)}
-                alt="license photo"
+                alt="Profile avatar"
                 className={`h-28 w-28 rounded-lg object-cover ${ringClass(statusUser)}`}
               />
             ) : (

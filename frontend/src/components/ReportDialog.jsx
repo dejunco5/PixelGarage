@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Flag, X, Loader2 } from "lucide-react";
 import api from "@/lib/api";
@@ -9,6 +9,18 @@ const REASONS = ["Spam", "Inappropriate", "Wrong info", "Offensive", "Other"];
 // Reusable report/flag dialog for vehicles, routes and events.
 export default function ReportDialog({ open, onClose, targetType, targetId, targetLabel }) {
   const [submitting, setSubmitting] = useState(false);
+
+  // Keyboard equivalent of the backdrop's click-to-dismiss (below) — the
+  // backdrop itself is a full-screen overlay, not something a keyboard user
+  // should tab to.
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -27,11 +39,16 @@ export default function ReportDialog({ open, onClose, targetType, targetId, targ
   };
 
   return createPortal(
+    // Click-outside-to-dismiss backdrop; Escape (above) is the keyboard
+    // equivalent — an invisible full-screen overlay shouldn't be a tab stop
+    // (jsx-a11y/click-events-have-key-events, no-static-element-interactions
+    // disabled for this file in eslint.config.js).
     <div
       className="fixed inset-0 z-[120] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={onClose}
       data-testid="report-dialog"
     >
+      {/* Stops clicks inside the dialog from bubbling to the backdrop above. */}
       <div
         className="card-cozy w-full max-w-sm rounded-b-none rounded-t-2xl p-5 sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
