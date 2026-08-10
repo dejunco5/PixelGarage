@@ -1,37 +1,52 @@
 import { useState, useEffect, useCallback } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { ShieldCheck } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import { TABS } from "./admin/shared";
+import { TAB_GROUPS, LEGACY_TAB_MAP } from "./admin/shared";
+import OverviewTab from "./admin/OverviewTab";
 import UsersTab from "./admin/UsersTab";
 import ReportsTab from "./admin/ReportsTab";
+import InboxTab from "./admin/InboxTab";
 import HolidaysTab from "./admin/HolidaysTab";
-import DmcaTab from "./admin/DmcaTab";
-import ContactTab from "./admin/ContactTab";
-import BugTab from "./admin/BugTab";
 import SecurityTab from "./admin/SecurityTab";
 import SystemTab from "./admin/SystemTab";
 import DependenciesTab from "./admin/DependenciesTab";
 import LaunchTab from "./admin/LaunchTab";
 
 const TAB_COMPONENTS = {
+  overview: OverviewTab,
   users: UsersTab,
   reports: ReportsTab,
+  inbox: InboxTab,
   holidays: HolidaysTab,
-  dmca: DmcaTab,
-  contact: ContactTab,
-  bug: BugTab,
   security: SecurityTab,
   system: SystemTab,
   deps: DependenciesTab,
   launch: LaunchTab,
 };
 
+const VALID_TAB_IDS = new Set(TAB_GROUPS.flatMap((g) => g.tabs.map((t) => t.id)));
+
+function resolveTabId(raw) {
+  if (!raw) return "overview";
+  const mapped = LEGACY_TAB_MAP[raw] || raw;
+  return VALID_TAB_IDS.has(mapped) ? mapped : "overview";
+}
+
 export default function AdminPage() {
   const { user } = useAuth();
-  const [tab, setTab] = useState("users");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [tab, setTabState] = useState(() => resolveTabId(searchParams.get("tab")));
   const [counts, setCounts] = useState({});
+
+  const setTab = useCallback((id) => {
+    setTabState(id);
+    setSearchParams((params) => {
+      params.set("tab", id);
+      return params;
+    }, { replace: true });
+  }, [setSearchParams]);
 
   const loadCounts = useCallback(async () => {
     try {
@@ -59,6 +74,9 @@ export default function AdminPage() {
   if (user && !user.is_admin) return <Navigate to="/home" replace />;
 
   const ActiveTab = TAB_COMPONENTS[tab];
+  // Merged DMCA/Messages/Bug badge — /admin/counts still returns the three
+  // original keys, just summed here for the combined Inbox tab.
+  const badgeCounts = { ...counts, inbox: (counts.dmca || 0) + (counts.contact || 0) + (counts.bug || 0) };
 
   return (
     <div data-testid="admin-page">
@@ -75,32 +93,41 @@ export default function AdminPage() {
         Admins automatically receive Pro privileges.
       </p>
 
-      <div className="mb-6 flex flex-wrap gap-2">
-        {TABS.map(({ id, label, Icon }) => (
-          <button
-            key={id}
-            data-testid={`admin-tab-${id}`}
-            onClick={() => setTab(id)}
-            className={`relative flex items-center gap-2 rounded-xl border-2 px-4 py-2 font-fredoka text-sm font-semibold transition-colors ${
-              tab === id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"
-            }`}
-          >
-            <Icon className="h-4 w-4" /> {label}
-            {counts[id] > 0 && (
-              <span
-                data-testid={`admin-tab-badge-${id}`}
-                className={`ml-0.5 inline-flex min-w-[1.25rem] items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold leading-none ${
-                  tab === id ? "bg-primary-foreground text-primary" : "bg-destructive text-white"
-                }`}
-              >
-                {counts[id] > 99 ? "99+" : counts[id]}
+      <div className="mb-6 flex flex-col gap-3">
+        {TAB_GROUPS.map((group, gi) => (
+          <div key={group.label || `pinned-${gi}`} className="flex flex-wrap items-center gap-2">
+            {group.label && (
+              <span className="mr-1 font-vt323 text-xs uppercase tracking-widest text-muted-foreground">
+                {group.label}
               </span>
             )}
-          </button>
+            {group.tabs.map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                data-testid={`admin-tab-${id}`}
+                onClick={() => setTab(id)}
+                className={`relative flex items-center gap-2 rounded-xl border-2 px-4 py-2 font-fredoka text-sm font-semibold transition-colors ${
+                  tab === id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"
+                }`}
+              >
+                <Icon className="h-4 w-4" /> {label}
+                {badgeCounts[id] > 0 && (
+                  <span
+                    data-testid={`admin-tab-badge-${id}`}
+                    className={`ml-0.5 inline-flex min-w-[1.25rem] items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold leading-none ${
+                      tab === id ? "bg-primary-foreground text-primary" : "bg-destructive text-white"
+                    }`}
+                  >
+                    {badgeCounts[id] > 99 ? "99+" : badgeCounts[id]}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
         ))}
       </div>
 
-      <ActiveTab />
+      <ActiveTab onNavigate={setTab} />
     </div>
   );
 }

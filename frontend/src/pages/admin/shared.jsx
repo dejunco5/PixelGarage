@@ -1,24 +1,41 @@
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import {
-  ShieldAlert, Users, ShieldCheck, MessageSquare, Check, Circle, Archive,
-  ArchiveRestore, Inbox, Bug, PartyPopper, Flag, Activity, Ban, ShieldQuestion,
-  KeyRound, Server, CheckCheck, Rocket, Package,
+  ShieldAlert, Users, ShieldCheck, Check, Circle, Archive,
+  ArchiveRestore, Inbox, PartyPopper, Flag, Activity, Ban, ShieldQuestion,
+  KeyRound, Server, CheckCheck, Rocket, Package, Gauge,
 } from "lucide-react";
 import api from "@/lib/api";
 
-export const TABS = [
-  { id: "users", label: "Users", Icon: Users },
-  { id: "reports", label: "Reports", Icon: Flag },
-  { id: "holidays", label: "Holidays", Icon: PartyPopper },
-  { id: "dmca", label: "DMCA requests", Icon: ShieldAlert },
-  { id: "contact", label: "Messages", Icon: MessageSquare },
-  { id: "bug", label: "Bug reports", Icon: Bug },
-  { id: "security", label: "Security", Icon: Activity },
-  { id: "system", label: "System", Icon: Server },
-  { id: "deps", label: "Dependencies", Icon: Package },
-  { id: "launch", label: "Launch", Icon: Rocket },
+// Admin nav, grouped by concern. A `label: null` group renders with no
+// section header (used to pin Overview above everything else).
+export const TAB_GROUPS = [
+  { label: null, tabs: [
+      { id: "overview", label: "Overview", Icon: Gauge },
+    ] },
+  { label: "Community", tabs: [
+      { id: "users", label: "Users", Icon: Users },
+      { id: "reports", label: "Reports", Icon: Flag },
+      { id: "inbox", label: "Inbox", Icon: Inbox },
+    ] },
+  { label: "Content", tabs: [
+      { id: "holidays", label: "Holidays", Icon: PartyPopper },
+    ] },
+  { label: "Operations", tabs: [
+      { id: "security", label: "Security", Icon: Activity },
+      { id: "system", label: "System", Icon: Server },
+      { id: "deps", label: "Dependencies", Icon: Package },
+    ] },
+  { label: "Launch", tabs: [
+      { id: "launch", label: "Launch", Icon: Rocket },
+    ] },
 ];
+
+// Inbox kinds that were merged from standalone tabs into one Inbox tab.
+// Old bookmarks/links using the pre-merge tab id should still land somewhere sane.
+export const LEGACY_TAB_MAP = { dmca: "inbox", contact: "inbox", bug: "inbox" };
+
+export const INBOX_KIND_LABELS = { dmca: "DMCA", contact: "Message", bug: "Bug report" };
 
 // Human-friendly labels + tone for each security-event type.
 export const SECURITY_EVENTS = {
