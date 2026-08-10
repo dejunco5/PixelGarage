@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Gem, Heart, Layers, Compass, Shapes, Sticker, Target, Award, Loader2, Trophy } from "lucide-react";
+import { Gem, Heart, Layers, Compass, Shapes, Sticker, Target, Award, Trophy } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
 import { formatDistance } from "@/lib/routeUtils";
 import { SkeletonRows } from "@/components/Skeleton";
@@ -41,7 +41,6 @@ export default function ProfileStandings({ userId, isSelf = true }) {
   const ranks = data?.ranks || {};
   const spotlightCount = rarest.length + loved.length;
   const anyRank = LB_META.some((m) => ranks[m.id]?.rank);
-  const who = isSelf ? "your" : "this driver's";
   const Who = isSelf ? "Your" : "This driver's";
 
   const SpotRow = ({ v, kind }) => (

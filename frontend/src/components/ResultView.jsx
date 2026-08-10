@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
-import { RotateCcw, Car, Check, Repeat, Loader2, Key, Share2, PenLine, Tag } from "lucide-react";
-import { shareSprite } from "@/lib/share";
+import { RotateCcw, Car, Check, Repeat, Loader2, Key, PenLine, Tag } from "lucide-react";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import RarityBadge from "@/components/RarityBadge";
 import api, { mediaUrl } from "@/lib/api";

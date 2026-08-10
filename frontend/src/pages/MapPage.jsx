@@ -29,7 +29,15 @@ function RoutePopup({ r }) {
   return (
     <div
       data-testid={`map-route-card-${r.id}`}
+      role="button"
+      tabIndex={0}
       onClick={() => openRoute(r.id, { from: "/feed?tab=routes" })}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openRoute(r.id, { from: "/feed?tab=routes" });
+        }
+      }}
       className="w-52 cursor-pointer"
     >
       <div className="mb-2 h-28 w-full overflow-hidden rounded-lg border-2 border-border bg-muted p-1">
@@ -157,7 +165,15 @@ function EventPopup({ ev, onOpen }) {
   return (
     <div
       data-testid={`map-event-card-${ev.id}`}
+      role="button"
+      tabIndex={0}
       onClick={() => onOpen(ev.id)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpen(ev.id);
+        }
+      }}
       className="w-52 cursor-pointer"
     >
       <div className="flex items-center gap-1.5">

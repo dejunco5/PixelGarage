@@ -61,7 +61,7 @@ export default function SubscribePage() {
       });
       setPriceMap(map);
       setRawMap(raw);
-    } catch (e) {
+    } catch {
       toast.error("Couldn't load prices. Please refresh and try again.");
     } finally {
       setLoading(false);

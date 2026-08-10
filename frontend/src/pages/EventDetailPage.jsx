@@ -1,4 +1,4 @@
-import { useParams, useLocation, useNavigate, Link } from "react-router-dom";
+import { useParams, useLocation, Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import EventDetail from "@/components/EventDetail";
 
@@ -7,7 +7,6 @@ import EventDetail from "@/components/EventDetail";
 export default function EventDetailPage() {
   const { id } = useParams();
   const location = useLocation();
-  const navigate = useNavigate();
   const backTo = location.state?.from || "/feed?view=events";
 
   return (

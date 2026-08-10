@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
-  Rss, Loader2, User, Users, Compass, LocateFixed, Award,
+  Rss, Loader2, Users, Compass, LocateFixed, Award,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
   Zap, Forklift, Mountain, CalendarDays,
   Radio, MousePointerClick, Upload, ExternalLink, Sparkles,
@@ -141,12 +141,12 @@ export default function FeedPage() {
   const [spotlight, setSpotlight] = useState({});
   const [followingOnly, setFollowingOnly] = useState(false);
   const fetchedFlagsRef = useRef(new Set());
-  const { setUser, user } = useAuth();
+  const { user } = useAuth();
   const { promptSignup } = useSignupPrompt();
   const { settings } = useSettings();
   const { seedReactions } = useReactionStore();
   const [me, setMe] = useState(null);
-  const [locating, setLocating] = useState(false);
+  const [, setLocating] = useState(false);
   const navigate = useNavigate();
 
   // Acquire the viewer's location for "Nearest me" sorting: GPS -> saved home
@@ -268,7 +268,7 @@ export default function FeedPage() {
         seedReactions(data);
         setHasMore(data.length === PAGE);
         setItems((prev) => (skip === 0 ? data : [...(prev || []), ...data]));
-      } catch (err) {
+      } catch {
         // Anonymous browsing: a 401 on a personal fetch just shows empty.
         setItems([]);
       }

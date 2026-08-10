@@ -150,9 +150,17 @@ export default function CapturePanel({ onChange, demo = false }) {
         ) : mode === "upload" ? (
           <div
             data-testid="dropzone"
+            role="button"
+            tabIndex={0}
             onDrop={onDrop}
             onDragOver={(e) => e.preventDefault()}
             onClick={() => fileRef.current?.click()}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                fileRef.current?.click();
+              }
+            }}
             className="m-4 flex min-h-[320px] cursor-pointer flex-col items-center justify-center gap-4 rounded-2xl border-4 border-dashed border-border bg-muted/50 p-10 text-center transition-transform duration-200 hover:-translate-y-0.5 hover:bg-muted"
           >
             <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/15 text-primary">

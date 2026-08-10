@@ -5,7 +5,7 @@ import {
   Settings as SettingsIcon, Sun, Moon, Zap, Image, Camera,
   MapPin, EyeOff, Ruler, Thermometer, Trash2, AlertTriangle, Loader2, Download,
   MonitorSmartphone, LocateFixed, Navigation, RotateCcw, Eraser,
-  Bell, Heart, Gem, Milestone, Award, Target, Flame, Sparkles, KeyRound, PartyPopper, UserPlus,
+  Heart, Gem, Milestone, Award, Target, Flame, Sparkles, KeyRound, PartyPopper, UserPlus,
   Volume2, VolumeX, Globe, ChevronDown, Mail, Lock,
 } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";

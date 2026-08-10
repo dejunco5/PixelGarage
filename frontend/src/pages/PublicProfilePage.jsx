@@ -2,8 +2,8 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  Loader2, User, ArrowLeft, Star, MapPin, Layers, Route as RouteIcon,
-  Sparkles, Car, Gauge, Trophy, Crown, Warehouse, Heart, Flame, Cog, Zap, BatteryCharging, Compass, ShieldCheck,
+  Loader2, User, ArrowLeft,
+  Sparkles, Car, Gauge, Trophy, Crown, Warehouse, Heart, Flame, Cog, Zap, BatteryCharging, Compass,
   Flower, PartyPopper, Beer, Ghost, Clover, Sun, Gift, Moon, Palette, Globe,
   UserPlus, UserCheck, Users, TrendingUp, Lock,
 } from "lucide-react";
@@ -14,9 +14,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useSignupPrompt } from "@/context/SignupPromptContext";
 import { refreshNotifications } from "@/lib/notifications";
 import ProfileStandings from "@/components/ProfileStandings";
-import TierPills from "@/components/TierPills";
 import LicenseCard from "@/components/LicenseCard";
-import { ringClass } from "@/lib/tier";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog";

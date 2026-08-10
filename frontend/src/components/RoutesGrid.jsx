@@ -7,7 +7,6 @@ import { SkeletonFeedGrid } from "@/components/Skeleton";
 import EmptyState from "@/components/EmptyState";
 import { useAuth } from "@/context/AuthContext";
 import { useSignupPrompt } from "@/context/SignupPromptContext";
-import { useNavigate } from "react-router-dom";
 
 const PAGE = 24;
 
@@ -29,9 +28,8 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
   const [items, setItems] = useState(null);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const { user, setUser } = useAuth();
+  const { user } = useAuth();
   const { promptSignup } = useSignupPrompt();
-  const navigate = useNavigate();
 
   const handle401 = useCallback(
     (err) => {

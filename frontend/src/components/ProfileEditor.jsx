@@ -13,13 +13,6 @@ import {
   Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription,
 } from "@/components/ui/drawer";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@/components/ui/select";
 import api, { API } from "@/lib/api";
 import { placeLabelFromAddress } from "@/lib/mapUtils";
 import { SPECIAL_AVATARS } from "@/lib/avatars";

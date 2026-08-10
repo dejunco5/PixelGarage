@@ -35,6 +35,8 @@ const PaginationLink = ({
   size = "icon",
   ...props
 }) => (
+  // Reusable primitive — children come from call sites, not verifiable here.
+  // eslint-disable-next-line jsx-a11y/anchor-has-content
   <a
     aria-current={isActive ? "page" : undefined}
     className={cn(buttonVariants({

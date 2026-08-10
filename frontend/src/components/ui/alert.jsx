@@ -29,6 +29,8 @@ const Alert = React.forwardRef(({ className, variant, ...props }, ref) => (
 Alert.displayName = "Alert"
 
 const AlertTitle = React.forwardRef(({ className, ...props }, ref) => (
+  // Reusable primitive — children come from call sites, not verifiable here.
+  // eslint-disable-next-line jsx-a11y/heading-has-content
   <h5
     ref={ref}
     className={cn("mb-1 font-medium leading-none tracking-tight", className)}

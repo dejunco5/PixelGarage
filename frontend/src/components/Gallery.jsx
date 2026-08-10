@@ -49,9 +49,18 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
   return (
     <div
       data-testid={`gallery-card-${item.id}`}
+      role="button"
+      tabIndex={0}
       onClick={() => {
         setTilt(false);
         if (onOpen) onOpen(item);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          setTilt(false);
+          if (onOpen) onOpen(item);
+        }
       }}
       className={`card-cozy group relative cursor-pointer overflow-hidden p-0 transition-transform duration-200 hover:-translate-y-1 ${
         tilt ? "animate-hint-tilt-flat" : ""

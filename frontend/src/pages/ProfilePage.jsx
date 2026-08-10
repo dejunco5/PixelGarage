@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
-import { User, ScanLine, Layers, Car, Award, RotateCcw, Pencil, MapPin, Star, Shapes, Route as RouteIcon, Gauge, Target, Flame, Crown, ShieldCheck } from "lucide-react";
+import { User, ScanLine, Layers, Car, Award, RotateCcw, Shapes, Route as RouteIcon, Gauge, Target, Flame } from "lucide-react";
 import api from "@/lib/api";
 import BadgeVault from "@/components/BadgeVault";
 import { SkeletonProfile } from "@/components/Skeleton";
@@ -14,8 +14,6 @@ import { useAuth } from "@/context/AuthContext";
 import { getNewBadgeIds, clearNewBadgeIds } from "@/lib/badges";
 import { formatDistance } from "@/lib/routeUtils";
 import { caughtTypeCount, VEHICLE_TYPE_COUNT } from "@/lib/vehicleTypes";
-import TierPills from "@/components/TierPills";
-import { ringClass } from "@/lib/tier";
 
 function StatTile({ icon: Icon, label, value, onClick, testid, badgeCount = 0, hero = false }) {
   const Wrapper = onClick ? "button" : "div";
@@ -57,7 +55,7 @@ export default function ProfilePage() {
   const [newBadgeCount, setNewBadgeCount] = useState(getNewBadgeIds().length);
   const [recentIds, setRecentIds] = useState([]);
   const [focusBadge, setFocusBadge] = useState(null);
-  const { user: authUser, setUser } = useAuth();
+  const { user: authUser } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -87,7 +85,7 @@ export default function ProfilePage() {
     try {
       const res = await api.get("/profile");
       setData(res.data);
-    } catch (err) {
+    } catch {
       setData(false);
     }
   }, []);

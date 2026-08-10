@@ -1,12 +1,12 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import {
-  Warehouse, Loader2, ScanLine, Sticker, Tag, Palette, Award, Shapes,
+  Warehouse, Loader2, Sticker, Tag, Palette, Award, Shapes,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
   Zap, Forklift, Mountain, Route as RouteIcon,
   Radio, MousePointerClick, Upload, Share2,
 } from "lucide-react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import api from "@/lib/api";
 import Gallery from "@/components/Gallery";
 import TypeExplorer from "@/components/TypeExplorer";
@@ -102,9 +102,8 @@ export default function GaragePage() {
   const [spotlight, setSpotlight] = useState({});
   const fetchedFlagsRef = useRef(new Set());
   const reqRef = useRef(0);
-  const { setUser, user } = useAuth();
+  const { user } = useAuth();
   const { promptSignup } = useSignupPrompt();
-  const navigate = useNavigate();
 
   // Debounce the search term.
   useEffect(() => {

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Loader2, ScanLine, ArrowRight, Check } from "lucide-react";
+import { ScanLine, ArrowRight, Check } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
 import { SkeletonFeedGrid } from "@/components/Skeleton";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";

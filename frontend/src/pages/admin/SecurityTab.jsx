@@ -395,12 +395,12 @@ function MfaCard() {
       {status.enabled && disabling && (
         <div data-testid="mfa-disable-form" className="mt-4 flex flex-wrap items-end gap-3 border-t-2 border-dashed border-border pt-4">
           <div className="flex flex-col gap-1">
-            <label className="font-nunito text-xs font-semibold text-muted-foreground">Password</label>
-            <Input data-testid="mfa-disable-password" type="password" value={disPw} onChange={(e) => setDisPw(e.target.value)} className="w-48" placeholder="Password" />
+            <label htmlFor="mfa-disable-password" className="font-nunito text-xs font-semibold text-muted-foreground">Password</label>
+            <Input id="mfa-disable-password" data-testid="mfa-disable-password" type="password" value={disPw} onChange={(e) => setDisPw(e.target.value)} className="w-48" placeholder="Password" />
           </div>
           <div className="flex flex-col gap-1">
-            <label className="font-nunito text-xs font-semibold text-muted-foreground">Auth or recovery code</label>
-            <Input data-testid="mfa-disable-code" value={disCode} onChange={(e) => setDisCode(e.target.value)} className="w-40" placeholder="123456" />
+            <label htmlFor="mfa-disable-code" className="font-nunito text-xs font-semibold text-muted-foreground">Auth or recovery code</label>
+            <Input id="mfa-disable-code" data-testid="mfa-disable-code" value={disCode} onChange={(e) => setDisCode(e.target.value)} className="w-40" placeholder="123456" />
           </div>
           <button data-testid="mfa-disable-confirm" onClick={disable} disabled={busy || !disPw || !disCode.trim()} className="rounded-lg border-2 border-destructive/40 bg-destructive/5 px-4 py-2 font-fredoka text-xs font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-60">
             {busy ? "Working…" : "Confirm disable"}
@@ -411,8 +411,8 @@ function MfaCard() {
       {!status.enabled && !enroll && (
         <div className="mt-4 flex flex-wrap items-end gap-3 border-t-2 border-dashed border-border pt-4">
           <div className="flex flex-col gap-1">
-            <label className="font-nunito text-xs font-semibold text-muted-foreground">Confirm your password</label>
-            <Input data-testid="mfa-setup-password" type="password" value={pw} onChange={(e) => setPw(e.target.value)} className="w-56" placeholder="Password" />
+            <label htmlFor="mfa-setup-password" className="font-nunito text-xs font-semibold text-muted-foreground">Confirm your password</label>
+            <Input id="mfa-setup-password" data-testid="mfa-setup-password" type="password" value={pw} onChange={(e) => setPw(e.target.value)} className="w-56" placeholder="Password" />
           </div>
           <button data-testid="mfa-setup-btn" onClick={beginSetup} disabled={busy || !pw} className="btn-primary-cozy inline-flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-60">
             {busy && <Loader2 className="h-4 w-4 animate-spin" />} Set up authenticator

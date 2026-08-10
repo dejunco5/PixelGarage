@@ -5,7 +5,6 @@ import {
   Play, Pause, Square, Undo2, Trash2, Radio, MousePointerClick,
   Upload, MapPin, Clock, Route as RouteIcon, ArrowLeft, AlertTriangle,
 } from "lucide-react";
-import api from "@/lib/api";
 import RouteMap from "@/components/RouteMap";
 import RouteSaveDialog from "@/components/RouteSaveDialog";
 import { useSettings } from "@/context/SettingsContext";

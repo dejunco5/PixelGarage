@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog";
-import { ScanLine, Users, Map as MapIcon, Route as RouteIcon, Sparkles, ArrowRight, ArrowLeft } from "lucide-react";
+import { ScanLine, Users, Map as MapIcon, Sparkles, ArrowRight, ArrowLeft } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
 const STEPS = [

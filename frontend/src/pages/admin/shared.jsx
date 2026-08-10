@@ -91,6 +91,11 @@ export function Sparkline({ data, testid, className = "" }) {
 export function StatCard({ Icon, label, value, testid, trend, onClick, active }) {
   const clickable = typeof onClick === "function";
   return (
+    // role/tabIndex are correctly conditional on `clickable` (only ever
+    // "button"/0 when onClick exists, undefined otherwise) — eslint's static
+    // analysis can't evaluate the ternary to confirm that at lint time
+    // (jsx-a11y/no-static-element-interactions, no-noninteractive-tabindex
+    // disabled for this file in eslint.config.js).
     <div
       data-testid={testid}
       onClick={onClick}
