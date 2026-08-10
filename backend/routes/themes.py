@@ -17,7 +17,7 @@ router = APIRouter()
 async def holidays_active():
     """The currently-active holiday (for auto-applying its theme + effect), or
     null. Public so unauthenticated/demo visitors also get the festive theming.
-    Also returns the full catalogue so the Founder can preview any theme, plus
+    Also returns the full catalogue so the Owner can preview any theme, plus
     date-table coverage status (a self-reminder to extend the tables)."""
     h = active_holiday()
     return {

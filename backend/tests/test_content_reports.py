@@ -12,8 +12,8 @@ Covers:
 
 All accounts here are self-seeded throwaways — no dependency on any specific
 pre-existing account or vehicle (the old hardcoded tester@pixelgarage.app and
-the real founder's vehicle id have both been removed/rotated since this file
-was written, and reporting content against the real founder's account is
+the real owner's vehicle id have both been removed/rotated since this file
+was written, and reporting content against the real owner's account is
 avoided on principle even though it's non-destructive).
 """
 
@@ -149,7 +149,7 @@ def tester_session(tester):
 @pytest.fixture(scope="module")
 def target(rand):
     """Throwaway 'victim' user whose vehicle gets reported by tester — a
-    stand-in for what used to be a specific real founder-owned vehicle."""
+    stand-in for what used to be a specific real owner-owned vehicle."""
     email = f"qa_target_{rand}@example.com"
     register_and_verify(email, name="QA Target")
     s = login_session(email)

@@ -3,7 +3,7 @@ Backend tests for the Admin > Users tab changes (iteration 79):
   - GET /api/admin/user-stats returns summary metrics with expected shape/values
   - Authorization: 401 unauth, 403 non-admin, 200 admin
   - GET /api/admin/users lists real users only (guests excluded) with
-    is_founder / is_admin / is_pro flags
+    is_owner / is_admin / is_pro flags
 """
 import os
 import uuid
@@ -17,11 +17,11 @@ BASE_URL = os.environ['REACT_APP_BACKEND_URL'].rstrip('/')
 
 @pytest.fixture(scope="module")
 def demo_client():
-    """A throwaway account promoted to is_admin (NOT founder) via a direct
-    Mongo write. user_is_founder() (services/users.py) is hardcoded to the
+    """A throwaway account promoted to is_admin (NOT Owner) via a direct
+    Mongo write. user_is_owner() (services/users.py) is hardcoded to the
     real bootstrap admin email and can't be faked for a test account — but
     is_admin is a separate, independently-settable flag that grants the same
-    require_admin() access without touching the real founder account."""
+    require_admin() access without touching the real Owner account."""
     email = f"admintest_{uuid.uuid4().hex[:10]}@pixelgarage.io"
     register_and_verify(email, name="TEST Admin")
     s = login_session(email)
@@ -67,7 +67,7 @@ class TestUserStatsValues:
 
         total = data["total_users"]
 
-        # Expect exactly 2 REAL users per test setup (demo + founder), but the
+        # Expect exactly 2 REAL users per test setup (demo + owner), but the
         # test may register a throwaway user in the same run, so allow >= 2.
         assert total >= 2, f"total_users should be >= 2, got {total}"
 
@@ -125,18 +125,18 @@ class TestListUsers:
         # Every returned user must NOT be a guest and must have expected flags
         for u in users:
             assert u.get("is_guest") is False, f"guest leaked in list: {u}"
-            for flag in ("is_admin", "is_founder", "is_pro", "is_bootstrap"):
+            for flag in ("is_admin", "is_owner", "is_pro", "is_bootstrap"):
                 assert flag in u, f"missing flag {flag} in {u}"
                 assert isinstance(u[flag], bool)
             assert "user_id" in u and "email" in u
 
-        # Exactly one founder (the bootstrap admin email)
-        founders = [u for u in users if u["is_founder"]]
-        assert len(founders) == 1, (
-            f"expected exactly 1 founder, got {len(founders)}: "
-            f"{[u['email'] for u in founders]}"
+        # Exactly one owner (the bootstrap admin email)
+        owners = [u for u in users if u["is_owner"]]
+        assert len(owners) == 1, (
+            f"expected exactly 1 owner, got {len(owners)}: "
+            f"{[u['email'] for u in owners]}"
         )
-        assert founders[0]["is_bootstrap"] is True
+        assert owners[0]["is_bootstrap"] is True
 
     def test_search_filters_by_email(self, demo_client):
         term = demo_client.email.split("@")[0][:9]  # "admintest"

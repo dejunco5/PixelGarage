@@ -105,8 +105,8 @@ export default function SettingsPage() {
       toast.error("Couldn't update timezone.");
     }
   };
-  const isFounder = !!user?.is_admin;
-  const seasonalIds = isFounder ? SEASON_THEME_IDS : (holiday ? [holiday.id] : []);
+  const seesAllSeasonalThemes = !!user?.is_admin;
+  const seasonalIds = seesAllSeasonalThemes ? SEASON_THEME_IDS : (holiday ? [holiday.id] : []);
   const [themeOpen, setThemeOpen] = useState(false);
   const currentTheme = THEME_MAP[theme];
   const currentSwatch = currentTheme?.swatch;

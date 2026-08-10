@@ -8,7 +8,7 @@ holidays use a per-year table that must be extended over time (see TODO).
 While a window is active the app auto-applies that holiday's theme for all
 users (unless they've opted out), awards its badge for any scan in the window,
 and turns on its background effect. Themes are NEVER permanent — off-window
-they don't exist. The Founder/admin can preview any theme year-round.
+they don't exist. The Owner/admin can preview any theme year-round.
 
 REMINDER: the variable-holiday tables below currently run through 2030. A
 runtime check logs a warning once we reach the year before coverage ends
@@ -114,7 +114,7 @@ def holiday_active(hid: str, dt: datetime | None = None) -> bool:
 
 def active_holiday(dt: datetime | None = None):
     """Return the highest-priority active holiday dict, or None.
-    PG_HOLIDAY_OVERRIDE=<id> forces a holiday (for founder testing / promos)."""
+    PG_HOLIDAY_OVERRIDE=<id> forces a holiday (for owner testing / promos)."""
     import os
     override = os.environ.get("PG_HOLIDAY_OVERRIDE", "").strip()
     if override:

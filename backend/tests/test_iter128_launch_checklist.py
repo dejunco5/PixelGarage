@@ -25,7 +25,7 @@ def ADMIN_EMAIL():
 @pytest.fixture(scope="module")
 def admin_session(ADMIN_EMAIL):
     # Self-seeded throwaway admin account — promoted via is_admin (NOT
-    # founder), the old hardcoded qa_admin_split@example.com account no
+    # owner), the old hardcoded qa_admin_split@example.com account no
     # longer exists.
     register_and_verify(ADMIN_EMAIL, password=ADMIN_PASSWORD, name="QA Admin Split")
 

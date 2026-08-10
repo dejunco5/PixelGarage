@@ -54,7 +54,7 @@ def test_login_existing_email_wrong_password_generic_401():
     # A wrong-password attempt against a real (throwaway) account, not the
     # user's own real account — login.py tracks a failed-attempt counter
     # keyed by account email ACROSS ALL IPs (not just per-IP), so repeatedly
-    # probing the real founder's email here would risk eventually locking the
+    # probing the real owner's email here would risk eventually locking the
     # user out of their own account.
     email = f"qa_scale_wp_{secrets.token_hex(4)}@example.com"
     r0 = requests.post(f"{API}/auth/register", json={

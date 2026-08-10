@@ -2,15 +2,17 @@ import { ShieldCheck, Heart, Crown, Gem } from "lucide-react";
 
 // Renders membership-tier badges for a user. Supporter includes all Pro perks,
 // and Admin includes everything — so we avoid showing redundant lower pills.
-// Founder is a prestige status (app creator/owner) shown above all others.
+// Owner is a prestige status (the app's bootstrap account) shown above all
+// others; Owner always has admin capabilities too, so the separate Admin
+// pill is skipped for Owner (same de-dup pattern as Pro below).
 export default function TierPills({ user, testidPrefix = "tier", className = "" }) {
   if (!user) return null;
   const pills = [];
-  if (user.is_founder) {
+  if (user.is_owner) {
     pills.push({
-      key: "founder",
+      key: "owner",
       Icon: Gem,
-      label: "Founder",
+      label: "Owner",
       style: {
         borderColor: "rgba(139,92,246,0.55)",
         background: "rgba(139,92,246,0.15)",
@@ -18,7 +20,7 @@ export default function TierPills({ user, testidPrefix = "tier", className = "" 
       },
     });
   }
-  if (user.is_admin) {
+  if (user.is_admin && !user.is_owner) {
     pills.push({
       key: "admin",
       Icon: ShieldCheck,

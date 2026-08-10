@@ -1001,13 +1001,13 @@ html[data-theme="jgarage"] body::after {
     .avatar-ring-admin {
         box-shadow: 0 0 0 3px hsl(var(--card)), 0 0 0 5px #14b8a6, 0 0 12px 5px rgba(20, 184, 166, 0.35);
     }
-    .avatar-ring-founder {
+    .avatar-ring-owner {
         box-shadow: 0 0 0 3px hsl(var(--card)), 0 0 0 5px #8b5cf6, 0 0 12px 5px rgba(139, 92, 246, 0.5);
-        animation: founder-pulse 2.2s ease-in-out infinite;
+        animation: owner-pulse 2.2s ease-in-out infinite;
     }
 }
 
-@keyframes founder-pulse {
+@keyframes owner-pulse {
     0%, 100% {
         box-shadow: 0 0 0 3px hsl(var(--card)), 0 0 0 5px #8b5cf6, 0 0 10px 4px rgba(139, 92, 246, 0.45);
     }
@@ -1015,7 +1015,7 @@ html[data-theme="jgarage"] body::after {
         box-shadow: 0 0 0 3px hsl(var(--card)), 0 0 0 5px #a78bfa, 0 0 22px 9px rgba(139, 92, 246, 0.8);
     }
 }
-.reduce-motion .avatar-ring-founder {
+.reduce-motion .avatar-ring-owner {
     animation: none;
 }
 

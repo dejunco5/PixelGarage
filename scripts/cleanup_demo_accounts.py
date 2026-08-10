@@ -1,8 +1,8 @@
 """One-off cleanup: remove the seeded demo account and all guest accounts
-(and every document they own), leaving real users + the founder untouched.
+(and every document they own), leaving real users + the Owner untouched.
 
 Safe to run on preview OR production. It NEVER deletes:
-  - the bootstrap/founder admin (BOOTSTRAP_ADMIN_EMAIL)
+  - the bootstrap/Owner admin (BOOTSTRAP_ADMIN_EMAIL)
   - any real, non-guest, non-demo account
 
 Usage (from /app/backend so it picks up the right .env):
@@ -31,22 +31,22 @@ async def main(dry_run: bool):
     client = AsyncIOMotorClient(os.environ["MONGO_URL"])
     db = client[os.environ["DB_NAME"]]
 
-    founder = (os.environ.get("BOOTSTRAP_ADMIN_EMAIL") or "").lower().strip()
+    owner = (os.environ.get("BOOTSTRAP_ADMIN_EMAIL") or "").lower().strip()
 
-    # Target: the seeded demo account + every guest account. Never the founder.
+    # Target: the seeded demo account + every guest account. Never the Owner.
     query = {
         "$or": [
             {"is_guest": True},
             {"email": {"$in": list(DEMO_EMAILS)}},
         ],
     }
-    if founder:
-        query = {"$and": [query, {"email": {"$ne": founder}}]}
+    if owner:
+        query = {"$and": [query, {"email": {"$ne": owner}}]}
 
     targets = await db.users.find(query, {"_id": 0, "user_id": 1, "email": 1}).to_list(None)
     target_ids = [t["user_id"] for t in targets]
 
-    print(f"Founder (kept): {founder or '(none set)'}")
+    print(f"Owner (kept): {owner or '(none set)'}")
     print(f"Accounts to remove: {len(target_ids)}")
     for t in targets:
         print(f"  - {t['email']} ({t['user_id']})")

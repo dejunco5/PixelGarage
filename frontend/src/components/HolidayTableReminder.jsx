@@ -2,7 +2,7 @@ import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
 import { AlertTriangle } from "lucide-react";
 
-// Founder-only maintenance nudge shown when the holiday date tables are within
+// Admin-only maintenance nudge shown when the holiday date tables are within
 // a year of running out (backend `coverage.needs_refresh`). Invisible to
 // everyone else and never blocks anything.
 export default function HolidayTableReminder() {
@@ -20,7 +20,7 @@ export default function HolidayTableReminder() {
         <AlertTriangle className="h-5 w-5" />
       </span>
       <p className="flex-1 font-nunito text-sm text-foreground">
-        <b className="font-fredoka">Founder note:</b> the holiday date tables only cover through{" "}
+        <b className="font-fredoka">Admin note:</b> the holiday date tables only cover through{" "}
         <b>{coverage.coverage_until}</b>. Extend <code className="rounded bg-muted px-1">_VARIABLE</code>{" "}
         in <code className="rounded bg-muted px-1">backend/holidays.py</code> with the next years'
         dates (Lunar New Year, Diwali, Eid, Holi, Mid-Autumn, Carnival) so seasonal themes keep firing.

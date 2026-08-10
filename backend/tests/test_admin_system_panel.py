@@ -23,7 +23,7 @@ def admin_email():
 
 @pytest.fixture(scope="module")
 def admin_session(admin_email):
-    # Self-seeded throwaway admin — promoted via is_admin (NOT founder); the
+    # Self-seeded throwaway admin — promoted via is_admin (NOT owner); the
     # old hardcoded qa_sys_panel@resend.dev account no longer exists.
     register_and_verify(admin_email, password=ADMIN_PASSWORD, name="QA Sys Panel")
 

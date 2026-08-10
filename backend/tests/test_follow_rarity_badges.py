@@ -1,8 +1,8 @@
 """Tests for the new FOLLOW system, rarity badges, feed following-filter, and
 rarity reveal endpoint. Follows request ids iteration_82.
 
-Uses two self-seeded throwaway accounts (demo_client follows founder_client)
-instead of the real founder/bootstrap-admin account — that account must never
+Uses two self-seeded throwaway accounts (demo_client follows owner_client)
+instead of the real owner/bootstrap-admin account — that account must never
 be touched by automated test writes (follow docs, notifications, seeded
 car_records/routes all used to be written directly against it).
 
@@ -46,8 +46,8 @@ def demo_user_id(demo_client):
 
 
 @pytest.fixture(scope="module")
-def founder_client():
-    # Standing in for the "founder" role in these tests — a throwaway account,
+def owner_client():
+    # Standing in for the "owner" role in these tests — a throwaway account,
     # NOT the real bootstrap admin (see module docstring).
     email = f"followtest_b_{uuid.uuid4().hex[:10]}@pixelgarage.io"
     register_and_verify(email, name="TEST Follow B")
@@ -57,19 +57,19 @@ def founder_client():
 
 
 @pytest.fixture(scope="module")
-def FOUNDER_ID(founder_client):
-    return founder_client.user_id
+def OWNER_ID(owner_client):
+    return owner_client.user_id
 
 
 @pytest.fixture()
-def clean_follow(mongo, demo_user_id, FOUNDER_ID):
-    """Ensure no follow docs and no follow notifications for demo<->founder before/after."""
+def clean_follow(mongo, demo_user_id, OWNER_ID):
+    """Ensure no follow docs and no follow notifications for demo<->owner before/after."""
     q = {
         "$or": [
             {"follower_id": demo_user_id},
             {"following_id": demo_user_id},
-            {"follower_id": FOUNDER_ID},
-            {"following_id": FOUNDER_ID},
+            {"follower_id": OWNER_ID},
+            {"following_id": OWNER_ID},
         ]
     }
     mongo.follows.delete_many(q)
@@ -82,40 +82,40 @@ def clean_follow(mongo, demo_user_id, FOUNDER_ID):
 # ---- Follow backend ----------------------------------------------------------
 
 class TestFollowBackend:
-    def test_follow_requires_auth(self, api, base_url, FOUNDER_ID):
-        r = api.post(f"{base_url}/api/users/{FOUNDER_ID}/follow")
+    def test_follow_requires_auth(self, api, base_url, OWNER_ID):
+        r = api.post(f"{base_url}/api/users/{OWNER_ID}/follow")
         assert r.status_code in (401, 403), r.text
 
-    def test_follow_founder_creates_doc_and_notification(
-        self, demo_client, base_url, mongo, demo_user_id, FOUNDER_ID, clean_follow
+    def test_follow_owner_creates_doc_and_notification(
+        self, demo_client, base_url, mongo, demo_user_id, OWNER_ID, clean_follow
     ):
-        r = demo_client.post(f"{base_url}/api/users/{FOUNDER_ID}/follow")
+        r = demo_client.post(f"{base_url}/api/users/{OWNER_ID}/follow")
         assert r.status_code == 200, r.text
         assert r.json() == {"ok": True, "following": True}
 
         doc = mongo.follows.find_one(
-            {"follower_id": demo_user_id, "following_id": FOUNDER_ID}
+            {"follower_id": demo_user_id, "following_id": OWNER_ID}
         )
         assert doc is not None
         assert doc.get("created_at")
 
-        # notification created on the target (founder)
+        # notification created on the target (owner)
         note = mongo.notifications.find_one(
-            {"user_id": FOUNDER_ID, "type": "follow"}
+            {"user_id": OWNER_ID, "type": "follow"}
         )
-        assert note is not None, "follow notification should exist for founder"
+        assert note is not None, "follow notification should exist for owner"
         assert note.get("link") == f"/u/{demo_user_id}"
 
     def test_follow_is_idempotent_no_duplicate_notif(
-        self, demo_client, base_url, mongo, demo_user_id, FOUNDER_ID, clean_follow
+        self, demo_client, base_url, mongo, demo_user_id, OWNER_ID, clean_follow
     ):
-        demo_client.post(f"{base_url}/api/users/{FOUNDER_ID}/follow")
-        demo_client.post(f"{base_url}/api/users/{FOUNDER_ID}/follow")
+        demo_client.post(f"{base_url}/api/users/{OWNER_ID}/follow")
+        demo_client.post(f"{base_url}/api/users/{OWNER_ID}/follow")
         assert mongo.follows.count_documents(
-            {"follower_id": demo_user_id, "following_id": FOUNDER_ID}
+            {"follower_id": demo_user_id, "following_id": OWNER_ID}
         ) == 1
         assert mongo.notifications.count_documents(
-            {"user_id": FOUNDER_ID, "type": "follow"}
+            {"user_id": OWNER_ID, "type": "follow"}
         ) == 1
 
     def test_cannot_follow_self(self, demo_client, base_url, demo_user_id, clean_follow):
@@ -142,23 +142,23 @@ class TestFollowBackend:
             mongo.users.delete_one({"user_id": gid})
 
     def test_unfollow_removes_doc(
-        self, demo_client, base_url, mongo, demo_user_id, FOUNDER_ID, clean_follow
+        self, demo_client, base_url, mongo, demo_user_id, OWNER_ID, clean_follow
     ):
-        demo_client.post(f"{base_url}/api/users/{FOUNDER_ID}/follow")
-        r = demo_client.post(f"{base_url}/api/users/{FOUNDER_ID}/unfollow")
+        demo_client.post(f"{base_url}/api/users/{OWNER_ID}/follow")
+        r = demo_client.post(f"{base_url}/api/users/{OWNER_ID}/unfollow")
         assert r.status_code == 200
         assert r.json() == {"ok": True, "following": False}
         assert mongo.follows.count_documents(
-            {"follower_id": demo_user_id, "following_id": FOUNDER_ID}
+            {"follower_id": demo_user_id, "following_id": OWNER_ID}
         ) == 0
 
     def test_followers_and_following_listings(
-        self, demo_client, base_url, demo_user_id, FOUNDER_ID, clean_follow
+        self, demo_client, base_url, demo_user_id, OWNER_ID, clean_follow
     ):
-        demo_client.post(f"{base_url}/api/users/{FOUNDER_ID}/follow")
+        demo_client.post(f"{base_url}/api/users/{OWNER_ID}/follow")
 
-        # Founder's followers now include demo
-        r = demo_client.get(f"{base_url}/api/users/{FOUNDER_ID}/followers")
+        # Owner's followers now include demo
+        r = demo_client.get(f"{base_url}/api/users/{OWNER_ID}/followers")
         assert r.status_code == 200
         followers = r.json()
         assert isinstance(followers, list)
@@ -169,26 +169,26 @@ class TestFollowBackend:
             assert k in me
         assert me["is_me"] is True
 
-        # Demo's following includes founder
+        # Demo's following includes owner
         r = demo_client.get(f"{base_url}/api/users/{demo_user_id}/following")
         assert r.status_code == 200
         rows = r.json()
-        assert any(x["user_id"] == FOUNDER_ID for x in rows)
-        target = next(x for x in rows if x["user_id"] == FOUNDER_ID)
+        assert any(x["user_id"] == OWNER_ID for x in rows)
+        target = next(x for x in rows if x["user_id"] == OWNER_ID)
         assert target["is_following"] is True
         assert target["is_me"] is False
 
-    def test_followers_listing_requires_auth(self, api, base_url, FOUNDER_ID):
-        r = api.get(f"{base_url}/api/users/{FOUNDER_ID}/followers")
+    def test_followers_listing_requires_auth(self, api, base_url, OWNER_ID):
+        r = api.get(f"{base_url}/api/users/{OWNER_ID}/followers")
         assert r.status_code in (401, 403)
-        r = api.get(f"{base_url}/api/users/{FOUNDER_ID}/following")
+        r = api.get(f"{base_url}/api/users/{OWNER_ID}/following")
         assert r.status_code in (401, 403)
 
     def test_public_profile_includes_counts_and_is_following(
-        self, demo_client, base_url, demo_user_id, FOUNDER_ID, clean_follow
+        self, demo_client, base_url, demo_user_id, OWNER_ID, clean_follow
     ):
         # Before follow
-        r = demo_client.get(f"{base_url}/api/users/{FOUNDER_ID}/public")
+        r = demo_client.get(f"{base_url}/api/users/{OWNER_ID}/public")
         assert r.status_code == 200
         d = r.json()
         for k in ("followers_count", "following_count", "is_following"):
@@ -197,8 +197,8 @@ class TestFollowBackend:
         prev_followers = d["followers_count"]
 
         # Follow, then check again
-        demo_client.post(f"{base_url}/api/users/{FOUNDER_ID}/follow")
-        r = demo_client.get(f"{base_url}/api/users/{FOUNDER_ID}/public")
+        demo_client.post(f"{base_url}/api/users/{OWNER_ID}/follow")
+        r = demo_client.get(f"{base_url}/api/users/{OWNER_ID}/public")
         d2 = r.json()
         assert d2["is_following"] is True
         assert d2["followers_count"] == prev_followers + 1
@@ -207,10 +207,10 @@ class TestFollowBackend:
 # ---- Follow guest read-only -------------------------------------------------
 
 class TestFollowGuestBlock:
-    def test_guest_cannot_follow(self, api, base_url, FOUNDER_ID):
+    def test_guest_cannot_follow(self, api, base_url, OWNER_ID):
         r = api.post(f"{base_url}/api/auth/demo")
         assert r.status_code == 200
-        r = api.post(f"{base_url}/api/users/{FOUNDER_ID}/follow")
+        r = api.post(f"{base_url}/api/users/{OWNER_ID}/follow")
         assert r.status_code == 403
         try:
             body = r.json()
@@ -218,10 +218,10 @@ class TestFollowGuestBlock:
         except Exception:
             pass  # detail structure may vary; 403 is the essential check
 
-    def test_guest_can_read_public_profile(self, api, base_url, FOUNDER_ID):
+    def test_guest_can_read_public_profile(self, api, base_url, OWNER_ID):
         r = api.post(f"{base_url}/api/auth/demo")
         assert r.status_code == 200
-        r = api.get(f"{base_url}/api/users/{FOUNDER_ID}/public")
+        r = api.get(f"{base_url}/api/users/{OWNER_ID}/public")
         assert r.status_code == 200
         d = r.json()
         assert "followers_count" in d and "following_count" in d
@@ -230,8 +230,8 @@ class TestFollowGuestBlock:
 # ---- Feed following filter --------------------------------------------------
 
 @pytest.fixture()
-def seeded_founder_content(mongo, clean_follow, FOUNDER_ID):
-    """Seed 2 founder cars + 1 founder route so feed?following=true returns them."""
+def seeded_owner_content(mongo, clean_follow, OWNER_ID):
+    """Seed 2 owner cars + 1 owner route so feed?following=true returns them."""
     now = datetime.now(timezone.utc).isoformat()
     tiny_png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABAQMAAAAl21bKAAAAA1BMVEUAAACnej3aAAAAAXRSTlMAQObYZgAAAAtJREFUCJljYAAAAAIAAeIhvDMAAAAASUVORK5CYII="
     car_ids = []
@@ -239,7 +239,7 @@ def seeded_founder_content(mongo, clean_follow, FOUNDER_ID):
         cid = str(uuid.uuid4())
         car_ids.append(cid)
         mongo.car_records.insert_one({
-            "id": cid, "user_id": FOUNDER_ID,
+            "id": cid, "user_id": OWNER_ID,
             "make": "TESTMake", "model": f"TESTModel-{_}",
             "vehicle_type": "Car", "color": "red",
             "sprite_image": tiny_png,
@@ -249,8 +249,8 @@ def seeded_founder_content(mongo, clean_follow, FOUNDER_ID):
         })
     route_id = str(uuid.uuid4())
     mongo.routes.insert_one({
-        "id": route_id, "user_id": FOUNDER_ID,
-        "name": "TEST Founder Route",
+        "id": route_id, "user_id": OWNER_ID,
+        "name": "TEST Owner Route",
         "distance_km": 10.0,
         "visibility": "public",
         "created_at": now,
@@ -274,13 +274,13 @@ class TestFeedFollowingFilter:
         assert r.json() == []
 
     def test_vehicles_feed_following_shows_only_followed(
-        self, demo_client, base_url, FOUNDER_ID, seeded_founder_content
+        self, demo_client, base_url, OWNER_ID, seeded_owner_content
     ):
-        # Sanity: without following param the founder items appear
+        # Sanity: without following param the owner items appear
         r = demo_client.get(f"{base_url}/api/feed", params={"limit": 50})
         assert r.status_code == 200
         all_ids = [d["id"] for d in r.json()]
-        for cid in seeded_founder_content["car_ids"]:
+        for cid in seeded_owner_content["car_ids"]:
             assert cid in all_ids
 
         # Not following yet -> following=true returns empty
@@ -288,35 +288,35 @@ class TestFeedFollowingFilter:
         assert r.status_code == 200
         assert r.json() == []
 
-        # Follow founder
-        demo_client.post(f"{base_url}/api/users/{FOUNDER_ID}/follow")
+        # Follow owner
+        demo_client.post(f"{base_url}/api/users/{OWNER_ID}/follow")
 
         r = demo_client.get(f"{base_url}/api/feed", params={"following": "true", "limit": 50})
         assert r.status_code == 200
         docs = r.json()
         returned_ids = [d["id"] for d in docs]
-        # All returned items must be owned by founder
-        assert all(d["user_id"] == FOUNDER_ID for d in docs)
+        # All returned items must be owned by owner
+        assert all(d["user_id"] == OWNER_ID for d in docs)
         # Our seeds are present
-        for cid in seeded_founder_content["car_ids"]:
+        for cid in seeded_owner_content["car_ids"]:
             assert cid in returned_ids
 
         # Unfollow -> disappears again
-        demo_client.post(f"{base_url}/api/users/{FOUNDER_ID}/unfollow")
+        demo_client.post(f"{base_url}/api/users/{OWNER_ID}/unfollow")
         r = demo_client.get(f"{base_url}/api/feed", params={"following": "true"})
         assert r.status_code == 200
         assert r.json() == []
 
     def test_routes_feed_following_shows_only_followed(
-        self, demo_client, base_url, FOUNDER_ID, seeded_founder_content
+        self, demo_client, base_url, OWNER_ID, seeded_owner_content
     ):
-        demo_client.post(f"{base_url}/api/users/{FOUNDER_ID}/follow")
+        demo_client.post(f"{base_url}/api/users/{OWNER_ID}/follow")
         r = demo_client.get(f"{base_url}/api/routes/feed", params={"following": "true"})
         assert r.status_code == 200
         rows = r.json()
-        assert any(x["id"] == seeded_founder_content["route_id"] for x in rows)
-        assert all(x.get("user_id") == FOUNDER_ID for x in rows)
-        demo_client.post(f"{base_url}/api/users/{FOUNDER_ID}/unfollow")
+        assert any(x["id"] == seeded_owner_content["route_id"] for x in rows)
+        assert all(x.get("user_id") == OWNER_ID for x in rows)
+        demo_client.post(f"{base_url}/api/users/{OWNER_ID}/unfollow")
 
 
 # ---- Rarity reveal endpoint -------------------------------------------------

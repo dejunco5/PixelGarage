@@ -12,7 +12,7 @@ function licenseNumber(userId) {
 
 function classLabel(u) {
   if (!u) return "Driver";
-  if (u.is_founder) return "Founder";
+  if (u.is_owner) return "Owner";
   if (u.is_admin) return "Admin";
   if (u.is_supporter) return "Supporter";
   if (u.is_pro) return "Pro";
@@ -94,7 +94,7 @@ export default function LicenseCard({
     : "";
   const cls = classLabel(statusUser);
   const hasPills =
-    statusUser?.is_admin || statusUser?.is_pro || statusUser?.is_supporter || statusUser?.is_founder;
+    statusUser?.is_admin || statusUser?.is_pro || statusUser?.is_supporter || statusUser?.is_owner;
 
   return (
     <div

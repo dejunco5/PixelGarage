@@ -11,8 +11,10 @@ def user_is_admin(user: dict) -> bool:
     return bool(BOOTSTRAP_ADMIN_EMAIL) and email == BOOTSTRAP_ADMIN_EMAIL
 
 
-def user_is_founder(user: dict) -> bool:
-    # Founder is reserved for the app owner (bootstrap admin) only.
+def user_is_owner(user: dict) -> bool:
+    # Owner status is reserved for the app owner (bootstrap admin) only.
+    # Owners always have admin capabilities too (user_is_admin also checks
+    # the bootstrap email), so being an Owner implies being an admin.
     email = (user.get("email") or "").lower().strip()
     return bool(BOOTSTRAP_ADMIN_EMAIL) and email == BOOTSTRAP_ADMIN_EMAIL
 
@@ -70,7 +72,7 @@ def public_user(user: dict) -> dict:
         "auth_provider": user.get("auth_provider"),
         "is_pro": user_is_pro(user),
         "is_admin": user_is_admin(user),
-        "is_founder": user_is_founder(user),
+        "is_owner": user_is_owner(user),
         "is_supporter": user_is_supporter(user),
         "pro_until": user.get("pro_until"),
         "supporter_until": user.get("supporter_until"),

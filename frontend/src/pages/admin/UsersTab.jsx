@@ -126,7 +126,7 @@ export default function UsersTab() {
     const count = cleanupPreview?.account_count ?? 0;
     const ok = await confirm({
       title: "Clean up the database?",
-      description: `This permanently removes ${count} guest account${count === 1 ? "" : "s"} and their data, plus any orphaned records shown in the preview. Real users and your founder account are never touched. This can't be undone.`,
+      description: `This permanently removes ${count} guest account${count === 1 ? "" : "s"} and their data, plus any orphaned records shown in the preview. Real users and your owner account are never touched. This can't be undone.`,
       confirmText: "Clean up now", destructive: true, holdToConfirm: true,
     });
     if (!ok) return;
@@ -225,16 +225,16 @@ export default function UsersTab() {
                     </div>
                   </button>
                   <div className="flex flex-wrap items-center justify-end gap-2">
-                    {(u.is_founder || u.is_bootstrap) && (
+                    {(u.is_owner || u.is_bootstrap) && (
                       <span
-                        data-testid={`admin-founder-badge-${u.user_id}`}
+                        data-testid={`admin-owner-badge-${u.user_id}`}
                         className="rounded-full border-2 px-2.5 py-0.5 font-vt323 text-xs uppercase tracking-wider"
                         style={{ borderColor: "rgba(139,92,246,0.5)", background: "rgba(139,92,246,0.12)", color: "#7c3aed" }}
                       >
-                        <Gem className="mr-1 inline h-3 w-3 align-[-1px]" />Founder
+                        <Gem className="mr-1 inline h-3 w-3 align-[-1px]" />Owner
                       </span>
                     )}
-                    {u.is_admin && <Badge tone="primary">Admin</Badge>}
+                    {u.is_admin && !u.is_owner && <Badge tone="primary">Admin</Badge>}
                     {u.is_locked && (
                       <span
                         data-testid={`admin-locked-badge-${u.user_id}`}
@@ -287,7 +287,7 @@ export default function UsersTab() {
                         Make admin
                       </button>
                     ))}
-                    {!u.is_bootstrap && !u.is_founder && (
+                    {!u.is_bootstrap && !u.is_owner && (
                       <button
                         data-testid={`admin-lock-${u.user_id}`}
                         onClick={() => setLock(u, !u.is_locked)}
@@ -320,7 +320,7 @@ export default function UsersTab() {
                         Grant Pro
                       </button>
                     )}
-                    {!u.is_bootstrap && !u.is_founder && u.user_id !== user?.user_id && (
+                    {!u.is_bootstrap && !u.is_owner && u.user_id !== user?.user_id && (
                       <button
                         data-testid={`admin-delete-user-${u.user_id}`}
                         onClick={() => deleteUser(u)}
@@ -349,7 +349,7 @@ export default function UsersTab() {
             <p className="mb-4 max-w-2xl font-nunito text-sm text-muted-foreground">
               Clean up the database: removes all guest accounts and their data, plus orphaned
               records whose owning user or target content no longer exists. Real users and your
-              founder account are never affected. Preview first to see exactly what will be removed.
+              owner account are never affected. Preview first to see exactly what will be removed.
             </p>
             <div className="flex flex-wrap gap-2">
               <button

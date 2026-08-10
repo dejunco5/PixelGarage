@@ -12,7 +12,7 @@ import auth as auth_mod
 from core.db import db
 from core.deps import current_user, optional_user
 from models.schemas import ProfileUpdate, SettingsUpdate, TimezoneUpdate
-from services.users import public_user, user_is_pro, user_is_admin, user_is_supporter, user_is_founder
+from services.users import public_user, user_is_pro, user_is_admin, user_is_supporter, user_is_owner
 from services.gamification import _record_rarities
 from services.leveling import level_info, compute_xp, level_from_xp, TIER_XP
 from badges import BADGES, badge_progress
@@ -263,7 +263,7 @@ async def public_profile(user_id: str, _: dict = Depends(optional_user)):
         "level": level_info(u.get("xp") or 0),
         "is_pro": user_is_pro(u),
         "is_admin": user_is_admin(u),
-        "is_founder": user_is_founder(u),
+        "is_owner": user_is_owner(u),
         "is_supporter": user_is_supporter(u),
         "dream_car": u.get("dream_car"),
         "dream_ride": u.get("dream_ride"),

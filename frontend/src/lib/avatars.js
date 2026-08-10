@@ -1,9 +1,10 @@
 // Special/unlockable profile avatars. `gate` decides visibility in the picker:
+//  - "owner": the Owner account only
 //  - "supporter": Supporters (and Admins)
 //  - "admin": Admins only
 //  - "unlock": earned Easter eggs (ids live in `unlocked_avatars` per account)
 export const SPECIAL_AVATARS = [
-  { id: "founder", src: "/avatars/av_founder.png", label: "Founder's Roadster", gate: "founder", hint: "Founders only." },
+  { id: "owner", src: "/avatars/av_founder.png", label: "Owner's Roadster", gate: "owner", hint: "Owner only." },
   { id: "supporter", src: "/avatars/av_supporter.png", label: "Golden Cruiser", gate: "supporter", hint: "For PixelGarage Supporters." },
   { id: "admin", src: "/avatars/av_admin.png", label: "Chrome Warden", gate: "admin", hint: "Admins only." },
   { id: "prism", src: "/avatars/av_prism.png", label: "Prism Racer", gate: "unlock", hint: "Collect one of every vehicle type." },

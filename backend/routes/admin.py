@@ -7,7 +7,7 @@ from core.config import BOOTSTRAP_ADMIN_EMAIL
 from core.deps import require_admin
 from core.ratelimit import client_ip
 from core.ip_blocklist import block_ip, unblock_ip, list_blocked_ips, normalize_ip, get_security_settings, update_security_settings
-from services.users import user_is_admin, user_is_pro, user_is_founder, user_is_supporter
+from services.users import user_is_admin, user_is_pro, user_is_owner, user_is_supporter
 from models.schemas import ReportClear
 from holidays import holiday_calendar, coverage_status, active_holiday
 
@@ -203,7 +203,7 @@ LAUNCH_CHECKLIST = [
     {"id": "env_app_url", "group": "Config & env", "label": "APP_URL set to https://pixelgarage.net"},
     {"id": "env_redis", "group": "Config & env", "label": "REDIS_URL set (shared cache, AI limiter, rate limiting)"},
     {"id": "env_vapid", "group": "Config & env", "label": "VAPID keys set and kept stable (changing invalidates push subs)"},
-    {"id": "env_bootstrap_admin", "group": "Config & env", "label": "BOOTSTRAP_ADMIN_EMAIL set so you retain admin access"},
+    {"id": "env_bootstrap_admin", "group": "Config & env", "label": "BOOTSTRAP_ADMIN_EMAIL set so you retain Owner/admin access"},
     {"id": "env_frontend_paddle", "group": "Config & env", "label": "Frontend REACT_APP_PADDLE_* + AdSense vars set at build time"},
     {"id": "sec_proxy_hops", "group": "Security & infra", "label": "TRUSTED_PROXY_HOPS validated post-deploy (Security panel shows real client IP)"},
     {"id": "sec_media_cdn", "group": "Security & infra", "label": "/api/media confirmed edge-cached in production (immutable headers honored)"},
@@ -329,6 +329,14 @@ class AdminEmailRequest(BaseModel):
     email: EmailStr
 
 
+def _reject_if_owner(email: str, action: str):
+    """Guard the bootstrap Owner account from admin actions that would strip
+    its access or remove it. The Owner is always exactly the bootstrap
+    admin (BOOTSTRAP_ADMIN_EMAIL) — see user_is_owner()."""
+    if BOOTSTRAP_ADMIN_EMAIL and email == BOOTSTRAP_ADMIN_EMAIL:
+        raise HTTPException(status_code=400, detail=f"The Owner account can't be {action}.")
+
+
 def _user_row(u: dict) -> dict:
     return {
         "user_id": u.get("user_id"),
@@ -337,7 +345,7 @@ def _user_row(u: dict) -> dict:
         "picture": u.get("picture"),
         "auth_provider": u.get("auth_provider"),
         "is_admin": user_is_admin(u),
-        "is_founder": user_is_founder(u),
+        "is_owner": user_is_owner(u),
         "is_pro": user_is_pro(u),
         "pro_until": u.get("pro_until"),
         "supporter_until": u.get("supporter_until"),
@@ -527,8 +535,7 @@ async def grant_admin(req: AdminEmailRequest, _: dict = Depends(require_admin)):
 @router.post("/admin/users/revoke")
 async def revoke_admin(req: AdminEmailRequest, _: dict = Depends(require_admin)):
     email = str(req.email).lower().strip()
-    if BOOTSTRAP_ADMIN_EMAIL and email == BOOTSTRAP_ADMIN_EMAIL:
-        raise HTTPException(status_code=400, detail="The bootstrap admin cannot be revoked.")
+    _reject_if_owner(email, "revoked")
     user = await db.users.find_one({"email": email})
     if not user:
         raise HTTPException(status_code=404, detail="No account found with that email.")
@@ -548,8 +555,7 @@ class ItemUpdate(BaseModel):
 @router.post("/admin/users/lock")
 async def lock_user(req: AdminEmailRequest, _: dict = Depends(require_admin)):
     email = str(req.email).lower().strip()
-    if BOOTSTRAP_ADMIN_EMAIL and email == BOOTSTRAP_ADMIN_EMAIL:
-        raise HTTPException(status_code=400, detail="The founder account can't be locked.")
+    _reject_if_owner(email, "locked")
     user = await db.users.find_one({"email": email})
     if not user:
         raise HTTPException(status_code=404, detail="No account found with that email.")
@@ -613,8 +619,7 @@ async def grant_pro(req: AdminEmailRequest, _: dict = Depends(require_admin)):
 async def delete_user(req: AdminEmailRequest, admin: dict = Depends(require_admin)):
     """Permanently delete a user and every trace of their content."""
     email = str(req.email).lower().strip()
-    if BOOTSTRAP_ADMIN_EMAIL and email == BOOTSTRAP_ADMIN_EMAIL:
-        raise HTTPException(status_code=400, detail="The founder account can't be deleted.")
+    _reject_if_owner(email, "deleted")
     user = await db.users.find_one({"email": email})
     if not user:
         raise HTTPException(status_code=404, detail="No account found with that email.")
@@ -659,7 +664,7 @@ async def delete_user(req: AdminEmailRequest, admin: dict = Depends(require_admi
 
 
 # --- Maintenance: purge guest accounts + orphaned data ---
-# Safe: never removes the founder or any real (non-guest) user. Removes all guest
+# Safe: never removes the Owner or any real (non-guest) user. Removes all guest
 # accounts and their data, plus data whose owning user or target content no longer
 # exists. Runnable from the admin UI (dry-run first) with no shell/DB access.
 _CLEANUP_DEMO_EMAILS = {"demo@pixelgarage.app"}
@@ -673,14 +678,14 @@ _CLEANUP_USER_ID_COLLECTIONS = [
 
 @router.post("/admin/cleanup-demo-accounts")
 async def cleanup_demo_accounts(dry_run: bool = False, _: dict = Depends(require_admin)):
-    founder = (BOOTSTRAP_ADMIN_EMAIL or "").lower().strip()
+    owner = (BOOTSTRAP_ADMIN_EMAIL or "").lower().strip()
     existing = set(await db.list_collection_names())
     result = {"dry_run": dry_run, "accounts": [], "account_count": 0, "deleted": {}}
 
     # 1) Guest (and legacy demo) accounts + their data.
     query = {"$or": [{"is_guest": True}, {"email": {"$in": list(_CLEANUP_DEMO_EMAILS)}}]}
-    if founder:
-        query = {"$and": [query, {"email": {"$ne": founder}}]}
+    if owner:
+        query = {"$and": [query, {"email": {"$ne": owner}}]}
     targets = await db.users.find(query, {"_id": 0, "user_id": 1, "email": 1}).to_list(None)
     target_ids = [t["user_id"] for t in targets]
     result["accounts"] = [t.get("email") for t in targets]
