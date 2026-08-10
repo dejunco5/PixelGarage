@@ -308,6 +308,31 @@ export default function FeedPage() {
       .catch(() => {});
   }, [focusId, category, items]);
 
+  // Deep-link from a "Scene of the Week" notification: scroll to + highlight
+  // the matching card in SceneShowcase (a Discover-view child, not part of
+  // CommunityPanel — it loads its own data async, so poll for it rather than
+  // depend on this page's `items`/`view` state). `?t=` lets a repeat click
+  // re-trigger the highlight even when the scene id hasn't changed.
+  const focusScene = searchParams.get("focusScene");
+  const focusSceneNonce = searchParams.get("t");
+  useEffect(() => {
+    if (!focusScene) return undefined;
+    let tries = 0;
+    const iv = setInterval(() => {
+      tries += 1;
+      const el = document.querySelector(`[data-testid="scene-of-week-item-${focusScene}"]`);
+      if (el && el.offsetParent !== null) {
+        clearInterval(iv);
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        el.classList.add("card-focus-highlight");
+        setTimeout(() => el.classList.remove("card-focus-highlight"), 2600);
+        return;
+      }
+      if (tries >= 24) clearInterval(iv); // give up after ~6s
+    }, 250);
+    return () => clearInterval(iv);
+  }, [focusScene, focusSceneNonce]);
+
   // Fetch community spotlight flags (rarest / most-loved) for loaded vehicles.
   useEffect(() => {
     if (category !== "vehicles" || !items || items.length === 0) return;

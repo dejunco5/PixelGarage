@@ -6,8 +6,26 @@ import { consumeScrollTop } from "@/lib/scrollIntent";
 // on a fresh session (shared routes, public profiles, privacy, login).
 const DEEP_LINK_PREFIXES = ["/s/", "/gs/", "/u/", "/privacy", "/login", "/verify-email", "/reset-password"];
 
-function isDeepLink(pathname) {
-  return DEEP_LINK_PREFIXES.some((p) => pathname.startsWith(p));
+// Path routes with a real target id (e.g. /routes/abc — but not /routes/new)
+// are always genuine deep links, matching notify_reaction/notify_trending_route
+// links in backend/services/notifications.py.
+const DEEP_LINK_ID_ROUTES = [/^\/routes\/(?!new(?:$|\?|\/))[^/?#]+/, /^\/events\/[^/?#]+/];
+
+// Query params that only ever appear on links built to point at a specific
+// piece of content (see backend/services/notifications.py and the various
+// navigate(`/feed?focusTile=...`) / `?focus=...` / `?panel=...` call sites).
+// A bare "/feed" or "/garage" still gates through Home, but one of these
+// carrying real state should not be dropped.
+const DEEP_LINK_PARAMS = ["badge", "focusTile", "focusScene", "focus", "panel", "token"];
+
+function isDeepLink(pathname, search) {
+  if (DEEP_LINK_PREFIXES.some((p) => pathname.startsWith(p))) return true;
+  if (DEEP_LINK_ID_ROUTES.some((re) => re.test(pathname))) return true;
+  if (search) {
+    const params = new URLSearchParams(search);
+    if (DEEP_LINK_PARAMS.some((p) => params.has(p))) return true;
+  }
+  return false;
 }
 
 function scrollToTop() {
@@ -18,7 +36,7 @@ function scrollToTop() {
 }
 
 export default function NavigationManager() {
-  const { pathname, key } = useLocation();
+  const { pathname, search, key } = useLocation();
   const navigate = useNavigate();
   const didSessionRedirect = useRef(false);
   const prevPath = useRef(pathname);
@@ -43,10 +61,10 @@ export default function NavigationManager() {
     didSessionRedirect.current = true;
     if (sessionStorage.getItem("pg-session-started")) return;
     sessionStorage.setItem("pg-session-started", "1");
-    if (pathname !== "/home" && !isDeepLink(pathname)) {
+    if (pathname !== "/home" && !isDeepLink(pathname, search)) {
       navigate("/home", { replace: true });
     }
-  }, [pathname, navigate]);
+  }, [pathname, search, navigate]);
 
   // 2) Scroll to top ONLY when the navigation came from the nav menu or another
   //    "go to a fresh page" action (they call markScrollTop() on click). Every

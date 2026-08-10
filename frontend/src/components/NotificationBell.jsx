@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/drawer";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
+import { useEventDrawer } from "@/context/EventDrawerContext";
 
 const ICONS = {
   Award, Target, Flame, Gem, Heart, Trophy, Crown, AlarmClock, ScanLine, Route: RouteIcon,
@@ -245,6 +246,7 @@ export default function NotificationBell() {
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   const { openRoute } = useRouteDrawer();
+  const { openEvent } = useEventDrawer();
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
@@ -389,11 +391,15 @@ export default function NotificationBell() {
     if (n.link) {
       setOpen(false);
       const routeMatch = /^\/routes\/(?!new(?:$|\?|\/))([^/?#]+)/.exec(n.link);
+      const eventMatch = /^\/events\/([^/?#]+)/.exec(n.link);
       if (routeMatch) {
         openRoute(routeMatch[1]);
-      } else if (n.link.includes("panel=")) {
-        // Add a per-click nonce so the Discover section re-centers even if the
-        // user is already on that page / clicks the same notification again.
+      } else if (eventMatch) {
+        openEvent(eventMatch[1]);
+      } else if (n.link.includes("panel=") || n.link.includes("focusTile=") || n.link.includes("focusScene=")) {
+        // Add a per-click nonce so the Discover section re-centers/re-flashes
+        // even if the user is already on that page / clicks the same
+        // notification again.
         const sep = n.link.includes("?") ? "&" : "?";
         navigate(`${n.link}${sep}t=${Date.now()}`);
       } else {

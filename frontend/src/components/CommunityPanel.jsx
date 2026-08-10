@@ -190,6 +190,10 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
   // tile, then keeps re-centering until it's within 120px of viewport center.
   const focusTile = searchParams.get("focusTile");
   const focusKind = searchParams.get("focusKind");
+  // Include the per-click nonce (?t=) so re-clicking the same spotlight
+  // notification/pill re-centers and re-flashes the tile even when the id
+  // and kind haven't changed.
+  const focusNonce = searchParams.get("t");
   useEffect(() => {
     if (!focusTile) return;
     const tile = focusTile;
@@ -221,7 +225,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
       if (ticks >= 24) clearInterval(iv); // give up after ~6s
     }, 250);
     return () => clearInterval(iv);
-  }, [focusTile, focusKind]);
+  }, [focusTile, focusKind, focusNonce]);
 
   const s = stats || {};
   const v = (x) => (x == null ? "—" : x);

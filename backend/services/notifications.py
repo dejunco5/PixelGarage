@@ -163,7 +163,7 @@ async def notify_reaction(target_type, target_id, reactor_id):
         return
     if target_type == "vehicle":
         label = (f"{doc.get('make', '')} {doc.get('model', '')}".strip()) or "ride"
-        link = "/garage"
+        link = f"/garage?focus={target_id}"
     else:
         label = doc.get("name") or "route"
         link = f"/routes/{target_id}"
@@ -222,7 +222,7 @@ async def notify_rarest_find(user_id, vehicle_label, vehicle_id, dedupe_key=None
         "New rarest find!",
         f"Your {vehicle_label} just landed in the community's Rarest Finds.",
         "Gem",
-        link="/feed?view=discover&panel=rarest",
+        link=f"/feed?view=discover&focusTile={vehicle_id}&focusKind=rarest",
         dedupe_key=dedupe_key,
     )
 
@@ -233,7 +233,7 @@ async def notify_most_loved_top(user_id, vehicle_label, vehicle_id, dedupe_key=N
         "You're #1 in Most Loved!",
         f"Your {vehicle_label} is the community's most-loved ride right now.",
         "Trophy",
-        link="/feed?view=discover&panel=loved",
+        link=f"/feed?view=discover&focusTile={vehicle_id}&focusKind=loved",
         dedupe_key=dedupe_key,
     )
 
@@ -244,7 +244,7 @@ async def notify_rarest_dropped(user_id, vehicle_label, vehicle_id, dedupe_key=N
         "Slipped out of Rarest Finds",
         f"Your {vehicle_label} just dropped out of the community's Rarest Finds — scan a rarer ride to climb back up!",
         "Gem",
-        link="/feed?view=discover&panel=rarest",
+        link=f"/feed?view=discover&focusTile={vehicle_id}&focusKind=rarest",
         dedupe_key=dedupe_key,
     )
 
@@ -255,7 +255,7 @@ async def notify_most_loved_overtaken(user_id, vehicle_label, vehicle_id, dedupe
         "You lost the Most Loved crown",
         f"Your {vehicle_label} is no longer #1 Most Loved — someone edged ahead. Time to win back the crown!",
         "Trophy",
-        link="/feed?view=discover&panel=loved",
+        link=f"/feed?view=discover&focusTile={vehicle_id}&focusKind=loved",
         dedupe_key=dedupe_key,
     )
 
@@ -272,7 +272,7 @@ async def notify_most_loved_closecall(user_id, vehicle_label, vehicle_id, gap, d
         "So close to #1!",
         f"Your {vehicle_label} is {tail} in Most Loved. A little push could put it on top!",
         "Heart",
-        link="/feed?view=discover&panel=loved",
+        link=f"/feed?view=discover&focusTile={vehicle_id}&focusKind=loved",
         dedupe_key=dedupe_key,
     )
 
@@ -283,7 +283,7 @@ async def notify_most_loved_reclaimed(user_id, vehicle_label, vehicle_id, dedupe
         "You reclaimed the Most Loved crown!",
         f"Your {vehicle_label} is back on top as the community's most-loved ride. Welcome back to #1!",
         "Crown",
-        link="/feed?view=discover&panel=loved",
+        link=f"/feed?view=discover&focusTile={vehicle_id}&focusKind=loved",
         dedupe_key=dedupe_key,
     )
 
@@ -294,7 +294,7 @@ async def notify_scene_of_week(user_id, vehicle_label, vehicle_id, dedupe_key=No
         "Scene of the Week winner!",
         f"Your {vehicle_label} scene is the community's Scene of the Week. Nice shot!",
         "Trophy",
-        link="/feed?view=discover",
+        link=f"/feed?view=discover&focusScene={vehicle_id}",
         dedupe_key=dedupe_key,
     )
 
@@ -305,7 +305,7 @@ async def notify_leaderboard(user_id, rank, dedupe_key=None):
         f"You're #{rank} on the leaderboard!",
         f"You're ranked #{rank} on the quest leaderboard this week. Keep it up!",
         "Milestone",
-        link="/feed?view=discover",
+        link="/feed?view=discover&panel=leaderboards&lb=quests",
         dedupe_key=dedupe_key,
     )
 
