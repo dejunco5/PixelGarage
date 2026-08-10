@@ -1,0 +1,39 @@
+name: frontend-checks
+
+# Lightweight lint + build gate — no Mongo/MinIO/backend needed, unlike
+# frontend-e2e.yml. eslint.config.js was only just added (the plugins were
+# installed all along, but there was no config file to activate them until
+# now); ~90 pre-existing findings were downgraded to warnings rather than
+# fixed in one sweep, so this checks the codebase doesn't get worse, not
+# that it's already perfect.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "yarn"
+          cache-dependency-path: frontend/yarn.lock
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: yarn install --frozen-lockfile
+
+      - name: Lint
+        working-directory: frontend
+        run: yarn lint
+
+      - name: Build
+        working-directory: frontend
+        run: yarn build
