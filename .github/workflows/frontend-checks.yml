@@ -36,4 +36,13 @@ jobs:
 
       - name: Build
         working-directory: frontend
-        run: yarn build
+        # CRA/craco's OWN separate, built-in ESLint pass (distinct from
+        # eslint.config.js/yarn lint above) treats warnings as build-failing
+        # errors whenever CI=true — which GitHub Actions sets by default,
+        # but a local shell doesn't, so this only surfaces in CI. That would
+        # make any unrelated warning anywhere in the app randomly fail an
+        # unrelated PR's build. `yarn lint` above is the deliberate,
+        # comprehensive quality gate; this step's job is just "does it
+        # compile," so CI=false keeps it from double-purposing as a second,
+        # accidentally-stricter linter.
+        run: CI=false yarn build

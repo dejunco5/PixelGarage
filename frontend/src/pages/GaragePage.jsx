@@ -106,15 +106,6 @@ export default function GaragePage() {
   const { promptSignup } = useSignupPrompt();
   const navigate = useNavigate();
 
-  const handle401 = useCallback(
-    (err) => {
-      // No login wall: a 401 on a personal fetch means the visitor is browsing
-      // anonymously — treat as handled (show empty) instead of redirecting.
-      return err.response?.status === 401;
-    },
-    []
-  );
-
   // Debounce the search term.
   useEffect(() => {
     const t = setTimeout(() => setDebouncedSearch(search.trim()), 350);
@@ -174,7 +165,7 @@ export default function GaragePage() {
         /* ignore */
       }
     },
-    [handle401]
+    []
   );
 
   const load = useCallback(
@@ -197,7 +188,7 @@ export default function GaragePage() {
         setItems([]);
       }
     },
-    [handle401]
+    []
   );
 
   // Reload list + counts whenever filter, sort, or search changes.
