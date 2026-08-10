@@ -71,6 +71,7 @@
     "start": "craco start",
     "build": "craco build",
     "test": "craco test",
+    "lint": "eslint src",
     "e2e": "playwright test"
   },
   "browserslist": {
