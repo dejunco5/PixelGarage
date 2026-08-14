@@ -211,11 +211,12 @@ class TestGeminiKeyEndpoints:
         assert me["has_gemini_key"] is True
         assert me["scan_limit"] is None
 
-        # Never echoed back under any field name.
+        # Never echoed back under any field name. GET /profile nests the user
+        # under "user" (alongside "level"/"badges"/etc.), unlike /auth/me.
         prof = session.get(f"{BASE_URL}/api/profile").json()
-        assert "gemini_api_key_enc" not in prof
+        assert "gemini_api_key_enc" not in str(prof)
         assert "test-key-value" not in str(prof)
-        assert prof.get("has_gemini_key") is True
+        assert prof["user"].get("has_gemini_key") is True
 
         dr = session.delete(f"{BASE_URL}/api/profile/gemini-key")
         assert dr.status_code == 200
@@ -224,6 +225,9 @@ class TestGeminiKeyEndpoints:
         assert me2["scan_limit"] == FREE_SCAN_LIMIT
 
     def test_guest_cannot_save_key(self):
+        """The app-wide demo_readonly middleware blocks every state-changing
+        request from a guest session before it reaches the route handler, so
+        this never even reaches the route's own is_guest check below."""
         s = requests.Session()
         r = s.post(f"{BASE_URL}/api/auth/demo")
         assert r.status_code == 200, r.text
@@ -231,7 +235,8 @@ class TestGeminiKeyEndpoints:
         if csrf:
             s.headers.update({"X-CSRF-Token": csrf})
         gr = s.post(f"{BASE_URL}/api/profile/gemini-key", json={"api_key": "whatever"})
-        assert gr.status_code in (400, 501), gr.text
+        assert gr.status_code == 403, gr.text
+        assert gr.json().get("code") == "demo_readonly"
 
 
 # --------- Stored key actually exempts the monthly scan ceiling ---------
