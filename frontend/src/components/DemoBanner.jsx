@@ -13,21 +13,27 @@ export default function DemoBanner() {
   return (
     <div
       data-testid="demo-banner"
-      className="flex flex-col items-center gap-2 border-b-2 border-primary/30 bg-primary/10 px-4 py-2.5 text-center sm:flex-row sm:justify-center sm:gap-3"
+      className="flex items-center justify-center gap-2 border-b-2 border-primary/30 bg-primary/10 px-3 py-2 text-center sm:gap-3 sm:px-4 sm:py-2.5"
     >
-      <span className="flex items-start justify-center gap-1.5 font-nunito text-sm leading-snug text-foreground sm:items-center">
-        <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary sm:mt-0" />
-        <span>
-          You're exploring in <strong className="font-bold">Demo Mode</strong> — sign up to scan cars,
-          save routes &amp; earn badges.
+      <span className="flex min-w-0 items-center justify-center gap-1.5 font-nunito text-xs leading-snug text-foreground sm:text-sm">
+        <Sparkles className="h-4 w-4 shrink-0 text-primary" />
+        <span className="truncate">
+          <span className="sm:hidden">
+            <strong className="font-bold">Demo Mode</strong> — sign up to save progress
+          </span>
+          <span className="hidden sm:inline">
+            You're exploring in <strong className="font-bold">Demo Mode</strong> — sign up to scan cars,
+            save routes &amp; earn badges.
+          </span>
         </span>
       </span>
       <button
         data-testid="demo-signup-btn"
         onClick={signUp}
-        className="btn-primary-cozy shrink-0 px-4 py-1.5 text-xs"
+        className="btn-primary-cozy shrink-0 px-3 py-1.5 text-xs sm:px-4"
       >
-        Create free account
+        <span className="sm:hidden">Sign up</span>
+        <span className="hidden sm:inline">Create free account</span>
       </button>
     </div>
   );
