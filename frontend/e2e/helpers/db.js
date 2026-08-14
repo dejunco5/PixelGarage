@@ -20,4 +20,20 @@ async function markEmailVerified(email) {
   }
 }
 
-module.exports = { markEmailVerified };
+// Same rationale as markEmailVerified — no UI/API path to grant admin, so
+// admin-panel specs promote the same way backend/tests/conftest.py-adjacent
+// admin fixtures do (direct Mongo write).
+async function promoteToAdmin(email) {
+  const client = new MongoClient(MONGO_URL);
+  try {
+    await client.connect();
+    await client.db(DB_NAME).collection('users').updateOne(
+      { email },
+      { $set: { is_admin: true } },
+    );
+  } finally {
+    await client.close();
+  }
+}
+
+module.exports = { markEmailVerified, promoteToAdmin };

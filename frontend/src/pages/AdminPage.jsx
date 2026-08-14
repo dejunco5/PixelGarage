@@ -9,6 +9,7 @@ import UsersTab from "./admin/UsersTab";
 import ReportsTab from "./admin/ReportsTab";
 import InboxTab from "./admin/InboxTab";
 import HolidaysTab from "./admin/HolidaysTab";
+import NewsSourcesTab from "./admin/NewsSourcesTab";
 import SecurityTab from "./admin/SecurityTab";
 import SystemTab from "./admin/SystemTab";
 import DependenciesTab from "./admin/DependenciesTab";
@@ -20,6 +21,7 @@ const TAB_COMPONENTS = {
   reports: ReportsTab,
   inbox: InboxTab,
   holidays: HolidaysTab,
+  "news-sources": NewsSourcesTab,
   security: SecurityTab,
   system: SystemTab,
   deps: DependenciesTab,

@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import {
   ShieldAlert, Users, ShieldCheck, Check, Circle, Archive,
   ArchiveRestore, Inbox, PartyPopper, Flag, Activity, Ban, ShieldQuestion,
-  KeyRound, Server, CheckCheck, Rocket, Package, Gauge,
+  KeyRound, Server, CheckCheck, Rocket, Package, Gauge, Newspaper,
 } from "lucide-react";
 import api from "@/lib/api";
 
@@ -20,6 +20,7 @@ export const TAB_GROUPS = [
     ] },
   { label: "Content", tabs: [
       { id: "holidays", label: "Holidays", Icon: PartyPopper },
+      { id: "news-sources", label: "News Sources", Icon: Newspaper },
     ] },
   { label: "Operations", tabs: [
       { id: "security", label: "Security", Icon: Activity },

@@ -33,6 +33,8 @@ from routes.events import router as events_router
 from routes.hunts import router as hunts_router
 from routes.spotlights import router as spotlights_router
 from routes.media import router as media_router
+from routes.news import router as news_router
+from routes.admin_news import router as admin_news_router
 from core.backup import start_backup_scheduler
 from core.digest import start_engagement_scheduler
 
@@ -59,7 +61,8 @@ for r in (auth_router, scan_router, garage_router, profile_router,
           vehicle_router, community_router, payments_router, trips_router,
           share_router, support_router, admin_router, quests_router,
           notifications_router, geo_router, themes_router, avatars_router, events_router,
-          push_router, social_router, hunts_router, spotlights_router, media_router):
+          push_router, social_router, hunts_router, spotlights_router, media_router,
+          news_router, admin_news_router):
     api_router.include_router(r)
 
 app.include_router(api_router)
@@ -316,6 +319,21 @@ async def _run_startup():
     # Operational events (webhook failures, IP fail-open, refunds) for the admin
     # System panel; auto-expire after 30 days.
     await db.ops_events.create_index("created_at", expireAfterSeconds=30 * 24 * 3600, name="ops_events_ttl")
+    # News-feed RSS sources, admin-manageable via routes/admin_news.py.
+    # Per-id upsert (not "seed once if empty") so new DEFAULT_SOURCES entries
+    # land on restart without clobbering existing admin edits — $setOnInsert
+    # only applies to docs that don't exist yet.
+    from services.news import DEFAULT_SOURCES
+    for _src in DEFAULT_SOURCES:
+        await db.news_sources.update_one(
+            {"id": _src["id"]}, {"$setOnInsert": {**_src, "enabled": True}}, upsert=True,
+        )
+    # Backfill vehicle_type on any docs seeded before that field existed.
+    await db.news_sources.update_many(
+        {"vehicle_type": {"$exists": False}}, {"$set": {"vehicle_type": "Car"}}
+    )
+    await db.news_sources.create_index("id", unique=True, name="news_sources_id")
+    await db.news_sources.create_index("sort_order", name="news_sources_order")
     # Grandfather all pre-existing accounts as verified so this launch never
     # locks out anyone who registered before email verification existed.
     await db.users.update_many(

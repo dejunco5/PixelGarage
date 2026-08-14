@@ -5,6 +5,8 @@ from typing import List, Optional, Literal, Dict
 
 from pydantic import BaseModel, Field, EmailStr, field_validator
 
+from services.vehicle_types import CANONICAL_TYPES
+
 
 def _validate_web_url(v: Optional[str]) -> Optional[str]:
     """Allow only http(s) links. Prepend https:// for scheme-less input; reject
@@ -255,6 +257,31 @@ class EventUpdate(BaseModel):
     recurrence_until: Optional[str] = None
 
     _v_url = field_validator("url")(_validate_web_url)
+
+
+def _validate_vehicle_type(v: Optional[str]) -> Optional[str]:
+    if v is not None and v not in CANONICAL_TYPES:
+        raise ValueError(f"vehicle_type must be one of {', '.join(CANONICAL_TYPES)}")
+    return v
+
+
+class NewsSourceCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=60)
+    url: str = Field(min_length=4, max_length=300)
+    vehicle_type: str = "Car"
+
+    _v_url = field_validator("url")(_validate_web_url)
+    _v_type = field_validator("vehicle_type")(_validate_vehicle_type)
+
+
+class NewsSourceUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=2, max_length=60)
+    url: Optional[str] = Field(default=None, min_length=4, max_length=300)
+    enabled: Optional[bool] = None
+    vehicle_type: Optional[str] = None
+
+    _v_url = field_validator("url")(_validate_web_url)
+    _v_type = field_validator("vehicle_type")(_validate_vehicle_type)
 
 
 class EventReport(BaseModel):
