@@ -4,7 +4,7 @@ import {
   Rss, Loader2, Users, Compass, LocateFixed, Award,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
   Zap, Forklift, Mountain, CalendarDays,
-  Radio, MousePointerClick, Upload, ExternalLink, Sparkles, Newspaper,
+  Radio, MousePointerClick, Upload, ExternalLink, Sparkles, Newspaper, BookOpen,
 } from "lucide-react";
 import api from "@/lib/api";
 import SearchBox from "@/components/SearchBox";
@@ -16,6 +16,7 @@ import CommunityPanel from "@/components/CommunityPanel";
 import WeeklyChallenge from "@/components/WeeklyChallenge";
 import EventsPanel from "@/components/EventsPanel";
 import NewsPanel from "@/components/NewsPanel";
+import EncyclopediaBrowser from "@/components/EncyclopediaBrowser";
 import FeedCard from "@/components/FeedCard";
 import SceneGallery from "@/components/SceneGallery";
 import SceneShowcase from "@/components/SceneShowcase";
@@ -76,6 +77,7 @@ export default function FeedPage() {
     if (v === "discover") return "discover";
     if (v === "events") return "events";
     if (v === "news") return "news";
+    if (v === "encyclopedia") return "encyclopedia";
     return "feed";
   });
   // Keep the view in sync with the ?view= param so tapping a spotlight
@@ -85,6 +87,7 @@ export default function FeedPage() {
     if (v === "discover") setView("discover");
     else if (v === "events") setView("events");
     else if (v === "news") setView("news");
+    else if (v === "encyclopedia") setView("encyclopedia");
     else if (v === "feed") setView("feed");
   }, [searchParams]);
   const [routeSearch, setRouteSearch] = useState("");
@@ -466,6 +469,7 @@ export default function FeedPage() {
           { id: "discover", label: "Discover", Icon: Compass },
           { id: "events", label: "Events", Icon: CalendarDays },
           { id: "news", label: "News", Icon: Newspaper },
+          { id: "encyclopedia", label: "Encyclopedia", Icon: BookOpen },
         ].map((t) => {
           const active = view === t.id;
           return (
@@ -498,6 +502,8 @@ export default function FeedPage() {
       {view === "events" && <EventsPanel autoHost={searchParams.get("host") === "1"} />}
 
       {view === "news" && <NewsPanel />}
+
+      {view === "encyclopedia" && <EncyclopediaBrowser />}
 
       <div className={view === "feed" ? "" : "hidden"}>
       <h2 ref={catchesRef} className="mb-4 scroll-mt-24 font-fredoka text-xl font-bold text-foreground">Latest catches</h2>

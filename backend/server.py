@@ -35,6 +35,7 @@ from routes.spotlights import router as spotlights_router
 from routes.media import router as media_router
 from routes.news import router as news_router
 from routes.admin_news import router as admin_news_router
+from routes.encyclopedia import router as encyclopedia_router
 from core.backup import start_backup_scheduler
 from core.digest import start_engagement_scheduler
 
@@ -62,7 +63,7 @@ for r in (auth_router, scan_router, garage_router, profile_router,
           share_router, support_router, admin_router, quests_router,
           notifications_router, geo_router, themes_router, avatars_router, events_router,
           push_router, social_router, hunts_router, spotlights_router, media_router,
-          news_router, admin_news_router):
+          news_router, admin_news_router, encyclopedia_router):
     api_router.include_router(r)
 
 app.include_router(api_router)
@@ -334,6 +335,23 @@ async def _run_startup():
     )
     await db.news_sources.create_index("id", unique=True, name="news_sources_id")
     await db.news_sources.create_index("sort_order", name="news_sources_order")
+    # Vehicle Encyclopedia (db.vehicle_info): had NO indexes — the existing
+    # upsert in routes/vehicle.py (match on `key`) was a full collection scan;
+    # fixed here alongside the new browse/detail query indexes.
+    await db.vehicle_info.create_index("key", unique=True, name="vehicle_info_key")
+    await db.vehicle_info.create_index(
+        [("make_model_key", 1), ("trim_key", 1), ("gen_key", 1)], name="vehicle_info_identity"
+    )
+    await db.vehicle_info.create_index(
+        [("year_start", 1), ("year_end", 1)], name="vehicle_info_year_fallback"
+    )
+    await db.vehicle_info.create_index("vehicle_type", name="vehicle_info_type")
+    await db.vehicle_info.create_index("make", name="vehicle_info_make")
+    await db.vehicle_info.create_index("created_at", name="vehicle_info_created")
+    # Backs the encyclopedia's representative-image batched aggregate.
+    await db.car_records.create_index(
+        [("make", 1), ("model", 1), ("created_at", -1)], name="car_records_make_model_recent"
+    )
     # Grandfather all pre-existing accounts as verified so this launch never
     # locks out anyone who registered before email verification existed.
     await db.users.update_many(
