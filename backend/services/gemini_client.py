@@ -55,6 +55,10 @@ def _fake_generate_text(prompt: str, system: str, json_mode: bool) -> str:
     if "usable background for a vehicle sprite" in prompt:
         # services.ai.moderate_scene_prompt (relevance check)
         return json.dumps({"allowed": True, "reason": ""})
+    if "car-news aggregator" in system:
+        # services.news._classify_duplicate_groups — no-op in fake mode (no
+        # real titles to compare), tests exercise the merge logic directly.
+        return json.dumps({"groups": []})
     if not json_mode:
         # services.ai.generate_vehicle_blurb
         return "A tidy blue sedan with clean factory lines and a confident stance."
