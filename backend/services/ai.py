@@ -111,7 +111,7 @@ def extract_json(text: str) -> dict:
         return {}
 
 
-async def recognize_car(image_b64: str) -> dict:
+async def recognize_car(image_b64: str, api_key: Optional[str] = None) -> dict:
     system_message = (
             "You are an expert vehicle identification system covering ALL rideable vehicle types "
             "(cars, motorcycles, scooters, bicycles, surreys, skateboards, trucks, buses, vans, "
@@ -211,6 +211,7 @@ async def recognize_car(image_b64: str) -> dict:
                 images=[(image_b64, "image/jpeg")],
                 temperature=0.2,
                 json_mode=True,
+                api_key=api_key,
             )
     except HTTPException:
         raise
@@ -485,7 +486,7 @@ async def moderate_scene_prompt(text: str) -> tuple[bool, str]:
 
 
 async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] = None,
-                          card_meta: Optional[dict] = None) -> Optional[dict]:
+                          card_meta: Optional[dict] = None, api_key: Optional[str] = None) -> Optional[dict]:
     from services.backgrounds import build_background_clause
 
     vtype = car.get("vehicle_type", "") or "vehicle"
@@ -584,6 +585,7 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
                 system="You are a professional pixel-art sprite artist.",
                 prompt=prompt,
                 images=sprite_inputs,
+                api_key=api_key,
             )
     except Exception as e:
         logger.error(f"Sprite generation failed: {e}")
@@ -596,7 +598,8 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
 
 
 async def generate_vehicle_info(make: str, model: str, year: str, vtype: str,
-                                trim: str = "", generation: str = "", year_range: str = "") -> dict:
+                                trim: str = "", generation: str = "", year_range: str = "",
+                                api_key: Optional[str] = None) -> dict:
     system_message = (
         "You are an automotive and vehicle encyclopedia covering ALL vehicle types "
         "(cars, motorcycles, trucks, airplanes, boats, trains, tractors, etc.). Provide "
@@ -643,6 +646,7 @@ async def generate_vehicle_info(make: str, model: str, year: str, vtype: str,
         prompt=prompt,
         temperature=0.2,
         json_mode=True,
+        api_key=api_key,
     )
     data = extract_json(resp if isinstance(resp, str) else str(resp))
     specs = data.get("specs") or []
@@ -661,7 +665,7 @@ async def generate_vehicle_info(make: str, model: str, year: str, vtype: str,
     }
 
 
-async def generate_vehicle_blurb(clean_b64: str, car: dict) -> str:
+async def generate_vehicle_blurb(clean_b64: str, car: dict, api_key: Optional[str] = None) -> str:
     """A short paragraph about THE SPECIFIC pictured vehicle (not the make/model
     in general, and not the background). Independent of generate_vehicle_info."""
     system_message = (
@@ -691,6 +695,7 @@ async def generate_vehicle_blurb(clean_b64: str, car: dict) -> str:
             system=system_message,
             prompt=prompt,
             images=[(blurb_img, "image/jpeg")],
+            api_key=api_key,
         )
     except Exception as e:
         logger.error(f"Vehicle blurb generation failed: {e}")

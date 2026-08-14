@@ -56,12 +56,16 @@ export default function ScanPage() {
     }
   };
 
-  // Free-tier scan quota (real users only) — drives the usage bar + post-scan Go Pro nudge.
-  const showScanCount = !!user && !user.is_guest && !user.is_pro && user.scan_limit != null;
-  const scansLeft = showScanCount ? Math.max(0, user.scan_limit - (user.scans_used || 0)) : null;
-
-  // Monthly scan ceiling meter (applies to ALL real users — cost backstop).
+  // Tier-aware monthly scan meter (applies to all real users). `usage.unlimited`
+  // is true for the Owner or a user with their own Gemini key set.
   const showMeter = !!user && !user.is_guest && usage != null;
+  const nearLimit = showMeter && !usage.unlimited && usage.remaining <= Math.max(2, Math.round(usage.ceiling * 0.15));
+  const upsell = (() => {
+    if (!user || !usage || usage.unlimited) return null;
+    if (user.is_supporter || user.is_admin) return { label: "Bring your own key for unlimited", to: "/settings" };
+    if (user.is_pro) return { label: "Go Supporter", to: "/subscribe" };
+    return { label: "Go Pro", to: "/subscribe" };
+  })();
   const loadUsage = async () => {
     if (!user || user.is_guest) return;
     try {
@@ -253,97 +257,65 @@ export default function ScanPage() {
           </button>
         </div>
       )}
-      {showScanCount && status !== "done" && (
-        <div
-          data-testid="scan-usage"
-          className="mb-8 flex flex-wrap items-center gap-3 rounded-xl border-2 border-border bg-card px-4 py-2.5"
-        >
-          <span className="font-nunito text-sm text-foreground">
-            <span className="font-bold">{scansLeft}</span>{" "}
-            of {user.scan_limit} free scans left this month
-          </span>
-          <button
-            onClick={() => navigate("/pro")}
-            className="flex items-center gap-1.5 font-fredoka text-sm font-semibold text-primary hover:opacity-70"
-          >
-            <Crown className="h-3.5 w-3.5" /> Go unlimited
-          </button>
-        </div>
-      )}
-
       {showMeter && status !== "done" && (
         <div
           data-testid="scan-monthly-meter"
           className="mb-8 rounded-xl border-2 border-border bg-card px-4 py-3"
         >
-          <div className="mb-2 flex items-center justify-between gap-3">
-            <span className="font-nunito text-sm text-foreground">
-              {usage.remaining === 0 ? (
-                <span className="font-semibold text-destructive">
-                  Monthly scan limit reached — resets on the 1st
+          {usage.unlimited ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-nunito text-sm font-semibold text-foreground">
+                Unlimited scans{user.has_gemini_key ? " — using your own Gemini key" : ""}
+              </span>
+            </div>
+          ) : (
+            <>
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <span className="font-nunito text-sm text-foreground">
+                  {usage.remaining === 0 ? (
+                    <span className="font-semibold text-destructive">
+                      Monthly scan limit reached — resets on the 1st
+                    </span>
+                  ) : (
+                    <>
+                      <span className="font-bold" data-testid="scan-meter-remaining">{usage.remaining}</span>{" "}
+                      of {usage.ceiling} scans left this month
+                    </>
+                  )}
                 </span>
-              ) : (
-                <>
-                  <span className="font-bold" data-testid="scan-meter-remaining">{usage.remaining}</span>{" "}
-                  of {usage.ceiling} scans left this month
-                </>
+                <span className="shrink-0 font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
+                  {usage.used}/{usage.ceiling}
+                </span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                <div
+                  data-testid="scan-meter-bar"
+                  className={`h-full transition-all ${
+                    usage.remaining === 0
+                      ? "bg-destructive"
+                      : nearLimit
+                      ? "bg-amber-500"
+                      : "bg-primary"
+                  }`}
+                  style={{ width: `${Math.min(100, Math.round((usage.used / usage.ceiling) * 100))}%` }}
+                />
+              </div>
+              {upsell && (
+                <button
+                  data-testid="scan-meter-upsell-btn"
+                  onClick={() => navigate(upsell.to)}
+                  className="mt-2 flex items-center gap-1.5 font-fredoka text-sm font-semibold text-primary hover:opacity-70"
+                >
+                  <Crown className="h-3.5 w-3.5" /> {upsell.label}
+                </button>
               )}
-            </span>
-            <span className="shrink-0 font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
-              {usage.used}/{usage.ceiling}
-            </span>
-          </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-            <div
-              data-testid="scan-meter-bar"
-              className={`h-full transition-all ${
-                usage.remaining === 0
-                  ? "bg-destructive"
-                  : usage.remaining <= usage.ceiling * 0.15
-                  ? "bg-amber-500"
-                  : "bg-primary"
-              }`}
-              style={{ width: `${Math.min(100, Math.round((usage.used / usage.ceiling) * 100))}%` }}
-            />
-          </div>
+            </>
+          )}
         </div>
       )}
 
       {status === "done" && result ? (
         <>
-          {showScanCount && (
-            <div
-              data-testid="scan-limit-nudge"
-              className={`mb-6 flex flex-col gap-3 rounded-2xl border-2 border-b-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between ${
-                scansLeft <= 2
-                  ? "border-primary/50 bg-primary/10"
-                  : "border-border bg-card"
-              }`}
-            >
-              <div className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
-                  <Crown className="h-5 w-5" />
-                </span>
-                <div>
-                  <p className="font-fredoka text-base font-bold text-foreground">
-                    {scansLeft === 0
-                      ? "That was your last free scan this month"
-                      : `${scansLeft} free ${scansLeft === 1 ? "scan" : "scans"} left this month`}
-                  </p>
-                  <p className="font-nunito text-sm text-muted-foreground">
-                    Go Pro for unlimited scans, zero ads, and members-only perks.
-                  </p>
-                </div>
-              </div>
-              <button
-                data-testid="scan-nudge-pro-btn"
-                onClick={() => navigate("/pro")}
-                className="btn-primary-cozy flex shrink-0 items-center justify-center gap-2 px-5 py-2.5 text-sm"
-              >
-                <Crown className="h-4 w-4" /> Go Pro
-              </button>
-            </div>
-          )}
           <ResultView
           result={result}
           collecting={collecting}

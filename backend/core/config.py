@@ -125,11 +125,13 @@ if not SIGNING_SECRET:
     raise RuntimeError("SECRET_KEY (or RESEND_API_KEY) must be set for token signing")
 
 # Pro / monetization config (server-defined; never trust client for amounts)
-FREE_SCAN_LIMIT = 20            # scans per calendar month for free users
-# Anti-runaway-cost backstop (SEC-003): scanning is intentionally unlimited as a
-# product decision (Pro only removes ads), so this is a generous per-user monthly
-# ceiling that normal use never hits — it only bounds a determined abuse loop.
-SCAN_MONTHLY_CEILING = int(os.environ.get('SCAN_MONTHLY_CEILING', '165'))
+# Per-tier monthly scan ceilings (SEC-003 cost backstop, now also a real tiered
+# product benefit). Admin uses SUPPORTER_SCAN_LIMIT (same number, not unlimited);
+# only the Owner (bootstrap-email account) and users with a verified BYOK Gemini
+# key are truly unlimited — see services.users.scan_limit_for().
+FREE_SCAN_LIMIT = int(os.environ.get('FREE_SCAN_LIMIT', '10'))
+PRO_SCAN_LIMIT = int(os.environ.get('PRO_SCAN_LIMIT', '100'))
+SUPPORTER_SCAN_LIMIT = int(os.environ.get('SUPPORTER_SCAN_LIMIT', '165'))
 PRO_DAYS = 30                   # days of Pro granted per payment
 PRO_PACKAGES = {"pro_monthly": 5.99}  # USD, fixed server-side
 SUPPORTER_DAYS = 30            # days of Supporter granted per payment
@@ -163,6 +165,12 @@ if MFA_FERNET_KEY and not MFA_RECOVERY_PEPPER:
     )
     MFA_FERNET_KEY = None
 BACKUP_ENCRYPTION_KEY = os.environ.get('BACKUP_ENCRYPTION_KEY')  # Fernet key: encrypts nightly DB snapshots
+# Fernet key: encrypts a user's personal "bring your own Gemini key" at rest.
+# Deliberately separate from MFA_FERNET_KEY so the two secrets' blast radii and
+# rotation stories stay independent. If unset, the BYOK feature disables itself
+# safely (Settings UI hidden, save endpoint returns 501) — same degrade pattern
+# as MFA above.
+BYOK_FERNET_KEY = os.environ.get('BYOK_FERNET_KEY')
 # Trusted reverse-proxy hops in front of the app. The real client IP is read
 # this many entries from the RIGHT of X-Forwarded-For, so a client-injected
 # leftmost XFF value can't spoof the brute-force lockout key.

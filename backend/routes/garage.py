@@ -10,6 +10,7 @@ from core.deps import current_user
 from core.ratelimit import enforce_ai_rate
 from models.schemas import CarRecord, NotesUpdate, CollectRequest, OwnedUpdate
 from services.ai import strip_data_url, generate_vehicle_blurb
+from services.byok import decrypt_user_key
 from services.storage import store_value, fetch_remote_image
 import asyncio
 from services.gamification import apply_badges
@@ -359,7 +360,7 @@ async def vehicle_blurb(record_id: str, request: Request, user: dict = Depends(c
         return {"blurb": ""}
 
     await enforce_ai_rate(user["user_id"], request)
-    blurb = await generate_vehicle_blurb(clean_b64, doc)
+    blurb = await generate_vehicle_blurb(clean_b64, doc, api_key=decrypt_user_key(user))
     if blurb:
         # Moderate AI-generated text before it's stored/shown publicly (feed/profile).
         from services.ai import moderate_user_text

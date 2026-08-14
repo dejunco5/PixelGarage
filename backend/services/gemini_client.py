@@ -1,4 +1,8 @@
-"""Gemini calls via the user's own API key, using the official `google-genai` SDK."""
+"""Gemini calls via the official `google-genai` SDK.
+
+Uses the shared app-configured GEMINI_API_KEY by default; callers may pass a
+per-request `api_key` (a user's personal "bring your own key") to use their
+own Gemini quota/billing instead — see services/byok.py."""
 import base64
 import json
 import os
@@ -83,6 +87,15 @@ def _google():
     return _google_client
 
 
+def _client_for(api_key: Optional[str]):
+    """A caller-supplied (BYOK) key gets a fresh, unpooled client — cheap to
+    construct (no network I/O). Otherwise falls back to the shared singleton."""
+    if api_key:
+        from google import genai
+        return genai.Client(api_key=api_key)
+    return _google()
+
+
 def _google_contents(prompt: str, images: Optional[List[Image]]):
     from google.genai import types
     contents = [prompt]
@@ -93,8 +106,12 @@ def _google_contents(prompt: str, images: Optional[List[Image]]):
 
 async def generate_text(*, model_google: str, system: str, prompt: str,
                         images: Optional[List[Image]] = None,
-                        temperature: Optional[float] = None, json_mode: bool = False) -> str:
-    """Text (or text+image) generation. Returns the model's text output."""
+                        temperature: Optional[float] = None, json_mode: bool = False,
+                        api_key: Optional[str] = None) -> str:
+    """Text (or text+image) generation. Returns the model's text output.
+
+    api_key: a caller's personal (BYOK) Gemini key, if any — otherwise the
+    shared app key is used."""
     if FAKE_AI:
         return _fake_generate_text(prompt, system, json_mode)
     from google.genai import types
@@ -105,7 +122,7 @@ async def generate_text(*, model_google: str, system: str, prompt: str,
         cfg["temperature"] = temperature
     if json_mode:
         cfg["response_mime_type"] = "application/json"
-    resp = await _google().aio.models.generate_content(
+    resp = await _client_for(api_key).aio.models.generate_content(
         model=model_google,
         contents=_google_contents(prompt, images),
         config=types.GenerateContentConfig(**cfg),
@@ -114,14 +131,18 @@ async def generate_text(*, model_google: str, system: str, prompt: str,
 
 
 async def generate_image(*, model_google: str, system: str, prompt: str,
-                         images: Optional[List[Image]] = None) -> List[bytes]:
-    """Image generation/editing. Returns a list of raw image byte blobs."""
+                         images: Optional[List[Image]] = None,
+                         api_key: Optional[str] = None) -> List[bytes]:
+    """Image generation/editing. Returns a list of raw image byte blobs.
+
+    api_key: a caller's personal (BYOK) Gemini key, if any — otherwise the
+    shared app key is used."""
     if FAKE_AI:
         return _fake_generate_image()
     from google.genai import types
     # Image models are finicky about system_instruction; fold it into the prompt.
     full_prompt = f"{system}\n\n{prompt}" if system else prompt
-    resp = await _google().aio.models.generate_content(
+    resp = await _client_for(api_key).aio.models.generate_content(
         model=model_google,
         contents=_google_contents(full_prompt, images),
         config=types.GenerateContentConfig(response_modalities=["TEXT", "IMAGE"]),

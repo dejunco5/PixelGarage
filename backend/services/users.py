@@ -1,7 +1,8 @@
 from datetime import datetime, timezone
+from typing import Optional
 
 from core.db import db
-from core.config import BOOTSTRAP_ADMIN_EMAIL
+from core.config import BOOTSTRAP_ADMIN_EMAIL, FREE_SCAN_LIMIT, PRO_SCAN_LIMIT, SUPPORTER_SCAN_LIMIT
 
 
 def user_is_admin(user: dict) -> bool:
@@ -62,6 +63,29 @@ async def scans_this_month(user_id: str) -> int:
     )
 
 
+def has_gemini_key(user: dict) -> bool:
+    return bool(user.get("gemini_api_key_enc"))
+
+
+def scan_limit_for(user: dict) -> Optional[int]:
+    """Monthly scan ceiling for this user. None means unlimited.
+
+    Priority: Owner > BYOK (own Gemini key) > Admin/Supporter > Pro > Free.
+    user_is_pro() is a superset check (true for admin/supporter too), so it
+    must be checked LAST among the paid tiers or it would wrongly assign
+    admin/supporter accounts the lower Pro number.
+    """
+    if user_is_owner(user):
+        return None
+    if has_gemini_key(user):
+        return None
+    if user_is_admin(user) or user_is_supporter(user):
+        return SUPPORTER_SCAN_LIMIT
+    if user_is_pro(user):
+        return PRO_SCAN_LIMIT
+    return FREE_SCAN_LIMIT
+
+
 def public_user(user: dict) -> dict:
     is_guest = bool(user.get("is_guest"))
     return {
@@ -91,4 +115,6 @@ def public_user(user: dict) -> dict:
         "preferences": user.get("preferences") or {},
         "is_guest": is_guest,
         "onboarded": bool(user.get("onboarded", True)),
+        "has_gemini_key": has_gemini_key(user),
+        "scan_limit": scan_limit_for(user),
     }

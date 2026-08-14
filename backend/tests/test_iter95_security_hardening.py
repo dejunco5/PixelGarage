@@ -24,7 +24,7 @@ from pymongo import MongoClient
 from dotenv import load_dotenv
 
 from conftest import register_and_verify, login_session, _run, _cleanup_user
-from core.config import SCAN_MONTHLY_CEILING, TRUSTED_PROXY_HOPS
+from core.config import FREE_SCAN_LIMIT, TRUSTED_PROXY_HOPS
 
 # --- config ------------------------------------------------------------------
 BACKEND_ENV = Path(__file__).resolve().parent.parent.parent / "frontend" / ".env"
@@ -133,23 +133,18 @@ class TestSEC003ImageValidation:
 
 # --- SEC-002: monthly scan ceiling -------------------------------------------
 class TestSEC002MonthlyCeiling:
-    """Scanning itself is now unlimited (routes/scan.py: 'Scanning is unlimited
-    for all users — Pro's only benefit is removing ads'); the old FREE_SCAN_LIMIT
-    exactly-one-admitted concurrency race this class used to test no longer
-    exists as a mechanism — there is no per-request quota reservation to race
-    below the ceiling. What remains, and is still worth testing, is the
-    per-user monthly cost-backstop (SCAN_MONTHLY_CEILING): once a user is AT
-    the ceiling, /recognize must reject with 429 BEFORE image validation or AI
-    dispatch, so this test costs zero real AI calls — the ceiling check
-    (routes/scan.py) runs before validate_image()."""
+    """Scanning is a real tiered benefit now (services/users.py scan_limit_for);
+    a fresh throwaway user here is Free tier, so FREE_SCAN_LIMIT is the ceiling
+    under test. Once a user is AT their ceiling, /recognize must reject with
+    429 BEFORE image validation or AI dispatch, so this test costs zero real
+    AI calls — the ceiling check (routes/scan.py) runs before validate_image()."""
 
     @classmethod
     def setup_class(cls):
         cls.sess, cls.email = _new_session()
         me = cls.sess.get(f"{API}/auth/me", timeout=10).json()
         cls.uid = me["user_id"]
-        # scan_limit is no longer surfaced per-user (uniform ceiling applies to everyone).
-        assert me.get("scan_limit") is None
+        assert me.get("scan_limit") == FREE_SCAN_LIMIT
 
     @classmethod
     def teardown_class(cls):
@@ -163,9 +158,9 @@ class TestSEC002MonthlyCeiling:
         mdb.scan_events.delete_many({"user_id": self.uid})
         now = datetime.now(timezone.utc)
         docs = [{"user_id": self.uid, "created_at": now.isoformat(), "ts": now}
-                for _ in range(SCAN_MONTHLY_CEILING)]
+                for _ in range(FREE_SCAN_LIMIT)]
         mdb.scan_events.insert_many(docs)
-        assert mdb.scan_events.count_documents({"user_id": self.uid}) == SCAN_MONTHLY_CEILING
+        assert mdb.scan_events.count_documents({"user_id": self.uid}) == FREE_SCAN_LIMIT
 
     def test_at_ceiling_rejected_before_ai_dispatch(self):
         # Garbage payload on purpose: if the ceiling gate is ever reordered
@@ -175,9 +170,9 @@ class TestSEC002MonthlyCeiling:
         assert r.status_code == 429, f"expected 429 at ceiling, got {r.status_code} {r.text}"
 
         events_count = mdb.scan_events.count_documents({"user_id": self.uid})
-        assert events_count == SCAN_MONTHLY_CEILING, (
+        assert events_count == FREE_SCAN_LIMIT, (
             f"a rejected-at-ceiling request must not reserve a scan_event, "
-            f"got {events_count} (expected {SCAN_MONTHLY_CEILING})"
+            f"got {events_count} (expected {FREE_SCAN_LIMIT})"
         )
 
     def test_concurrent_burst_at_ceiling_all_rejected(self):

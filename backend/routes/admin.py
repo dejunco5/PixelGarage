@@ -7,7 +7,7 @@ from core.config import BOOTSTRAP_ADMIN_EMAIL
 from core.deps import require_admin
 from core.ratelimit import client_ip
 from core.ip_blocklist import block_ip, unblock_ip, list_blocked_ips, normalize_ip, get_security_settings, update_security_settings
-from services.users import user_is_admin, user_is_pro, user_is_owner, user_is_supporter
+from services.users import user_is_admin, user_is_pro, user_is_owner, user_is_supporter, has_gemini_key
 from models.schemas import ReportClear
 from holidays import holiday_calendar, coverage_status, active_holiday
 
@@ -350,6 +350,7 @@ def _user_row(u: dict) -> dict:
         "pro_until": u.get("pro_until"),
         "supporter_until": u.get("supporter_until"),
         "is_supporter": user_is_supporter(u),
+        "has_gemini_key": has_gemini_key(u),
         "is_guest": bool(u.get("is_guest")),
         "is_locked": bool(u.get("is_locked")),
         "is_bootstrap": (u.get("email") or "").lower().strip() == BOOTSTRAP_ADMIN_EMAIL,
@@ -476,9 +477,11 @@ async def user_stats(_: dict = Depends(require_admin)):
 @router.get("/admin/scan-usage")
 async def scan_usage(_: dict = Depends(require_admin)):
     """Scans-per-user for the current calendar month, so an admin can spot abuse
-    or a user approaching the SCAN_MONTHLY_CEILING cost backstop at a glance."""
-    from core.config import SCAN_MONTHLY_CEILING
-    from services.users import month_start
+    or a user approaching their tier's monthly ceiling at a glance. Limits are
+    now per-tier (see services.users.scan_limit_for), so near/at-ceiling counts
+    are computed against each user's own limit; unlimited users (Owner/BYOK)
+    are excluded from both buckets."""
+    from services.users import month_start, scan_limit_for
 
     ms = month_start()
     pipeline = [
@@ -491,26 +494,39 @@ async def scan_usage(_: dict = Depends(require_admin)):
 
     total_scans = sum(r["count"] for r in rows)
     scanners = len(rows)
-    near = sum(1 for r in rows if r["count"] >= 0.8 * SCAN_MONTHLY_CEILING and r["count"] < SCAN_MONTHLY_CEILING)
-    at_ceiling = sum(1 for r in rows if r["count"] >= SCAN_MONTHLY_CEILING)
 
-    top_rows = rows[:15]
-    ids = [r["_id"] for r in top_rows]
+    ids = [r["_id"] for r in rows]
     users = await db.users.find(
-        {"user_id": {"$in": ids}}, {"_id": 0, "user_id": 1, "email": 1, "name": 1}
+        {"user_id": {"$in": ids}},
+        {"_id": 0, "user_id": 1, "email": 1, "name": 1, "is_admin": 1,
+         "pro_until": 1, "supporter_until": 1, "gemini_api_key_enc": 1},
     ).to_list(len(ids)) if ids else []
     umap = {u["user_id"]: u for u in users}
+
+    near = 0
+    at_ceiling = 0
+    for r in rows:
+        u = umap.get(r["_id"])
+        limit = scan_limit_for(u) if u else None
+        if limit is None:
+            continue
+        if r["count"] >= limit:
+            at_ceiling += 1
+        elif r["count"] >= 0.8 * limit:
+            near += 1
+
+    top_rows = rows[:15]
     top = [
         {
             "user_id": r["_id"],
             "email": (umap.get(r["_id"]) or {}).get("email") or "(deleted user)",
             "name": (umap.get(r["_id"]) or {}).get("name") or "",
             "count": r["count"],
+            "limit": scan_limit_for(umap[r["_id"]]) if umap.get(r["_id"]) else None,
         }
         for r in top_rows
     ]
     return {
-        "ceiling": SCAN_MONTHLY_CEILING,
         "total_scans": total_scans,
         "scanners": scanners,
         "near_ceiling": near,

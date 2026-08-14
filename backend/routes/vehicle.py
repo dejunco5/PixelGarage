@@ -8,6 +8,7 @@ from core.deps import current_user
 from core.ratelimit import enforce_ai_rate
 from models.schemas import VehicleInfoRequest
 from services.ai import generate_vehicle_info
+from services.byok import decrypt_user_key
 
 router = APIRouter()
 
@@ -94,6 +95,7 @@ async def vehicle_info(req: VehicleInfoRequest, request: Request, user: dict = D
     info = await generate_vehicle_info(
         make, model, req.year or "", req.vehicle_type or "Car",
         trim=trim, generation=generation, year_range=req_range,
+        api_key=decrypt_user_key(user),
     )
     # Prefer the recognized (photo-based) production range for the cache bounds.
     year_range = req_range or info.get("year_range") or (req.year or "")

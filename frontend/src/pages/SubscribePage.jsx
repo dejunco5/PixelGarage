@@ -7,7 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useSignupPrompt } from "@/context/SignupPromptContext";
 import { useConfirm } from "@/context/ConfirmContext";
 import { previewPrices, openSubscribeCheckout } from "@/lib/paddle";
-import { tiers, UNKNOWN_COUNTRY } from "@/config/tiers";
+import { tiers, UNKNOWN_COUNTRY, FREE_SCAN_LIMIT_DISPLAY, PRO_SCAN_LIMIT_DISPLAY, SUPPORTER_SCAN_LIMIT_DISPLAY } from "@/config/tiers";
 
 const TIER_ICON = { Pro: Crown, Supporter: Heart };
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString() : null);
@@ -31,6 +31,16 @@ export default function SubscribePage() {
   const isSupporter = !!user?.is_supporter;
   const isProOnly = !!user?.is_pro && !isSupporter && !isAdmin;
   const topTierMember = isAdmin || isSupporter; // nothing left to buy
+  // Admin/Supporter are capped at the same 165/month as any other Supporter
+  // unless they're also the Owner or have their own Gemini key — surface that
+  // explicitly rather than implying "top tier" means unlimited scanning.
+  const scanLimitNote = user?.is_owner
+    ? "As the Owner, your scans are unlimited."
+    : user?.has_gemini_key
+    ? "Your own Gemini key gives you unlimited scans."
+    : user?.scan_limit != null
+    ? `Your scan limit is ${user.scan_limit}/month.`
+    : "";
   const [period, setPeriod] = useState("month");
   const [priceMap, setPriceMap] = useState({}); // priceId -> formatted total string
   const [rawMap, setRawMap] = useState({}); // priceId -> raw total (minor units)
@@ -170,6 +180,7 @@ export default function SubscribePage() {
               </h1>
               <p className="font-nunito text-base text-muted-foreground">
                 As an admin you have every Pro and Supporter perk. There's nothing to subscribe to.
+                {" "}{scanLimitNote}
               </p>
             </>
           ) : (
@@ -184,6 +195,7 @@ export default function SubscribePage() {
                     <span className="font-semibold text-foreground">{fmtDate(user.supporter_until)}</span>.
                   </>
                 )}
+                {" "}{scanLimitNote}
               </p>
             </>
           )}
@@ -216,6 +228,12 @@ export default function SubscribePage() {
         <h1 className="font-fredoka text-4xl font-bold text-foreground sm:text-5xl">Choose your plan</h1>
         <p className="mt-3 font-nunito text-base text-muted-foreground">
           Support PixelGarage and unlock members-only perks. Cancel anytime.
+        </p>
+
+        <p className="mx-auto mt-4 max-w-xl font-nunito text-sm text-muted-foreground" data-testid="scan-limit-summary">
+          Scans per month — Free: <span className="font-semibold text-foreground">{FREE_SCAN_LIMIT_DISPLAY}</span>{" "}
+          · Pro: <span className="font-semibold text-foreground">{PRO_SCAN_LIMIT_DISPLAY}</span>{" "}
+          · Supporter: <span className="font-semibold text-foreground">{SUPPORTER_SCAN_LIMIT_DISPLAY}</span>
         </p>
 
         {isProOnly && (
@@ -344,7 +362,15 @@ export default function SubscribePage() {
         </div>
       )}
 
-      <p className="mt-8 text-center font-nunito text-xs text-muted-foreground" data-testid="subscribe-legal">
+      <p className="mt-6 text-center font-nunito text-sm text-muted-foreground" data-testid="byok-callout">
+        Have your own Gemini API key?{" "}
+        <Link to="/settings" className="font-semibold text-primary underline underline-offset-2">
+          Add it in Settings
+        </Link>{" "}
+        for unlimited scans — no subscription required. You can still subscribe to Pro or Supporter for their other perks.
+      </p>
+
+      <p className="mt-3 text-center font-nunito text-xs text-muted-foreground" data-testid="subscribe-legal">
         Secure checkout via Paddle, our Merchant of Record. Taxes shown at checkout. Cancel anytime.
       </p>
     </div>

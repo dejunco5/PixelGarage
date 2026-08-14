@@ -1,6 +1,7 @@
 import uuid
 import asyncio
 import logging
+from typing import Optional
 from datetime import datetime, timezone, timedelta
 
 from fastapi import APIRouter, HTTPException, Depends, Request
@@ -8,12 +9,13 @@ from fastapi import APIRouter, HTTPException, Depends, Request
 from core.db import db
 from core.deps import current_user, optional_user
 from core.ratelimit import enforce_ai_rate
-from core.config import SCAN_JOB_TIMEOUT_SEC, SCAN_MONTHLY_CEILING
+from core.config import SCAN_JOB_TIMEOUT_SEC
 from models.schemas import RecognizeRequest, CarRecord
 from services.ai import downscale_for_llm, recognize_car, generate_sprite, fuzz_coord, blur_plate_regions, openai_moderate_image_flagged, moderate_user_text
 from services.images import validate_image
 from services.vehicle_types import normalize_vehicle_type
-from services.users import scans_this_month
+from services.users import scans_this_month, scan_limit_for
+from services.byok import decrypt_user_key
 
 router = APIRouter()
 logger = logging.getLogger("scan")
@@ -74,14 +76,19 @@ async def recognize(req: RecognizeRequest, request: Request, user: dict = Depend
     """Kick off an async recognition job and return its id immediately, so the
     slow AI work (recognize + sprite generation, ~30-40s) runs in the background
     instead of holding the request/worker. Poll GET /recognize/status/{job_id}."""
-    from core.config import GEMINI_API_KEY
-    if not GEMINI_API_KEY:
-        raise HTTPException(status_code=500, detail="Gemini API key not configured")
+    user_api_key = decrypt_user_key(user)
+    if not user_api_key:
+        from core.config import GEMINI_API_KEY
+        if not GEMINI_API_KEY:
+            raise HTTPException(status_code=500, detail="Gemini API key not configured")
     await enforce_ai_rate(user["user_id"], request)
 
-    # Per-user monthly cost backstop (SEC-003). Generous ceiling that normal use
-    # never reaches; only stops a determined loop from running up AI/image cost.
-    if await scans_this_month(user["user_id"]) >= SCAN_MONTHLY_CEILING:
+    # Per-tier monthly cost backstop (SEC-003). None = unlimited (Owner, or a
+    # user with their own Gemini key, since PixelGarage isn't paying for those
+    # calls). Otherwise a per-tier ceiling that normal use never reaches; it
+    # only stops a determined loop from running up AI/image cost.
+    limit = scan_limit_for(user)
+    if limit is not None and await scans_this_month(user["user_id"]) >= limit:
         raise HTTPException(
             status_code=429,
             detail="You've reached this month's scan limit. It resets at the start of next month.",
@@ -109,8 +116,7 @@ async def recognize(req: RecognizeRequest, request: Request, user: dict = Depend
     job_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc)
 
-    # Record the scan for stats/monthly counting. Scanning is unlimited for all
-    # users — Pro's only benefit is removing ads — so there's no quota gate here.
+    # Reserve this month's quota now (refunded on failure/timeout below).
     await db.scan_events.insert_one({
         "user_id": user["user_id"],
         "created_at": now.isoformat(),
@@ -133,20 +139,24 @@ async def recognize(req: RecognizeRequest, request: Request, user: dict = Depend
         "background": background,
     }
     # Fire-and-forget; result is persisted to scan_jobs so any worker/replica can
-    # serve the status poll from the DB.
-    asyncio.create_task(_process_scan(job_id, dict(user), req_data))
+    # serve the status poll from the DB. The decrypted key (if any) is passed as
+    # a plain function argument only — never persisted to scan_jobs/car_records.
+    asyncio.create_task(_process_scan(job_id, dict(user), req_data, user_api_key))
     return {"job_id": job_id, "status": "processing"}
 
 
 @router.get("/scan/usage")
 async def scan_usage(user: dict = Depends(current_user)):
-    """The signed-in user's scan usage for the current calendar month vs the
-    monthly cost-backstop ceiling, so the Scan UI can show a live meter."""
+    """The signed-in user's scan usage for the current calendar month vs their
+    tier's monthly ceiling, so the Scan UI can show a live meter. `ceiling`/
+    `remaining` are null and `unlimited` is true for Owner or BYOK users."""
     used = await scans_this_month(user["user_id"])
+    limit = scan_limit_for(user)
     return {
         "used": used,
-        "ceiling": SCAN_MONTHLY_CEILING,
-        "remaining": max(0, SCAN_MONTHLY_CEILING - used),
+        "ceiling": limit,
+        "remaining": None if limit is None else max(0, limit - used),
+        "unlimited": limit is None,
     }
 
 
@@ -229,7 +239,7 @@ def stop_scan_reaper():
 
 
 
-async def _process_scan(job_id: str, user: dict, req_data: dict):
+async def _process_scan(job_id: str, user: dict, req_data: dict, api_key: Optional[str] = None):
     """Background worker: run AI recognition + sprite generation, create the
     (uncollected) record, and mark the job done. Errors are recorded on the job."""
     try:
@@ -258,7 +268,7 @@ async def _process_scan(job_id: str, user: dict, req_data: dict):
                           "error": "This photo can't be used. Please submit a safe photo of a vehicle."}},
             )
             return
-        car = await recognize_car(llm_b64)
+        car = await recognize_car(llm_b64, api_key=api_key)
         # Privacy: blur any detected license plates on the STORED/DISPLAYED photo.
         # Boxes come from the same recognition call (no extra AI call). We ALSO
         # generate the sprite from this plate-blurred photo so the model never
@@ -286,7 +296,7 @@ async def _process_scan(job_id: str, user: dict, req_data: dict):
                     str(car.get("year")) if car.get("year") else "", mk, md,
                 ] if p and p.lower() not in ("none", "unknown")).strip()
                 card_meta = {"name": name or f"{mk} {md}".strip(), "tier": rarity["tier"]}
-            sprite = await generate_sprite(stored_b64, car, _bg, card_meta=card_meta)
+            sprite = await generate_sprite(stored_b64, car, _bg, card_meta=card_meta, api_key=api_key)
 
         lat_s, lng_s, prec = None, None, None
         if req_data.get("lat") is not None and req_data.get("lng") is not None:

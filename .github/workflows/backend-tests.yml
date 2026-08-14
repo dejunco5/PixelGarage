@@ -86,6 +86,12 @@ jobs:
       # every real network call before that key's value would matter.
       GEMINI_API_KEY: fake-ci-key-not-real
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      # Throwaway Fernet key generated for this workflow only (not a real
+      # secret — it only encrypts fake CI users' fake BYOK values, same
+      # rationale as SECRET_KEY above). Enables tests/test_byok_gemini_key.py's
+      # HTTP-level save/remove flow; services/byok.py's validate_gemini_key
+      # respects FAKE_AI so no real Gemini call is made even when set.
+      BYOK_FERNET_KEY: "VZyDoJEinluyrlyFy4PoNeGsdLKdVHSiB4gUok8X3vU="
 
     steps:
       - uses: actions/checkout@v4

@@ -116,6 +116,10 @@ class ProfileUpdate(BaseModel):
     current_password: Optional[str] = None
 
 
+class GeminiKeyUpdate(BaseModel):
+    api_key: str = Field(min_length=1, max_length=200)
+
+
 class CheckoutRequest(BaseModel):
     package_id: str
     origin_url: str
