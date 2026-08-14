@@ -27,7 +27,7 @@ logger = logging.getLogger("news")
 CACHE_TTL = 1800  # 30 min
 FETCH_TIMEOUT = 10
 ENTRIES_PER_SOURCE = 15
-MAX_ARTICLES_PER_TYPE = 60
+MAX_ARTICLES_PER_TYPE = 150
 
 _DEDUP_SYSTEM_PROMPT = "You are a precise news-deduplication classifier for a car-news aggregator."
 

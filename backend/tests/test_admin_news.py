@@ -199,18 +199,36 @@ class TestAdminNewsSourcesCacheInvalidation:
         """The single most important check: an admin mutation must invalidate
         the 30-min news:feed cache immediately, not leave the feed stale.
 
-        Uses a distinct real feed URL (not one of the existing 5 sources) —
+        Uses a distinct real feed URL (not one of the configured sources) —
         pointing this at a URL already used by another source would make the
         LLM dedup step correctly fold its articles into that other source's
         canonical entry (verified directly: same feed content, same/near
         timestamps, so it loses the earliest-published_at tie-break), which
         would make a "top-level source_id only" assertion falsely fail. Check
         both placements so this test verifies cache invalidation specifically,
-        not dedup behavior."""
+        not dedup behavior.
+
+        Tagged vehicle_type="Recreation" (a real type, just not what this
+        particular feed's content is actually about — harmless for a
+        throwaway source deleted at the end of the test) rather than left to
+        default to "Car": Car alone has 11 configured sources producing
+        ~95-100 articles even after MAX_ARTICLES_PER_TYPE was raised from 60
+        to 150, so a 12th Car-tagged source's freshness has to win a real
+        content-competition race against that whole pool — which flaked in
+        CI (confirmed root cause: motorauthority.com's feed proxies through
+        Feedburner serving pubDates over a year stale, guaranteeing it lost
+        that race) and, it turned out, still flaked locally afterward even
+        pointed at a fresh, non-redirected feed (Autoweek) purely from
+        Car's now-saturated cap. Recreation has only 2 configured sources
+        (comfortably under any cap), so a 3rd source's content is
+        deterministically included regardless of exact publish timing —
+        this test verifies cache invalidation, not a source's ability to
+        out-rank 11 competitors."""
         name = f"QA Live Source {uuid.uuid4().hex[:6]}"
         created = admin_session.post(
             f"{BASE_URL}/api/admin/news-sources",
-            json={"name": name, "url": "https://www.motorauthority.com/rss"}, timeout=15,
+            json={"name": name, "url": "https://www.autoweek.com/rss/all.xml/", "vehicle_type": "Recreation"},
+            timeout=15,
         ).json()
         try:
             time.sleep(1)  # let the mutation's cache-invalidation settle
