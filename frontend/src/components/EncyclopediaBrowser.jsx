@@ -1,0 +1,150 @@
+import { useState, useEffect, useCallback } from "react";
+import { Loader2 } from "lucide-react";
+import api from "@/lib/api";
+import SearchBox from "@/components/SearchBox";
+import FilterSortMenu from "@/components/FilterSortMenu";
+import ActiveFilterChips from "@/components/ActiveFilterChips";
+import EncyclopediaCard from "@/components/EncyclopediaCard";
+import { SkeletonFeedGrid } from "@/components/Skeleton";
+import EmptyState from "@/components/EmptyState";
+
+const PAGE = 30;
+
+export default function EncyclopediaBrowser() {
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [filterType, setFilterType] = useState("all");
+  const [filterMake, setFilterMake] = useState("all");
+  const [sortBy, setSortBy] = useState("name");
+  const [items, setItems] = useState(null);
+  const [typeCounts, setTypeCounts] = useState({});
+  const [makeCounts, setMakeCounts] = useState({});
+  const [total, setTotal] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search.trim()), 350);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  const load = useCallback(async () => {
+    setItems(null);
+    try {
+      const params = new URLSearchParams({
+        q: debouncedSearch, type: filterType, make: filterMake, sort: sortBy, skip: "0", limit: String(PAGE),
+      });
+      const { data } = await api.get(`/encyclopedia?${params.toString()}`);
+      setItems(data);
+      setHasMore(data.length === PAGE);
+    } catch {
+      setItems([]);
+      setHasMore(false);
+    }
+  }, [debouncedSearch, filterType, filterMake, sortBy]);
+
+  useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    const params = new URLSearchParams({ q: debouncedSearch });
+    api.get(`/encyclopedia/type-counts?${params.toString()}`)
+      .then(({ data }) => { setTypeCounts(data.counts || {}); setTotal(data.total || 0); })
+      .catch(() => { setTypeCounts({}); setTotal(0); });
+    api.get(`/encyclopedia/make-counts?${params.toString()}`)
+      .then(({ data }) => setMakeCounts(data.counts || {}))
+      .catch(() => setMakeCounts({}));
+  }, [debouncedSearch]);
+
+  const loadMore = async () => {
+    if (!items) return;
+    setLoadingMore(true);
+    try {
+      const params = new URLSearchParams({
+        q: debouncedSearch, type: filterType, make: filterMake, sort: sortBy,
+        skip: String(items.length), limit: String(PAGE),
+      });
+      const { data } = await api.get(`/encyclopedia?${params.toString()}`);
+      setItems((prev) => [...(prev || []), ...data]);
+      setHasMore(data.length === PAGE);
+    } catch {
+      setHasMore(false);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const typeEntries = Object.entries(typeCounts).sort((a, b) => b[1] - a[1]);
+  const makeEntries = Object.entries(makeCounts).sort((a, b) => b[1] - a[1]);
+
+  const sections = [
+    {
+      key: "type", label: "Vehicle type", value: filterType, onChange: setFilterType, defaultId: "all",
+      options: [{ id: "all", label: "All", count: total }, ...typeEntries.map(([t, c]) => ({ id: t, label: t, count: c }))],
+    },
+    {
+      key: "make", label: "Make", value: filterMake, onChange: setFilterMake, defaultId: "all",
+      options: [{ id: "all", label: "All" }, ...makeEntries.map(([m, c]) => ({ id: m, label: m, count: c }))],
+    },
+    {
+      key: "sort", label: "Sort", value: sortBy, onChange: setSortBy, defaultId: "name",
+      options: [{ id: "name", label: "Name A–Z" }, { id: "newest", label: "Newest added" }],
+    },
+  ];
+
+  return (
+    <div data-testid="encyclopedia-browser">
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="w-full sm:w-64">
+          <SearchBox
+            value={search}
+            onValueChange={setSearch}
+            suggestUrl="/encyclopedia/suggest"
+            placeholder="Search make or model…"
+            inputTestid="encyclopedia-search-input"
+            clearTestid="encyclopedia-search-clear"
+          />
+        </div>
+        <FilterSortMenu
+          testid="encyclopedia-filter-sort"
+          activeCount={(filterType !== "all" ? 1 : 0) + (filterMake !== "all" ? 1 : 0)}
+          sections={sections}
+        />
+      </div>
+
+      <ActiveFilterChips sections={sections} testid="encyclopedia-active-filters" />
+
+      {items === null ? (
+        <SkeletonFeedGrid count={9} />
+      ) : items.length === 0 ? (
+        <EmptyState
+          testid="encyclopedia-empty"
+          title="No vehicles found yet"
+          description={debouncedSearch || filterType !== "all" || filterMake !== "all"
+            ? "Try a different search or filter."
+            : "As drivers scan cars, their encyclopedia entries will show up here."}
+        />
+      ) : (
+        <>
+          <div data-testid="encyclopedia-grid" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 stagger-children">
+            {items.map((entry) => (
+              <EncyclopediaCard key={entry.key} entry={entry} />
+            ))}
+          </div>
+          {hasMore && (
+            <div className="mt-6 flex justify-center">
+              <button
+                data-testid="encyclopedia-load-more"
+                onClick={loadMore}
+                disabled={loadingMore}
+                className="flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-5 py-2.5 font-fredoka text-sm font-bold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2 disabled:opacity-60"
+              >
+                {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
+                Load more
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

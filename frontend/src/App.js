@@ -18,6 +18,7 @@ import FeedPage from "@/pages/FeedPage";
 import MapPage from "@/pages/MapPage";
 import RouteRecordPage from "@/pages/RouteRecordPage";
 import RouteDetailPage from "@/pages/RouteDetailPage";
+import EncyclopediaDetailPage from "@/pages/EncyclopediaDetailPage";
 import EventDetailPage from "@/pages/EventDetailPage";
 import SubscribePage from "@/pages/SubscribePage";
 import WelcomePage from "@/pages/WelcomePage";
@@ -65,6 +66,7 @@ function AppRouter() {
         <Route path="/routes" element={<Navigate to="/garage?tab=routes" replace />} />
         <Route path="/routes/new" element={<RouteRecordPage />} />
         <Route path="/routes/:id" element={<RouteDetailPage />} />
+        <Route path="/encyclopedia/:key" element={<EncyclopediaDetailPage />} />
         <Route path="/events/:id" element={<EventDetailPage />} />
         <Route path="/pro" element={<Navigate to="/subscribe" replace />} />
         <Route path="/subscribe" element={<SubscribePage />} />

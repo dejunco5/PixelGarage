@@ -101,6 +101,7 @@ async def vehicle_info(req: VehicleInfoRequest, request: Request, user: dict = D
     doc = {
         "key": f"{mm_key}|{ys}-{ye}|{gen_key}|{trim_key}",
         "make_model_key": mm_key,
+        "trim": trim,
         "trim_key": trim_key,
         "gen_key": gen_key,
         "year_range": year_range,
