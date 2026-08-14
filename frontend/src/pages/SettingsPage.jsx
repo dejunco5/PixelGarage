@@ -145,6 +145,11 @@ export default function SettingsPage() {
   const [cpNew, setCpNew] = useState("");
   const [cpConfirm, setCpConfirm] = useState("");
   const [cpBusy, setCpBusy] = useState(false);
+  // Bring-your-own Gemini key form
+  const [gkOpen, setGkOpen] = useState(false);
+  const [gkValue, setGkValue] = useState("");
+  const [gkBusy, setGkBusy] = useState(false);
+  const [gkRemoving, setGkRemoving] = useState(false);
 
   const submitChangePassword = async (e) => {
     e.preventDefault();
@@ -162,6 +167,43 @@ export default function SettingsPage() {
       toast.error(formatApiError(err.response?.data?.detail) || "Couldn't change your password.");
     } finally {
       setCpBusy(false);
+    }
+  };
+
+  const submitGeminiKey = async (e) => {
+    e.preventDefault();
+    if (!gkValue.trim()) return;
+    setGkBusy(true);
+    try {
+      await api.post("/profile/gemini-key", { api_key: gkValue.trim() });
+      toast.success("Gemini key saved — you now have unlimited scans.");
+      setUser((u) => (u ? { ...u, has_gemini_key: true, scan_limit: null } : u));
+      setGkOpen(false);
+      setGkValue("");
+    } catch (err) {
+      toast.error(formatApiError(err.response?.data?.detail) || "Couldn't save that key.");
+    } finally {
+      setGkBusy(false);
+    }
+  };
+
+  const removeGeminiKey = async () => {
+    const ok = await confirm({
+      title: "Remove your Gemini key?",
+      description: "Scanning will go back to using PixelGarage's shared key, subject to your plan's monthly scan limit.",
+      confirmText: "Remove key",
+      destructive: true,
+    });
+    if (!ok) return;
+    setGkRemoving(true);
+    try {
+      await api.delete("/profile/gemini-key");
+      toast.success("Gemini key removed.");
+      setUser((u) => (u ? { ...u, has_gemini_key: false } : u));
+    } catch {
+      toast.error("Couldn't remove that key. Please try again.");
+    } finally {
+      setGkRemoving(false);
     }
   };
 
@@ -719,6 +761,86 @@ export default function SettingsPage() {
                     data-testid="cp-cancel"
                     type="button"
                     onClick={() => { setPwOpen(false); setCpCurrent(""); setCpNew(""); setCpConfirm(""); }}
+                    className="rounded-xl px-4 py-2.5 font-fredoka text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            )}
+          </>
+        )}
+
+        {/* Bring your own Gemini key — available to any signed-in (non-guest) account */}
+        {!isGuest && (
+          <>
+            <p data-testid="settings-section-gemini-key" className="px-1 pt-4 font-vt323 text-lg uppercase tracking-widest text-secondary">
+              AI &amp; API
+            </p>
+            <Row
+              Icon={KeyRound}
+              title="Bring your own Gemini key"
+              desc={
+                user?.has_gemini_key
+                  ? "Key is set — you have unlimited scans. Never shown again after saving."
+                  : "Use your own Google Gemini API key for unlimited scans, on top of any plan."
+              }
+            >
+              {!gkOpen && (
+                user?.has_gemini_key ? (
+                  <button
+                    data-testid="gemini-key-remove-btn"
+                    onClick={removeGeminiKey}
+                    disabled={gkRemoving}
+                    className="flex shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-b-4 border-destructive/50 bg-destructive/10 px-4 py-2 font-fredoka text-sm font-semibold text-destructive transition-transform duration-150 hover:bg-destructive hover:text-destructive-foreground active:translate-y-1 active:border-b-2 disabled:opacity-60"
+                  >
+                    {gkRemoving && <Loader2 className="h-4 w-4 animate-spin" />}
+                    Remove
+                  </button>
+                ) : (
+                  <button
+                    data-testid="gemini-key-add-btn"
+                    onClick={() => setGkOpen(true)}
+                    className="flex shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+                  >
+                    Add
+                  </button>
+                )
+              )}
+            </Row>
+            {gkOpen && (
+              <form data-testid="gemini-key-form" onSubmit={submitGeminiKey} className="card-cozy -mt-2 flex flex-col gap-3 p-5">
+                <input
+                  data-testid="gemini-key-input"
+                  type="password"
+                  autoComplete="off"
+                  className="input-cozy"
+                  placeholder="Your Gemini API key"
+                  value={gkValue}
+                  onChange={(e) => setGkValue(e.target.value)}
+                  required
+                />
+                <p className="font-nunito text-xs text-muted-foreground">
+                  Get a key from{" "}
+                  <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground">
+                    Google AI Studio
+                  </a>
+                  . We verify it works before saving.
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    data-testid="gemini-key-submit"
+                    type="submit"
+                    disabled={gkBusy}
+                    className="btn-primary-cozy flex items-center justify-center gap-2 px-5 py-2.5 text-sm disabled:opacity-60"
+                  >
+                    {gkBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+                    Save key
+                  </button>
+                  <button
+                    data-testid="gemini-key-cancel"
+                    type="button"
+                    onClick={() => { setGkOpen(false); setGkValue(""); }}
                     className="rounded-xl px-4 py-2.5 font-fredoka text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
                   >
                     Cancel

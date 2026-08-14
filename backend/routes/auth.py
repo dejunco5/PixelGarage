@@ -13,7 +13,7 @@ from pymongo.errors import DuplicateKeyError
 import auth as auth_mod
 from core.db import db
 from core.deps import current_user, optional_user, require_admin
-from core.config import MAX_FAILED, LOCKOUT_MIN, ACCOUNT_MAX_FAILED, ACCOUNT_LOCKOUT_MIN, FREE_SCAN_LIMIT, TRUSTED_PROXY_HOPS, REGISTER_MAX_PER_IP, REGISTER_WINDOW_MIN, APP_URL, EMAIL_VERIFY_HOURS, COOKIE_SECURE
+from core.config import MAX_FAILED, LOCKOUT_MIN, ACCOUNT_MAX_FAILED, ACCOUNT_LOCKOUT_MIN, TRUSTED_PROXY_HOPS, REGISTER_MAX_PER_IP, REGISTER_WINDOW_MIN, APP_URL, EMAIL_VERIFY_HOURS, COOKIE_SECURE
 from models.schemas import RegisterRequest, LoginRequest
 from services.users import public_user, scans_this_month
 from services.gamification import apply_badges
@@ -757,10 +757,7 @@ async def mark_onboarded(user: dict = Depends(current_user)):
 @router.get("/auth/me")
 async def me(user: dict = Depends(current_user)):
     data = public_user(user)
-    used = await scans_this_month(user["user_id"])
-    data["scans_used"] = used
-    # Scanning is unlimited for everyone now (Pro only removes ads).
-    data["scan_limit"] = None
+    data["scans_used"] = await scans_this_month(user["user_id"])
     return data
 
 
@@ -772,5 +769,4 @@ async def session(user: dict = Depends(optional_user)):
         return {"authenticated": False, "user": None}
     data = public_user(user)
     data["scans_used"] = await scans_this_month(user["user_id"])
-    data["scan_limit"] = None
     return {"authenticated": True, "user": data}

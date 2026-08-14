@@ -11,8 +11,9 @@ from pydantic import BaseModel, Field
 import auth as auth_mod
 from core.db import db
 from core.deps import current_user, optional_user
-from models.schemas import ProfileUpdate, SettingsUpdate, TimezoneUpdate
+from models.schemas import ProfileUpdate, SettingsUpdate, TimezoneUpdate, GeminiKeyUpdate
 from services.users import public_user, user_is_pro, user_is_admin, user_is_supporter, user_is_owner
+from services.byok import byok, validate_gemini_key
 from services.gamification import _record_rarities
 from services.leveling import level_info, compute_xp, level_from_xp, TIER_XP
 from badges import BADGES, badge_progress
@@ -504,6 +505,38 @@ async def change_password(req: ChangePasswordRequest, request: Request, response
     token = await auth_mod.create_session(db, user["user_id"])
     auth_mod.set_session_cookie(response, token)
     auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token())
+    return {"ok": True}
+
+
+@router.post("/profile/gemini-key")
+async def save_gemini_key(req: GeminiKeyUpdate, user: dict = Depends(current_user)):
+    """Save (or replace) the caller's personal Gemini API key, encrypted at
+    rest. Never echoed back — see services.users.public_user's has_gemini_key
+    boolean for what the client is told."""
+    if byok is None:
+        raise HTTPException(status_code=501, detail="This feature isn't available right now.")
+    if user.get("is_guest"):
+        raise HTTPException(status_code=400, detail="Guests can't save an API key.")
+    api_key = req.api_key.strip()
+    await validate_gemini_key(api_key)
+    await db.users.update_one(
+        {"user_id": user["user_id"]},
+        {"$set": {
+            "gemini_api_key_enc": byok.encrypt(api_key),
+            "gemini_key_added_at": datetime.now(timezone.utc).isoformat(),
+        }},
+    )
+    return {"ok": True}
+
+
+@router.delete("/profile/gemini-key")
+async def remove_gemini_key(user: dict = Depends(current_user)):
+    if byok is None:
+        raise HTTPException(status_code=501, detail="This feature isn't available right now.")
+    await db.users.update_one(
+        {"user_id": user["user_id"]},
+        {"$unset": {"gemini_api_key_enc": "", "gemini_key_added_at": ""}},
+    )
     return {"ok": True}
 
 

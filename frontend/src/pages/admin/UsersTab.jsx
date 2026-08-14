@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Users, Activity, UserPlus, ShieldCheck, Crown, Heart, UserCog, Gem,
-  Lock, Unlock, Search, Loader2, Trash2, UserX, Wrench, Eye,
+  Lock, Unlock, Search, Loader2, Trash2, UserX, Wrench, Eye, KeyRound,
 } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -235,6 +235,16 @@ export default function UsersTab() {
                       </span>
                     )}
                     {u.is_admin && !u.is_owner && <Badge tone="primary">Admin</Badge>}
+                    {u.has_gemini_key && (
+                      <span
+                        data-testid={`admin-byok-badge-${u.user_id}`}
+                        title="Using their own Gemini API key — exempt from the monthly scan limit"
+                        className="rounded-full border-2 px-2.5 py-0.5 font-vt323 text-xs uppercase tracking-wider"
+                        style={{ borderColor: "rgba(16,185,129,0.5)", background: "rgba(16,185,129,0.12)", color: "#059669" }}
+                      >
+                        <KeyRound className="mr-1 inline h-3 w-3 align-[-1px]" />BYOK
+                      </span>
+                    )}
                     {u.is_locked && (
                       <span
                         data-testid={`admin-locked-badge-${u.user_id}`}
@@ -243,25 +253,38 @@ export default function UsersTab() {
                         <Lock className="mr-1 inline h-3 w-3 align-[-1px]" />Locked
                       </span>
                     )}
-                    {u.is_pro && (
+                    {u.is_supporter && (
+                      <span className="flex items-center gap-1.5">
+                        <span
+                          data-testid={`admin-supporter-badge-${u.user_id}`}
+                          className="rounded-full border-2 px-2.5 py-0.5 font-vt323 text-xs uppercase tracking-wider"
+                          style={{ borderColor: "rgba(245,179,1,0.55)", background: "rgba(245,179,1,0.14)", color: "#b07d00" }}
+                        >
+                          <Heart className="mr-1 inline h-3 w-3 align-[-1px]" />Supporter
+                        </span>
+                        {u.supporter_until && new Date(u.supporter_until) > new Date() && (
+                          <span
+                            data-testid={`admin-supporter-until-${u.user_id}`}
+                            className="font-nunito text-xs text-muted-foreground"
+                            title={`Supporter until ${new Date(u.supporter_until).toLocaleString()}`}
+                          >
+                            until {new Date(u.supporter_until).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
+                          </span>
+                        )}
+                      </span>
+                    )}
+                    {u.is_pro && !u.is_supporter && (
                       <span className="flex items-center gap-1.5">
                         <Badge tone="secondary">
                           <Crown className="mr-1 inline h-3 w-3 align-[-1px]" />Pro
                         </Badge>
-                        {u.pro_until && new Date(u.pro_until) > new Date() ? (
+                        {u.pro_until && new Date(u.pro_until) > new Date() && (
                           <span
                             data-testid={`admin-pro-until-${u.user_id}`}
                             className="font-nunito text-xs text-muted-foreground"
                             title={`Pro until ${new Date(u.pro_until).toLocaleString()}`}
                           >
                             until {new Date(u.pro_until).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
-                          </span>
-                        ) : (
-                          <span
-                            data-testid={`admin-pro-until-${u.user_id}`}
-                            className="font-nunito text-xs text-muted-foreground"
-                          >
-                            {u.is_admin ? "(admin)" : u.is_supporter ? "(supporter)" : ""}
                           </span>
                         )}
                       </span>

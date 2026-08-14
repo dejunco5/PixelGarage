@@ -337,34 +337,30 @@ export default function SystemTab() {
                   <p className="font-nunito text-sm text-muted-foreground">Loading scan usage…</p>
                 ) : (
                   <>
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                       <div data-testid="scan-usage-total" className="rounded-xl border-2 border-border bg-card p-4">
                         <div className="mb-1 flex items-center gap-2 text-muted-foreground"><Gauge className="h-4 w-4" /><span className="font-fredoka text-sm font-semibold">Scans</span></div>
                         <p className="font-fredoka text-lg font-bold text-foreground">{scanUsage.total_scans}</p>
                         <p className="font-nunito text-xs text-muted-foreground">across {scanUsage.scanners} user{scanUsage.scanners === 1 ? "" : "s"}</p>
                       </div>
-                      <div data-testid="scan-usage-ceiling" className="rounded-xl border-2 border-border bg-card p-4">
-                        <div className="mb-1 flex items-center gap-2 text-muted-foreground"><span className="font-fredoka text-sm font-semibold">Monthly ceiling</span></div>
-                        <p className="font-fredoka text-lg font-bold text-foreground">{scanUsage.ceiling}</p>
-                        <p className="font-nunito text-xs text-muted-foreground">per user</p>
-                      </div>
                       <div data-testid="scan-usage-near" className="rounded-xl border-2 border-amber-500/40 bg-amber-500/5 p-4">
-                        <div className="mb-1 flex items-center gap-2 text-amber-600"><span className="font-fredoka text-sm font-semibold">Near ceiling</span></div>
+                        <div className="mb-1 flex items-center gap-2 text-amber-600"><span className="font-fredoka text-sm font-semibold">Near their limit</span></div>
                         <p className="font-fredoka text-lg font-bold text-foreground">{scanUsage.near_ceiling}</p>
-                        <p className="font-nunito text-xs text-muted-foreground">≥80% used</p>
+                        <p className="font-nunito text-xs text-muted-foreground">≥80% of their tier's cap</p>
                       </div>
                       <div data-testid="scan-usage-at" className={`rounded-xl border-2 p-4 ${scanUsage.at_ceiling > 0 ? "border-destructive/50 bg-destructive/5" : "border-border bg-card"}`}>
-                        <div className="mb-1 flex items-center gap-2 text-muted-foreground"><span className="font-fredoka text-sm font-semibold">At ceiling</span></div>
+                        <div className="mb-1 flex items-center gap-2 text-muted-foreground"><span className="font-fredoka text-sm font-semibold">At their limit</span></div>
                         <p className="font-fredoka text-lg font-bold text-foreground">{scanUsage.at_ceiling}</p>
-                        <p className="font-nunito text-xs text-muted-foreground">hit the cap</p>
+                        <p className="font-nunito text-xs text-muted-foreground">hit their tier's cap</p>
                       </div>
                     </div>
                     <div data-testid="scan-usage-top" className="flex flex-col gap-2">
                       {scanUsage.top.length === 0 ? (
                         <p className="font-nunito text-sm text-muted-foreground">No scans recorded this month yet.</p>
                       ) : scanUsage.top.map((u, i) => {
-                        const pct = Math.min(100, Math.round((u.count / scanUsage.ceiling) * 100));
-                        const tone = u.count >= scanUsage.ceiling ? "destructive" : u.count >= 0.8 * scanUsage.ceiling ? "primary" : "muted";
+                        const unlimited = u.limit == null;
+                        const pct = unlimited ? 0 : Math.min(100, Math.round((u.count / u.limit) * 100));
+                        const tone = unlimited ? "muted" : u.count >= u.limit ? "destructive" : u.count >= 0.8 * u.limit ? "primary" : "muted";
                         return (
                           <div key={u.user_id} data-testid={`scan-usage-row-${i}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-border bg-card p-3">
                             <div className="min-w-0">
@@ -372,10 +368,12 @@ export default function SystemTab() {
                               <p className="truncate font-nunito text-xs text-muted-foreground">{u.email}</p>
                             </div>
                             <div className="flex items-center gap-3">
-                              <div className="h-2 w-24 overflow-hidden rounded-full bg-muted">
-                                <div className={`h-full ${u.count >= scanUsage.ceiling ? "bg-destructive" : u.count >= 0.8 * scanUsage.ceiling ? "bg-amber-500" : "bg-primary"}`} style={{ width: `${pct}%` }} />
-                              </div>
-                              <Badge tone={tone}>{u.count} / {scanUsage.ceiling}</Badge>
+                              {!unlimited && (
+                                <div className="h-2 w-24 overflow-hidden rounded-full bg-muted">
+                                  <div className={`h-full ${u.count >= u.limit ? "bg-destructive" : u.count >= 0.8 * u.limit ? "bg-amber-500" : "bg-primary"}`} style={{ width: `${pct}%` }} />
+                                </div>
+                              )}
+                              <Badge tone={tone}>{unlimited ? `${u.count} / Unlimited` : `${u.count} / ${u.limit}`}</Badge>
                             </div>
                           </div>
                         );

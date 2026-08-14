@@ -34,11 +34,19 @@ Object.entries(PRICE_IDS).forEach(([tier, ids]) =>
   })
 );
 
+// Mirrors the backend defaults (FREE_SCAN_LIMIT/PRO_SCAN_LIMIT/SUPPORTER_SCAN_LIMIT
+// in backend/core/config.py) for copy purposes only — the real source of truth
+// for what a signed-in user can do is always GET /scan/usage and /auth/me.
+export const FREE_SCAN_LIMIT_DISPLAY = 10;
+export const PRO_SCAN_LIMIT_DISPLAY = 100;
+export const SUPPORTER_SCAN_LIMIT_DISPLAY = 165;
+
 export const tiers = [
   {
     name: "Pro",
     description: "Ditch the ads and keep PixelGarage running.",
     features: [
+      `${PRO_SCAN_LIMIT_DISPLAY} scans per month`,
       "Remove all ads across the app",
       "Support ongoing hosting & AI costs",
       "Priority access to new Pro-only sprite styles",
@@ -49,6 +57,7 @@ export const tiers = [
     name: "Supporter",
     description: "Everything in Pro, plus a badge and our eternal thanks.",
     features: [
+      `${SUPPORTER_SCAN_LIMIT_DISPLAY} scans per month`,
       "Everything in Pro",
       "Supporter badge on your profile",
       "First dibs on brand-new features",
