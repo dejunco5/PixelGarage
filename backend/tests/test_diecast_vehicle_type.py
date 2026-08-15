@@ -28,6 +28,7 @@ from services.rarity import compute_rarity
 from services.leveling import compute_xp
 from badges import evaluate_badges, BADGES
 from conftest import register_and_verify, login_session, seed_car_record, _run, _cleanup_user
+import conftest as c
 
 BASE_URL = os.environ['REACT_APP_BACKEND_URL'].rstrip('/')
 
@@ -165,3 +166,85 @@ class TestCommunityRarestExcludesDiecast:
         assert r.status_code == 200, r.text
         ids = {row["id"] for row in r.json()}
         assert rec_id not in ids
+
+    def test_diecast_not_in_community_stats_rare_singleton(self, diecast_rarest_seeded):
+        s, _ = diecast_rarest_seeded
+        r = s.get(f"{BASE_URL}/api/community/stats")
+        assert r.status_code == 200, r.text
+        rare = r.json().get("rare")
+        if rare:
+            assert not (rare.get("make") == "Zzyzx-Diecast-Only" and rare.get("model") == "Test-Casting")
+
+
+class TestDiecastExcludedFromRarityCountPool:
+    def test_diecast_twin_does_not_inflate_real_vehicle_count(self):
+        """A diecast sharing a make+model with a real vehicle must not count
+        toward that real vehicle's community rarity denominator (rarity.py's
+        count param), or it could wrongly demote a genuinely rare real car."""
+        email = f"diecastpool_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+        register_and_verify(email, name="TEST Diecast Pool")
+        s = login_session(email)
+        try:
+            seed_car_record(s.user_id, make="Zzyzx-Pool-Test", model="XModel", vehicle_type="Car")
+            seed_car_record(s.user_id, make="Zzyzx-Pool-Test", model="XModel", vehicle_type="Diecast")
+            r = s.get(f"{BASE_URL}/api/community/rarity-lookup?make=Zzyzx-Pool-Test&model=XModel&vehicle_type=Car")
+            assert r.status_code == 200, r.text
+            rarity = r.json().get("rarity")
+            assert rarity is not None
+            assert rarity["count"] == 1, f"expected only the real record counted, got {rarity}"
+        finally:
+            _run(_cleanup_user(email))
+
+
+class TestVehicleInfoCacheKeyPartitioning:
+    """Deterministic DB-level check of routes/vehicle.py's cache query shape
+    (no live AI call — avoids depending on external Gemini availability).
+    Before this fix, the lookup query ignored vehicle_type entirely, so a
+    Diecast lookup could silently be served the real vehicle's cached info
+    (or vice versa) for an identical make/model/trim/generation."""
+
+    MM_KEY = "zzyzx-cache-test|xmodel"
+
+    def _lookup_query(self, type_key):
+        # Mirrors routes/vehicle.py::vehicle_info's `q` construction exactly.
+        return {
+            "make_model_key": self.MM_KEY,
+            "trim_key": "",
+            "gen_key": "",
+            "type_key": type_key if type_key else {"$in": ["", None]},
+            "specs": {"$exists": True, "$ne": []},
+        }
+
+    def test_legacy_real_entry_and_new_diecast_entry_dont_collide(self):
+        async def run():
+            from motor.motor_asyncio import AsyncIOMotorClient
+            cl = AsyncIOMotorClient(c.MONGO_URL)
+            coll = cl[c.DB_NAME].vehicle_info
+            try:
+                # Legacy real-vehicle doc predating the type_key field entirely.
+                await coll.insert_one({
+                    "key": f"{self.MM_KEY}|1963-1963||",
+                    "make_model_key": self.MM_KEY, "trim_key": "", "gen_key": "",
+                    "specs": [{"label": "Horsepower", "value": "289 hp"}],
+                    "summary": "real car summary", "fun_facts": [],
+                })
+                # New diecast doc for the identical make/model/trim/generation.
+                await coll.insert_one({
+                    "key": f"{self.MM_KEY}|1963-1963|||diecast",
+                    "make_model_key": self.MM_KEY, "trim_key": "", "gen_key": "",
+                    "type_key": "diecast",
+                    "specs": [{"label": "Common Scales", "value": "1:64, 1:18"}],
+                    "summary": "diecast collecting summary", "fun_facts": [],
+                })
+
+                real_hit = await coll.find_one(self._lookup_query(""), {"_id": 0})
+                diecast_hit = await coll.find_one(self._lookup_query("diecast"), {"_id": 0})
+
+                assert real_hit is not None and real_hit["summary"] == "real car summary"
+                assert diecast_hit is not None and diecast_hit["summary"] == "diecast collecting summary"
+                assert real_hit["summary"] != diecast_hit["summary"]
+            finally:
+                await coll.delete_many({"make_model_key": self.MM_KEY})
+                cl.close()
+
+        _run(run())

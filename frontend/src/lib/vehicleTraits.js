@@ -84,6 +84,14 @@ const LABELS = {
   industrial: "Industrial",
   snow: "Snow",
   water: "Water",
+  "mint-in-box": "Mint in Box",
+  carded: "Carded",
+  loose: "Loose",
+  "limited-edition": "Limited Edition",
+  "treasure-hunt": "Treasure Hunt",
+  "chase-variant": "Chase Variant",
+  "first-edition": "First Edition",
+  "error-casting": "Error Casting",
 };
 
 const TYPES = {
@@ -101,6 +109,7 @@ const TYPES = {
   scooter: ["electric", "moped", "kick", "vintage", "custom", "commuter", "retro", "pristine", "weathered", "rare"],
   utility: ["heavy-duty", "work-worn", "construction", "industrial", "compact", "rugged", "utility", "pristine", "weathered", "rare"],
   recreation: ["offroad", "custom", "electric", "snow", "water", "rugged", "sporty", "pristine", "weathered", "rare"],
+  diecast: ["mint-in-box", "carded", "loose", "limited-edition", "treasure-hunt", "chase-variant", "first-edition", "error-casting", "custom", "rare"],
   default: ["pristine", "modified", "vintage", "rare", "weathered", "daily-use", "eye-catching", "luxury", "rugged", "sporty"],
 };
 

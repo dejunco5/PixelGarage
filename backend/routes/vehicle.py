@@ -57,6 +57,13 @@ async def vehicle_info(req: VehicleInfoRequest, request: Request, user: dict = D
     req_range = (req.year_range or "").strip()
     trim_key = trim.lower()
     gen_key = generation.lower()
+    # Partitions the encyclopedia entry for a Diecast scan away from the real
+    # vehicle's entry (same make/model/trim/generation otherwise) — a toy's
+    # collecting history is a different subject than the real car's, and the
+    # AI is prompted very differently below. Empty string for every other
+    # type so existing cached entries (written before this field existed)
+    # keep matching via the $exists:false fallback, no cache-busting.
+    type_key = "diecast" if (req.vehicle_type or "").strip().lower() == "diecast" else ""
 
     # Cache is now trim- AND generation-aware (in addition to the year-range
     # window), so e.g. a base Mustang, a Mustang GT, and different generations
@@ -65,6 +72,7 @@ async def vehicle_info(req: VehicleInfoRequest, request: Request, user: dict = D
         "make_model_key": mm_key,
         "trim_key": trim_key,
         "gen_key": gen_key,
+        "type_key": type_key if type_key else {"$in": ["", None]},
         "specs": {"$exists": True, "$ne": []},
     }
     if ryear is not None and not gen_key:
@@ -101,11 +109,12 @@ async def vehicle_info(req: VehicleInfoRequest, request: Request, user: dict = D
     year_range = req_range or info.get("year_range") or (req.year or "")
     ys, ye = _range_bounds(year_range, req.year)
     doc = {
-        "key": f"{mm_key}|{ys}-{ye}|{gen_key}|{trim_key}",
+        "key": f"{mm_key}|{ys}-{ye}|{gen_key}|{trim_key}|{type_key}",
         "make_model_key": mm_key,
         "trim": trim,
         "trim_key": trim_key,
         "gen_key": gen_key,
+        "type_key": type_key,
         "year_range": year_range,
         "generation": generation or info.get("generation", ""),
         "year_start": ys,

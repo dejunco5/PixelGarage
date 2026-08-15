@@ -82,8 +82,11 @@ async def _record_rarities(records):
     counts = {}
     if makes:
         rows = await db.car_records.aggregate([
+            # Diecast excluded so a toy doesn't inflate the denominator used
+            # to score a REAL vehicle's rarity (see rarity.py::compute_rarity).
             {"$match": {"make": {"$in": makes}, "sprite_image": {"$ne": None},
-                        "collected": {"$ne": False}, "guest": {"$ne": True}}},
+                        "collected": {"$ne": False}, "guest": {"$ne": True},
+                        "vehicle_type": {"$ne": "Diecast"}}},
             {"$group": {"_id": {"mk": "$make", "md": "$model"}, "count": {"$sum": 1}}},
         ]).to_list(3000)
         counts = {(r["_id"]["mk"], r["_id"]["md"]): r["count"] for r in rows}

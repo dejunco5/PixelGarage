@@ -614,46 +614,89 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
 async def generate_vehicle_info(make: str, model: str, year: str, vtype: str,
                                 trim: str = "", generation: str = "", year_range: str = "",
                                 api_key: Optional[str] = None) -> dict:
-    system_message = (
-        "You are an automotive and vehicle encyclopedia covering ALL vehicle types "
-        "(cars, motorcycles, trucks, airplanes, boats, trains, tractors, etc.). Provide "
-        "accurate, concise, factual reference information. Respond ONLY with strict JSON."
-    )
+    is_diecast = vtype.strip().lower() == "diecast"
 
     yr = f" ({year})" if year else ""
     trim_str = f" {trim.strip()}" if trim and trim.strip() else ""
     gen_bits = " · ".join(b for b in [generation.strip(), year_range.strip()] if b and b.strip())
-    gen_clause = (
-        f"Focus specifically on the {gen_bits} generation/production range of this {vtype.lower()}. "
-        f"Base ALL specs, the summary and the facts on THIS specific generation"
-        f"{' and ' + trim.strip() + ' trim' if trim and trim.strip() else ''}, "
-        f"NOT the model's other generations or trims. "
-        if gen_bits else
-        (f"Base the specs and summary on the {trim.strip()} trim where it matters. " if trim and trim.strip() else "")
-    )
-    prompt = (
-        f"Provide reference information about this {vtype.lower()}: {make} {model}{trim_str}{yr}. "
-        f"{gen_clause}"
-        "Respond ONLY with a JSON object with exactly these keys: "
-        "'specs' (array of 5-8 objects, each {\"label\": <short label>, \"value\": <short value>}, "
-        "of the most relevant technical specifications for this kind of vehicle. For cars prefer: "
-        "Horsepower, Top speed, 0-60 mph, Price (MSRP range), Engine, Drivetrain, Fuel economy or Range, "
-        "Country of origin, Production years. Adapt sensibly for other vehicle types "
-        "(e.g. aircraft: cruise speed, range, passenger capacity, engines; boats: length, top speed, capacity). "
-        "Keep values short, e.g. '400 hp', '155 mph', '3.9 s', '$45,000-$60,000'), "
-        "'summary' (ONE encyclopedic paragraph of about 4-6 sentences, Wikipedia-style: what it is, brief "
-        "history, notable traits, and current status), "
-        "'fun_facts' (array of 2-3 short, genuinely interesting facts, each a single sentence), "
-        "'year_range' (the production year range of the SPECIFIC generation / model-year range that the "
-        "queried vehicle belongs to, formatted as 'START-END' e.g. '2015-2020'; use 'START-present' if it "
-        "is still in production; if it is a single model year, use just that year. When a year is provided "
-        "above, base the range on the generation containing that year), "
-        "'generation' (a SHORT generation label for that same range when the model has well-known "
-        "generations — e.g. '14th generation', 'Mk4', 'C8', 'W205', 'NA', 'F-body'; use an empty string "
-        "\"\" when the model has no distinct named/numbered generation). "
-        "If uncertain about a spec, give a reasonable typical estimate rather than omitting it. "
-        "Do not include markdown or any text outside the JSON."
-    )
+
+    if is_diecast:
+        system_message = (
+            "You are a diecast/scale-model toy car encyclopedia and collecting expert. Provide "
+            "accurate, concise, factual reference information about diecast toy versions of real "
+            "vehicles — NOT about the real vehicle's own performance or history. Respond ONLY with "
+            "strict JSON."
+        )
+        gen_clause = (
+            f"The real vehicle this casting depicts is the {gen_bits} generation/production range. "
+            if gen_bits else ""
+        )
+        prompt = (
+            f"Provide reference information about DIECAST TOY/SCALE-MODEL versions of this vehicle: "
+            f"{make} {model}{trim_str}{yr}. {gen_clause}"
+            "Focus ENTIRELY on the toy/collectible side — which diecast manufacturers have produced "
+            "castings of this vehicle (e.g. Hot Wheels, Matchbox, Maisto, Greenlight, Johnny Lightning, "
+            "Auto World, Tomica, Majorette, M2 Machines, as applicable), when diecast versions first "
+            "appeared, notable or famous releases, and collecting culture around this vehicle. Do NOT "
+            "describe the real vehicle's own horsepower, top speed, or driving performance. "
+            "Respond ONLY with a JSON object with exactly these keys: "
+            "'specs' (array of 5-8 objects, each {\"label\": <short label>, \"value\": <short value>}, "
+            "about the DIECAST TOY, not the real vehicle. Prefer: Common Scales (e.g. '1:64, 1:18'), "
+            "Material (e.g. 'Diecast metal body, plastic base'), Notable Manufacturers, Typical Length "
+            "(toy dimensions, e.g. '3 in (1:64 scale)'), First Known Release (approx. year), Country of "
+            "Manufacture, Collector Value Range (typical secondary-market range, common vs. rare "
+            "variants), Notable Variants (e.g. Treasure Hunt, Super Treasure Hunt, chase, error casting). "
+            "Keep values short, e.g. '1:64, 1:18', '$2-$5 (common), $50+ (rare)'), "
+            "'summary' (ONE encyclopedic paragraph of about 4-6 sentences, Wikipedia-style, about the "
+            "DIECAST COLLECTING history of this vehicle: which toy lines have made it, when, and its "
+            "standing among collectors — NOT the real car's own history or specs), "
+            "'fun_facts' (array of 2-3 short, genuinely interesting facts about diecast versions of this "
+            "vehicle or its toy line — NOT facts about the real vehicle), "
+            "'year_range' (the production year range of the SPECIFIC generation of the REAL vehicle this "
+            "casting depicts, formatted as 'START-END' e.g. '2015-2020'; use 'START-present' if still in "
+            "production; a single model year is fine if that's all that applies), "
+            "'generation' (a SHORT generation label for that same real-vehicle range when well-known — "
+            "e.g. '14th generation', 'Mk4', 'C8', 'W205', 'NA', 'F-body'; empty string \"\" if none). "
+            "If uncertain about a diecast spec, give a reasonable typical estimate rather than omitting "
+            "it. Do not include markdown or any text outside the JSON."
+        )
+    else:
+        system_message = (
+            "You are an automotive and vehicle encyclopedia covering ALL vehicle types "
+            "(cars, motorcycles, trucks, airplanes, boats, trains, tractors, etc.). Provide "
+            "accurate, concise, factual reference information. Respond ONLY with strict JSON."
+        )
+        gen_clause = (
+            f"Focus specifically on the {gen_bits} generation/production range of this {vtype.lower()}. "
+            f"Base ALL specs, the summary and the facts on THIS specific generation"
+            f"{' and ' + trim.strip() + ' trim' if trim and trim.strip() else ''}, "
+            f"NOT the model's other generations or trims. "
+            if gen_bits else
+            (f"Base the specs and summary on the {trim.strip()} trim where it matters. " if trim and trim.strip() else "")
+        )
+        prompt = (
+            f"Provide reference information about this {vtype.lower()}: {make} {model}{trim_str}{yr}. "
+            f"{gen_clause}"
+            "Respond ONLY with a JSON object with exactly these keys: "
+            "'specs' (array of 5-8 objects, each {\"label\": <short label>, \"value\": <short value>}, "
+            "of the most relevant technical specifications for this kind of vehicle. For cars prefer: "
+            "Horsepower, Top speed, 0-60 mph, Price (MSRP range), Engine, Drivetrain, Fuel economy or Range, "
+            "Country of origin, Production years. Adapt sensibly for other vehicle types "
+            "(e.g. aircraft: cruise speed, range, passenger capacity, engines; boats: length, top speed, capacity). "
+            "Keep values short, e.g. '400 hp', '155 mph', '3.9 s', '$45,000-$60,000'), "
+            "'summary' (ONE encyclopedic paragraph of about 4-6 sentences, Wikipedia-style: what it is, brief "
+            "history, notable traits, and current status), "
+            "'fun_facts' (array of 2-3 short, genuinely interesting facts, each a single sentence), "
+            "'year_range' (the production year range of the SPECIFIC generation / model-year range that the "
+            "queried vehicle belongs to, formatted as 'START-END' e.g. '2015-2020'; use 'START-present' if it "
+            "is still in production; if it is a single model year, use just that year. When a year is provided "
+            "above, base the range on the generation containing that year), "
+            "'generation' (a SHORT generation label for that same range when the model has well-known "
+            "generations — e.g. '14th generation', 'Mk4', 'C8', 'W205', 'NA', 'F-body'; use an empty string "
+            "\"\" when the model has no distinct named/numbered generation). "
+            "If uncertain about a spec, give a reasonable typical estimate rather than omitting it. "
+            "Do not include markdown or any text outside the JSON."
+        )
     resp = await generate_text(
         model_google=GOOGLE_TEXT_MODEL,
         system=system_message,

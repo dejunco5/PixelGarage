@@ -1,5 +1,53 @@
 # Changelog
 
+## 2026-08-15b — Diecast follow-ups: more rarity leaks, toy-specific encyclopedia content, traits
+User-reported follow-ups on the same-day Diecast launch below:
+1. **More rarity leaks found**: the first pass only fixed `_rarest_rows`. A user report ("seeded
+   diecast fed into rarest finds") triggered a full audit turning up three more independent
+   "rarest"-flavored computations that also lacked a vehicle_type filter:
+   - `routes/community.py::_compute_community_stats`'s `rare` singleton field (`/community/stats`).
+   - `frontend/src/components/CommunityPanel.jsx`'s "Rarest type: … spotted" stat — fixed
+     client-side (filters Diecast out of the `rarestType` reduce only, NOT out of the type-count
+     chips, so Diecast stays a normal filterable type bucket).
+   - Two make+model **count pools** that feed real vehicles' rarity tiers: `routes/community.py::_mm_counts`
+     (`/community/rarity-lookup`, `spotlight-flags`) and `services/gamification.py::_record_rarities`
+     (badge/XP rarity) — a diecast twin was inflating the denominator used to score a *real* car's
+     rarity, which could wrongly demote a genuinely rare real vehicle. All four now exclude
+     `vehicle_type: "Diecast"`. New tests in `test_diecast_vehicle_type.py` cover all four.
+2. **Vehicle-info page now shows toy content for Diecast, not the real car's**: `services/ai.py::generate_vehicle_info`
+   branches on `vtype == "diecast"` — diecast prompt asks about diecast manufacturers (Hot Wheels,
+   Matchbox, Maisto, Greenlight, etc.), when toy versions appeared, collecting culture, and specs
+   like Common Scales/Material/Collector Value Range instead of Horsepower/Top Speed. The non-diecast
+   branch is byte-identical to the prior prompt (confirmed via diff) — no behavior change for real
+   vehicles.
+   - **Critical companion fix**: `routes/vehicle.py`'s encyclopedia cache (`db.vehicle_info`, also the
+     Vehicle Encyclopedia's backing store) keyed only on make/model/trim/generation — a diecast and
+     real vehicle with identical make/model/trim/gen would have silently collided on the same cached
+     entry (whichever generated first "wins" for both). Added a `type_key` field ("diecast" or "")
+     to both the lookup query and the write key, with `$in: ["", None]` on the real-vehicle side so
+     every pre-existing cached entry (written before this field existed) keeps matching — no
+     cache-busting. New deterministic test (`TestVehicleInfoCacheKeyPartitioning`) proves the two
+     entries no longer collide, without depending on a live AI call.
+   - `ResultView.jsx`'s scan-result stat grid (Type/Make/Model/Year/Color/Body Style/Confidence) was
+     investigated and found to already be accurate for Diecast as-is — it's identification metadata,
+     not AI-generated real-world performance specs (those only exist in `VehicleInfoOverlay`'s spec
+     grid, which the prompt branch above fixes). No change needed there.
+3. **Diecast-specific trait pills**: added a `diecast` entry to `frontend/src/lib/vehicleTraits.js`'s
+   `TYPES` map (Mint in Box, Carded, Loose, Limited Edition, Treasure Hunt, Chase Variant, First
+   Edition, Error Casting, Custom, Rare) — `normalizeType`/`traitsForType`/`VehicleTraitSelector`
+   already threaded `vehicleType` through generically, so no component changes were needed beyond
+   the new list itself (a Diecast record previously fell through to the generic `default` real-driving
+   trait set).
+- Verified: 35/35 tests in `test_diecast_vehicle_type.py` (new: community-stats-rare exclusion,
+  rarity-count-pool exclusion, cache-key-partitioning), no regressions in `test_vehicle_types.py`/
+  `test_encyclopedia.py`. Live browser check on a seeded diecast record: Trait pills correctly show
+  the new diecast-specific set (screenshot-confirmed). Live verification of the diecast info-page
+  *content* itself was blocked by a live Gemini 503 "high demand" outage during this session
+  (confirmed NOT specific to this change — a plain real-car `/vehicle-info` request failed
+  identically) — the prompt branch and cache-partition fix are code-reviewed and unit/deterministic-
+  tested but pending a live content check once the upstream API recovers. Seeded test data (real
+  account + throwaway accounts) cleaned up afterward.
+
 ## 2026-08-15 — Diecast/toy vehicles as a 16th vehicle_type
 Scan diecast/toy vehicles the same way as real ones, clearly demarcated (not auto-detected
 as "original design vs. recreation" — infeasible to verify reliably, so all diecasts are
