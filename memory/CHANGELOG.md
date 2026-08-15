@@ -1,5 +1,52 @@
 # Changelog
 
+## 2026-08-15 — Diecast/toy vehicles as a 16th vehicle_type
+Scan diecast/toy vehicles the same way as real ones, clearly demarcated (not auto-detected
+as "original design vs. recreation" — infeasible to verify reliably, so all diecasts are
+allowed; the type label is the demarcation).
+- **AI recognition** (`services/ai.py::recognize_car`): eligibility gate now explicitly
+  carves out toy/scale-model replicas (previously would have been REJECTED — a diecast
+  can't literally be "ridden"). New `"Diecast"` vehicle_type with detection cues (baseplate/
+  axle pegs, toy-scale proportions, diecast sheen, packaging in frame, 1:64/1:18 markings);
+  make/model/year/etc. still resolve to the REAL vehicle depicted — only vehicle_type flags
+  the toy.
+- **Taxonomy**: `"Diecast"` added to `services/vehicle_types.py::CANONICAL_TYPES` (16 total)
+  + synonyms (hot wheels, matchbox, 1:64, scale model, etc.), `badges.py::_TYPES` (own
+  `type_diecast_*` tiered badges, thresholds `[1,5,15,30]`, icon `ToyBrick`),
+  `frontend/src/lib/vehicleTypes.js` (Garage Types explorer / Community filter / Profile
+  chip), plus 4 independently-hardcoded `TYPE_ICONS` maps (`EncyclopediaCard.jsx`,
+  `EncyclopediaDetailPage.jsx`, `FeedPage.jsx`, `GaragePage.jsx`) and `BadgeCard.jsx`'s icon
+  resolver. `types_all` badge bumped from "15" to "16" types.
+- **Gamification exclusions** (own type-badge track, but excluded from the real-vehicle
+  rarity/diversity economy): `services/rarity.py::compute_rarity` short-circuits to `None`
+  for Diecast (RarityBadge, rarity badges, and rarity XP all no-op via existing null-guards);
+  `badges.py::evaluate_badges`/`_badge_metrics` exclude diecast records from make-diversity
+  (`makes_5/10/25`), model-diversity (`unique_5/10/25/50`), and marque-club badges
+  (exotic/German/JDM/EV) while still counting diecast toward total scans, its own type
+  badges, and `all_terrain`/`types_8`/`types_all`; `services/leveling.py::compute_xp`
+  excludes diecast makes from the per-unique-make XP bonus.
+- **Found during manual verification, fixed same-session** (not covered by the taxonomy
+  files above — separate parallel computations of the same "real-vehicle collecting depth"
+  concept): `routes/community.py::_rarest_rows` (the "Rarest Finds" community spotlight) and
+  `routes/profile.py::get_profile` (`stats.unique_makes`/`unique_models`) both independently
+  recomputed rarity/diversity from raw records with no vehicle_type filter — a seeded diecast
+  topped the live Rarest Finds spotlight and inflated the Profile "Unique Makes/Models" tiles
+  before these two got the same diecast exclusion.
+- Diecast scans appear in the Community feed/Map exactly like any other type, demarcated by
+  the same type-icon/label pattern every type already gets.
+- New `backend/tests/test_diecast_vehicle_type.py` (32 tests): synonym normalization,
+  `compute_rarity` short-circuit, `evaluate_badges` inclusion/exclusion boundaries, `compute_xp`
+  make-bonus exclusion, badge catalogue shape, and a live-server check that
+  `/api/community/rarest` excludes Diecast.
+- Verified: full new test file + `test_vehicle_types.py` pass (36/36); live-reloaded dev
+  backend confirmed `/api/badges` (167 total, `type_diecast_1` present) and
+  `/api/community/rarest`; manual browser check on a seeded diecast record — Garage Types
+  explorer shows "Diecast" with the ToyBrick icon and "2/16 types caught", no rarity-tier
+  badge rendered on the diecast card, Profile "Unique Makes/Models" excluded it while
+  "Total Scans" and "Types Collected" included it, Community feed showed it with no "Rarest"
+  spotlight pill. Seeded test data removed afterward (real vehicle deleted via the normal
+  delete-vehicle flow; throwaway test accounts cleaned up).
+
 ## 2026-07 — Full 22-category security posture re-audit + fixes
 Independent re-audit of the whole app against memory/SECURITY_CHECKLIST.md (not just a diff),
 using parallel read-only sweeps (BOLA/ownership across every route, injection/XSS, SSRF,

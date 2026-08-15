@@ -1,6 +1,6 @@
 """Canonical vehicle-type normalization.
 
-The recognition model is told to return one of 15 canonical types, but it
+The recognition model is told to return one of 16 canonical types, but it
 occasionally emits a body-style or synonym instead (e.g. "SUV", "Crossover",
 "Pickup", "Sedan"). Those non-canonical values break the Garage/Community type
 filters, the Profile type breakdown, and badge counting. This module coerces
@@ -15,7 +15,7 @@ Keep CANONICAL_TYPES in sync with:
 CANONICAL_TYPES = (
     "Car", "Motorcycle", "Scooter", "Bicycle", "Truck", "Van", "Bus",
     "Utility", "Tractor", "Recreation", "Boat", "Airplane", "Helicopter",
-    "Train", "Other",
+    "Train", "Diecast", "Other",
 )
 
 _CANON_BY_LOWER = {t.lower(): t for t in CANONICAL_TYPES}
@@ -78,6 +78,12 @@ _SYNONYMS = {
     "jetski": "Recreation", "personal watercraft": "Recreation", "pwc": "Recreation",
     "go kart": "Recreation", "go-kart": "Recreation", "kart": "Recreation",
     "dune buggy": "Recreation", "buggy": "Recreation",
+    # Toy / scale-model vehicles
+    "die-cast": "Diecast", "die cast": "Diecast", "toy car": "Diecast",
+    "model car": "Diecast", "scale model": "Diecast", "hot wheels": "Diecast",
+    "matchbox": "Diecast", "majorette": "Diecast", "tomica": "Diecast",
+    "miniature car": "Diecast", "1:64": "Diecast", "1/64": "Diecast",
+    "1:18": "Diecast", "1/18": "Diecast",
     # Non-vehicle sentinel stays as-is (handled by caller before this is reached)
 }
 

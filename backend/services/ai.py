@@ -125,7 +125,11 @@ async def recognize_car(image_b64: str, api_key: Optional[str] = None) -> dict:
             "person does not ride (push lawn mowers, wheelbarrows, hand tools, appliances, strollers) "
             "and rideable items with NO moving parts (skis, snowboards, sleds, surfboards, static "
             "rocking horses). When in doubt, require BOTH the 'can ride' and 'multiple moving parts' "
-            "conditions. Given a photo, identify the vehicle and respond ONLY with strict JSON."
+            "conditions. EXCEPTION: a toy or diecast/scale-model replica of an otherwise-eligible "
+            "vehicle (e.g. a Hot Wheels car, a die-cast truck, a plastic model boat) IS eligible even "
+            "though a person cannot literally ride it at that size — classify these using the "
+            "'Diecast' vehicle_type (see below) rather than rejecting them. Given a photo, identify "
+            "the vehicle and respond ONLY with strict JSON."
     )
 
     prompt = (
@@ -133,8 +137,17 @@ async def recognize_car(image_b64: str, api_key: Optional[str] = None) -> dict:
         '"vehicle_type", "make", "model", "trim", "year", "color", "livery", "body_type", "confidence", "description", "photo_description", "year_range", "generation", "hint", "plate_boxes". '
         '"vehicle_type" MUST be one of exactly: '
         '"Car", "Motorcycle", "Scooter", "Bicycle", "Truck", "Bus", "Van", "Airplane", '
-        '"Helicopter", "Train", "Boat", "Tractor", "Utility", "Recreation", "Other". '
+        '"Helicopter", "Train", "Boat", "Tractor", "Utility", "Recreation", "Diecast", "Other". '
         "Classify using these rules: "
+        '"Diecast" = a toy or scale-model replica of a vehicle, NOT a real full-size vehicle — look for '
+        "a visible baseplate or axle pegs on the underside, toy-scale proportions relative to a hand, "
+        "table, or other objects in frame, glossy diecast-metal paint sheen, a blister-pack/toy-card/box "
+        "visible in frame, or scale markings such as \"1:64\", \"1/64\", \"1:18\", \"1/18\". When "
+        "vehicle_type is \"Diecast\", still identify make/model/year/color/etc. as your best guess of "
+        "the REAL vehicle the toy depicts (e.g. a Hot Wheels '67 Camaro casting -> make \"Chevrolet\", "
+        "model \"Camaro\", year \"1967\"), exactly as you would for a photo of the real vehicle — only "
+        "vehicle_type flags it as a toy. Check for Diecast cues BEFORE applying the body-style rules "
+        "below, since a toy car would otherwise match \"Car\". "
         '"Car" = any passenger car — sedans, coupes, hatchbacks, wagons/estates, '
         "convertibles, AND SUVs/crossovers/CUVs. Do NOT return \"SUV\", \"Crossover\", "
         "\"Sedan\", \"Coupe\", \"Pickup\" or any other body style as the vehicle_type — put "
@@ -186,9 +199,10 @@ async def recognize_car(image_b64: str, api_key: Optional[str] = None) -> dict:
         "\"\" if not applicable. Set both 'year_range' and 'generation' to \"\" when the subject is REJECTED. "
         "Set 'photo_description' to an empty string \"\" when the subject is REJECTED (see below). "
         "REJECTION RULE: If the main subject is NOT an eligible vehicle — i.e. it is not something a "
-        "person can ride/board, OR it has no multiple moving parts (e.g. push mower, skis, snowboard, "
-        "sled, surfboard, hand tool, appliance), OR no vehicle is visible at all — set \"vehicle_type\" "
-        "to \"None\" and set \"make\" and \"model\" to \"Unknown\". "
+        "person can ride/board (a toy/diecast/scale-model replica of an eligible vehicle still counts "
+        "as eligible — see \"Diecast\" above), OR it has no multiple moving parts (e.g. push mower, "
+        "skis, snowboard, sled, surfboard, hand tool, appliance), OR no vehicle is visible at all — set "
+        "\"vehicle_type\" to \"None\" and set \"make\" and \"model\" to \"Unknown\". "
         "'hint': when REJECTED, write ONE short, friendly, playful sentence that names what the subject "
         "appears to be and nudges the user toward a related rideable vehicle if a natural one exists "
         "(e.g. for a horse: 'That's a horse — try a horse-drawn carriage or a surrey instead!'; for a "

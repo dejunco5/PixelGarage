@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Rss, Loader2, Users, Compass, LocateFixed, Award,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
-  Zap, Forklift, Mountain, CalendarDays,
+  Zap, Forklift, Mountain, CalendarDays, ToyBrick,
   Radio, MousePointerClick, Upload, ExternalLink, Sparkles, Newspaper, BookOpen,
 } from "lucide-react";
 import api from "@/lib/api";
@@ -39,7 +39,7 @@ const PAGE = 24;
 const TYPE_ICONS = {
   Car, Motorcycle: Bike, Scooter: Zap, Bicycle: Bike, Truck, Bus, Van: Caravan,
   Airplane: Plane, Helicopter: Plane, Train: TrainFront, Boat: Ship, Tractor,
-  Utility: Forklift, Recreation: Mountain, Other: Layers,
+  Utility: Forklift, Recreation: Mountain, Diecast: ToyBrick, Other: Layers,
 };
 
 const FEED_SORTS = [

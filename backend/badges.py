@@ -64,6 +64,7 @@ _TYPES = [
     ("bus", "Bus", "bus", "buses", "Bus", [1, 5]),
     ("van", "Van", "van", "vans", "Caravan", [1, 5]),
     ("tractor", "Tractor", "tractor", "tractors", "Tractor", [1, 5]),
+    ("diecast", "Diecast", "diecast vehicle", "diecast vehicles", "ToyBrick", [1, 5, 15, 30]),
 ]
 _TIER_NAMES = ["Spotter", "Collector", "Fanatic", "Legend"]
 for key, base, sing, plur, icon, thresholds in _TYPES:
@@ -81,7 +82,7 @@ _add("makes_10", "Brand Connoisseur", "Collect 10 different makes.", "Palette", 
 _add("makes_25", "Marque Master", "Collect 25 different makes.", "Palette", "diamond")
 _add("all_terrain", "All-Terrain", "Collect 4+ different vehicle types.", "Compass", "gold")
 _add("types_8", "Jack of All Rides", "Collect 8+ different vehicle types.", "Globe", "platinum")
-_add("types_all", "Master of All Machines", "Collect all 15 vehicle types.", "Crown", "diamond")
+_add("types_all", "Master of All Machines", "Collect all 16 vehicle types.", "Crown", "diamond")
 
 # Brands / marques
 _add("exotic_hunter", "Exotic Hunter", "Scan an exotic supercar.", "Flame", "gold")
@@ -272,6 +273,17 @@ def _scan_badges(n):
     return {bid for t, bid, *_ in _SCAN if n >= t}
 
 
+def _is_diecast(r):
+    return _norm(r.get("vehicle_type")) == "diecast"
+
+
+def _real_records(known):
+    """`known` minus toy/diecast entries, for badges/XP that measure real-world
+    collecting depth (make diversity, marque clubs, model diversity) — diecast
+    gets its own type-badge track instead (see _TYPES)."""
+    return [r for r in known if not _is_diecast(r)]
+
+
 def _type_counts(known):
     counts = Counter()
     for r in known:
@@ -295,7 +307,7 @@ def _type_badges(type_counts):
         earned.add("all_terrain")
     if len(distinct_types) >= 8:
         earned.add("types_8")
-    if len(distinct_types) >= 15:
+    if len(distinct_types) >= 16:
         earned.add("types_all")
     return earned
 
@@ -576,11 +588,12 @@ def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, 
     """records + routes (list of dicts) + quests_completed -> set of earned badge ids."""
     routes = routes or []
     known = _known_records(records)
+    known_real = _real_records(known)
 
     type_counts = _type_counts(known)
     distinct_types = set(type_counts.keys())
     make_counts = Counter(
-        _norm(r.get("make")) for r in known if _norm(r.get("make")) not in ("", "unknown")
+        _norm(r.get("make")) for r in known_real if _norm(r.get("make")) not in ("", "unknown")
     )
     makes = set(make_counts.keys())
 
@@ -589,7 +602,7 @@ def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, 
     earned = set()
     earned |= _scan_badges(len(known))
     earned |= _type_badges(type_counts)
-    earned |= _diversity_badges(known)
+    earned |= _diversity_badges(known_real)
     earned |= _make_badges(make_counts, makes)
     earned |= _location_badges(known)
     earned |= _color_badges(known)
@@ -627,7 +640,7 @@ _PROGRESS_SPECS = {
     "scans_250": ("scans", 250), "scans_500": ("scans", 500),
     "unique_5": ("models", 5), "unique_10": ("models", 10), "unique_25": ("models", 25), "unique_50": ("models", 50),
     "makes_5": ("makes", 5), "makes_10": ("makes", 10), "makes_25": ("makes", 25),
-    "all_terrain": ("types", 4), "types_8": ("types", 8), "types_all": ("types", 15),
+    "all_terrain": ("types", 4), "types_8": ("types", 8), "types_all": ("types", 16),
     "places_3": ("places", 3), "places_5": ("places", 5), "places_10": ("places", 10), "globetrotter": ("places", 20),
     "rainbow_5": ("colors", 5), "rainbow_10": ("colors", 10),
     "livery_1": ("liveries", 1), "livery_5": ("liveries", 5), "livery_10": ("liveries", 10),
@@ -650,6 +663,7 @@ _PROGRESS_SPECS = {
 
 def _badge_metrics(records, routes, quests_completed, events_created, checkins, rarities, quest_streak_best=0):
     known = _known_records(records)
+    known_real = _real_records(known)
     located = [r for r in known if r.get("lat") is not None and r.get("lng") is not None]
     liveries = [
         _norm(r.get("livery")) for r in known
@@ -662,8 +676,8 @@ def _badge_metrics(records, routes, quests_completed, events_created, checkins, 
     routes = routes or []
     return {
         "scans": len(known),
-        "models": len({(_norm(r.get("make")), _norm(r.get("model"))) for r in known}),
-        "makes": len({_norm(r.get("make")) for r in known if _norm(r.get("make")) not in ("", "unknown")}),
+        "models": len({(_norm(r.get("make")), _norm(r.get("model"))) for r in known_real}),
+        "makes": len({_norm(r.get("make")) for r in known_real if _norm(r.get("make")) not in ("", "unknown")}),
         "types": len({
             _norm(r.get("vehicle_type")) for r in known
             if _norm(r.get("vehicle_type")) not in ("", "none", "unknown", "n/a")

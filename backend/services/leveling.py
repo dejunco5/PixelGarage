@@ -55,7 +55,11 @@ def level_info(xp):
 def compute_xp(records, routes, quests_completed, events_created, checkins, rarities, badge_xp=0, hunts_completed=0, spotlight_hits=0, rare_quests_completed=0):
     xp = 0
     xp += 20 * len(records)
-    makes = {(r.get("make") or "").strip().lower() for r in records if (r.get("make") or "").strip()}
+    makes = {
+        (r.get("make") or "").strip().lower() for r in records
+        if (r.get("make") or "").strip()
+        and str(r.get("vehicle_type") or "").strip().lower() != "diecast"
+    }
     xp += 15 * len(makes)
     for rr in (rarities or []):
         xp += RARITY_XP.get((rr or {}).get("tier"), 0)
