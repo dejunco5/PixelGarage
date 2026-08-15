@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain,
+  Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, ToyBrick,
 } from "lucide-react";
 import { mediaUrl } from "@/lib/api";
 
 const TYPE_ICONS = {
   Car, Motorcycle: Bike, Scooter: Zap, Bicycle: Bike, Truck, Bus, Van: Caravan,
   Airplane: Plane, Helicopter: Plane, Train: TrainFront, Boat: Ship, Tractor,
-  Utility: Forklift, Recreation: Mountain, Other: Layers,
+  Utility: Forklift, Recreation: Mountain, Diecast: ToyBrick, Other: Layers,
 };
 
 export default function EncyclopediaCard({ entry }) {

@@ -11,6 +11,9 @@ def compute_rarity(count, make, vehicle_type=None, livery=None):
 
     `count` is how many of this make+model exist across the community
     (including this one). Fewer copies -> rarer."""
+    if str(vehicle_type or "").strip().lower() == "diecast":
+        return None
+
     count = max(1, int(count or 1))
     if count <= 1:
         base = 62

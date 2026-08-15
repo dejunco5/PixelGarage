@@ -29,7 +29,7 @@ async def holidays_active():
 
 
 # Ordered list of secret theme ids (must match frontend lib/themes.js).
-SECRET_THEMES = ["neon", "pitlane", "blueprint", "trailblazer", "noir", "gameboy", "jgarage"]
+SECRET_THEMES = ["neon", "pitlane", "blueprint", "trailblazer", "noir", "gameboy", "jgarage", "toybox"]
 
 # label + how a real user unlocks it (surfaced only in the unlock notification).
 THEME_META = {
@@ -40,12 +40,14 @@ THEME_META = {
     "noir": ("Getaway Car", "You found the secret input. Nicely done."),
     "gameboy": ("Retro Ride", "You've collected 8 vehicles. 8-bit unlocked!"),
     "jgarage": ("Cozy Garage", "You warmed up the garage from the home banner. Cozy!"),
+    "toybox": ("Toy Box", "You scanned your first diecast — welcome to the toy box!"),
 }
 
 SPECS_UNLOCK = 10
 PLACES_UNLOCK = 5
 KM_UNLOCK = 50.0
 COLLECT_UNLOCK = 8
+DIECAST_UNLOCK = 1
 
 
 async def _evaluate(user_id: str, progress: dict) -> set:
@@ -57,6 +59,12 @@ async def _evaluate(user_id: str, progress: dict) -> set:
     )
     if collected >= COLLECT_UNLOCK:
         unlocked.add("gameboy")
+
+    diecast_n = await db.car_records.count_documents(
+        {"user_id": user_id, "collected": {"$ne": False}, "vehicle_type": "Diecast"}
+    )
+    if diecast_n >= DIECAST_UNLOCK:
+        unlocked.add("toybox")
 
     km_rows = await db.routes.aggregate([
         {"$match": {"user_id": user_id}},

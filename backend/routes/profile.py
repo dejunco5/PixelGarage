@@ -66,10 +66,13 @@ async def get_profile(user: dict = Depends(current_user)):
          "traits": 1, "owned": 1, "lat": 1, "lng": 1, "created_at": 1},
     ).to_list(2000)
     known = [r for r in records if str(r.get("make", "")).lower() not in ("", "unknown")]
-    unique_makes = {str(r.get("make", "")).strip().lower() for r in known}
+    # Diecast keeps its own type-badge track, not the real-vehicle collecting
+    # stats — same exclusion as badges.py's make/model diversity badges.
+    known_real = [r for r in known if str(r.get("vehicle_type") or "").strip().lower() != "diecast"]
+    unique_makes = {str(r.get("make", "")).strip().lower() for r in known_real}
     unique_models = {
         (str(r.get("make", "")).strip().lower(), str(r.get("model", "")).strip().lower())
-        for r in known
+        for r in known_real
     }
     vehicle_types = {
         str(r.get("vehicle_type") or "").strip()

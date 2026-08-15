@@ -254,10 +254,12 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
     ? VEHICLE_TYPES.map((t) => ({ ...t, count: typeCounts[t.id] || 0 })).filter((t) => t.count > 0)
     : [];
   const sortedTypes = [...communityTypes].sort((a, b) => b.count - a.count);
-  const rarestType = communityTypes.reduce(
-    (min, t) => (min == null || t.count < min.count ? t : min),
-    null
-  );
+  // Diecast keeps its own type-badge track, not the real-vehicle rarity
+  // economy — excluded from "rarest type" the same way it's excluded from
+  // Rarest Finds, but still shown (with its real count) in the type chips.
+  const rarestType = communityTypes
+    .filter((t) => t.id !== "Diecast")
+    .reduce((min, t) => (min == null || t.count < min.count ? t : min), null);
   const activeTab = LB_TABS.find((t) => t.id === tab);
   const me = boards?.me?.[tab];
   const meInTop = rows.some((r) => r.user_id === myId);

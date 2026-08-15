@@ -1,5 +1,141 @@
 # Changelog
 
+## 2026-08-15d — Toy Box flame texture: several redesigns based on feedback
+The launch texture (rotated abstract teardrop shapes) didn't read as flames. Iterated through
+several hand-drawn attempts (a rounder single-lick shape, a Font-Awesome-style fire icon, a
+sinuous sharp-tipped tongue) via `mcp__visualize` previews — none landed; hand-crafted bezier
+flame paths kept missing the mark. Settled on reusing the actual **Lucide `Flame` icon path**
+(`node_modules/lucide-react/dist/esm/icons/flame.js`) — the same mark already used for this app's
+"Flame"-icon badges (Exotic Hunter, etc.), so it's both professionally drawn and visually
+consistent with the rest of the UI. Two upright copies (no rotation — flames only read as fire
+when they consistently point up) tiled per 100px tile in `index.css`'s
+`html[data-theme="toybox"] body::after`. Opacity then tuned down (0.09/0.08 -> 0.045/0.04) per
+follow-up feedback that it was competing with foreground text — now in line with the site's other
+subtle background textures (0.045-0.07 range).
+- Verified: live browser check on Settings → Appearance at each iteration; final version
+  confirmed subtle and legible against card content.
+
+## 2026-08-15c — New secret theme "Toy Box" (unlocks on first Diecast scan) + Pit Lane palette fix
+1. **New secret theme "Toy Box"** (`toybox`): unlocks the first time a user collects a Diecast
+   record — server-computed in `routes/themes.py::_evaluate()` (mirrors the existing `gameboy`
+   collect-count pattern: `db.car_records.count_documents({..., "vehicle_type": "Diecast"}) >= 1`),
+   picked up automatically on the next `themes/event` sync (already fired by `ScanPage.jsx` after
+   every scan) with no new frontend event needed. Blister-pack palette (cardboard cream + toy
+   red-orange + blister blue) with a hot-rod flame-lick background texture (inline SVG, generic
+   flame silhouette — not the Hot Wheels logo/wordmark, consistent with the app's existing
+   "transformative fan art, not affiliated with any manufacturer" stance). Added to
+   `SECRET_THEMES`/`THEME_META` (`routes/themes.py`), `SettingsUpdate.theme`/`lightTheme` Literals
+   (`models/schemas.py` — both needed or saving the preference 422s), and `THEMES`
+   (`frontend/src/lib/themes.js`) + its `[data-theme="toybox"]` CSS block (`index.css`).
+   `ThemePicker.jsx` needed no changes — it already renders any unlocked `secret`-flagged theme
+   generically.
+2. **Pit Lane palette redesigned** (user feedback: too similar to the new Toy Box): dropped the
+   orange-primary/blue-accent combo for an asphalt-gray + racing-yellow + flag-red palette — no
+   hue overlap with Toy Box or any other theme. `frontend/src/lib/themes.js` swatch and
+   `index.css`'s `[data-theme="pitlane"]` variables + checkered-flag texture hue updated together;
+   its unlock condition (50km of routes) is unchanged.
+- Verified: 37/37 tests in `test_diecast_vehicle_type.py` (2 new: first-diecast unlocks toybox,
+  real-vehicle-alone does not). Live browser check on the Owner account (secret themes
+  auto-unlocked for admins): Toy Box's cream/red-orange/blue palette and flame texture render
+  correctly; Pit Lane's new asphalt/yellow/red palette and checkered texture render correctly and
+  are now visually distinct from Toy Box; full Secret section screenshot-confirmed with both new
+  swatches. Theme selector left back on Toy Box (its state on page load) after verification.
+
+## 2026-08-15b — Diecast follow-ups: more rarity leaks, toy-specific encyclopedia content, traits
+User-reported follow-ups on the same-day Diecast launch below:
+1. **More rarity leaks found**: the first pass only fixed `_rarest_rows`. A user report ("seeded
+   diecast fed into rarest finds") triggered a full audit turning up three more independent
+   "rarest"-flavored computations that also lacked a vehicle_type filter:
+   - `routes/community.py::_compute_community_stats`'s `rare` singleton field (`/community/stats`).
+   - `frontend/src/components/CommunityPanel.jsx`'s "Rarest type: … spotted" stat — fixed
+     client-side (filters Diecast out of the `rarestType` reduce only, NOT out of the type-count
+     chips, so Diecast stays a normal filterable type bucket).
+   - Two make+model **count pools** that feed real vehicles' rarity tiers: `routes/community.py::_mm_counts`
+     (`/community/rarity-lookup`, `spotlight-flags`) and `services/gamification.py::_record_rarities`
+     (badge/XP rarity) — a diecast twin was inflating the denominator used to score a *real* car's
+     rarity, which could wrongly demote a genuinely rare real vehicle. All four now exclude
+     `vehicle_type: "Diecast"`. New tests in `test_diecast_vehicle_type.py` cover all four.
+2. **Vehicle-info page now shows toy content for Diecast, not the real car's**: `services/ai.py::generate_vehicle_info`
+   branches on `vtype == "diecast"` — diecast prompt asks about diecast manufacturers (Hot Wheels,
+   Matchbox, Maisto, Greenlight, etc.), when toy versions appeared, collecting culture, and specs
+   like Common Scales/Material/Collector Value Range instead of Horsepower/Top Speed. The non-diecast
+   branch is byte-identical to the prior prompt (confirmed via diff) — no behavior change for real
+   vehicles.
+   - **Critical companion fix**: `routes/vehicle.py`'s encyclopedia cache (`db.vehicle_info`, also the
+     Vehicle Encyclopedia's backing store) keyed only on make/model/trim/generation — a diecast and
+     real vehicle with identical make/model/trim/gen would have silently collided on the same cached
+     entry (whichever generated first "wins" for both). Added a `type_key` field ("diecast" or "")
+     to both the lookup query and the write key, with `$in: ["", None]` on the real-vehicle side so
+     every pre-existing cached entry (written before this field existed) keeps matching — no
+     cache-busting. New deterministic test (`TestVehicleInfoCacheKeyPartitioning`) proves the two
+     entries no longer collide, without depending on a live AI call.
+   - `ResultView.jsx`'s scan-result stat grid (Type/Make/Model/Year/Color/Body Style/Confidence) was
+     investigated and found to already be accurate for Diecast as-is — it's identification metadata,
+     not AI-generated real-world performance specs (those only exist in `VehicleInfoOverlay`'s spec
+     grid, which the prompt branch above fixes). No change needed there.
+3. **Diecast-specific trait pills**: added a `diecast` entry to `frontend/src/lib/vehicleTraits.js`'s
+   `TYPES` map (Mint in Box, Carded, Loose, Limited Edition, Treasure Hunt, Chase Variant, First
+   Edition, Error Casting, Custom, Rare) — `normalizeType`/`traitsForType`/`VehicleTraitSelector`
+   already threaded `vehicleType` through generically, so no component changes were needed beyond
+   the new list itself (a Diecast record previously fell through to the generic `default` real-driving
+   trait set).
+- Verified: 35/35 tests in `test_diecast_vehicle_type.py` (new: community-stats-rare exclusion,
+  rarity-count-pool exclusion, cache-key-partitioning), no regressions in `test_vehicle_types.py`/
+  `test_encyclopedia.py`. Live browser check on a seeded diecast record: Trait pills correctly show
+  the new diecast-specific set (screenshot-confirmed). Live verification of the diecast info-page
+  *content* itself was blocked by a live Gemini 503 "high demand" outage during this session
+  (confirmed NOT specific to this change — a plain real-car `/vehicle-info` request failed
+  identically) — the prompt branch and cache-partition fix are code-reviewed and unit/deterministic-
+  tested but pending a live content check once the upstream API recovers. Seeded test data (real
+  account + throwaway accounts) cleaned up afterward.
+
+## 2026-08-15 — Diecast/toy vehicles as a 16th vehicle_type
+Scan diecast/toy vehicles the same way as real ones, clearly demarcated (not auto-detected
+as "original design vs. recreation" — infeasible to verify reliably, so all diecasts are
+allowed; the type label is the demarcation).
+- **AI recognition** (`services/ai.py::recognize_car`): eligibility gate now explicitly
+  carves out toy/scale-model replicas (previously would have been REJECTED — a diecast
+  can't literally be "ridden"). New `"Diecast"` vehicle_type with detection cues (baseplate/
+  axle pegs, toy-scale proportions, diecast sheen, packaging in frame, 1:64/1:18 markings);
+  make/model/year/etc. still resolve to the REAL vehicle depicted — only vehicle_type flags
+  the toy.
+- **Taxonomy**: `"Diecast"` added to `services/vehicle_types.py::CANONICAL_TYPES` (16 total)
+  + synonyms (hot wheels, matchbox, 1:64, scale model, etc.), `badges.py::_TYPES` (own
+  `type_diecast_*` tiered badges, thresholds `[1,5,15,30]`, icon `ToyBrick`),
+  `frontend/src/lib/vehicleTypes.js` (Garage Types explorer / Community filter / Profile
+  chip), plus 4 independently-hardcoded `TYPE_ICONS` maps (`EncyclopediaCard.jsx`,
+  `EncyclopediaDetailPage.jsx`, `FeedPage.jsx`, `GaragePage.jsx`) and `BadgeCard.jsx`'s icon
+  resolver. `types_all` badge bumped from "15" to "16" types.
+- **Gamification exclusions** (own type-badge track, but excluded from the real-vehicle
+  rarity/diversity economy): `services/rarity.py::compute_rarity` short-circuits to `None`
+  for Diecast (RarityBadge, rarity badges, and rarity XP all no-op via existing null-guards);
+  `badges.py::evaluate_badges`/`_badge_metrics` exclude diecast records from make-diversity
+  (`makes_5/10/25`), model-diversity (`unique_5/10/25/50`), and marque-club badges
+  (exotic/German/JDM/EV) while still counting diecast toward total scans, its own type
+  badges, and `all_terrain`/`types_8`/`types_all`; `services/leveling.py::compute_xp`
+  excludes diecast makes from the per-unique-make XP bonus.
+- **Found during manual verification, fixed same-session** (not covered by the taxonomy
+  files above — separate parallel computations of the same "real-vehicle collecting depth"
+  concept): `routes/community.py::_rarest_rows` (the "Rarest Finds" community spotlight) and
+  `routes/profile.py::get_profile` (`stats.unique_makes`/`unique_models`) both independently
+  recomputed rarity/diversity from raw records with no vehicle_type filter — a seeded diecast
+  topped the live Rarest Finds spotlight and inflated the Profile "Unique Makes/Models" tiles
+  before these two got the same diecast exclusion.
+- Diecast scans appear in the Community feed/Map exactly like any other type, demarcated by
+  the same type-icon/label pattern every type already gets.
+- New `backend/tests/test_diecast_vehicle_type.py` (32 tests): synonym normalization,
+  `compute_rarity` short-circuit, `evaluate_badges` inclusion/exclusion boundaries, `compute_xp`
+  make-bonus exclusion, badge catalogue shape, and a live-server check that
+  `/api/community/rarest` excludes Diecast.
+- Verified: full new test file + `test_vehicle_types.py` pass (36/36); live-reloaded dev
+  backend confirmed `/api/badges` (167 total, `type_diecast_1` present) and
+  `/api/community/rarest`; manual browser check on a seeded diecast record — Garage Types
+  explorer shows "Diecast" with the ToyBrick icon and "2/16 types caught", no rarity-tier
+  badge rendered on the diecast card, Profile "Unique Makes/Models" excluded it while
+  "Total Scans" and "Types Collected" included it, Community feed showed it with no "Rarest"
+  spotlight pill. Seeded test data removed afterward (real vehicle deleted via the normal
+  delete-vehicle flow; throwaway test accounts cleaned up).
+
 ## 2026-07 — Full 22-category security posture re-audit + fixes
 Independent re-audit of the whole app against memory/SECURITY_CHECKLIST.md (not just a diff),
 using parallel read-only sweeps (BOLA/ownership across every route, injection/XSS, SSRF,

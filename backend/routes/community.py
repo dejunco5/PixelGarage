@@ -326,7 +326,10 @@ async def _rarest_rows(limit: int = 6, user=None):
 
     async def _compute():
         rows = await db.car_records.aggregate([
-            {"$match": {**known_filter(user), "sprite_image": {"$nin": [None, ""]}}},
+            # Diecast is excluded the same way compute_rarity() is: it has its
+            # own type-badge track, not the real-vehicle rarity economy.
+            {"$match": {**known_filter(user), "sprite_image": {"$nin": [None, ""]},
+                        "vehicle_type": {"$ne": "Diecast"}}},
             {"$sort": {"created_at": -1}},
             {"$group": {
                 "_id": {"mk": "$make", "md": "$model"},
@@ -412,7 +415,9 @@ async def _compute_community_stats(user):
         {"$sort": {"count": -1}}, {"$limit": 1},
     ])
     rare = await one([
-        {"$match": {**known, "make": {"$nin": _UNKNOWN}}},
+        # Diecast excluded the same way _rarest_rows/compute_rarity are — it
+        # has its own type-badge track, not the real-vehicle rarity economy.
+        {"$match": {**known, "make": {"$nin": _UNKNOWN}, "vehicle_type": {"$ne": "Diecast"}}},
         {"$group": {"_id": {"make": "$make", "model": "$model"}, "count": {"$sum": 1}}},
         {"$match": {"count": 1}},
         {"$sample": {"size": 1}},
@@ -958,7 +963,9 @@ async def _mm_counts(pairs, user=None):
     if not makes:
         return {}
     rows = await db.car_records.aggregate([
-        {"$match": {**known_filter(user), "make": {"$in": makes}}},
+        # Diecast excluded so a toy doesn't inflate the denominator used to
+        # score a REAL vehicle's rarity (see rarity.py::compute_rarity).
+        {"$match": {**known_filter(user), "make": {"$in": makes}, "vehicle_type": {"$ne": "Diecast"}}},
         {"$group": {"_id": {"mk": "$make", "md": "$model"}, "count": {"$sum": 1}}},
     ]).to_list(3000)
     return {(r["_id"]["mk"], r["_id"]["md"]): r["count"] for r in rows}

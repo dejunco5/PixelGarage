@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, useLocation, Link } from "react-router-dom";
 import {
   ArrowLeft, BookOpen,
-  Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain,
+  Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, ToyBrick,
 } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
@@ -11,7 +11,7 @@ import EmptyState from "@/components/EmptyState";
 const TYPE_ICONS = {
   Car, Motorcycle: Bike, Scooter: Zap, Bicycle: Bike, Truck, Bus, Van: Caravan,
   Airplane: Plane, Helicopter: Plane, Train: TrainFront, Boat: Ship, Tractor,
-  Utility: Forklift, Recreation: Mountain, Other: Layers,
+  Utility: Forklift, Recreation: Mountain, Diecast: ToyBrick, Other: Layers,
 };
 
 function Spec({ label, value }) {

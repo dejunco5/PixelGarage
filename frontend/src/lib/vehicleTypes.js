@@ -4,7 +4,7 @@
 // AI recognition prompt in services/ai.py.
 import {
   Car, Bike, Zap, Truck, Caravan, Bus, Forklift, Tractor, Mountain,
-  Ship, Plane, TrainFront, Layers,
+  Ship, Plane, TrainFront, Layers, ToyBrick,
 } from "lucide-react";
 
 export const VEHICLE_TYPES = [
@@ -36,13 +36,15 @@ export const VEHICLE_TYPES = [
     blurb: "Rotorcraft of every rescue and touring kind." },
   { id: "Train", label: "Train", Icon: TrainFront, thresholds: [1, 3],
     blurb: "Steam, freight, passenger and high-speed rail." },
+  { id: "Diecast", label: "Diecast", Icon: ToyBrick, thresholds: [1, 5, 15, 30],
+    blurb: "Toy and scale-model rides — Hot Wheels, Matchbox and more." },
   { id: "Other", label: "Other", Icon: Layers, thresholds: [1, 5, 10],
     blurb: "Surreys, skateboards and delightful oddball rides." },
 ];
 
-export const VEHICLE_TYPE_COUNT = VEHICLE_TYPES.length; // 15
+export const VEHICLE_TYPE_COUNT = VEHICLE_TYPES.length; // 16
 
-// How many of the 15 canonical types have at least one entry in a counts map.
+// How many of the 16 canonical types have at least one entry in a counts map.
 export function caughtTypeCount(counts = {}) {
   return VEHICLE_TYPES.reduce((n, t) => n + ((counts[t.id] || 0) > 0 ? 1 : 0), 0);
 }

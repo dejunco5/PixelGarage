@@ -795,3 +795,18 @@ Verified by testing agent iter46: 100% frontend, all PASS, zero bugs (incl. real
 - Entitlements granted server-side ONLY by verified webhook (HMAC + Paddle IP allowlist). Events handled: transaction.completed, subscription.canceled, adjustment refund/chargeback. Manage/cancel via Paddle customer portal (/api/payments/portal). Retain pwCustomer wired via stored paddle_customer_id.
 - OUTSTANDING before real customers can pay (USER actions in vendors.paddle.com): (1) submit pixelgarage.net under Checkout>Website approval; (2) set Default Payment Link to live checkout page on approved domain; (3) complete business/KYC verification; then DEPLOY, and run 1 real live purchase + verify /welcome grant + test cancel + refund-revoke.
 - Note: checkout overlay will NOT load on the preview domain (not Paddle-approved) — expected; prices/webhooks/policies are testable.
+
+## Diecast/toy vehicles — 16th vehicle_type (2026-08-15)
+- Scanning diecast/toy vehicles was considered as a feature but limiting it to "original
+  designs only" (not recreations of real vehicles) turned out infeasible to verify reliably
+  from a photo — no ground-truth source distinguishes a stylized diecast from a licensed
+  replica. Decision: allow all diecasts, but clearly demarcate them as their own
+  `vehicle_type` ("Diecast") rather than trying to auto-classify originality.
+- AI recognition (`services/ai.py`) still identifies the real make/model/year a diecast
+  depicts; only `vehicle_type` flags it as a toy. Diecast appears in Community feed/Map like
+  any other type. Gets its own tiered scan-count badge track (`type_diecast_*`) but is
+  excluded from the real-vehicle rarity/diversity economy: rarity scoring & badges, make/
+  model-diversity badges, marque-club badges, and their XP. See CHANGELOG 2026-08-15 for the
+  full file list, including two same-session fixes to parallel un-taxonomy-synced diversity
+  computations (community "Rarest Finds" spotlight, Profile unique-makes/models stat) found
+  during manual verification.

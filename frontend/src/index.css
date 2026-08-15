@@ -285,30 +285,31 @@
         --route-pin: 190 90% 55%;
         --event-pin: 272 92% 68%;
     }
+    /* Secret: racing pit lane — cool asphalt gray + caution yellow + flag red (no orange/blue, keeps it distinct from Toy Box). */
     html[data-theme="pitlane"] {
-        --background: 210 20% 96%;
-        --foreground: 215 30% 16%;
+        --background: 220 10% 93%;
+        --foreground: 220 20% 14%;
         --card: 0 0% 100%;
-        --card-foreground: 215 30% 16%;
+        --card-foreground: 220 20% 14%;
         --popover: 0 0% 100%;
-        --popover-foreground: 215 30% 16%;
-        --primary: 22 90% 52%;
-        --primary-foreground: 0 0% 100%;
-        --secondary: 214 80% 48%;
+        --popover-foreground: 220 20% 14%;
+        --primary: 48 96% 47%;
+        --primary-foreground: 220 20% 14%;
+        --secondary: 355 76% 46%;
         --secondary-foreground: 0 0% 100%;
-        --muted: 210 18% 90%;
-        --muted-foreground: 215 14% 38%;
-        --accent: 214 85% 52%;
+        --muted: 220 10% 87%;
+        --muted-foreground: 220 10% 38%;
+        --accent: 355 76% 46%;
         --accent-foreground: 0 0% 100%;
         --destructive: 0 72% 52%;
         --destructive-foreground: 0 0% 100%;
-        --border: 214 16% 80%;
-        --input: 214 16% 80%;
-        --ring: 22 90% 52%;
+        --border: 220 10% 78%;
+        --input: 220 10% 78%;
+        --ring: 48 96% 47%;
         --radius: 1rem;
-        --sprite-bg: 210 25% 82%;
-        --route-pin: 22 90% 52%;
-        --event-pin: 22 90% 52%;
+        --sprite-bg: 220 10% 80%;
+        --route-pin: 355 76% 46%;
+        --event-pin: 48 96% 47%;
     }
     html[data-theme="blueprint"] {
         --background: 214 60% 12%;
@@ -436,6 +437,32 @@
         --route-pin: 182 58% 50%;
         --event-pin: 32 92% 60%;
     }
+    /* Secret: blister-pack toy shelf — cardboard cream + toy red-orange + blister blue */
+    html[data-theme="toybox"] {
+        --background: 35 40% 95%;
+        --foreground: 20 30% 18%;
+        --card: 40 50% 98%;
+        --card-foreground: 20 30% 18%;
+        --popover: 40 50% 98%;
+        --popover-foreground: 20 30% 18%;
+        --primary: 8 82% 54%;
+        --primary-foreground: 40 50% 98%;
+        --secondary: 210 80% 52%;
+        --secondary-foreground: 40 50% 98%;
+        --muted: 35 30% 88%;
+        --muted-foreground: 20 20% 40%;
+        --accent: 45 90% 58%;
+        --accent-foreground: 20 30% 18%;
+        --destructive: 0 72% 52%;
+        --destructive-foreground: 40 50% 98%;
+        --border: 35 24% 78%;
+        --input: 35 24% 78%;
+        --ring: 8 82% 54%;
+        --radius: 1rem;
+        --sprite-bg: 35 35% 82%;
+        --route-pin: 210 80% 52%;
+        --event-pin: 8 82% 54%;
+    }
 }
 
 * {
@@ -552,7 +579,7 @@ html[data-theme="pitlane"] body::after {
     z-index: -1;
     pointer-events: none;
     background-image:
-        repeating-conic-gradient(hsla(215, 30%, 16%, 0.05) 0% 25%, transparent 0% 50%);
+        repeating-conic-gradient(hsla(220, 20%, 14%, 0.05) 0% 25%, transparent 0% 50%);
     background-size: 46px 46px;
 }
 /* Arcade Noir: amber arcade dot-matrix. */
@@ -611,6 +638,20 @@ html[data-theme="jgarage"] body::after {
 }
 .reduce-motion html[data-theme="jgarage"] body::after { animation: none; opacity: 1; filter: none; }
 .reduce-motion html[data-theme="gameboy"] body::after { background: none; }
+/* Toy Box: upright flame licks (Lucide's Flame silhouette, same mark used for
+   this app's "Flame"-icon badges) tiled like a toy-shelf decal sheet. */
+html[data-theme="toybox"] body::before { display: none; }
+html[data-theme="toybox"] body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'><path fill='rgba(214,64,32,0.045)' transform='translate(10,8) scale(2.6)' d='M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z'/><path fill='rgba(230,150,40,0.04)' transform='translate(56,52) scale(1.9)' d='M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z'/></svg>");
+    background-size: 100px 100px;
+    background-repeat: repeat;
+}
+.reduce-motion html[data-theme="toybox"] body::after { background: none; }
 
     /* ============================================================= */
     /* ==============  SEASONAL HOLIDAY THEMES  ===================== */
