@@ -248,3 +248,46 @@ class TestVehicleInfoCacheKeyPartitioning:
                 cl.close()
 
         _run(run())
+
+
+class TestToyboxThemeUnlock:
+    """The 'Toy Box' secret theme (routes/themes.py) unlocks on a user's first
+    collected Diecast record — mirrors the existing 'gameboy' (collect-count)
+    unlock pattern: server-computed, picked up on the next themes/event sync
+    with no dedicated client event needed."""
+
+    def test_first_diecast_unlocks_toybox(self):
+        email = f"diecasttheme_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+        register_and_verify(email, name="TEST Diecast Theme")
+        s = login_session(email)
+        try:
+            r0 = s.post(f"{BASE_URL}/api/themes/event", json={"event": "sync"})
+            assert r0.status_code == 200, r0.text
+            assert "toybox" not in r0.json()["unlocked"]
+
+            seed_car_record(s.user_id, make="Chevrolet", model="Camaro", vehicle_type="Diecast")
+
+            r1 = s.post(f"{BASE_URL}/api/themes/event", json={"event": "sync"})
+            assert r1.status_code == 200, r1.text
+            data = r1.json()
+            assert "toybox" in data["unlocked"]
+            assert "toybox" in data["newly"]
+
+            # Idempotent: a second sync must not re-report it as newly unlocked.
+            r2 = s.post(f"{BASE_URL}/api/themes/event", json={"event": "sync"})
+            assert "toybox" in r2.json()["unlocked"]
+            assert "toybox" not in r2.json()["newly"]
+        finally:
+            _run(_cleanup_user(email))
+
+    def test_real_vehicle_alone_does_not_unlock_toybox(self):
+        email = f"diecasttheme2_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+        register_and_verify(email, name="TEST No Diecast Theme")
+        s = login_session(email)
+        try:
+            seed_car_record(s.user_id, make="Porsche", model="911", vehicle_type="Car")
+            r = s.post(f"{BASE_URL}/api/themes/event", json={"event": "sync"})
+            assert r.status_code == 200, r.text
+            assert "toybox" not in r.json()["unlocked"]
+        finally:
+            _run(_cleanup_user(email))

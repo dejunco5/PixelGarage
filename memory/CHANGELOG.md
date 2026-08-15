@@ -1,5 +1,31 @@
 # Changelog
 
+## 2026-08-15c — New secret theme "Toy Box" (unlocks on first Diecast scan) + Pit Lane palette fix
+1. **New secret theme "Toy Box"** (`toybox`): unlocks the first time a user collects a Diecast
+   record — server-computed in `routes/themes.py::_evaluate()` (mirrors the existing `gameboy`
+   collect-count pattern: `db.car_records.count_documents({..., "vehicle_type": "Diecast"}) >= 1`),
+   picked up automatically on the next `themes/event` sync (already fired by `ScanPage.jsx` after
+   every scan) with no new frontend event needed. Blister-pack palette (cardboard cream + toy
+   red-orange + blister blue) with a hot-rod flame-lick background texture (inline SVG, generic
+   flame silhouette — not the Hot Wheels logo/wordmark, consistent with the app's existing
+   "transformative fan art, not affiliated with any manufacturer" stance). Added to
+   `SECRET_THEMES`/`THEME_META` (`routes/themes.py`), `SettingsUpdate.theme`/`lightTheme` Literals
+   (`models/schemas.py` — both needed or saving the preference 422s), and `THEMES`
+   (`frontend/src/lib/themes.js`) + its `[data-theme="toybox"]` CSS block (`index.css`).
+   `ThemePicker.jsx` needed no changes — it already renders any unlocked `secret`-flagged theme
+   generically.
+2. **Pit Lane palette redesigned** (user feedback: too similar to the new Toy Box): dropped the
+   orange-primary/blue-accent combo for an asphalt-gray + racing-yellow + flag-red palette — no
+   hue overlap with Toy Box or any other theme. `frontend/src/lib/themes.js` swatch and
+   `index.css`'s `[data-theme="pitlane"]` variables + checkered-flag texture hue updated together;
+   its unlock condition (50km of routes) is unchanged.
+- Verified: 37/37 tests in `test_diecast_vehicle_type.py` (2 new: first-diecast unlocks toybox,
+  real-vehicle-alone does not). Live browser check on the Owner account (secret themes
+  auto-unlocked for admins): Toy Box's cream/red-orange/blue palette and flame texture render
+  correctly; Pit Lane's new asphalt/yellow/red palette and checkered texture render correctly and
+  are now visually distinct from Toy Box; full Secret section screenshot-confirmed with both new
+  swatches. Theme selector left back on Toy Box (its state on page load) after verification.
+
 ## 2026-08-15b — Diecast follow-ups: more rarity leaks, toy-specific encyclopedia content, traits
 User-reported follow-ups on the same-day Diecast launch below:
 1. **More rarity leaks found**: the first pass only fixed `_rarest_rows`. A user report ("seeded
