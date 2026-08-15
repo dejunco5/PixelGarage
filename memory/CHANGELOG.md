@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-08-15d — Toy Box flame texture: several redesigns based on feedback
+The launch texture (rotated abstract teardrop shapes) didn't read as flames. Iterated through
+several hand-drawn attempts (a rounder single-lick shape, a Font-Awesome-style fire icon, a
+sinuous sharp-tipped tongue) via `mcp__visualize` previews — none landed; hand-crafted bezier
+flame paths kept missing the mark. Settled on reusing the actual **Lucide `Flame` icon path**
+(`node_modules/lucide-react/dist/esm/icons/flame.js`) — the same mark already used for this app's
+"Flame"-icon badges (Exotic Hunter, etc.), so it's both professionally drawn and visually
+consistent with the rest of the UI. Two upright copies (no rotation — flames only read as fire
+when they consistently point up) tiled per 100px tile in `index.css`'s
+`html[data-theme="toybox"] body::after`. Opacity then tuned down (0.09/0.08 -> 0.045/0.04) per
+follow-up feedback that it was competing with foreground text — now in line with the site's other
+subtle background textures (0.045-0.07 range).
+- Verified: live browser check on Settings → Appearance at each iteration; final version
+  confirmed subtle and legible against card content.
+
 ## 2026-08-15c — New secret theme "Toy Box" (unlocks on first Diecast scan) + Pit Lane palette fix
 1. **New secret theme "Toy Box"** (`toybox`): unlocks the first time a user collects a Diecast
    record — server-computed in `routes/themes.py::_evaluate()` (mirrors the existing `gameboy`

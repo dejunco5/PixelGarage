@@ -638,7 +638,8 @@ html[data-theme="jgarage"] body::after {
 }
 .reduce-motion html[data-theme="jgarage"] body::after { animation: none; opacity: 1; filter: none; }
 .reduce-motion html[data-theme="gameboy"] body::after { background: none; }
-/* Toy Box: hot-rod flame licks, tumbling at a jaunty angle like a toy-shelf decal sheet. */
+/* Toy Box: upright flame licks (Lucide's Flame silhouette, same mark used for
+   this app's "Flame"-icon badges) tiled like a toy-shelf decal sheet. */
 html[data-theme="toybox"] body::before { display: none; }
 html[data-theme="toybox"] body::after {
     content: "";
@@ -646,8 +647,8 @@ html[data-theme="toybox"] body::after {
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'><g transform='translate(8,6) rotate(-12 12 20) scale(1.15)' fill='rgba(214,64,32,0.075)'><path d='M12 2C8 8 5 13 5 19a7 7 0 0 0 14 0c0-3-1-6-3-8 .5 3-1 5-3 5-2.5 0-3.5-3-2-7C11.5 7 12 4 12 2Z'/></g><g transform='translate(54,44) rotate(9 12 20) scale(0.85)' fill='rgba(230,150,40,0.07)'><path d='M12 2C8 8 5 13 5 19a7 7 0 0 0 14 0c0-3-1-6-3-8 .5 3-1 5-3 5-2.5 0-3.5-3-2-7C11.5 7 12 4 12 2Z'/></g></svg>");
-    background-size: 96px 96px;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'><path fill='rgba(214,64,32,0.045)' transform='translate(10,8) scale(2.6)' d='M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z'/><path fill='rgba(230,150,40,0.04)' transform='translate(56,52) scale(1.9)' d='M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z'/></svg>");
+    background-size: 100px 100px;
     background-repeat: repeat;
 }
 .reduce-motion html[data-theme="toybox"] body::after { background: none; }
