@@ -1,7 +1,7 @@
 {
-  "name": "PixelGarage — Scan cars, forge pixel sprites",
+  "name": "PixelGarage — Scan cars, render pixel sprites",
   "short_name": "PixelGarage",
-  "description": "Scan cars, forge cell-shaded pixel sprites, collect them in your garage and earn badges.",
+  "description": "Scan cars, render cell-shaded pixel sprites, collect them in your garage and earn badges.",
   "start_url": "/scan",
   "scope": "/",
   "display": "standalone",
