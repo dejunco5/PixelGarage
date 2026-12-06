@@ -101,8 +101,8 @@ export default function PublicProfile() {
         <View style={styles.statRow}>
           <MiniStat value={p.total_collected} label="Cars" />
           <MiniStat value={p.routes_logged} label="Drives" />
-          <MiniStat value={followers} label="Followers" />
-          <MiniStat value={p.following_count} label="Following" />
+          <MiniStat value={followers} label="Followers" onPress={() => router.push({ pathname: "/connections", params: { userId: id, tab: "followers" } })} />
+          <MiniStat value={p.following_count} label="Following" onPress={() => router.push({ pathname: "/connections", params: { userId: id, tab: "following" } })} />
         </View>
 
         {!isMe ? (
@@ -169,15 +169,15 @@ export default function PublicProfile() {
   );
 }
 
-function MiniStat({ value, label }: { value: any; label: string }) {
+function MiniStat({ value, label, onPress }: { value: any; label: string; onPress?: () => void }) {
   const { colors } = useTheme();
   return (
-    <View style={{ alignItems: "center", flex: 1 }}>
+    <Pressable style={{ alignItems: "center", flex: 1 }} onPress={onPress} disabled={!onPress}>
       <Text variant="h3">{value ?? 0}</Text>
       <Text variant="caption" color={colors.muted}>
         {label}
       </Text>
-    </View>
+    </Pressable>
   );
 }
 

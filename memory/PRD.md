@@ -867,4 +867,6 @@ Phase 2 shipped & tested: Drive tracking (My Drives list, live-GPS Record screen
 
 Phase 3 shipped & tested: Share Cards (polaroid for a car + collage for the garage via OS share sheet), Notifications Center (in-app alerts with unread bell badge), and a Theme Switcher (web's base + unlockable color themes, applied app-wide and persisted on-device).
 
-Phase 4 backlog (full parity): quests reroll/leaderboards, onboarding, followers/following lists, remaining Admin tabs, save-share-to-camera-roll, push (needs Firebase + build). See CHANGELOG.md "2026-12 (fork)" for full detail.
+Phase 4 shipped & tested: quest reroll, Leaderboards (6 boards), Followers/Following lists + follow toggle, first-run Onboarding, Save-share-to-Photos (camera roll), and the full Admin dashboard (Overview, Users, Inbox, Security, News, System). Mobile now has near-complete parity with the web app.
+
+Only remaining item: PUSH NOTIFICATIONS — requires Firebase google-services.json + a native build (Publish); cannot run in Expo Go / web preview. See CHANGELOG.md "2026-12 (fork)" for full detail.

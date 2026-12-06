@@ -1,7 +1,7 @@
 import React from "react";
 import { View, StyleSheet, Pressable } from "react-native";
 import { useRouter } from "expo-router";
-import { BookOpen, CalendarDays, Target, Route as RouteIcon, ChevronRight } from "lucide-react-native";
+import { BookOpen, CalendarDays, Target, Route as RouteIcon, ChevronRight, Trophy } from "lucide-react-native";
 import { Screen } from "@/src/components/Screen";
 import { AppHeader } from "@/src/components/AppHeader";
 import { Text } from "@/src/components/Text";
@@ -15,6 +15,7 @@ export default function Discover() {
     { icon: <BookOpen size={24} color={colors.onBrandPrimary} />, bg: colors.brandPrimary, title: "Encyclopedia", desc: "Browse makes, models and generations", href: "/encyclopedia" },
     { icon: <CalendarDays size={24} color={colors.onBrandSecondary} />, bg: colors.brandSecondary, title: "Events", desc: "Meets, shows & cars and coffee near you", href: "/events" },
     { icon: <Target size={24} color={colors.onBrandTertiary} />, bg: colors.brandTertiary, title: "Hunts", desc: "Seasonal challenges to collect special cars", href: "/hunts" },
+    { icon: <Trophy size={24} color={colors.onBrandPrimary} />, bg: colors.brandPrimary, title: "Leaderboards", desc: "See the top collectors and explorers", href: "/leaderboard" },
     { icon: <RouteIcon size={24} color={colors.onBrandSecondary} />, bg: colors.brandSecondary, title: "My Drives", desc: "Record and revisit your routes", href: "/routes" },
   ];
 

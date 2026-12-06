@@ -2341,3 +2341,17 @@ Backend: no product changes. (Note: CarRecord.original_image is required str —
 Test seeds: scripts/seed_mobile_test.py (accounts), scripts/seed_mobile_vehicle.py (1 collected Mazda MX-5 for the member).
 
 Phase 4 remaining for full parity: quests reroll + leaderboards, onboarding, followers/following lists, remaining Admin tabs (News, Security/blocked-IPs, Reports, Holidays, Dependencies, Inbox, Launch checklist, email outbox), save-share-to-camera-roll, push notifications (needs Firebase + build).
+
+## 2026-12 (fork) — Mobile Phase 4: backlog cleared (reroll, leaderboards, follows, onboarding, save-to-photos, full Admin)
+Tested GREEN (testing_agent iteration_5: 6/7 pass; fixed the 1 reported bug + seeded follow data).
+
+- Quest reroll: Home quest rows show a reroll icon (quest-reroll-<cat>) when incomplete & reroll unused → POST /api/quests/reroll.
+- Leaderboards: app/leaderboard.tsx — 6 boards (collectors/explorers/spotters/diverse/badges/quests) from GET /api/community/leaderboards; rows tap to public profile; "my rank" banner. Linked from Discover hub.
+- Followers/Following: app/connections.tsx (query params userId+tab) using GET /api/users/{id}/followers|/following with inline follow/unfollow; public profile Followers/Following stats now tap through.
+- Onboarding: app/onboarding.tsx 3-slide intro (on-device flag pg_onboarded); app/index.tsx routes first-time signed-out visitors here.
+- Save-to-Photos: src/utils/share.ts now offers Share… OR Save to Photos (expo-media-library) via an action alert; app.json gained expo-media-library + expo-location permission plugins.
+- Admin: app/admin.tsx expanded from 2 → 6 scrollable tabs. New — Inbox (content reports clear + contact + bug), Security (block/unblock IP + recent events), News (35 sources: enable toggle, delete, add), System (13-item launch checklist toggles + email-outbox counts/retry). Fixed Overview Database health dot precedence bug (backend db has no `ok` key).
+
+Installed earlier this fork: expo-location, react-native-view-shot, expo-sharing, expo-media-library, react-native-maps, expo-image-picker, lucide-react-native, react-native-svg, expo-haptics.
+
+Remaining (not built — needs your action): PUSH NOTIFICATIONS require Firebase google-services.json + a native build (Publish); cannot be validated in Expo Go / web preview.

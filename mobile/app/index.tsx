@@ -1,20 +1,29 @@
 import { Redirect } from "expo-router";
+import { useEffect, useState } from "react";
+import { View } from "react-native";
 import { useAuth } from "@/src/auth/AuthContext";
 import { Loading } from "@/src/components/Screen";
-import { View } from "react-native";
+import { storage } from "@/src/utils/storage";
+import { ONBOARDED_KEY } from "@/app/onboarding";
 import { useTheme } from "@/src/theme";
 
 export default function Index() {
-  const { ready } = useAuth();
+  const { ready, isAuthed } = useAuth();
   const { colors } = useTheme();
-  if (!ready) {
+  const [onboarded, setOnboarded] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    storage.getItem<boolean>(ONBOARDED_KEY, false).then((v) => setOnboarded(!!v));
+  }, []);
+
+  if (!ready || onboarded === null) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.surface }}>
         <Loading />
       </View>
     );
   }
-  // Guests and signed-in members both land in the app (matches the web's
-  // no-login-wall home); signed-out writes nudge toward sign-up.
+  // First-time, signed-out visitors see the intro; everyone else goes to the app.
+  if (!onboarded && !isAuthed) return <Redirect href="/onboarding" />;
   return <Redirect href="/(tabs)" />;
 }

@@ -33,6 +33,20 @@
         }
       ],
       [
+        "expo-media-library",
+        {
+          "photosPermission": "PixelGarage saves your shareable car cards to your Photos.",
+          "savePhotosPermission": "PixelGarage saves your shareable car cards to your Photos.",
+          "isAccessMediaLocationEnabled": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "PixelGarage uses your location to record the drive where you spotted a car."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "image": "./assets/images/splash-image.png",

@@ -2,7 +2,7 @@ import React, { useCallback } from "react";
 import { View, StyleSheet, Pressable, Image } from "react-native";
 import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Camera, Warehouse, Route as RouteIcon, Trophy, Check, Sparkles, ChevronRight, Compass, Bell } from "lucide-react-native";
+import { Camera, Warehouse, Route as RouteIcon, Trophy, Check, Sparkles, ChevronRight, Compass, Bell, RefreshCw } from "lucide-react-native";
 import { Screen, Loading } from "@/src/components/Screen";
 import { AppHeader } from "@/src/components/AppHeader";
 import { Card } from "@/src/components/Card";
@@ -10,7 +10,8 @@ import { Text } from "@/src/components/Text";
 import { Button } from "@/src/components/Button";
 import { useApiQuery } from "@/src/hooks/useApi";
 import { useAuth } from "@/src/auth/AuthContext";
-import { mediaUrl } from "@/src/api/client";
+import { mediaUrl, api } from "@/src/api/client";
+import { notify } from "@/src/components/notify";
 import { useTheme, space, radius } from "@/src/theme";
 
 export default function Home() {
@@ -38,6 +39,16 @@ export default function Home() {
   const vehicles = garage.data || [];
   const questsDone = (quests.data?.quests || []).filter((q: any) => q.done).length;
   const questsTotal = (quests.data?.quests || []).length;
+  const rerollUsed = !!quests.data?.reroll_used;
+
+  const reroll = async (cat: string) => {
+    try {
+      await api.post("/quests/reroll", { cat });
+      qc.invalidateQueries({ queryKey: ["/quests/today"] });
+    } catch (e: any) {
+      notify("Can't reroll", e?.message);
+    }
+  };
 
   return (
     <Screen scroll refreshing={garage.isRefetching} onRefresh={onRefresh}>
@@ -136,6 +147,11 @@ export default function Home() {
                       {q.text || q.title || q.label || "Quest"}
                     </Text>
                   </View>
+                  {!q.done && !rerollUsed ? (
+                    <Pressable testID={`quest-reroll-${q.cat}`} onPress={() => reroll(q.cat)} hitSlop={8} style={styles.rerollBtn}>
+                      <RefreshCw size={16} color={colors.muted} />
+                    </Pressable>
+                  ) : null}
                 </View>
               ))}
               {(quests.data?.quests || []).length === 0 ? (
@@ -209,6 +225,7 @@ const styles = StyleSheet.create({
   rowCenter: { flexDirection: "row", alignItems: "center" },
   sectionHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 },
   questRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
+  rerollBtn: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
   questCheck: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center" },
   recentRow: { flexDirection: "row", gap: 10 },
   recentItem: { flex: 1 },
