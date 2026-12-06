@@ -1,30 +1,20 @@
-import { View, StyleSheet, Image } from "react-native";
-
-const EXPO_PUBLIC_BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
+import { Redirect } from "expo-router";
+import { useAuth } from "@/src/auth/AuthContext";
+import { Loading } from "@/src/components/Screen";
+import { View } from "react-native";
+import { useTheme } from "@/src/theme";
 
 export default function Index() {
-  console.log(EXPO_PUBLIC_BACKEND_URL, "EXPO_PUBLIC_BACKEND_URL");
-
-  return (
-    <View style={styles.container}>
-      <Image
-        source={require("../assets/images/app-image.png")}
-        style={styles.image}
-      />
-    </View>
-  );
+  const { ready } = useAuth();
+  const { colors } = useTheme();
+  if (!ready) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.surface }}>
+        <Loading />
+      </View>
+    );
+  }
+  // Guests and signed-in members both land in the app (matches the web's
+  // no-login-wall home); signed-out writes nudge toward sign-up.
+  return <Redirect href="/(tabs)" />;
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#0c0c0c",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  image: {
-    width: "100%",
-    height: "100%",
-    resizeMode: "contain",
-  },
-});

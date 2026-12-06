@@ -26,6 +26,13 @@
     "plugins": [
       "expo-router",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "PixelGarage uses your photos so you can pick an image of a car to add to your garage.",
+          "cameraPermission": "PixelGarage uses your camera to capture the car you've spotted."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "image": "./assets/images/splash-image.png",

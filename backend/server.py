@@ -8,7 +8,7 @@ from starlette.responses import JSONResponse
 
 import auth as auth_mod
 from core.db import client, db
-from core.config import CORS_ORIGINS, BOOTSTRAP_ADMIN_EMAIL
+from core.config import CORS_ORIGINS, BOOTSTRAP_ADMIN_EMAIL, IS_LOCAL_DEV
 from routes.auth import router as auth_router
 from routes.scan import router as scan_router
 from routes.garage import router as garage_router
@@ -72,6 +72,11 @@ app.add_middleware(
     # The app itself is same-origin, so it's unaffected either way.
     allow_credentials="*" not in [o.strip() for o in CORS_ORIGINS],
     allow_origins=CORS_ORIGINS,
+    # In PREVIEW only, also allow the Emergent preview subdomains (web preview +
+    # Expo web preview) so the mobile app and browser testing can reach the API
+    # cross-origin. Native mobile builds aren't subject to CORS. Production stays
+    # locked to the explicit CORS_ORIGINS (regex is None there).
+    allow_origin_regex=r"https://[a-z0-9.\-]+\.preview\.emergentagent\.com" if IS_LOCAL_DEV else None,
     allow_methods=["*"],
     allow_headers=["*"],
 )

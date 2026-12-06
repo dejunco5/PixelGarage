@@ -2279,3 +2279,22 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
 - Added launch-checklist item "storage_quota" (Security & infra group): confirm real object-storage + DB quotas and set OBJSTORE_QUOTA_MB / DB_QUOTA_MB (currently placeholder). Checklist now 19 items.
 - Note: object-storage pressure alert NOT enabled yet — would false-fire against the placeholder quota; enable once the real number is set.
 - Verified: quota applied (endpoint total_capacity 5 GB, 0.6%), checklist item present; screenshot confirmed capacity bar. Temp admin cleaned up.
+
+## 2026-12 (fork) — Native mobile app (Expo/React Native) added — Phase 1
+Added a real native mobile app in /app/mobile reusing the SAME FastAPI+MongoDB backend. User chose: real native app (not WebView), closest-possible replication of the web app, and Admin on mobile. Product spans web + backend + mobile.
+
+Backend (additive, non-breaking):
+- routes/auth.py: mobile clients send header `X-Client-Platform: mobile`; login / demo / verify-email / mfa-verify now ALSO return the raw `session_token` in the body for the app to store in the device keychain and send as `Authorization: Bearer`. Web (no header) is unchanged — token stays HttpOnly cookie. MFA challenge id also returned in body + accepted via `X-MFA-Pending` header for mobile. Bearer requests were already CSRF-exempt.
+- server.py: CORSMiddleware gained `allow_origin_regex` for `*.preview.emergentagent.com` GATED to preview only (IS_LOCAL_DEV True in preview via APP_URL, False in prod). Production CORS stays locked to pixelgarage.net. Fixes the Expo web preview + browser testing being CORS-blocked; native apps aren't subject to CORS.
+- tests/test_mobile_auth.py: 10 passing regression tests (mobile token echo, web non-leak, bearer on session/garage/profile/admin, admin gating, invalid token).
+
+Mobile (Expo SDK 58, expo-router, @tanstack/react-query, expo-secure-store, expo-image-picker, react-native-maps, lucide-react-native):
+- Design system mirrors web: theme.ts (warm "sunset" light + "midnight" dark palettes), fonts Fredoka (headings) / VT323 (eyebrow/pixel) / Nunito (body) bundled in assets/fonts, shared UI primitives (Text, Button, Input, Card, Screen/Loading/Empty/Error, AppHeader).
+- Auth: Bearer-token AuthContext + fetch client (src/api/client.ts); screens login/register/verify/forgot/mfa; guest browsing (no login wall) matching web.
+- Tabs (custom raised-center Capture bar, router.navigate hrefs): Home (greeting, capture CTA, stats, today's quests, recent garage), Map (react-native-maps native + list fallback on web), Capture (AI scan via /recognize poll + BYOK Gemini-key prompt, Manual entry, then collect to garage), Community feed (hearts via /community/react), Garage (grid + All/Owned filter).
+- Stack screens: vehicle/[id] (details, owned toggle, notes, delete), profile (hub), settings, gemini-key (BYOK save/remove), change-password, badges (level + grid), admin (Overview stats/inbox/health + Users list with lock/unlock/grant/revoke, admin-gated).
+- iOS permission strings added to app.json for expo-image-picker (camera + photos).
+
+Status: Phase 1 complete and tested (testing_agent GREEN on all 11 mobile flows + 10/10 backend). Seeded preview test accounts in test_credentials.md.
+
+Phase 2 backlog (remaining for full web parity): Routes/drive recording + live GPS tracking, Encyclopedia, Events (+RSVP/ICS), Hunts, Quests reroll & leaderboards, public profiles + follow/unfollow, notifications center, share cards, remaining Admin tabs (News sources, Security/blocked-IPs, Reports, Holidays, Dependencies, Inbox, Launch checklist, System email outbox), themes unlock/switch UI, onboarding, push notifications (needs Firebase google-services.json + build).

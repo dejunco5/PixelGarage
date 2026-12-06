@@ -856,3 +856,11 @@ Verified by testing agent iter46: 100% frontend, all PASS, zero bugs (incl. real
 - /api/geo/* uncached lookups capped at 60 per 10 min per IP (geo_rate_events, TTL 30 min).
 - Deploy still pending first-deploy 50 ECU confirmation.
 - 2026-12-06: theme-color meta now follows active theme background (ThemeContext.jsx) so iPhone Duo folded-view side strip / browser chrome blends with the theme.
+
+---
+## Platform expansion: Native mobile app (2026-12 fork)
+PixelGarage now spans **web + backend + mobile**. A native Expo/React Native app lives in `/app/mobile`, reusing the shared FastAPI backend via token (Bearer) auth (`X-Client-Platform: mobile` → `session_token` in body). User direction: a REAL native app, closest-possible replication of the web app, with Admin included on mobile.
+
+Phase 1 shipped & tested: auth (login/register/verify/forgot/MFA), Home, Capture (AI BYOK + Manual → collect), Garage (+detail), Community feed, Map, Profile, Settings, Gemini key, Badges, Admin (Overview + Users). Brand mirrors web (sunset/midnight themes; Fredoka/VT323/Nunito fonts).
+
+Phase 2 backlog (full parity): Routes/live GPS recording, Encyclopedia, Events, Hunts, quests reroll/leaderboards, public profiles + follow, notifications center, share cards, remaining Admin tabs, themes UI, onboarding, push (needs Firebase + build). See CHANGELOG.md "2026-12 (fork)" for full detail.
