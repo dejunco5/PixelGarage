@@ -2321,3 +2321,23 @@ Social:
 Notes: live GPS + native maps only run on a device/build (web preview shows placeholders). Encyclopedia/Events are empty in the preview DB (data condition). Seeded test member has 1 demo route.
 
 Phase 3 remaining for full parity: quests reroll + leaderboards, notifications center, share cards (polaroid/collage), themes unlock/switch UI, onboarding, remaining Admin tabs (News, Security/blocked-IPs, Reports, Holidays, Dependencies, Inbox, Launch checklist, email outbox), followers/following lists, push notifications (needs Firebase + build).
+
+## 2026-12 (fork) — Mobile Phase 3: Share Cards, Notifications, Theme Switcher
+Tested GREEN (testing_agent iteration_4: themes + notifications + regression pass; share buttons verified after seed fix).
+
+Theme Switcher:
+- Rewrote `src/theme.ts` → `src/theme.tsx` into a full theme engine mirroring web lib/themes.js: THEMES registry (10 base + 8 secret), `buildPalette()` derives a full ThemeColors from a theme's {bg,primary,accent,mode} swatch (HSL parse + contrast). `ThemeProvider` (in theme.tsx, mounted in app/_layout inside AuthProvider) holds the selected theme, persists it on-device (AsyncStorage key `pg_theme_id`), and fetches GET /api/themes/unlocked. `useTheme()` now reads context (was useColorScheme); added `useThemeController()`.
+- `app/themes.tsx` swatch grid (base themes + unlocked secrets + locked secrets with lock icon); applies app-wide instantly. Entry via Settings > Appearance.
+
+Notifications Center:
+- `app/notifications.tsx`: GET /api/notifications list with lucide icon-by-name, unread dots, relative time, Mark-all (POST /notifications/read-all), tap → mark read (POST /notifications/{id}/read) + route mapping (web link → mobile route). Home header bell (`home-notifications`) shows unread badge from GET /notifications/count.
+
+Share Cards:
+- `src/components/ShareCard.tsx`: fixed-palette PolaroidCard (single car) + CollageCard (garage grid) rendered off-screen; `src/utils/share.ts` captures via react-native-view-shot → expo-sharing OS share sheet (Instagram/Messages). Web preview shows an "open on your phone" info alert (native-only) instead of crashing.
+- Share buttons: vehicle detail header (`vehicle-share`) and Garage header (`garage-share`, shown when non-empty).
+- Installed react-native-view-shot, expo-sharing, expo-media-library.
+
+Backend: no product changes. (Note: CarRecord.original_image is required str — real records always carry an image; a test seed with null images 500'd /garage until back-filled with real URLs.)
+Test seeds: scripts/seed_mobile_test.py (accounts), scripts/seed_mobile_vehicle.py (1 collected Mazda MX-5 for the member).
+
+Phase 4 remaining for full parity: quests reroll + leaderboards, onboarding, followers/following lists, remaining Admin tabs (News, Security/blocked-IPs, Reports, Holidays, Dependencies, Inbox, Launch checklist, email outbox), save-share-to-camera-roll, push notifications (needs Firebase + build).

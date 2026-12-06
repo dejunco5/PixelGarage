@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { View, StyleSheet, Pressable, Linking } from "react-native";
 import { useRouter } from "expo-router";
-import { Lock, Download, Trash2, Mail, FileText, ChevronRight, Info } from "lucide-react-native";
+import { Lock, Download, Trash2, Mail, FileText, ChevronRight, Info, Palette } from "lucide-react-native";
 import { Screen } from "@/src/components/Screen";
 import { AppHeader } from "@/src/components/AppHeader";
 import { Text } from "@/src/components/Text";
@@ -50,6 +50,10 @@ export default function Settings() {
   return (
     <Screen scroll>
       <AppHeader title="Settings" back />
+
+      <Section title="Appearance">
+        <Row icon={<Palette size={20} color={colors.onSurface} />} label="Themes" onPress={() => router.push("/themes")} testID="settings-themes" />
+      </Section>
 
       <Section title="Account">
         <Row icon={<Lock size={20} color={colors.onSurface} />} label="Change password" onPress={() => router.push("/change-password")} testID="settings-password" />

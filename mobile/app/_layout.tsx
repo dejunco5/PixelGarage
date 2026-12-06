@@ -12,7 +12,7 @@ import { StatusBar } from "expo-status-bar";
 import { ErrorBoundary } from "@/src/components/error-boundary";
 import { queryClient } from "@/src/query-client";
 import { AuthProvider } from "@/src/auth/AuthContext";
-import { useTheme } from "@/src/theme";
+import { ThemeProvider, useTheme } from "@/src/theme";
 
 LogBox.ignoreAllLogs(true);
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -39,9 +39,11 @@ export default function RootLayout() {
         <ErrorBoundary>
           <QueryClientProvider client={queryClient}>
             <AuthProvider>
-              <KeyboardProvider>
-                <ThemedShell />
-              </KeyboardProvider>
+              <ThemeProvider>
+                <KeyboardProvider>
+                  <ThemedShell />
+                </KeyboardProvider>
+              </ThemeProvider>
             </AuthProvider>
           </QueryClientProvider>
         </ErrorBoundary>

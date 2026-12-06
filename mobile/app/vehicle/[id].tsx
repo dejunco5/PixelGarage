@@ -1,13 +1,15 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { View, StyleSheet, Image, ScrollView, Pressable, TextInput } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Star, Trash2, MapPin } from "lucide-react-native";
+import { Star, Trash2, MapPin, Share2 } from "lucide-react-native";
 import { Screen, Loading, ErrorState } from "@/src/components/Screen";
 import { AppHeader } from "@/src/components/AppHeader";
 import { Card } from "@/src/components/Card";
 import { Text } from "@/src/components/Text";
 import { Button } from "@/src/components/Button";
+import { PolaroidCard, OffscreenCapture } from "@/src/components/ShareCard";
+import { shareViewRef } from "@/src/utils/share";
 import { useApiQuery } from "@/src/hooks/useApi";
 import { api, mediaUrl } from "@/src/api/client";
 import { notifyError, confirmAction } from "@/src/components/notify";
@@ -23,6 +25,16 @@ export default function VehicleDetail() {
   const [notes, setNotes] = useState("");
   const [owned, setOwned] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const polaroidRef = useRef<any>(null);
+
+  const onShare = async () => {
+    setSharing(true);
+    setTimeout(async () => {
+      await shareViewRef(polaroidRef, "Check out this car on PixelGarage");
+      setSharing(false);
+    }, 450);
+  };
 
   useEffect(() => {
     if (q.data) {
@@ -78,7 +90,16 @@ export default function VehicleDetail() {
 
   return (
     <Screen scroll>
-      <AppHeader title={`${v.make} ${v.model}`} subtitle={v.year || v.vehicle_type} back />
+      <AppHeader
+        title={`${v.make} ${v.model}`}
+        subtitle={v.year || v.vehicle_type}
+        back
+        right={
+          <Pressable testID="vehicle-share" onPress={onShare} hitSlop={8} style={[styles.shareBtn, { backgroundColor: colors.surfaceTertiary }]}>
+            <Share2 size={20} color={colors.onSurface} />
+          </Pressable>
+        }
+      />
 
       <View style={[styles.imgWrap, { backgroundColor: colors.surfaceTertiary, borderColor: colors.border }]}>
         <Image source={{ uri: mediaUrl(v.sprite_image || v.original_image) }} style={styles.img} resizeMode="cover" />
@@ -148,6 +169,9 @@ export default function VehicleDetail() {
           Remove from garage
         </Text>
       </Pressable>
+      <OffscreenCapture>
+        <PolaroidCard ref={polaroidRef} vehicle={v} />
+      </OffscreenCapture>
       <View style={{ height: 20 }} />
     </Screen>
   );
@@ -189,4 +213,5 @@ const styles = StyleSheet.create({
   knob: { width: 22, height: 22, borderRadius: 11 },
   notes: { borderWidth: 1, borderRadius: radius.md, padding: 14, minHeight: 90, textAlignVertical: "top", fontSize: 15, marginBottom: 12 },
   delete: { flexDirection: "row", alignItems: "center", justifyContent: "center", marginTop: space.lg, padding: 12 },
+  shareBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
 });

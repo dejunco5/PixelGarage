@@ -1,12 +1,14 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useState, useRef } from "react";
 import { View, StyleSheet, FlatList, Pressable, Image } from "react-native";
 import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Warehouse, Car, Star } from "lucide-react-native";
+import { Warehouse, Car, Star, Share2 } from "lucide-react-native";
 import { AppHeader } from "@/src/components/AppHeader";
 import { Text } from "@/src/components/Text";
 import { Loading, EmptyState, ErrorState } from "@/src/components/Screen";
+import { CollageCard, OffscreenCapture } from "@/src/components/ShareCard";
+import { shareViewRef } from "@/src/utils/share";
 import { useApiQuery } from "@/src/hooks/useApi";
 import { useAuth } from "@/src/auth/AuthContext";
 import { mediaUrl } from "@/src/api/client";
@@ -23,11 +25,16 @@ export default function Garage() {
 
   const canFetch = ready && !user?.is_anonymous;
   const q = useApiQuery<any[]>("/garage", { enabled: canFetch });
+  const collageRef = useRef<any>(null);
 
   const onRefresh = useCallback(() => qc.invalidateQueries({ queryKey: ["/garage"] }), [qc]);
 
   const all = q.data || [];
   const items = filter === "owned" ? all.filter((v) => v.owned) : all;
+
+  const onShareCollection = () => {
+    setTimeout(() => shareViewRef(collageRef, "My PixelGarage collection"), 450);
+  };
 
   const renderContent = () => {
     if (!canFetch) {
@@ -78,9 +85,23 @@ export default function Garage() {
   return (
     <SafeAreaView edges={["top"]} style={[styles.safe, { backgroundColor: colors.surface }]}>
       <View style={{ paddingHorizontal: space.lg }}>
-        <AppHeader title="My Garage" subtitle="Your collection" showAvatar />
+        <AppHeader
+          title="My Garage"
+          subtitle="Your collection"
+          showAvatar
+          right={
+            canFetch && all.length > 0 ? (
+              <Pressable testID="garage-share" onPress={onShareCollection} hitSlop={8} style={[styles.shareBtn, { backgroundColor: colors.surfaceTertiary }]}>
+                <Share2 size={20} color={colors.onSurface} />
+              </Pressable>
+            ) : undefined
+          }
+        />
       </View>
       <View style={styles.body}>{renderContent()}</View>
+      <OffscreenCapture>
+        <CollageCard ref={collageRef} vehicles={all} name={user?.name} total={all.length} />
+      </OffscreenCapture>
     </SafeAreaView>
   );
 }
@@ -137,4 +158,5 @@ const styles = StyleSheet.create({
   imgWrap: { aspectRatio: 1.1, width: "100%" },
   img: { width: "100%", height: "100%" },
   ownedBadge: { position: "absolute", top: 8, right: 8, width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  shareBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
 });

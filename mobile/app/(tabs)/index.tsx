@@ -2,7 +2,7 @@ import React, { useCallback } from "react";
 import { View, StyleSheet, Pressable, Image } from "react-native";
 import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Camera, Warehouse, Route as RouteIcon, Trophy, Check, Sparkles, ChevronRight, Compass } from "lucide-react-native";
+import { Camera, Warehouse, Route as RouteIcon, Trophy, Check, Sparkles, ChevronRight, Compass, Bell } from "lucide-react-native";
 import { Screen, Loading } from "@/src/components/Screen";
 import { AppHeader } from "@/src/components/AppHeader";
 import { Card } from "@/src/components/Card";
@@ -22,6 +22,7 @@ export default function Home() {
   const garage = useApiQuery<any[]>("/garage", { enabled: ready && !user?.is_anonymous });
   const routeCount = useApiQuery<{ count: number }>("/routes/count", { enabled: isAuthed });
   const quests = useApiQuery<any>("/quests/today", { enabled: isAuthed });
+  const notifCount = useApiQuery<{ unread: number }>("/notifications/count", { enabled: isAuthed, key: ["/notifications/count"] });
 
   const onRefresh = useCallback(() => {
     qc.invalidateQueries();
@@ -45,9 +46,23 @@ export default function Home() {
         subtitle={greeting}
         showAvatar
         right={
-          <Pressable testID="home-discover" onPress={() => router.push("/discover")} hitSlop={8} style={[styles.discoverBtn, { backgroundColor: colors.surfaceTertiary }]}>
-            <Compass size={22} color={colors.onSurface} />
-          </Pressable>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            {isAuthed ? (
+              <Pressable testID="home-notifications" onPress={() => router.push("/notifications")} hitSlop={8} style={[styles.discoverBtn, { backgroundColor: colors.surfaceTertiary }]}>
+                <Bell size={20} color={colors.onSurface} />
+                {(notifCount.data?.unread || 0) > 0 ? (
+                  <View style={[styles.badge, { backgroundColor: colors.error, borderColor: colors.surface }]}>
+                    <Text variant="caption" color={colors.onError} style={{ fontSize: 10, lineHeight: 13 }}>
+                      {notifCount.data!.unread > 9 ? "9+" : notifCount.data!.unread}
+                    </Text>
+                  </View>
+                ) : null}
+              </Pressable>
+            ) : null}
+            <Pressable testID="home-discover" onPress={() => router.push("/discover")} hitSlop={8} style={[styles.discoverBtn, { backgroundColor: colors.surfaceTertiary }]}>
+              <Compass size={22} color={colors.onSurface} />
+            </Pressable>
+          </View>
         }
       />
 
@@ -188,6 +203,7 @@ const styles = StyleSheet.create({
   },
   heroIcon: { width: 60, height: 60, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   discoverBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  badge: { position: "absolute", top: -3, right: -3, minWidth: 18, height: 18, borderRadius: 9, borderWidth: 1.5, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
   statsRow: { flexDirection: "row", gap: 10, marginTop: space.lg },
   stat: { flex: 1, borderWidth: 1, borderRadius: radius.lg, padding: 14, alignItems: "center" },
   rowCenter: { flexDirection: "row", alignItems: "center" },

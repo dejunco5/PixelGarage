@@ -865,4 +865,6 @@ Phase 1 shipped & tested: auth (login/register/verify/forgot/MFA), Home, Capture
 
 Phase 2 shipped & tested: Drive tracking (My Drives list, live-GPS Record screen, route detail), Discover hub (Encyclopedia list+detail, Events list+detail with interested/check-in, Hunts), and Social (public profiles with follow/unfollow, tap-through from the feed).
 
-Phase 3 backlog (full parity): quests reroll/leaderboards, notifications center, share cards, themes UI, onboarding, remaining Admin tabs, followers/following lists, push (needs Firebase + build). See CHANGELOG.md "2026-12 (fork)" for full detail.
+Phase 3 shipped & tested: Share Cards (polaroid for a car + collage for the garage via OS share sheet), Notifications Center (in-app alerts with unread bell badge), and a Theme Switcher (web's base + unlockable color themes, applied app-wide and persisted on-device).
+
+Phase 4 backlog (full parity): quests reroll/leaderboards, onboarding, followers/following lists, remaining Admin tabs, save-share-to-camera-roll, push (needs Firebase + build). See CHANGELOG.md "2026-12 (fork)" for full detail.
