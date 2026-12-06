@@ -116,6 +116,24 @@ let webpackConfig = {
         });
       }
 
+      // Tailwind v4: react-scripts hardcodes the legacy 'tailwindcss' PostCSS
+      // plugin with config:false (so it ignores postcss.config.js). Swap it for
+      // '@tailwindcss/postcss' so Tailwind v4 works under CRA/craco.
+      if (oneOfRule) {
+        oneOfRule.oneOf.forEach((rule) => {
+          if (!Array.isArray(rule.use)) return;
+          rule.use.forEach((useEntry) => {
+            if (typeof useEntry !== "object" || !useEntry.loader) return;
+            if (!/[\\/]postcss-loader[\\/]/.test(useEntry.loader)) return;
+            const po = useEntry.options && useEntry.options.postcssOptions;
+            if (!po || !Array.isArray(po.plugins)) return;
+            po.plugins = po.plugins.map((p) =>
+              p === "tailwindcss" ? "@tailwindcss/postcss" : p
+            );
+          });
+        });
+      }
+
       return webpackConfig;
     },
   },

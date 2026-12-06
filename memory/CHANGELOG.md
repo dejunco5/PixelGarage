@@ -1,5 +1,32 @@
 # Changelog
 
+## 2026-12-06f — Tailwind CSS 3 → 4 migration (web)
+Completed the final (biggest) frontend major upgrade: Tailwind 3.4.17 → 4.3.5 on the web app,
+using the compatibility path to preserve the custom design with zero visual regressions.
+- Installed tailwindcss@4.3.5 + @tailwindcss/postcss@4.3.5 + tw-animate-css; removed tailwindcss-animate.
+- src/index.css: `@tailwind` directives → `@import "tailwindcss"` + `@import "tw-animate-css"` +
+  `@config "../tailwind.config.js"` (keeps the v3 JS theme config: colors, Fredoka/VT323/Nunito
+  fonts, keyframes). Added a v4 border-color compat shim (restores v3 gray-ish default so bare
+  `border` utilities don't turn black).
+- postcss.config.js → `@tailwindcss/postcss`. KEY FIX: react-scripts hardcodes the legacy
+  'tailwindcss' PostCSS plugin with `config:false` (ignores postcss.config.js), so added a craco
+  webpack override (craco.config.js) that rewrites the postcss-loader plugin
+  'tailwindcss' → '@tailwindcss/postcss' across all oneOf rules. Had to clear node_modules/.cache
+  (stale webpack filesystem cache kept serving the old error after the fix).
+- tailwind.config.js: removed the tailwindcss-animate plugin (incompatible with v4); theme/keyframes
+  unchanged. Migrated the (unused) Shadcn calendar.jsx to react-day-picker v10 Chevron API.
+- Verified (testing agent, iteration_10): pixel-perfect across /login /home /garage /feed /settings —
+  fonts, coral theme, border-2 cards (compat shim confirmed), CTA depth, pixel background; Radix
+  dropdown/switch/focus-ring animate & style correctly via tw-animate-css; 0 console errors, no
+  webpack overlay. Pre-existing /notifications SPA 404 unrelated.
+- Changes are preview-only; user must REPUBLISH to apply to production.
+- Dependency modernization effort COMPLETE: all security vulns cleared, 28 unused packages removed,
+  safe minor-upgrade pass done, and all genuinely-upgradeable majors handled (cryptography,
+  timezonefinder, lucide-react, framer-motion, react-day-picker, react-resizable-panels,
+  @hookform/resolvers, Tailwind 4). Remaining majors are locked by emergentintegrations/litellm/
+  botocore or are low-value dev-only linters.
+
+
 ## 2026-12-06e — Stepped major upgrades: cryptography, timezonefinder + frontend cluster
 Continued the approved major-version-behind cleanup (the ones actually upgradeable by us; the
 rest are locked by emergentintegrations/litellm/botocore or dev-only).
