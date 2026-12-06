@@ -1,0 +1,177 @@
+import re
+
+from fastapi import APIRouter, HTTPException, Depends
+
+from core.cache import cached
+from core.db import db
+from core.deps import optional_user
+
+router = APIRouter()
+
+_LIST_PROJECTION = {
+    "_id": 0, "key": 1, "make": 1, "model": 1, "trim": 1, "trim_key": 1, "generation": 1,
+    "year_range": 1, "vehicle_type": 1, "fun_facts": 1, "type_key": 1,
+}
+
+_SORTS = {"name": ("make", 1), "newest": ("created_at", -1)}
+
+
+def _search_filter(q: str) -> dict:
+    q = (q or "").strip()
+    if not q:
+        return {}
+    rx = {"$regex": re.escape(q), "$options": "i"}
+    return {"$or": [{"make": rx}, {"model": rx}, {"generation": rx}]}
+
+
+def _display_trim(doc: dict) -> str:
+    """Prefer the properly-cased `trim` persisted alongside newer entries
+    (routes/vehicle.py); entries written before that field existed only have
+    the lowercased `trim_key` matching key, so approximate a display form —
+    short values are usually acronyms (GT, SE, SV), longer ones read fine
+    title-cased. Self-corrects over time as real scans repopulate `trim`."""
+    trim = (doc.get("trim") or "").strip()
+    if trim:
+        return trim
+    key = (doc.get("trim_key") or "").strip()
+    if not key:
+        return ""
+    return key.upper() if len(key) <= 3 else key.title()
+
+
+def _user_id_for_images(user: dict) -> str | None:
+    # Sprites are personal — only show one when THIS viewer has actually
+    # scanned a matching vehicle, never another user's. Guests never collect,
+    # so skip the lookup for them entirely rather than querying for nothing.
+    if not user or user.get("is_guest"):
+        return None
+    return user.get("user_id")
+
+
+def _is_toy_entry(d: dict) -> bool:
+    return d.get("type_key") == "diecast" or str(d.get("vehicle_type") or "").lower() == "diecast"
+
+
+async def _representative_images(pairs: list, user_id: str | None) -> dict:
+    """One batched aggregate for a whole page of (make, model) pairs — mirrors
+    community.py's _mm_counts, which the app already uses for exactly this
+    "look up something per item, for a whole page, in one round trip" shape."""
+    if not user_id:
+        return {}
+    pairs = [(mk, md, toy) for mk, md, toy in pairs if mk and md]
+    if not pairs:
+        return {}
+    rows = await db.car_records.aggregate([
+        {"$match": {
+            "user_id": user_id,
+            "$or": [{"make": mk, "model": md} for mk, md, _ in pairs],
+            "sprite_image": {"$nin": [None, ""]},
+        }},
+        {"$sort": {"created_at": -1}},
+        {"$group": {"_id": {"mk": "$make", "md": "$model", "toy": {"$eq": ["$vehicle_type", "Diecast"]}},
+                    "sprite_image": {"$first": "$sprite_image"}}},
+    ]).to_list(len(pairs) * 2)
+    # Toy and real versions never borrow each other's picture.
+    return {(r["_id"]["mk"], r["_id"]["md"], r["_id"]["toy"]): r["sprite_image"] for r in rows}
+
+
+@router.get("/encyclopedia")
+async def list_encyclopedia(
+    q: str = "", type: str = "all", make: str = "all", sort: str = "name",
+    skip: int = 0, limit: int = 30, user: dict = Depends(optional_user),
+):
+    limit = max(1, min(limit, 50))
+    skip = max(0, skip)
+
+    match = _search_filter(q)
+    if type != "all":
+        match["vehicle_type"] = type
+    if make != "all":
+        match["make"] = make
+
+    field, direction = _SORTS.get(sort, _SORTS["name"])
+    cursor = db.vehicle_info.find(match, _LIST_PROJECTION).sort(field, direction).skip(skip).limit(limit)
+    if sort == "name":
+        cursor = cursor.collation({"locale": "en", "strength": 2})
+    docs = await cursor.to_list(limit)
+
+    images = await _representative_images(
+        [(d.get("make"), d.get("model"), _is_toy_entry(d)) for d in docs], _user_id_for_images(user)
+    )
+    for d in docs:
+        d["trim"] = _display_trim(d)
+        d.pop("trim_key", None)
+        d["fun_fact"] = (d.pop("fun_facts", None) or [None])[0]
+        d["image"] = images.get((d.get("make"), d.get("model"), _is_toy_entry(d)))
+        d.pop("type_key", None)
+    return docs
+
+
+@router.get("/encyclopedia/suggest")
+async def suggest_encyclopedia(q: str = "", user: dict = Depends(optional_user)):
+    q = (q or "").strip()
+    if not q:
+        return []
+    rx = {"$regex": re.escape(q), "$options": "i"}
+    rows = await db.vehicle_info.find(
+        {"$or": [{"make": rx}, {"model": rx}]}, {"_id": 0, "make": 1, "model": 1}
+    ).limit(60).to_list(60)
+    ql = q.lower()
+    out, seen = [], set()
+    for r in rows:
+        mk, md = (r.get("make") or "").strip(), (r.get("model") or "").strip()
+        for candidate in (mk, f"{mk} {md}".strip()):
+            if candidate and ql in candidate.lower() and candidate.lower() not in seen:
+                out.append(candidate)
+                seen.add(candidate.lower())
+    return out[:8]
+
+
+@router.get("/encyclopedia/type-counts")
+async def encyclopedia_type_counts(q: str = "", user: dict = Depends(optional_user)):
+    async def _compute():
+        pipeline = [
+            {"$match": _search_filter(q)},
+            {"$group": {"_id": {"$ifNull": ["$vehicle_type", "Car"]}, "count": {"$sum": 1}}},
+        ]
+        rows = await db.vehicle_info.aggregate(pipeline).to_list(100)
+        counts, total = {}, 0
+        for r in rows:
+            key = r["_id"] or "Car"
+            counts[key] = counts.get(key, 0) + r["count"]
+            total += r["count"]
+        return {"total": total, "counts": counts}
+
+    return await cached(f"encyclopedia:type-counts:{(q or '').strip().lower()}", 60, _compute)
+
+
+@router.get("/encyclopedia/make-counts")
+async def encyclopedia_make_counts(q: str = "", user: dict = Depends(optional_user)):
+    async def _compute():
+        pipeline = [
+            {"$match": _search_filter(q)},
+            {"$group": {"_id": "$make", "count": {"$sum": 1}}},
+        ]
+        rows = await db.vehicle_info.aggregate(pipeline).to_list(500)
+        counts, total = {}, 0
+        for r in rows:
+            key = r["_id"] or "Unknown"
+            counts[key] = counts.get(key, 0) + r["count"]
+            total += r["count"]
+        return {"total": total, "counts": counts}
+
+    return await cached(f"encyclopedia:make-counts:{(q or '').strip().lower()}", 60, _compute)
+
+
+@router.get("/encyclopedia/{key}")
+async def get_encyclopedia_entry(key: str, user: dict = Depends(optional_user)):
+    doc = await db.vehicle_info.find_one({"key": key}, {"_id": 0})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Entry not found")
+    doc["trim"] = _display_trim(doc)
+    doc.pop("trim_key", None)
+    images = await _representative_images(
+        [(doc.get("make"), doc.get("model"), _is_toy_entry(doc))], _user_id_for_images(user)
+    )
+    doc["image"] = images.get((doc.get("make"), doc.get("model"), _is_toy_entry(doc)))
+    return doc

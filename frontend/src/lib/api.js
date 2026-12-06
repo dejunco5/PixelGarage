@@ -1,0 +1,70 @@
+import axios from "axios";
+import { toast } from "sonner";
+
+const ORIGIN = (process.env.REACT_APP_BACKEND_URL || "").replace(/\/$/, "");
+const API = `${ORIGIN}/api`;
+
+// Stored images (sprites, originals, avatars, event covers, share cards) come
+// back from the API as relative /api/media/... paths once persisted to object
+// storage (see backend/services/storage.py). In local dev the frontend and
+// backend run on different ports, so a bare relative src resolves against the
+// wrong origin — prefix it with the backend origin. Data URLs, absolute
+// http(s) URLs, and empty values pass through unchanged.
+export function mediaUrl(value) {
+  if (typeof value !== "string" || !value.startsWith("/api/media/")) return value;
+  return `${ORIGIN}${value}`;
+}
+
+const api = axios.create({
+  baseURL: API,
+  withCredentials: true,
+});
+
+// CSRF double-submit: echo the non-HttpOnly csrf_token cookie back in a header
+// on state-changing requests. Same-origin, so document.cookie can read it.
+function readCookie(name) {
+  const m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
+  return m ? decodeURIComponent(m[1]) : null;
+}
+api.interceptors.request.use((config) => {
+  const method = (config.method || "get").toLowerCase();
+  if (["post", "put", "patch", "delete"].includes(method)) {
+    const csrf = readCookie("csrf_token");
+    if (csrf) {
+      config.headers = config.headers || {};
+      config.headers["X-CSRF-Token"] = csrf;
+    }
+  }
+  return config;
+});
+
+// Nudge demo/guest users toward signing up when they attempt a write (throttled).
+let _lastDemoToast = 0;
+api.interceptors.response.use(
+  (r) => r,
+  (err) => {
+    if (err.response?.status === 403 && err.response?.data?.code === "demo_readonly") {
+      const now = Date.now();
+      if (now - _lastDemoToast > 2500) {
+        _lastDemoToast = now;
+        toast.info(err.response.data.detail || "Create a free account to do this.");
+      }
+    }
+    return Promise.reject(err);
+  }
+);
+
+export function formatApiError(detail) {
+  if (detail == null) return "Something went wrong. Please try again.";
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail))
+    return detail
+      .map((e) => (e && typeof e.msg === "string" ? e.msg : JSON.stringify(e)))
+      .filter(Boolean)
+      .join(" ");
+  if (detail && typeof detail.msg === "string") return detail.msg;
+  return String(detail);
+}
+
+export { API };
+export default api;

@@ -1,0 +1,127 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
+} from "@/components/ui/dialog";
+import { Sparkles, Camera, Trophy, Users, ArrowRight, ArrowLeft, KeyRound } from "lucide-react";
+import TourKeyStep from "@/components/TourKeyStep";
+import { useAuth } from "@/context/AuthContext";
+import api from "@/lib/api";
+import { markScrollTop } from "@/lib/scrollIntent";
+import DiscordIcon from "@/components/DiscordIcon";
+import { DISCORD_URL } from "@/lib/discord";
+
+const STEPS = [
+  { Icon: Sparkles, title: "Welcome to PixelGarage", body: "Turn the rides you spot in the wild into crisp, collectible pixel-art sprites. Here's the 20-second tour of how it works." },
+  { Icon: Camera, title: "Scan any vehicle", body: "Snap or upload a photo. AI identifies the make & model, saves the photo to your garage, and can turn it into a cel-shaded pixel sprite." },
+  { key: "gemini", Icon: KeyRound, title: "Bring your own AI key", body: "Scans run on your own Google Gemini key. A free key identifies vehicles and saves photos; turning on billing in Google also unlocks sprites." },
+  { Icon: Trophy, title: "Collect & level up", body: "Grow your garage, earn badges, tackle daily quests, and climb the community leaderboards." },
+  { Icon: Users, title: "Community, Map & Routes", body: "Share your catches, discover trending vibes, and explore located scans and driving routes on the world map." },
+];
+
+export default function WelcomeTour() {
+  const { user, setUser } = useAuth();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [i, setI] = useState(0);
+  // Everyone without a key (Owner included) sees the key step.
+  const needsKey = !!user && !user.has_gemini_key && user.scan_limit !== null;
+  const [showKeyStep, setShowKeyStep] = useState(false);
+  const steps = showKeyStep ? STEPS : STEPS.filter((s) => s.key !== "gemini");
+
+  useEffect(() => {
+    if (!open && user && !user.is_guest && user.onboarded === false) {
+      setShowKeyStep(!user.has_gemini_key && user.scan_limit !== null);
+      setOpen(true);
+    }
+  }, [user, open]);
+
+  const finish = async ({ scan = false, guide = false } = {}) => {
+    setOpen(false);
+    setUser((u) => (u ? { ...u, onboarded: true } : u));
+    try {
+      await api.post("/auth/onboarded");
+    } catch {
+      /* non-blocking */
+    }
+    if (guide) {
+      markScrollTop();
+      navigate("/guide/gemini-key");
+    } else if (scan) {
+      markScrollTop();
+      navigate("/capture");
+    }
+  };
+
+  if (!user || user.is_guest || user.onboarded !== false) return null;
+  const step = steps[i];
+  const { Icon } = step;
+  const last = i === steps.length - 1;
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => { if (!v) finish(); }}>
+      <DialogContent data-testid="welcome-tour" className="rounded-2xl border-2 border-border sm:max-w-md">
+        <DialogHeader>
+          <span className="mb-2 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+            <Icon className="h-7 w-7" />
+          </span>
+          <DialogTitle className="font-fredoka text-2xl">{step.title}</DialogTitle>
+          <DialogDescription className="font-nunito text-sm leading-relaxed">
+            {step.body}
+          </DialogDescription>
+        </DialogHeader>
+
+        {step.key === "gemini" && <TourKeyStep onOpenGuide={() => finish({ guide: true })} />}
+
+        {last && (
+          <a
+            href={DISCORD_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="welcome-tour-discord"
+            className="flex items-center justify-center gap-2 rounded-xl border-2 border-border bg-card px-4 py-2.5 font-fredoka text-sm font-semibold text-foreground transition-colors hover:border-primary"
+          >
+            <DiscordIcon className="h-4 w-4 text-[#5865F2]" /> Join the Discord
+          </a>
+        )}
+
+        <div className="mt-2 flex items-center justify-center gap-1.5">
+          {steps.map((s, idx) => (
+            <span
+              key={s.title}
+              className={`h-1.5 rounded-full transition-all ${idx === i ? "w-5 bg-primary" : "w-1.5 bg-border"}`}
+            />
+          ))}
+        </div>
+
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <button
+            data-testid="welcome-tour-skip"
+            onClick={() => finish()}
+            className="font-fredoka text-sm font-semibold text-muted-foreground hover:text-foreground"
+          >
+            Skip
+          </button>
+          <div className="flex items-center gap-2">
+            {i > 0 && (
+              <button
+                data-testid="welcome-tour-back"
+                onClick={() => setI(i - 1)}
+                className="btn-ghost-cozy flex items-center gap-1.5 px-4 py-2 text-sm"
+              >
+                <ArrowLeft className="h-4 w-4" /> Back
+              </button>
+            )}
+            <button
+              data-testid="welcome-tour-next"
+              onClick={() => (last ? (needsKey ? finish({ guide: true }) : finish({ scan: true })) : setI(i + 1))}
+              className="btn-primary-cozy flex items-center gap-1.5 px-5 py-2 text-sm"
+            >
+              {last ? (needsKey ? "Get my free key" : "Scan your first ride") : "Next"} {!last && <ArrowRight className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

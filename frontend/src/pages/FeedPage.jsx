@@ -1,0 +1,659 @@
+import { useState, useEffect, useCallback, useRef } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import {
+  Rss, Loader2, Users, Compass, LocateFixed, Award,
+  Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
+  Zap, Forklift, Mountain, CalendarDays, ToyBrick,
+  Radio, MousePointerClick, Upload, ExternalLink, Sparkles, Newspaper, BookOpen,
+} from "lucide-react";
+import api from "@/lib/api";
+import SearchBox from "@/components/SearchBox";
+import FilterSortMenu from "@/components/FilterSortMenu";
+import ActiveFilterChips from "@/components/ActiveFilterChips";
+import CategoryToggle from "@/components/CategoryToggle";
+import PageHeader from "@/components/PageHeader";
+import CommunityPanel from "@/components/CommunityPanel";
+import WeeklyChallenge from "@/components/WeeklyChallenge";
+import EventsPanel from "@/components/EventsPanel";
+import NewsPanel from "@/components/NewsPanel";
+import EncyclopediaBrowser from "@/components/EncyclopediaBrowser";
+import FeedCard from "@/components/FeedCard";
+import SceneGallery from "@/components/SceneGallery";
+import SceneShowcase from "@/components/SceneShowcase";
+import EmptyState from "@/components/EmptyState";
+import LoadError from "@/components/LoadError";
+import { SkeletonFeedGrid } from "@/components/Skeleton";
+import RoutesGrid from "@/components/RoutesGrid";
+import { ROUTE_TAGS } from "@/lib/routeTags";
+import { traitLabel } from "@/lib/vehicleTraits";
+import { paintParams, paintOptions, paintActive } from "@/lib/paintFilter";
+import { useAuth } from "@/context/AuthContext";
+import { useSignupPrompt } from "@/context/SignupPromptContext";
+import { useSettings } from "@/context/SettingsContext";
+import { useReactionStore } from "@/context/ReactionsContext";
+import { toast } from "sonner";
+import DiscordIcon from "@/components/DiscordIcon";
+import { DISCORD_URL } from "@/lib/discord";
+
+const PAGE = 24;
+
+const TYPE_ICONS = {
+  Car, Motorcycle: Bike, Scooter: Zap, Bicycle: Bike, Truck, Bus, Van: Caravan,
+  Airplane: Plane, Helicopter: Plane, Train: TrainFront, Boat: Ship, Tractor,
+  Utility: Forklift, Recreation: Mountain, Diecast: ToyBrick, Other: Layers,
+};
+
+const FEED_SORTS = [
+  { id: "newest", label: "Newest" },
+  { id: "oldest", label: "Oldest" },
+  { id: "make", label: "Make A–Z" },
+  { id: "nearest", label: "Nearest me", Icon: LocateFixed },
+];
+
+const ROUTE_SORTS = [
+  { id: "newest", label: "Newest" },
+  { id: "oldest", label: "Oldest" },
+  { id: "longest", label: "Longest" },
+  { id: "shortest", label: "Shortest" },
+  { id: "nearest", label: "Nearest me", Icon: LocateFixed },
+];
+
+const ROUTE_SOURCES = [
+  { id: "all", label: "All" },
+  { id: "live", label: "Live", Icon: Radio },
+  { id: "manual", label: "Drawn", Icon: MousePointerClick },
+  { id: "gpx", label: "GPX", Icon: Upload },
+];
+
+const ROUTE_VIBES = [{ id: "all", label: "Any vibe" }, ...ROUTE_TAGS];
+
+
+export default function FeedPage() {
+  const [searchParams] = useSearchParams();
+  const [category, setCategory] = useState(
+    searchParams.get("tab") === "routes" ? "routes" : "vehicles"
+  );
+  const [view, setView] = useState(() => {
+    const v = searchParams.get("view");
+    if (v === "discover") return "discover";
+    if (v === "events") return "events";
+    if (v === "news") return "news";
+    if (v === "encyclopedia") return "encyclopedia";
+    return "feed";
+  });
+  // Keep the view in sync with the ?view= param so tapping a spotlight
+  // notification switches to Discover even when already on the Community page.
+  useEffect(() => {
+    const v = searchParams.get("view");
+    if (v === "discover") setView("discover");
+    else if (v === "events") setView("events");
+    else if (v === "news") setView("news");
+    else if (v === "encyclopedia") setView("encyclopedia");
+    else if (v === "feed") setView("feed");
+  }, [searchParams]);
+  const [routeSearch, setRouteSearch] = useState("");
+  const [routeSort, setRouteSort] = useState("newest");
+  const [routeSource, setRouteSource] = useState("all");
+  const [routeTag, setRouteTag] = useState(searchParams.get("vibe") || "all");
+  const catchesRef = useRef(null);
+
+  const handleVibeClick = (tag) => {
+    setView("feed");
+    setCategory("routes");
+    setRouteTag(tag);
+    setTimeout(() => catchesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  };
+  const handleTraitClick = (trait) => {
+    setView("feed");
+    setCategory("vehicles");
+    setFilterTrait(trait);
+    setTimeout(() => catchesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  };
+  const handleTypeClick = (type) => {
+    setView("feed");
+    setCategory("vehicles");
+    setFilterType(type);
+    setTimeout(() => catchesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  };
+  const [items, setItems] = useState(null);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [counts, setCounts] = useState({});
+  const [total, setTotal] = useState(0);
+  const [feedRouteCount, setFeedRouteCount] = useState(null);
+  const [showHint] = useState(() => {
+    try {
+      if (sessionStorage.getItem("pg-feed-hint")) return false;
+      sessionStorage.setItem("pg-feed-hint", "1");
+      return true;
+    } catch {
+      return true;
+    }
+  });
+  const [filterType, setFilterType] = useState("all");
+  const [filterTrait, setFilterTrait] = useState(searchParams.get("trait") || "all");
+  const [traitCounts, setTraitCounts] = useState({});
+  const [traitTotal, setTraitTotal] = useState(0);
+  const [filterPaint, setFilterPaint] = useState("all");
+  const [liveryCounts, setLiveryCounts] = useState({});
+  const [colorCounts, setColorCounts] = useState({});
+  const [filterTrim, setFilterTrim] = useState("all");
+  const [trimCounts, setTrimCounts] = useState({});
+  const [trimTotal, setTrimTotal] = useState(0);
+  const [filterScene, setFilterScene] = useState("all");
+  const [sortBy, setSortBy] = useState("newest");
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const reqRef = useRef(0);
+  const [spotlight, setSpotlight] = useState({});
+  const [followingOnly, setFollowingOnly] = useState(false);
+  const fetchedFlagsRef = useRef(new Set());
+  const { user } = useAuth();
+  const { promptSignup } = useSignupPrompt();
+  const { settings } = useSettings();
+  const { seedReactions } = useReactionStore();
+  const [me, setMe] = useState(null);
+  const [, setLocating] = useState(false);
+  const navigate = useNavigate();
+
+  // Acquire the viewer's location for "Nearest me" sorting: GPS -> saved home
+  // -> gentle toast. Gated by the master location setting.
+  const acquireLocation = useCallback(() => {
+    return new Promise((resolve) => {
+      if (me) return resolve(me);
+      if (!settings.locationEnabled) {
+        toast.info("Turn on location features in Settings to sort by distance.");
+        return resolve(null);
+      }
+      const fallbackHome = () => {
+        const h = user?.home_location;
+        if (h && h.lat != null && h.lng != null) {
+          const m = { lat: h.lat, lng: h.lng };
+          setMe(m);
+          toast.info("Using your saved home location.");
+          resolve(m);
+        } else {
+          toast.error("Location unavailable — allow location access, or set a home location on your profile.");
+          resolve(null);
+        }
+      };
+      if (!navigator.geolocation) return fallbackHome();
+      setLocating(true);
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setLocating(false);
+          const m = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          setMe(m);
+          resolve(m);
+        },
+        () => {
+          setLocating(false);
+          fallbackHome();
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+      );
+    });
+  }, [me, settings.locationEnabled, user]);
+
+  const handleVehicleSort = async (val) => {
+    if (val === "nearest" && !(await acquireLocation())) return;
+    setSortBy(val);
+  };
+  const handleRouteSort = async (val) => {
+    if (val === "nearest" && !(await acquireLocation())) return;
+    setRouteSort(val);
+  };
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search.trim()), 350);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  useEffect(() => {
+    api
+      .get("/routes/feed/count")
+      .then(({ data }) => setFeedRouteCount(data.count ?? 0))
+      .catch(() => setFeedRouteCount(0));
+  }, []);
+
+  const loadCounts = useCallback(async (searchTerm) => {
+    try {
+      const { data } = await api.get(`/feed/type-counts?q=${encodeURIComponent(searchTerm || "")}`);
+      setCounts(data.counts || {});
+      setTotal(data.total || 0);
+    } catch {
+      /* ignore */
+    }
+    try {
+      const { data } = await api.get(`/feed/trait-counts?q=${encodeURIComponent(searchTerm || "")}`);
+      setTraitCounts(data.counts || {});
+      setTraitTotal(data.total || 0);
+    } catch {
+      /* ignore */
+    }
+    try {
+      const { data } = await api.get(`/feed/livery-counts?q=${encodeURIComponent(searchTerm || "")}`);
+      setLiveryCounts(data.counts || {});
+    } catch {
+      /* ignore */
+    }
+    try {
+      const { data } = await api.get(`/feed/color-counts?q=${encodeURIComponent(searchTerm || "")}`);
+      setColorCounts(data.counts || {});
+    } catch {
+      /* ignore */
+    }
+    try {
+      const { data } = await api.get(`/feed/trim-counts?q=${encodeURIComponent(searchTerm || "")}`);
+      setTrimCounts(data.counts || {});
+      setTrimTotal(data.total || 0);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const load = useCallback(
+    async (skip, searchTerm, type, sort, trait, livery, color, trim, reqId, meLoc, following, scene, cursor) => {
+      try {
+        const geo = sort === "nearest" && meLoc ? `&lat=${meLoc.lat}&lng=${meLoc.lng}` : "";
+        const foll = following ? "&following=true" : "";
+        const sc = scene ? "&scene=true" : "";
+        // Keyset pagination for the default "newest" sort: page by the last item's
+        // (created_at, id) so deep scrolls stay fast. Other sorts use skip.
+        const ks =
+          sort === "newest" && cursor?.before
+            ? `&before=${encodeURIComponent(cursor.before)}&before_id=${encodeURIComponent(cursor.beforeId || "")}`
+            : "";
+        const { data } = await api.get(
+          `/feed?limit=${PAGE}&skip=${skip}&q=${encodeURIComponent(
+            searchTerm || ""
+          )}&type=${encodeURIComponent(type)}&sort=${sort}&trait=${encodeURIComponent(
+            trait || "all"
+          )}&livery=${encodeURIComponent(livery || "all")}&color=${encodeURIComponent(color || "all")}&trim=${encodeURIComponent(trim || "all")}${geo}${foll}${sc}${ks}`
+        );
+        if (reqId != null && reqId !== reqRef.current) return; // stale response
+        seedReactions(data);
+        setHasMore(data.length === PAGE);
+        setLoadError(false);
+        setItems((prev) => (skip === 0 ? data : [...(prev || []), ...data]));
+      } catch (e) {
+        // Anonymous browsing: a 401 on a personal fetch just shows empty.
+        if (e?.response?.status !== 401 && skip === 0) setLoadError(true);
+        setItems((prev) => (skip === 0 ? [] : prev));
+      }
+    },
+    [seedReactions]
+  );
+
+  useEffect(() => {
+    const id = ++reqRef.current;
+    const p = paintParams(filterPaint);
+    load(0, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color, filterTrim, id, me, followingOnly, filterScene === "scene");
+    loadCounts(debouncedSearch);
+  }, [debouncedSearch, filterType, sortBy, filterTrait, filterPaint, filterTrim, filterScene, load, loadCounts, me, followingOnly, reloadKey]);
+
+  // Scroll to + highlight a card when arriving from the map ("view in feed").
+  // If the card isn't on the loaded page, fetch it once and prepend it.
+  const focusId = searchParams.get("focus");
+  const focusFetchedRef = useRef(null);
+  useEffect(() => {
+    if (!focusId || category !== "vehicles" || !items) return;
+    const el = document.querySelector(`[data-testid="feed-card-${focusId}"]`);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("card-focus-highlight");
+      const t = setTimeout(() => el.classList.remove("card-focus-highlight"), 2600);
+      return () => clearTimeout(t);
+    }
+    if (focusFetchedRef.current === focusId) return;
+    focusFetchedRef.current = focusId;
+    api
+      .get(`/public/scan/${focusId}`)
+      .then(({ data }) =>
+        setItems((prev) =>
+          !prev || prev.some((x) => x.id === data.id) ? prev : [data, ...prev]
+        )
+      )
+      .catch(() => {});
+  }, [focusId, category, items]);
+
+  // Deep-link from a "Scene of the Week" notification: scroll to + highlight
+  // the matching card in SceneShowcase (a Discover-view child, not part of
+  // CommunityPanel — it loads its own data async, so poll for it rather than
+  // depend on this page's `items`/`view` state). `?t=` lets a repeat click
+  // re-trigger the highlight even when the scene id hasn't changed.
+  const focusScene = searchParams.get("focusScene");
+  const focusSceneNonce = searchParams.get("t");
+  useEffect(() => {
+    if (!focusScene) return undefined;
+    let tries = 0;
+    const iv = setInterval(() => {
+      tries += 1;
+      const el = document.querySelector(`[data-testid="scene-of-week-item-${focusScene}"]`);
+      if (el && el.offsetParent !== null) {
+        clearInterval(iv);
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        el.classList.add("card-focus-highlight");
+        setTimeout(() => el.classList.remove("card-focus-highlight"), 2600);
+        return;
+      }
+      if (tries >= 24) clearInterval(iv); // give up after ~6s
+    }, 250);
+    return () => clearInterval(iv);
+  }, [focusScene, focusSceneNonce]);
+
+  // Fetch community spotlight flags (rarest / most-loved) for loaded vehicles.
+  useEffect(() => {
+    if (category !== "vehicles" || !items || items.length === 0) return;
+    const missing = items.map((i) => i.id).filter((id) => id && !fetchedFlagsRef.current.has(id));
+    if (missing.length === 0) return;
+    missing.forEach((id) => fetchedFlagsRef.current.add(id));
+    api
+      .get(`/community/spotlight-flags?ids=${missing.join(",")}`)
+      .then(({ data }) => setSpotlight((prev) => ({ ...prev, ...data })))
+      .catch(() => {});
+  }, [items, category]);
+
+
+  const loadMore = async () => {
+    setLoadingMore(true);
+    const p = paintParams(filterPaint);
+    const last = items && items.length ? items[items.length - 1] : null;
+    const cursor =
+      sortBy === "newest" && last ? { before: last.created_at, beforeId: last.id } : null;
+    await load(items.length, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color, filterTrim, ++reqRef.current, me, followingOnly, filterScene === "scene", cursor);
+    setLoadingMore(false);
+  };
+
+  const typeEntries = Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const traitEntries = Object.entries(traitCounts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const trimEntries = Object.entries(trimCounts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const liveryTotal = Object.values(liveryCounts).reduce((n, c) => n + c, 0);
+  const paintOpts = paintOptions({ liveryCounts, colorCounts, liveryTotal });
+  const searching = debouncedSearch.length > 0;
+
+  const feedVehicleSections = [
+    {
+      key: "type",
+      label: "Vehicle type",
+      value: filterType,
+      onChange: setFilterType,
+      defaultId: "all",
+      options: [
+        { id: "all", label: "All", count: total },
+        ...typeEntries.map(([t, count]) => ({ id: t, label: t, count, Icon: TYPE_ICONS[t] || Car })),
+      ],
+    },
+    ...(traitEntries.length > 0
+      ? [{
+          key: "trait",
+          label: "Traits",
+          value: filterTrait,
+          onChange: setFilterTrait,
+          defaultId: "all",
+          options: [
+            { id: "all", label: "All" },
+            { id: "__any__", label: "Any trait", count: traitTotal },
+            ...traitEntries.map(([tr, count]) => ({ id: tr, label: traitLabel(tr), count })),
+          ],
+        }]
+      : []),
+    ...(paintOpts.length > 1
+      ? [{ key: "paint", label: "Livery / Color", value: filterPaint, onChange: setFilterPaint, defaultId: "all", options: paintOpts }]
+      : []),
+    ...(trimEntries.length > 0
+      ? [{
+          key: "trim",
+          label: "Trim",
+          value: filterTrim,
+          onChange: setFilterTrim,
+          defaultId: "all",
+          options: [
+            { id: "all", label: "All" },
+            { id: "__any__", label: "Any trim", count: trimTotal, Icon: Award },
+            ...trimEntries.map(([tm, count]) => ({ id: tm, label: tm, count, Icon: Award })),
+          ],
+        }]
+      : []),
+    {
+      key: "scene",
+      label: "Background",
+      value: filterScene,
+      onChange: setFilterScene,
+      defaultId: "all",
+      options: [
+        { id: "all", label: "All" },
+        { id: "scene", label: "Scenes", Icon: Sparkles },
+      ],
+    },
+    { key: "sort", label: "Sort", value: sortBy, onChange: handleVehicleSort, defaultId: "newest", options: FEED_SORTS },
+  ];
+
+  const feedRouteSections = [
+    { key: "source", label: "Recorded via", value: routeSource, onChange: setRouteSource, defaultId: "all", options: ROUTE_SOURCES },
+    { key: "vibe", label: "Vibe", value: routeTag, onChange: setRouteTag, defaultId: "all", options: ROUTE_VIBES },
+    { key: "sort", label: "Sort", value: routeSort, onChange: handleRouteSort, defaultId: "newest", options: ROUTE_SORTS },
+  ];
+
+  return (
+    <div data-testid="feed-page">
+      <PageHeader
+        icon={Users}
+        title="Community"
+        subtitle="Fresh sprites, routes, meetups and leaderboards from drivers everywhere."
+        testid="community-header"
+      />
+
+      <a
+        href={DISCORD_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-testid="discord-cta-feed"
+        className="group mb-6 flex items-center gap-3 rounded-2xl border-2 border-b-4 border-border bg-card p-4 transition-all hover:-translate-y-0.5 hover:border-primary"
+      >
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#5865F2]/15 text-[#5865F2]">
+          <DiscordIcon className="h-6 w-6" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-fredoka text-base font-bold text-foreground">Join the Discord</p>
+          <p className="font-nunito text-sm text-muted-foreground">
+            Chat with other collectors, show off rare finds, and get help — the community lives here.
+          </p>
+        </div>
+        <ExternalLink className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+      </a>
+
+      <div
+        data-testid="community-view-toggle"
+        className="mb-8 inline-flex gap-1 rounded-2xl border-2 border-border bg-card p-1"
+      >
+        {[
+          { id: "feed", label: "Feed", Icon: Rss },
+          { id: "discover", label: "Discover", Icon: Compass },
+          { id: "events", label: "Events", Icon: CalendarDays },
+          { id: "news", label: "News", Icon: Newspaper },
+          { id: "encyclopedia", label: "Encyclopedia", Icon: BookOpen },
+        ].map((t) => {
+          const active = view === t.id;
+          return (
+            <button
+              key={t.id}
+              data-testid={`community-view-${t.id}`}
+              onClick={() => setView(t.id)}
+              className={`flex items-center gap-2 rounded-xl px-4 py-2 font-fredoka text-sm font-semibold transition-colors duration-150 ${
+                active
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              }`}
+            >
+              <t.Icon className="h-4 w-4" /> {t.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className={view === "discover" ? "" : "hidden"}>
+        <div className="mb-6">
+          <WeeklyChallenge />
+        </div>
+        <div className="mb-8">
+          <SceneShowcase />
+        </div>
+        <CommunityPanel onVibeClick={handleVibeClick} onTraitClick={handleTraitClick} onTypeClick={handleTypeClick} />
+      </div>
+
+      {view === "events" && <EventsPanel autoHost={searchParams.get("host") === "1"} />}
+
+      {view === "news" && <NewsPanel />}
+
+      {view === "encyclopedia" && <EncyclopediaBrowser />}
+
+      <div className={view === "feed" ? "" : "hidden"}>
+      <h2 ref={catchesRef} className="mb-4 scroll-mt-24 font-fredoka text-xl font-bold text-foreground">Latest catches</h2>
+
+      <div
+        data-testid="feed-sticky-controls"
+        className="sticky top-[var(--app-header-h)] z-30 -mx-4 mb-6 border-b-2 border-border/60 bg-background/95 px-4 py-3 backdrop-blur-md sm:-mx-8 sm:px-8"
+      >
+        <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
+        <CategoryToggle
+          value={category}
+          onChange={setCategory}
+          testid="feed-category"
+          counts={{ vehicles: total, routes: feedRouteCount }}
+        />
+          {user && !user.is_guest && (
+            <button
+              data-testid="feed-following-toggle"
+              onClick={() => setFollowingOnly((v) => !v)}
+              className={`flex shrink-0 items-center gap-1.5 rounded-full border-2 border-b-4 px-3.5 py-2 font-fredoka text-sm font-bold transition-transform duration-150 active:translate-y-0.5 active:border-b-2 ${
+                followingOnly
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card text-foreground hover:bg-muted"
+              }`}
+              title="Show only people you follow"
+            >
+              <Users className="h-4 w-4" />
+              Following
+            </button>
+          )}
+          <div className="w-full sm:w-64">
+            {category === "vehicles" ? (
+              <SearchBox
+                value={search}
+                onValueChange={setSearch}
+                suggestUrl="/feed/suggest"
+                placeholder="Search make or model…"
+                inputTestid="feed-search-input"
+                clearTestid="feed-search-clear"
+              />
+            ) : (
+              <SearchBox
+                value={routeSearch}
+                onValueChange={setRouteSearch}
+                suggestUrl="/routes/feed/suggest"
+                placeholder="Search route name…"
+                inputTestid="feed-route-search-input"
+                clearTestid="feed-route-search-clear"
+              />
+            )}
+          </div>
+          {category === "vehicles" ? (
+            <FilterSortMenu
+              testid="feed-filter-sort"
+              activeCount={(filterType !== "all" ? 1 : 0) + (filterTrait !== "all" ? 1 : 0) + paintActive(filterPaint) + (filterTrim !== "all" ? 1 : 0) + (filterScene !== "all" ? 1 : 0)}
+              sections={feedVehicleSections}
+            />
+          ) : (
+            <FilterSortMenu
+              testid="feed-routes-filter-sort"
+              activeCount={(routeSource !== "all" ? 1 : 0) + (routeTag !== "all" ? 1 : 0)}
+              sections={feedRouteSections}
+            />
+          )}
+        </div>
+      </div>
+
+      <ActiveFilterChips
+        sections={category === "vehicles" ? feedVehicleSections : feedRouteSections}
+        testid="feed-active-filters"
+      />
+
+      {category === "routes" ? (
+        <RoutesGrid mine={false} search={routeSearch} sort={routeSort} source={routeSource} tag={routeTag} following={followingOnly} lat={routeSort === "nearest" ? me?.lat ?? null : null} lng={routeSort === "nearest" ? me?.lng ?? null : null} />
+      ) : (
+        <>
+      {filterScene !== "scene" && !searching && (
+        <SceneGallery onOpenScenes={() => setFilterScene("scene")} />
+      )}
+
+      {loadError ? (
+        <LoadError testid="feed-load-error" what="the community" onRetry={() => { setLoadError(false); setItems(null); setReloadKey((k) => k + 1); }} />
+      ) : items === null ? (
+        <SkeletonFeedGrid count={6} />
+      ) : items.length === 0 ? (
+        searching ? (
+          <EmptyState
+            testid="feed-search-empty"
+            variant="filtered"
+            title="No matches"
+            description={`No scans match “${debouncedSearch}”.`}
+          />
+        ) : (
+          <EmptyState
+            testid="feed-empty"
+            title="The community garage is just getting started"
+            description="No rides have been scanned yet. Be the first to put a pixel-art vehicle on the board — every scan you share shows up right here for the whole community."
+          >
+            {user?.is_guest ? (
+              <button
+                data-testid="feed-empty-signup"
+                onClick={() => promptSignup("Sign up free to add the very first ride.")}
+                className="btn-primary-cozy mt-2 px-6 py-3"
+              >
+                Create free account
+              </button>
+            ) : (
+              <button
+                data-testid="feed-empty-scan-cta"
+                onClick={() => navigate("/capture")}
+                className="btn-primary-cozy mt-2 px-6 py-3"
+              >
+                Scan the first ride
+              </button>
+            )}
+          </EmptyState>
+        )
+      ) : (
+        <>
+          <div
+            data-testid="feed-grid"
+            className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 stagger-children"
+          >
+            {items.map((item, i) => (
+              <FeedCard key={item.id} item={item} spotlight={spotlight[item.id]} hint={showHint && i === 0} />
+            ))}
+          </div>
+          {hasMore && (
+            <div className="mt-8 flex justify-center">
+              <button
+                data-testid="feed-load-more"
+                onClick={loadMore}
+                disabled={loadingMore}
+                className="btn-ghost-cozy flex items-center gap-2 px-6 py-3 disabled:opacity-50"
+              >
+                {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
+                Load more
+              </button>
+            </div>
+          )}
+        </>
+      )}
+        </>
+      )}
+      </div>
+    </div>
+  );
+}

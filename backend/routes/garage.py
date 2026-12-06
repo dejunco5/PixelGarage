@@ -1,0 +1,477 @@
+from typing import List, Optional
+import re
+import base64
+
+from fastapi import APIRouter, HTTPException, Depends, Query, Request
+
+from core.db import db
+from core.deps import current_user
+from core.ratelimit import enforce_ai_rate
+from models.schemas import CarRecord, NotesUpdate, CollectRequest, OwnedUpdate
+from services.ai import strip_data_url, generate_vehicle_blurb
+from services.byok import decrypt_user_key
+from services.storage import store_value, fetch_remote_image
+import asyncio
+from services.gamification import apply_badges
+from services.users import user_is_admin
+from services.quests import evaluate_quests
+from services.hunts import evaluate_hunt
+from services.spotlights import evaluate_spotlight
+from services.search import suggest_terms
+
+router = APIRouter()
+
+_TRAIT_RE = re.compile(r"^[a-z0-9-]{1,30}$")
+MAX_TRAITS = 5
+
+
+def _clean_traits(traits):
+    """Normalize/validate user-selected trait ids (kebab-case, capped)."""
+    out = []
+    for t in (traits or []):
+        t = (t or "").strip().lower()
+        if _TRAIT_RE.match(t) and t not in out:
+            out.append(t)
+        if len(out) >= MAX_TRAITS:
+            break
+    return out
+
+_SORTS = {
+    "newest": ("created_at", -1),
+    "oldest": ("created_at", 1),
+    "make": ("make", 1),
+    "type": ("vehicle_type", 1),
+}
+
+
+def _search_filter(q: str):
+    """Index-backed full-text (whole-word) phrase search across a record's text fields."""
+    q = (q or "").strip().replace('"', "")
+    if not q:
+        return None
+    return {"$text": {"$search": f'"{q}"'}}  # quoted => phrase match (avoids OR tokenization)
+
+
+@router.post("/garage/{record_id}/collect")
+async def collect_record(
+    record_id: str,
+    req: Optional[CollectRequest] = None,
+    user: dict = Depends(current_user),
+):
+    doc = await db.car_records.find_one(
+        {"id": record_id, "user_id": user["user_id"]}, {"_id": 0}
+    )
+    if not doc:
+        raise HTTPException(status_code=404, detail="Record not found")
+
+    if req and (req.notes or "").strip():
+        from services.ai import moderate_user_text
+        allowed, reason = await moderate_user_text(
+            req.notes.strip(), "That note isn't allowed. Please edit it and try again."
+        )
+        if not allowed:
+            raise HTTPException(status_code=400, detail={"code": "note_rejected", "message": reason})
+
+    owned = bool(req.owned) if req else False
+    was_collected = bool(doc.get("collected"))
+    if not doc.get("collected"):
+        # Persist images to object storage now that this scan is permanent — keeps
+        # MongoDB documents small and avoids orphaning objects for churned scans.
+        uid = user["user_id"]
+        original_url, sprite_url = await asyncio.gather(
+            store_value(f"originals/{uid}", doc.get("original_image")),
+            store_value(f"sprites/{uid}", doc.get("sprite_image")),
+        )
+        await db.car_records.update_one(
+            {"id": record_id, "user_id": user["user_id"]},
+            {"$set": {
+                "collected": True, "owned": owned,
+                "original_image": original_url,
+                "sprite_image": sprite_url,
+            }},
+        )
+        doc["collected"] = True
+        doc["owned"] = owned
+        doc["original_image"] = original_url
+        doc["sprite_image"] = sprite_url
+
+    # Notes + traits entered on the scan-results page carry through to the garage record.
+    if req and req.notes is not None:
+        notes_val = (req.notes or "").strip() or None
+        await db.car_records.update_one(
+            {"id": record_id, "user_id": user["user_id"]}, {"$set": {"notes": notes_val}}
+        )
+        doc["notes"] = notes_val
+    if req and req.traits is not None:
+        traits_val = _clean_traits(req.traits)
+        await db.car_records.update_one(
+            {"id": record_id, "user_id": user["user_id"]}, {"$set": {"traits": traits_val}}
+        )
+        doc["traits"] = traits_val
+
+    # Recompute badges over the user's collected records + routes.
+    quest_res = await evaluate_quests(user, "scan", doc)
+    completed_quests = quest_res["completed"]
+    hunt_result = None
+    if not was_collected:
+        hunt_result = await evaluate_hunt(user, doc)
+        await evaluate_spotlight(user, doc)
+    _, new_badges, level_up = await apply_badges(user)
+
+    # Celebrate if this collected vehicle is one of the community's Rarest Finds.
+    if doc.get("collected"):
+        from routes.community import maybe_notify_rarest
+        await maybe_notify_rarest(record_id)
+
+    return {
+        "record": doc, "new_badges": new_badges, "completed_quests": completed_quests,
+        "level_up": level_up,
+        "quest_streak_milestone": quest_res["streak_milestone"],
+        "hunt_completed": bool(hunt_result and hunt_result.get("just_completed")),
+    }
+
+
+@router.put("/garage/{record_id}/notes")
+async def update_notes(record_id: str, req: NotesUpdate, user: dict = Depends(current_user)):
+    update = {}
+    if req.notes is not None:
+        notes_val = (req.notes or "").strip() or None
+        update["notes"] = notes_val
+    if req.traits is not None:
+        update["traits"] = _clean_traits(req.traits)
+    if not update:
+        raise HTTPException(status_code=400, detail="Nothing to update")
+    res = await db.car_records.update_one(
+        {"id": record_id, "user_id": user["user_id"]}, {"$set": update}
+    )
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Record not found")
+    return {"id": record_id, "notes": update.get("notes"), "traits": update.get("traits")}
+
+
+@router.put("/garage/{record_id}/owned")
+async def update_owned(record_id: str, req: OwnedUpdate, user: dict = Depends(current_user)):
+    res = await db.car_records.update_one(
+        {"id": record_id, "user_id": user["user_id"]}, {"$set": {"owned": bool(req.owned)}}
+    )
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Record not found")
+    return {"id": record_id, "owned": bool(req.owned)}
+
+
+@router.get("/garage", response_model=List[CarRecord])
+async def get_garage(
+    type: str = Query("all", alias="type"),
+    sort: str = "newest",
+    q: str = "",
+    livery: str = "",
+    color: str = "",
+    trait: str = "",
+    trim: str = "",
+    skip: int = 0,
+    limit: int = 24,
+    user: dict = Depends(current_user),
+):
+    limit = max(1, min(limit, 50))
+    skip = max(0, skip)
+    query = {"user_id": user["user_id"], "collected": {"$ne": False}}
+    lv = (livery or "").strip()
+    if lv and lv != "all":
+        query["livery"] = {"$nin": [None, ""]} if lv == "__any__" else lv
+    cl = (color or "").strip()
+    if cl and cl != "all":
+        query["color"] = cl
+    tr = (trait or "").strip()
+    if tr and tr != "all":
+        query["traits"] = {"$exists": True, "$ne": []} if tr == "__any__" else tr
+    tm = (trim or "").strip()
+    if tm and tm != "all":
+        query["trim"] = {"$nin": [None, ""]} if tm == "__any__" else tm
+    and_conds = []
+    if type and type != "all":
+        if type == "Car":
+            # Legacy records predate vehicle_type; treat missing/null as Car.
+            and_conds.append({"$or": [
+                {"vehicle_type": "Car"},
+                {"vehicle_type": None},
+                {"vehicle_type": {"$exists": False}},
+            ]})
+        else:
+            query["vehicle_type"] = type
+    sf = _search_filter(q)
+    if sf:
+        query.update(sf)  # $text at top level (uses the record_text index)
+    if and_conds:
+        query["$and"] = and_conds
+    field, direction = _SORTS.get(sort, _SORTS["newest"])
+    cursor = db.car_records.find(query, {"_id": 0})
+    if sort in ("make", "type"):
+        cursor = cursor.collation({"locale": "en", "strength": 2})  # case-insensitive A–Z
+    docs = await cursor.sort(field, direction).skip(skip).limit(limit).to_list(limit)
+    return docs
+
+
+@router.get("/garage/type-counts")
+async def garage_type_counts(q: str = "", user: dict = Depends(current_user)):
+    """Per-vehicle-type counts across the user's collected garage (respects search)."""
+    match = {"user_id": user["user_id"], "collected": {"$ne": False}}
+    sf = _search_filter(q)
+    if sf:
+        match.update(sf)
+    pipeline = [
+        {"$match": match},
+        {"$group": {"_id": {"$ifNull": ["$vehicle_type", "Car"]}, "count": {"$sum": 1}}},
+    ]
+    rows = await db.car_records.aggregate(pipeline).to_list(100)
+    counts = {}
+    total = 0
+    for r in rows:
+        key = r["_id"] or "Car"
+        counts[key] = counts.get(key, 0) + r["count"]
+        total += r["count"]
+    return {"total": total, "counts": counts}
+
+
+@router.get("/garage/livery-counts")
+async def garage_livery_counts(q: str = "", user: dict = Depends(current_user)):
+    """Per-livery counts across the user's collected liveried vehicles (respects search)."""
+    match = {"user_id": user["user_id"], "collected": {"$ne": False}, "livery": {"$nin": [None, ""]}}
+    sf = _search_filter(q)
+    if sf:
+        match.update(sf)
+    rows = await db.car_records.aggregate([
+        {"$match": match},
+        {"$group": {"_id": "$livery", "count": {"$sum": 1}}},
+    ]).to_list(200)
+    counts, total = {}, 0
+    for r in rows:
+        key = r["_id"]
+        if not key:
+            continue
+        counts[key] = counts.get(key, 0) + r["count"]
+        total += r["count"]
+    return {"total": total, "counts": counts}
+
+
+@router.get("/garage/color-counts")
+async def garage_color_counts(q: str = "", user: dict = Depends(current_user)):
+    """Per-color counts across the user's collected vehicles (respects search)."""
+    match = {"user_id": user["user_id"], "collected": {"$ne": False},
+             "color": {"$nin": [None, "", "Unknown", "unknown", "N/A", "n/a"]}}
+    sf = _search_filter(q)
+    if sf:
+        match.update(sf)
+    rows = await db.car_records.aggregate([
+        {"$match": match},
+        {"$group": {"_id": "$color", "count": {"$sum": 1}}},
+    ]).to_list(500)
+    counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
+    total = sum(counts.values())
+    return {"total": total, "counts": counts}
+
+
+@router.get("/garage/trait-counts")
+async def garage_trait_counts(q: str = "", user: dict = Depends(current_user)):
+    """Per-trait counts across the user's collected traited vehicles (respects search)."""
+    match = {"user_id": user["user_id"], "collected": {"$ne": False}, "traits": {"$exists": True, "$ne": []}}
+    sf = _search_filter(q)
+    if sf:
+        match.update(sf)
+    rows = await db.car_records.aggregate([
+        {"$match": match},
+        {"$unwind": "$traits"},
+        {"$group": {"_id": "$traits", "count": {"$sum": 1}}},
+    ]).to_list(500)
+    counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
+    total = await db.car_records.count_documents(match)
+    return {"total": total, "counts": counts}
+
+
+@router.get("/garage/trim-counts")
+async def garage_trim_counts(q: str = "", user: dict = Depends(current_user)):
+    """Per-trim counts across the user's collected vehicles that have a trim (respects search)."""
+    match = {"user_id": user["user_id"], "collected": {"$ne": False},
+             "trim": {"$nin": [None, "", "Unknown", "unknown", "N/A", "n/a"]}}
+    sf = _search_filter(q)
+    if sf:
+        match.update(sf)
+    rows = await db.car_records.aggregate([
+        {"$match": match},
+        {"$group": {"_id": "$trim", "count": {"$sum": 1}}},
+    ]).to_list(500)
+    counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
+    total = sum(counts.values())
+    return {"total": total, "counts": counts}
+
+
+@router.get("/garage/suggest")
+async def garage_suggest(q: str = "", user: dict = Depends(current_user)):
+    # NOTE: keep this route declared BEFORE /garage/{record_id} so "suggest"
+    # is not captured as a record id.
+    return await suggest_terms(q, {"user_id": user["user_id"], "collected": {"$ne": False}})
+
+
+@router.get("/garage/shareable")
+async def garage_shareable(user: dict = Depends(current_user)):
+    # NOTE: declared BEFORE /garage/{record_id}. Lightweight list (sprite thumbs,
+    # no source photos) for the "Share my garage" collage picker.
+    docs = await db.car_records.find(
+        {"user_id": user["user_id"], "collected": {"$ne": False},
+         "sprite_image": {"$nin": [None, ""]}},
+        {"_id": 0, "id": 1, "make": 1, "model": 1, "year": 1,
+         "vehicle_type": 1, "color": 1, "sprite_image": 1},
+    ).sort("created_at", -1).to_list(200)
+    return docs
+
+
+
+@router.get("/garage/{record_id}/blurb")
+async def vehicle_blurb(record_id: str, request: Request, user: dict = Depends(current_user)):
+    """Lazily generate (and cache) a short paragraph about THIS specific vehicle,
+    from its scanned photo. Independent of the /vehicle-info summary."""
+    doc = await db.car_records.find_one(
+        {"id": record_id, "user_id": user["user_id"]}, {"_id": 0}
+    )
+    if not doc:
+        raise HTTPException(status_code=404, detail="Record not found")
+    if doc.get("vehicle_blurb"):
+        return {"blurb": doc["vehicle_blurb"]}
+    # Don't spend AI credits generating for read-only demo guests.
+    if user.get("is_guest"):
+        return {"blurb": ""}
+
+    img = doc.get("original_image") or ""
+    clean_b64 = None
+    if img.startswith("data:") or (img and not img.startswith("http")):
+        clean_b64 = strip_data_url(img)
+    elif img.startswith("http"):
+        # SSRF-hardened: public host only, IP-pinned, no redirects (see storage).
+        res = await fetch_remote_image(img, timeout=15)
+        if res:
+            clean_b64 = base64.b64encode(res[0]).decode("utf-8")
+    if not clean_b64:
+        return {"blurb": ""}
+
+    # AI write-ups use the user's own key.
+    user_key = decrypt_user_key(user)
+    if not user_key:
+        return {"blurb": ""}
+    await enforce_ai_rate(user["user_id"], request)
+    blurb = await generate_vehicle_blurb(clean_b64, doc, api_key=user_key)
+    if blurb:
+        # Moderate AI-generated text before it's stored/shown publicly (feed/profile).
+        from services.ai import moderate_user_text
+        allowed, _ = await moderate_user_text(blurb, "")
+        if not allowed:
+            blurb = ""
+    if blurb:
+        await db.car_records.update_one(
+            {"id": record_id, "user_id": user["user_id"]}, {"$set": {"vehicle_blurb": blurb}}
+        )
+    return {"blurb": blurb}
+
+
+_SPRITE_TASKS = set()
+_SPRITE_STALE_SEC = 180
+
+
+def _later_background(doc: dict) -> dict:
+    if doc.get("bg_mode") == "scene" and doc.get("bg_setting"):
+        return {"mode": "scene", "setting": doc.get("bg_setting"), "vibe": doc.get("bg_vibe")}
+    return {"mode": "default"}
+
+
+async def _make_sprite_later(doc: dict, user: dict, api_key: Optional[str]):
+    from datetime import datetime, timezone
+    from services.ai import generate_sprite
+    from services.gemini_client import ImageBillingRequired, UserKeyProblem
+    from services.storage import load_bytes_mime_sync
+    rid, uid = doc["id"], user["user_id"]
+    status, sprite_url, sprite_error = "failed", None, None
+    try:
+        loaded = await asyncio.to_thread(load_bytes_mime_sync, doc.get("original_image"))
+        if loaded:
+            img_b64 = base64.b64encode(loaded[0]).decode()
+            sprite = await generate_sprite(img_b64, doc, _later_background(doc), api_key=api_key)
+            if sprite and sprite.get("sprite"):
+                from services.storage import store_if
+                fresh = await db.car_records.find_one({"id": rid, "user_id": uid}, {"_id": 0, "collected": 1}) or {}
+                sprite_url = await store_if(fresh.get("collected"), f"sprites/{uid}", sprite["sprite"])
+                status = "ok"
+    except UserKeyProblem as kp:
+        status, sprite_error = "key_problem", str(kp)
+    except ImageBillingRequired:
+        status = "needs_billing"
+        await db.users.update_one({"user_id": uid}, {"$set": {
+            "sprites_billing_off": True, "sprites_checked_at": datetime.now(timezone.utc).isoformat()}})
+    except Exception as e:  # noqa: BLE001 — record the failure on the vehicle
+        import logging
+        logging.getLogger("garage").error("Sprite-later failed for %s: %s", rid, e)
+    update = {"sprite_status": status, "sprite_error": sprite_error}
+    if sprite_url:
+        update["sprite_image"] = sprite_url
+        await db.users.update_one({"user_id": uid}, {"$unset": {"sprites_billing_off": "", "sprites_checked_at": ""}})
+    await db.car_records.update_one({"id": rid, "user_id": uid}, {"$set": update, "$unset": {"sprite_started_at": ""}})
+
+
+@router.post("/garage/{record_id}/sprite")
+async def make_sprite_later(record_id: str, request: Request, user: dict = Depends(current_user)):
+    """Turn a saved photo-only vehicle into a pixel sprite (runs in the background;
+    poll GET /garage/{id} until sprite_status leaves "generating")."""
+    from datetime import datetime, timezone, timedelta
+    doc = await db.car_records.find_one({"id": record_id, "user_id": user["user_id"]}, {"_id": 0})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Record not found")
+    if doc.get("sprite_image"):
+        return {"status": "ok"}
+    if str(doc.get("vehicle_type") or "None") == "None" or not doc.get("original_image"):
+        raise HTTPException(status_code=400, detail="This scan has no vehicle photo to draw from.")
+    api_key = decrypt_user_key(user)
+    if not api_key:
+        raise HTTPException(status_code=403, detail={
+            "code": "own_key_required", "message": "Add your own Gemini API key in Settings to make sprites."})
+    await enforce_ai_rate(user["user_id"], request)
+    now = datetime.now(timezone.utc)
+    stale = (now - timedelta(seconds=_SPRITE_STALE_SEC)).isoformat()
+    claimed = await db.car_records.update_one(
+        {"id": record_id, "user_id": user["user_id"], "$or": [
+            {"sprite_status": {"$ne": "generating"}}, {"sprite_started_at": {"$lt": stale}}]},
+        {"$set": {"sprite_status": "generating", "sprite_started_at": now.isoformat()}},
+    )
+    if claimed.modified_count == 1:
+        task = asyncio.create_task(_make_sprite_later(doc, dict(user), api_key))
+        _SPRITE_TASKS.add(task)
+        task.add_done_callback(_SPRITE_TASKS.discard)
+    return {"status": "generating"}
+
+
+@router.get("/garage/{record_id}", response_model=CarRecord)
+async def get_record(record_id: str, user: dict = Depends(current_user)):
+    doc = await db.car_records.find_one({"id": record_id, "user_id": user["user_id"]}, {"_id": 0})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Record not found")
+    return doc
+
+
+@router.delete("/garage/{record_id}")
+async def delete_record(record_id: str, user: dict = Depends(current_user)):
+    # Owners delete their own; admins may delete anyone's vehicle.
+    q = {"id": record_id} if user_is_admin(user) else {"id": record_id, "user_id": user["user_id"]}
+    doc = await db.car_records.find_one(q, {"_id": 0, "user_id": 1, "original_image": 1, "sprite_image": 1, "share_id": 1})
+    res = await db.car_records.delete_one(q)
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Record not found")
+    from services.storage import delete_values
+    await delete_values([doc.get("original_image"), doc.get("sprite_image")])
+    from routes.share import purge_share_renders
+    owner = await db.users.find_one({"user_id": doc.get("user_id") or user["user_id"]}, {"_id": 0, "garage_share_id": 1}) or {}
+    keys = [f"polaroid:{doc['share_id']}"] if doc.get("share_id") else []
+    if owner.get("garage_share_id"):
+        keys.append(f"collage:{owner['garage_share_id']}")  # re-rendered without this vehicle
+    if keys:
+        await purge_share_renders({"key": {"$in": keys}})
+    # Clear any open flags on the now-deleted vehicle so admin report counts stay accurate.
+    await db.content_reports.delete_many({"target_type": "vehicle", "target_id": record_id})
+    # Recompute badges after deletion.
+    await apply_badges(user)
+    return {"deleted": True}

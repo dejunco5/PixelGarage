@@ -1,0 +1,544 @@
+"""Real-world vehicle events: any signed-in user can create an event (Cars &
+Coffee, shows, meets, track days, cruises...), others discover them on the map /
+a list, mark themselves Interested, and report bad ones. Admins moderate.
+
+Backend + data model only — the UI is designed separately. Public read
+endpoints use optional auth so demo/guests can browse but not create."""
+import math
+import uuid
+from datetime import datetime, timezone, timedelta
+
+from dateutil.relativedelta import relativedelta
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import Response as FastAPIResponse
+
+import auth as auth_mod
+from core.db import db
+from core.deps import current_user
+from services.users import user_is_admin
+from services.notifications import notify_event_interest
+from services.gamification import apply_badges
+from services.ai import fuzz_coord
+from models.schemas import EventCreate, EventUpdate, EventCheckin
+
+router = APIRouter()
+
+_STEP = {"daily": timedelta(days=1), "weekly": timedelta(days=7), "biweekly": timedelta(days=14)}
+CHECKIN_LEAD = timedelta(hours=1)   # check-in opens 1h before start
+GEO_RADIUS_KM = 1.0                 # within this range → verified check-in
+
+_TF = None
+
+
+def _event_tz(lat, lng):
+    """Best-effort IANA timezone for an event's coordinates (offline lookup).
+    Returns None if it can't be resolved, so the client falls back to the
+    viewer's local time."""
+    global _TF
+    try:
+        if _TF is None:
+            from timezonefinder import TimezoneFinder
+            _TF = TimezoneFinder()
+        return _TF.timezone_at(lat=float(lat), lng=float(lng))
+    except Exception:
+        return None
+
+
+async def _store_cover(user_id, value):
+    """Validate + push a base64 data-URL cover image to object storage; pass
+    through non-data values (already-hosted URLs)."""
+    if isinstance(value, str) and value.startswith("data:"):
+        from services.images import validate_image
+        validate_image(value, "cover image")
+        from services.ai import moderate_image_or_raise
+        await moderate_image_or_raise(value, "cover image")
+        from services.storage import store_value
+        return await store_value(f"events/{user_id}", value)
+    return value
+
+
+async def optional_user(request: Request):
+    try:
+        return await auth_mod.get_current_user(request, db)
+    except HTTPException:
+        return None
+
+
+def _parse_dt(s: str) -> datetime:
+    try:
+        dt = datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid date/time format.")
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def _haversine_km(lat1, lng1, lat2, lng2):
+    R = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dphi = math.radians(lat2 - lat1)
+    dl = math.radians(lng2 - lng1)
+    a = math.sin(dphi / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+
+def _dt(s):
+    if not s:
+        return None
+    try:
+        d = datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+    except Exception:
+        return None
+    return d.replace(tzinfo=timezone.utc) if d.tzinfo is None else d.astimezone(timezone.utc)
+
+
+def _advance(dt, freq):
+    if freq == "monthly":
+        return dt + relativedelta(months=1)
+    return dt + _STEP.get(freq, timedelta(days=7))
+
+
+def _occurrence(doc, now=None):
+    """Return (start_iso, end_iso, is_past) for the NEXT occurrence.
+
+    Non-recurring events use their stored start/end. Recurring events roll
+    forward to the next occurrence whose end is >= now; when the series has
+    passed its recurrence_until, the event is considered fully past."""
+    now = now or datetime.now(timezone.utc)
+    start = _dt(doc.get("start_at"))
+    end = _dt(doc.get("end_at"))
+    freq = doc.get("recurrence") or "none"
+    if not start:
+        return doc.get("start_at"), doc.get("end_at"), True
+    if freq == "none":
+        eff_end = end or start
+        return start.isoformat(), (end.isoformat() if end else None), eff_end < now
+    until = _dt(doc.get("recurrence_until"))
+    duration = (end - start) if end else None
+    occ = start
+    guard = 0
+    while guard < 3000:
+        occ_end = (occ + duration) if duration else occ
+        if occ_end >= now:
+            break
+        occ = _advance(occ, freq)
+        guard += 1
+    if until and occ > until:
+        # No future occurrence remains — series has ended.
+        last = start
+        while True:
+            nxt = _advance(last, freq)
+            if nxt > until:
+                break
+            last = nxt
+        last_end = (last + duration) if duration else last
+        return last.isoformat(), (last_end.isoformat() if duration else None), True
+    occ_end = (occ + duration) if duration else None
+    return occ.isoformat(), (occ_end.isoformat() if occ_end else None), False
+
+
+async def _public(doc: dict, viewer_id):
+    d = {k: v for k, v in doc.items() if k != "_id"}
+    d["interested_count"] = await db.event_interest.count_documents({"event_id": doc["id"]})
+    d["is_interested"] = bool(viewer_id) and (
+        await db.event_interest.find_one(
+            {"event_id": doc["id"], "user_id": viewer_id}, {"_id": 1}
+        )
+        is not None
+    )
+    d["is_mine"] = bool(viewer_id) and doc.get("creator_id") == viewer_id
+    d["recurrence"] = doc.get("recurrence") or "none"
+    d["recurrence_until"] = doc.get("recurrence_until")
+    next_start, next_end, is_past = _occurrence(doc)
+    d["next_start_at"] = next_start
+    d["next_end_at"] = next_end
+    d["is_recurring"] = d["recurrence"] != "none"
+    d["is_past"] = is_past
+
+    now = datetime.now(timezone.utc)
+    start = _dt(next_start)
+    end = _dt(next_end) or (start + timedelta(hours=2) if start else None)
+    d["is_happening"] = bool(start and end and start <= now <= end)
+    d["can_checkin"] = bool(start and end and (start - CHECKIN_LEAD) <= now <= end)
+    occ_date = start.date().isoformat() if start else None
+    d["occurrence_date"] = occ_date
+
+    ci_q = {"event_id": doc["id"], "occurrence_date": occ_date}
+    d["checkin_count"] = await db.event_checkins.count_documents(ci_q)
+    d["is_checked_in"] = bool(viewer_id) and (
+        await db.event_checkins.find_one({**ci_q, "user_id": viewer_id}, {"_id": 1}) is not None
+    )
+    d["checkins"] = await db.event_checkins.find(
+        ci_q, {"_id": 0, "user_name": 1, "user_picture": 1, "verified": 1}
+    ).sort("checked_in_at", -1).limit(8).to_list(8)
+    return d
+
+
+def _validate_times(start_at, end_at):
+    start = _parse_dt(start_at)
+    end = _parse_dt(end_at) if end_at else None
+    if end and end < start:
+        raise HTTPException(status_code=400, detail="Event end must be after its start.")
+    return start.isoformat(), (end.isoformat() if end else None)
+
+
+def _apply_precision(loc: dict) -> dict:
+    """When a host chooses 'obscured', fuzz the coords (~500m) and drop the exact
+    street address so only an approximate area is published. 'exact' is stored
+    verbatim. Mirrors the scan location-precision behaviour."""
+    prec = (loc.get("precision") or "exact").lower()
+    if prec == "obscured":
+        flat, flng = fuzz_coord(loc["lat"], loc["lng"])
+        return {"name": loc.get("name"), "lat": flat, "lng": flng,
+                "address": None, "precision": "obscured"}
+    return {"name": loc.get("name"), "lat": loc["lat"], "lng": loc["lng"],
+            "address": loc.get("address"), "precision": "exact"}
+
+
+@router.post("/events")
+async def create_event(req: EventCreate, user: dict = Depends(current_user)):
+    start_iso, end_iso = _validate_times(req.start_at, req.end_at)
+    now = datetime.now(timezone.utc).isoformat()
+    ev_title = req.title.strip()
+    ev_desc = (req.description or "").strip() or None
+    from services.ai import moderate_user_text
+    allowed, reason = await moderate_user_text(
+        ev_title, "That event title isn't allowed. Please edit it and try again."
+    )
+    if not allowed:
+        raise HTTPException(status_code=400, detail=reason)
+    if ev_desc:
+        allowed, reason = await moderate_user_text(
+            ev_desc, "Those event details aren't allowed. Please edit them and try again."
+        )
+        if not allowed:
+            raise HTTPException(status_code=400, detail=reason)
+    until_iso = None
+    if req.recurrence and req.recurrence != "none" and req.recurrence_until:
+        d = _dt(req.recurrence_until)
+        until_iso = d.isoformat() if d else None
+    doc = {
+        "id": f"evt_{uuid.uuid4().hex[:12]}",
+        "creator_id": user["user_id"],
+        "creator_name": user.get("name") or "A driver",
+        "creator_picture": user.get("picture"),
+        "title": ev_title,
+        "description": ev_desc,
+        "type": req.type,
+        "location": _apply_precision(req.location.model_dump()),
+        "event_tz": _event_tz(req.location.lat, req.location.lng),
+        "start_at": start_iso,
+        "end_at": end_iso,
+        "url": (req.url or "").strip() or None,
+        "cover_image": await _store_cover(user["user_id"], req.cover_image),
+        "recurrence": req.recurrence or "none",
+        "recurrence_until": until_iso,
+        "status": "active",
+        "created_at": now,
+        "updated_at": now,
+    }
+    await db.events.insert_one(doc)
+    _, new_badges, _lvl = await apply_badges(user)
+    result = await _public(doc, user["user_id"])
+    result["new_badges"] = new_badges
+    return result
+
+
+@router.get("/events")
+async def list_events(
+    scope: str = Query("upcoming", pattern="^(upcoming|past|all|mine)$"),
+    type: str = Query(""),
+    lat: float | None = None,
+    lng: float | None = None,
+    radius_km: float | None = None,
+    limit: int = Query(60, le=200),
+    user: dict = Depends(optional_user),
+):
+    viewer_id = user["user_id"] if user else None
+    q: dict = {"status": "active", "owner_locked": {"$ne": True}}
+    if scope == "mine":
+        if not viewer_id:
+            return {"events": []}
+        q = {"creator_id": viewer_id, "status": {"$ne": "hidden"}}
+    if type:
+        q["type"] = {"$in": [t for t in type.split(",") if t]}
+
+    docs = await db.events.find(q).limit(500).to_list(500)
+
+    # Compute the next occurrence for each event (recurrence-aware) and filter by scope.
+    now = datetime.now(timezone.utc)
+    enriched = []
+    for d in docs:
+        ns, ne, is_past = _occurrence(d, now)
+        d["_ns"] = ns
+        d["_past"] = is_past
+        if scope == "upcoming" and is_past:
+            continue
+        if scope == "past" and not is_past:
+            continue
+        enriched.append(d)
+
+    if lat is not None and lng is not None:
+        for d in enriched:
+            loc = d.get("location") or {}
+            d["_dist"] = _haversine_km(lat, lng, loc.get("lat", 0), loc.get("lng", 0))
+        if radius_km:
+            enriched = [d for d in enriched if d.get("_dist", 1e9) <= radius_km]
+        enriched.sort(key=lambda d: d.get("_dist", 1e9))
+    else:
+        enriched.sort(key=lambda d: d.get("_ns") or "", reverse=(scope == "past"))
+
+    enriched = enriched[:limit]
+    out = []
+    for d in enriched:
+        for k in ("_dist", "_ns", "_past"):
+            d.pop(k, None)
+        out.append(await _public(d, viewer_id))
+    return {"events": out}
+
+
+@router.get("/events/map")
+async def events_map(user: dict = Depends(optional_user)):
+    """Lightweight upcoming-event pins for the map (recurrence-aware)."""
+    now = datetime.now(timezone.utc)
+    docs = await db.events.find(
+        {"status": "active", "owner_locked": {"$ne": True}},
+        {"_id": 0, "id": 1, "title": 1, "type": 1, "location": 1,
+         "start_at": 1, "end_at": 1, "recurrence": 1, "recurrence_until": 1},
+    ).limit(500).to_list(500)
+    pins = []
+    for d in docs:
+        loc = d.get("location") or {}
+        if loc.get("lat") is None or loc.get("lng") is None:
+            continue
+        ns, _, is_past = _occurrence(d, now)
+        if is_past:
+            continue
+        pins.append({
+            "id": d["id"], "title": d.get("title"), "type": d.get("type"),
+            "lat": loc["lat"], "lng": loc["lng"], "start_at": ns,
+            "recurrence": d.get("recurrence") or "none",
+            "precision": loc.get("precision") or "exact",
+        })
+    return pins
+
+
+@router.get("/events/{event_id}")
+async def get_event(event_id: str, user: dict = Depends(optional_user)):
+    doc = await db.events.find_one({"id": event_id})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Event not found.")
+    viewer_id = user["user_id"] if user else None
+    if (doc.get("status") == "hidden" or doc.get("owner_locked")) and not (
+        user and (user_is_admin(user) or doc.get("creator_id") == viewer_id)
+    ):
+        raise HTTPException(status_code=404, detail="Event not found.")
+    return await _public(doc, viewer_id)
+
+
+@router.put("/events/{event_id}")
+async def update_event(event_id: str, req: EventUpdate, user: dict = Depends(current_user)):
+    doc = await db.events.find_one({"id": event_id})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Event not found.")
+    if doc.get("creator_id") != user["user_id"] and not user_is_admin(user):
+        raise HTTPException(status_code=403, detail="You can only edit your own events.")
+
+    updates = {}
+    data = req.model_dump(exclude_unset=True)
+    if "location" in data and data["location"] is not None:
+        updates["location"] = _apply_precision(req.location.model_dump())
+        updates["event_tz"] = _event_tz(req.location.lat, req.location.lng)
+    for f in ("title", "description", "type", "url", "cover_image"):
+        if f in data:
+            v = data[f]
+            if f == "cover_image":
+                v = await _store_cover(user["user_id"], v)
+            v = v.strip() if isinstance(v, str) else v
+            if f in ("title", "description") and isinstance(v, str) and v:
+                from services.ai import moderate_user_text
+                msg = ("That event title isn't allowed. Please edit it and try again."
+                       if f == "title" else
+                       "Those event details aren't allowed. Please edit them and try again.")
+                allowed, reason = await moderate_user_text(v, msg)
+                if not allowed:
+                    raise HTTPException(status_code=400, detail=reason)
+            updates[f] = v
+    if "start_at" in data or "end_at" in data:
+        start_iso, end_iso = _validate_times(
+            data.get("start_at", doc["start_at"]), data.get("end_at", doc.get("end_at"))
+        )
+        updates["start_at"] = start_iso
+        updates["end_at"] = end_iso
+    if "recurrence" in data and data["recurrence"] is not None:
+        updates["recurrence"] = data["recurrence"]
+    if "recurrence_until" in data:
+        d = _dt(data["recurrence_until"]) if data["recurrence_until"] else None
+        updates["recurrence_until"] = d.isoformat() if d else None
+    # A non-recurring event must not keep a stale until date.
+    if updates.get("recurrence") == "none":
+        updates["recurrence_until"] = None
+    if updates:
+        updates["updated_at"] = datetime.now(timezone.utc).isoformat()
+        await db.events.update_one({"id": event_id}, {"$set": updates})
+    fresh = await db.events.find_one({"id": event_id})
+    return await _public(fresh, user["user_id"])
+
+
+def _ics_dt(iso):
+    d = _dt(iso)
+    return d.strftime("%Y%m%dT%H%M%SZ") if d else ""
+
+
+def _ics_escape(s):
+    return (str(s or "")
+            .replace("\\", "\\\\").replace(";", "\\;")
+            .replace(",", "\\,").replace("\n", "\\n"))
+
+
+@router.get("/events/{event_id}/ics")
+async def event_ics(event_id: str, user: dict = Depends(optional_user)):
+    doc = await db.events.find_one({"id": event_id})
+    if not doc or doc.get("status") == "hidden" or doc.get("owner_locked"):
+        raise HTTPException(status_code=404, detail="Event not found.")
+    start = _dt(doc.get("start_at"))
+    end = _dt(doc.get("end_at")) or (start + timedelta(hours=2) if start else None)
+    loc = doc.get("location") or {}
+    loc_str = loc.get("address") or loc.get("name") or ""
+    lines = [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//PixelGarage//Events//EN",
+        "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+        f"UID:{doc['id']}@pixelgarage",
+        f"DTSTAMP:{_ics_dt(datetime.now(timezone.utc).isoformat())}",
+        f"DTSTART:{_ics_dt(doc.get('start_at'))}",
+    ]
+    if end:
+        lines.append(f"DTEND:{_ics_dt(end.isoformat())}")
+    freq = doc.get("recurrence") or "none"
+    if freq != "none":
+        rmap = {"daily": "DAILY", "weekly": "WEEKLY", "biweekly": "WEEKLY", "monthly": "MONTHLY"}
+        rule = f"FREQ={rmap[freq]}"
+        if freq == "biweekly":
+            rule += ";INTERVAL=2"
+        until = _dt(doc.get("recurrence_until"))
+        if until:
+            rule += f";UNTIL={until.strftime('%Y%m%dT%H%M%SZ')}"
+        lines.append(f"RRULE:{rule}")
+    lines += [
+        f"SUMMARY:{_ics_escape(doc.get('title'))}",
+        f"DESCRIPTION:{_ics_escape(doc.get('description'))}",
+        f"LOCATION:{_ics_escape(loc_str)}",
+    ]
+    if doc.get("url"):
+        lines.append(f"URL:{_ics_escape(doc['url'])}")
+    lines += ["END:VEVENT", "END:VCALENDAR"]
+    body = "\r\n".join(lines) + "\r\n"
+    fname = (doc.get("title") or "event").lower()
+    fname = "".join(c if c.isalnum() else "_" for c in fname)[:40] or "event"
+    return FastAPIResponse(
+        content=body,
+        media_type="text/calendar",
+        headers={"Content-Disposition": f'attachment; filename="{fname}.ics"'},
+    )
+
+
+@router.delete("/events/{event_id}")
+async def delete_event(event_id: str, user: dict = Depends(current_user)):
+    doc = await db.events.find_one({"id": event_id}, {"_id": 0, "creator_id": 1})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Event not found.")
+    if doc.get("creator_id") != user["user_id"] and not user_is_admin(user):
+        raise HTTPException(status_code=403, detail="You can only delete your own events.")
+    await db.events.delete_one({"id": event_id})
+    await db.event_interest.delete_many({"event_id": event_id})
+    await db.event_checkins.delete_many({"event_id": event_id})
+    # Clear any open flags on the now-deleted event so admin report counts stay accurate.
+    await db.content_reports.delete_many({"target_type": "event", "target_id": event_id})
+    return {"deleted": True}
+
+
+@router.post("/events/{event_id}/checkin")
+async def checkin_event(event_id: str, req: EventCheckin, user: dict = Depends(current_user)):
+    doc = await db.events.find_one({"id": event_id})
+    if not doc or doc.get("status") == "hidden":
+        raise HTTPException(status_code=404, detail="Event not found.")
+    now = datetime.now(timezone.utc)
+    ns, ne, _ = _occurrence(doc, now)
+    start = _dt(ns)
+    end = _dt(ne) or (start + timedelta(hours=2) if start else None)
+    if not start or not end:
+        raise HTTPException(status_code=400, detail="This event has no scheduled time to check in to.")
+    if now < start - CHECKIN_LEAD:
+        raise HTTPException(status_code=400, detail="Check-in opens 1 hour before the event starts.")
+    if now > end:
+        raise HTTPException(status_code=400, detail="This event has already ended.")
+
+    loc = doc.get("location") or {}
+    verified = False
+    if req.lat is not None and req.lng is not None and loc.get("lat") is not None and loc.get("lng") is not None:
+        verified = _haversine_km(req.lat, req.lng, loc["lat"], loc["lng"]) <= GEO_RADIUS_KM
+
+    occ_date = start.date().isoformat()
+    uid = user["user_id"]
+    existing = await db.event_checkins.find_one(
+        {"event_id": event_id, "user_id": uid, "occurrence_date": occ_date}, {"_id": 1}
+    )
+    new_badges = []
+    if not existing:
+        await db.event_checkins.insert_one({
+            "id": f"eci_{uuid.uuid4().hex[:12]}",
+            "event_id": event_id,
+            "user_id": uid,
+            "user_name": user.get("name") or "A driver",
+            "user_picture": user.get("picture"),
+            "occurrence_date": occ_date,
+            "checked_in_at": now.isoformat(),
+            "lat": req.lat,
+            "lng": req.lng,
+            "verified": verified,
+        })
+        _, new_badges, _lvl = await apply_badges(user)
+    count = await db.event_checkins.count_documents(
+        {"event_id": event_id, "occurrence_date": occ_date}
+    )
+    return {"is_checked_in": True, "checkin_count": count, "verified": verified, "new_badges": new_badges}
+
+
+@router.delete("/events/{event_id}/checkin")
+async def uncheckin_event(event_id: str, user: dict = Depends(current_user)):
+    doc = await db.events.find_one({"id": event_id}, {"_id": 0, "start_at": 1, "end_at": 1, "recurrence": 1, "recurrence_until": 1})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Event not found.")
+    ns, _, _ = _occurrence(doc)
+    start = _dt(ns)
+    occ_date = start.date().isoformat() if start else None
+    uid = user["user_id"]
+    await db.event_checkins.delete_one(
+        {"event_id": event_id, "user_id": uid, "occurrence_date": occ_date}
+    )
+    count = await db.event_checkins.count_documents(
+        {"event_id": event_id, "occurrence_date": occ_date}
+    )
+    return {"is_checked_in": False, "checkin_count": count}
+
+
+@router.post("/events/{event_id}/interested")
+async def toggle_interested(event_id: str, user: dict = Depends(current_user)):
+    doc = await db.events.find_one({"id": event_id}, {"_id": 0, "id": 1, "status": 1})
+    if not doc or doc.get("status") == "hidden":
+        raise HTTPException(status_code=404, detail="Event not found.")
+    uid = user["user_id"]
+    existing = await db.event_interest.find_one({"event_id": event_id, "user_id": uid}, {"_id": 1})
+    if existing:
+        await db.event_interest.delete_one({"_id": existing["_id"]})
+        interested = False
+    else:
+        await db.event_interest.insert_one({
+            "event_id": event_id, "user_id": uid,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        })
+        interested = True
+        await notify_event_interest(event_id, uid)
+    count = await db.event_interest.count_documents({"event_id": event_id})
+    return {"is_interested": interested, "interested_count": count}

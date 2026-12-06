@@ -1,0 +1,98 @@
+"""Shared badge recomputation over a user's collected records and routes."""
+from core.db import db
+from badges import BADGES, evaluate_badges
+from services.notifications import notify_badges, notify_level_up
+from services.rarity import compute_rarity
+from services.leveling import compute_xp, level_from_xp, title_for, TIER_XP
+
+_TIER_BY_BADGE = {b["id"]: b.get("tier") for b in BADGES}
+
+_REC_FIELDS = {
+    "_id": 0, "make": 1, "model": 1, "vehicle_type": 1, "year_range": 1,
+    "color": 1, "livery": 1, "traits": 1, "owned": 1, "lat": 1, "lng": 1, "created_at": 1,
+}
+_ROUTE_FIELDS = {
+    "_id": 0, "distance_km": 1, "source": 1, "vehicle": 1, "weather": 1,
+}
+
+
+async def apply_badges(user: dict):
+    """Recompute badges + XP for a user, persist, and return
+    (earned_set, new_badges, level_up). level_up is None or {level, title}."""
+    user_id = user["user_id"]
+    fresh = await db.users.find_one(
+        {"user_id": user_id},
+        {"_id": 0, "earned_badges": 1, "total_quests_completed": 1, "xp": 1, "secret_progress": 1, "hunts_completed": 1, "spotlight_hits": 1, "quest_streak_best": 1, "rare_quests_completed": 1},
+    ) or {}
+    records = await db.car_records.find(
+        {"user_id": user_id, "collected": {"$ne": False}}, _REC_FIELDS
+    ).to_list(20000)
+    routes = await db.routes.find({"user_id": user_id}, _ROUTE_FIELDS).to_list(20000)
+
+    events_created = await db.events.count_documents(
+        {"creator_id": user_id, "status": {"$ne": "hidden"}}
+    )
+    checkins = await db.event_checkins.count_documents({"user_id": user_id})
+
+    rarities = await _record_rarities(records)
+    quests_completed = int(fresh.get("total_quests_completed") or 0)
+    hunts_completed = int(fresh.get("hunts_completed") or 0)
+    spotlight_hits = int(fresh.get("spotlight_hits") or 0)
+    quest_streak_best = int(fresh.get("quest_streak_best") or 0)
+    rare_quests_completed = int(fresh.get("rare_quests_completed") or 0)
+
+    earned = evaluate_badges(
+        records, routes, quests_completed, events_created, checkins, rarities,
+        secret_progress=fresh.get("secret_progress"), hunts_completed=hunts_completed,
+        spotlight_hits=spotlight_hits, quest_streak_best=quest_streak_best,
+    )
+    previous = set(fresh.get("earned_badges", []))
+    new_ids = earned - previous
+
+    badge_xp = sum(TIER_XP.get(_TIER_BY_BADGE.get(bid), 40) for bid in earned)
+    xp = compute_xp(records, routes, quests_completed, events_created, checkins, rarities, badge_xp, hunts_completed, spotlight_hits, rare_quests_completed)
+    had_xp = fresh.get("xp") is not None
+    old_level = level_from_xp(fresh.get("xp") or 0)
+    new_level = level_from_xp(xp)
+
+    updates = {}
+    if earned != previous:
+        updates["earned_badges"] = sorted(earned)
+    if xp != (fresh.get("xp") or 0) or not had_xp:
+        updates["xp"] = xp
+        updates["level"] = new_level
+    if updates:
+        await db.users.update_one({"user_id": user_id}, {"$set": updates})
+
+    new_badges = [b for b in BADGES if b["id"] in new_ids]
+    if new_badges:
+        await notify_badges(user_id, new_badges)
+
+    level_up = None
+    if had_xp and new_level > old_level:
+        level_up = {"level": new_level, "title": title_for(new_level)}
+        await notify_level_up(user_id, new_level, title_for(new_level))
+
+    return earned, new_badges, level_up
+
+
+async def _record_rarities(records):
+    """Compute a rarity dict per record from community make+model counts."""
+    makes = list({r.get("make") for r in records if r.get("make")})
+    counts = {}
+    if makes:
+        rows = await db.car_records.aggregate([
+            # Diecast excluded so a toy doesn't inflate the denominator used
+            # to score a REAL vehicle's rarity (see rarity.py::compute_rarity).
+            {"$match": {"make": {"$in": makes}, "vehicle_type": {"$nin": ["None", None, "Diecast"]},
+                        "collected": {"$ne": False}, "guest": {"$ne": True}}},
+            {"$group": {"_id": {"mk": "$make", "md": "$model"}, "count": {"$sum": 1}}},
+        ]).to_list(3000)
+        counts = {(r["_id"]["mk"], r["_id"]["md"]): r["count"] for r in rows}
+    return [
+        compute_rarity(
+            counts.get((r.get("make"), r.get("model")), 1),
+            r.get("make"), r.get("vehicle_type"), r.get("livery"),
+        )
+        for r in records
+    ]

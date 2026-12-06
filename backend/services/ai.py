@@ -1,0 +1,770 @@
+import io
+import re
+import json
+import os
+import asyncio
+import base64
+import logging
+from typing import Optional
+
+from fastapi import HTTPException
+from PIL import Image
+
+from core.config import (
+    LLM_MAX_EDGE, LLM_JPEG_QUALITY, OPENAI_API_KEY,
+    GOOGLE_VISION_MODEL, GOOGLE_TEXT_MODEL, GOOGLE_IMAGE_MODEL,
+)
+from services.sprites import finalize_sprite
+from services.gemini_client import generate_text, generate_image, ImageBillingRequired, UserKeyProblem, key_problem
+
+# Bound concurrent AI calls so a burst of scans can't overwhelm the backend or
+# blow past provider rate limits. Distributed (Redis-backed) so the cap is
+# GLOBAL across workers/replicas, not per-process. Tune via AI_MAX_CONCURRENCY.
+from core.cache import DistSem
+_AI_SEMAPHORE = DistSem("ai", int(os.environ.get("AI_MAX_CONCURRENCY", "6")))
+
+logger = logging.getLogger(__name__)
+
+
+def _is_quota_error(err: str) -> bool:
+    e = (err or "").lower()
+    return any(k in e for k in ("budget", "quota", "resource_exhausted", "resource exhausted", "429", "exceeded"))
+
+
+def _guess_mime(b64: str) -> str:
+    try:
+        head = base64.b64decode(b64[:24])
+    except Exception:
+        return "image/jpeg"
+    if head[:8].startswith(b"\x89PNG"):
+        return "image/png"
+    if head[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if head[:4] == b"RIFF":
+        return "image/webp"
+    return "image/jpeg"
+
+
+def strip_data_url(b64: str) -> str:
+    if "," in b64 and b64.strip().startswith("data:"):
+        return b64.split(",", 1)[1]
+    return b64
+
+
+def fuzz_coord(lat: float, lng: float):
+    """Offset (~up to ~500m) and round coordinates for privacy."""
+    import random
+    jlat = round(lat + random.uniform(-0.004, 0.004), 3)
+    jlng = round(lng + random.uniform(-0.004, 0.004), 3)
+    return jlat, jlng
+
+
+def downscale_for_llm(clean_b64: str) -> str:
+    """Return a small, low-quality JPEG base64 to cut LLM token cost."""
+    try:
+        raw = base64.b64decode(clean_b64)
+        img = Image.open(io.BytesIO(raw))
+        img = img.convert("RGB")
+        w, h = img.size
+        longest = max(w, h)
+        if longest > LLM_MAX_EDGE:
+            scale = LLM_MAX_EDGE / float(longest)
+            img = img.resize((max(1, int(w * scale)), max(1, int(h * scale))), Image.LANCZOS)
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG", quality=LLM_JPEG_QUALITY, optimize=True)
+        return base64.b64encode(buf.getvalue()).decode("utf-8")
+    except Exception as e:
+        logger.error(f"Downscale failed, using original: {e}")
+        return clean_b64
+
+
+_PG_LOGO_B64 = None  # cached base64 of the PixelGarage logo reference image
+
+
+def get_pg_logo_b64():
+    """Load + cache a small base64 PNG of the PixelGarage logo, used as a
+    reference image so the sprite plate shows the exact brand logo. Returns None
+    if the asset is missing (falls back to a described emblem in the prompt)."""
+    global _PG_LOGO_B64
+    if _PG_LOGO_B64 is not None:
+        return _PG_LOGO_B64 or None
+    try:
+        path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "assets", "pixelgarage_logo.png")
+        img = Image.open(path).convert("RGB")
+        img.thumbnail((256, 256), Image.LANCZOS)
+        buf = io.BytesIO()
+        img.save(buf, format="PNG", optimize=True)
+        _PG_LOGO_B64 = base64.b64encode(buf.getvalue()).decode("utf-8")
+    except Exception as e:
+        logger.error(f"PixelGarage logo load failed: {e}")
+        _PG_LOGO_B64 = ""
+    return _PG_LOGO_B64 or None
+
+
+def extract_json(text: str) -> dict:
+    match = re.search(r"\{.*\}", text, re.DOTALL)
+    if not match:
+        return {}
+    try:
+        return json.loads(match.group(0))
+    except Exception:
+        return {}
+
+
+async def recognize_car(image_b64: str, api_key: Optional[str] = None) -> dict:
+    system_message = (
+            "You are an expert vehicle identification system covering ALL rideable vehicle types "
+            "(cars, motorcycles, scooters, bicycles, surreys, skateboards, trucks, buses, vans, "
+            "airplanes, helicopters, trains, boats/ships, tractors and other rideable machinery). "
+            "An ELIGIBLE vehicle is any conveyance that (a) a person can ride, sit in/on, or board, "
+            "AND (b) has multiple moving parts (e.g. wheels, pedals, rotors, propellers, tracks, "
+            "treads). Examples that ARE eligible: cars, motorcycles, mopeds, kick/electric scooters, "
+            "bicycles, tricycles, surreys, pedal carts, skateboards, longboards, golf carts, "
+            "trucks, buses, vans, airplanes, helicopters, trains, boats, jet-skis, tractors, "
+            "forklifts, snowmobiles. Examples that are NOT eligible (must be rejected): objects a "
+            "person does not ride (push lawn mowers, wheelbarrows, hand tools, appliances, strollers) "
+            "and rideable items with NO moving parts (skis, snowboards, sleds, surfboards, static "
+            "rocking horses). When in doubt, require BOTH the 'can ride' and 'multiple moving parts' "
+            "conditions. EXCEPTION: a toy or diecast/scale-model replica of an otherwise-eligible "
+            "vehicle (e.g. a Hot Wheels car, a die-cast truck, a plastic model boat) IS eligible even "
+            "though a person cannot literally ride it at that size — classify these using the "
+            "'Diecast' vehicle_type (see below) rather than rejecting them. Given a photo, identify "
+            "the vehicle and respond ONLY with strict JSON."
+    )
+
+    prompt = (
+        "Identify the vehicle in this image. Respond ONLY with a JSON object using exactly these keys: "
+        '"vehicle_type", "make", "model", "trim", "year", "color", "livery", "body_type", "confidence", "description", "photo_description", "year_range", "generation", "hint", "plate_boxes". '
+        '"vehicle_type" MUST be one of exactly: '
+        '"Car", "Motorcycle", "Scooter", "Bicycle", "Truck", "Bus", "Van", "Airplane", '
+        '"Helicopter", "Train", "Boat", "Tractor", "Utility", "Recreation", "Diecast", "Other". '
+        "Classify using these rules: "
+        '"Diecast" = a toy or scale-model replica of a vehicle, NOT a real full-size vehicle — look for '
+        "a visible baseplate or axle pegs on the underside, toy-scale proportions relative to a hand, "
+        "table, or other objects in frame, glossy diecast-metal paint sheen, a blister-pack/toy-card/box "
+        "visible in frame, or scale markings such as \"1:64\", \"1/64\", \"1:18\", \"1/18\". When "
+        "vehicle_type is \"Diecast\", still identify make/model/year/color/etc. as your best guess of "
+        "the REAL vehicle the toy depicts (e.g. a Hot Wheels '67 Camaro casting -> make \"Chevrolet\", "
+        "model \"Camaro\", year \"1967\"), exactly as you would for a photo of the real vehicle — only "
+        "vehicle_type flags it as a toy. Check for Diecast cues BEFORE applying the body-style rules "
+        "below, since a toy car would otherwise match \"Car\". "
+        '"Car" = any passenger car — sedans, coupes, hatchbacks, wagons/estates, '
+        "convertibles, AND SUVs/crossovers/CUVs. Do NOT return \"SUV\", \"Crossover\", "
+        "\"Sedan\", \"Coupe\", \"Pickup\" or any other body style as the vehicle_type — put "
+        "that body style in the separate \"body_type\" field instead (e.g. vehicle_type "
+        "\"Car\", body_type \"SUV\"). "
+        '"Bicycle" = human/pedal-powered cycles (road, mountain, BMX, tricycles, pedal carts). '
+        '"Scooter" = kick scooters, electric scooters, mopeds, and small step-through motor '
+        "scooters (e.g. Vespa). "
+        '"Motorcycle" = larger motorbikes (sport, cruiser, touring, dirt bikes). '
+        '"Tractor" = agricultural/farm tractors. '
+        '"Utility" = industrial, construction and material-handling machines a person operates: '
+        "forklifts, excavators, bulldozers, backhoes, wheel loaders, skid-steers (e.g. Bobcat/Toro), "
+        "cranes, telehandlers, street sweepers. "
+        '"Recreation" = recreational/powersport rides: golf carts, side-by-sides (UTVs), ATVs/quads, '
+        "snowmobiles, jet skis / personal watercraft, go-karts, dune buggies. "
+        'Use "Other" ONLY for eligible rideables that fit none of the categories above '
+        "(e.g. surrey, skateboard, longboard). "
+        "'make' is the manufacturer/brand (use \"Unknown\" if unclear), 'model' the model name. "
+        "For 'model', give ONLY the core/base model name and NOT the trim, variant, engine, or special "
+        "edition (e.g. use 'Mustang' not 'Mustang GT' or 'Mustang Dark Horse'; '911' not '911 GT3'; "
+        "'F-150' not 'F-150 Raptor'; '3 Series' not '330i'). This keeps different generations of the "
+        "same model grouped together. "
+        "'year' is a best-guess year or range. 'confidence' is one of Low/Medium/High. "
+        "'color' is the vehicle's primary paint color (one or two words). "
+        "'livery' is a DISTINCT branded paint scheme, wrap, or service livery when one is clearly "
+        "present — e.g. 'U-Haul', 'FedEx', 'DHL', 'Amazon', 'Police', 'Taxi', 'Fire Dept', 'Ambulance', "
+        "'School Bus', or a recognizable racing team/sponsor livery. Keep it short (the brand or scheme "
+        "name only). Use an empty string \"\" when the vehicle has ordinary factory paint with no "
+        "distinctive livery. "
+        "'description' is one short, general sentence about the make and model overall (its typical "
+        "characteristics, reputation, or category) — NOT a description of this specific pictured vehicle "
+        "(do not mention its color, livery, angle, background or condition). "
+        "'photo_description' is a TIGHT description of THIS SPECIFIC pictured vehicle in AT MOST 1-2 short "
+        "sentences that NAMES the make and model and calls out its most distinctive characteristics as it "
+        "appears — e.g. its paint color and finish, body style and stance, wheels, and any standout trim or "
+        "visible modifications. Do not exceed two sentences. Focus "
+        "ONLY on the vehicle itself; do NOT mention or describe the background, surroundings, location, "
+        "setting, weather, lighting, people, or the photograph itself. Do NOT describe the camera angle, "
+        "framing, crop, zoom, or that it is a photo/shot, and do NOT infer or mention any country, "
+        "location, or registration from the license plate or badges — write as if simply introducing the vehicle. "
+        "Reflect the SPECIFIC generation / model-year shown and its era-appropriate styling and details; "
+        "do NOT generalize across the model's other generations or its overall history. "
+        "Keep 'description' (general) and "
+        "'photo_description' (this specific vehicle) accurate and distinct from each other. "
+        "'year_range' is the production year range of the SPECIFIC generation this vehicle belongs to, "
+        "formatted 'START-END' (e.g. '1965-1973') or 'START-present' if still produced; a single year is "
+        "acceptable if that's all that applies. 'generation' is a SHORT generation label when the model "
+        "has well-known generations (e.g. '1st generation', 'Mk4', 'C8', 'S650', 'W205'); empty string "
+        "\"\" if not applicable. Set both 'year_range' and 'generation' to \"\" when the subject is REJECTED. "
+        "Set 'photo_description' to an empty string \"\" when the subject is REJECTED (see below). "
+        "REJECTION RULE: If the main subject is NOT an eligible vehicle — i.e. it is not something a "
+        "person can ride/board (a toy/diecast/scale-model replica of an eligible vehicle still counts "
+        "as eligible — see \"Diecast\" above), OR it has no multiple moving parts (e.g. push mower, "
+        "skis, snowboard, sled, surfboard, hand tool, appliance), OR no vehicle is visible at all — set "
+        "\"vehicle_type\" to \"None\" and set \"make\" and \"model\" to \"Unknown\". "
+        "'hint': when REJECTED, write ONE short, friendly, playful sentence that names what the subject "
+        "appears to be and nudges the user toward a related rideable vehicle if a natural one exists "
+        "(e.g. for a horse: 'That's a horse — try a horse-drawn carriage or a surrey instead!'; for a "
+        "skateboard deck with no trucks/wheels: 'Looks like a bare deck — scan a full skateboard with "
+        "wheels!'; for a random object: 'That's not a ride — point me at a car, bike, boat, or plane!'). "
+        "When the subject IS an eligible vehicle, set 'hint' to an empty string \"\". "
+        "'plate_boxes' is an ARRAY locating every visible vehicle LICENSE / NUMBER PLATE (front or rear) "
+        "in the image, for privacy blurring. Each entry is an object {\"box_2d\": [ymin, xmin, ymax, xmax]} "
+        "where the four values are INTEGER coordinates normalized to a 0-1000 grid (0 at the top/left edge, "
+        "1000 at the bottom/right edge), in the exact order [ymin, xmin, ymax, xmax]. Draw the box tightly "
+        "around each plate and include partial or angled plates. If NO license plate is visible, set "
+        "'plate_boxes' to an empty array []."
+    )
+    try:
+        async with _AI_SEMAPHORE.slot():
+            resp = await generate_text(
+                model_google=GOOGLE_VISION_MODEL,
+                system=system_message,
+                prompt=prompt,
+                images=[(image_b64, "image/jpeg")],
+                temperature=0.2,
+                json_mode=True,
+                api_key=api_key,
+            )
+    except HTTPException:
+        raise
+    except Exception as e:
+        err = str(e)
+        logger.error(f"Recognition LLM call failed: {err}")
+        problem = key_problem(e) if api_key else None
+        if problem:
+            raise UserKeyProblem(problem) from e
+        if _is_quota_error(err):
+            raise HTTPException(
+                status_code=402,
+                detail="AI credits/quota exhausted. Check your Gemini API billing & quota and try again.",
+            )
+        raise HTTPException(status_code=502, detail="AI recognition service is unavailable right now. Please try again.")
+    data = extract_json(resp if isinstance(resp, str) else str(resp))
+    if not data:
+        raise HTTPException(status_code=502, detail="Could not identify the vehicle from the image.")
+    return data
+
+
+def sanitize_plate_boxes(raw) -> list:
+    """Normalize the model's plate_boxes into a list of (x0,y0,x1,y1) tuples in
+    0..1. Accepts Gemini's native box_2d = [ymin, xmin, ymax, xmax] on a 0-1000
+    grid (primary), a bare 4-number list, or legacy {x0,y0,x1,y1}. Tolerates
+    missing/garbled entries by skipping them."""
+    boxes = []
+    for p in (raw or []):
+        try:
+            if isinstance(p, dict) and "box_2d" in p:
+                ymin, xmin, ymax, xmax = (float(v) for v in p["box_2d"])
+                x0, y0, x1, y1 = xmin / 1000.0, ymin / 1000.0, xmax / 1000.0, ymax / 1000.0
+            elif isinstance(p, (list, tuple)) and len(p) == 4:
+                ymin, xmin, ymax, xmax = (float(v) for v in p)
+                x0, y0, x1, y1 = xmin / 1000.0, ymin / 1000.0, xmax / 1000.0, ymax / 1000.0
+            else:
+                x0, y0, x1, y1 = float(p["x0"]), float(p["y0"]), float(p["x1"]), float(p["y1"])
+                if max(x0, y0, x1, y1) > 1.0:  # legacy 0-1000 values slipped in
+                    x0, y0, x1, y1 = x0 / 1000.0, y0 / 1000.0, x1 / 1000.0, y1 / 1000.0
+        except (KeyError, TypeError, ValueError):
+            continue
+        x0, x1 = sorted((max(0.0, min(1.0, x0)), max(0.0, min(1.0, x1))))
+        y0, y1 = sorted((max(0.0, min(1.0, y0)), max(0.0, min(1.0, y1))))
+        if x1 > x0 and y1 > y0:
+            boxes.append((x0, y0, x1, y1))
+    return boxes
+
+
+def blur_plate_regions(clean_b64: str, boxes: list) -> str:
+    """Pixelate the given normalized boxes on the full-res photo (no AI). Returns
+    base64 JPEG (no data-url prefix). Returns the input unchanged if there are no
+    boxes or on any failure, so a detection miss never breaks the scan."""
+    boxes = sanitize_plate_boxes(boxes)
+    if not boxes:
+        return clean_b64
+    try:
+        img = Image.open(io.BytesIO(base64.b64decode(clean_b64))).convert("RGB")
+        w, h = img.size
+        pad = 0.12  # expand generously so the whole plate + border is covered
+        for (x0, y0, x1, y1) in boxes:
+            bw, bh = (x1 - x0), (y1 - y0)
+            px0 = max(0, int((x0 - bw * pad) * w))
+            py0 = max(0, int((y0 - bh * pad) * h))
+            px1 = min(w, int((x1 + bw * pad) * w))
+            py1 = min(h, int((y1 + bh * pad) * h))
+            if px1 <= px0 or py1 <= py0:
+                continue
+            region = img.crop((px0, py0, px1, py1))
+            small = region.resize(
+                (max(1, region.width // 20), max(1, region.height // 20)), Image.NEAREST
+            )
+            img.paste(small.resize(region.size, Image.NEAREST), (px0, py0))
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG", quality=90, optimize=True)
+        return base64.b64encode(buf.getvalue()).decode("utf-8")
+    except Exception as e:
+        logger.error(f"Plate blur failed: {e}")
+        return clean_b64
+
+
+def _sprite_angle_clause(t: str) -> str:
+    """Match the sprite's camera angle AND left/right facing direction to the
+    reference photo instead of forcing a fixed per-type view. Explicitly forbids
+    horizontal mirroring, which the model otherwise tends to do."""
+    return (
+        f"Render the {t} from the SAME camera angle, orientation and viewing direction as it "
+        f"appears in the reference photo. Critically, preserve the exact LEFT/RIGHT facing "
+        f"direction: if the {t} faces left in the photo it MUST face left in the sprite, and if it "
+        f"faces right it MUST face right. Do NOT mirror, flip, rotate or reverse it, and do not "
+        f"invent a new viewpoint — the sprite must point the same way the vehicle points in the "
+        f"original image. "
+    )
+
+class ModerationUnavailable(Exception):
+    """Raised when a safety-moderation provider errors out. Callers MUST fail
+    CLOSED (reject the content) so a provider outage can never let unsafe content
+    through. Distinct from a clean/flagged verdict and from moderation being
+    intentionally disabled (no API key configured)."""
+
+
+# User-facing message when the safety check itself can't run (fail-closed).
+MODERATION_UNAVAILABLE_MSG = "Our safety check is temporarily unavailable. Please try again in a moment."
+
+
+async def _openai_moderation_flagged(text: str) -> tuple[bool, str]:
+    """Safety check via OpenAI's free moderation endpoint (omni-moderation).
+    Returns (flagged, user_reason). Raises ModerationUnavailable on any provider
+    error so callers FAIL CLOSED. Returns (False, "") only when moderation is
+    intentionally disabled (no API key configured)."""
+    if not OPENAI_API_KEY:
+        return False, ""
+    try:
+        import httpx
+        async with httpx.AsyncClient(timeout=10) as client:
+            resp = await client.post(
+                "https://api.openai.com/v1/moderations",
+                headers={"Authorization": f"Bearer {OPENAI_API_KEY}"},
+                json={"model": "omni-moderation-latest", "input": text},
+            )
+            resp.raise_for_status()
+            result = (resp.json().get("results") or [{}])[0]
+            if result.get("flagged"):
+                logger.info(
+                    "Scene prompt rejected by OpenAI moderation: %s",
+                    [k for k, v in (result.get("categories") or {}).items() if v],
+                )
+                return True, "That scene description isn't allowed. Please try a different one."
+            return False, ""
+    except Exception as e:
+        logger.error(f"OpenAI moderation failed (failing CLOSED): {e}")
+        try:
+            from services.ops_alerts import alert
+            await alert(
+                "OpenAI moderation erroring — content moderation is FAILING CLOSED",
+                {"surface": "text/scene prompt", "error": str(e)[:200]},
+                throttle_key="moderation_outage", throttle_sec=600, severity="critical",
+            )
+        except Exception:
+            pass
+        raise ModerationUnavailable(str(e))
+
+
+async def openai_moderate_image_flagged(image_b64: str) -> bool:
+    """Safety check for a SUBMITTED PHOTO via OpenAI omni-moderation (image input).
+    Returns True if the image is flagged (nsfw/gore/etc.). Raises
+    ModerationUnavailable on any provider error so the caller FAILS CLOSED. Returns
+    False only when moderation is intentionally disabled (no API key configured)."""
+    if not OPENAI_API_KEY:
+        return False
+    try:
+        import httpx
+        async with httpx.AsyncClient(timeout=15) as client:
+            resp = await client.post(
+                "https://api.openai.com/v1/moderations",
+                headers={"Authorization": f"Bearer {OPENAI_API_KEY}"},
+                json={
+                    "model": "omni-moderation-latest",
+                    "input": [{"type": "image_url",
+                               "image_url": {"url": f"data:image/jpeg;base64,{image_b64}"}}],
+                },
+            )
+            resp.raise_for_status()
+            result = (resp.json().get("results") or [{}])[0]
+            if result.get("flagged"):
+                logger.info(
+                    "Submitted photo rejected by OpenAI moderation: %s",
+                    [k for k, v in (result.get("categories") or {}).items() if v],
+                )
+                return True
+            return False
+    except Exception as e:
+        logger.error(f"OpenAI image moderation failed (failing CLOSED): {e}")
+        try:
+            from services.ops_alerts import alert
+            await alert(
+                "OpenAI moderation erroring — content moderation is FAILING CLOSED",
+                {"surface": "image upload/scan", "error": str(e)[:200]},
+                throttle_key="moderation_outage", throttle_sec=600, severity="critical",
+            )
+        except Exception:
+            pass
+        raise ModerationUnavailable(str(e))
+
+
+async def moderate_image_or_raise(image_value: str, field: str = "image") -> None:
+    """Fail-CLOSED safety check for a user-UPLOADED image (avatar, event cover).
+    Accepts a data URL or raw/clean base64. Raises HTTPException(400) if the image
+    is flagged as unsafe, or 503 if the safety check itself can't run (provider
+    outage) — so an unsafe image can never be stored/served during an outage."""
+    if not image_value or not isinstance(image_value, str):
+        return
+    b64 = image_value.split(",", 1)[1] if image_value.startswith("data:") and "," in image_value else image_value
+    try:
+        llm_b64 = await asyncio.to_thread(downscale_for_llm, b64)
+    except Exception:
+        raise HTTPException(status_code=400, detail=f"That {field} can't be used. Please choose a different one.")
+    try:
+        flagged = await openai_moderate_image_flagged(llm_b64)
+    except ModerationUnavailable:
+        raise HTTPException(status_code=503, detail=MODERATION_UNAVAILABLE_MSG)
+    if flagged:
+        raise HTTPException(status_code=400, detail=f"That {field} can't be used. Please choose a different one.")
+
+
+async def moderate_user_text(text: str, reject_message: str) -> tuple[bool, str]:
+    """Safety-only moderation for a public/persistent user free-text field
+    (vehicle notes, route name/notes, event title/details, profile bio/name...).
+    Uses OpenAI omni-moderation for obscenity/NSFW/hate/violence. Returns
+    (allowed, reason) with a field-specific reject_message. FAILS CLOSED if the
+    safety check can't run (provider outage) — returns (False, unavailable msg)."""
+    text = (text or "").strip()
+    if not text:
+        return True, ""
+    try:
+        flagged, _ = await _openai_moderation_flagged(text)
+    except ModerationUnavailable:
+        return False, MODERATION_UNAVAILABLE_MSG
+    if flagged:
+        return False, reject_message
+    return True, ""
+
+
+async def moderate_profile_text(text: str) -> tuple[bool, str]:
+    """Safety-only moderation for short free-text profile fields (e.g. Dream Ride)."""
+    return await moderate_user_text(text, "That text isn't allowed. Please edit it and try again.")
+
+
+
+async def moderate_scene_prompt(text: str, api_key: Optional[str] = None) -> tuple[bool, str]:
+    """Audit a user's free-text scene prompt. Two layers: (1) OpenAI moderation
+    for content SAFETY (obscenity/NSFW/hate/violence...), then (2) a Gemini check
+    for RELEVANCE (must describe a vehicle background/scene, not change the vehicle
+    or be gibberish). Returns (allowed, reason). The SAFETY layer FAILS CLOSED if
+    it can't run; the RELEVANCE layer (not a safety gate) fails open on error."""
+    text = (text or "").strip()
+    if not text:
+        return True, ""
+    try:
+        flagged, reason = await _openai_moderation_flagged(text)
+    except ModerationUnavailable:
+        return False, MODERATION_UNAVAILABLE_MSG
+    if flagged:
+        return False, reason
+    system_message = (
+        "You are a strict content moderator for a family-friendly vehicle app. Users describe a "
+        "BACKGROUND for a pixel-art vehicle sprite — this may be a scene/setting, or a colour, "
+        "gradient, pattern or texture. Respond ONLY with strict JSON."
+    )
+    prompt = (
+        f'Evaluate this user background description: "{text}"\n'
+        "Reject it if it contains sexual/NSFW content, nudity, gore, hate, harassment, slurs, "
+        "violence against people, illegal content, or is otherwise obscene. Also reject it if it is "
+        "NOT a usable background for a vehicle sprite (e.g. it tries to change or describe the vehicle "
+        "itself, contains gibberish, or is off-topic). ALLOW ordinary places, weather, times of day, "
+        "moods and scenery, and also colours, gradients, patterns and textures.\n"
+        'Respond ONLY with JSON: {"allowed": true|false, "reason": "<short user-facing reason if rejected>"}'
+    )
+    try:
+        resp = await generate_text(
+            model_google=GOOGLE_TEXT_MODEL,
+            system=system_message,
+            prompt=prompt,
+            temperature=0.1,
+            json_mode=True,
+            api_key=api_key,
+        )
+        data = extract_json(resp if isinstance(resp, str) else str(resp))
+        allowed = bool(data.get("allowed"))
+        reason = str(data.get("reason") or "").strip() or "That scene description can't be used. Try another."
+        return allowed, ("" if allowed else reason)
+    except Exception as e:
+        logger.error(f"Scene prompt moderation failed (failing open): {e}")
+        return True, ""
+
+
+
+
+async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] = None,
+                          card_meta: Optional[dict] = None, api_key: Optional[str] = None) -> Optional[dict]:
+    from services.backgrounds import build_background_clause
+
+    vtype = car.get("vehicle_type", "") or "vehicle"
+    vt = vtype.lower()
+    descriptor = f"{car.get('year','')} {car.get('color','')} {car.get('make','')} {car.get('model','')}".strip()
+
+    framing_clause, background_clause = build_background_clause(vt, background or {"mode": "default"})
+
+    # 1. EXACT VEHICLE / FIDELITY
+    fidelity_clause = (
+        f"Reproduce the SPECIFIC {vt} shown in the reference photo — NOT a generic {vt}: match its exact body "
+        f"shape, proportions and stance, its exact paint colour and finish (gloss, matte or metallic, including "
+        f"any two-tone), and its distinctive details such as wheel/rim design, spoiler or body kit, roof type "
+        f"(e.g. coupe vs convertible), grille and headlight/taillight shapes. Faithfully render its real badges, "
+        f"decals, sponsor markings and livery lettering. Do NOT add features it doesn't have or omit ones it "
+        f"clearly does."
+    )
+
+    # 2. PIXEL-ART STYLE
+    style_clause = (
+        "Strong cel-shaded video-game style: bold outlines, flat cel-shaded colour bands with only a few "
+        "distinct shades, hard-edged specular highlights, crisp aliased pixel edges — NOT photorealistic, no "
+        "smooth gradients — with vibrant colours matching the real vehicle."
+    )
+
+    # 3. ANGLE & FACING
+    angle_clause = _sprite_angle_clause(vt).strip()
+
+    # 5. LICENSE PLATE (conditional on detection)
+    pg_logo_b64 = None
+    has_plate = bool(sanitize_plate_boxes(car.get("plate_boxes")))
+    if has_plate:
+        pg_logo_b64 = await asyncio.to_thread(get_pg_logo_b64)
+        if pg_logo_b64:
+            logo_clause = (
+                "At the LEFT end of the plate, like a registration seal, place the PixelGarage logo EXACTLY as "
+                "shown in the SECOND reference image provided (a little pixel-art house/garage with a terracotta "
+                "roof and roll-up door on a cream tile) — reproduce that logo faithfully, do not redesign it. "
+            )
+        else:
+            logo_clause = (
+                "At the LEFT end of the plate, like a registration seal, place a small pixel-art garage emblem — a "
+                "little house/garage with a terracotta roof (#E2744F) and a roll-up door on a cream tile. "
+            )
+        plate_clause = (
+            f"The vehicle's real number plate becomes a fun branded PixelGarage plate. KEEP the real plate's "
+            f"outline, size, aspect ratio, shape and mounting position so it fits naturally (wide US plate, long "
+            f"European plate, square/JDM plate or small motorcycle plate), but restyle its FACE: a cream / "
+            f"off-white background (#FBEFD9) with a thin terracotta-orange border (#E2744F) and the bold text "
+            f"\"PIXELGARAGE\" in that same terracotta-orange (#E2744F) with a dark brown outline (#4D3939), "
+            f"stacked as \"PIXEL\" over \"GARAGE\" when the plate is short or square. {logo_clause}NEVER show the "
+            f"real registration number."
+        )
+    else:
+        plate_clause = (
+            f"This {vt} has NO number plate in the reference photo — do NOT add, invent, attach or draw any "
+            f"license plate, number plate, registration tag or PixelGarage plate anywhere on it; leave it with "
+            f"no plate at all."
+        )
+
+    # 8 + 9. GLASS & MIRRORS (combined)
+    glass_mirror_clause = (
+        "Render the glass — windshield and windows — as realistic stylized glass: tinted and reflective with "
+        "cel-shaded highlights and a subtle hint of interior (seats/dashboard) or sky reflection showing "
+        "through so it reads as real see-through glass, NOT flat opaque panels. Render the side mirrors as "
+        "solid body-coloured housings (at most a small reflective mirror face), NOT as tinted window glass."
+    )
+
+    # Rules ordered by priority (lower number = higher priority).
+    prompt = (
+        f"Create a clean, high-definition retro pixel-art sprite of this exact {vt} — a {descriptor}. "
+        f"Follow every rule below IN THIS PRIORITY ORDER (lower numbers matter most; never let a later rule "
+        f"break an earlier one):\n"
+        f"1. EXACT VEHICLE: {fidelity_clause}\n"
+        f"2. PIXEL-ART STYLE: {style_clause}\n"
+        f"3. ANGLE & FACING: {angle_clause}\n"
+        f"4. BACKGROUND: {background_clause}\n"
+        f"5. FRAMING: {framing_clause}\n"
+        f"6. LICENSE PLATE: {plate_clause}\n"
+        f"7. NO PEOPLE: no people or humans anywhere — no drivers, passengers, pedestrians or bystanders; leave "
+        f"the seats empty. Do NOT add or invent any animals that are not in the reference photo; only keep an "
+        f"animal if one genuinely appears in the photo.\n"
+        f"8. GLASS & MIRRORS: {glass_mirror_clause}\n"
+        f"9. HOUSEKEEPING: a single vehicle only, no watermark, no added text or captions, framed as a SQUARE "
+        f"1:1 composition filling the frame edge to edge with no letterbox bars.\n\n"
+        f"ABOVE ALL: it must be THIS exact {descriptor}, rendered in crisp cel-shaded pixel art, facing the "
+        f"SAME direction as the reference photo."
+    )
+    sprite_inputs = [(image_b64, _guess_mime(image_b64))]
+    if pg_logo_b64:
+        sprite_inputs.append((pg_logo_b64, "image/png"))
+    try:
+        async with _AI_SEMAPHORE.slot():
+            images = await generate_image(
+                model_google=GOOGLE_IMAGE_MODEL,
+                system="You are a professional pixel-art sprite artist.",
+                prompt=prompt,
+                images=sprite_inputs,
+                api_key=api_key,
+            )
+    except ImageBillingRequired:
+        raise
+    except Exception as e:
+        logger.error(f"Sprite generation failed: {e}")
+        problem = key_problem(e) if api_key else None
+        if problem:
+            raise UserKeyProblem(problem) from e
+        return None
+    if images:
+        raw = images[0]
+        return await asyncio.to_thread(finalize_sprite, raw, background=background or {"mode": "default"}, card_meta=card_meta)
+    logger.error("Sprite gen returned no image.")
+    return None
+
+
+async def generate_vehicle_info(make: str, model: str, year: str, vtype: str,
+                                trim: str = "", generation: str = "", year_range: str = "",
+                                api_key: Optional[str] = None) -> dict:
+    is_diecast = vtype.strip().lower() == "diecast"
+
+    yr = f" ({year})" if year else ""
+    trim_str = f" {trim.strip()}" if trim and trim.strip() else ""
+    gen_bits = " · ".join(b for b in [generation.strip(), year_range.strip()] if b and b.strip())
+
+    if is_diecast:
+        system_message = (
+            "You are a diecast/scale-model toy car encyclopedia and collecting expert. Provide "
+            "accurate, concise, factual reference information about diecast toy versions of real "
+            "vehicles — NOT about the real vehicle's own performance or history. Respond ONLY with "
+            "strict JSON."
+        )
+        gen_clause = (
+            f"The real vehicle this casting depicts is the {gen_bits} generation/production range. "
+            if gen_bits else ""
+        )
+        prompt = (
+            f"Provide reference information about DIECAST TOY/SCALE-MODEL versions of this vehicle: "
+            f"{make} {model}{trim_str}{yr}. {gen_clause}"
+            "Focus ENTIRELY on the toy/collectible side — which diecast manufacturers have produced "
+            "castings of this vehicle (e.g. Hot Wheels, Matchbox, Maisto, Greenlight, Johnny Lightning, "
+            "Auto World, Tomica, Majorette, M2 Machines, as applicable), when diecast versions first "
+            "appeared, notable or famous releases, and collecting culture around this vehicle. Do NOT "
+            "describe the real vehicle's own horsepower, top speed, or driving performance. "
+            "Respond ONLY with a JSON object with exactly these keys: "
+            "'specs' (array of 5-8 objects, each {\"label\": <short label>, \"value\": <short value>}, "
+            "about the DIECAST TOY, not the real vehicle. Prefer: Common Scales (e.g. '1:64, 1:18'), "
+            "Material (e.g. 'Diecast metal body, plastic base'), Notable Manufacturers, Typical Length "
+            "(toy dimensions, e.g. '3 in (1:64 scale)'), First Known Release (approx. year), Country of "
+            "Manufacture, Collector Value Range (typical secondary-market range, common vs. rare "
+            "variants), Notable Variants (e.g. Treasure Hunt, Super Treasure Hunt, chase, error casting). "
+            "Keep values short, e.g. '1:64, 1:18', '$2-$5 (common), $50+ (rare)'), "
+            "'summary' (ONE encyclopedic paragraph of about 4-6 sentences, Wikipedia-style, about the "
+            "DIECAST COLLECTING history of this vehicle: which toy lines have made it, when, and its "
+            "standing among collectors — NOT the real car's own history or specs), "
+            "'fun_facts' (array of 2-3 short, genuinely interesting facts about diecast versions of this "
+            "vehicle or its toy line — NOT facts about the real vehicle), "
+            "'year_range' (the production year range of the SPECIFIC generation of the REAL vehicle this "
+            "casting depicts, formatted as 'START-END' e.g. '2015-2020'; use 'START-present' if still in "
+            "production; a single model year is fine if that's all that applies), "
+            "'generation' (a SHORT generation label for that same real-vehicle range when well-known — "
+            "e.g. '14th generation', 'Mk4', 'C8', 'W205', 'NA', 'F-body'; empty string \"\" if none). "
+            "If uncertain about a diecast spec, give a reasonable typical estimate rather than omitting "
+            "it. Do not include markdown or any text outside the JSON."
+        )
+    else:
+        system_message = (
+            "You are an automotive and vehicle encyclopedia covering ALL vehicle types "
+            "(cars, motorcycles, trucks, airplanes, boats, trains, tractors, etc.). Provide "
+            "accurate, concise, factual reference information. Respond ONLY with strict JSON."
+        )
+        gen_clause = (
+            f"Focus specifically on the {gen_bits} generation/production range of this {vtype.lower()}. "
+            f"Base ALL specs, the summary and the facts on THIS specific generation"
+            f"{' and ' + trim.strip() + ' trim' if trim and trim.strip() else ''}, "
+            f"NOT the model's other generations or trims. "
+            if gen_bits else
+            (f"Base the specs and summary on the {trim.strip()} trim where it matters. " if trim and trim.strip() else "")
+        )
+        prompt = (
+            f"Provide reference information about this {vtype.lower()}: {make} {model}{trim_str}{yr}. "
+            f"{gen_clause}"
+            "Respond ONLY with a JSON object with exactly these keys: "
+            "'specs' (array of 5-8 objects, each {\"label\": <short label>, \"value\": <short value>}, "
+            "of the most relevant technical specifications for this kind of vehicle. For cars prefer: "
+            "Horsepower, Top speed, 0-60 mph, Price (MSRP range), Engine, Drivetrain, Fuel economy or Range, "
+            "Country of origin, Production years. Adapt sensibly for other vehicle types "
+            "(e.g. aircraft: cruise speed, range, passenger capacity, engines; boats: length, top speed, capacity). "
+            "Keep values short, e.g. '400 hp', '155 mph', '3.9 s', '$45,000-$60,000'), "
+            "'summary' (ONE encyclopedic paragraph of about 4-6 sentences, Wikipedia-style: what it is, brief "
+            "history, notable traits, and current status), "
+            "'fun_facts' (array of 2-3 short, genuinely interesting facts, each a single sentence), "
+            "'year_range' (the production year range of the SPECIFIC generation / model-year range that the "
+            "queried vehicle belongs to, formatted as 'START-END' e.g. '2015-2020'; use 'START-present' if it "
+            "is still in production; if it is a single model year, use just that year. When a year is provided "
+            "above, base the range on the generation containing that year), "
+            "'generation' (a SHORT generation label for that same range when the model has well-known "
+            "generations — e.g. '14th generation', 'Mk4', 'C8', 'W205', 'NA', 'F-body'; use an empty string "
+            "\"\" when the model has no distinct named/numbered generation). "
+            "If uncertain about a spec, give a reasonable typical estimate rather than omitting it. "
+            "Do not include markdown or any text outside the JSON."
+        )
+    resp = await generate_text(
+        model_google=GOOGLE_TEXT_MODEL,
+        system=system_message,
+        prompt=prompt,
+        temperature=0.2,
+        json_mode=True,
+        api_key=api_key,
+    )
+    data = extract_json(resp if isinstance(resp, str) else str(resp))
+    specs = data.get("specs") or []
+    clean_specs = [
+        {"label": str(s.get("label", "")).strip(), "value": str(s.get("value", "")).strip()}
+        for s in specs
+        if isinstance(s, dict) and s.get("label") and s.get("value")
+    ]
+    facts = [str(f).strip() for f in (data.get("fun_facts") or []) if str(f).strip()]
+    return {
+        "specs": clean_specs,
+        "summary": str(data.get("summary", "")).strip(),
+        "fun_facts": facts[:3],
+        "year_range": str(data.get("year_range", "")).strip(),
+        "generation": str(data.get("generation", "")).strip(),
+    }
+
+
+async def generate_vehicle_blurb(clean_b64: str, car: dict, api_key: Optional[str] = None) -> str:
+    """A short paragraph about THE SPECIFIC pictured vehicle (not the make/model
+    in general, and not the background). Independent of generate_vehicle_info."""
+    system_message = (
+        "You are a vehicle-spotting enthusiast who writes short, vivid descriptions of the "
+        "SPECIFIC vehicle shown in a photo. You describe only the vehicle itself, never its "
+        "surroundings."
+    )
+
+    descriptor = f"{car.get('year','')} {car.get('color','')} {car.get('make','')} {car.get('model','')}".strip()
+    prompt = (
+        f"This photo shows a {descriptor}. Write a TIGHT description of THIS SPECIFIC vehicle in AT MOST "
+        "1-2 short sentences that NAMES the make and model and calls out its most distinctive "
+        "characteristics as it appears in the photo — its paint color and finish, body style and stance, "
+        "wheels, and any standout trim or visible modifications. Do not exceed two sentences. Focus ONLY "
+        "on the vehicle itself. Do NOT mention or describe the "
+        "background, surroundings, location, setting, weather, lighting, people, or the photograph "
+        "itself, and do NOT describe the camera angle, framing, crop, zoom, or that it is a photo/shot, "
+        "and do NOT infer or mention any country, location, or registration from the license plate or badges. "
+        "Reflect the specific generation / model-year shown and its era-appropriate styling; do NOT "
+        "generalize across the model's other generations. "
+        "Return only the plain paragraph text — no markdown, headings, labels, or quotes."
+    )
+    try:
+        blurb_img = await asyncio.to_thread(downscale_for_llm, clean_b64)
+        resp = await generate_text(
+            model_google=GOOGLE_TEXT_MODEL,
+            system=system_message,
+            prompt=prompt,
+            images=[(blurb_img, "image/jpeg")],
+            api_key=api_key,
+        )
+    except Exception as e:
+        logger.error(f"Vehicle blurb generation failed: {e}")
+        return ""
+    text = (resp if isinstance(resp, str) else str(resp)).strip()
+    return text.strip('"').strip()

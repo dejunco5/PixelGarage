@@ -1,0 +1,368 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { Camera, PartyPopper, X, Aperture } from "lucide-react";
+import api from "@/lib/api";
+import CapturePanel from "@/components/CapturePanel";
+import ProcessingOverlay from "@/components/ProcessingOverlay";
+import ResultView from "@/components/ResultView";
+import LocationPicker from "@/components/LocationPicker";
+import { useAuth } from "@/context/AuthContext";
+import { useSettings } from "@/context/SettingsContext";
+import { useTheme } from "@/context/ThemeContext";
+import { announceBadges, announceLevelUp } from "@/lib/badges";
+import { announceQuests } from "@/lib/quests";
+import { playSfx } from "@/lib/sfx";
+import DailyQuests from "@/components/DailyQuests";
+import PageHeader from "@/components/PageHeader";
+import OwnKeyPrompt from "@/components/OwnKeyPrompt";
+import SpriteBillingNotice from "@/components/SpriteBillingNotice";
+import BackgroundPicker from "@/components/BackgroundPicker";
+import SpriteToggle from "@/components/SpriteToggle";
+import CaptureModeChooser from "@/components/CaptureModeChooser";
+import ManualEntryForm from "@/components/ManualEntryForm";
+import { pushRecentBackground } from "@/lib/bgRecents";
+
+const AF_GAG_KEY = "pg-april-gag";
+
+export default function ScanPage() {
+  const [status, setStatus] = useState("idle"); // idle | processing | done
+  const [result, setResult] = useState(null);
+  const [collecting, setCollecting] = useState(false);
+  const [owned, setOwned] = useState(false);
+  const [notes, setNotes] = useState("");
+  const [traits, setTraits] = useState([]);
+  const [background, setBackground] = useState({ mode: "default" });
+  const [makeSprite, setMakeSprite] = useState(true);
+  const [captureImage, setCaptureImage] = useState(null);
+  const [canScan, setCanScan] = useState(false);
+  const [usage, setUsage] = useState(null);
+
+  const handleCaptureChange = ({ image, canScan: ready }) => {
+    setCaptureImage(image);
+    setCanScan(ready);
+  };
+  const { user, checkAuth, logout } = useAuth();
+  const savedSpritePref = user?.preferences?.scan_make_sprite;
+  useEffect(() => {
+    if (typeof savedSpritePref === "boolean") setMakeSprite(savedSpritePref);
+  }, [savedSpritePref]);
+  const { settings, fireThemeEvent } = useSettings();
+  const { holiday } = useTheme();
+  const navigate = useNavigate();
+
+  // April Fools' one-day-only harmless gag — shows once during the window, tied
+  // to the active holiday so it respects the season (and PG_HOLIDAY_OVERRIDE).
+  const aprilFools = holiday?.id === "aprilfools";
+  const [gagDismissed, setGagDismissed] = useState(
+    () => localStorage.getItem(AF_GAG_KEY) === String(new Date().getFullYear())
+  );
+  const dismissGag = () => {
+    setGagDismissed(true);
+    try {
+      localStorage.setItem(AF_GAG_KEY, String(new Date().getFullYear()));
+    } catch {
+      /* ignore */
+    }
+  };
+
+  // Scanning runs on the user's own Gemini key, Owner included.
+  const needsKey = !!user && !user.is_guest && usage?.needs_own_key;
+  // Scan with AI or enter details by hand; keyless members start on the manual path.
+  const [mode, setMode] = useState(null);
+  const captureMode = mode || (needsKey ? "manual" : "scan");
+  const loadUsage = async () => {
+    if (!user || user.is_guest) return;
+    try {
+      const { data } = await api.get("/scan/usage");
+      setUsage(data);
+    } catch { /* non-critical */ }
+  };
+  useEffect(() => {
+    loadUsage();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.user_id, user?.is_guest]);
+
+  // Location state (optional).
+  const [locEnabled, setLocEnabled] = useState(false);
+  const [location, setLocation] = useState(null);
+  const [precision, setPrecision] = useState(settings.defaultPrecision);
+
+  // Respect the user's saved default precision, including when it arrives via
+  // async account hydration after this page has already mounted.
+  useEffect(() => {
+    setPrecision(settings.defaultPrecision);
+  }, [settings.defaultPrecision]);
+
+  const goSignup = async () => {
+    localStorage.setItem("pg-signup-intent", "1");
+    await logout();
+    navigate("/login?mode=register");
+  };
+
+  const handleImage = async (base64) => {
+    setResult(null);
+    setOwned(false);
+    setNotes("");
+    setTraits([]);
+    setStatus("processing");
+    playSfx("scan");
+
+    // Demo/guest: mimic the scan flow with a pre-made sample sprite — no AI call.
+    if (user?.is_guest) {
+      try {
+        await new Promise((r) => setTimeout(r, 1600));
+        const { data } = await api.get("/demo/recognize");
+        setResult(data);
+        setStatus("done");
+        toast.success(`Identified: ${data.make} ${data.model}`, {
+          description: "Demo sprite — sign up to scan your own vehicles.",
+        });
+      } catch {
+        toast.error("Demo scan failed. Please try again.");
+        setStatus("idle");
+      }
+      return;
+    }
+
+    const payload = { image_base64: base64 };
+    if (!user?.is_guest) payload.make_sprite = makeSprite;
+    if (makeSprite && background && (background.mode !== "default" || (background.finish && background.finish !== "none"))) {
+      payload.background = background;
+      pushRecentBackground(background);
+    }
+    if (locEnabled && location) {
+      payload.lat = location.lat;
+      payload.lng = location.lng;
+      payload.location_precision = precision;
+    }
+    try {
+      const { data: job } = await api.post("/recognize", payload);
+      // Async job: poll for the result so the slow AI work doesn't hold the request.
+      const jobId = job.job_id;
+      const started = Date.now();
+      let data = null;
+      while (Date.now() - started < 150000) {
+        await new Promise((r) => setTimeout(r, 2000));
+        const { data: st } = await api.get(`/recognize/status/${jobId}`);
+        if (st.status === "done") { data = st; break; }
+        if (st.status === "error") {
+          const err = new Error(st.detail || "Recognition failed.");
+          err.code = st.error_code;
+          throw err;
+        }
+      }
+      if (!data) throw new Error("This scan is taking longer than usual. Please try again.");
+      setResult(data.record);
+      setStatus("done");
+      checkAuth(); // refresh scan usage
+      loadUsage(); // refresh the monthly scan meter
+      // Secret-theme signals: night scan (local time) + re-sync milestone unlocks.
+      const hr = new Date().getHours();
+      fireThemeEvent(hr >= 20 || hr < 5 ? "night_scan" : "sync");
+      const vt = (data.record.vehicle_type || "").toLowerCase();
+      const detected = vt && !["none", "unknown", "n/a", ""].includes(vt);
+      if (!detected) {
+        toast.warning("That's not something you can ride!", {
+          description:
+            data.record.hint ||
+            "Try a car, bike, boat, plane, or other vehicle with moving parts.",
+        });
+      } else {
+        toast.success(`Identified: ${data.record.make} ${data.record.model}`);
+      }
+    } catch (e) {
+      const detail = e.response?.data?.detail;
+      const msg = typeof detail === "string" ? detail : (e.message || "Recognition failed. Try another image.");
+      if (detail?.code === "own_key_required") {
+        toast.error(detail.message, {
+          action: { label: "Add key", onClick: () => navigate("/settings#ai-key") },
+          duration: 8000,
+        });
+        loadUsage();
+      } else if (e.code === "own_key") {
+        toast.error(msg, {
+          action: { label: "Update key", onClick: () => navigate("/settings#ai-key") },
+          duration: 10000,
+        });
+      } else {
+        toast.error(msg);
+      }
+      setStatus("idle");
+    }
+  };
+
+  const handleScanAgain = async () => {
+    // Discard the uncollected scan so it never accumulates (real users only).
+    if (!user?.is_guest && result?.id) {
+      api.delete(`/garage/${result.id}`).catch(() => {});
+    }
+    setResult(null);
+    setOwned(false);
+    setNotes("");
+    setTraits([]);
+    setStatus("idle");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleCollect = async (thenScan = false) => {
+    if (!result?.id || collecting) return;
+    const detected = (result.vehicle_type || "").toLowerCase();
+    if (["", "none", "unknown", "n/a"].includes(detected)) {
+      toast.error("No vehicle to collect. Try scanning again.");
+      return;
+    }
+    setCollecting(true);
+    try {
+      const { data } = await api.post(`/garage/${result.id}/collect`, { owned, notes: notes.trim() || null, traits });
+      playSfx("collect");
+      toast.success(`Collected: ${result.make} ${result.model}`);
+      announceBadges(data.new_badges);
+      announceQuests(data.completed_quests, data.quest_streak_milestone);
+      announceLevelUp(data.level_up);
+      if (thenScan) {
+        setResult(null);
+        setOwned(false);
+        setNotes("");
+        setTraits([]);
+        setStatus("idle");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        navigate("/garage");
+      }
+    } catch (e) {
+      const detail = e.response?.data?.detail;
+      if (detail?.code === "note_rejected") {
+        toast.error(detail.message || "That note isn't allowed. Please edit it and try again.");
+      } else {
+        toast.error(typeof detail === "string" ? detail : "Couldn't collect this scan. Please try again.");
+      }
+    } finally {
+      setCollecting(false);
+    }
+  };
+
+  return (
+    <div data-testid="scan-page">
+      <PageHeader
+        icon={Camera}
+        title="Capture"
+        subtitle="Snap any vehicle, then let AI scan it or add the details yourself."
+        testid="scan-header"
+      />
+      {aprilFools && !gagDismissed && status !== "processing" && (
+        <div
+          data-testid="april-fools-gag"
+          className="mb-8 flex items-start gap-3 rounded-2xl border-2 border-b-4 border-primary/50 bg-primary/10 px-5 py-4"
+        >
+          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+            <PartyPopper className="h-5 w-5" />
+          </span>
+          <div className="flex-1">
+            <p className="font-fredoka text-base font-bold text-foreground">
+              System notice: Rubber Duck Protocol active
+            </p>
+            <p className="font-nunito text-sm text-muted-foreground">
+              Due to a rare cosmic glitch, any vehicle you scan today may be legally
+              reclassified as a rubber duck. Our lawyers are quacking on it. Scan responsibly!
+              <span className="ml-1 font-semibold text-primary">Happy April Fools'</span>
+            </p>
+          </div>
+          <button
+            data-testid="april-fools-gag-dismiss"
+            onClick={dismissGag}
+            aria-label="Dismiss"
+            className="shrink-0 rounded-lg p-1.5 text-muted-foreground hover:bg-muted"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+      {status === "done" && result ? (
+        <>
+          <ResultView
+          result={result}
+          collecting={collecting}
+          owned={owned}
+          setOwned={setOwned}
+          onScanAgain={handleScanAgain}
+          onCollect={() => handleCollect(false)}
+          onCollectAndScan={() => handleCollect(true)}
+          notes={notes}
+          setNotes={setNotes}
+          traits={traits}
+          setTraits={setTraits}
+          demo={user?.is_guest}
+          onSignup={goSignup}
+          canUseAi={!needsKey}
+          onSpriteSaved={(_id, sprite, st = "ok") => setResult((r) => (r ? { ...r, sprite_image: sprite, sprite_status: st } : r))}
+        />
+        </>
+      ) : status === "processing" ? (
+        <ProcessingOverlay />
+      ) : (
+        <>
+          {captureMode === "scan" && !needsKey && usage?.sprites_need_billing && (
+            <SpriteBillingNotice compact testid="scan-sprite-billing" onRechecked={loadUsage} />
+          )}
+          <DailyQuests className="mb-6" only="scan" />
+          <CapturePanel onChange={handleCaptureChange} demo={user?.is_guest} />
+          {!user?.is_guest && <CaptureModeChooser value={captureMode} onChange={setMode} />}
+          {captureMode === "scan" && needsKey ? (
+            <div className="mt-6"><OwnKeyPrompt onAdd={() => navigate("/settings#ai-key")} /></div>
+          ) : (
+            <>
+              {captureMode === "scan" && !user?.is_guest && (
+                <SpriteToggle checked={makeSprite} onChange={setMakeSprite} locked={!!usage?.sprites_need_billing} />
+              )}
+              {captureMode === "scan" && !user?.is_guest && makeSprite && !usage?.sprites_need_billing && (
+                <BackgroundPicker value={background} onChange={setBackground} />
+              )}
+              {!user?.is_guest && settings.locationEnabled && (
+                <LocationPicker
+                  location={location}
+                  setLocation={setLocation}
+                  precision={precision}
+                  setPrecision={setPrecision}
+                  enabled={locEnabled}
+                  setEnabled={setLocEnabled}
+                />
+              )}
+              {captureMode === "manual" && !user?.is_guest ? (
+                <ManualEntryForm
+                  image={captureImage}
+                  ready={canScan}
+                  locationPayload={locEnabled && location ? { lat: location.lat, lng: location.lng, location_precision: precision } : {}}
+                  onSaved={(rec) => {
+                    setResult(rec);
+                    setOwned(false);
+                    setNotes("");
+                    setTraits([]);
+                    setStatus("done");
+                    toast.success(`Saved: ${rec.make} ${rec.model}`);
+                  }}
+                />
+              ) : (
+                <div className="mt-6">
+                  <button
+                    data-testid="scan-analyze-btn"
+                    disabled={!canScan}
+                    onClick={() => captureImage && handleImage(captureImage)}
+                    className="btn-primary-cozy flex w-full items-center justify-center gap-2 px-6 py-3.5 text-base disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Aperture className="h-4 w-4" /> Scan &amp; Analyze
+                  </button>
+                  {!canScan && (
+                    <p className="mt-2 text-center font-nunito text-xs text-muted-foreground">
+                      Add a photo{!user?.is_guest && " and confirm image rights"} to scan.
+                    </p>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

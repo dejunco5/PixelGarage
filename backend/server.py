@@ -1,0 +1,473 @@
+import logging
+import asyncio
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, APIRouter
+from starlette.middleware.cors import CORSMiddleware
+from starlette.responses import JSONResponse
+
+import auth as auth_mod
+from core.db import client, db
+from core.config import CORS_ORIGINS, BOOTSTRAP_ADMIN_EMAIL
+from routes.auth import router as auth_router
+from routes.scan import router as scan_router
+from routes.garage import router as garage_router
+from routes.profile import router as profile_router
+from routes.vehicle import router as vehicle_router
+from routes.community import router as community_router
+from routes.trips import router as trips_router
+from routes.share import router as share_router
+from routes.support import router as support_router
+from routes.admin import router as admin_router
+from routes.quests import router as quests_router
+from routes.notifications import router as notifications_router
+from routes.push import router as push_router
+from routes.social import router as social_router
+from routes.geo import router as geo_router
+from routes.themes import router as themes_router
+from routes.avatars import router as avatars_router
+from routes.events import router as events_router
+from routes.hunts import router as hunts_router
+from routes.spotlights import router as spotlights_router
+from routes.media import router as media_router
+from routes.news import router as news_router
+from routes.admin_news import router as admin_news_router
+from routes.encyclopedia import router as encyclopedia_router
+from routes.capture import router as capture_router
+from core.backup import start_backup_scheduler
+from core.digest import start_engagement_scheduler
+
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+logger = logging.getLogger(__name__)
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await _run_startup()
+    yield
+    _run_shutdown()
+
+
+app = FastAPI(lifespan=lifespan)
+api_router = APIRouter(prefix="/api")
+
+
+@api_router.get("/")
+async def root():
+    return {"message": "PixelGarage API"}
+
+
+for r in (auth_router, scan_router, garage_router, profile_router,
+          vehicle_router, community_router, trips_router,
+          share_router, support_router, admin_router, quests_router,
+          notifications_router, geo_router, themes_router, avatars_router, events_router,
+          push_router, social_router, hunts_router, spotlights_router, media_router,
+          news_router, admin_news_router, encyclopedia_router, capture_router):
+    api_router.include_router(r)
+
+app.include_router(api_router)
+
+app.add_middleware(
+    CORSMiddleware,
+    # With a wildcard origin, never let other sites make signed-in (cookie) reads.
+    # The app itself is same-origin, so it's unaffected either way.
+    allow_credentials="*" not in [o.strip() for o in CORS_ORIGINS],
+    allow_origins=CORS_ORIGINS,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Guest/demo sessions are read-only. Block state-changing requests (except leaving
+# demo or upgrading to a real account) so demo visitors can't mutate data.
+_GUEST_WRITE_ALLOW = {
+    "/api/auth/logout", "/api/auth/register", "/api/auth/login",
+    "/api/auth/demo", "/api/support/dmca",
+    "/api/auth/verify-email", "/api/auth/resend-verification",
+    "/api/auth/forgot-password", "/api/auth/reset-password",
+    # Email-change confirm/cancel links, authorised by single-use hashed tokens.
+    "/api/auth/confirm-email-change", "/api/auth/cancel-email-change",
+    # Second login step: authenticated by the short-lived HttpOnly mfa_pending
+    # cookie + challenge, not a session (none exists until MFA passes).
+    "/api/auth/mfa/verify",
+    "/api/support/contact", "/api/support/bug",
+    # Login-free, signed-token unsubscribe confirmation POST (RFC 8058 one-click).
+    # Authenticated by the HMAC token in the URL, not a browser session/CSRF.
+    "/api/email/unsubscribe",
+    # Login-free 'that wasn't me' security action, authorised by a signed
+    # single-use token in the URL (not a session/CSRF).
+    "/api/auth/security/not-me",
+    # Read-only info lookup (only upserts a shared cache) — needed so demo
+    # visitors can view populated vehicle detail pages.
+    "/api/vehicle-info",
+}
+
+
+# Guest-allowed writes that can trigger paid work: still CSRF-checked for cookie sessions.
+_CSRF_FOR_SIGNED_IN = {"/api/vehicle-info"}
+
+
+@app.middleware("http")
+async def demo_readonly(request, call_next):
+    if (
+        request.method in {"POST", "PUT", "DELETE", "PATCH"}
+        and request.url.path.startswith("/api/")
+        and request.url.path not in _GUEST_WRITE_ALLOW
+    ):
+        via_cookie = request.cookies.get(auth_mod.COOKIE_NAME)
+        token = via_cookie
+        if not token:
+            ah = request.headers.get("Authorization", "")
+            if ah.startswith("Bearer "):
+                token = ah[7:]
+        # Default-deny: a write is only allowed for a valid, non-guest session.
+        # Anonymous (no token) and guest sessions are hard-blocked here, so a
+        # missed optional_user conversion can never open an anonymous write hole.
+        allowed = False
+        if token:
+            session = await db.user_sessions.find_one(
+                {"session_token": auth_mod.hash_token(token)}, {"user_id": 1}
+            )
+            if session:
+                u = await db.users.find_one({"user_id": session["user_id"]}, {"is_guest": 1})
+                if u and not u.get("is_guest"):
+                    allowed = True
+        if not allowed:
+            return JSONResponse(
+                status_code=403,
+                content={
+                    "detail": "Create a free account to do this.",
+                    "code": "demo_readonly",
+                },
+            )
+        # CSRF double-submit check for browser (cookie) auth only. Requests
+        # authenticated via an Authorization: Bearer header carry no ambient
+        # credentials and are not a CSRF vector, so they're exempt.
+        if via_cookie and not _csrf_ok(request):
+            return _CSRF_FAILED()
+    elif (
+        request.url.path in _CSRF_FOR_SIGNED_IN
+        and request.method in {"POST", "PUT", "DELETE", "PATCH"}
+        and request.cookies.get(auth_mod.COOKIE_NAME)
+        and not _csrf_ok(request)
+    ):
+        # Open to guests, but a signed-in browser session still needs the CSRF token.
+        return _CSRF_FAILED()
+    return await call_next(request)
+
+
+def _csrf_ok(request) -> bool:
+    csrf_cookie = request.cookies.get(auth_mod.CSRF_COOKIE_NAME)
+    csrf_header = request.headers.get(auth_mod.CSRF_HEADER_NAME) or request.headers.get("X-XSRF-TOKEN")
+    return auth_mod.constant_time_equals(csrf_cookie, csrf_header)
+
+
+def _CSRF_FAILED():
+    return JSONResponse(
+        status_code=403,
+        content={"detail": "Your session needs a refresh — please sign in again.", "code": "csrf_failed"},
+    )
+
+
+# Global security response headers. HSTS is safe here (all traffic is HTTPS via
+# the ingress and production is HTTPS-only). The CSP is conservative: the API
+# serves JSON plus a few self-contained HTML pages (unsubscribe confirmation,
+# crawler share pages that fall back to <meta refresh> for redirects).
+_SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    "X-Permitted-Cross-Domain-Policies": "none",
+    "Content-Security-Policy": (
+        "default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+    ),
+}
+
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    response = await call_next(request)
+    for k, v in _SECURITY_HEADERS.items():
+        response.headers.setdefault(k, v)
+    return response
+
+
+async def _drop_ttl(coll, field):
+    """History records are kept: remove any old auto-expiry index on `field` (drops the index only, never data)."""
+    for name, info in (await coll.index_information()).items():
+        if info.get("expireAfterSeconds") is not None and info.get("key") == [(field, 1)]:
+            await coll.drop_index(name)
+
+
+async def _run_startup():
+    try:
+        from services.storage import storage_configured, check_connection_sync
+        if storage_configured():
+            await asyncio.to_thread(check_connection_sync)
+            logger.info("Object storage initialized")
+        else:
+            logger.warning("Object storage not configured — STORAGE_* env vars unset")
+    except Exception as e:
+        logger.error(f"Object storage init failed: {e}")
+    await db.users.create_index("email", unique=True)
+    await db.users.create_index("user_id", unique=True)
+    await db.user_sessions.create_index("session_token", unique=True)
+    await db.car_records.create_index("user_id")
+    await db.car_records.create_index("created_at")
+    await db.car_records.create_index([("created_at", -1), ("id", -1)], name="feed_keyset")
+    # Compound indexes for the hottest query shapes (feed/garage/community).
+    await db.car_records.create_index(
+        [("guest", 1), ("collected", 1), ("created_at", -1)], name="feed_recent"
+    )
+    await db.car_records.create_index(
+        [("user_id", 1), ("collected", 1), ("created_at", -1)], name="garage_recent"
+    )
+    await db.car_records.create_index(
+        [("user_id", 1), ("created_at", 1)], name="user_created"
+    )
+    await db.car_records.create_index(
+        [("make", "text"), ("model", "text"), ("color", "text"),
+         ("body_type", "text"), ("user_name", "text")],
+        name="record_text",
+    )
+    await db.login_attempts.create_index("identifier")
+    # MFA login/setup challenges are short-lived tokens; auto-expire via TTL like
+    # every other single-use token collection (email_verifications, password_resets, ...).
+    await db.mfa_challenges.create_index("user_id", name="mfa_challenges_user")
+    await db.mfa_challenges.create_index("expires_at", expireAfterSeconds=0, name="mfa_challenges_ttl")
+    # Registration throttle records auto-expire after their window (+buffer).
+    from core.config import REGISTER_WINDOW_MIN as _rw
+    await db.register_attempts.create_index("ip")
+    await db.register_attempts.create_index("ts", expireAfterSeconds=_rw * 60 + 600)
+    await db.routes.create_index("user_id")
+    await db.routes.create_index("created_at")
+    # Prune old recognition events (kept only for monthly quota counting) after
+    # ~100 days so the collection can't grow unbounded. TTL needs a BSON Date.
+    await _drop_ttl(db.scan_events, "ts")
+    await db.scan_events.create_index("ts")
+    await db.scan_jobs.create_index("id", unique=True)
+    await _drop_ttl(db.scan_jobs, "ts")
+    await db.scan_jobs.create_index("ts")
+    await db.routes.create_index(
+        [("user_id", 1), ("created_at", -1)], name="routes_user_recent"
+    )
+    await db.routes.create_index(
+        [("guest", 1), ("created_at", -1)], name="routes_feed_recent"
+    )
+    await db.notifications.create_index("user_id")
+    await db.notifications.create_index([("user_id", 1), ("created_at", -1)])
+    await db.push_subscriptions.create_index([("user_id", 1), ("endpoint", 1)], unique=True)
+    await db.follows.create_index([("follower_id", 1), ("following_id", 1)], unique=True)
+    await db.follows.create_index("following_id")
+    await db.events.create_index("start_at")
+    await db.events.create_index("creator_id")
+    await db.events.create_index("status")
+    await db.event_interest.create_index([("event_id", 1), ("user_id", 1)], unique=True)
+    # Content lookups by public `id` are used everywhere (report create, admin
+    # report summaries, detail pages). Without these, find_one({id}) scans.
+    await db.car_records.create_index("id", name="car_records_id")
+    await db.routes.create_index("id", name="routes_id")
+    await db.events.create_index("id", name="events_id")
+    # Content reports (vehicles/routes/events). Empty at first, but every query
+    # shape needs an index once flags accumulate:
+    #  - dedupe upsert + clear/reopen match on (target_type,target_id,reporter_id)
+    #  - admin list + counts filter by archived, newest-first
+    #  - cascade delete (account removal) matches target_id or reporter_id alone
+    await db.content_reports.create_index(
+        [("target_type", 1), ("target_id", 1), ("reporter_id", 1)],
+        name="report_dedupe", unique=True,
+    )
+    await db.content_reports.create_index([("archived", 1), ("created_at", -1)], name="report_open")
+    await db.content_reports.create_index("target_id", name="report_target")
+    await db.content_reports.create_index("reporter_id", name="report_reporter")
+    # Sessions grow with every login; lock/delete-user delete_many({user_id}).
+    await db.user_sessions.create_index("user_id", name="sessions_user")
+    # Backfill a BSON Date mirror of expires_at on legacy sessions, then a TTL
+    # index so MongoDB auto-deletes expired sessions (expireAfterSeconds=0 uses
+    # the date itself as the threshold). App-level expiry check stays authoritative.
+    try:
+        await db.user_sessions.update_many(
+            {"expires_at_ts": {"$exists": False}, "expires_at": {"$type": "string"}},
+            [{"$set": {"expires_at_ts": {"$toDate": "$expires_at"}}}],
+        )
+    except Exception:
+        pass
+    await db.user_sessions.create_index("expires_at_ts", expireAfterSeconds=0, name="sessions_ttl")
+    # delete-user cascade purges these by user_id.
+    await db.event_checkins.create_index("user_id", name="checkins_user")
+    # Anti-abuse throttle events for AI endpoints; auto-expire after the window.
+    await db.ai_rate_events.create_index([("user_id", 1), ("ts", -1)], name="ai_rate_user")
+    await db.ai_rate_events.create_index([("ip", 1), ("ts", -1)], name="ai_rate_ip")
+    await db.ai_rate_events.create_index("ts", expireAfterSeconds=1800, name="ai_rate_ttl")
+    # Support/bug/DMCA anti-spam throttle events; auto-expire after their window.
+    await db.support_rate_events.create_index("ip", name="support_rate_ip")
+    await db.support_rate_events.create_index("ts", expireAfterSeconds=3600 + 600, name="support_rate_ttl")
+    await db.geo_rate_events.create_index([("ip", 1), ("ts", -1)], name="geo_rate_ip")
+    await db.geo_rate_events.create_index("ts", expireAfterSeconds=1800, name="geo_rate_ttl")
+    # Forgot-password anti-abuse throttle events; auto-expire after their window.
+    await db.forgot_pw_rate_events.create_index("ip", name="forgot_pw_rate_ip")
+    await db.forgot_pw_rate_events.create_index("ts", expireAfterSeconds=3600 + 600, name="forgot_pw_rate_ttl")
+
+    await db.resend_verify_rate_events.create_index("ip", name="resend_verify_rate_ip")
+    await db.resend_verify_rate_events.create_index("ts", expireAfterSeconds=3600 + 600, name="resend_verify_rate_ttl")
+    # Remembered devices (new-device login alerts). Recognised by a signed cookie.
+    await db.known_devices.create_index([("user_id", 1), ("device_id", 1)], unique=True, name="known_device")
+    await db.known_devices.create_index("user_id", name="known_device_user")
+    # One-time 'that wasn't me' security-action tokens; auto-expire via TTL.
+    await db.alert_tokens.create_index("nonce", name="alert_token_nonce")
+    await db.alert_tokens.create_index("user_id", name="alert_token_user")
+    await db.alert_tokens.create_index("expires_at_ts", expireAfterSeconds=0, name="alert_token_ttl")
+    # Security audit trail (failed logins, lockouts, revoke-all, password change);
+    # retained ~90 days then auto-pruned.
+    await db.security_events.create_index("event", name="security_event_type")
+    await _drop_ttl(db.security_events, "created_at")
+    await db.security_events.create_index("created_at", name="security_event_created")
+    # Admin IP blocklist: unique per IP, auto-expires via TTL on expires_at.
+    await db.blocked_ips.create_index("ip", unique=True, name="blocked_ips_ip")
+    await _drop_ttl(db.blocked_ips, "expires_at")  # lookups already ignore expired blocks
+    await db.blocked_ips.create_index("expires_at", name="blocked_ips_expires")
+    # Email verification tokens: looked up by hash, auto-expire via TTL.
+    await db.email_verifications.create_index("token_hash", name="email_verify_token")
+    await db.email_verifications.create_index("user_id", name="email_verify_user")
+    await db.email_verifications.create_index("expires_at_ts", expireAfterSeconds=0, name="email_verify_ttl")
+    # Password reset tokens: looked up by hash, single-use, auto-expire via TTL.
+    await db.password_resets.create_index("token_hash", name="pwreset_token")
+    await db.password_resets.create_index("user_id", name="pwreset_user")
+    await db.password_resets.create_index("expires_at_ts", expireAfterSeconds=0, name="pwreset_ttl")
+    # Durable email outbox: worker polls (status, next_attempt_ts); sent/failed
+    # rows self-purge via TTL on purge_at.
+    await db.email_outbox.create_index([("status", 1), ("next_attempt_ts", 1)], name="outbox_due")
+    await _drop_ttl(db.email_outbox, "purge_at")
+    await db.email_outbox.create_index("purge_at", name="outbox_purge_at")
+    # Rendered share-image cache (polaroid/collage PNG bytes); self-purge via TTL.
+    await db.render_cache.create_index("key", unique=True, name="render_cache_key")
+    await db.render_cache.create_index("user_id", name="render_cache_user")
+    await db.email_changes.create_index("token_hash", name="email_changes_token")
+    await db.email_changes.create_index("cancel_hash", name="email_changes_cancel")
+    await db.email_changes.create_index("user_id", name="email_changes_user")
+    await db.media_deletions.create_index([("status", 1), ("next_at", 1)], name="media_deletions_due")
+    await db.media_deletions.create_index("id", name="media_deletions_id")
+    await db.data_exports.create_index([("user_id", 1), ("created_at", -1)], name="exports_user_recent")
+    await db.data_exports.create_index("id", name="exports_id")
+    await db.event_checkins.create_index(
+        [("event_id", 1), ("occurrence_date", 1), ("checked_in_at", -1)], name="checkins_event_occ")
+    await db.car_records.create_index("share_id", sparse=True, name="car_records_share")
+    await db.users.create_index("garage_share_id", sparse=True, name="users_garage_share")
+    await db.users.create_index([("is_guest", 1), ("supporter_badge", 1)], name="users_supporter")
+    await db.users.create_index([("is_guest", 1), ("gemini_api_key_enc", 1)], name="users_own_key")
+    await db.email_outbox.create_index([("status", 1), ("created_at", -1)], name="outbox_status_created")
+    await db.email_outbox.create_index([("created_at", -1)], name="outbox_created")
+    await _drop_ttl(db.render_cache, "purge_at")
+    await db.render_cache.create_index("purge_at", name="render_cache_purge_at")
+    # Operational events (webhook failures, IP fail-open, refunds) for the admin
+    # System panel; auto-expire after 30 days.
+    await _drop_ttl(db.ops_events, "created_at")
+    await db.ops_events.create_index("created_at", name="ops_events_created")
+    # News-feed RSS sources, admin-manageable via routes/admin_news.py.
+    # Per-id upsert (not "seed once if empty") so new DEFAULT_SOURCES entries
+    # land on restart without clobbering existing admin edits — $setOnInsert
+    # only applies to docs that don't exist yet.
+    from services.news import DEFAULT_SOURCES
+    for _src in DEFAULT_SOURCES:
+        await db.news_sources.update_one(
+            {"id": _src["id"]}, {"$setOnInsert": {**_src, "enabled": True}}, upsert=True,
+        )
+    # Backfill vehicle_type on any docs seeded before that field existed.
+    await db.news_sources.update_many(
+        {"vehicle_type": {"$exists": False}}, {"$set": {"vehicle_type": "Car"}}
+    )
+    await db.news_sources.create_index("id", unique=True, name="news_sources_id")
+    await db.news_sources.create_index("sort_order", name="news_sources_order")
+    # Vehicle Encyclopedia (db.vehicle_info): had NO indexes — the existing
+    # upsert in routes/vehicle.py (match on `key`) was a full collection scan;
+    # fixed here alongside the new browse/detail query indexes.
+    await db.vehicle_info.create_index("key", unique=True, name="vehicle_info_key")
+    await db.vehicle_info.create_index(
+        [("make_model_key", 1), ("trim_key", 1), ("gen_key", 1)], name="vehicle_info_identity"
+    )
+    await db.vehicle_info.create_index(
+        [("year_start", 1), ("year_end", 1)], name="vehicle_info_year_fallback"
+    )
+    await db.vehicle_info.create_index("vehicle_type", name="vehicle_info_type")
+    await db.vehicle_info.create_index("make", name="vehicle_info_make")
+    await db.vehicle_info.create_index("created_at", name="vehicle_info_created")
+    # Backs the encyclopedia's representative-image batched aggregate.
+    await db.car_records.create_index(
+        [("make", 1), ("model", 1), ("created_at", -1)], name="car_records_make_model_recent"
+    )
+    # Grandfather all pre-existing accounts as verified so this launch never
+    # locks out anyone who registered before email verification existed.
+    await db.users.update_many(
+        {"email_verified": {"$exists": False}}, {"$set": {"email_verified": True}}
+    )
+    # Reactions grow fast (every heart/rock/eyes). Index the hot query shapes:
+    # counts/summarize match (target_type,target_id); toggle + my-reaction add user_id.
+    await db.reactions.create_index(
+        [("target_type", 1), ("target_id", 1), ("user_id", 1)], name="reaction_target_user"
+    )
+    # Most-Loved aggregates all "heart" reactions grouped by target.
+    await db.reactions.create_index([("reaction", 1)], name="reaction_kind")
+    # delete-user / demo cleanup remove a user's reactions by user_id, which the
+    # (target_type,target_id,user_id) index can't serve (user_id isn't a prefix).
+    await db.reactions.create_index("user_id", name="reaction_user")
+    # Monthly quota counting: count scan_events by user within the current month.
+    await db.scan_events.create_index(
+        [("user_id", 1), ("created_at", 1)], name="scan_events_user_month"
+    )
+    await db.scan_events.create_index("job_id", name="scan_events_job")
+    # Backfill a GeoJSON point from lat/lng, then a 2dsphere index so the feed's
+    # "nearest" sort can use $geoNear instead of scanning + sorting in Python.
+    try:
+        await db.car_records.update_many(
+            {"lat": {"$ne": None}, "lng": {"$ne": None}, "geo": {"$exists": False}},
+            [{"$set": {"geo": {"type": "Point", "coordinates": ["$lng", "$lat"]}}}],
+        )
+    except Exception:
+        pass
+    await db.car_records.create_index([("geo", "2dsphere")], name="car_geo")
+    # NOTE: the seeded demo email/password account was removed permanently
+    # (2026-07-23). No demo account is created on startup anymore.
+    # Persist admin flag on the bootstrap admin account if it already exists.
+    # (Even without this, that email is always treated as admin via user_is_admin.)
+    if BOOTSTRAP_ADMIN_EMAIL:
+        await db.users.update_one(
+            {"email": BOOTSTRAP_ADMIN_EMAIL, "email_verified": True}, {"$set": {"is_admin": True}}
+        )
+    # Kick off the nightly MongoDB snapshot scheduler.
+    start_backup_scheduler()
+    # Kick off engagement notifications (Pro expiry, weekly recap, leaderboard).
+    start_engagement_scheduler()
+    from services.storage import start_deletion_retry
+    start_deletion_retry()
+    # Start the durable email outbox worker (retries + survives restarts).
+    from services.email import start_email_worker
+    start_email_worker()
+    # Proactively fail + refund scans orphaned by a mid-flight restart.
+    from routes.scan import start_scan_reaper
+    start_scan_reaper()
+    # Heartbeat: probe every integration periodically + auto-alert on down/degraded.
+    from services.integrations_health import start_integrations_heartbeat
+    start_integrations_heartbeat()
+    # Dependency vulnerability monitor: alert when a new CVE/GHSA lands.
+    from services.dependency_report import start_dep_vuln_monitor, start_weekly_dep_report
+    start_dep_vuln_monitor()
+    # Weekly admin email summarizing outdated packages + open OSV advisories.
+    start_weekly_dep_report()
+
+
+def _run_shutdown():
+    from core.render_pool import shutdown_pool
+    from core.executors import shutdown_io_executor
+    from services.email import stop_email_worker
+    from routes.scan import stop_scan_reaper
+    from services.integrations_health import stop_integrations_heartbeat
+    from services.dependency_report import stop_dep_vuln_monitor, stop_weekly_dep_report
+    # Cancel background loops for a clean (double-processing-free) reload.
+    stop_email_worker()
+    stop_scan_reaper()
+    stop_integrations_heartbeat()
+    stop_dep_vuln_monitor()
+    stop_weekly_dep_report()
+    shutdown_pool()
+    shutdown_io_executor()
+    client.close()

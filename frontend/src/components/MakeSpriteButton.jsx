@@ -1,0 +1,88 @@
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Wand2, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import api from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
+
+const POLL_MS = 3000;
+const MAX_POLLS = 50;
+
+// "Make sprite" for a saved photo-only vehicle (runs on the user's own key).
+export default function MakeSpriteButton({ item, onSpriteSaved, onNeedsBilling }) {
+  const { setUser } = useAuth();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(item.sprite_status === "generating");
+  const timer = useRef(null);
+  const alive = useRef(true);
+
+  useEffect(() => () => { alive.current = false; clearTimeout(timer.current); }, []);
+
+  const poll = (n = 0) => {
+    timer.current = setTimeout(async () => {
+      if (!alive.current) return;
+      try {
+        const { data } = await api.get(`/garage/${item.id}`);
+        if (data.sprite_image) {
+          setBusy(false);
+          toast.success("Your sprite is ready!");
+          setUser((u) => (u ? { ...u, sprites_need_billing: false } : u));
+          onSpriteSaved?.(item.id, data.sprite_image);
+          return;
+        }
+        if (data.sprite_status === "needs_billing") {
+          setBusy(false);
+          setUser((u) => (u ? { ...u, sprites_need_billing: true } : u));
+          onNeedsBilling?.();
+          return;
+        }
+        if (data.sprite_status === "key_problem") {
+          setBusy(false);
+          toast.error(data.sprite_error || "Google didn't accept your Gemini key.", {
+            action: { label: "Update key", onClick: () => navigate("/settings#ai-key") },
+            duration: 10000,
+          });
+          return;
+        }
+        if (data.sprite_status === "failed") {
+          setBusy(false);
+          toast.error("Couldn't draw this sprite. Please try again in a moment.");
+          return;
+        }
+      } catch {
+        /* keep polling */
+      }
+      if (n < MAX_POLLS) poll(n + 1);
+      else { setBusy(false); toast.error("That's taking longer than usual. Check back in a minute."); }
+    }, POLL_MS);
+  };
+
+  useEffect(() => {
+    if (item.sprite_status === "generating") poll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item.id]);
+
+  const start = async () => {
+    setBusy(true);
+    try {
+      await api.post(`/garage/${item.id}/sprite`);
+      poll();
+    } catch (err) {
+      setBusy(false);
+      const d = err.response?.data?.detail;
+      toast.error(typeof d === "string" ? d : d?.message || "Couldn't start the sprite. Please try again.");
+    }
+  };
+
+  return (
+    <button
+      data-testid="info-make-sprite-btn"
+      onClick={start}
+      disabled={busy}
+      className="flex items-center gap-1.5 rounded-full border-2 border-b-4 border-primary/60 bg-primary px-4 py-1.5 font-fredoka text-xs font-semibold text-primary-foreground transition-transform duration-150 hover:brightness-105 active:translate-y-1 active:border-b-2 disabled:opacity-70"
+    >
+      {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
+      {busy ? "Drawing your sprite…" : "Make sprite"}
+    </button>
+  );
+}
