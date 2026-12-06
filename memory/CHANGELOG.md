@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-06e — Stepped major upgrades: cryptography, timezonefinder + frontend cluster
+Continued the approved major-version-behind cleanup (the ones actually upgradeable by us; the
+rest are locked by emergentintegrations/litellm/botocore or dev-only).
+- Backend: cryptography 50.0.0→51.0.1 (backs MFA TOTP encryption, BYOK Fernet, encrypted backups;
+  all dependents allow ≥51). timezonefinder 8.2.5→9.0.0 (NOT 9.2.0 — that needs Python 3.12,
+  this env is 3.11) + added timezonefinder-data==3.2026.3.post1.
+- Frontend: lucide-react 0.516→1.88 (143 files, icon API stable), framer-motion 11→15,
+  react-day-picker 8→10 (migrated the unused Shadcn calendar.jsx to the v10 `Chevron` API),
+  react-resizable-panels 3→4, @hookform/resolvers 5→7 (unused in src).
+- Verified (testing agent, iteration_9): MFA setup (otpauth URI + QR + recovery codes), event
+  timezone resolution (America/New_York), cookie auth + CSRF, settings persist, and web renders
+  icons + framer-motion sections across Home/Feed/Garage/Settings with 0 console errors. Suite:
+  tests/test_iter133_crypto_tz_upgrade_regression.py.
+- STILL PENDING (deliberately deferred — biggest/riskiest): Tailwind CSS 3→4 migration (new
+  engine, @import syntax, @tailwindcss/postcss plugin, config format). Dev-only eslint/globals
+  majors skipped (low value). python-dateutil blocked by botocore<3; openai/stripe/google-genai/
+  protobuf/websockets locked by emergentintegrations/litellm.
+- Changes are preview-only; user must REPUBLISH to apply to production.
+
+
 ## 2026-12-06d — Dependency cleanup + safe minor-upgrade pass
 Removed unused backend packages and bumped low-risk same-major versions (user-approved).
 - REMOVED 28 backend packages (unused per dependency-closure + grep): scikit-image, PyMatting,
