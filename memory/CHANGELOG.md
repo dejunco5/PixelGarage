@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-06b — Mobile: notification settings + notification tap routing
+Notification preferences were NOT ported from web (SettingsPage.jsx) — fixed. Also fixed the
+mobile notification tap mapper, which was broken against real backend link formats.
+- Settings (`app/settings.tsx`): new "Notifications" section (authed only) with the same 8
+  toggle categories as web (reactions, follows, spotlight, leaderboard, badges, quests, streaks,
+  digest), saved via `PUT /settings` `{notifPrefs}`. Backend already allowlists these keys and
+  they gate BOTH in-app notifications and native push — one switch controls both. Verified:
+  toggling reactions off persisted across reload; reset clean.
+- Tap routing: new shared mapper `src/push/linkMap.ts` (`routeForLink`) used by BOTH the in-app
+  list (`app/notifications.tsx`) and push taps (`app/_layout.tsx`). Previous local mapper missed
+  the real formats — follower `/u/<id>` (was `/user/`), reaction vehicle `/garage?focus=<id>`
+  (was `/garage/<id>`), and sent routes/events to their index instead of detail. Now maps
+  `/u/<id>`→user, `/garage?focus=`→vehicle, `/routes/<id>`→route detail, `/events/<id>`→event
+  detail, `/feed?focusTile=`→vehicle, `/feed?panel=leaderboards`→leaderboard, `/scan`→capture.
+  Verified all mappings against the actual links emitted by services/notifications.py.
+
+
 ## 2026-12-06 — Native push notifications (iOS + Android) via Emergent managed relay
 Added cross-device push to the mobile app, reusing the existing in-app notification funnel so
 EVERY notification type (new follower, reactions, hunt progress, quests, spotlights, events,

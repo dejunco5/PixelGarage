@@ -13,6 +13,7 @@ import { api } from "@/src/api/client";
 import { useAuth } from "@/src/auth/AuthContext";
 import { notifyError } from "@/src/components/notify";
 import { useTheme, space, radius } from "@/src/theme";
+import { routeForLink } from "@/src/push/linkMap";
 
 function timeAgo(iso?: string): string {
   if (!iso) return "";
@@ -21,21 +22,6 @@ function timeAgo(iso?: string): string {
   if (s < 3600) return `${Math.floor(s / 60)}m ago`;
   if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
   return `${Math.floor(s / 86400)}d ago`;
-}
-
-// Map a web link to a mobile route.
-function routeFor(link?: string): any | null {
-  if (!link) return null;
-  const path = link.split("?")[0];
-  if (path.startsWith("/user/")) return { pathname: "/user/[id]", params: { id: path.split("/user/")[1] } };
-  if (path.startsWith("/garage/")) return { pathname: "/vehicle/[id]", params: { id: path.split("/garage/")[1] } };
-  if (path === "/routes" || path.startsWith("/routes")) return "/routes";
-  if (path === "/scan") return "/(tabs)/capture";
-  if (path === "/profile") return "/profile";
-  if (path === "/hunts") return "/hunts";
-  if (path === "/events" || path.startsWith("/event")) return "/events";
-  if (path === "/feed" || path === "/community") return "/(tabs)/feed";
-  return null;
 }
 
 export default function Notifications() {
@@ -62,7 +48,7 @@ export default function Notifications() {
         qc.invalidateQueries({ queryKey: ["/notifications/count"] });
       }).catch(() => {});
     }
-    const r = routeFor(item.link);
+    const r = routeForLink(item.link);
     if (r) router.push(r);
   };
 

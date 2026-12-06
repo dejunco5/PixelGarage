@@ -14,6 +14,7 @@ import { StatusBar } from "expo-status-bar";
 import { ErrorBoundary } from "@/src/components/error-boundary";
 import { confirmAction } from "@/src/components/notify";
 import { storage } from "@/src/utils/storage";
+import { routeForLink } from "@/src/push/linkMap";
 import { queryClient } from "@/src/query-client";
 import { AuthProvider } from "@/src/auth/AuthContext";
 import { ThemeProvider, useTheme } from "@/src/theme";
@@ -66,11 +67,17 @@ export default function RootLayout() {
     const openFromData = (data: any) => {
       const url = data?.deeplink || data?.action_url;
       if (!url || typeof url !== "string") return;
-      try {
-        if (url.startsWith("http")) Linking.openURL(url);
-        else router.push(url as any);
-      } catch {
-        // Ignore unmappable links — the app still opens on tap.
+      if (url.startsWith("http")) {
+        Linking.openURL(url).catch(() => {});
+        return;
+      }
+      const route = routeForLink(url);
+      if (route) {
+        try {
+          router.push(route as any);
+        } catch {
+          // Ignore unmappable links — the app still opened on tap.
+        }
       }
     };
 
