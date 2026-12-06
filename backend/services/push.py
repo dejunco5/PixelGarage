@@ -8,6 +8,7 @@ from pywebpush import webpush, WebPushException
 
 from core.db import db
 from core.config import VAPID_PRIVATE_KEY, VAPID_SUBJECT
+from services.emergent_push import fire_native_push
 
 logger = logging.getLogger(__name__)
 
@@ -66,3 +67,5 @@ def fire_push(user_id, title, body, link=None, tag=None):
         asyncio.create_task(_guarded(user_id, title, body, link, tag))
     except RuntimeError:
         pass
+    # Also relay to native iOS/Android devices via the Emergent push service.
+    fire_native_push(user_id, title, body, link)

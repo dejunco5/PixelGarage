@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-06 — Native push notifications (iOS + Android) via Emergent managed relay
+Added cross-device push to the mobile app, reusing the existing in-app notification funnel so
+EVERY notification type (new follower, reactions, hunt progress, quests, spotlights, events,
+digests, level-ups, etc.) also delivers as a native push with zero per-event wiring.
+- Backend: `services/emergent_push.py` (SuprSend relay — `register_device` + `send_emergent_push`
+  + fire-and-forget `fire_native_push`). Hooked `fire_native_push` into `services/push.py`'s
+  existing `fire_push()` funnel alongside web push. New route `POST /api/register-push`
+  (auth-required; derives user_id from the session, never hard-fails so preview flow is unaffected).
+  `EMERGENT_PUSH_KEY=placeholder` added to backend/.env (deploy pipeline swaps the real value).
+- Mobile: `src/push/register.ts` (permission → `getDevicePushTokenAsync()` → POST; web/sim no-op),
+  called on auth in `AuthContext.checkAuth`. `app/_layout.tsx` module-scope handler + Android
+  `default` channel, warm + cold-start tap routing, and a weekly denied-permission settings nudge.
+  `app.json`: added `expo-notifications` plugin + `android.googleServicesFile`.
+- Verified: backend `POST /api/register-push` → 201 authed / 403 unauth; Expo preview boots clean.
+- PENDING USER: upload Firebase `google-services.json` (Android package `com.emergent.iosgarageshell.j04dih`)
+  and Publish → build (APNs key for iOS prompted in build UI). Push CANNOT be tested in Expo Go / preview.
+
+
 ## 2026-08-15d — Toy Box flame texture: several redesigns based on feedback
 The launch texture (rotated abstract teardrop shapes) didn't read as flames. Iterated through
 several hand-drawn attempts (a rounder single-lick shape, a Font-Awesome-style fire icon, a

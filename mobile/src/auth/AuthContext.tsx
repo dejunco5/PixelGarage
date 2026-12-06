@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { api, setToken, loadToken } from "@/src/api/client";
+import { registerForPush } from "@/src/push/register";
 
 export type User = Record<string, any> & {
   user_id?: string;
@@ -44,8 +45,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       const data = await api.get("/auth/session");
-      if (data?.authenticated && data.user) setUser(data.user);
-      else {
+      if (data?.authenticated && data.user) {
+        setUser(data.user);
+        registerForPush();
+      } else {
         await setToken(null);
         setUser(ANON_USER);
       }
