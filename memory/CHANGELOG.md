@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-06d — Dependency cleanup + safe minor-upgrade pass
+Removed unused backend packages and bumped low-risk same-major versions (user-approved).
+- REMOVED 28 backend packages (unused per dependency-closure + grep): scikit-image, PyMatting,
+  CairoSVG, pandas, PyJWT, passlib, rsa, oauthlib, requests-oauthlib, typer, jq, httpx2,
+  lazy-importer, s5cmd + their exclusive transitive deps (scipy, numba, llvmlite, networkx,
+  imageio, tifffile, cairocffi, cssselect2, tinycss2, webencodings, shellingham, truststore,
+  httpcore2, lazy-loader). Sprites render via PIL only; Google sign-in already removed so
+  oauthlib/requests-oauthlib unused. tzdata KEPT (ZoneInfo uses it in profile/digest/quests).
+- UPGRADED (same-major, safe): fastapi 0.140→0.165.2, starlette 1.3.1→1.10.0, pydantic
+  2.13.4→2.14.4 (+pydantic_core 2.50.5, typing-inspection 0.4.5), uvicorn 0.51→0.55,
+  httpx 0.28.1→0.29.0, anyio 4.16.0, boto3/botocore 1.44.19, redis 8.2.0, resend 2.56.3;
+  frontend react/react-dom 19.0.0→19.3.1, @tanstack/react-query 5.108.6.
+- Verified (testing agent, iteration_8): 15/15 backend pass — boots, PIL share rendering
+  (polaroid/sprite/collage), auth without PyJWT/passlib, pydantic 2.14 validation, boto3 media,
+  admin dependencies report (removed names gone, vulnerable=0). Web UI: login + core pages,
+  0 console errors. Regression suite: tests/test_iter132_dep_cleanup_regression.py.
+- NOTE (pre-existing, unrelated): /community and /notifications are not top-level React routes
+  in frontend/src/App.js (render NotFoundPage on direct nav). Not caused by this change.
+- Changes are preview-only; user must REPUBLISH to apply to production.
+
+
 ## 2026-12-06c — Security: upgraded all vulnerable dependencies (admin panel alerts)
 Admin dependency panel flagged 14 backend + 2 frontend packages via OSV.dev (incl. CRITICAL:
 pillow, certifi, PyJWT). User approved upgrading everything, including major versions.
