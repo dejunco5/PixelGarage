@@ -1,7 +1,7 @@
 import React from "react";
 import { View, StyleSheet, Image, Pressable } from "react-native";
 import { useRouter } from "expo-router";
-import { KeyRound, Settings as SettingsIcon, LogOut, ChevronRight, Warehouse, Route as RouteIcon, ShieldCheck, LogIn, Award } from "lucide-react-native";
+import { KeyRound, Settings as SettingsIcon, LogOut, ChevronRight, Warehouse, Route as RouteIcon, ShieldCheck, LogIn, Award, Compass } from "lucide-react-native";
 import { Screen } from "@/src/components/Screen";
 import { AppHeader } from "@/src/components/AppHeader";
 import { Card } from "@/src/components/Card";
@@ -94,6 +94,8 @@ export default function Profile() {
       </View>
 
       <View style={{ marginTop: space.xl }}>
+        <MenuItem icon={<Compass size={20} color={colors.onSurface} />} label="Discover" onPress={() => router.push("/discover")} testID="profile-discover" />
+        <MenuItem icon={<RouteIcon size={20} color={colors.onSurface} />} label="My Drives" onPress={() => router.push("/routes")} testID="profile-drives" />
         <MenuItem icon={<KeyRound size={20} color={colors.onSurface} />} label="Gemini AI key" value={user?.has_gemini_key ? "Connected" : "Not set"} onPress={() => router.push("/gemini-key")} testID="profile-gemini" />
         {user?.is_admin ? (
           <MenuItem icon={<ShieldCheck size={20} color={colors.onSurface} />} label="Admin dashboard" onPress={() => router.push("/admin")} testID="profile-admin" />

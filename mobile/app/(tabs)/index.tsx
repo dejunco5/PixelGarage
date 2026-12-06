@@ -2,7 +2,7 @@ import React, { useCallback } from "react";
 import { View, StyleSheet, Pressable, Image } from "react-native";
 import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Camera, Warehouse, Route as RouteIcon, Trophy, Check, Sparkles, ChevronRight } from "lucide-react-native";
+import { Camera, Warehouse, Route as RouteIcon, Trophy, Check, Sparkles, ChevronRight, Compass } from "lucide-react-native";
 import { Screen, Loading } from "@/src/components/Screen";
 import { AppHeader } from "@/src/components/AppHeader";
 import { Card } from "@/src/components/Card";
@@ -40,7 +40,16 @@ export default function Home() {
 
   return (
     <Screen scroll refreshing={garage.isRefetching} onRefresh={onRefresh}>
-      <AppHeader title={user?.name || "Driver"} subtitle={greeting} showAvatar />
+      <AppHeader
+        title={user?.name || "Driver"}
+        subtitle={greeting}
+        showAvatar
+        right={
+          <Pressable testID="home-discover" onPress={() => router.push("/discover")} hitSlop={8} style={[styles.discoverBtn, { backgroundColor: colors.surfaceTertiary }]}>
+            <Compass size={22} color={colors.onSurface} />
+          </Pressable>
+        }
+      />
 
       {/* Hero capture CTA */}
       <Pressable testID="home-scan-cta" onPress={() => router.push("/(tabs)/capture")}>
@@ -64,9 +73,9 @@ export default function Home() {
 
       {/* Stats */}
       <View style={styles.statsRow}>
-        <StatCard icon={<Warehouse size={20} color={colors.brandPrimary} />} label="Vehicles" value={garage.isLoading ? "—" : String(vehicles.length)} onPress={() => router.push("/(tabs)/garage")} />
-        <StatCard icon={<RouteIcon size={20} color={colors.brandSecondary} />} label="Drives" value={isAuthed ? String(routeCount.data?.count ?? "—") : "—"} />
-        <StatCard icon={<Trophy size={20} color={colors.brandTertiary} />} label="Quests" value={isAuthed ? `${questsDone}/${questsTotal || 0}` : "—"} />
+        <StatCard icon={<Warehouse size={20} color={colors.brandPrimary} />} label="Vehicles" value={garage.isLoading ? "—" : String(vehicles.length)} onPress={() => router.push("/(tabs)/garage")} testID="stat-vehicles" />
+        <StatCard icon={<RouteIcon size={20} color={colors.brandSecondary} />} label="Drives" value={isAuthed ? String(routeCount.data?.count ?? "—") : "—"} onPress={() => router.push("/routes")} testID="stat-drives" />
+        <StatCard icon={<Trophy size={20} color={colors.brandTertiary} />} label="Quests" value={isAuthed ? `${questsDone}/${questsTotal || 0}` : "—"} testID="stat-quests" />
       </View>
 
       {/* Guest prompt */}
@@ -152,10 +161,10 @@ export default function Home() {
   );
 }
 
-function StatCard({ icon, label, value, onPress }: { icon: React.ReactNode; label: string; value: string; onPress?: () => void }) {
+function StatCard({ icon, label, value, onPress, testID }: { icon: React.ReactNode; label: string; value: string; onPress?: () => void; testID?: string }) {
   const { colors } = useTheme();
   return (
-    <Pressable style={{ flex: 1 }} onPress={onPress} disabled={!onPress}>
+    <Pressable style={{ flex: 1 }} onPress={onPress} disabled={!onPress} testID={testID}>
       <View style={[styles.stat, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}>
         {icon}
         <Text variant="h2" style={{ marginTop: 6 }}>
@@ -178,6 +187,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   heroIcon: { width: 60, height: 60, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  discoverBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   statsRow: { flexDirection: "row", gap: 10, marginTop: space.lg },
   stat: { flex: 1, borderWidth: 1, borderRadius: radius.lg, padding: 14, alignItems: "center" },
   rowCenter: { flexDirection: "row", alignItems: "center" },

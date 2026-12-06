@@ -2298,3 +2298,26 @@ Mobile (Expo SDK 58, expo-router, @tanstack/react-query, expo-secure-store, expo
 Status: Phase 1 complete and tested (testing_agent GREEN on all 11 mobile flows + 10/10 backend). Seeded preview test accounts in test_credentials.md.
 
 Phase 2 backlog (remaining for full web parity): Routes/drive recording + live GPS tracking, Encyclopedia, Events (+RSVP/ICS), Hunts, Quests reroll & leaderboards, public profiles + follow/unfollow, notifications center, share cards, remaining Admin tabs (News sources, Security/blocked-IPs, Reports, Holidays, Dependencies, Inbox, Launch checklist, System email outbox), themes unlock/switch UI, onboarding, push notifications (needs Firebase google-services.json + build).
+
+## 2026-12 (fork) — Mobile Phase 2: Drives, Discover, Social
+Extended the native mobile app (/app/mobile) toward full web parity. All reuse the shared backend via Bearer auth; tested GREEN (testing_agent iteration_3, zero errors).
+
+Drive tracking (Routes):
+- `app/routes/index.tsx` My Drives list; `app/routes/record.tsx` live-GPS recording (expo-location watchPositionAsync → live polyline, distance/time/points, start/stop, save with name + public/private) → POST /api/routes; `app/route/[id].tsx` detail (map, stats, delete).
+- Reusable `src/components/MapCanvas.tsx` (react-native-maps Polyline+markers on native, labelled placeholder on web preview) and `src/utils/geo.ts` (haversine/format) + `src/utils/location.ts` (permission-contract location helper).
+- expo-location installed; iOS perms via plugin.
+
+Discover (browse/explore hub):
+- `app/discover.tsx` hub (Encyclopedia / Events / Hunts / My Drives), reachable from Home header compass + Profile menu.
+- Encyclopedia `app/encyclopedia/index.tsx` (search + grid, GET /api/encyclopedia) + `[key].tsx` detail (image, generation/years, fun facts).
+- Events `app/events/index.tsx` (GET /api/events) + `app/event/[id].tsx` detail with map, Interested toggle (POST /interested) and Check-in (POST /checkin with geolocation).
+- Hunts `app/hunts.tsx` (GET /api/hunts/active) with per-step progress bars.
+
+Social:
+- `app/user/[id].tsx` public profile (GET /api/users/{id}/public): avatar, bio, level, Cars/Drives/Followers/Following, owned-vehicle grid, badges, Follow/Unfollow (POST /follow|/unfollow, optimistic). Private profiles show a locked card.
+- Community feed card user header now taps through to the collector's public profile.
+- Home stat cards got testIDs (stat-vehicles/drives/quests); Drives stat → /routes.
+
+Notes: live GPS + native maps only run on a device/build (web preview shows placeholders). Encyclopedia/Events are empty in the preview DB (data condition). Seeded test member has 1 demo route.
+
+Phase 3 remaining for full parity: quests reroll + leaderboards, notifications center, share cards (polaroid/collage), themes unlock/switch UI, onboarding, remaining Admin tabs (News, Security/blocked-IPs, Reports, Holidays, Dependencies, Inbox, Launch checklist, email outbox), followers/following lists, push notifications (needs Firebase + build).

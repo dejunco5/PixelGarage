@@ -66,7 +66,11 @@ export default function Feed() {
           const heart = getHeart(item);
           return (
             <View style={[styles.card, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]} testID={`feed-card-${item.id}`}>
-              <View style={styles.cardHead}>
+              <Pressable
+                testID={`feed-user-${item.id}`}
+                onPress={() => item.user_id && router.push({ pathname: "/user/[id]", params: { id: item.user_id } })}
+                style={styles.cardHead}
+              >
                 <View style={[styles.avatar, { backgroundColor: colors.brandSecondary }]}>
                   {item.user_picture ? (
                     <Image source={{ uri: mediaUrl(item.user_picture) }} style={styles.avatarImg} />
@@ -79,7 +83,7 @@ export default function Feed() {
                 <Text variant="bodySemi" style={{ flex: 1 }} numberOfLines={1}>
                   {item.user_name || "Someone"}
                 </Text>
-              </View>
+              </Pressable>
               <View style={[styles.imgWrap, { backgroundColor: colors.surfaceTertiary }]}>
                 <Image source={{ uri: mediaUrl(item.sprite_image || item.original_image) }} style={styles.img} resizeMode="cover" />
               </View>

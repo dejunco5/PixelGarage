@@ -863,4 +863,6 @@ PixelGarage now spans **web + backend + mobile**. A native Expo/React Native app
 
 Phase 1 shipped & tested: auth (login/register/verify/forgot/MFA), Home, Capture (AI BYOK + Manual → collect), Garage (+detail), Community feed, Map, Profile, Settings, Gemini key, Badges, Admin (Overview + Users). Brand mirrors web (sunset/midnight themes; Fredoka/VT323/Nunito fonts).
 
-Phase 2 backlog (full parity): Routes/live GPS recording, Encyclopedia, Events, Hunts, quests reroll/leaderboards, public profiles + follow, notifications center, share cards, remaining Admin tabs, themes UI, onboarding, push (needs Firebase + build). See CHANGELOG.md "2026-12 (fork)" for full detail.
+Phase 2 shipped & tested: Drive tracking (My Drives list, live-GPS Record screen, route detail), Discover hub (Encyclopedia list+detail, Events list+detail with interested/check-in, Hunts), and Social (public profiles with follow/unfollow, tap-through from the feed).
+
+Phase 3 backlog (full parity): quests reroll/leaderboards, notifications center, share cards, themes UI, onboarding, remaining Admin tabs, followers/following lists, push (needs Firebase + build). See CHANGELOG.md "2026-12 (fork)" for full detail.
