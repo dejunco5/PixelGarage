@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-06c — Security: upgraded all vulnerable dependencies (admin panel alerts)
+Admin dependency panel flagged 14 backend + 2 frontend packages via OSV.dev (incl. CRITICAL:
+pillow, certifi, PyJWT). User approved upgrading everything, including major versions.
+- Backend (requirements.txt): pillow 12.3.0→13.0.0, certifi→2026.11.20, PyJWT→2.15.1,
+  oauthlib 3.3.1→4.0.1, filelock 3→4.3.3, aiohttp 3.14.3→3.14.5 (+yarl 1.25.1),
+  urllib3→2.8.0, pymongo 4.17→4.20.2 (motor 3.7.1 compatible), dnspython→2.9.2,
+  msgpack→1.2.4, pyasn1→0.6.5, CairoSVG→2.9.1, black→26.12.0 (dev).
+- multidict kept at 6.9.1 (NOT 7.x): aiohttp 3.14.5 hard-caps multidict<7.0. 6.9.1 clears the
+  OSV advisory anyway — admin report now shows 0 vulnerable.
+- Frontend (package.json): axios 1.18.1→1.22.0, zod 3.24.4→4.6.7 (zod unused directly in src;
+  peer of @hookform/resolvers which supports v4; our old 3.24.4 was below its floor).
+- Pre-existing emergentintegrations↔litellm strict-resolver conflict is unrelated and untouched.
+- Verified (testing agent, iteration_7): admin /api/admin/dependencies vulnerable=0 python & node;
+  Pillow 13 polaroid/collage/sprite PNG rendering OK; cookie auth + CSRF + pymongo reads/writes OK;
+  web compiles & all core pages load with 0 console errors. Regression suite:
+  tests/test_iter131_dep_major_upgrade_regression.py.
+- CAVEAT: oauthlib 4 (Google login) not exercised on preview (no Google test account). If Google
+  sign-in is enabled in prod, do a 30-second manual sign-in smoke after republish.
+- Changes are in preview only; user must REPUBLISH to apply to production.
+
+
 ## 2026-12-06b — Mobile: notification settings + notification tap routing
 Notification preferences were NOT ported from web (SettingsPage.jsx) — fixed. Also fixed the
 mobile notification tap mapper, which was broken against real backend link formats.
