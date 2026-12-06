@@ -61,7 +61,7 @@ async def media(path: str, if_none_match: str = Header(None)):
     if path[len(APP_NAME) + 1:].split("/", 1)[0] not in _PUBLIC_CATS:
         raise HTTPException(status_code=404, detail="Not found")
 
-    etag = '"' + hashlib.sha1(path.encode()).hexdigest() + '"'
+    etag = '"' + hashlib.sha1(path.encode(), usedforsecurity=False).hexdigest() + '"'
     cache_headers = {
         "Cache-Control": "public, max-age=86400",
         "ETag": etag,

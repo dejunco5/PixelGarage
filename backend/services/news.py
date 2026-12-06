@@ -150,7 +150,7 @@ async def _fetch_one(client: httpx.AsyncClient, src: dict) -> list[dict]:
 def _normalize(entry: dict, src: dict) -> dict:
     link = entry.get("link", "")
     return {
-        "id": hashlib.sha1(link.encode()).hexdigest()[:16],
+        "id": hashlib.sha1(link.encode(), usedforsecurity=False).hexdigest()[:16],
         "title": entry.get("title", "").strip(),
         "link": link,
         "image": _extract_image(entry),

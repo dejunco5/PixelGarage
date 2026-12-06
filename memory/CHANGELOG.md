@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-06h — Code-review triage + SHA1 intent flags (backend)
+External code-review report (~780 findings) triaged against the actual code with the project's
+own tooling (pyflakes, eslint, bandit). Outcome: almost all findings were false positives or
+opinionated style; user chose to fix only the genuinely real items and defer the rest.
+- FIXED: 2 bandit-HIGH SHA1 "weak hash" findings — routes/media.py (ETag from path) and
+  services/news.py (article dedup id). Both are non-security uses; added `usedforsecurity=False`
+  to signal intent and clear the findings. Digest is byte-identical, so ETags/dedup ids unchanged.
+- NOT REAL (no action, by design): the "19 high-severity security issues" are bandit B105 (LOW)
+  firing on the word "password" in Mongo projections like `{"password_hash":0}` — zero real
+  credentials. "1 circular import" — none in backend (function-local imports already avoid cycles),
+  no JS cycle detected. "39 undefined variables" — pyflakes/eslint report 0. backup.py subprocess
+  is safe (fixed args, no shell, trusted env, timeout + credential redaction). random usages are
+  GPS jitter / deterministic quest seeding, not security.
+- DEFERRED by user decision: 216 hook-dep warnings (blanket auto-fix risks render loops),
+  240/114/123 complexity/long-function refactors, type-hint coverage, file splits, 9 index-as-key
+  (mostly in fixed skeleton lists where index keys are correct). Not applied on a live app.
+- OBSERVATION (pre-existing, not a regression): GET /api/news cold-cache path is slow — fetches
+  all RSS feeds + an AI dedup/merge, then caches 30 min; no background warmer. Several seeded feeds
+  return 403/404 and could be pruned in the admin News panel.
+
 ## 2026-12-06g — BYOK Gemini-key: defense-in-depth projection (backend)
 Hardening after a read-only security review of the BYOK (member Gemini key) encryption path.
 Review verdict: encryption itself is solid (Fernet / AES-128-CBC + HMAC-SHA256, key from the
