@@ -26,10 +26,7 @@ LOGO_URL = f"{APP_URL}/logo-header.png"
 # App social accounts (text links in email footers — icons don't render
 # reliably across email clients).
 SOCIAL_LINKS = [
-    ("Discord", "https://discord.gg/F58Q7HkkB8"),
-    ("Instagram", "https://www.instagram.com/pixelgarage_app"),
-    ("Reddit", "https://www.reddit.com/user/pixelgarage_app/"),
-    ("Bluesky", "https://bsky.app/profile/pixelgarage.bsky.social"),
+    ("Discord", "https://discord.gg/7sQ56npZ8Z"),
 ]
 _SOCIAL_HTML = " &nbsp;&middot;&nbsp; ".join(
     f'<a href="{url}" style="color:{BRAND};text-decoration:none;">{name}</a>' for name, url in SOCIAL_LINKS
