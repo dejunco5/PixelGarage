@@ -9,7 +9,7 @@ import auth as auth_mod
 from core.db import db
 from core.deps import current_user, optional_user
 from models.schemas import ProfileUpdate, SettingsUpdate, TimezoneUpdate, GeminiKeyUpdate
-from services.users import public_user, user_is_admin, user_is_supporter, user_is_owner
+from services.users import public_user, user_is_admin, user_is_supporter, user_is_owner, SAFE_USER_PROJECTION
 from services.byok import byok, validate_gemini_key
 from services.gamification import _record_rarities
 from services.leveling import level_info, compute_xp, level_from_xp, TIER_XP
@@ -222,7 +222,7 @@ async def update_profile(req: ProfileUpdate, user: dict = Depends(current_user))
 
 @router.get("/users/{user_id}/public")
 async def public_profile(user_id: str, _: dict = Depends(optional_user)):
-    u = await db.users.find_one({"user_id": user_id}, {"_id": 0, "password_hash": 0})
+    u = await db.users.find_one({"user_id": user_id}, SAFE_USER_PROJECTION)
     if not u:
         raise HTTPException(status_code=404, detail="Driver not found")
     if u.get("is_locked"):

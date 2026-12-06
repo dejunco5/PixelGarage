@@ -41,6 +41,18 @@ async def scans_this_month(user_id: str) -> int:
     )
 
 
+# Defense-in-depth projection for any user read whose result may be serialized
+# to a client. Strips the two at-rest secrets a user doc carries: password_hash
+# and gemini_api_key_enc (the member's Fernet-encrypted Gemini key). Use this for
+# any endpoint that could return a user document directly.
+#   NOTE: do NOT use it for fetches passed to public_user()/_user_row() — those
+#   serializers read gemini_api_key_enc to derive the has_gemini_key boolean (and
+#   whitelist their output, so the ciphertext never leaves). The current_user
+#   dependency also loads the full doc on purpose, since decrypt_user_key() needs
+#   the ciphertext in memory to call Gemini.
+SAFE_USER_PROJECTION = {"_id": 0, "password_hash": 0, "gemini_api_key_enc": 0}
+
+
 def has_gemini_key(user: dict) -> bool:
     return bool(user.get("gemini_api_key_enc"))
 

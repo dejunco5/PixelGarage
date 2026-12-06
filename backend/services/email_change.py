@@ -87,7 +87,8 @@ async def confirm_email_change(raw: str) -> dict:
     if taken or new_email == BOOTSTRAP_ADMIN_EMAIL:
         await cancel_for_user(rec["user_id"])
         raise HTTPException(status_code=409, detail="That email is already in use by another account.")
-    user = await db.users.find_one({"user_id": rec["user_id"]}, {"_id": 0, "password_hash": 0})
+    from services.users import SAFE_USER_PROJECTION
+    user = await db.users.find_one({"user_id": rec["user_id"]}, SAFE_USER_PROJECTION)
     if not user or user.get("is_locked"):
         await cancel_for_user(rec["user_id"])
         raise HTTPException(status_code=403, detail="This account is unavailable.")

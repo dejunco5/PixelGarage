@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-06g — BYOK Gemini-key: defense-in-depth projection (backend)
+Hardening after a read-only security review of the BYOK (member Gemini key) encryption path.
+Review verdict: encryption itself is solid (Fernet / AES-128-CBC + HMAC-SHA256, key from the
+`BYOK_FERNET_KEY` env secret, deliberately separate from `MFA_FERNET_KEY`; ciphertext-only at
+rest; never echoed or logged; only a `has_gemini_key` boolean is ever exposed). The one residual
+gap: user-doc fetches weren't projecting out `gemini_api_key_enc`, so a *future* raw-doc return
+could leak the ciphertext.
+- services/users.py: added documented `SAFE_USER_PROJECTION = {_id:0, password_hash:0,
+  gemini_api_key_enc:0}` as the default for any user read whose result may be serialized to a
+  client. (Not for fetches feeding public_user()/_user_row() — they derive has_gemini_key from the
+  ciphertext and whitelist their output — nor for the current_user dependency, which needs the
+  ciphertext in memory for decrypt_user_key().)
+- Applied it to routes/profile.py `/users/{id}/public` and services/email_change.py (confirm path),
+  the two sites that build responses directly and don't need the key-presence boolean.
+- Verified: backend restarts clean; GET /api/users/{id}/public returns a valid profile with no
+  `gemini_api_key_enc` field. No data migration, no production changes.
+
 ## 2026-12-06f — Tailwind CSS 3 → 4 migration (web)
 Completed the final (biggest) frontend major upgrade: Tailwind 3.4.17 → 4.3.5 on the web app,
 using the compatibility path to preserve the custom design with zero visual regressions.
