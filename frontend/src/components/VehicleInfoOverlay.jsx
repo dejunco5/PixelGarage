@@ -429,7 +429,23 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
           {spotPlace && (
             <>
               {" · "}
-              <span data-testid="info-spotted-place" className="inline-flex items-center gap-1 text-foreground">
+              <span
+                role="button"
+                tabIndex={0}
+                data-testid="info-spotted-place"
+                title="See this spot on the map"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigate(`/map?lat=${item.lat}&lng=${item.lng}&id=${item.id}`);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    navigate(`/map?lat=${item.lat}&lng=${item.lng}&id=${item.id}`);
+                  }
+                }}
+                className="inline-flex cursor-pointer items-center gap-1 text-foreground hover:text-primary hover:underline"
+              >
                 <MapPin className="h-3.5 w-3.5 text-primary" />
                 {item.location_precision === "obscured" ? "near " : ""}{spotPlace}
               </span>

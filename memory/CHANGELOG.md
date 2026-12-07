@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-07 — Tap spotted location → map (web)
+The spotted location name in the vehicle detail overlay is now tappable: it jumps straight to the map centered on that spot with the vehicle's pin popup open (`/map?lat&lng&id` — same target as the "View on map" button). Verified: tapping "San Francisco, CA" opened the map on the pin.
+(Note: the community cards already surface location — they flip to a map back side showing the reverse-geocoded place name with a pin and a jump-to-map button — so no separate feed location line was needed.)
+
 ## 2026-12-07 — Spotted location line in vehicle detail (web)
 The vehicle detail overlay's "Spotted …" line now shows the place name (with a pin icon) next to the relative date when the spot has coordinates, e.g. "Spotted 23 hours ago · San Francisco, CA". The name is reverse-geocoded from the stored lat/lng via `/geo/reverse` (coords are stored, not the address), re-fetched as the carousel moves between vehicles, and prefixed with "near " when the location precision is obscured. Shows nothing when no location is attached. Verified in preview.
 
