@@ -19,9 +19,15 @@ async def quests_today(user: dict = Depends(current_user)):
     all_done = all(q.get("done") for q in state["quests"])
     streak = fresh.get("quest_streak") or {"count": 0, "last_date": None}
     # Late-in-the-day nudge (stored so it lands in the Notification Center too),
-    # keyed off the user's LOCAL hour so it fires around their evening.
-    if not user.get("is_guest") and not all_done and local_hour(user) >= 18:
+    # keyed off the user's LOCAL hour so it fires around their evening. Guarded by
+    # a per-day flag in quest_state so clearing the notification doesn't make it
+    # repopulate on the next home load (the dedupe row is gone once cleared).
+    if (not user.get("is_guest") and not all_done and local_hour(user) >= 18
+            and not state.get("risk_nudged")):
         await notify_streak_risk(user["user_id"], state["date"], int(streak.get("count") or 0))
+        await db.users.update_one(
+            {"user_id": user["user_id"]}, {"$set": {"quest_state.risk_nudged": True}}
+        )
     return {
         "date": state["date"],
         "quests": state["quests"],

@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-06m — Fix "Daily quests waiting" notification repopulating after clear (backend)
+Production bug: the streak-risk nudge ("Daily quests waiting" / "Don't lose your streak!") came
+back on every Home load even after being cleared.
+- Root cause: GET /api/quests/today fires on each Home load and, when it's >=18:00 local with quests
+  unfinished, called notify_streak_risk(). notify() dedupes by checking whether a notification row
+  with the same dedupe_key still EXISTS — so clearing/deleting the row let the next load recreate it.
+- Fix (routes/quests.py): guard the nudge with a per-day flag `quest_state.risk_nudged`. Sent at most
+  once per local day regardless of clearing; resets automatically when quest_state regenerates on a
+  new day. No change to notify()/dedupe semantics elsewhere.
+- Verified: deterministic repro (create → clear → reload → not recreated) + testing_agent suite
+  tests/test_streak_risk_no_repopulate.py (3 tests) + existing quest/notification suites, no regressions.
+- Backend-only, in preview — republish to apply to production.
+
 ## 2026-12-06l — Community tab bar scroll hint (web)
 Added a right-edge fade affordance on the Community section tab bar (FeedPage.jsx) so it's obvious
 more sections exist off-screen. The gradient (from-card → transparent) shows only while the bar can
