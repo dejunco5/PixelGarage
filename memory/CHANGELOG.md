@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-07 — Fix: scan uploads slow/fail (web) — client-side image downscaling
+Reported on production: scanning an uploaded photo took an unusually long time, then failed with either "photo was not valid" or a "network connection error".
+Root cause: the web capture flow uploaded the photo at FULL resolution with no client-side downscaling, so a multi-MB base64 payload uploaded slowly and intermittently dropped at the edge, and large/exotic formats got rejected by server validation.
+Fix (web only): `CapturePanel` now downscales + re-encodes every selected/captured photo to a bounded JPEG (max 1600px longest edge, quality 0.85, EXIF orientation applied, alpha flattened to white) BEFORE the scan POST. EXIF date/GPS is still read from the ORIGINAL file, so "From photo" date and "Use photo location" still work. Verified (testing agent, iteration_16): a 3.53 MB / 4000x3000 upload becomes ~680 KB / 1600x1200 (19.75% of source); EXIF options, manual capture, and layout all intact.
+Note: live-webcam frames already come back as small bounded JPEGs and were left as-is.
+
 ## 2026-12-07 — Terminology consistency sweep (web)
 Established a canonical vocabulary across the web UI and applied it app-wide:
 - **Capture** = the add-a-vehicle flow / nav tab (unchanged).
