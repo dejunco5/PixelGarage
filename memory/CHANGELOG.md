@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-06k — Fix Community tab bar overflow on mobile (web)
+The Community section switcher (Feed/Discover/Events/News/Encyclopedia) in FeedPage.jsx was an
+`inline-flex` with no wrap/scroll, so its 5 pills ran off the right edge on narrow viewports.
+- Capped it to `max-w-full` with `overflow-x-auto` + hidden scrollbar; pills are now `shrink-0
+  whitespace-nowrap`. Desktop keeps its content-width pill; mobile scrolls horizontally.
+- Verified at 390px: bar right edge 374 ≤ 390, no page horizontal overflow, scroller active
+  (scrollWidth 555 > clientWidth 354). Web-only, in preview.
+
 ## 2026-12-06j — Add Utility news feeds (backend)
 Refilled the Utility category (emptied when its two dead feeds were pruned). Probed ~13 crane/
 equipment feed candidates; added the two that return valid RSS and parse cleanly through the real

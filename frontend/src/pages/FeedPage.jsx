@@ -467,7 +467,7 @@ export default function FeedPage() {
 
       <div
         data-testid="community-view-toggle"
-        className="mb-8 inline-flex gap-1 rounded-2xl border-2 border-border bg-card p-1"
+        className="mb-8 inline-flex max-w-full gap-1 overflow-x-auto rounded-2xl border-2 border-border bg-card p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {[
           { id: "feed", label: "Feed", Icon: Rss },
@@ -482,7 +482,7 @@ export default function FeedPage() {
               key={t.id}
               data-testid={`community-view-${t.id}`}
               onClick={() => setView(t.id)}
-              className={`flex items-center gap-2 rounded-xl px-4 py-2 font-fredoka text-sm font-semibold transition-colors duration-150 ${
+              className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 font-fredoka text-sm font-semibold transition-colors duration-150 ${
                 active
                   ? "bg-primary text-primary-foreground"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
