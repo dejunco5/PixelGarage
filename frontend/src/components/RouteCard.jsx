@@ -8,8 +8,9 @@ import RoutePreview from "@/components/RoutePreview";
 import ReactionBar from "@/components/ReactionBar";
 import { RouteTagChips } from "@/components/RouteTags";
 import {
-  formatDistance, formatDuration, formatDrivenDate, formatTemp, weatherIcon,
+  formatDistance, formatDuration, formatTemp, weatherIcon,
 } from "@/lib/routeUtils";
+import RelativeDate from "@/components/RelativeDate";
 import { useConfirm } from "@/context/ConfirmContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
 
@@ -108,7 +109,13 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
             )}
           </span>
           <span className="flex items-center gap-2">
-            <CalendarDays className="h-3.5 w-3.5" /> {formatDrivenDate(r.driven_at || r.created_at)}
+            <CalendarDays className="h-3.5 w-3.5" />
+            <RelativeDate
+              iso={r.driven_at || r.created_at}
+              dateOnly
+              testid={`route-date-${r.id}`}
+              className="hover:text-foreground"
+            />
           </span>
           {r.weather?.temp_c != null && (
             <span className="flex items-center gap-2">

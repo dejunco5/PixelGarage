@@ -29,6 +29,7 @@ const AF_GAG_KEY = "pg-april-gag";
 export default function ScanPage() {
   const [status, setStatus] = useState("idle"); // idle | processing | done
   const [scanStage, setScanStage] = useState("checking"); // checking | identifying | drawing_sprite
+  const [scanError, setScanError] = useState(null); // message when a scan fails mid-way
   const [result, setResult] = useState(null);
   const [collecting, setCollecting] = useState(false);
   const [owned, setOwned] = useState(false);
@@ -114,6 +115,7 @@ export default function ScanPage() {
     setTraits([]);
     setStatus("processing");
     setScanStage("checking");
+    setScanError(null);
     playSfx("scan");
 
     // Demo/guest: mimic the scan flow with a pre-made sample sprite — no AI call.
@@ -190,15 +192,18 @@ export default function ScanPage() {
           duration: 8000,
         });
         loadUsage();
+        setStatus("idle");
       } else if (e.code === "own_key") {
         toast.error(msg, {
           action: { label: "Update key", onClick: () => navigate("/settings#ai-key") },
           duration: 10000,
         });
+        setStatus("idle");
       } else {
-        toast.error(msg);
+        // Keep the overlay mounted and mark the current step failed so the user
+        // sees exactly where the scan stopped, with a Try again action.
+        setScanError(msg);
       }
-      setStatus("idle");
     }
   };
 
@@ -309,7 +314,13 @@ export default function ScanPage() {
         />
         </>
       ) : status === "processing" ? (
-        <ProcessingOverlay stage={scanStage} showSprite={makeSprite} />
+        <ProcessingOverlay
+          stage={scanStage}
+          showSprite={makeSprite}
+          failed={!!scanError}
+          errorMsg={scanError}
+          onRetry={() => { setScanError(null); setStatus("idle"); }}
+        />
       ) : (
         <>
           {captureMode === "scan" && !needsKey && usage?.sprites_need_billing && (

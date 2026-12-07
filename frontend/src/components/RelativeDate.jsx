@@ -23,9 +23,17 @@ function relative(iso) {
 // Shows a friendly relative time; tap/click to reveal the full date (and it's
 // always in the title tooltip). Stops propagation so tapping the date doesn't
 // also open the card it sits inside.
-export default function RelativeDate({ iso, className = "", testid }) {
+export default function RelativeDate({ iso, className = "", testid, dateOnly = false }) {
   const [full, setFull] = useState(false);
-  const abs = formatWhen(iso, { year: true });
+  const abs = dateOnly
+    ? (() => {
+        try {
+          return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+        } catch {
+          return "";
+        }
+      })()
+    : formatWhen(iso, { year: true });
   const toggle = (e) => {
     e.stopPropagation();
     setFull((v) => !v);

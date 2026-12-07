@@ -4,7 +4,8 @@ import { MapContainer, TileLayer, Marker, Circle, Popup, useMap } from "react-le
 import { Map as MapIcon, Loader2, User, Route as RouteIcon, Clock, LocateFixed, Flame, Heart, CalendarDays, MapPin, Repeat } from "lucide-react";
 import { toast } from "sonner";
 import api, { mediaUrl } from "@/lib/api";
-import { carIcon, routeIcon, eventIcon, meIcon, haversineKm, formatWhen, themeColor } from "@/lib/mapUtils";
+import { carIcon, routeIcon, eventIcon, meIcon, haversineKm, themeColor } from "@/lib/mapUtils";
+import RelativeDate from "@/components/RelativeDate";
 import RoutePreview from "@/components/RoutePreview";
 import RetroLoader from "@/components/RetroLoader";
 import PageHeader from "@/components/PageHeader";
@@ -89,9 +90,12 @@ function RoutePopup({ r }) {
             </span>
           </span>
         </button>
-        <span className="shrink-0 font-nunito text-[10px] text-muted-foreground">
-          {formatWhen(r.driven_at || r.created_at)}
-        </span>
+        <RelativeDate
+          iso={r.driven_at || r.created_at}
+          dateOnly
+          testid={`map-route-date-${r.id}`}
+          className="shrink-0 font-nunito text-[10px] text-muted-foreground hover:text-foreground"
+        />
       </div>
     </div>
   );
@@ -153,9 +157,11 @@ function ScanPopup({ point, detail }) {
             </span>
           </span>
         </button>
-        <span className="shrink-0 font-nunito text-[10px] text-muted-foreground">
-          {formatWhen(point.spotted_at || point.created_at)}
-        </span>
+        <RelativeDate
+          iso={point.spotted_at || point.created_at}
+          testid={`map-scan-date-${point.id}`}
+          className="shrink-0 font-nunito text-[10px] text-muted-foreground hover:text-foreground"
+        />
       </div>
     </div>
   );

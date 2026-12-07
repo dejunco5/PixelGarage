@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-07 — Scan elapsed timer, failure step state, relative dates everywhere
+1. **Elapsed timer (web):** `ProcessingOverlay` shows a live "Ns elapsed" counter under the steps, so a long "Identifying" stage feels transparent. Freezes on failure.
+2. **Step failure state (web):** when a scan fails mid-way, the overlay stays mounted, the current step turns red with an ✗ (title "Scan stopped"), the progress bar turns red, and the error message + a "Try again" button are shown. Wired via a new `scanError` state in `ScanPage` (generic errors keep the overlay; key-specific errors still toast + reset as before). Verified: Checking ✓ → Identifying ✗ → Drawing sprite pending, with message + retry.
+3. **Relative dates everywhere (web):** `RelativeDate` gained a `dateOnly` option and is now used on the map pin popups (route + scan popups in `MapPage`) and the route cards (`RouteCard`), in addition to the garage/community vehicle cards. Route/driven dates use date-only; spots keep time. Verified: route card reads "23 hours ago", taps to "Dec 6, 2026".
+
 ## 2026-12-07 — Scan progress steps, relative dates, server sprite cap
 1. **Real scan progress (web + backend):** the scan job now records its stage (`checking` → `identifying` → `drawing_sprite`) and the status poll returns it. `ProcessingOverlay` is now a 3-step stepper (done ✓ / active ⟳ / pending) driven by the real stage, replacing the old cosmetic rotating log lines. The "Drawing sprite" step only appears when a sprite was actually requested (`make_sprite`). Verified end-to-end: stage sequence checking→identifying→drawing_sprite, done in ~16s.
 2. **Relative dates (web):** new `RelativeDate` component shows "23 hours ago" / "2 days ago" (full date for >1 month), with the full date in the tooltip and on tap (tap stops card navigation). Wired into both the garage (`Gallery`) and community (`FeedCard`) cards. `formatWhen` still used for the absolute form.
