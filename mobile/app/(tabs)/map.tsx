@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { View, StyleSheet, Platform, FlatList, Pressable } from "react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -26,10 +26,13 @@ if (Platform.OS !== "web") {
 export default function MapScreen() {
   const { colors } = useTheme();
   const router = useRouter();
-  const { ready } = useAuth();
+  const { ready, user } = useAuth();
   const q = useApiQuery<any[]>("/map/points", { enabled: ready, key: ["/map/points"] });
 
-  const points = useMemo(() => (q.data || []).filter((p) => typeof p.lat === "number" && typeof p.lng === "number"), [q.data]);
+  const myUid = user && !user.is_guest ? user.user_id : null;
+  const [mineOnly, setMineOnly] = useState(false);
+  const allPoints = useMemo(() => (q.data || []).filter((p) => typeof p.lat === "number" && typeof p.lng === "number"), [q.data]);
+  const points = useMemo(() => (mineOnly && myUid ? allPoints.filter((p) => p.user_id === myUid) : allPoints), [allPoints, mineOnly, myUid]);
 
   const initialRegion = useMemo(() => {
     if (points.length > 0) {
@@ -42,7 +45,7 @@ export default function MapScreen() {
     if (q.isLoading) return <Loading label="Loading the map…" />;
     if (q.isError) return <ErrorState message={q.error?.message} onRetry={() => q.refetch()} />;
     if (points.length === 0) {
-      return <EmptyState icon={<MapPin size={44} color={colors.muted} />} title="No spots yet" message="Cars you capture with a location appear here." />;
+      return <EmptyState icon={<MapPin size={44} color={colors.muted} />} title={mineOnly ? "No pins of yours yet" : "No spots yet"} message={mineOnly ? "Cars you capture with a location show up here." : "Cars you capture with a location appear here."} />;
     }
 
     if (MapView) {
@@ -89,7 +92,27 @@ export default function MapScreen() {
   return (
     <SafeAreaView edges={["top"]} style={[styles.safe, { backgroundColor: colors.surface }]}>
       <View style={{ paddingHorizontal: space.lg }}>
-        <AppHeader title="Map" subtitle={`${points.length} spotted`} showAvatar />
+        <AppHeader title="Map" subtitle={`${points.length} ${mineOnly ? "yours" : "spotted"}`} showAvatar />
+        {myUid ? (
+          <View style={styles.filterRow}>
+            <Pressable
+              testID="map-filter-mine"
+              onPress={() => setMineOnly((v) => !v)}
+              style={[
+                styles.chip,
+                {
+                  borderColor: mineOnly ? colors.brandPrimary : colors.border,
+                  backgroundColor: mineOnly ? colors.brandPrimary : colors.surfaceSecondary,
+                },
+              ]}
+            >
+              <Car size={14} color={mineOnly ? colors.onBrandPrimary : colors.muted} />
+              <Text variant="caption" color={mineOnly ? colors.onBrandPrimary : colors.onSurface}>
+                My pins
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
       <View style={styles.body}>{body()}</View>
     </SafeAreaView>
@@ -101,4 +124,6 @@ const styles = StyleSheet.create({
   body: { flex: 1, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderRadius: radius.md, padding: 14, marginBottom: 10 },
   pin: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  filterRow: { flexDirection: "row", gap: 8, marginBottom: 10 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 2, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
 });

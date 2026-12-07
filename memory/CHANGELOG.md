@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-06n — "Mine" map filter (web + mobile)
+Added a filter to show only the current user's own pins on the map, on both surfaces.
+- Web (MapPage.jsx): new "Mine" toggle beside Scans/Routes/Events. When active, scans and routes
+  are filtered to the user's own (by user_id); events have no owner so they're hidden while Mine is
+  on. The per-type toggles still narrow further. Toggle only shown to logged-in non-guests.
+- Mobile ((tabs)/map.tsx): "My pins" chip under the header filters the scan points to the user's own;
+  header subtitle flips to "N yours". Gated to logged-in users.
+- No backend change — /map/points and /map/routes already include user_id; filtering is client-side.
+- Verified: web proven to discriminate by owner (admin sees community pin but 0 with Mine → empty
+  state; member sees own pin); mobile toggle appears, activates, and filters (subtitle "1 YOURS").
+  Both in preview — republish to apply to production.
+
 ## 2026-12-06m — Fix "Daily quests waiting" notification repopulating after clear (backend)
 Production bug: the streak-risk nudge ("Daily quests waiting" / "Don't lose your streak!") came
 back on every Home load even after being cleared.

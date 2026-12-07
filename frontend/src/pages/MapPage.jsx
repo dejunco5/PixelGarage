@@ -234,6 +234,7 @@ export default function MapPage() {
   const [showScans, setShowScans] = useState(true);
   const [showRoutes, setShowRoutes] = useState(true);
   const [showEvents, setShowEvents] = useState(true);
+  const [mineOnly, setMineOnly] = useState(false);
   const [me, setMe] = useState(null);
   const [locating, setLocating] = useState(false);
   const [flyTarget, setFlyTarget] = useState(null);
@@ -387,11 +388,19 @@ export default function MapPage() {
     );
   }, [me, settings.locationEnabled, user]);
 
+  // "Mine" filter: restrict pins to the current user's own content. Events carry
+  // no owner, so none are "mine" — they're hidden while Mine is active. The per-
+  // type toggles (Scans/Routes/Events) still narrow further on top of this.
+  const myUid = user && !user.is_guest ? user.user_id : null;
+  const visScans = mineOnly && myUid ? (points || []).filter((p) => p.user_id === myUid) : (points || []);
+  const visRoutes = mineOnly && myUid ? routes.filter((r) => r.user_id === myUid) : routes;
+  const visEvents = mineOnly ? [] : events;
+
   const nearest = me
     ? [
-        ...(showScans ? (points || []).map((p) => ({ kind: "scan", id: p.id, lat: p.lat, lng: p.lng, label: `${p.make || ""} ${p.model || ""}`.trim() || "Vehicle" })) : []),
-        ...(showRoutes ? routes.map((r) => ({ kind: "route", id: r.id, lat: r.lat, lng: r.lng, label: r.name || "Route" })) : []),
-        ...(showEvents ? events.map((e) => ({ kind: "event", id: e.id, lat: e.lat, lng: e.lng, label: e.title || "Event" })) : []),
+        ...(showScans ? visScans.map((p) => ({ kind: "scan", id: p.id, lat: p.lat, lng: p.lng, label: `${p.make || ""} ${p.model || ""}`.trim() || "Vehicle" })) : []),
+        ...(showRoutes ? visRoutes.map((r) => ({ kind: "route", id: r.id, lat: r.lat, lng: r.lng, label: r.name || "Route" })) : []),
+        ...(showEvents ? visEvents.map((e) => ({ kind: "event", id: e.id, lat: e.lat, lng: e.lng, label: e.title || "Event" })) : []),
       ]
         .map((it) => ({ ...it, dist: haversineKm(me, it) }))
         .sort((a, b) => a.dist - b.dist)
@@ -476,6 +485,21 @@ export default function MapPage() {
           />
           Events
         </button>
+        {myUid && (
+          <button
+            data-testid="map-filter-mine"
+            onClick={() => setMineOnly((v) => !v)}
+            aria-pressed={mineOnly}
+            className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 font-semibold transition-all duration-150 active:scale-95 ${
+              mineOnly
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-card text-foreground hover:bg-muted"
+            }`}
+          >
+            <User className="h-3.5 w-3.5" />
+            Mine
+          </button>
+        )}
         <button
           data-testid="map-near-me"
           onClick={goNearMe}
@@ -576,7 +600,7 @@ export default function MapPage() {
                 </Popup>
               </Marker>
             )}
-            {showScans && points.map((p) => (
+            {showScans && visScans.map((p) => (
               p.location_precision === "obscured" ? (
                 <Circle
                   key={`scan-fuzz-${p.id}`}
@@ -586,7 +610,7 @@ export default function MapPage() {
                 />
               ) : null
             ))}
-            {showScans && points.map((p) => (
+            {showScans && visScans.map((p) => (
               <Marker
                 key={p.id}
                 position={[p.lat, p.lng]}
@@ -601,7 +625,7 @@ export default function MapPage() {
                 </Popup>
               </Marker>
             ))}
-            {showRoutes && routes.map((r) => (
+            {showRoutes && visRoutes.map((r) => (
               <Marker
                 key={`route-${r.id}`}
                 position={[r.lat, r.lng]}
@@ -615,7 +639,7 @@ export default function MapPage() {
                 </Popup>
               </Marker>
             ))}
-            {showEvents && events.map((e) => (
+            {showEvents && visEvents.map((e) => (
               e.precision === "obscured" ? (
                 <Circle
                   key={`event-fuzz-${e.id}`}
@@ -625,7 +649,7 @@ export default function MapPage() {
                 />
               ) : null
             ))}
-            {showEvents && events.map((e) => (
+            {showEvents && visEvents.map((e) => (
               <Marker
                 key={`event-${e.id}`}
                 position={[e.lat, e.lng]}
@@ -640,7 +664,7 @@ export default function MapPage() {
               </Marker>
             ))}
           </MapContainer>
-          {points.length === 0 && routes.length === 0 && events.length === 0 && (
+          {visScans.length === 0 && visRoutes.length === 0 && visEvents.length === 0 && (
             <div className="pointer-events-none absolute inset-0 z-[400] flex items-center justify-center px-4">
               <div className="pointer-events-auto w-full max-w-xs">
                 <EmptyState
