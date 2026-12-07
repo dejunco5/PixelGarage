@@ -107,6 +107,42 @@ def invalidate(prefix: str = ""):
         _store.pop(k, None)
 
 
+async def cache_get(key: str):
+    """Read a cached value (Redis or in-process fallback). None if absent."""
+    r = _get_redis()
+    if r is not None:
+        try:
+            hit = await r.get(key)
+            return json.loads(hit) if hit is not None else None
+        except Exception as e:
+            logger.warning(f"cache_get redis failed ({key}): {e}")
+            return None
+    return _local_get(key)
+
+
+async def cache_set(key: str, ttl: float, value):
+    """Write a cached value with a TTL (Redis or in-process fallback)."""
+    r = _get_redis()
+    if r is not None:
+        try:
+            await r.set(key, json.dumps(value), ex=int(ttl))
+            return
+        except Exception as e:
+            logger.warning(f"cache_set redis failed ({key}): {e}")
+    _local_set(key, ttl, value)
+
+
+async def cache_del(key: str):
+    """Delete a cached entry from Redis (and the in-process store)."""
+    r = _get_redis()
+    if r is not None:
+        try:
+            await r.delete(key)
+        except Exception as e:
+            logger.warning(f"cache_del redis failed ({key}): {e}")
+    _store.pop(key, None)
+
+
 async def rate_gate(key: str, ttl: float) -> bool:
     """Return True at most once per `ttl` seconds for `key` (shared across all
     workers when Redis is on). Used to throttle repeated operational alerts."""

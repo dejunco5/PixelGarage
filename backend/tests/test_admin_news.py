@@ -231,15 +231,27 @@ class TestAdminNewsSourcesCacheInvalidation:
             timeout=15,
         ).json()
         try:
-            time.sleep(1)  # let the mutation's cache-invalidation settle
-            r = requests.get(f"{BASE_URL}/api/news", timeout=30)
-            assert r.status_code == 200, r.text
-            articles = r.json()["articles"]
-            top_level = {a["source_id"] for a in articles}
-            also_covered = {x["source_id"] for a in articles for x in a.get("also_covered_by", [])}
-            assert created["id"] in top_level or created["id"] in also_covered, (
-                "newly-added source's articles should appear on the very next "
-                "fetch, not after the 30-minute cache TTL"
+            # Under serve-stale-while-revalidate, an admin mutation clears the
+            # FRESH cache and kicks off a BACKGROUND rebuild (it no longer blocks
+            # a request on the full build). The stale copy keeps serving meanwhile,
+            # so the new source appears once the async rebuild finishes (~35-45s:
+            # 34 feeds + LLM dedup) rather than on the very next request. Poll for it.
+            deadline = time.time() + 120
+            appeared = False
+            while time.time() < deadline:
+                r = requests.get(f"{BASE_URL}/api/news", timeout=30)
+                assert r.status_code == 200, r.text
+                articles = r.json()["articles"]
+                top_level = {a["source_id"] for a in articles}
+                also_covered = {x["source_id"] for a in articles for x in a.get("also_covered_by", [])}
+                if created["id"] in top_level or created["id"] in also_covered:
+                    appeared = True
+                    break
+                time.sleep(5)
+            assert appeared, (
+                "newly-added source's articles should appear after the background "
+                "refresh completes (well before the 30-minute cache TTL), without "
+                "waiting for the TTL to expire"
             )
         finally:
             admin_session.post(f"{BASE_URL}/api/admin/news-sources/{created['id']}/delete", timeout=15)

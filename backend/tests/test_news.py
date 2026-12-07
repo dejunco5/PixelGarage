@@ -308,22 +308,36 @@ async def _clear_news_cache():
     # factory is ever invoked. Also keeps both calls on the SAME event loop
     # (a fresh asyncio.run() per call breaks the lazily-cached async Redis
     # client, which is bound to the loop that first created it).
+    # Each test method runs under its own asyncio.run() (a fresh event loop); the
+    # module-level async Redis client is bound to whichever loop first created it,
+    # so drop it FIRST to force a rebuild on the current loop and avoid an
+    # "Event loop is closed" error when a later test reuses the stale client.
+    cache_mod._redis = None
+    cache_mod._redis_failed = False
     r = cache_mod._get_redis()
     if r is not None:
         await r.delete("news:feed")
+        await r.delete("news:feed:stale")
+        await r.delete("news:refreshing")
     cache_mod.invalidate("news:feed")
+    cache_mod.invalidate("news:feed:stale")
+    cache_mod.invalidate("news:refreshing")
 
 
 class TestCaching:
-    def test_second_call_within_ttl_does_not_refetch(self):
+    def test_fresh_cache_hit_returns_without_rebuilding(self):
+        # Under serve-stale-while-revalidate, get_news_feed() never builds in
+        # request: a FRESH cache hit is returned directly and does NOT trigger a
+        # background rebuild (the old model that called _fetch_and_merge in-request
+        # was removed because that cold build could exceed the edge timeout).
         async def scenario():
             await _clear_news_cache()
-            fake_merge = AsyncMock(return_value=[{"id": "x", "title": "t"}])
+            await cache_mod.cache_set("news:feed", news.CACHE_TTL, [{"id": "x", "title": "t"}])
+            fake_merge = AsyncMock(return_value=[{"id": "y", "title": "other"}])
             with patch("services.news._fetch_and_merge", fake_merge):
-                first = await news.get_news_feed()
-                second = await news.get_news_feed()
-            assert first == second
-            fake_merge.assert_called_once()
+                result = await news.get_news_feed()
+            assert result == [{"id": "x", "title": "t"}]  # served from the fresh cache
+            fake_merge.assert_not_called()                 # no rebuild on a fresh hit
             await _clear_news_cache()
 
         _run(scenario())

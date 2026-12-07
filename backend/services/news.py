@@ -16,7 +16,6 @@ import feedparser
 import httpx
 
 from core import cache as cache_mod
-from core.cache import cached
 from core.config import GOOGLE_DEDUP_MODEL
 from core.db import db
 from core.executors import run_io
@@ -24,10 +23,20 @@ from services.gemini_client import generate_text
 
 logger = logging.getLogger("news")
 
-CACHE_TTL = 1800  # 30 min
+CACHE_TTL = 1800  # 30 min — "fresh" window
+STALE_TTL = 86400  # 24 h — last-good copy served instantly while a refresh runs
+WARM_INTERVAL = 1500  # 25 min — background warmer cadence (refreshes before TTL expiry)
+REFRESH_GATE_TTL = 150  # cross-replica single-flight window for a rebuild
 FETCH_TIMEOUT = 10
 ENTRIES_PER_SOURCE = 15
 MAX_ARTICLES_PER_TYPE = 150
+MAX_DEDUP_TITLES = 200  # cap titles sent to the LLM classifier so the prompt can't run unbounded
+DEDUP_TIMEOUT = 25  # seconds; fall back to no-merge if the classifier is slow
+
+_STALE_KEY = "news:feed:stale"
+_FRESH_KEY = "news:feed"
+_REFRESH_GATE = "news:refreshing"
+_refresh_task = None  # in-process guard so one worker spawns at most one rebuild at a time
 
 _DEDUP_SYSTEM_PROMPT = "You are a precise news-deduplication classifier for a car-news aggregator."
 
@@ -85,19 +94,90 @@ _REQUEST_HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; PixelGarageBot/1.0)"
 
 
 async def get_news_feed() -> list[dict]:
-    return await cached("news:feed", CACHE_TTL, _fetch_and_merge)
+    """Never builds the feed in-request. Returns the fresh cache if present,
+    otherwise the last-good ("stale") copy immediately while kicking off a
+    background refresh. The full build (34 RSS feeds + LLM dedup) can exceed the
+    edge timeout, so it must never happen inside a user request — it runs only in
+    the background warmer / this fire-and-forget refresh."""
+    fresh = await cache_mod.cache_get(_FRESH_KEY)
+    if fresh is not None:
+        return fresh
+    stale = await cache_mod.cache_get(_STALE_KEY)
+    _ensure_background_refresh()
+    return stale if stale is not None else []
+
+
+def _ensure_background_refresh():
+    """Spawn a single background rebuild per worker (cross-replica single-flight
+    is enforced inside _refresh_guarded via a Redis rate gate)."""
+    global _refresh_task
+    if _refresh_task and not _refresh_task.done():
+        return
+    try:
+        _refresh_task = asyncio.create_task(_refresh_guarded())
+    except RuntimeError:
+        pass  # no running loop (e.g. called from sync context); warmer will cover it
+
+
+def _schedule_forced_refresh():
+    """Used after an admin mutation: guarantee a rebuild that reflects the change.
+    Chains AFTER any in-flight rebuild (whose source snapshot predates the change),
+    then forces a fresh build with the current sources — so the new/edited source
+    always lands, without two builds racing to write the cache."""
+    global _refresh_task
+    prev = _refresh_task
+
+    async def _chain():
+        if prev and not prev.done():
+            try:
+                await prev
+            except Exception:
+                pass
+        await _refresh_guarded(force=True)
+
+    try:
+        _refresh_task = asyncio.create_task(_chain())
+    except RuntimeError:
+        pass
+
+
+async def _refresh_guarded(force: bool = False):
+    """Rebuild the feed and write both the fresh (30 min) and stale (24 h) caches.
+    A Redis rate gate ensures only one worker/replica rebuilds within
+    REFRESH_GATE_TTL. `force` bypasses the gate — used only for admin-mutation
+    rebuilds, which must always run — and is serialized by _schedule_forced_refresh
+    so it never races a concurrent build."""
+    if not force and not await cache_mod.rate_gate(_REFRESH_GATE, REFRESH_GATE_TTL):
+        return  # another worker is already rebuilding
+    try:
+        data = await _fetch_and_merge()
+        await cache_mod.cache_set(_FRESH_KEY, CACHE_TTL, data)
+        await cache_mod.cache_set(_STALE_KEY, STALE_TTL, data)
+        logger.info(f"news: feed refreshed ({len(data)} articles, force={force})")
+    except Exception as e:
+        logger.error(f"news: background refresh failed: {e}")
+
+
+async def news_warmer_loop():
+    """Started on app startup: warms the cache immediately, then refreshes every
+    WARM_INTERVAL (before the 30-min fresh TTL expires) so requests always hit a
+    warm cache. Cross-replica single-flight is handled by the rate gate."""
+    while True:
+        try:
+            await _refresh_guarded()
+        except Exception as e:
+            logger.error(f"news: warmer iteration failed: {e}")
+        await asyncio.sleep(WARM_INTERVAL)
 
 
 async def invalidate_news_cache():
-    """Call after any admin mutation to db.news_sources — core.cache.invalidate()
-    alone only clears the in-process fallback store, never a real Redis entry."""
-    r = cache_mod._get_redis()
-    if r is not None:
-        try:
-            await r.delete("news:feed")
-        except Exception as e:
-            logger.warning(f"news: Redis cache delete failed: {e}")
-    cache_mod.invalidate("news:feed")
+    """Call after any admin mutation to db.news_sources. Clears the FRESH key and
+    the refresh gate (so a rebuild can start at once) and kicks off a background
+    refresh — but keeps the STALE copy so the feed never goes empty mid-rebuild."""
+    await cache_mod.cache_del(_FRESH_KEY)
+    await cache_mod.cache_del(_REFRESH_GATE)
+    cache_mod.invalidate(_FRESH_KEY)
+    _schedule_forced_refresh()
 
 
 async def _get_sources() -> list[dict]:
@@ -218,12 +298,18 @@ async def _dedup(articles: list[dict]) -> list[dict]:
     never worth breaking the feed over."""
     if len(articles) < 2:
         return [{**a, "also_covered_by": []} for a in articles]
+    # Bound the LLM classifier: only dedup the most-recent slice so the prompt
+    # (and latency) can't grow unbounded; older overflow passes through un-merged.
+    ordered = sorted(articles, key=lambda a: a["published_at"] or "", reverse=True)
+    head, tail = ordered[:MAX_DEDUP_TITLES], ordered[MAX_DEDUP_TITLES:]
     try:
-        groups_idx = await _classify_duplicate_groups(articles)
+        groups_idx = await asyncio.wait_for(
+            _classify_duplicate_groups(head), timeout=DEDUP_TIMEOUT
+        )
     except Exception as e:
-        logger.warning(f"news: dedup classification failed, skipping dedup: {e}")
+        logger.warning(f"news: dedup classification failed/slow, skipping dedup: {e}")
         return [{**a, "also_covered_by": []} for a in articles]
-    return _apply_groups(articles, groups_idx)
+    return _apply_groups(head, groups_idx) + [{**a, "also_covered_by": []} for a in tail]
 
 
 async def _classify_duplicate_groups(articles: list[dict]) -> list[list[int]]:

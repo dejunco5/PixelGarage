@@ -51,6 +51,13 @@ app = FastAPI(lifespan=lifespan)
 api_router = APIRouter(prefix="/api")
 
 
+@app.get("/health")
+async def health():
+    """Lightweight liveness/readiness probe (hit by the pod's nginx /health).
+    Must return instantly so a slow background task never flaps the probe."""
+    return {"status": "ok"}
+
+
 @api_router.get("/")
 async def root():
     return {"message": "PixelGarage API"}
@@ -389,6 +396,12 @@ async def _run_startup():
     )
     await db.news_sources.create_index("id", unique=True, name="news_sources_id")
     await db.news_sources.create_index("sort_order", name="news_sources_order")
+    # Keep the news feed warm in the background so GET /api/news never triggers a
+    # cold in-request build (34 RSS feeds + LLM dedup) that could exceed the edge
+    # timeout and return an empty feed. Serve-stale-while-revalidate covers gaps.
+    import asyncio as _asyncio
+    from services.news import news_warmer_loop
+    _asyncio.create_task(news_warmer_loop())
     # Vehicle Encyclopedia (db.vehicle_info): had NO indexes — the existing
     # upsert in routes/vehicle.py (match on `key`) was a full collection scan;
     # fixed here alongside the new browse/detail query indexes.

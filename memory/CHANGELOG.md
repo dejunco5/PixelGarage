@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-06q — Fix production news feed empty (serve-stale-while-revalidate + warmer) (backend)
+Deployer RCA: GET /api/news built the feed in-request (34 RSS feeds + ~500-title Gemini dedup),
+no warmer. A cold/expired/invalidated cache (e.g. right after a redeploy) exceeded Cloudflare's
+~100s edge limit → timeout → empty News tab in production.
+- services/news.py: get_news_feed() now NEVER builds in-request — serve-stale-while-revalidate:
+  returns fresh cache, else the last-good "stale" copy instantly while a background rebuild runs,
+  else [] (and schedules a rebuild). New keys news:feed (30m) + news:feed:stale (24h).
+- Background warmer (news_warmer_loop) started on app startup + every 25m; cross-replica
+  single-flight via cache rate_gate. invalidate_news_cache() keeps stale and schedules a FORCED
+  rebuild chained after any in-flight one (so admin edits always land without racing).
+- Bounded dedup: cap LLM classifier to 200 titles + 25s timeout → no-merge fallback.
+- Added GET /health (fast) so a slow rebuild can't flap pod liveness/readiness.
+- core/cache.py: added cache_get/cache_set/cache_del helpers.
+- Verified: testing_agent SWR suite (test_news_swr.py) + live — /api/news 0.4s on cold cache
+  (non-blocking), warms to 434 articles, /health 200. Preview — republish to apply to production;
+  after redeploy confirm News loads immediately and across a 30-min+ window.
+
 ## 2026-12-06p — Fix Map filter pills overflow on mobile (web)
 Map page filter row (Scans/Routes/Events/Mine/Near me) was a plain flex with no wrap/scroll, so
 on narrow widths "Near me" bled off the right edge (same class as the earlier Community tab fix).
