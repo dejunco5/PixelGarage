@@ -17,7 +17,7 @@ function Field({ label, children }) {
 }
 
 // Hand-entered details for a captured photo (no AI). Saves an uncollected record for the result screen.
-export default function ManualEntryForm({ image, ready, locationPayload, onSaved }) {
+export default function ManualEntryForm({ image, ready, locationPayload, spottedAt, onSaved }) {
   const [f, setF] = useState({ vehicle_type: "Car", make: "", model: "", year: "", trim: "", color: "" });
   const [boxes, setBoxes] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -31,7 +31,7 @@ export default function ManualEntryForm({ image, ready, locationPayload, onSaved
     if (!canSave) return;
     setBusy(true);
     try {
-      const { data } = await api.post("/capture/manual", { image_base64: image, ...f, blur_boxes: boxes, ...locationPayload });
+      const { data } = await api.post("/capture/manual", { image_base64: image, ...f, blur_boxes: boxes, ...locationPayload, ...(spottedAt ? { spotted_at: spottedAt } : {}) });
       onSaved(data.record);
     } catch (err) {
       toast.error(formatApiError(err.response?.data?.detail) || "Couldn't save this vehicle. Please try again.");

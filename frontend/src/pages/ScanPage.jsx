@@ -21,6 +21,7 @@ import BackgroundPicker from "@/components/BackgroundPicker";
 import SpriteToggle from "@/components/SpriteToggle";
 import CaptureModeChooser from "@/components/CaptureModeChooser";
 import ManualEntryForm from "@/components/ManualEntryForm";
+import SpotDateTime from "@/components/SpotDateTime";
 import { pushRecentBackground } from "@/lib/bgRecents";
 
 const AF_GAG_KEY = "pg-april-gag";
@@ -37,10 +38,15 @@ export default function ScanPage() {
   const [captureImage, setCaptureImage] = useState(null);
   const [canScan, setCanScan] = useState(false);
   const [usage, setUsage] = useState(null);
+  // EXIF (date + GPS) from an uploaded photo, and the chosen spot date/time.
+  const [photoMeta, setPhotoMeta] = useState(null);
+  const [spotSource, setSpotSource] = useState("now");
+  const [spottedAt, setSpottedAt] = useState(null);
 
-  const handleCaptureChange = ({ image, canScan: ready }) => {
+  const handleCaptureChange = ({ image, canScan: ready, meta }) => {
     setCaptureImage(image);
     setCanScan(ready);
+    setPhotoMeta(meta || null);
   };
   const { user, checkAuth, logout } = useAuth();
   const savedSpritePref = user?.preferences?.scan_make_sprite;
@@ -136,6 +142,7 @@ export default function ScanPage() {
       payload.lng = location.lng;
       payload.location_precision = precision;
     }
+    if (spottedAt) payload.spotted_at = spottedAt;
     try {
       const { data: job } = await api.post("/recognize", payload);
       // Async job: poll for the result so the slow AI work doesn't hold the request.
@@ -318,6 +325,15 @@ export default function ScanPage() {
               {captureMode === "scan" && !user?.is_guest && makeSprite && !usage?.sprites_need_billing && (
                 <BackgroundPicker value={background} onChange={setBackground} />
               )}
+              {!user?.is_guest && (
+                <SpotDateTime
+                  source={spotSource}
+                  setSource={setSpotSource}
+                  value={spottedAt}
+                  onChange={setSpottedAt}
+                  photoCapturedAt={photoMeta?.capturedAt}
+                />
+              )}
               {!user?.is_guest && settings.locationEnabled && (
                 <LocationPicker
                   location={location}
@@ -326,6 +342,7 @@ export default function ScanPage() {
                   setPrecision={setPrecision}
                   enabled={locEnabled}
                   setEnabled={setLocEnabled}
+                  photoLocation={photoMeta?.gps}
                 />
               )}
               {captureMode === "manual" && !user?.is_guest ? (
@@ -333,6 +350,7 @@ export default function ScanPage() {
                   image={captureImage}
                   ready={canScan}
                   locationPayload={locEnabled && location ? { lat: location.lat, lng: location.lng, location_precision: precision } : {}}
+                  spottedAt={spottedAt}
                   onSaved={(rec) => {
                     setResult(rec);
                     setOwned(false);

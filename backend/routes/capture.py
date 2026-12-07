@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from core.db import db
 from core.deps import current_user
 from core.ratelimit import enforce_ai_rate
-from models.schemas import CarRecord
+from models.schemas import CarRecord, normalize_spotted_at
 from services.ai import (
     ModerationUnavailable, blur_plate_regions, downscale_for_llm, fuzz_coord,
     moderate_user_text, openai_moderate_image_flagged, recognize_car,
@@ -36,6 +36,7 @@ class ManualCaptureRequest(BaseModel):
     lat: Optional[float] = None
     lng: Optional[float] = None
     location_precision: Optional[str] = "exact"
+    spotted_at: Optional[str] = None
 
 
 def _clean(v: Optional[str]) -> Optional[str]:
@@ -93,7 +94,7 @@ async def capture_manual(req: ManualCaptureRequest, request: Request, user: dict
         vehicle_type=normalize_vehicle_type(req.vehicle_type), make=fields["make"], model=fields["model"],
         year=fields["year"], trim=fields["trim"], color=fields["color"],
         original_image=f"data:image/jpeg;base64,{stored_b64}", sprite_status="skipped", scanned=False,
-        lat=lat_s, lng=lng_s, location_precision=prec, collected=False,
+        lat=lat_s, lng=lng_s, location_precision=prec, spotted_at=normalize_spotted_at(req.spotted_at), collected=False,
     )
     doc = record.model_dump()
     if lat_s is not None and lng_s is not None:

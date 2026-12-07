@@ -129,7 +129,7 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
           className="flex flex-col items-end gap-0.5 text-right"
         >
           <span className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
-            {formatWhen(item.created_at)}
+            {formatWhen(item.spotted_at || item.created_at)}
           </span>
           {hasLoc && (
             <span className="flex items-center gap-1 font-vt323 text-xs uppercase tracking-wider text-secondary">

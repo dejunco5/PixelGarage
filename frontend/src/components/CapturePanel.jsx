@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import Webcam from "react-webcam";
+import exifr from "exifr";
 import { Upload, Camera, X, ImageUp, Lock } from "lucide-react";
 
 const stripPrefix = (dataUrl) => dataUrl.split(",")[1] || dataUrl;
@@ -17,6 +18,8 @@ const DEMO_PHOTO = "/demo/demo-photo.png";
 export default function CapturePanel({ onChange, demo = false }) {
   const [mode, setMode] = useState(IS_MOBILE ? "camera" : "upload");
   const [preview, setPreview] = useState(demo ? DEMO_PHOTO : null);
+  // Date/GPS pulled from an uploaded photo's EXIF (null when unavailable).
+  const [meta, setMeta] = useState(null);
   const [camReady, setCamReady] = useState(false);
   const [rightsAccepted, setRightsAccepted] = useState(() => {
     try {
@@ -37,8 +40,9 @@ export default function CapturePanel({ onChange, demo = false }) {
     onChangeRef.current?.({
       image: preview ? stripPrefix(preview) : null,
       canScan: !!preview && (rightsAccepted || demo),
+      meta,
     });
-  }, [preview, rightsAccepted, demo]);
+  }, [preview, rightsAccepted, demo, meta]);
 
   const toggleRights = (checked) => {
     setRightsAccepted(checked);
@@ -50,11 +54,25 @@ export default function CapturePanel({ onChange, demo = false }) {
     }
   };
 
+  // Pull EXIF date + GPS from an uploaded photo (best-effort; absent on camera shots).
+  const extractMeta = async (file) => {
+    try {
+      const d = await exifr.parse(file, { gps: true });
+      const taken = d?.DateTimeOriginal || d?.CreateDate || null;
+      const capturedAt = taken ? new Date(taken).toISOString() : null;
+      const gps = d?.latitude != null && d?.longitude != null ? { lat: d.latitude, lng: d.longitude } : null;
+      setMeta(capturedAt || gps ? { capturedAt, gps } : null);
+    } catch {
+      setMeta(null);
+    }
+  };
+
   const readFile = (file) => {
     if (!file || !file.type.startsWith("image/")) return;
     const reader = new FileReader();
     reader.onload = () => setPreview(reader.result);
     reader.readAsDataURL(file);
+    extractMeta(file);
   };
 
   const onDrop = (e) => {
@@ -64,7 +82,10 @@ export default function CapturePanel({ onChange, demo = false }) {
 
   const capture = useCallback(() => {
     const shot = webcamRef.current?.getScreenshot();
-    if (shot) setPreview(shot);
+    if (shot) {
+      setPreview(shot);
+      setMeta(null); // webcam frames carry no EXIF
+    }
   }, []);
 
   return (
@@ -85,6 +106,7 @@ export default function CapturePanel({ onChange, demo = false }) {
             if (demo) return;
             setMode("upload");
             setPreview(null);
+            setMeta(null);
           }}
         >
           {demo ? <Lock className="h-4 w-4" /> : <Upload className="h-4 w-4" />} Upload
@@ -104,6 +126,7 @@ export default function CapturePanel({ onChange, demo = false }) {
             if (demo) return;
             setMode("camera");
             setPreview(null);
+            setMeta(null);
           }}
         >
           {demo ? <Lock className="h-4 w-4" /> : <Camera className="h-4 w-4" />} {IS_MOBILE ? "Camera" : "Live Camera"}
@@ -140,7 +163,7 @@ export default function CapturePanel({ onChange, demo = false }) {
             {!demo && (
               <button
                 data-testid="clear-preview"
-                onClick={() => setPreview(null)}
+                onClick={() => { setPreview(null); setMeta(null); }}
                 className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-xl border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-destructive hover:text-destructive-foreground active:translate-y-1 active:border-b-2"
               >
                 <X className="h-4 w-4" />

@@ -37,6 +37,23 @@ class RecognizeRequest(BaseModel):
     location_precision: Optional[str] = "exact"  # "exact" | "obscured"
     background: Optional[dict] = None  # sprite background chosen at scan time
     make_sprite: bool = True  # False = identify + save the photo only (no image AI call)
+    spotted_at: Optional[str] = None  # user-chosen spot datetime (ISO); display-only
+
+
+def normalize_spotted_at(value):
+    """Validate a user-supplied spot datetime (ISO string). Returns an ISO UTC
+    string, or None when absent, unparseable, or in the future."""
+    if not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except Exception:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    if dt > datetime.now(timezone.utc):
+        return None
+    return dt.astimezone(timezone.utc).isoformat()
 
 
 class CarRecord(BaseModel):
@@ -74,6 +91,9 @@ class CarRecord(BaseModel):
     owned: bool = False  # user marks vehicles they personally own
     notes: Optional[str] = None  # optional personal notes added by the owner
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    # User-chosen "spotted" date/time (from photo metadata or manual entry). Used
+    # only for display; feed/map ordering stays on created_at. None = use created_at.
+    spotted_at: Optional[str] = None
 
 
 class RegisterRequest(BaseModel):

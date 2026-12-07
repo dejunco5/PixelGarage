@@ -10,7 +10,7 @@ from core.db import db
 from core.deps import current_user, optional_user
 from core.ratelimit import enforce_ai_rate
 from core.config import SCAN_JOB_TIMEOUT_SEC
-from models.schemas import RecognizeRequest, CarRecord
+from models.schemas import RecognizeRequest, CarRecord, normalize_spotted_at
 from services.gemini_client import ImageBillingRequired, UserKeyProblem
 from services.ai import downscale_for_llm, recognize_car, generate_sprite, fuzz_coord, blur_plate_regions, openai_moderate_image_flagged, moderate_user_text
 from services.images import validate_image
@@ -134,6 +134,7 @@ async def recognize(req: RecognizeRequest, request: Request, user: dict = Depend
         "clean_b64": clean_b64,
         "lat": req.lat, "lng": req.lng,
         "location_precision": req.location_precision,
+        "spotted_at": normalize_spotted_at(req.spotted_at),
         "background": background,
         "make_sprite": req.make_sprite,
     }
@@ -363,6 +364,7 @@ async def _process_scan(job_id: str, user: dict, req_data: dict, api_key: Option
             lat=lat_s,
             lng=lng_s,
             location_precision=prec,
+            spotted_at=req_data.get("spotted_at"),
             collected=False,
         )
         doc = record.model_dump()

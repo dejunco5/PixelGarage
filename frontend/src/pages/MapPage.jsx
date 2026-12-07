@@ -154,7 +154,7 @@ function ScanPopup({ point, detail }) {
           </span>
         </button>
         <span className="shrink-0 font-nunito text-[10px] text-muted-foreground">
-          {formatWhen(point.created_at)}
+          {formatWhen(point.spotted_at || point.created_at)}
         </span>
       </div>
     </div>

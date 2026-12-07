@@ -28,6 +28,7 @@ export default function LocationPicker({
   setPrecision,
   enabled,
   setEnabled,
+  photoLocation,
 }) {
   const [status, setStatus] = useState("");
 
@@ -68,6 +69,20 @@ export default function LocationPicker({
           >
             <LocateFixed className="h-3.5 w-3.5" /> Use my location
           </button>
+          {photoLocation && (
+            <button
+              type="button"
+              data-testid="use-photo-location"
+              onClick={() => {
+                setLocation({ lat: photoLocation.lat, lng: photoLocation.lng });
+                setEnabled(true);
+                setStatus("Using the photo's location — tap or drag to adjust.");
+              }}
+              className="btn-ghost-cozy flex items-center gap-2 px-3 py-2 text-sm"
+            >
+              <MapPin className="h-3.5 w-3.5" /> Use photo location
+            </button>
+          )}
           {enabled && (
             <button
               type="button"

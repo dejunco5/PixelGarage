@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-06o — Spot date/time + location sources on capture (web)
+Users can now set a spot's date/time and location from one of three sources, on both capture modes
+(AI scan + manual), instead of being locked to capture-time/current-GPS.
+- Date/time: Now (default) | From photo EXIF | Enter myself (datetime-local, capped at now). New
+  component SpotDateTime.jsx.
+- Location: current GPS | photo EXIF GPS ("Use photo location" button) | pick on map (existing
+  LocationPicker, now takes a photoLocation prop).
+- CapturePanel.jsx reads EXIF (DateTimeOriginal/CreateDate + GPS) via exifr on uploaded photos and
+  emits it; camera shots/demo carry none.
+- Backend: RecognizeRequest + ManualCapture accept optional spotted_at; normalize_spotted_at()
+  validates ISO and rejects future/invalid to null; stored on CarRecord. DISPLAY-ONLY — feed/map
+  still order by created_at. FeedCard/Gallery/MapPage show spotted_at ?? created_at.
+- Verified: testing_agent (11/11 backend, frontend flow) + main-agent EXIF upload (date + GPS
+  button appear). Fixed exifr `pick` bug that was stripping GPS. Web-only, preview — republish to ship.
+
 ## 2026-12-06n — "Mine" map filter (web + mobile)
 Added a filter to show only the current user's own pins on the map, on both surfaces.
 - Web (MapPage.jsx): new "Mine" toggle beside Scans/Routes/Events. When active, scans and routes
