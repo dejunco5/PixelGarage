@@ -96,6 +96,18 @@ export default function FeedPage() {
   const [routeSource, setRouteSource] = useState("all");
   const [routeTag, setRouteTag] = useState(searchParams.get("vibe") || "all");
   const catchesRef = useRef(null);
+  const tabScrollRef = useRef(null);
+  const [tabFade, setTabFade] = useState(false);
+  // Show a right-edge fade on the section tab bar only while it can scroll further.
+  const updateTabFade = useCallback(() => {
+    const el = tabScrollRef.current;
+    if (el) setTabFade(el.scrollWidth - el.clientWidth - el.scrollLeft > 4);
+  }, []);
+  useEffect(() => {
+    updateTabFade();
+    window.addEventListener("resize", updateTabFade);
+    return () => window.removeEventListener("resize", updateTabFade);
+  }, [updateTabFade]);
 
   const handleVibeClick = (tag) => {
     setView("feed");
@@ -465,10 +477,13 @@ export default function FeedPage() {
         <ExternalLink className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
       </a>
 
-      <div
-        data-testid="community-view-toggle"
-        className="mb-8 inline-flex max-w-full gap-1 overflow-x-auto rounded-2xl border-2 border-border bg-card p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
+      <div className="relative mb-8 inline-block max-w-full">
+        <div
+          ref={tabScrollRef}
+          onScroll={updateTabFade}
+          data-testid="community-view-toggle"
+          className="inline-flex max-w-full gap-1 overflow-x-auto rounded-2xl border-2 border-border bg-card p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
         {[
           { id: "feed", label: "Feed", Icon: Rss },
           { id: "discover", label: "Discover", Icon: Compass },
@@ -492,6 +507,12 @@ export default function FeedPage() {
             </button>
           );
         })}
+        </div>
+        <div
+          aria-hidden
+          data-testid="community-view-scroll-hint"
+          className={`pointer-events-none absolute inset-y-0 right-0 w-14 rounded-r-2xl bg-gradient-to-l from-card via-card/70 to-transparent transition-opacity duration-200 ${tabFade ? "opacity-100" : "opacity-0"}`}
+        />
       </div>
 
       <div className={view === "discover" ? "" : "hidden"}>

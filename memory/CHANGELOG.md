@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-06l — Community tab bar scroll hint (web)
+Added a right-edge fade affordance on the Community section tab bar (FeedPage.jsx) so it's obvious
+more sections exist off-screen. The gradient (from-card → transparent) shows only while the bar can
+scroll further and fades out at the end, driven by a scroll/resize handler. Verified at 390px:
+opacity 1 at start, 0 when scrolled to Encyclopedia. Web-only, preview.
+
 ## 2026-12-06k — Fix Community tab bar overflow on mobile (web)
 The Community section switcher (Feed/Discover/Events/News/Encyclopedia) in FeedPage.jsx was an
 `inline-flex` with no wrap/scroll, so its 5 pills ran off the right edge on narrow viewports.
