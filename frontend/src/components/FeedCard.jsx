@@ -284,7 +284,7 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
               </div>
             </button>
             <span className="font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
-              {formatWhen(item.spotted_at || item.created_at)}
+              {formatWhen(item.spotted_at || item.created_at, { year: true })}
             </span>
             {item.description && (
               <div className="relative min-h-0 flex-1 overflow-hidden">

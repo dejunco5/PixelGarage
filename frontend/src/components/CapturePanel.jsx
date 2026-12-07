@@ -5,6 +5,34 @@ import { Upload, Camera, X, ImageUp, Lock } from "lucide-react";
 
 const stripPrefix = (dataUrl) => dataUrl.split(",")[1] || dataUrl;
 
+// Downscale + re-encode an uploaded/captured photo to a bounded JPEG BEFORE it
+// hits the network. Full-resolution phone photos (4-8 MB) make both the upload
+// AND the server-side sprite generation slow; live-camera shots are already
+// small, which is why uploads felt much slower. EXIF is read separately from
+// the original file, so re-encoding here is safe.
+const MAX_UPLOAD_DIM = 1280;
+async function downscaleImage(file, maxDim = MAX_UPLOAD_DIM, quality = 0.82) {
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch {
+    bitmap = await createImageBitmap(file);
+  }
+  const { width, height } = bitmap;
+  const scale = Math.min(1, maxDim / Math.max(width, height));
+  const w = Math.max(1, Math.round(width * scale));
+  const h = Math.max(1, Math.round(height * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff"; // flatten any alpha so JPEG doesn't render it black
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(bitmap, 0, 0, w, h);
+  bitmap.close?.();
+  return canvas.toDataURL("image/jpeg", quality);
+}
+
 const RIGHTS_KEY = "pg-upload-rights";
 
 // On mobile we prefer the OS camera app (real zoom/flash/focus) over the
@@ -67,12 +95,19 @@ export default function CapturePanel({ onChange, demo = false }) {
     }
   };
 
-  const readFile = (file) => {
+  const readFile = async (file) => {
     if (!file || !file.type.startsWith("image/")) return;
-    const reader = new FileReader();
-    reader.onload = () => setPreview(reader.result);
-    reader.readAsDataURL(file);
-    extractMeta(file);
+    extractMeta(file); // read EXIF from the ORIGINAL file (before re-encode)
+    try {
+      const dataUrl = await downscaleImage(file);
+      setPreview(dataUrl);
+    } catch {
+      // Decode failed (e.g. HEIC the browser can't render) — fall back to the
+      // original so the user still gets a preview and a clear backend message.
+      const reader = new FileReader();
+      reader.onload = () => setPreview(reader.result);
+      reader.readAsDataURL(file);
+    }
   };
 
   const onDrop = (e) => {

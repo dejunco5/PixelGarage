@@ -59,10 +59,11 @@ export function haversineKm(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-export function formatWhen(iso) {
+export function formatWhen(iso, { year = false } = {}) {
   try {
     const d = new Date(iso);
     return d.toLocaleString(undefined, {
+      ...(year ? { year: "numeric" } : {}),
       month: "short",
       day: "numeric",
       hour: "2-digit",

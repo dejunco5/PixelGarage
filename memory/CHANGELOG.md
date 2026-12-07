@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-07 — Capture speed + garage card fixes (web)
+1. **Slow uploads:** re-introduced client-side image downscaling in `CapturePanel` (bounded JPEG, max 1280px, q0.82) before upload. Full-res phone photos were slow both to upload AND to generate the sprite from (the sprite is built from the uploaded image), while live-camera shots are already small — this closes that gap. Verified: a 1404 KB source becomes a 406 KB / 1280×960 JPEG. (The absolute scan time is still bounded by Gemini's own recognition latency, typically ~10–20s.)
+2. **Badge overlap (garage):** `ScannedTag` moved from `right-2 top-2` (under the delete button) to `bottom-2 left-2`, next to the rarity badge — matching the community card layout.
+3. **Missing year:** `formatWhen` gained an optional `{ year: true }` and both vehicle cards (garage `Gallery`, community `FeedCard`) now pass it, so dates show the year (e.g. "Dec 6, 2026, 04:17 PM"). News/map date formatting left unchanged.
+
 ## 2026-12-07 — Fix: BYOK AI scans intermittently fail / hang (backend)
 Reported: scanning a photo (with a personal Gemini key) often took a long time then failed.
 Root cause: BYOK recognition/sprite calls go through google-genai's async (`.aio`) transport, which uses aiohttp. With the installed google-genai 2.14 + aiohttp 3.14.5, the async transport crashes on RETRY (`AssertionError: self._connector is not None`) — so whenever Gemini was slow/overloaded and the SDK retried, the call died and surfaced as a generic "AI recognition service is unavailable" 502. The retry/backoff also explains the long wait before failure.

@@ -75,7 +75,7 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
           className="h-full w-full object-cover animate-in fade-in duration-300"
         />
         {mode === "sprite" && hasSprite && <SpriteVignette testid={`gallery-vignette-${item.id}`} />}
-        <ScannedTag item={item} className="absolute right-2 top-2" testid={`gallery-scanned-${item.id}`} />
+        <ScannedTag item={item} className="absolute bottom-2 left-2" testid={`gallery-scanned-${item.id}`} />
         {spotlight?.rarity && (
           <div className="absolute bottom-2 right-2">
             <RarityBadge rarity={spotlight.rarity} testid={`gallery-rarity-${item.id}`} />
@@ -129,7 +129,7 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
           className="flex flex-col items-end gap-0.5 text-right"
         >
           <span className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
-            {formatWhen(item.spotted_at || item.created_at)}
+            {formatWhen(item.spotted_at || item.created_at, { year: true })}
           </span>
           {hasLoc && (
             <span className="flex items-center gap-1 font-vt323 text-xs uppercase tracking-wider text-secondary">
