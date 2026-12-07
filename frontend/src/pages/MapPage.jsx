@@ -427,7 +427,7 @@ export default function MapPage() {
         data-testid="map-sticky-controls"
         className="sticky top-[var(--app-header-h)] z-30 -mx-4 mb-8 border-b-2 border-border/60 bg-background/95 px-4 py-3 backdrop-blur-md sm:-mx-8 sm:px-8"
       >
-        <div className="flex items-center gap-3 font-nunito text-xs">
+        <div className="flex max-w-full items-center gap-3 overflow-x-auto font-nunito text-xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>button]:shrink-0 [&>button]:whitespace-nowrap">
         <button
           data-testid="map-filter-scans"
           onClick={() => setShowScans((v) => !v)}

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-06p — Fix Map filter pills overflow on mobile (web)
+Map page filter row (Scans/Routes/Events/Mine/Near me) was a plain flex with no wrap/scroll, so
+on narrow widths "Near me" bled off the right edge (same class as the earlier Community tab fix).
+- MapPage.jsx: controls container → horizontal scroller (max-w-full, overflow-x-auto, hidden
+  scrollbar) with `[&>button]:shrink-0 [&>button]:whitespace-nowrap` so pills never wrap/bleed.
+- Verified by testing_agent at 390/360/desktop: no page h-overflow, row scrolls, all 5 pills
+  reachable, toggles work, no desktop regression (iteration_13.json). Preview — republish to ship.
+- NOTE: the paired production report "news feed not populating" is environment-specific (preview
+  news works, 367 cached); dispatched to the deployer for a production RCA (Redis reachability /
+  egress / cold-build ingress timeout). Not a preview-reproducible code bug.
+
 ## 2026-12-06o — Spot date/time + location sources on capture (web)
 Users can now set a spot's date/time and location from one of three sources, on both capture modes
 (AI scan + manual), instead of being locked to capture-time/current-GPS.
