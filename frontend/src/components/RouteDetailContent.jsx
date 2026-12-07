@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  Route as RouteIcon, Loader2, Trash2, Flame,
+  Route as RouteIcon, Loader2, Trash2, Flame, CalendarDays,
   Globe, Lock, EyeOff, User, Radio, MousePointerClick, Upload, Navigation, Download, MapPinned, PenLine, Flag,
 } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
@@ -15,6 +15,7 @@ import { RouteTagSelector, RouteTagChips } from "@/components/RouteTags";
 import SignUpNudge from "@/components/SignUpNudge";
 import ShareMenu from "@/components/ShareMenu";
 import ReportDialog from "@/components/ReportDialog";
+import RelativeDate from "@/components/RelativeDate";
 
 // Owner cycles Private → Unlisted → Public → Private.
 const VIS_META = {
@@ -267,6 +268,15 @@ ${trkpts}
               )}
               <span className="flex items-center gap-1 rounded-full border-2 border-border bg-muted px-2 py-0.5 font-fredoka text-[11px] font-semibold text-muted-foreground">
                 <src.Icon className="h-3 w-3" /> {src.label}
+              </span>
+              <span className="flex items-center gap-1 rounded-full border-2 border-border bg-muted px-2 py-0.5 font-fredoka text-[11px] font-semibold text-muted-foreground">
+                <CalendarDays className="h-3 w-3" />
+                <RelativeDate
+                  iso={route.driven_at || route.created_at}
+                  dateOnly
+                  testid="route-detail-date"
+                  className="hover:text-foreground"
+                />
               </span>
               {route.trending_rank && (
                 <button

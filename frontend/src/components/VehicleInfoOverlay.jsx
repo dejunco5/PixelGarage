@@ -12,10 +12,11 @@ import api, { mediaUrl } from "@/lib/api";
 import MakeSpriteButton from "@/components/MakeSpriteButton";
 import ScanPhotoButton from "@/components/ScanPhotoButton";
 import ScannedTag from "@/components/ScannedTag";
+import RelativeDate from "@/components/RelativeDate";
 import SpriteBillingNotice from "@/components/SpriteBillingNotice";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import { VehicleTraitChips, VehicleTraitSelector } from "@/components/VehicleTraits";
-import { formatDistance, formatDuration, formatDrivenDate } from "@/lib/routeUtils";
+import { formatDistance, formatDuration } from "@/lib/routeUtils";
 import { formatColorLivery, formatTrim } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
@@ -396,6 +397,15 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
 
         <ScannedTag item={item} className="mt-2" testid="info-scanned-tag" />
 
+        <p data-testid="info-spotted" className="mt-2 font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
+          Spotted{" "}
+          <RelativeDate
+            iso={item.spotted_at || item.created_at}
+            testid="info-spotted-date"
+            className="text-secondary hover:text-foreground"
+          />
+        </p>
+
         {flags?.rarity && (
           <div className="mt-3" data-testid="info-rarity">
             <RarityBadge rarity={flags.rarity} showBlurb size="md" testid="info-rarity-badge" />
@@ -650,9 +660,12 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
                     <span className="block truncate font-fredoka text-sm font-semibold text-foreground">
                       {r.name}
                     </span>
-                    <span className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
-                      {formatDrivenDate(r.driven_at || r.created_at)}
-                    </span>
+                    <RelativeDate
+                      iso={r.driven_at || r.created_at}
+                      dateOnly
+                      testid={`vehicle-route-date-${r.id}`}
+                      className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground hover:text-foreground"
+                    />
                   </span>
                   <span className="flex shrink-0 items-center gap-2 font-vt323 text-xs uppercase tracking-wider text-primary">
                     <RouteIcon className="h-3.5 w-3.5" /> {formatDistance(r.distance_km)}

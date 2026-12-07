@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-07 — Slow-scan reassurance + relative dates in detail views (web)
+1. **Slow-scan reassurance:** once the scan elapsed timer passes ~20s, `ProcessingOverlay` shows a gentle line ("Gemini is busy, hang tight — good scans are worth the wait.") under the timer. Verified at 21s.
+2. **Relative dates in detail views:** added the "time ago, tap for full date" style to the vehicle detail overlay (`VehicleInfoOverlay` — new "Spotted …" line, plus its per-vehicle route dates) and the route detail view (`RouteDetailContent` — a "Driven" date badge in the header). Verified: vehicle detail "SPOTTED 23 HOURS AGO" (tooltip full date), route detail "23 hours ago" badge.
+
 ## 2026-12-07 — Scan elapsed timer, failure step state, relative dates everywhere
 1. **Elapsed timer (web):** `ProcessingOverlay` shows a live "Ns elapsed" counter under the steps, so a long "Identifying" stage feels transparent. Freezes on failure.
 2. **Step failure state (web):** when a scan fails mid-way, the overlay stays mounted, the current step turns red with an ✗ (title "Scan stopped"), the progress bar turns red, and the error message + a "Try again" button are shown. Wired via a new `scanError` state in `ScanPage` (generic errors keep the overlay; key-specific errors still toast + reset as before). Verified: Checking ✓ → Identifying ✗ → Drawing sprite pending, with message + retry.
