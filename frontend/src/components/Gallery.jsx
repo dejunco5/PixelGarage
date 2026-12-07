@@ -5,7 +5,8 @@ import SpriteVignette from "@/components/SpriteVignette";
 import SpotlightPills from "@/components/SpotlightPills";
 import RarityBadge from "@/components/RarityBadge";
 import ScannedTag from "@/components/ScannedTag";
-import { formatWhen, formatColorLivery, formatTrim, placeLabelFromAddress } from "@/lib/mapUtils";
+import { formatColorLivery, formatTrim, placeLabelFromAddress } from "@/lib/mapUtils";
+import RelativeDate from "@/components/RelativeDate";
 import { useSettings } from "@/context/SettingsContext";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
@@ -128,9 +129,11 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
           data-testid={`gallery-date-${item.id}`}
           className="flex flex-col items-end gap-0.5 text-right"
         >
-          <span className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
-            {formatWhen(item.spotted_at || item.created_at, { year: true })}
-          </span>
+          <RelativeDate
+            iso={item.spotted_at || item.created_at}
+            testid={`gallery-date-rel-${item.id}`}
+            className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground hover:text-foreground"
+          />
           {hasLoc && (
             <span className="flex items-center gap-1 font-vt323 text-xs uppercase tracking-wider text-secondary">
               <MapPin className="h-3 w-3 shrink-0" />

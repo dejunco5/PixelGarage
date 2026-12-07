@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-07 — Scan progress steps, relative dates, server sprite cap
+1. **Real scan progress (web + backend):** the scan job now records its stage (`checking` → `identifying` → `drawing_sprite`) and the status poll returns it. `ProcessingOverlay` is now a 3-step stepper (done ✓ / active ⟳ / pending) driven by the real stage, replacing the old cosmetic rotating log lines. The "Drawing sprite" step only appears when a sprite was actually requested (`make_sprite`). Verified end-to-end: stage sequence checking→identifying→drawing_sprite, done in ~16s.
+2. **Relative dates (web):** new `RelativeDate` component shows "23 hours ago" / "2 days ago" (full date for >1 month), with the full date in the tooltip and on tap (tap stops card navigation). Wired into both the garage (`Gallery`) and community (`FeedCard`) cards. `formatWhen` still used for the absolute form.
+3. **Server sprite cap (backend):** `downscale_for_sprite` (new, `SPRITE_MAX_EDGE=1024`, q85) caps the reference image sent to the sprite model, so even very large photos stay fast; the stored/displayed photo is left full-resolution. Applied in `_process_scan` before `generate_sprite`.
+
 ## 2026-12-07 — Capture speed + garage card fixes (web)
 1. **Slow uploads:** re-introduced client-side image downscaling in `CapturePanel` (bounded JPEG, max 1280px, q0.82) before upload. Full-res phone photos were slow both to upload AND to generate the sprite from (the sprite is built from the uploaded image), while live-camera shots are already small — this closes that gap. Verified: a 1404 KB source becomes a 406 KB / 1280×960 JPEG. (The absolute scan time is still bounded by Gemini's own recognition latency, typically ~10–20s.)
 2. **Badge overlap (garage):** `ScannedTag` moved from `right-2 top-2` (under the delete button) to `bottom-2 left-2`, next to the rarity badge — matching the community card layout.

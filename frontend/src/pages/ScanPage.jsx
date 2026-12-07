@@ -28,6 +28,7 @@ const AF_GAG_KEY = "pg-april-gag";
 
 export default function ScanPage() {
   const [status, setStatus] = useState("idle"); // idle | processing | done
+  const [scanStage, setScanStage] = useState("checking"); // checking | identifying | drawing_sprite
   const [result, setResult] = useState(null);
   const [collecting, setCollecting] = useState(false);
   const [owned, setOwned] = useState(false);
@@ -112,6 +113,7 @@ export default function ScanPage() {
     setNotes("");
     setTraits([]);
     setStatus("processing");
+    setScanStage("checking");
     playSfx("scan");
 
     // Demo/guest: mimic the scan flow with a pre-made sample sprite — no AI call.
@@ -152,6 +154,7 @@ export default function ScanPage() {
       while (Date.now() - started < 150000) {
         await new Promise((r) => setTimeout(r, 2000));
         const { data: st } = await api.get(`/recognize/status/${jobId}`);
+        if (st.stage) setScanStage(st.stage);
         if (st.status === "done") { data = st; break; }
         if (st.status === "error") {
           const err = new Error(st.detail || "Recognition failed.");
@@ -306,7 +309,7 @@ export default function ScanPage() {
         />
         </>
       ) : status === "processing" ? (
-        <ProcessingOverlay />
+        <ProcessingOverlay stage={scanStage} showSprite={makeSprite} />
       ) : (
         <>
           {captureMode === "scan" && !needsKey && usage?.sprites_need_billing && (

@@ -119,6 +119,10 @@ SHARED_AI_CONFIGURED = bool(EMERGENT_LLM_KEY or GEMINI_API_KEY)
 # give consistent vehicle make/model detection while minimizing token cost.
 LLM_MAX_EDGE = 512
 LLM_JPEG_QUALITY = 70
+# Cap the reference image sent to the sprite (image) model. Sprites are pixel-art,
+# so a ~1024px reference is plenty and keeps the call fast even for huge photos.
+SPRITE_MAX_EDGE = int(os.environ.get('SPRITE_MAX_EDGE', '1024'))
+SPRITE_JPEG_QUALITY = int(os.environ.get('SPRITE_JPEG_QUALITY', '85'))
 
 # A scan job stuck "processing" beyond this (e.g. the worker died mid-flight)
 # is failed on the next status poll and its reserved quota refunded. Kept under

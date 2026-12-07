@@ -13,6 +13,7 @@ from PIL import Image
 from core.config import (
     LLM_MAX_EDGE, LLM_JPEG_QUALITY, OPENAI_API_KEY,
     GOOGLE_VISION_MODEL, GOOGLE_TEXT_MODEL, GOOGLE_IMAGE_MODEL,
+    SPRITE_MAX_EDGE, SPRITE_JPEG_QUALITY,
 )
 from services.sprites import finalize_sprite
 from services.gemini_client import generate_text, generate_image, ImageBillingRequired, UserKeyProblem, key_problem
@@ -75,6 +76,26 @@ def downscale_for_llm(clean_b64: str) -> str:
         return base64.b64encode(buf.getvalue()).decode("utf-8")
     except Exception as e:
         logger.error(f"Downscale failed, using original: {e}")
+        return clean_b64
+
+
+def downscale_for_sprite(clean_b64: str) -> str:
+    """Cap the reference image sent to the sprite model (~1024px). Keeps sprite
+    generation fast for very large photos; the STORED/displayed photo is left full."""
+    try:
+        raw = base64.b64decode(clean_b64)
+        img = Image.open(io.BytesIO(raw)).convert("RGB")
+        w, h = img.size
+        longest = max(w, h)
+        if longest <= SPRITE_MAX_EDGE:
+            return clean_b64  # already small enough — don't recompress
+        scale = SPRITE_MAX_EDGE / float(longest)
+        img = img.resize((max(1, int(w * scale)), max(1, int(h * scale))), Image.LANCZOS)
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG", quality=SPRITE_JPEG_QUALITY, optimize=True)
+        return base64.b64encode(buf.getvalue()).decode("utf-8")
+    except Exception as e:
+        logger.error(f"Sprite downscale failed, using original: {e}")
         return clean_b64
 
 

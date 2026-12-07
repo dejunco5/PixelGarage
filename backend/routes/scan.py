@@ -12,7 +12,7 @@ from core.ratelimit import enforce_ai_rate
 from core.config import SCAN_JOB_TIMEOUT_SEC
 from models.schemas import RecognizeRequest, CarRecord, normalize_spotted_at
 from services.gemini_client import ImageBillingRequired, UserKeyProblem
-from services.ai import downscale_for_llm, recognize_car, generate_sprite, fuzz_coord, blur_plate_regions, openai_moderate_image_flagged, moderate_user_text
+from services.ai import downscale_for_llm, downscale_for_sprite, recognize_car, generate_sprite, fuzz_coord, blur_plate_regions, openai_moderate_image_flagged, moderate_user_text
 from services.images import validate_image
 from services.vehicle_types import normalize_vehicle_type
 from services.users import scans_this_month, scan_limit_for, sprites_need_billing, has_gemini_key
@@ -188,7 +188,7 @@ async def recognize_status(job_id: str, user: dict = Depends(current_user)):
             if r.modified_count == 1:
                 await db.scan_events.update_one({"job_id": job_id}, {"$set": {"refunded": True}})
             return {"status": "error", "detail": "Recognition timed out. Please try again."}
-    return {"status": "processing"}
+    return {"status": "processing", "stage": job.get("stage")}
 
 
 # --- stale-scan reaper -------------------------------------------------------
@@ -234,11 +234,20 @@ def stop_scan_reaper():
 
 
 
+async def _set_scan_stage(job_id: str, stage: str):
+    """Record the current pipeline stage so the client can show real progress
+    (checking -> identifying -> drawing_sprite)."""
+    await db.scan_jobs.update_one(
+        {"id": job_id, "status": "processing"}, {"$set": {"stage": stage}}
+    )
+
+
 async def _process_scan(job_id: str, user: dict, req_data: dict, api_key: Optional[str] = None):
     """Background worker: run AI recognition + sprite generation, create the
     (uncollected) record, and mark the job done. Errors are recorded on the job."""
     try:
         clean_b64 = req_data["clean_b64"]
+        await _set_scan_stage(job_id, "checking")
         llm_b64 = await asyncio.to_thread(downscale_for_llm, clean_b64)
         # Safety: OpenAI image moderation on the submitted photo (rejects explicit/
         # unsafe uploads). FAILS CLOSED — if the safety check can't run we reject
@@ -263,6 +272,7 @@ async def _process_scan(job_id: str, user: dict, req_data: dict, api_key: Option
                           "error": "This photo can't be used. Please submit a safe photo of a vehicle."}},
             )
             return
+        await _set_scan_stage(job_id, "identifying")
         car = await recognize_car(llm_b64, api_key=api_key)
         # Privacy: blur any detected license plates on the STORED/DISPLAYED photo.
         # Boxes come from the same recognition call (no extra AI call). We ALSO
@@ -301,7 +311,9 @@ async def _process_scan(job_id: str, user: dict, req_data: dict, api_key: Option
                 ] if p and p.lower() not in ("none", "unknown")).strip()
                 card_meta = {"name": name or f"{mk} {md}".strip(), "tier": rarity["tier"]}
             try:
-                sprite = await generate_sprite(stored_b64, car, _bg, card_meta=card_meta, api_key=api_key)
+                await _set_scan_stage(job_id, "drawing_sprite")
+                sprite_src = await asyncio.to_thread(downscale_for_sprite, stored_b64)
+                sprite = await generate_sprite(sprite_src, car, _bg, card_meta=card_meta, api_key=api_key)
                 sprite_status = "ok" if sprite else "failed"
                 if sprite and api_key and user.get("sprites_billing_off"):
                     await db.users.update_one({"user_id": user["user_id"]}, {"$unset": {"sprites_billing_off": "", "sprites_checked_at": ""}})

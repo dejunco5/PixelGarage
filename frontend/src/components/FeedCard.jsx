@@ -11,7 +11,8 @@ import CardMediaToggle from "@/components/CardMediaToggle";
 import SpriteVignette from "@/components/SpriteVignette";
 import ReactionBar from "@/components/ReactionBar";
 import SpotlightPills from "@/components/SpotlightPills";
-import { formatWhen, carIcon, formatColorLivery, formatTrim, placeLabelFromAddress } from "@/lib/mapUtils";
+import { carIcon, formatColorLivery, formatTrim, placeLabelFromAddress } from "@/lib/mapUtils";
+import RelativeDate from "@/components/RelativeDate";
 import { traitLabel } from "@/lib/vehicleTraits";
 import { useSettings } from "@/context/SettingsContext";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -283,9 +284,11 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
                 </p>
               </div>
             </button>
-            <span className="font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
-              {formatWhen(item.spotted_at || item.created_at, { year: true })}
-            </span>
+            <RelativeDate
+              iso={item.spotted_at || item.created_at}
+              testid={`feed-date-rel-${item.id}`}
+              className="font-vt323 text-sm uppercase tracking-wider text-muted-foreground hover:text-foreground"
+            />
             {item.description && (
               <div className="relative min-h-0 flex-1 overflow-hidden">
                 <p
