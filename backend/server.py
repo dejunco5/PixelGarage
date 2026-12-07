@@ -372,11 +372,17 @@ async def _run_startup():
     # Per-id upsert (not "seed once if empty") so new DEFAULT_SOURCES entries
     # land on restart without clobbering existing admin edits — $setOnInsert
     # only applies to docs that don't exist yet.
-    from services.news import DEFAULT_SOURCES
+    from services.news import DEFAULT_SOURCES, RETIRED_SOURCE_IDS
     for _src in DEFAULT_SOURCES:
         await db.news_sources.update_one(
             {"id": _src["id"]}, {"$setOnInsert": {**_src, "enabled": True}}, upsert=True,
         )
+    # Soft-disable feeds retired for being permanently dead (applies the prune to
+    # already-seeded deployments, since $setOnInsert above never touches them).
+    # Reversible via the admin News panel; never hard-deleted.
+    await db.news_sources.update_many(
+        {"id": {"$in": RETIRED_SOURCE_IDS}}, {"$set": {"enabled": False}}
+    )
     # Backfill vehicle_type on any docs seeded before that field existed.
     await db.news_sources.update_many(
         {"vehicle_type": {"$exists": False}}, {"$set": {"vehicle_type": "Car"}}

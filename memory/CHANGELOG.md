@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-06i — Prune dead RSS news feeds (backend)
+Probed all 35 configured feeds live (browser UA, redirects, 10s timeout, matching the real
+fetcher). 32 healthy; 3 permanently dead: whatvan (403), cranestoday (403), rermag (404).
+velonews now returns a valid feed (earlier failure was transient) — kept.
+- Removed whatvan, cranestoday, rermag from services/news.DEFAULT_SOURCES so they never re-seed.
+- Added RETIRED_SOURCE_IDS; server.py startup now soft-disables (enabled=False) those ids in
+  db.news_sources so the prune reaches already-seeded deployments (incl. prod after republish),
+  reversible via the admin News panel.
+- NOTE: because the backend runs with auto-reload, an interim delete_many version hot-reloaded and
+  hard-deleted the 3 rows from the (preview) DB before the soft-disable version replaced it. End
+  state is correct (32 clean enabled sources); rows are reconstructable from DEFAULT_SOURCES.
+- CONSEQUENCE: "Utility" vehicle type now has 0 sources (both its feeds were dead) — that category
+  returns an empty news list until a working Utility/equipment feed is added.
+- Invalidated news:feed cache so the live feed drops the dead sources immediately.
+
 ## 2026-12-06h — Code-review triage + SHA1 intent flags (backend)
 External code-review report (~780 findings) triaged against the actual code with the project's
 own tooling (pyflakes, eslint, bandit). Outcome: almost all findings were false positives or

@@ -54,11 +54,8 @@ DEFAULT_SOURCES = [
     {"id": "velonews", "name": "VeloNews", "url": "https://velo.outsideonline.com/feed/", "sort_order": 15, "vehicle_type": "Bicycle"},
     {"id": "cdllife", "name": "CDLLife", "url": "https://cdllife.com/feed/", "sort_order": 16, "vehicle_type": "Truck"},
     {"id": "landline", "name": "Land Line", "url": "https://landline.media/feed/", "sort_order": 17, "vehicle_type": "Truck"},
-    {"id": "whatvan", "name": "What Van?", "url": "https://www.whatvan.co.uk/feed/", "sort_order": 18, "vehicle_type": "Van"},
     {"id": "fleetworld", "name": "Fleet World", "url": "https://www.fleetworld.co.uk/feed/", "sort_order": 19, "vehicle_type": "Van"},
     {"id": "buscoachbuyer", "name": "Bus & Coach Buyer", "url": "https://www.busandcoachbuyer.com/feed/", "sort_order": 20, "vehicle_type": "Bus"},
-    {"id": "cranestoday", "name": "Cranes Today", "url": "https://www.cranestodaymagazine.com/feed/", "sort_order": 21, "vehicle_type": "Utility"},
-    {"id": "rermag", "name": "RER Mag", "url": "https://www.rermag.com/rss.xml", "sort_order": 22, "vehicle_type": "Utility"},
     {"id": "farmprogress", "name": "Farm Progress", "url": "https://www.farmprogress.com/rss.xml", "sort_order": 23, "vehicle_type": "Tractor"},
     {"id": "agdaily", "name": "AgDaily", "url": "https://www.agdaily.com/feed/", "sort_order": 24, "vehicle_type": "Tractor"},
     {"id": "powersportsbusiness", "name": "Powersports Business", "url": "https://powersportsbusiness.com/feed/", "sort_order": 25, "vehicle_type": "Recreation"},
@@ -72,6 +69,13 @@ DEFAULT_SOURCES = [
     {"id": "railwaygazette", "name": "Railway Gazette", "url": "https://www.railwaygazette.com/rss", "sort_order": 33, "vehicle_type": "Train"},
     {"id": "railwaynews", "name": "Railway News", "url": "https://railway-news.com/feed/", "sort_order": 34, "vehicle_type": "Train"},
 ]
+
+# Sources removed from DEFAULT_SOURCES because their feeds are permanently dead
+# (persistent 403/404, verified Dec 2026). server.py's startup soft-disables
+# these ids in db.news_sources (enabled=False) so the prune applies to existing
+# deployments (incl. prod after republish) too — not just fresh seeds. Reversible
+# from the admin News panel; admin-added feeds are untouched.
+RETIRED_SOURCE_IDS = ["whatvan", "cranestoday", "rermag"]
 
 # Some publishers reject requests with no/non-browser User-Agent (e.g. 403s the
 # default httpx UA) even though the feed is otherwise public.
