@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-07 — Spotted location line in vehicle detail (web)
+The vehicle detail overlay's "Spotted …" line now shows the place name (with a pin icon) next to the relative date when the spot has coordinates, e.g. "Spotted 23 hours ago · San Francisco, CA". The name is reverse-geocoded from the stored lat/lng via `/geo/reverse` (coords are stored, not the address), re-fetched as the carousel moves between vehicles, and prefixed with "near " when the location precision is obscured. Shows nothing when no location is attached. Verified in preview.
+
 ## 2026-12-07 — Slow-scan reassurance + relative dates in detail views (web)
 1. **Slow-scan reassurance:** once the scan elapsed timer passes ~20s, `ProcessingOverlay` shows a gentle line ("Gemini is busy, hang tight — good scans are worth the wait.") under the timer. Verified at 21s.
 2. **Relative dates in detail views:** added the "time ago, tap for full date" style to the vehicle detail overlay (`VehicleInfoOverlay` — new "Spotted …" line, plus its per-vehicle route dates) and the route detail view (`RouteDetailContent` — a "Driven" date badge in the header). Verified: vehicle detail "SPOTTED 23 HOURS AGO" (tooltip full date), route detail "23 hours ago" badge.

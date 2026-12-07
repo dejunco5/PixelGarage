@@ -17,7 +17,7 @@ import SpriteBillingNotice from "@/components/SpriteBillingNotice";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import { VehicleTraitChips, VehicleTraitSelector } from "@/components/VehicleTraits";
 import { formatDistance, formatDuration } from "@/lib/routeUtils";
-import { formatColorLivery, formatTrim } from "@/lib/mapUtils";
+import { formatColorLivery, formatTrim, placeLabelFromAddress } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
@@ -53,6 +53,28 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
   }, [fireThemeEvent]);
   const item = records[index];
   const flags = item ? spotlight[item.id] : null;
+
+  // Reverse-geocode the spot's coords to a place name (coords are stored, not the
+  // address). Reset + re-fetch whenever the carousel moves to another vehicle.
+  const [spotPlace, setSpotPlace] = useState(null);
+  useEffect(() => {
+    setSpotPlace(null);
+    const lat = item?.lat;
+    const lng = item?.lng;
+    if (lat == null || lng == null) return;
+    let cancelled = false;
+    api
+      .get("/geo/reverse", { params: { lat, lng } })
+      .then(({ data }) => {
+        if (cancelled) return;
+        const name = placeLabelFromAddress(data.address);
+        if (name) setSpotPlace(name);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [item?.id, item?.lat, item?.lng]);
 
   // Guests: sign-up intent flow (mirrors SignUpNudge) for the locked encyclopedia CTA.
   const signUp = useCallback(async () => {
@@ -404,6 +426,15 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
             testid="info-spotted-date"
             className="text-secondary hover:text-foreground"
           />
+          {spotPlace && (
+            <>
+              {" · "}
+              <span data-testid="info-spotted-place" className="inline-flex items-center gap-1 text-foreground">
+                <MapPin className="h-3.5 w-3.5 text-primary" />
+                {item.location_precision === "obscured" ? "near " : ""}{spotPlace}
+              </span>
+            </>
+          )}
         </p>
 
         {flags?.rarity && (
