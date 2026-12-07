@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-06j — Add Utility news feeds (backend)
+Refilled the Utility category (emptied when its two dead feeds were pruned). Probed ~13 crane/
+equipment feed candidates; added the two that return valid RSS and parse cleanly through the real
+pipeline: Equipment World (equipmentworld.com/feed) and Compact Equipment (compactequip.com/feed/),
+both vehicle_type "Utility" in services/news.DEFAULT_SOURCES (sort_order 21/22). Seeded via startup
+upsert + news cache invalidated.
+- Verified end-to-end: assembled feed cache = 402 articles incl. 20 Utility (crane/equipment topics).
+- 34 active sources total. (Preview only — republish to apply to production.)
+
 ## 2026-12-06i — Prune dead RSS news feeds (backend)
 Probed all 35 configured feeds live (browser UA, redirects, 10s timeout, matching the real
 fetcher). 32 healthy; 3 permanently dead: whatvan (403), cranestoday (403), rermag (404).

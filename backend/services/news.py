@@ -56,6 +56,8 @@ DEFAULT_SOURCES = [
     {"id": "landline", "name": "Land Line", "url": "https://landline.media/feed/", "sort_order": 17, "vehicle_type": "Truck"},
     {"id": "fleetworld", "name": "Fleet World", "url": "https://www.fleetworld.co.uk/feed/", "sort_order": 19, "vehicle_type": "Van"},
     {"id": "buscoachbuyer", "name": "Bus & Coach Buyer", "url": "https://www.busandcoachbuyer.com/feed/", "sort_order": 20, "vehicle_type": "Bus"},
+    {"id": "equipmentworld", "name": "Equipment World", "url": "https://www.equipmentworld.com/feed", "sort_order": 21, "vehicle_type": "Utility"},
+    {"id": "compactequip", "name": "Compact Equipment", "url": "https://compactequip.com/feed/", "sort_order": 22, "vehicle_type": "Utility"},
     {"id": "farmprogress", "name": "Farm Progress", "url": "https://www.farmprogress.com/rss.xml", "sort_order": 23, "vehicle_type": "Tractor"},
     {"id": "agdaily", "name": "AgDaily", "url": "https://www.agdaily.com/feed/", "sort_order": 24, "vehicle_type": "Tractor"},
     {"id": "powersportsbusiness", "name": "Powersports Business", "url": "https://powersportsbusiness.com/feed/", "sort_order": 25, "vehicle_type": "Recreation"},
