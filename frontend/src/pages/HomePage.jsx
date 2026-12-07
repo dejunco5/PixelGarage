@@ -51,7 +51,7 @@ export default function HomePage() {
           to="/capture"
           testid="home-scan-card"
           Icon={ScanLine}
-          tag="Snap it"
+          tag="Spot it"
           title="Scan a ride"
           prompt="Point, shoot, and watch our AI turn any car, plane, or machine into a crisp pixel-art sprite for your collection."
           cta="Start scanning"

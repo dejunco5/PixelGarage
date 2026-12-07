@@ -108,7 +108,7 @@ export function ShareSpriteButton({
             text={`Check out my ${name} pixel sprite on PixelGarage!`}
             extraItems={
               <ShareMenuItem onClick={downloadPolaroid} icon={Download} tid="share-download-polaroid">
-                Download Snap
+                Download Image
               </ShareMenuItem>
             }
             onAfter={() => setOpen(false)}

@@ -13,10 +13,10 @@ import { DISCORD_URL } from "@/lib/discord";
 
 const STEPS = [
   { Icon: Sparkles, title: "Welcome to PixelGarage", body: "Turn the rides you spot in the wild into crisp, collectible pixel-art sprites. Here's the 20-second tour of how it works." },
-  { Icon: Camera, title: "Scan any vehicle", body: "Snap or upload a photo. AI identifies the make & model, saves the photo to your garage, and can turn it into a cel-shaded pixel sprite." },
+  { Icon: Camera, title: "Scan any vehicle", body: "Take or upload a photo. AI identifies the make & model, saves the photo to your garage, and can turn it into a cel-shaded pixel sprite." },
   { key: "gemini", Icon: KeyRound, title: "Bring your own AI key", body: "Scans run on your own Google Gemini key. A free key identifies vehicles and saves photos; turning on billing in Google also unlocks sprites." },
   { Icon: Trophy, title: "Collect & level up", body: "Grow your garage, earn badges, tackle daily quests, and climb the community leaderboards." },
-  { Icon: Users, title: "Community, Map & Routes", body: "Share your catches, discover trending vibes, and explore located scans and driving routes on the world map." },
+  { Icon: Users, title: "Community, Map & Routes", body: "Share your spots, discover trending vibes, and explore located spots and driving routes on the world map." },
 ];
 
 export default function WelcomeTour() {

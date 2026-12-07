@@ -7,9 +7,9 @@ import { useAuth } from "@/context/AuthContext";
 
 const STEPS = [
   { Icon: Sparkles, title: "Welcome to PixelGarage", body: "You're exploring a live, read-only demo. Here's the 20-second tour of the core loop — sign up anytime to build your own garage." },
-  { Icon: ScanLine, title: "Scan any vehicle", body: "Snap or upload a photo and watch it turn into a crisp pixel-art sprite. Try the Demo Scan — no AI is used here." },
+  { Icon: ScanLine, title: "Scan any vehicle", body: "Take or upload a photo and watch it turn into a crisp pixel-art sprite. Try the Demo Scan — no AI is used here." },
   { Icon: Users, title: "Community", body: "See what other spotters are catching, this week's trending vibes, and global leaderboards." },
-  { Icon: MapIcon, title: "Map & Routes", body: "Explore located scans on the world map, and driving routes with weather and animated traces." },
+  { Icon: MapIcon, title: "Map & Routes", body: "Explore located spots on the world map, and driving routes with weather and animated traces." },
 ];
 
 export default function DemoTour() {

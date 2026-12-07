@@ -343,7 +343,7 @@ export default function SettingsPage() {
     const ok = await confirm({
       title: "Delete your account?",
       description:
-        "This will immediately and permanently delete your account and all of your data — every scan, route, photo, and sprite. There's no going back.",
+        "This will immediately and permanently delete your account and all of your data — every spot, route, photo, and sprite. There's no going back.",
       confirmText: "Yes, delete everything",
       holdToConfirm: true,
       holdMs: 5000,
@@ -866,7 +866,7 @@ export default function SettingsPage() {
                 onCheckedChange={changeShowHome}
               />
             </Row>
-            <Row Icon={settings.defaultPrecision === "exact" ? MapPin : EyeOff} title="Default location accuracy" desc="How new scans are geotagged — Exact, or Approximate to obscure your precise location. Requires location features (above) to be on.">
+            <Row Icon={settings.defaultPrecision === "exact" ? MapPin : EyeOff} title="Default location accuracy" desc="How new spots are geotagged — Exact, or Approximate to obscure your precise location. Requires location features (above) to be on.">
               <div className={settings.locationEnabled ? "" : "pointer-events-none opacity-50"}>
                 <Segmented
                   testid="setting-precision"

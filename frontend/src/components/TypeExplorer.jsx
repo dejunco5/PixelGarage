@@ -37,7 +37,7 @@ export default function TypeExplorer({ counts = {}, onViewAll }) {
     <div data-testid="type-explorer">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <p className="font-nunito text-sm text-muted-foreground">
-          Every kind of ride PixelGarage recognizes. Tap a type to see your catches and what's
+          Every kind of ride PixelGarage recognizes. Tap a type to see your spots and what's
           left to hunt down.
         </p>
         <span

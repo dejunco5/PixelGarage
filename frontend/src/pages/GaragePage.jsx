@@ -503,7 +503,7 @@ export default function GaragePage() {
         <EmptyState
           testid="garage-empty"
           title="Your garage is empty"
-          description="Capture your first vehicle to start your collection. Snap a photo, then let AI scan it or add the details yourself."
+          description="Capture your first vehicle to start your collection. Take a photo, then let AI scan it or add the details yourself."
         >
           <Link to="/capture" data-testid="garage-scan-cta" className="btn-primary-cozy px-6 py-3">
             Capture a vehicle
@@ -522,7 +522,7 @@ export default function GaragePage() {
               description={
                 searching
                   ? `No vehicles match “${debouncedSearch}”.`
-                  : `No ${filterType === "all" ? "" : `${filterType} `}vehicles yet — go catch one!`
+                  : `No ${filterType === "all" ? "" : `${filterType} `}vehicles yet — go spot one!`
               }
             />
           ) : (

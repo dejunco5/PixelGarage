@@ -73,7 +73,7 @@ export default function SpotDateTime({ source, setSource, value, onChange, photo
             const v = e.target.value;
             onChange(v ? new Date(v).toISOString() : null);
           }}
-          className="mt-3 w-full rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-sm outline-none focus:border-primary"
+          className="mt-3 block w-full min-w-0 max-w-full box-border appearance-none rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-sm outline-none focus:border-primary"
         />
       )}
 

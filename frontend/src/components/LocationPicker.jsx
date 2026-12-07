@@ -69,6 +69,19 @@ export default function LocationPicker({
           >
             <LocateFixed className="h-3.5 w-3.5" /> Use my location
           </button>
+          {!enabled && (
+            <button
+              type="button"
+              data-testid="choose-on-map"
+              onClick={() => {
+                setEnabled(true);
+                setStatus("Tap the map to drop a pin, or drag it to adjust.");
+              }}
+              className="btn-ghost-cozy flex items-center gap-2 px-3 py-2 text-sm"
+            >
+              <MapPin className="h-3.5 w-3.5" /> Choose on map
+            </button>
+          )}
           {photoLocation && (
             <button
               type="button"

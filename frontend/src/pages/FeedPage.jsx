@@ -532,7 +532,7 @@ export default function FeedPage() {
       {view === "encyclopedia" && <EncyclopediaBrowser />}
 
       <div className={view === "feed" ? "" : "hidden"}>
-      <h2 ref={catchesRef} className="mb-4 scroll-mt-24 font-fredoka text-xl font-bold text-foreground">Latest catches</h2>
+      <h2 ref={catchesRef} className="mb-4 scroll-mt-24 font-fredoka text-xl font-bold text-foreground">Latest spots</h2>
 
       <div
         data-testid="feed-sticky-controls"
@@ -620,13 +620,13 @@ export default function FeedPage() {
             testid="feed-search-empty"
             variant="filtered"
             title="No matches"
-            description={`No scans match “${debouncedSearch}”.`}
+            description={`No spots match “${debouncedSearch}”.`}
           />
         ) : (
           <EmptyState
             testid="feed-empty"
             title="The community garage is just getting started"
-            description="No rides have been scanned yet. Be the first to put a pixel-art vehicle on the board — every scan you share shows up right here for the whole community."
+            description="No rides have been spotted yet. Be the first to put a pixel-art vehicle on the board — every spot you share shows up right here for the whole community."
           >
             {user?.is_guest ? (
               <button

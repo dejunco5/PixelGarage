@@ -420,7 +420,7 @@ export default function MapPage() {
       <PageHeader
         icon={MapIcon}
         title="Map"
-        subtitle="Every located scan, route and event, pinned across the globe — tap any pin to explore."
+        subtitle="Every located spot, route and event, pinned across the globe — tap any pin to explore."
         testid="map-header"
       />
       <div

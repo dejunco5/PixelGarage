@@ -127,7 +127,7 @@ export default function EncyclopediaBrowser() {
           title="No vehicles found yet"
           description={debouncedSearch || filterType !== "all" || filterMake !== "all"
             ? "Try a different search or filter."
-            : "As drivers scan cars, their encyclopedia entries will show up here."}
+            : "As drivers spot cars, their encyclopedia entries will show up here."}
         />
       ) : (
         <>

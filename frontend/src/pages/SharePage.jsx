@@ -66,7 +66,7 @@ export default function SharePage() {
         {/* Snap */}
         <img
           src={`${ORIGIN}/api/s/${shareId}/polaroid.png`}
-          alt={`${name} pixel snap`}
+          alt={`${name} pixel sprite`}
           data-testid="share-sprite"
           className="mx-auto block w-auto max-w-full max-h-[78vh] object-contain drop-shadow-xl"
         />
@@ -111,7 +111,7 @@ export default function SharePage() {
           </span>
           <h2 className="font-fredoka text-2xl font-bold text-foreground">Build your own pixel garage</h2>
           <p className="mx-auto mt-2 max-w-md font-nunito text-sm text-muted-foreground">
-            Snap any car, bike, boat or plane and watch AI render it into a clean cel-shaded pixel sprite.
+            Spot any car, bike, boat or plane and watch AI render it into a clean cel-shaded pixel sprite.
             Collect them all, earn badges, and map your finds.
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">

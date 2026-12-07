@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-07 — Terminology consistency sweep (web)
+Established a canonical vocabulary across the web UI and applied it app-wide:
+- **Capture** = the add-a-vehicle flow / nav tab (unchanged).
+- **Scan / Scan with AI** = the AI identification step (unchanged).
+- **Spot / spotted** = a saved vehicle sighting (the noun) and the act of adding one.
+- Retired **Snap** (→ "Take a photo" / "Spot" / "Download Image" by context) and the stray synonym **catches** (→ "spots").
+Files touched (copy only, no behavior/API/route changes): ScanPage, HomePage, SharePage, GarageSharePage, GaragePage, MapPage, FeedPage, EncyclopediaBrowser, SettingsPage, SupportPage, TypeExplorer, WelcomeTour, DemoTour, ShareSpriteButton. Kept AI-action and admin-metric "scan" wording intact. Compiles clean; feed verified ("Latest spots").
+
+## 2026-12-06r — Capture flow: datetime overflow + clearer location wording (web)
+- SpotDateTime.jsx: the "Enter myself" datetime input rendered content-box so w-full + padding +
+  border overflowed its card on mobile; added box-border/min-w-0/max-w-full/appearance-none. Now
+  stays inside the card (verified 390/360px, no page overflow).
+- LocationPicker.jsx: added a "Choose on map" button (data-testid choose-on-map) alongside "Use my
+  location" so the map-pick option is discoverable (previously the map only appeared after "Use my
+  location"). Verified by testing_agent. Preview — republish to ship.
+
 ## 2026-12-06q — Fix production news feed empty (serve-stale-while-revalidate + warmer) (backend)
 Deployer RCA: GET /api/news built the feed in-request (34 RSS feeds + ~500-title Gemini dedup),
 no warmer. A cold/expired/invalidated cache (e.g. right after a redeploy) exceeded Cloudflare's

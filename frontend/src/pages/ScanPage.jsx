@@ -242,7 +242,7 @@ export default function ScanPage() {
       if (detail?.code === "note_rejected") {
         toast.error(detail.message || "That note isn't allowed. Please edit it and try again.");
       } else {
-        toast.error(typeof detail === "string" ? detail : "Couldn't collect this scan. Please try again.");
+        toast.error(typeof detail === "string" ? detail : "Couldn't collect this spot. Please try again.");
       }
     } finally {
       setCollecting(false);
@@ -254,7 +254,7 @@ export default function ScanPage() {
       <PageHeader
         icon={Camera}
         title="Capture"
-        subtitle="Snap any vehicle, then let AI scan it or add the details yourself."
+        subtitle="Spot any vehicle, then let AI scan it or add the details yourself."
         testid="scan-header"
       />
       {aprilFools && !gagDismissed && status !== "processing" && (
