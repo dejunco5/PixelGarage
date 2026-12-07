@@ -6,6 +6,7 @@ own Gemini quota/billing instead — see services/byok.py."""
 import base64
 import json
 import os
+import asyncio
 import logging
 from typing import List, Optional, Tuple
 
@@ -151,10 +152,16 @@ async def generate_text(*, model_google: str, system: str, prompt: str,
         cfg["temperature"] = temperature
     if json_mode:
         cfg["response_mime_type"] = "application/json"
-    resp = await _client_for(api_key).aio.models.generate_content(
-        model=model_google,
-        contents=_google_contents(prompt, images),
-        config=types.GenerateContentConfig(**cfg),
+    # Use the SYNC client in a thread rather than `.aio` (aiohttp): google-genai's
+    # aiohttp async transport crashes on retry ("assert self._connector is not
+    # None") with the installed aiohttp, which intermittently broke BYOK scans.
+    # The sync client uses httpx and is reliable; the thread keeps us non-blocking.
+    client = _client_for(api_key)
+    contents = _google_contents(prompt, images)
+    config = types.GenerateContentConfig(**cfg)
+    resp = await asyncio.to_thread(
+        client.models.generate_content,
+        model=model_google, contents=contents, config=config,
     )
     return resp.text or ""
 
@@ -206,11 +213,15 @@ async def generate_image(*, model_google: str, system: str, prompt: str,
     # Image models are finicky about system_instruction; fold it into the prompt.
     full_prompt = f"{system}\n\n{prompt}" if system else prompt
     from google.genai import errors as genai_errors
+    # Sync client in a thread (see generate_text) — avoids the aiohttp async
+    # retry crash in google-genai that intermittently broke BYOK sprite calls.
+    client = _client_for(api_key)
+    contents = _google_contents(full_prompt, images)
+    config = types.GenerateContentConfig(response_modalities=["TEXT", "IMAGE"])
     try:
-        resp = await _client_for(api_key).aio.models.generate_content(
-            model=model_google,
-            contents=_google_contents(full_prompt, images),
-            config=types.GenerateContentConfig(response_modalities=["TEXT", "IMAGE"]),
+        resp = await asyncio.to_thread(
+            client.models.generate_content,
+            model=model_google, contents=contents, config=config,
         )
     except genai_errors.APIError as e:
         if api_key and _is_billing_error(e):

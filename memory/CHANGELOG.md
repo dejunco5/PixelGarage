@@ -1,10 +1,10 @@
 # Changelog
 
-## 2026-12-07 — Fix: scan uploads slow/fail (web) — client-side image downscaling
-Reported on production: scanning an uploaded photo took an unusually long time, then failed with either "photo was not valid" or a "network connection error".
-Root cause: the web capture flow uploaded the photo at FULL resolution with no client-side downscaling, so a multi-MB base64 payload uploaded slowly and intermittently dropped at the edge, and large/exotic formats got rejected by server validation.
-Fix (web only): `CapturePanel` now downscales + re-encodes every selected/captured photo to a bounded JPEG (max 1600px longest edge, quality 0.85, EXIF orientation applied, alpha flattened to white) BEFORE the scan POST. EXIF date/GPS is still read from the ORIGINAL file, so "From photo" date and "Use photo location" still work. Verified (testing agent, iteration_16): a 3.53 MB / 4000x3000 upload becomes ~680 KB / 1600x1200 (19.75% of source); EXIF options, manual capture, and layout all intact.
-Note: live-webcam frames already come back as small bounded JPEGs and were left as-is.
+## 2026-12-07 — Fix: BYOK AI scans intermittently fail / hang (backend)
+Reported: scanning a photo (with a personal Gemini key) often took a long time then failed.
+Root cause: BYOK recognition/sprite calls go through google-genai's async (`.aio`) transport, which uses aiohttp. With the installed google-genai 2.14 + aiohttp 3.14.5, the async transport crashes on RETRY (`AssertionError: self._connector is not None`) — so whenever Gemini was slow/overloaded and the SDK retried, the call died and surfaced as a generic "AI recognition service is unavailable" 502. The retry/backoff also explains the long wait before failure.
+Fix: route the google-genai calls in `services/gemini_client.py` (`generate_text`, `generate_image`) through the SYNC client via `asyncio.to_thread` (httpx transport, no aiohttp), keeping the request non-blocking. The emergentintegrations/shared-key path is unchanged.
+Verified with a real BYOK Gemini key: `recognize_car` + `generate_sprite` 3/3 (incl. a 27s slow run), and the full HTTP flow (login → save key → /recognize → poll) completed DONE in ~22s identifying a 1994 Ford F-150 with sprite OK. Test key was removed from the account afterward.
 
 ## 2026-12-07 — Terminology consistency sweep (web)
 Established a canonical vocabulary across the web UI and applied it app-wide:
