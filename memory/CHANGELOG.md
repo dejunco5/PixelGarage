@@ -2810,3 +2810,7 @@ Remaining (not built — needs your action): PUSH NOTIFICATIONS require Firebase
 - Removed the time-of-day glyph and all gradient (incl. holiday tint) from the Home info-hero; it is now a plain card. Dropped the unused TimeIcon/THEME_MAP/tint helpers.
 - Added the same scoped HolidayEffects particle layer behind the SpotlightCard content, so holiday particles now render behind BOTH the hero and the "this week's spotlight" box.
 - Verified via mocked Christmas holiday: hero bg none + no glyph, 40 particles in hero and 40 in the spotlight card.
+
+## 2026-12-08 — Particles behind the cards (not over them)
+- Removed the scoped HolidayEffects layers from the Home hero and SpotlightCard; both now rely on the global full-screen particle layer (z-index -1) that renders behind all content, so holiday particles sit BEHIND both cards and never over their faces.
+- Verified via mocked Christmas: 0 particles inside the hero, 0 inside the spotlight card, 40 in the global background layer.

@@ -5,7 +5,6 @@ import { useTheme } from "@/context/ThemeContext";
 import { useSettings } from "@/context/SettingsContext";
 import { useAuth } from "@/context/AuthContext";
 import api from "@/lib/api";
-import HolidayEffects from "@/components/HolidayEffects";
 import { resolveGreeting, timeBucket } from "@/lib/homeBanner";
 import { playSfx } from "@/lib/sfx";
 
@@ -77,9 +76,6 @@ export default function HomeBanner({ firstName }) {
         revving ? "banner-rev" : ""
       }`}
     >
-      {/* Holiday particles drifting behind the content */}
-      <HolidayEffects scoped place="back" />
-
       {/* Progress strip: level + streak at a glance */}
       {progress && (
         <div data-testid="home-stats-strip" className="absolute right-4 top-4 z-40 flex items-center gap-2">

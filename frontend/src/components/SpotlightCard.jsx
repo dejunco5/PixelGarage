@@ -5,7 +5,6 @@ import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { QUESTS_REFRESH_EVENT } from "@/lib/quests";
 import { SkeletonSpotlight } from "@/components/Skeleton";
-import HolidayEffects from "@/components/HolidayEffects";
 
 // Rotating weekly category spotlight ("Vehicle of the Week"). Tapping it heads
 // to Scan (the goal is to scan a matching ride); a match earns the Spotlight
@@ -39,12 +38,9 @@ export default function SpotlightCard({ className = "" }) {
     <Link
       to={to}
       data-testid="vehicle-spotlight"
-      className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border-2 border-b-4 border-secondary/50 bg-secondary/5 p-5 transition-transform duration-150 hover:-translate-y-0.5 ${className}`}
+      className={`group flex h-full flex-col rounded-2xl border-2 border-b-4 border-secondary/50 bg-secondary/5 p-5 transition-transform duration-150 hover:-translate-y-0.5 ${className}`}
     >
-      {/* Holiday particles drifting behind the content (matches the Home hero) */}
-      <HolidayEffects scoped place="spotlight" />
-
-      <div className="relative z-10 flex items-start gap-4">
+      <div className="flex items-start gap-4">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-b-4 border-secondary/40 bg-secondary/15 text-secondary transition-colors group-hover:bg-secondary group-hover:text-secondary-foreground">
           <Star className="h-5 w-5" />
         </span>
