@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-08 — "From picture" background: true pixel-art, not pixelated photo (web/backend)
+Rewrote the `photo` background prompt clause in `services/backgrounds.py` so the AI REDRAWS the scene from scratch as original pixel art instead of effectively pixelating/downsampling the reference photo. New wording explicitly forbids pixelate/mosaic/blur/posterize/downsample, uses the photo only as inspiration for the kind of setting, and enforces the vehicle's cel-shaded style (limited palette, bold outlines, flat colour blocks, hard stepped shading, chunky crisp pixels). Prompt-only change; API contract unchanged. Verified the clause renders correctly via `build_background_clause('car', {'mode':'photo'})`. NOTE: rendered image output NOT verified here — requires a live scan with a member's Gemini key.
+
 ## 2026-12-08 — HEIC support + Android tab memory (web)
 - **HEIC/HEIF photos**: iPhone photos (`.heic`/`.heif`) are now detected and converted to JPEG client-side via `heic2any` (dynamically imported) before preview/scan, so they reliably show a preview and scan correctly. Added a "Processing photo…" panel while converting; relaxed the image guard to accept HEIC files even when the browser reports an empty MIME type. Verified end-to-end (browser): a real `.heic` triggered the processing panel, converted to a JPEG preview (1280×800), and rendered correctly.
 - **Smart default tab (Android)**: the capture screen now remembers the last-used tab (Upload or Camera) in `localStorage` (`pg-capture-tab`) and opens to it next time; persisted on tab tap.

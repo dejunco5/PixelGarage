@@ -322,12 +322,16 @@ def build_background_clause(vt: str, bg: dict) -> tuple[str, str]:
             f"believable perspective and contact shadow — as if it truly belongs there. "
         )
         clause = (
-            "Recreate the real-world ENVIRONMENT visible in the reference photo as the background — the "
-            "same kind of setting, surroundings, time of day and lighting mood around the "
-            "vehicle (e.g. the street, buildings, landscape, sky). Reimagine it in the SAME cel-shaded "
-            "pixel-art style as the vehicle so it feels cohesive. Do NOT reproduce recognizable real "
-            "people, and obscure any plate characters so they cannot be read. Do NOT change how the "
-            "vehicle itself is drawn — only build the surrounding scene around it."
+            "Use the reference photo ONLY as inspiration for the KIND of setting around the vehicle "
+            "(the type of street, buildings, landscape, sky, time of day and lighting mood) — then "
+            "REDRAW that environment COMPLETELY FROM SCRATCH as original, hand-crafted pixel art. Do "
+            "NOT pixelate, mosaic, blur, posterize or downsample the photograph itself; it must look "
+            "like a deliberately illustrated pixel-art scene, NOT a photo run through a pixel filter. "
+            "Match the EXACT same cel-shaded pixel-art style as the vehicle: a deliberately limited "
+            "colour palette, bold clean outlines, flat blocks of colour, hard-edged stepped shading "
+            "and chunky, crisp aliased pixels with simplified, stylised shapes. Do NOT reproduce "
+            "recognizable real people, and obscure any plate characters so they cannot be read. Do NOT "
+            "change how the vehicle itself is drawn — only build the surrounding scene around it."
         )
         return framing, clause
 
