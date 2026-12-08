@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-08 — Wallpaper sizes: phone / tablet / desktop (web)
+"Save Wallpaper" is now a size picker (shadcn DropdownMenu) offering Phone (1080×2340), Tablet (2048×2732) and Desktop (2560×1440). `downloadWallpaper(src, filename, size)` is parameterised by output dimensions (composition generalises to portrait + landscape; crisp sprite fit within 86% width / 70% height). New reusable `WallpaperSaveButton` component (dropdown + "Saved ✓" + busy state) replaces the inline buttons in both `ResultView` and `VehicleInfoOverlay`; filenames include the size (e.g. `1994-mazda-mx-5-miata-wallpaper-desktop.png`). Verified (browser): all three sizes listed; picking Desktop downloaded the correctly-named PNG and showed "Saved ✓".
+
 ## 2026-12-08 — Wallpaper: save a sprite as a phone wallpaper (web)
 "Save wallpaper" button added on the scan result screen (`ResultView`) and the Garage vehicle detail (`VehicleInfoOverlay`), shown whenever a sprite exists. New `downloadWallpaper()` in `lib/download.js` composes a 1080×2340 portrait PNG entirely client-side: the sprite's scene is scaled to cover + blurred as the backdrop, a subtle top/bottom gradient adds depth, and the crisp sprite is centered on top. Loads the sprite via a blob URL so the canvas isn't tainted on cross-origin export. Transient "Saved ✓" confirmation like the other save buttons. Verified (browser): button renders; composition produces a non-tainted 1080×2340 PNG (~1.8 MB) that downloads; "Saved ✓" shows. (ResultView button uses the same util; exercised via the Garage path since a live scanned sprite needs a BYOK key.)
 

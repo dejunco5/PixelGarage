@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
-import { RotateCcw, Car, Check, Repeat, Loader2, Key, PenLine, Tag, Pencil, Trash2, Download, Smartphone } from "lucide-react";
+import { RotateCcw, Car, Check, Repeat, Loader2, Key, PenLine, Tag, Pencil, Trash2, Download } from "lucide-react";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import RarityBadge from "@/components/RarityBadge";
 import api, { mediaUrl } from "@/lib/api";
-import { downloadImage, downloadWallpaper, vehicleFilename } from "@/lib/download";
+import { downloadImage, vehicleFilename } from "@/lib/download";
+import WallpaperSaveButton from "@/components/WallpaperSaveButton";
 import { celebrate } from "@/lib/badges";
 import { toast } from "sonner";
 
@@ -53,7 +54,6 @@ export default function ResultView({
   const [rarity, setRarity] = useState(null);
   const [editing, setEditing] = useState(false);
   const [spriteSaved, setSpriteSaved] = useState(false);
-  const [wallSaved, setWallSaved] = useState(false);
   const canEdit = !unknown && !demo && typeof onEditDetails === "function";
 
   const saveSprite = async () => {
@@ -63,16 +63,6 @@ export default function ResultView({
       setTimeout(() => setSpriteSaved(false), 2500);
     } else {
       toast.error("Couldn't save the sprite. Please try again.");
-    }
-  };
-
-  const saveWallpaper = async () => {
-    const ok = await downloadWallpaper(mediaUrl(result.sprite_image), vehicleFilename(result, "wallpaper", "png"));
-    if (ok) {
-      setWallSaved(true);
-      setTimeout(() => setWallSaved(false), 2500);
-    } else {
-      toast.error("Couldn't make the wallpaper. Please try again.");
     }
   };
 
@@ -314,15 +304,12 @@ export default function ResultView({
               {spriteSaved ? <Check className="h-4 w-4 text-green-600" /> : <Download className="h-4 w-4" />}
               {spriteSaved ? "Saved ✓" : "Save Sprite"}
             </button>
-            <button
-              type="button"
-              data-testid="save-wallpaper-btn"
-              onClick={saveWallpaper}
-              className="flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70"
-            >
-              {wallSaved ? <Check className="h-4 w-4 text-green-600" /> : <Smartphone className="h-4 w-4" />}
-              {wallSaved ? "Saved ✓" : "Save Wallpaper"}
-            </button>
+            <WallpaperSaveButton
+              spriteUrl={mediaUrl(result.sprite_image)}
+              item={result}
+              testid="save-wallpaper-btn"
+              className="flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70 disabled:opacity-60"
+            />
           </div>
         )}
         {result.sprite_image && !unknown && (

@@ -35,11 +35,13 @@ export function vehicleFilename(item, suffix = "", ext = "png") {
   return `${base || "pixelgarage"}${suffix ? `-${suffix}` : ""}.${ext}`;
 }
 
-// Compose a phone-wallpaper-sized PNG (1080x2340) from a sprite: the sprite's
-// scene fills the frame as a blurred cover backdrop, with the crisp sprite
-// centered on top. Loads via a blob URL so the canvas isn't tainted on export.
-export async function downloadWallpaper(spriteSrc, filename) {
+// Compose a wallpaper-sized PNG from a sprite: the sprite's scene fills the
+// frame as a blurred cover backdrop, with the crisp sprite centered on top.
+// `size` sets the output dimensions (phone/tablet/desktop). Loads via a blob
+// URL so the canvas isn't tainted on export.
+export async function downloadWallpaper(spriteSrc, filename, size = { w: 1080, h: 2340 }) {
   if (!spriteSrc) return false;
+  const W = size.w, H = size.h;
   const name = filename || `pixelgarage-wallpaper-${Date.now()}.png`;
   let objUrl = null;
   try {
@@ -53,7 +55,6 @@ export async function downloadWallpaper(spriteSrc, filename) {
       i.src = objUrl;
     });
 
-    const W = 1080, H = 2340;
     const canvas = document.createElement("canvas");
     canvas.width = W;
     canvas.height = H;
@@ -75,8 +76,8 @@ export async function downloadWallpaper(spriteSrc, filename) {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
-    // Crisp sprite, centered (~86% width, max 58% height).
-    const fit = Math.min((W * 0.86) / img.width, (H * 0.58) / img.height);
+    // Crisp sprite, centered (fit within 86% width / 70% height of the frame).
+    const fit = Math.min((W * 0.86) / img.width, (H * 0.7) / img.height);
     const sw = img.width * fit;
     const sh = img.height * fit;
     ctx.drawImage(img, (W - sw) / 2, (H - sh) / 2, sw, sh);
@@ -98,3 +99,10 @@ export async function downloadWallpaper(spriteSrc, filename) {
     if (objUrl) setTimeout(() => URL.revokeObjectURL(objUrl), 1000);
   }
 }
+
+// Wallpaper output sizes offered when saving.
+export const WALLPAPER_SIZES = [
+  { key: "phone", label: "Phone", sub: "1080 × 2340", w: 1080, h: 2340 },
+  { key: "tablet", label: "Tablet", sub: "2048 × 2732", w: 2048, h: 2732 },
+  { key: "desktop", label: "Desktop", sub: "2560 × 1440", w: 2560, h: 1440 },
+];
