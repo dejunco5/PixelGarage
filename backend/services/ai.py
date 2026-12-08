@@ -603,10 +603,14 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
         # itself is NOT sent to the image model, so no content can leak. Framed as
         # an artistic INTERPRETATION so the style and palette lead, not the photo.
         style_clause = (
-            f"{(style_ref_desc or '').strip()} Reproduce this style's medium, brushwork/linework, texture and "
-            f"COLOUR PALETTE as faithfully as possible — the palette, lighting and surface treatment should "
-            f"follow THIS STYLE, not the original photo, so the result is clearly a hand-made illustration/"
-            f"painting and NOT a photograph. The vehicle may be recoloured and reinterpreted to fit the style."
+            f"{(style_ref_desc or '').strip()} Reproduce this style's medium, brushwork/linework, texture, "
+            f"shading and finish as STRONGLY and faithfully as possible: render EVERY surface — even large flat "
+            f"body panels, glass and ground — with visible, expressive strokes, marks and texture. NO smooth "
+            f"photographic shading, NO glossy photo-real reflections and NO fine photographic detail, so the "
+            f"result is unmistakably a hand-made illustration/painting and NOT a photograph or a filtered photo. "
+            f"IMPORTANT: keep the vehicle's TRUE PAINT COLOUR from the photo — a black vehicle stays black, a red "
+            f"one stays red — do NOT recolour the bodywork to the reference's palette; the reference palette may "
+            f"influence only the lighting, highlights, shadows and ambient tones, never the car's base colour."
         )
     elif has_style_ref:
         # Fallback when the vision description failed: lean on the attached sample.
@@ -669,9 +673,10 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
             f"Follow every rule below IN THIS PRIORITY ORDER (lower numbers matter most):\n"
             f"1. ART STYLE (most important): {style_clause}\n"
             f"2. RECOGNISABLE VEHICLE: keep it clearly recognisable as this {descriptor} — its body type, overall "
-            f"shape, proportions and stance, and key identifying features (grille, head/tail-light shapes, "
-            f"wheels, roof type). Do NOT morph it into a different vehicle. But do NOT chase photographic "
-            f"accuracy of fine detail — let the art style reinterpret its surfaces, colours and textures.\n"
+            f"shape, proportions and stance, its key identifying features (grille, head/tail-light shapes, "
+            f"wheels, roof type) AND its true paint colour. Do NOT morph it into a different vehicle. But do NOT "
+            f"chase photographic accuracy of fine detail — let the art style reinterpret its surfaces and "
+            f"textures with visible strokes and marks.\n"
             f"3. ANGLE & FACING: {angle_clause}\n"
             f"4. BACKGROUND: {background_clause}\n"
             f"5. FRAMING: {framing_clause}\n"
