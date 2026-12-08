@@ -1,6 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Award, Sparkles } from "lucide-react";
 import BadgeCard from "@/components/BadgeCard";
+import BadgeDetailDialog from "@/components/BadgeDetailDialog";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog";
@@ -12,6 +13,7 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 export default function BadgeVault({ open, onOpenChange, badges, recentIds = [], focusId = null }) {
   const isMobile = useIsMobile();
   const recentSet = new Set(recentIds);
+  const [selected, setSelected] = useState(null);
 
   // Deep-link from a badge notification: scroll the badge into center + flash it.
   useEffect(() => {
@@ -46,7 +48,7 @@ export default function BadgeVault({ open, onOpenChange, badges, recentIds = [],
           </div>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
             {recent.map((b) => (
-              <BadgeCard key={`recent-${b.id}`} badge={b} isNew />
+              <BadgeCard key={`recent-${b.id}`} badge={b} isNew onSelect={setSelected} />
             ))}
           </div>
           <div className="mt-5 border-t border-dashed border-border" />
@@ -55,9 +57,15 @@ export default function BadgeVault({ open, onOpenChange, badges, recentIds = [],
 
       <div data-testid="badge-grid" className="grid grid-cols-2 gap-4 pt-2 sm:grid-cols-3">
         {sorted.map((b) => (
-          <BadgeCard key={b.id} badge={b} mystery />
+          <BadgeCard key={b.id} badge={b} mystery onSelect={setSelected} />
         ))}
       </div>
+      <BadgeDetailDialog
+        badge={selected}
+        open={!!selected}
+        onOpenChange={(o) => !o && setSelected(null)}
+        isMobile={isMobile}
+      />
     </>
   );
 

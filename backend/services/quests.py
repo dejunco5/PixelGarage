@@ -211,7 +211,7 @@ def _check_scan(qid, rec):
     return False
 
 
-def _check_route(qid, route):
+def _check_route(qid, route, user=None):
     kind, _, param = qid.partition(":")
     if kind == "route_any":
         return True
@@ -238,7 +238,13 @@ def _check_route(qid, route):
             return False
     if kind == "route_weekend":
         dt = _parse_dt(route.get("driven_at") or route.get("created_at"))
-        return dt is not None and dt.weekday() >= 5
+        if dt is None:
+            return False
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        # Judge the weekend by the driver's LOCAL day, not server UTC, so a
+        # Friday/Sunday-night drive near midnight isn't mis-classified.
+        return dt.astimezone(_user_zone(user)).weekday() >= 5
     if kind == "route_dawn":
         h = route.get("driven_local_hour")
         if h is None:
@@ -267,7 +273,7 @@ async def evaluate_quests(user, cat, obj):
     for q in quests:
         if q["cat"] != cat or q.get("done"):
             continue
-        ok = _check_scan(q["id"], obj) if cat == "scan" else _check_route(q["id"], obj)
+        ok = _check_scan(q["id"], obj) if cat == "scan" else _check_route(q["id"], obj, user)
         if ok:
             q["done"] = True
             completed.append(q)

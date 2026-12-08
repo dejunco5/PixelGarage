@@ -1,4 +1,6 @@
 """Shared badge recomputation over a user's collected records and routes."""
+from datetime import datetime, timezone
+
 from core.db import db
 from badges import BADGES, evaluate_badges
 from services.notifications import notify_badges, notify_level_up
@@ -22,7 +24,7 @@ async def apply_badges(user: dict):
     user_id = user["user_id"]
     fresh = await db.users.find_one(
         {"user_id": user_id},
-        {"_id": 0, "earned_badges": 1, "total_quests_completed": 1, "xp": 1, "secret_progress": 1, "hunts_completed": 1, "spotlight_hits": 1, "quest_streak_best": 1, "rare_quests_completed": 1, "timezone": 1},
+        {"_id": 0, "earned_badges": 1, "badge_earned_at": 1, "total_quests_completed": 1, "xp": 1, "secret_progress": 1, "hunts_completed": 1, "spotlight_hits": 1, "quest_streak_best": 1, "rare_quests_completed": 1, "timezone": 1},
     ) or {}
     records = await db.car_records.find(
         {"user_id": user_id, "collected": {"$ne": False}}, _REC_FIELDS
@@ -59,6 +61,15 @@ async def apply_badges(user: dict):
     updates = {}
     if earned != previous:
         updates["earned_badges"] = sorted(earned)
+    if new_ids:
+        # Stamp the unlock time for each newly earned badge (kept forever so the
+        # badge detail card can show "unlocked on ..."). Existing stamps are left
+        # untouched; badges earned before this feature simply have none.
+        meta = dict(fresh.get("badge_earned_at") or {})
+        now_iso = datetime.now(timezone.utc).isoformat()
+        for bid in new_ids:
+            meta.setdefault(bid, now_iso)
+        updates["badge_earned_at"] = meta
     if xp != (fresh.get("xp") or 0) or not had_xp:
         updates["xp"] = xp
         updates["level"] = new_level

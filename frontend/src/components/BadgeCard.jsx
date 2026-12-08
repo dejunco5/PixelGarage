@@ -23,13 +23,19 @@ const ICONS = {
   Flower, PartyPopper, Beer, Ghost, Clover, Sun, Gem, Wrench, ToyBrick,
 };
 
-export default function BadgeCard({ badge, mystery = false, isNew = false }) {
+export function badgeIcon(name) {
+  return ICONS[name] || Sparkles;
+}
+
+export default function BadgeCard({ badge, mystery = false, isNew = false, onSelect = null }) {
   const Icon = ICONS[badge.icon] || Sparkles;
   const earned = badge.earned;
   const color = tierColor(badge.tier);
   const p = badge.progress;
   const inProgress = !earned && p && p.current > 0 && p.target;
   const pct = inProgress ? Math.min(100, Math.round((p.current / p.target) * 100)) : 0;
+  const clickable = earned && typeof onSelect === "function";
+  const open = clickable ? () => onSelect(badge) : undefined;
 
   // Mystery mode: hide unearned badge identity to spark discovery — unless it's
   // already in progress, in which case reveal it as a concrete next goal.
@@ -58,9 +64,22 @@ export default function BadgeCard({ badge, mystery = false, isNew = false }) {
     <div
       data-testid={`badge-${badge.id}`}
       data-earned={earned ? "true" : "false"}
+      role={clickable ? "button" : undefined}
+      tabIndex={clickable ? 0 : undefined}
+      onClick={open}
+      onKeyDown={
+        clickable
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                open();
+              }
+            }
+          : undefined
+      }
       className={`card-cozy relative flex flex-col items-center gap-2 p-4 text-center transition-transform duration-200 hover:-translate-y-1 ${
         earned ? "" : "opacity-70"
-      } ${isNew ? "badge-glow" : ""}`}
+      } ${clickable ? "cursor-pointer" : ""} ${isNew ? "badge-glow" : ""}`}
       style={isNew ? { "--glow": color } : undefined}
     >
       {isNew && (

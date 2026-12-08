@@ -81,6 +81,7 @@ async def get_profile(user: dict = Depends(current_user)):
     ).to_list(5000)
     total_distance_km = sum((r.get("distance_km") or 0) for r in routes)
     earned = set(user.get("earned_badges", []))
+    earned_at = user.get("badge_earned_at") or {}
     quests_completed = int(user.get("total_quests_completed") or 0)
     events_created = await db.events.count_documents(
         {"creator_id": user["user_id"], "status": {"$ne": "hidden"}}
@@ -88,7 +89,7 @@ async def get_profile(user: dict = Depends(current_user)):
     checkins = await db.event_checkins.count_documents({"user_id": user["user_id"]})
     rarities = await _record_rarities(records)
     prog = badge_progress(records, routes, quests_completed, events_created, checkins, rarities, int(user.get("quest_streak_best") or 0))
-    badges = [{**b, "earned": b["id"] in earned, "progress": prog.get(b["id"])} for b in BADGES]
+    badges = [{**b, "earned": b["id"] in earned, "earned_at": earned_at.get(b["id"]), "progress": prog.get(b["id"])} for b in BADGES]
     streak = user.get("quest_streak") or {"count": 0, "last_date": None}
 
     # One-time XP backfill for existing users (computed from data already fetched).

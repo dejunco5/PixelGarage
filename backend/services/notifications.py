@@ -132,9 +132,9 @@ async def notify_streak(user_id, count):
 
 async def notify_streak_risk(user_id, date, streak_count):
     body = (
-        f"Your {streak_count}-day streak is at risk — finish today's quests before midnight UTC."
+        f"Your {streak_count}-day streak is at risk — finish today's quests before the day ends."
         if streak_count > 0
-        else "You still have daily quests to complete before midnight UTC."
+        else "You still have daily quests to complete before the day ends."
     )
     await notify(
         user_id, "streak_risk",
