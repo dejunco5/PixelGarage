@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-08 — Wallpaper: save a sprite as a phone wallpaper (web)
+"Save wallpaper" button added on the scan result screen (`ResultView`) and the Garage vehicle detail (`VehicleInfoOverlay`), shown whenever a sprite exists. New `downloadWallpaper()` in `lib/download.js` composes a 1080×2340 portrait PNG entirely client-side: the sprite's scene is scaled to cover + blurred as the backdrop, a subtle top/bottom gradient adds depth, and the crisp sprite is centered on top. Loads the sprite via a blob URL so the canvas isn't tainted on cross-origin export. Transient "Saved ✓" confirmation like the other save buttons. Verified (browser): button renders; composition produces a non-tainted 1080×2340 PNG (~1.8 MB) that downloads; "Saved ✓" shows. (ResultView button uses the same util; exercised via the Garage path since a live scanned sprite needs a BYOK key.)
+
 ## 2026-12-08 — Garage: Save sprite / Save photo on collected vehicles (web)
 Added "Save sprite" and "Save photo" buttons to the Garage vehicle detail overlay (`VehicleInfoOverlay`), beside the existing Share/Scan actions, reusing `lib/download.js` (`downloadImage` + `vehicleFilename`). Each shows the transient "Saved ✓" confirmation (`savedKind` state, resets on carousel move). Non-guests only. Verified (browser): both buttons render on a collected vehicle; Save photo → "Saved ✓".
 Note (native share sheet): the app ALREADY uses it — `ShareSpriteButton.tryNativeImageShare` calls `navigator.share({ files: [...] })` (Web Share API L2) with the sprite's Polaroid image on mobile, falling back to the desktop share menu when file-sharing isn't supported. No change needed.

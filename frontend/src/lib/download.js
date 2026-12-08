@@ -34,3 +34,67 @@ export function vehicleFilename(item, suffix = "", ext = "png") {
   const base = parts.join(" ").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   return `${base || "pixelgarage"}${suffix ? `-${suffix}` : ""}.${ext}`;
 }
+
+// Compose a phone-wallpaper-sized PNG (1080x2340) from a sprite: the sprite's
+// scene fills the frame as a blurred cover backdrop, with the crisp sprite
+// centered on top. Loads via a blob URL so the canvas isn't tainted on export.
+export async function downloadWallpaper(spriteSrc, filename) {
+  if (!spriteSrc) return false;
+  const name = filename || `pixelgarage-wallpaper-${Date.now()}.png`;
+  let objUrl = null;
+  try {
+    const res = await fetch(spriteSrc, { mode: "cors" });
+    const blob = await res.blob();
+    objUrl = URL.createObjectURL(blob);
+    const img = await new Promise((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = reject;
+      i.src = objUrl;
+    });
+
+    const W = 1080, H = 2340;
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+
+    // Blurred scene backdrop (scaled to cover, slightly over-scaled to hide blur edges).
+    const coverScale = Math.max(W / img.width, H / img.height) * 1.18;
+    const bw = img.width * coverScale;
+    const bh = img.height * coverScale;
+    ctx.filter = "blur(40px)";
+    ctx.drawImage(img, (W - bw) / 2, (H - bh) / 2, bw, bh);
+    ctx.filter = "none";
+
+    // Gentle top/bottom darkening for depth + contrast behind the subject.
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, "rgba(0,0,0,0.20)");
+    grad.addColorStop(0.5, "rgba(0,0,0,0.04)");
+    grad.addColorStop(1, "rgba(0,0,0,0.32)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Crisp sprite, centered (~86% width, max 58% height).
+    const fit = Math.min((W * 0.86) / img.width, (H * 0.58) / img.height);
+    const sw = img.width * fit;
+    const sh = img.height * fit;
+    ctx.drawImage(img, (W - sw) / 2, (H - sh) / 2, sw, sh);
+
+    const outBlob = await new Promise((r) => canvas.toBlob(r, "image/png"));
+    if (!outBlob) return false;
+    const outUrl = URL.createObjectURL(outBlob);
+    const a = document.createElement("a");
+    a.href = outUrl;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(outUrl), 1000);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (objUrl) setTimeout(() => URL.revokeObjectURL(objUrl), 1000);
+  }
+}

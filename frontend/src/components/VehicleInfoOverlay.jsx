@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Lock, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, Download, Check } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Lock, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, Download, Check, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import SpriteVignette from "@/components/SpriteVignette";
@@ -9,7 +9,7 @@ import SpotlightPills from "@/components/SpotlightPills";
 import RarityBadge from "@/components/RarityBadge";
 import SignUpNudge from "@/components/SignUpNudge";
 import api, { mediaUrl } from "@/lib/api";
-import { downloadImage, vehicleFilename } from "@/lib/download";
+import { downloadImage, downloadWallpaper, vehicleFilename } from "@/lib/download";
 import MakeSpriteButton from "@/components/MakeSpriteButton";
 import ScanPhotoButton from "@/components/ScanPhotoButton";
 import ScannedTag from "@/components/ScannedTag";
@@ -301,6 +301,16 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
     }
   };
 
+  const saveWallpaper = async () => {
+    const ok = await downloadWallpaper(mediaUrl(item.sprite_image), vehicleFilename(item, "wallpaper", "png"));
+    if (ok) {
+      setSavedKind("wallpaper");
+      setTimeout(() => setSavedKind((k) => (k === "wallpaper" ? null : k)), 2500);
+    } else {
+      toast.error("Couldn't make the wallpaper. Please try again.");
+    }
+  };
+
   const toggleOwned = async () => {
     setSavingOwned(true);
     try {
@@ -410,6 +420,17 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
               >
                 {savedKind === "photo" ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Download className="h-3.5 w-3.5" />}
                 {savedKind === "photo" ? "Saved ✓" : "Save photo"}
+              </button>
+            )}
+            {hasSprite && (
+              <button
+                type="button"
+                data-testid="info-save-wallpaper-btn"
+                onClick={saveWallpaper}
+                className="flex items-center gap-1.5 rounded-full border-2 border-b-4 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+              >
+                {savedKind === "wallpaper" ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Smartphone className="h-3.5 w-3.5" />}
+                {savedKind === "wallpaper" ? "Saved ✓" : "Save wallpaper"}
               </button>
             )}
           </div>
