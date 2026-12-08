@@ -2,6 +2,9 @@
 
 # Changelog
 
+## 2026-12-08 — Fix: chosen art style ignored on scan (fell back to pixel art) (backend)
+Root cause: `routes/scan.py` `/recognize` parsed `req.style` but never copied it into the `req_data` dict handed to the background worker, so `req_data.get("style")` was always None → every initial scan rendered (and persisted) as pixel art regardless of the picker. Fix: added `"style": req.style` to `req_data`. The regenerate path was already correct. Verified: route compiles + reloads; style now reaches `generate_sprite` and `art_style` persistence. NOTE: rendered image still needs a member Gemini key to confirm visually (user has one — re-scan with Comic Ink selected).
+
 ## 2026-12-08 — Firm up per-style prompts + owner prompt preview (web + backend)
 - **Shared prompt builder**: extracted `build_sprite_prompt(...)` in `services/ai.py` as the single source of truth; `generate_sprite` now calls it.
 - **Removed pixel/sprite leakage** from shared clauses so non-pixel styles aren't nudged toward a sprite look: `_sprite_angle_clause` now says "artwork" (not "sprite"), and the glass/mirror highlights are style-driven ("in the same <style> style") instead of hardcoded "cel-shaded". Verified: watercolour/oil/comic/synthwave prompts contain no "sprite"/"cel-shaded"; pixel art legitimately still does via its own clause.

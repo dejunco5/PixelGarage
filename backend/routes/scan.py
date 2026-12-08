@@ -137,6 +137,7 @@ async def recognize(req: RecognizeRequest, request: Request, user: dict = Depend
         "location_precision": req.location_precision,
         "spotted_at": normalize_spotted_at(req.spotted_at),
         "background": background,
+        "style": req.style,
         "make_sprite": req.make_sprite,
     }
     # Fire-and-forget; result is persisted to scan_jobs so any worker/replica can
