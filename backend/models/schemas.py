@@ -221,6 +221,15 @@ class CollectRequest(BaseModel):
     owned: bool = False
     notes: Optional[str] = Field(default=None, max_length=1000)
     traits: Optional[List[str]] = None
+    # Optional quick corrections made on the result screen before collecting.
+    make: Optional[str] = Field(default=None, max_length=60)
+    model: Optional[str] = Field(default=None, max_length=80)
+    year: Optional[str] = Field(default=None, max_length=12)
+
+
+class SpriteRegenRequest(BaseModel):
+    background: Optional[dict] = None
+    hint: Optional[str] = Field(default=None, max_length=300)
 
 
 class OwnedUpdate(BaseModel):

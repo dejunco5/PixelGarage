@@ -1,20 +1,34 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Wand2, Trash2, Loader2 } from "lucide-react";
+import { Wand2, Trash2, Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import BackgroundPicker from "@/components/BackgroundPicker";
+import {
+  Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter,
+} from "@/components/ui/drawer";
 
 const POLL_MS = 3000;
 const MAX_POLLS = 50;
 
-// Regenerate or remove a vehicle's sprite after scanning, before collecting —
-// no re-scan needed. Runs on the user's own Gemini key.
+function initialBackground(item) {
+  if (item.bg_mode === "scene" && item.bg_setting) {
+    return { mode: "scene", setting: item.bg_setting, vibe: item.bg_vibe };
+  }
+  return { mode: "default" };
+}
+
+// Regenerate (with background + a free-text suggestion) or remove a vehicle's
+// sprite after scanning, before collecting. Runs on the user's own Gemini key.
 export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) {
   const { setUser } = useAuth();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [bg, setBg] = useState(() => initialBackground(item));
+  const [hint, setHint] = useState("");
   const timer = useRef(null);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; clearTimeout(timer.current); }, []);
@@ -59,9 +73,13 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
   };
 
   const regenerate = async () => {
+    setOpen(false);
     setBusy(true);
     try {
-      await api.post(`/garage/${item.id}/sprite?regenerate=true`);
+      await api.post(`/garage/${item.id}/sprite?regenerate=true`, {
+        background: bg,
+        hint: hint.trim() || null,
+      });
       poll();
     } catch (err) {
       setBusy(false);
@@ -92,27 +110,81 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
 
   const disabled = busy || removing;
   return (
-    <div data-testid="sprite-controls" className="mt-4 flex flex-wrap items-center justify-center gap-3">
-      <button
-        type="button"
-        data-testid="regenerate-sprite-btn"
-        onClick={regenerate}
-        disabled={disabled}
-        className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-60"
-      >
-        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
-        {busy ? "Regenerating…" : "Regenerate sprite"}
-      </button>
-      <button
-        type="button"
-        data-testid="remove-sprite-btn"
-        onClick={remove}
-        disabled={disabled}
-        className="flex items-center gap-2 rounded-full border-2 border-border px-4 py-2 font-fredoka text-sm font-semibold text-muted-foreground transition-colors hover:border-destructive hover:text-destructive disabled:opacity-60"
-      >
-        {removing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-        Remove sprite
-      </button>
-    </div>
+    <>
+      <div data-testid="sprite-controls" className="mt-4 flex flex-wrap items-center justify-center gap-3">
+        <button
+          type="button"
+          data-testid="regenerate-sprite-btn"
+          onClick={() => setOpen(true)}
+          disabled={disabled}
+          className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-60"
+        >
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
+          {busy ? "Regenerating…" : "Regenerate sprite"}
+        </button>
+        <button
+          type="button"
+          data-testid="remove-sprite-btn"
+          onClick={remove}
+          disabled={disabled}
+          className="flex items-center gap-2 rounded-full border-2 border-border px-4 py-2 font-fredoka text-sm font-semibold text-muted-foreground transition-colors hover:border-destructive hover:text-destructive disabled:opacity-60"
+        >
+          {removing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+          Remove sprite
+        </button>
+      </div>
+
+      <Drawer open={open} onOpenChange={setOpen}>
+        <DrawerContent data-testid="regenerate-drawer" className="max-h-[90dvh] font-nunito">
+          <DrawerHeader className="text-left">
+            <DrawerTitle className="flex items-center gap-2 font-fredoka text-xl">
+              <Wand2 className="h-5 w-5 text-primary" /> Regenerate sprite
+            </DrawerTitle>
+            <DrawerDescription className="font-nunito text-sm">
+              Pick a new background and, if you like, add a suggestion to guide the redraw.
+            </DrawerDescription>
+          </DrawerHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-2">
+            <BackgroundPicker value={bg} onChange={setBg} />
+            <div className="mt-6">
+              <label htmlFor="sprite-hint" className="mb-2 flex items-center gap-2 font-fredoka text-sm font-semibold text-foreground">
+                <Sparkles className="h-4 w-4 text-secondary" /> Suggestions for the AI (optional)
+              </label>
+              <textarea
+                id="sprite-hint"
+                data-testid="regenerate-hint-input"
+                value={hint}
+                onChange={(e) => setHint(e.target.value)}
+                maxLength={300}
+                rows={3}
+                placeholder="e.g. make the paint brighter, show it from a lower angle, keep the roof rack…"
+                className="w-full resize-y rounded-xl border-2 border-border bg-card p-3 font-nunito text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
+              />
+              <p className="mt-1 font-nunito text-xs text-muted-foreground">
+                Tweaks the look only — it won't change the identified make or model.
+              </p>
+            </div>
+          </div>
+          <DrawerFooter className="flex-row gap-3 px-4">
+            <button
+              type="button"
+              data-testid="regenerate-cancel-btn"
+              onClick={() => setOpen(false)}
+              className="btn-ghost-cozy flex-1 px-4 py-3 text-sm"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              data-testid="regenerate-confirm-btn"
+              onClick={regenerate}
+              className="btn-primary-cozy flex flex-1 items-center justify-center gap-2 px-4 py-3 text-sm"
+            >
+              <Wand2 className="h-4 w-4" /> Regenerate
+            </button>
+          </DrawerFooter>
+        </DrawerContent>
+      </Drawer>
+    </>
   );
 }

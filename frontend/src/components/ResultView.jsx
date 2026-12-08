@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { RotateCcw, Car, Check, Repeat, Loader2, Key, PenLine, Tag } from "lucide-react";
+import { RotateCcw, Car, Check, Repeat, Loader2, Key, PenLine, Tag, Pencil } from "lucide-react";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import RarityBadge from "@/components/RarityBadge";
 import api, { mediaUrl } from "@/lib/api";
@@ -42,12 +42,15 @@ export default function ResultView({
   demo = false,
   onSignup,
   onSpriteSaved,
+  onEditDetails,
   canUseAi = true,
 }) {
   const vt = (result.vehicle_type || "").toLowerCase();
   const unknown = !vt || ["none", "unknown", "n/a"].includes(vt);
   const trim = formatTrim(result);
   const [rarity, setRarity] = useState(null);
+  const [editing, setEditing] = useState(false);
+  const canEdit = !unknown && !demo && typeof onEditDetails === "function";
 
   useEffect(() => {
     if (unknown || !result.make) {
@@ -175,6 +178,15 @@ export default function ResultView({
           )}
         </div>
       </div>
+
+      {!unknown && !demo && (
+        <p
+          data-testid="collect-lock-note"
+          className="mb-6 rounded-xl border-2 border-dashed border-border bg-muted/40 px-4 py-2.5 text-center font-nunito text-xs text-muted-foreground"
+        >
+          Fine-tune the sprite and details now — <span className="font-semibold text-foreground">collecting saves it to your Garage and locks them in</span>.
+        </p>
+      )}
 
       <div className="mx-auto max-w-3xl">
         {result.sprite_image && result.original_image && !unknown ? (
@@ -306,6 +318,54 @@ export default function ResultView({
             </span>
           </span>
         </button>
+      )}
+
+      {canEdit && (
+        <div className="mt-6">
+          <button
+            type="button"
+            data-testid="edit-details-btn"
+            onClick={() => setEditing((v) => !v)}
+            className="flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70"
+          >
+            <Pencil className="h-4 w-4" /> {editing ? "Done editing" : "Edit details"}
+          </button>
+          {editing && (
+            <div data-testid="edit-details-form" className="card-cozy mt-3 grid grid-cols-1 gap-3 p-4 sm:grid-cols-3">
+              <label className="flex flex-col gap-1">
+                <span className="font-vt323 text-sm uppercase tracking-wider text-primary">Make</span>
+                <input
+                  data-testid="edit-make"
+                  value={result.make || ""}
+                  onChange={(e) => onEditDetails({ make: e.target.value })}
+                  maxLength={60}
+                  className="rounded-xl border-2 border-border bg-card p-2.5 font-nunito text-sm text-foreground outline-none focus:border-primary"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-vt323 text-sm uppercase tracking-wider text-primary">Model</span>
+                <input
+                  data-testid="edit-model"
+                  value={result.model || ""}
+                  onChange={(e) => onEditDetails({ model: e.target.value })}
+                  maxLength={80}
+                  className="rounded-xl border-2 border-border bg-card p-2.5 font-nunito text-sm text-foreground outline-none focus:border-primary"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-vt323 text-sm uppercase tracking-wider text-primary">Year</span>
+                <input
+                  data-testid="edit-year"
+                  value={result.year || ""}
+                  onChange={(e) => onEditDetails({ year: e.target.value })}
+                  maxLength={12}
+                  placeholder="e.g. 1998"
+                  className="rounded-xl border-2 border-border bg-card p-2.5 font-nunito text-sm text-foreground outline-none focus:border-primary"
+                />
+              </label>
+            </div>
+          )}
+        </div>
       )}
 
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">

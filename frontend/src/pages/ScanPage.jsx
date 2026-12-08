@@ -45,6 +45,8 @@ export default function ScanPage() {
   const [photoMeta, setPhotoMeta] = useState(null);
   const [spotSource, setSpotSource] = useState("now");
   const [spottedAt, setSpottedAt] = useState(null);
+  // Quick make/model/year corrections made on the result screen before collecting.
+  const [detailEdits, setDetailEdits] = useState({});
 
   const handleCaptureChange = ({ image, preview, canScan: ready, meta }) => {
     setCaptureImage(image);
@@ -115,6 +117,7 @@ export default function ScanPage() {
     setOwned(false);
     setNotes("");
     setTraits([]);
+    setDetailEdits({});
     setStatus("processing");
     setScanStage("checking");
     setScanError(null);
@@ -218,6 +221,7 @@ export default function ScanPage() {
     setOwned(false);
     setNotes("");
     setTraits([]);
+    setDetailEdits({});
     setStatus("idle");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -231,7 +235,7 @@ export default function ScanPage() {
     }
     setCollecting(true);
     try {
-      const { data } = await api.post(`/garage/${result.id}/collect`, { owned, notes: notes.trim() || null, traits });
+      const { data } = await api.post(`/garage/${result.id}/collect`, { owned, notes: notes.trim() || null, traits, ...detailEdits });
       playSfx("collect");
       toast.success(`Collected: ${result.make} ${result.model}`);
       announceBadges(data.new_badges);
@@ -242,6 +246,7 @@ export default function ScanPage() {
         setOwned(false);
         setNotes("");
         setTraits([]);
+        setDetailEdits({});
         // Collected this one — start a fresh capture for the NEXT vehicle.
         setCaptureImage(null);
         setCapturePreview(null);
@@ -316,6 +321,10 @@ export default function ScanPage() {
           demo={user?.is_guest}
           onSignup={goSignup}
           canUseAi={!needsKey}
+          onEditDetails={(patch) => {
+            setResult((r) => (r ? { ...r, ...patch } : r));
+            setDetailEdits((e) => ({ ...e, ...patch }));
+          }}
           onSpriteSaved={(_id, sprite, st = "ok") => setResult((r) => (r ? { ...r, sprite_image: sprite, sprite_status: st } : r))}
         />
         </>
@@ -376,6 +385,7 @@ export default function ScanPage() {
                     setOwned(false);
                     setNotes("");
                     setTraits([]);
+                    setDetailEdits({});
                     setStatus("done");
                     toast.success(`Saved: ${rec.make} ${rec.model}`);
                   }}

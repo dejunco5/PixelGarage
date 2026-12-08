@@ -525,7 +525,8 @@ async def moderate_scene_prompt(text: str, api_key: Optional[str] = None) -> tup
 
 
 async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] = None,
-                          card_meta: Optional[dict] = None, api_key: Optional[str] = None) -> Optional[dict]:
+                          card_meta: Optional[dict] = None, api_key: Optional[str] = None,
+                          user_hint: Optional[str] = None) -> Optional[dict]:
     from services.backgrounds import build_background_clause
 
     vtype = car.get("vehicle_type", "") or "vehicle"
@@ -614,6 +615,14 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
         f"ABOVE ALL: it must be THIS exact {descriptor}, rendered in crisp cel-shaded pixel art, facing the "
         f"SAME direction as the reference photo."
     )
+    if user_hint:
+        # A free-text refinement the user typed when regenerating. It must never
+        # override fidelity (rule 1) or turn the vehicle into something else.
+        prompt = prompt.replace(
+            "ABOVE ALL:",
+            f"10. USER REFINEMENT (honour only where it does NOT conflict with rules 1-9 — never change "
+            f"the vehicle's identity, make or model): {user_hint}\n\nABOVE ALL:",
+        )
     sprite_inputs = [(image_b64, _guess_mime(image_b64))]
     if pg_logo_b64:
         sprite_inputs.append((pg_logo_b64, "image/png"))

@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Depends, Query, Request
 from core.db import db
 from core.deps import current_user
 from core.ratelimit import enforce_ai_rate
-from models.schemas import CarRecord, NotesUpdate, CollectRequest, OwnedUpdate
+from models.schemas import CarRecord, NotesUpdate, CollectRequest, OwnedUpdate, SpriteRegenRequest
 from services.ai import strip_data_url, generate_vehicle_blurb
 from services.byok import decrypt_user_key
 from services.storage import store_value, fetch_remote_image
@@ -108,6 +108,21 @@ async def collect_record(
             {"id": record_id, "user_id": user["user_id"]}, {"$set": {"traits": traits_val}}
         )
         doc["traits"] = traits_val
+
+    # Quick corrections to make/model/year made on the result screen before collecting.
+    if req:
+        edits = {}
+        if req.make is not None and req.make.strip():
+            edits["make"] = req.make.strip()[:60]
+        if req.model is not None and req.model.strip():
+            edits["model"] = req.model.strip()[:80]
+        if req.year is not None:
+            edits["year"] = req.year.strip()[:12] or None
+        if edits:
+            await db.car_records.update_one(
+                {"id": record_id, "user_id": user["user_id"]}, {"$set": edits}
+            )
+            doc.update(edits)
 
     # Recompute badges over the user's collected records + routes.
     quest_res = await evaluate_quests(user, "scan", doc)
@@ -380,18 +395,20 @@ def _later_background(doc: dict) -> dict:
     return {"mode": "default"}
 
 
-async def _make_sprite_later(doc: dict, user: dict, api_key: Optional[str]):
+async def _make_sprite_later(doc: dict, user: dict, api_key: Optional[str],
+                             background: Optional[dict] = None, user_hint: Optional[str] = None):
     from datetime import datetime, timezone
     from services.ai import generate_sprite
     from services.gemini_client import ImageBillingRequired, UserKeyProblem
     from services.storage import load_bytes_mime_sync
     rid, uid = doc["id"], user["user_id"]
+    bg = background if background is not None else _later_background(doc)
     status, sprite_url, sprite_error = "failed", None, None
     try:
         loaded = await asyncio.to_thread(load_bytes_mime_sync, doc.get("original_image"))
         if loaded:
             img_b64 = base64.b64encode(loaded[0]).decode()
-            sprite = await generate_sprite(img_b64, doc, _later_background(doc), api_key=api_key)
+            sprite = await generate_sprite(img_b64, doc, bg, api_key=api_key, user_hint=user_hint)
             if sprite and sprite.get("sprite"):
                 from services.storage import store_if
                 fresh = await db.car_records.find_one({"id": rid, "user_id": uid}, {"_id": 0, "collected": 1}) or {}
@@ -414,10 +431,12 @@ async def _make_sprite_later(doc: dict, user: dict, api_key: Optional[str]):
 
 
 @router.post("/garage/{record_id}/sprite")
-async def make_sprite_later(record_id: str, request: Request, regenerate: bool = False, user: dict = Depends(current_user)):
+async def make_sprite_later(record_id: str, request: Request, regenerate: bool = False,
+                            opts: Optional[SpriteRegenRequest] = None, user: dict = Depends(current_user)):
     """Turn a saved photo-only vehicle into a pixel sprite (runs in the background;
     poll GET /garage/{id} until sprite_status leaves "generating"). Pass
-    ?regenerate=true to redraw a vehicle that already has a sprite."""
+    ?regenerate=true (with an optional background + hint) to redraw a vehicle
+    that already has a sprite."""
     from datetime import datetime, timezone, timedelta
     doc = await db.car_records.find_one({"id": record_id, "user_id": user["user_id"]}, {"_id": 0})
     if not doc:
@@ -430,6 +449,31 @@ async def make_sprite_later(record_id: str, request: Request, regenerate: bool =
     if not api_key:
         raise HTTPException(status_code=403, detail={
             "code": "own_key_required", "message": "Add your own Gemini API key in Settings to make sprites."})
+
+    # Regenerate options: validate the chosen background and moderate the free-text
+    # scene prompt + refinement hint BEFORE dispatching the paid redraw.
+    background, user_hint = None, None
+    if regenerate and opts:
+        if opts.background is not None:
+            from services.backgrounds import validate_background
+            from services.ai import moderate_scene_prompt
+            try:
+                background = validate_background(opts.background)
+            except ValueError as e:
+                raise HTTPException(status_code=400, detail=str(e))
+            if background.get("prompt") and background.get("mode") in ("scene", "custom"):
+                allowed, reason = await moderate_scene_prompt(background["prompt"], api_key=api_key)
+                if not allowed:
+                    raise HTTPException(status_code=400, detail=reason)
+        if (opts.hint or "").strip():
+            from services.ai import moderate_user_text
+            allowed, reason = await moderate_user_text(
+                opts.hint.strip(), "That suggestion isn't allowed. Please edit it and try again."
+            )
+            if not allowed:
+                raise HTTPException(status_code=400, detail=reason)
+            user_hint = opts.hint.strip()
+
     await enforce_ai_rate(user["user_id"], request)
     now = datetime.now(timezone.utc)
     stale = (now - timedelta(seconds=_SPRITE_STALE_SEC)).isoformat()
@@ -446,7 +490,7 @@ async def make_sprite_later(record_id: str, request: Request, regenerate: bool =
         if regenerate and doc.get("sprite_image"):
             from services.storage import delete_values
             await delete_values([doc.get("sprite_image")])
-        task = asyncio.create_task(_make_sprite_later(doc, dict(user), api_key))
+        task = asyncio.create_task(_make_sprite_later(doc, dict(user), api_key, background=background, user_hint=user_hint))
         _SPRITE_TASKS.add(task)
         task.add_done_callback(_SPRITE_TASKS.discard)
     return {"status": "generating"}
