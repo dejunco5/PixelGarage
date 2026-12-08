@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { RotateCcw, Car, Check, Repeat, Loader2, Key, PenLine, Tag, Pencil, Trash2, Download } from "lucide-react";
+import { RotateCcw, Car, Check, Repeat, Loader2, Key, PenLine, Tag, Pencil, Trash2, Download, Wand2 } from "lucide-react";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import RarityBadge from "@/components/RarityBadge";
 import api, { mediaUrl } from "@/lib/api";
@@ -13,7 +13,6 @@ import { VehicleTraitSelector } from "@/components/VehicleTraits";
 import SignUpNudge from "@/components/SignUpNudge";
 import SpriteBillingNotice from "@/components/SpriteBillingNotice";
 import KeyProblemNotice from "@/components/KeyProblemNotice";
-import MakeSpriteButton from "@/components/MakeSpriteButton";
 import SpriteControls from "@/components/SpriteControls";
 import ScannedTag from "@/components/ScannedTag";
 import { BeforeAfterSlider } from "@/components/BeforeAfterSlider";
@@ -38,6 +37,7 @@ export default function ResultView({
   onAbandon,
   onCollect,
   onCollectAndScan,
+  onGoRender,
   notes = "",
   setNotes,
   traits = [],
@@ -177,11 +177,21 @@ export default function ResultView({
               </button>
             ) : (
               <>
+                {onGoRender && (
+                  <button
+                    data-testid="go-render-btn"
+                    onClick={onGoRender}
+                    disabled={collecting}
+                    className="btn-primary-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-60"
+                  >
+                    <Wand2 className="h-4 w-4" /> Render art →
+                  </button>
+                )}
                 <button
                   data-testid="collect-btn"
                   onClick={onCollect}
                   disabled={collecting}
-                  className="btn-primary-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-60"
+                  className="btn-ghost-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-60"
                 >
                   {collecting ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -209,7 +219,7 @@ export default function ResultView({
           data-testid="collect-lock-note"
           className="mb-6 rounded-xl border-2 border-dashed border-border bg-muted/40 px-4 py-2.5 text-center font-nunito text-xs text-muted-foreground"
         >
-          Fine-tune the sprite and details now — <span className="font-semibold text-foreground">collecting saves it to your Garage and locks them in</span>.
+          Fine-tune the details now — <span className="font-semibold text-foreground">collecting saves it to your Garage and locks them in</span>. You can render art as a separate step.
         </p>
       )}
 
@@ -266,12 +276,6 @@ export default function ResultView({
 
         {!result.sprite_image && result.sprite_status === "needs_billing" && !demo && (
           <div className="mx-auto max-w-md"><SpriteBillingNotice testid="result-sprite-billing" /></div>
-        )}
-        {!result.sprite_image && result.sprite_status === "skipped" && !demo && !unknown && canUseAi && (
-          <div data-testid="result-sprite-skipped" className="mx-auto mt-4 flex max-w-md flex-col items-center gap-2 text-center">
-            <p className="font-nunito text-sm text-muted-foreground">No sprite this time. Want one after all?</p>
-            <MakeSpriteButton item={result} onSpriteSaved={onSpriteSaved} onNeedsBilling={() => onSpriteSaved?.(result.id, null, "needs_billing")} />
-          </div>
         )}
         {!result.sprite_image && result.sprite_status === "key_problem" && !demo && (
           <div className="mx-auto max-w-md"><KeyProblemNotice message={result.sprite_error} testid="result-key-problem" /></div>

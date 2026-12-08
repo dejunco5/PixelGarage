@@ -232,6 +232,14 @@ class CollectRequest(BaseModel):
     trim: Optional[str] = Field(default=None, max_length=60)
 
 
+class DetailsUpdate(BaseModel):
+    make: Optional[str] = None
+    model: Optional[str] = None
+    year: Optional[str] = None
+    color: Optional[str] = None
+    trim: Optional[str] = None
+
+
 class SpriteRegenRequest(BaseModel):
     background: Optional[dict] = None
     style: Optional[str] = None  # redraw in a different art style (default: keep current)

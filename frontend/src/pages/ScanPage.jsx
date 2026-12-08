@@ -17,13 +17,11 @@ import DailyQuests from "@/components/DailyQuests";
 import PageHeader from "@/components/PageHeader";
 import OwnKeyPrompt from "@/components/OwnKeyPrompt";
 import SpriteBillingNotice from "@/components/SpriteBillingNotice";
-import BackgroundPicker from "@/components/BackgroundPicker";
-import StylePicker from "@/components/StylePicker";
-import SpriteToggle from "@/components/SpriteToggle";
+import RenderStep from "@/components/RenderStep";
 import CaptureModeChooser from "@/components/CaptureModeChooser";
 import ManualEntryForm from "@/components/ManualEntryForm";
 import SpotDateTime from "@/components/SpotDateTime";
-import { pushRecentBackground, setLastBackground, getLastStyle, setLastStyle } from "@/lib/bgRecents";
+import { getLastStyle } from "@/lib/bgRecents";
 
 const AF_GAG_KEY = "pg-april-gag";
 
@@ -32,13 +30,13 @@ export default function ScanPage() {
   const [scanStage, setScanStage] = useState("checking"); // checking | identifying | drawing_sprite
   const [scanError, setScanError] = useState(null); // message when a scan fails mid-way
   const [result, setResult] = useState(null);
+  const [resultStep, setResultStep] = useState("identify"); // identify | render
   const [collecting, setCollecting] = useState(false);
   const [owned, setOwned] = useState(false);
   const [notes, setNotes] = useState("");
   const [traits, setTraits] = useState([]);
   const [background, setBackground] = useState({ mode: "default" });
   const [artStyle, setArtStyle] = useState(getLastStyle);
-  const [makeSprite, setMakeSprite] = useState(true);
   const [captureImage, setCaptureImage] = useState(null);
   const [capturePreview, setCapturePreview] = useState(null);
   const [canScan, setCanScan] = useState(false);
@@ -57,10 +55,6 @@ export default function ScanPage() {
     setPhotoMeta(meta || null);
   };
   const { user, checkAuth, logout } = useAuth();
-  const savedSpritePref = user?.preferences?.scan_make_sprite;
-  useEffect(() => {
-    if (typeof savedSpritePref === "boolean") setMakeSprite(savedSpritePref);
-  }, [savedSpritePref]);
   const { settings, fireThemeEvent } = useSettings();
   const { holiday } = useTheme();
   const navigate = useNavigate();
@@ -123,6 +117,7 @@ export default function ScanPage() {
     setStatus("processing");
     setScanStage("checking");
     setScanError(null);
+    setResultStep("identify");
     playSfx("scan");
 
     // Demo/guest: mimic the scan flow with a pre-made sample sprite — no AI call.
@@ -142,14 +137,10 @@ export default function ScanPage() {
       return;
     }
 
+    // Two-step flow: scanning only IDENTIFIES the vehicle. The art is rendered
+    // later as a deliberate second step, so no style/background/sprite work here.
     const payload = { image_base64: base64 };
-    if (!user?.is_guest) payload.make_sprite = makeSprite;
-    if (makeSprite && artStyle) { payload.style = artStyle; setLastStyle(artStyle); }
-    if (makeSprite && background && (background.mode !== "default" || (background.finish && background.finish !== "none"))) {
-      payload.background = background;
-      pushRecentBackground(background);
-      setLastBackground(background);
-    }
+    if (!user?.is_guest) payload.make_sprite = false;
     if (locEnabled && location) {
       payload.lat = location.lat;
       payload.lng = location.lng;
@@ -222,6 +213,7 @@ export default function ScanPage() {
       api.delete(`/garage/${result.id}`).catch(() => {});
     }
     setResult(null);
+    setResultStep("identify");
     setOwned(false);
     setNotes("");
     setTraits([]);
@@ -237,6 +229,7 @@ export default function ScanPage() {
       api.delete(`/garage/${result.id}`).catch(() => {});
     }
     setResult(null);
+    setResultStep("identify");
     setOwned(false);
     setNotes("");
     setTraits([]);
@@ -245,7 +238,6 @@ export default function ScanPage() {
     setCapturePreview(null);
     setPhotoMeta(null);
     setBackground({ mode: "default" });
-    setMakeSprite(typeof savedSpritePref === "boolean" ? savedSpritePref : true);
     setLocEnabled(false);
     setLocation(null);
     setPrecision(settings.defaultPrecision);
@@ -254,6 +246,16 @@ export default function ScanPage() {
     setScanError(null);
     setMode(null);
     setStatus("idle");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleGoRender = async () => {
+    // Persist any detail corrections to the draft record first so the render
+    // reflects them, then advance to the render step.
+    if (!user?.is_guest && result?.id && Object.keys(detailEdits).length) {
+      try { await api.patch(`/garage/${result.id}/details`, detailEdits); } catch { /* non-blocking */ }
+    }
+    setResultStep("render");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -274,6 +276,7 @@ export default function ScanPage() {
       announceLevelUp(data.level_up);
       if (thenScan) {
         setResult(null);
+        setResultStep("identify");
         setOwned(false);
         setNotes("");
         setTraits([]);
@@ -336,14 +339,30 @@ export default function ScanPage() {
         </div>
       )}
       {status === "done" && result ? (
-        <>
+        resultStep === "render" && !user?.is_guest ? (
+          <RenderStep
+            result={result}
+            artStyle={artStyle}
+            setArtStyle={setArtStyle}
+            background={background}
+            setBackground={setBackground}
+            onBack={() => { setResultStep("identify"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+            onCollect={() => handleCollect(false)}
+            onCollectAndScan={() => handleCollect(true)}
+            collecting={collecting}
+            canUseAi={!needsKey}
+            onSpriteSaved={(_id, sprite, st = "ok") => setResult((r) => (r ? { ...r, sprite_image: sprite, sprite_status: st } : r))}
+          />
+        ) : (
           <ResultView
           result={result}
+          step={resultStep}
           collecting={collecting}
           owned={owned}
           setOwned={setOwned}
           onScanAgain={handleScanAgain}
           onAbandon={handleAbandon}
+          onGoRender={!user?.is_guest && !needsKey ? handleGoRender : undefined}
           onCollect={() => handleCollect(false)}
           onCollectAndScan={() => handleCollect(true)}
           notes={notes}
@@ -359,11 +378,11 @@ export default function ScanPage() {
           }}
           onSpriteSaved={(_id, sprite, st = "ok") => setResult((r) => (r ? { ...r, sprite_image: sprite, sprite_status: st } : r))}
         />
-        </>
+        )
       ) : status === "processing" ? (
         <ProcessingOverlay
           stage={scanStage}
-          showSprite={makeSprite}
+          showSprite={false}
           failed={!!scanError}
           errorMsg={scanError}
           onRetry={() => { setScanError(null); setStatus("idle"); }}
@@ -380,17 +399,6 @@ export default function ScanPage() {
             <div className="mt-6"><OwnKeyPrompt onAdd={() => navigate("/settings#ai-key")} /></div>
           ) : (
             <>
-              {captureMode === "scan" && !user?.is_guest && (
-                <SpriteToggle checked={makeSprite} onChange={setMakeSprite} locked={!!usage?.sprites_need_billing} />
-              )}
-              {captureMode === "scan" && !user?.is_guest && makeSprite && !usage?.sprites_need_billing && (
-                <>
-                  <div className="mt-6">
-                    <StylePicker value={artStyle} onChange={(s) => { setArtStyle(s); setLastStyle(s); }} />
-                  </div>
-                  <BackgroundPicker value={background} onChange={setBackground} />
-                </>
-              )}
               {!user?.is_guest && (
                 <SpotDateTime
                   source={spotSource}

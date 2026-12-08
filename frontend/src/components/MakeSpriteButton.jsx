@@ -9,7 +9,11 @@ const POLL_MS = 3000;
 const MAX_POLLS = 50;
 
 // "Make sprite" for a saved photo-only vehicle (runs on the user's own key).
-export default function MakeSpriteButton({ item, onSpriteSaved, onNeedsBilling }) {
+// Optionally renders in a chosen style/background (two-step flow's render step).
+export default function MakeSpriteButton({
+  item, onSpriteSaved, onNeedsBilling,
+  style, background, label, busyLabel, className, testid,
+}) {
   const { setUser } = useAuth();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(item.sprite_status === "generating");
@@ -25,7 +29,7 @@ export default function MakeSpriteButton({ item, onSpriteSaved, onNeedsBilling }
         const { data } = await api.get(`/garage/${item.id}`);
         if (data.sprite_image) {
           setBusy(false);
-          toast.success("Your sprite is ready!");
+          toast.success("Your art is ready!");
           setUser((u) => (u ? { ...u, sprites_need_billing: false } : u));
           onSpriteSaved?.(item.id, data.sprite_image);
           return;
@@ -46,7 +50,7 @@ export default function MakeSpriteButton({ item, onSpriteSaved, onNeedsBilling }
         }
         if (data.sprite_status === "failed") {
           setBusy(false);
-          toast.error("Couldn't draw this sprite. Please try again in a moment.");
+          toast.error("Couldn't draw this artwork. Please try again in a moment.");
           return;
         }
       } catch {
@@ -65,24 +69,29 @@ export default function MakeSpriteButton({ item, onSpriteSaved, onNeedsBilling }
   const start = async () => {
     setBusy(true);
     try {
-      await api.post(`/garage/${item.id}/sprite`);
+      const body = {};
+      if (style) body.style = style;
+      if (background && (background.mode !== "default" || (background.finish && background.finish !== "none"))) {
+        body.background = background;
+      }
+      await api.post(`/garage/${item.id}/sprite`, Object.keys(body).length ? body : undefined);
       poll();
     } catch (err) {
       setBusy(false);
       const d = err.response?.data?.detail;
-      toast.error(typeof d === "string" ? d : d?.message || "Couldn't start the sprite. Please try again.");
+      toast.error(typeof d === "string" ? d : d?.message || "Couldn't start the art. Please try again.");
     }
   };
 
   return (
     <button
-      data-testid="info-make-sprite-btn"
+      data-testid={testid || "info-make-sprite-btn"}
       onClick={start}
       disabled={busy}
-      className="flex items-center gap-1.5 rounded-full border-2 border-b-4 border-primary/60 bg-primary px-4 py-1.5 font-fredoka text-xs font-semibold text-primary-foreground transition-transform duration-150 hover:brightness-105 active:translate-y-1 active:border-b-2 disabled:opacity-70"
+      className={className || "flex items-center gap-1.5 rounded-full border-2 border-b-4 border-primary/60 bg-primary px-4 py-1.5 font-fredoka text-xs font-semibold text-primary-foreground transition-transform duration-150 hover:brightness-105 active:translate-y-1 active:border-b-2 disabled:opacity-70"}
     >
-      {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
-      {busy ? "Drawing your sprite…" : "Make sprite"}
+      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
+      {busy ? (busyLabel || "Drawing your sprite…") : (label || "Make sprite")}
     </button>
   );
 }

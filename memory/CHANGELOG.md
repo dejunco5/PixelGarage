@@ -2,6 +2,15 @@
 
 # Changelog
 
+## 2026-12-08 — Two-step scan: Identify, then (optional) Render art (web + backend)
+Split the scan flow into two deliberate steps per user's spec (optional render, two distinct screens, no quick shortcut).
+- **Scan is now identify-only**: `ScanPage` sends `make_sprite=false`; the Style + Background pickers and the make-sprite toggle were removed from the pre-scan screen. Recognition is fast/cheap; no image spend at scan time.
+- **Screen 1 (ResultView, "identify")**: shows the identified vehicle with editable make/model/year/colour/trim, traits, notes, own-toggle, and actions: **Render art →**, Collect (photo-only), Collect & Scan Another. The "Render art" entry is hidden for keyless users (can't render) and for demo/guests.
+- **Screen 2 (new `RenderStep`)**: Style + Background pickers + a prominent **Render art** button (reuses the existing `/garage/{id}/sprite` render-later endpoint), then the before/after art + regenerate/remove (`SpriteControls`) + save/share/wallpaper + Collect. A back button returns to details.
+- **Edits reflect in the art**: going to the render step persists detail edits via a new `PATCH /garage/{id}/details` (uncollected-only; 400 if already collected) so the render uses the corrected make/model.
+- **Backend**: `make_sprite_later` now parses style/background/hint on the FIRST render too (not just regenerate); `MakeSpriteButton` accepts `style`/`background`/`label`/`className`. No change to AI spend — recognition and render were already two separate calls; rendering can now be skipped entirely.
+- Verified: frontend compiles; manual-entry → identify → **photo-only collect** works end-to-end with no key (lands in Garage); new PATCH endpoint guards (404 missing / 400 locked); render entry correctly gated for keyless. NOT verified (needs a member Gemini key, as with all image-gen): identify-only AI scan, the render-step pickers/button, and actual generation — user has a key and can test the full flow.
+
 ## 2026-12-08 — Fix: chosen art style ignored on scan (fell back to pixel art) (backend)
 Root cause: `routes/scan.py` `/recognize` parsed `req.style` but never copied it into the `req_data` dict handed to the background worker, so `req_data.get("style")` was always None → every initial scan rendered (and persisted) as pixel art regardless of the picker. Fix: added `"style": req.style` to `req_data`. The regenerate path was already correct. Verified: route compiles + reloads; style now reaches `generate_sprite` and `art_style` persistence. NOTE: rendered image still needs a member Gemini key to confirm visually (user has one — re-scan with Comic Ink selected).
 

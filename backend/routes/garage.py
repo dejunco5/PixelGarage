@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Depends, Query, Request
 from core.db import db
 from core.deps import current_user
 from core.ratelimit import enforce_ai_rate
-from models.schemas import CarRecord, NotesUpdate, CollectRequest, OwnedUpdate, SpriteRegenRequest
+from models.schemas import CarRecord, NotesUpdate, CollectRequest, OwnedUpdate, SpriteRegenRequest, DetailsUpdate
 from services.ai import strip_data_url, generate_vehicle_blurb
 from services.byok import decrypt_user_key
 from services.storage import store_value, fetch_remote_image
@@ -459,7 +459,10 @@ async def make_sprite_later(record_id: str, request: Request, regenerate: bool =
     # Regenerate options: validate the chosen background and moderate the free-text
     # scene prompt + refinement hint BEFORE dispatching the paid redraw.
     background, user_hint, style = None, None, None
-    if regenerate and opts:
+    # Options (style / background / refinement hint). Parsed for the FIRST render
+    # too (two-step flow: identify, then render with a chosen style), not only
+    # regenerate. Moderate any free-text BEFORE dispatching the paid draw.
+    if opts:
         if opts.background is not None:
             from services.backgrounds import validate_background
             from services.ai import moderate_scene_prompt
@@ -505,6 +508,35 @@ async def make_sprite_later(record_id: str, request: Request, regenerate: bool =
         _SPRITE_TASKS.add(task)
         task.add_done_callback(_SPRITE_TASKS.discard)
     return {"status": "generating"}
+
+
+@router.patch("/garage/{record_id}/details")
+async def update_details(record_id: str, req: DetailsUpdate, user: dict = Depends(current_user)):
+    """Persist quick make/model/year/colour/trim corrections to an UNCOLLECTED
+    spot — used in the two-step flow so the art render reflects the fixes."""
+    doc = await db.car_records.find_one(
+        {"id": record_id, "user_id": user["user_id"]}, {"_id": 0, "collected": 1}
+    )
+    if not doc:
+        raise HTTPException(status_code=404, detail="Record not found")
+    if doc.get("collected"):
+        raise HTTPException(status_code=400, detail="This spot is already collected and locked.")
+    edits = {}
+    if req.make is not None and req.make.strip():
+        edits["make"] = req.make.strip()[:60]
+    if req.model is not None and req.model.strip():
+        edits["model"] = req.model.strip()[:80]
+    if req.year is not None:
+        edits["year"] = req.year.strip()[:12] or None
+    if req.color is not None:
+        edits["color"] = req.color.strip()[:40] or None
+    if req.trim is not None:
+        edits["trim"] = req.trim.strip()[:60] or None
+    if edits:
+        await db.car_records.update_one(
+            {"id": record_id, "user_id": user["user_id"]}, {"$set": edits}
+        )
+    return {"status": "ok", **edits}
 
 
 @router.delete("/garage/{record_id}/sprite")
