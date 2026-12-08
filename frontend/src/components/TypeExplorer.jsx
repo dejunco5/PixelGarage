@@ -78,7 +78,7 @@ export default function TypeExplorer({ counts = {}, onViewAll }) {
                 <t.Icon className="h-6 w-6" />
               </span>
               <span className="font-fredoka text-sm font-semibold text-foreground">{t.label}</span>
-              <span className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
+              <span className="font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">
                 {has ? `${c} caught` : "not caught"}
               </span>
             </button>
@@ -120,7 +120,7 @@ export default function TypeExplorer({ counts = {}, onViewAll }) {
                   </span>
                   .
                 </p>
-                <p className="mt-1 flex items-center gap-1.5 font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
+                <p className="mt-1 flex items-center gap-1.5 font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
                   {next != null ? (
                     <>
                       <ArrowRight className="h-3.5 w-3.5 text-secondary" />

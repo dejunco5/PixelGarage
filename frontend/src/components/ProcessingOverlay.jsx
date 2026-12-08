@@ -94,7 +94,7 @@ export default function ProcessingOverlay({ stage = "checking", showSprite = tru
           <div className="mt-5 flex flex-col gap-1">
             <p
               data-testid="scan-elapsed"
-              className="font-vt323 text-base uppercase tracking-wider text-muted-foreground"
+              className="font-vt323 text-[14px] uppercase tracking-wider text-muted-foreground"
             >
               {elapsed}s elapsed
             </p>

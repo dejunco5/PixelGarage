@@ -197,7 +197,7 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
                 <p className="font-fredoka text-base font-semibold text-foreground">
                   {item.make} <span className="text-primary">{item.model}</span>
                 </p>
-                <p className="font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
+                <p className="font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
                   {[item.vehicle_type, item.year].filter(Boolean).join(" · ") || "—"}
                   {colorLivery && (
                     <span data-testid={`feed-color-${item.id}`} className="text-secondary"> · {colorLivery}</span>
@@ -274,7 +274,7 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
                 </span>
               )}
               <div className="min-w-0">
-                <p className="font-vt323 text-xs uppercase tracking-widest text-muted-foreground">
+                <p className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
                   Spotted by
                 </p>
                 <p
@@ -289,7 +289,7 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
             <RelativeDate
               iso={item.spotted_at || item.created_at}
               testid={`feed-date-rel-${item.id}`}
-              className="font-vt323 text-sm uppercase tracking-wider text-muted-foreground hover:text-foreground"
+              className="font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground hover:text-foreground"
             />
             {item.description && (
               <div className="relative min-h-0 flex-1 overflow-hidden">
@@ -307,7 +307,7 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
                       e.stopPropagation();
                       setShowFullDesc(true);
                     }}
-                    className="absolute bottom-0 right-0 z-10 rounded-tl-md bg-card pl-2 font-vt323 text-xs uppercase tracking-wider text-primary transition-colors hover:text-primary/70"
+                    className="absolute bottom-0 right-0 z-10 rounded-tl-md bg-card pl-2 font-vt323 text-[11px] uppercase tracking-wider text-primary transition-colors hover:text-primary/70"
                   >
                     more
                   </button>
@@ -370,13 +370,13 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
               ) : (
                 <div className="flex h-full flex-col items-center justify-center gap-1.5 text-muted-foreground">
                   <MapPin className="h-6 w-6" />
-                  <span className="font-vt323 text-sm uppercase tracking-wider">
+                  <span className="font-vt323 text-[13px] uppercase tracking-wider">
                     No location available
                   </span>
                 </div>
               )}
             </div>
-            <span className="flex items-center gap-1 truncate font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
+            <span className="flex items-center gap-1 truncate font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
               {hasLoc && <MapPin className="h-3 w-3 shrink-0" />}
               {placeText}
             </span>

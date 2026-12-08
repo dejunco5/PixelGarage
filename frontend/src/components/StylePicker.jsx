@@ -16,7 +16,7 @@ export default function StylePicker({ value, onChange, idPrefix = "style" }) {
   const active = value || "pixel_art";
   return (
     <div data-testid="style-picker">
-      <p className="mb-2 font-vt323 text-sm uppercase tracking-widest text-muted-foreground">Art style</p>
+      <p className="mb-2 font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">Art style</p>
       <div className="flex flex-wrap gap-2">
         {ART_STYLES.map((s) => {
           const on = active === s.id;

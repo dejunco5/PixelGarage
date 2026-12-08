@@ -153,7 +153,7 @@ export function ShareGarageDialog({ open, onOpenChange }) {
           </div>
         ) : (
           <div className="flex items-center justify-between gap-3 border-t-2 border-border/60 p-5">
-            <span className="font-vt323 text-base uppercase tracking-wider text-muted-foreground">
+            <span className="font-vt323 text-[14px] uppercase tracking-wider text-muted-foreground">
               {selected.length}/{MAX} selected
             </span>
             <button

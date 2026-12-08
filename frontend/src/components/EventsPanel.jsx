@@ -267,7 +267,7 @@ export default function EventsPanel({ autoHost = false }) {
                 </span>
                 <Radio className="h-4 w-4 text-primary" />
                 <h3 className="font-fredoka text-base font-bold text-foreground">Happening now</h3>
-                <span className="rounded-full bg-primary/15 px-2 py-0.5 font-vt323 text-xs uppercase tracking-widest text-primary">{happening.length} live</span>
+                <span className="rounded-full bg-primary/15 px-2 py-0.5 font-vt323 text-[11px] uppercase tracking-widest text-primary">{happening.length} live</span>
               </div>
               <div data-testid="events-happening-grid" className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 stagger-children">
                 {happening.map((ev) => (

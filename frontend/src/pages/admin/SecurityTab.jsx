@@ -110,7 +110,7 @@ export default function SecurityTab() {
             {autoBlock.auto_block_enabled && (
               <div className="mt-4 flex flex-wrap items-end gap-4 border-t-2 border-dashed border-border pt-4">
                 <label className="flex flex-col gap-1">
-                  <span className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground">Failed logins</span>
+                  <span className="font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">Failed logins</span>
                   <Input
                     data-testid="admin-autoblock-threshold"
                     type="number" min={2} max={1000}
@@ -120,7 +120,7 @@ export default function SecurityTab() {
                   />
                 </label>
                 <label className="flex flex-col gap-1">
-                  <span className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground">Within (minutes)</span>
+                  <span className="font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">Within (minutes)</span>
                   <Input
                     data-testid="admin-autoblock-window"
                     type="number" min={1} max={1440}
@@ -130,7 +130,7 @@ export default function SecurityTab() {
                   />
                 </label>
                 <label className="flex flex-col gap-1">
-                  <span className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground">Block for (hours)</span>
+                  <span className="font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">Block for (hours)</span>
                   <Input
                     data-testid="admin-autoblock-hours"
                     type="number" min={1} max={168}
@@ -162,7 +162,7 @@ export default function SecurityTab() {
                 >
                   <div className="mb-1 flex items-center gap-2 text-muted-foreground">
                     <Icon className="h-4 w-4" />
-                    <span className="font-vt323 text-xs uppercase tracking-wider">{meta.label}</span>
+                    <span className="font-vt323 text-[11px] uppercase tracking-wider">{meta.label}</span>
                   </div>
                   <p className="font-fredoka text-2xl font-bold text-foreground">{securitySummary[key] || 0}</p>
                 </div>

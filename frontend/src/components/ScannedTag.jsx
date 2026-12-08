@@ -7,7 +7,7 @@ export default function ScannedTag({ item, className = "", testid = "scanned-tag
     <span
       data-testid={testid}
       title="Identified by AI"
-      className={`inline-flex items-center gap-1 rounded-full border-2 border-border bg-card/90 px-2 py-0.5 font-vt323 text-sm uppercase tracking-wider text-secondary backdrop-blur-sm ${className}`}
+      className={`inline-flex items-center gap-1 rounded-full border-2 border-border bg-card/90 px-2 py-0.5 font-vt323 text-[13px] uppercase tracking-wider text-secondary backdrop-blur-sm ${className}`}
     >
       <ScanLine className="h-3 w-3" /> Scanned
     </span>

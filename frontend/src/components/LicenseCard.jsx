@@ -140,7 +140,7 @@ export default function LicenseCard({
             <Pencil className="h-3.5 w-3.5" /> Edit
           </button>
         ) : (
-          <span className="flex items-center gap-1.5 rounded-lg border-2 border-primary-foreground/40 px-2.5 py-1 font-vt323 text-xs uppercase tracking-widest">
+          <span className="flex items-center gap-1.5 rounded-lg border-2 border-primary-foreground/40 px-2.5 py-1 font-vt323 text-[11px] uppercase tracking-widest">
             <IdCard className="h-3.5 w-3.5" /> DL
           </span>
         )}

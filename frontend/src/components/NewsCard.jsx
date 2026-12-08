@@ -36,7 +36,7 @@ export default function NewsCard({ article }) {
       </div>
 
       <div className="min-w-0 flex-1 pr-6">
-        <div className="flex items-center justify-between gap-2 font-vt323 text-xs uppercase tracking-[0.15em] text-muted-foreground">
+        <div className="flex items-center justify-between gap-2 font-vt323 text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
           <span className="text-primary">{article.source}</span>
           {article.published_at && <span>{formatWhen(article.published_at)}</span>}
         </div>

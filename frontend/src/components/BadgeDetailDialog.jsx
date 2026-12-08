@@ -54,7 +54,7 @@ function UnlockedBy({ src, onNavigate }) {
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="font-vt323 text-xs uppercase tracking-widest text-muted-foreground">Unlocked by</p>
+        <p className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">Unlocked by</p>
         <p className="truncate font-nunito text-sm font-semibold text-foreground">{src.label}</p>
       </div>
       <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -84,7 +84,7 @@ export default function BadgeDetailDialog({ badge, open, onOpenChange, isMobile 
       </div>
       <div className="flex flex-col gap-1">
         <p className="font-vt323 text-3xl uppercase tracking-wider text-foreground">{badge.name}</p>
-        <span className="font-vt323 text-sm uppercase tracking-widest" style={{ color }}>
+        <span className="font-vt323 text-[13px] uppercase tracking-widest" style={{ color }}>
           {badge.tier} tier
         </span>
       </div>
@@ -92,7 +92,7 @@ export default function BadgeDetailDialog({ badge, open, onOpenChange, isMobile 
       <div className="mt-1 w-full rounded-2xl border border-dashed border-border bg-muted/40 px-4 py-3">
         {when ? (
           <>
-            <p className="font-vt323 text-xs uppercase tracking-widest text-muted-foreground">Unlocked</p>
+            <p className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">Unlocked</p>
             <p data-testid="badge-detail-unlocked" className="font-nunito text-sm font-semibold text-foreground">
               {when}
             </p>

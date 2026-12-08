@@ -48,9 +48,9 @@ function StatCard({ Icon, label, value, sub, testid }) {
       </div>
       <p className="truncate font-fredoka text-lg font-bold leading-tight text-foreground">{value}</p>
       {sub ? (
-        <p className="truncate font-vt323 text-xs uppercase tracking-wider text-secondary">{sub}</p>
+        <p className="truncate font-vt323 text-[11px] uppercase tracking-wider text-secondary">{sub}</p>
       ) : (
-        <p className="font-vt323 text-xs">&nbsp;</p>
+        <p className="font-vt323 text-[11px]">&nbsp;</p>
       )}
     </div>
   );
@@ -417,7 +417,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
             })}
           </div>
           {rarestType && communityTypes.length > 1 && (
-            <p className="mt-2 font-vt323 text-xs uppercase tracking-wider text-secondary">
+            <p className="mt-2 font-vt323 text-[11px] uppercase tracking-wider text-secondary">
               Rarest type: {rarestType.label} · only {rarestType.count} spotted
             </p>
           )}
@@ -462,7 +462,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
                       style={{ width: `${pct}%`, background: meta.swatch }}
                     />
                   </div>
-                  <span className="w-10 shrink-0 text-right font-vt323 text-xs text-muted-foreground">
+                  <span className="w-10 shrink-0 text-right font-vt323 text-[11px] text-muted-foreground">
                     {st.count}
                   </span>
                 </button>
@@ -567,13 +567,13 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
               <h3 className="font-fredoka text-lg font-bold leading-tight text-foreground">
                 {seasonal.label}
               </h3>
-              <p className="font-vt323 text-xs uppercase tracking-wider text-secondary">
+              <p className="font-vt323 text-[11px] uppercase tracking-wider text-secondary">
                 Limited-time board · ends when the holiday does
               </p>
             </div>
           </div>
           {seasonal.board.length === 0 ? (
-            <p className="py-4 text-center font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
+            <p className="py-4 text-center font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
               No entries yet — be the first to top it!
             </p>
           ) : (
@@ -618,7 +618,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
             </ol>
           )}
           {seasonal.me && (
-            <p data-testid="seasonal-lb-me" className="mt-3 text-center font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
+            <p data-testid="seasonal-lb-me" className="mt-3 text-center font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">
               You're #{seasonal.me.rank} · {seasonal.metric === "miles" ? formatDistance(seasonal.me.value) : seasonal.me.value}
             </p>
           )}
@@ -654,7 +654,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
         {!boards ? (
           <SkeletonRows count={5} />
         ) : rows.length === 0 ? (
-          <p className="py-6 text-center font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
+          <p className="py-6 text-center font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
             No rankings yet — be the first!
           </p>
         ) : (

@@ -156,11 +156,11 @@ export default function DependenciesTab() {
           {report && (
             <>
               {totalVulns > 0 && (
-                <span data-testid="deps-vuln-total" className="ml-1 rounded-full bg-destructive px-2 py-0.5 font-vt323 text-xs uppercase tracking-wider text-white">
+                <span data-testid="deps-vuln-total" className="ml-1 rounded-full bg-destructive px-2 py-0.5 font-vt323 text-[11px] uppercase tracking-wider text-white">
                   {totalVulns} vuln{totalVulns === 1 ? "" : "s"}
                 </span>
               )}
-              <span data-testid="deps-updates-total" className={`ml-1 rounded-full px-2 py-0.5 font-vt323 text-xs uppercase tracking-wider ${totalUpdates > 0 ? "bg-amber-500/15 text-amber-600" : "bg-emerald-500/15 text-emerald-600"}`}>
+              <span data-testid="deps-updates-total" className={`ml-1 rounded-full px-2 py-0.5 font-vt323 text-[11px] uppercase tracking-wider ${totalUpdates > 0 ? "bg-amber-500/15 text-amber-600" : "bg-emerald-500/15 text-emerald-600"}`}>
                 {totalUpdates > 0 ? `${totalUpdates} updates` : "all current"}
               </span>
             </>

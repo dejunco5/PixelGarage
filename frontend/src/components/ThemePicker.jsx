@@ -49,7 +49,7 @@ export default function ThemePicker({ value, onChange, auto = false, lightTheme,
   return (
     <div data-testid="theme-picker" className="space-y-3">
       <div>
-        <div className="mb-1.5 flex items-center gap-1.5 font-vt323 text-xs uppercase tracking-widest text-muted-foreground">
+        <div className="mb-1.5 flex items-center gap-1.5 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
           <Sun className="h-3.5 w-3.5" /> Light
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -59,7 +59,7 @@ export default function ThemePicker({ value, onChange, auto = false, lightTheme,
         </div>
       </div>
       <div>
-        <div className="mb-1.5 flex items-center gap-1.5 font-vt323 text-xs uppercase tracking-widest text-muted-foreground">
+        <div className="mb-1.5 flex items-center gap-1.5 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
           <Moon className="h-3.5 w-3.5" /> Dark
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -70,7 +70,7 @@ export default function ThemePicker({ value, onChange, auto = false, lightTheme,
       </div>
       {seasonal.length > 0 && (
         <div data-testid="theme-seasonal-section">
-          <div className="mb-1.5 flex items-center gap-1.5 font-vt323 text-xs uppercase tracking-widest text-primary">
+          <div className="mb-1.5 flex items-center gap-1.5 font-vt323 text-[11px] uppercase tracking-widest text-primary">
             <PartyPopper className="h-3.5 w-3.5" /> Seasonal
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -82,7 +82,7 @@ export default function ThemePicker({ value, onChange, auto = false, lightTheme,
       )}
       {secret.length > 0 && (
         <div data-testid="theme-secret-section">
-          <div className="mb-1.5 flex items-center gap-1.5 font-vt323 text-xs uppercase tracking-widest text-primary">
+          <div className="mb-1.5 flex items-center gap-1.5 font-vt323 text-[11px] uppercase tracking-widest text-primary">
             <Sparkles className="h-3.5 w-3.5" /> Secret
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">

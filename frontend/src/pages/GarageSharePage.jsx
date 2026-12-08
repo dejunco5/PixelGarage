@@ -74,7 +74,7 @@ export default function GarageSharePage() {
               {data.owner_name ? `${data.owner_name}'s ` : ""}
               <span className="text-primary">garage</span>
             </h1>
-            <div className="flex flex-wrap justify-center gap-2 font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
+            <div className="flex flex-wrap justify-center gap-2 font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
               <span className="flex items-center gap-1 rounded-full border-2 border-border bg-card px-3 py-1">
                 <Sparkles className="h-3.5 w-3.5" /> {data.total_sprites} {data.total_sprites === 1 ? "artwork" : "artworks"}
               </span>

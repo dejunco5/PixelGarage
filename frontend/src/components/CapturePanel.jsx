@@ -256,7 +256,7 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
           >
             <Loader2 className="h-10 w-10 animate-spin text-primary" />
             <p className="font-fredoka text-xl font-semibold text-foreground">Processing photo…</p>
-            <p className="font-vt323 text-base uppercase tracking-widest text-muted-foreground">
+            <p className="font-vt323 text-[14px] uppercase tracking-widest text-muted-foreground">
               Converting for preview
             </p>
           </div>
@@ -318,7 +318,7 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
             <p className="font-fredoka text-xl font-semibold text-foreground">
               {IS_IOS ? "Tap to take or choose a photo" : "Drop a photo or click"}
             </p>
-            <p className="font-vt323 text-base uppercase tracking-widest text-muted-foreground">
+            <p className="font-vt323 text-[14px] uppercase tracking-widest text-muted-foreground">
               {IS_IOS ? "Camera · Photo Library" : "JPG · PNG · WEBP"}
             </p>
             <input
@@ -341,7 +341,7 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
             <p className="font-fredoka text-xl font-semibold text-foreground">
               Open your camera
             </p>
-            <p className="font-vt323 text-base uppercase tracking-widest text-muted-foreground">
+            <p className="font-vt323 text-[14px] uppercase tracking-widest text-muted-foreground">
               Native controls · zoom · flash · focus
             </p>
             <button

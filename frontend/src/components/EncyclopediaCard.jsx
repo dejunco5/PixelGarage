@@ -42,7 +42,7 @@ export default function EncyclopediaCard({ entry }) {
       </div>
 
       <div className="p-3">
-        <div className="flex items-center gap-1.5 font-vt323 text-xs uppercase tracking-[0.15em] text-primary">
+        <div className="flex items-center gap-1.5 font-vt323 text-[11px] uppercase tracking-[0.15em] text-primary">
           <TypeIcon className="h-3.5 w-3.5" /> {entry.vehicle_type}
         </div>
         <h3 className="mt-1 font-fredoka text-base font-bold leading-tight text-foreground">

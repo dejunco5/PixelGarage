@@ -91,7 +91,7 @@ export default function HolidaysTab() {
                       {isActive && (
                         <span
                           data-testid={`admin-holiday-active-${h.id}`}
-                          className="flex items-center gap-1 rounded-full border-2 border-primary/50 bg-primary/10 px-2.5 py-0.5 font-vt323 text-xs uppercase tracking-wider text-primary"
+                          className="flex items-center gap-1 rounded-full border-2 border-primary/50 bg-primary/10 px-2.5 py-0.5 font-vt323 text-[11px] uppercase tracking-wider text-primary"
                         >
                           <Sparkles className="h-3 w-3" /> Live now
                         </span>

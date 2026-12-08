@@ -14,13 +14,13 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
     >
       <div className="flex items-center justify-between gap-2 border-b-2 border-foreground/10 bg-muted/40 px-4 py-2">
         <span
-          className="inline-flex items-center gap-1.5 font-vt323 text-xs uppercase tracking-[0.15em]"
+          className="inline-flex items-center gap-1.5 font-vt323 text-[11px] uppercase tracking-[0.15em]"
           style={{ color: "hsl(var(--event-pin))" }}
         >
           <TypeIcon className="h-3.5 w-3.5" style={{ color: "hsl(var(--event-pin))" }} />
           {event.type}
         </span>
-        <span className="flex items-center gap-1.5 font-vt323 text-xs uppercase tracking-widest text-muted-foreground">
+        <span className="flex items-center gap-1.5 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
           <Calendar className="h-3.5 w-3.5" /> {eventDateBadge(start, event.event_tz)} · {eventTime(start, event.event_tz)}
         </span>
       </div>

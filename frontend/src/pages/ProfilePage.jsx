@@ -39,7 +39,7 @@ function StatTile({ icon: Icon, label, value, onClick, testid, badgeCount = 0, h
       <span className={`font-fredoka font-bold tracking-tight text-foreground ${hero ? "text-4xl" : "text-2xl"}`}>
         {value}
       </span>
-      <span className="flex items-center gap-1 font-vt323 text-base uppercase tracking-wider text-muted-foreground">
+      <span className="flex items-center gap-1 font-vt323 text-[14px] uppercase tracking-wider text-muted-foreground">
         {label}
         {onClick && <span className="text-primary">›</span>}
       </span>

@@ -35,7 +35,7 @@ function Spec({ label, value, testid, Icon, accent }) {
       className={`card-cozy relative p-3 ${Icon ? "pr-9" : ""} ${accent ? "border-primary border-l-4 ring-2 ring-primary/25" : ""}`}
     >
       {Icon && <Icon data-testid={testid ? `${testid}-icon` : undefined} className="absolute right-3 top-3 h-4 w-4 text-primary/90" />}
-      <p className="font-vt323 text-base uppercase tracking-wider text-primary">{label}</p>
+      <p className="font-vt323 text-[14px] uppercase tracking-wider text-primary">{label}</p>
       <p className="mt-1 font-fredoka text-sm font-semibold text-foreground">{value}</p>
     </div>
   );
@@ -482,7 +482,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
 
         <ScannedTag item={item} className="mt-2" testid="info-scanned-tag" />
 
-        <p data-testid="info-spotted" className="mt-2 font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
+        <p data-testid="info-spotted" className="mt-2 font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
           Spotted{" "}
           <RelativeDate
             iso={item.spotted_at || item.created_at}
@@ -526,7 +526,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
         {(genLabel || rangeLabel) && (
           <span
             data-testid="info-generation"
-            className="mt-2 inline-block rounded-full border-2 border-border bg-card px-3 py-1 font-vt323 text-sm uppercase tracking-wider text-muted-foreground"
+            className="mt-2 inline-block rounded-full border-2 border-border bg-card px-3 py-1 font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground"
           >
             {[genLabel, rangeLabel].filter(Boolean).join(" · ")}
           </span>
@@ -536,7 +536,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
         {generationsCollected >= 2 && (
           <span
             data-testid="info-generations-collected"
-            className="mt-2 ml-2 inline-flex items-center gap-1.5 rounded-full border-2 border-primary/50 bg-primary/10 px-3 py-1 font-vt323 text-sm uppercase tracking-wider text-primary"
+            className="mt-2 ml-2 inline-flex items-center gap-1.5 rounded-full border-2 border-primary/50 bg-primary/10 px-3 py-1 font-vt323 text-[13px] uppercase tracking-wider text-primary"
           >
             <GitBranch className="h-3.5 w-3.5" />{`${generationsCollected} generations collected`}
           </span>
@@ -718,7 +718,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
             <div className="mt-10" data-testid="info-traits">
               <div className="mb-3 flex items-center gap-2">
                 <Tag className="h-4 w-4 text-secondary" />
-                <span className="font-vt323 text-base uppercase tracking-widest text-secondary">Traits</span>
+                <span className="font-vt323 text-[14px] uppercase tracking-widest text-secondary">Traits</span>
               </div>
               <VehicleTraitChips traits={savedTraits} />
             </div>
@@ -727,7 +727,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
           <div className="mt-10" data-testid="info-traits">
             <div className="mb-3 flex items-center gap-2">
               <Tag className="h-4 w-4 text-secondary" />
-              <span className="font-vt323 text-base uppercase tracking-widest text-secondary">Traits</span>
+              <span className="font-vt323 text-[14px] uppercase tracking-widest text-secondary">Traits</span>
             </div>
             <VehicleTraitSelector
               value={traitDraft}
@@ -774,10 +774,10 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
                       iso={r.driven_at || r.created_at}
                       dateOnly
                       testid={`vehicle-route-date-${r.id}`}
-                      className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground hover:text-foreground"
+                      className="font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground hover:text-foreground"
                     />
                   </span>
-                  <span className="flex shrink-0 items-center gap-2 font-vt323 text-xs uppercase tracking-wider text-primary">
+                  <span className="flex shrink-0 items-center gap-2 font-vt323 text-[11px] uppercase tracking-wider text-primary">
                     <RouteIcon className="h-3.5 w-3.5" /> {formatDistance(r.distance_km)}
                     {r.duration_sec != null && (
                       <>

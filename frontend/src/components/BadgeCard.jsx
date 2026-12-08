@@ -53,7 +53,7 @@ export default function BadgeCard({ badge, mystery = false, isNew = false, onSel
         <p className="font-nunito text-xs leading-snug text-muted-foreground">
           Keep scanning to reveal this badge.
         </p>
-        <span className="mt-1 font-vt323 text-sm uppercase tracking-widest text-muted-foreground">
+        <span className="mt-1 font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">
           locked
         </span>
       </div>
@@ -109,14 +109,14 @@ export default function BadgeCard({ badge, mystery = false, isNew = false, onSel
       </p>
       {earned ? (
         <span
-          className="mt-1 font-vt323 text-sm uppercase tracking-widest"
+          className="mt-1 font-vt323 text-[13px] uppercase tracking-widest"
           style={{ color }}
         >
           {badge.tier} · unlocked
         </span>
       ) : inProgress ? (
         <div className="mt-1 w-full" data-testid={`badge-progress-${badge.id}`}>
-          <div className="mb-1 flex items-center justify-between font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
+          <div className="mb-1 flex items-center justify-between font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">
             <span>{Math.min(p.current, p.target)}/{p.target}</span>
             <span>{pct}%</span>
           </div>
@@ -128,7 +128,7 @@ export default function BadgeCard({ badge, mystery = false, isNew = false, onSel
           </div>
         </div>
       ) : (
-        <span className="mt-1 font-vt323 text-sm uppercase tracking-widest text-muted-foreground">
+        <span className="mt-1 font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">
           locked
         </span>
       )}

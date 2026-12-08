@@ -385,7 +385,7 @@ export default function Layout() {
         <Outlet />
       </main>
 
-      <footer className="relative z-10 border-t-2 border-border py-6 pb-32 text-center font-vt323 text-base uppercase tracking-widest text-muted-foreground md:pb-6">
+      <footer className="relative z-10 border-t-2 border-border py-6 pb-32 text-center font-vt323 text-[14px] uppercase tracking-widest text-muted-foreground md:pb-6">
         <SocialLinks className="mb-5" />
         Recognition and artwork generation powered by Gemini Vision + Nano Banana
         <span className="mt-2 block px-4 text-xs normal-case tracking-normal">

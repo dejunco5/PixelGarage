@@ -64,7 +64,7 @@ export default function FilterSortMenu({ sections, activeCount = 0, testid = "fi
     <div className="space-y-5">
       {sections.map((section) => (
         <div key={section.key} data-testid={`${testid}-section-${section.key}`}>
-          <p className="mb-2 font-vt323 text-xs uppercase tracking-widest text-muted-foreground">
+          <p className="mb-2 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
             {section.label}
           </p>
           <div className="flex flex-wrap gap-2">

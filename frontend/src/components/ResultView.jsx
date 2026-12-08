@@ -19,7 +19,7 @@ import { BeforeAfterSlider } from "@/components/BeforeAfterSlider";
 
 const Stat = ({ label, value }) => (
   <div className="card-cozy p-3">
-    <p className="font-vt323 text-base uppercase tracking-wider text-primary">
+    <p className="font-vt323 text-[14px] uppercase tracking-wider text-primary">
       {label}
     </p>
     <p className="mt-1 font-fredoka text-sm font-semibold text-foreground">
@@ -226,7 +226,7 @@ export default function ResultView({
       <div className="mx-auto max-w-3xl">
         {result.sprite_image && result.original_image && !unknown ? (
           <>
-            <p className="mb-2 font-vt323 text-base uppercase tracking-widest text-muted-foreground">
+            <p className="mb-2 font-vt323 text-[14px] uppercase tracking-widest text-muted-foreground">
               slide to reveal your artwork
             </p>
             <BeforeAfterSlider
@@ -243,7 +243,7 @@ export default function ResultView({
           </>
         ) : (
           <div>
-            <p className="mb-2 font-vt323 text-base uppercase tracking-widest text-muted-foreground">
+            <p className="mb-2 font-vt323 text-[14px] uppercase tracking-widest text-muted-foreground">
               {result.sprite_image ? "rendered artwork" : "source photo"}
             </p>
             <div className="card-cozy relative mx-auto max-w-md overflow-hidden p-0">
@@ -265,7 +265,7 @@ export default function ResultView({
               {!result.sprite_image && !result.original_image && (
                 <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 p-8 text-center">
                   <Car className="h-10 w-10 text-muted-foreground" />
-                  <p className="font-vt323 text-base uppercase tracking-widest text-muted-foreground">
+                  <p className="font-vt323 text-[14px] uppercase tracking-widest text-muted-foreground">
                     {unknown ? "Not a rideable vehicle — no artwork" : "Artwork unavailable"}
                   </p>
                 </div>
@@ -377,7 +377,7 @@ export default function ResultView({
           {editing && (
             <div data-testid="edit-details-form" className="card-cozy mt-3 grid grid-cols-1 gap-3 p-4 sm:grid-cols-3">
               <label className="flex flex-col gap-1">
-                <span className="font-vt323 text-sm uppercase tracking-wider text-primary">Make</span>
+                <span className="font-vt323 text-[13px] uppercase tracking-wider text-primary">Make</span>
                 <input
                   data-testid="edit-make"
                   value={result.make || ""}
@@ -387,7 +387,7 @@ export default function ResultView({
                 />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="font-vt323 text-sm uppercase tracking-wider text-primary">Model</span>
+                <span className="font-vt323 text-[13px] uppercase tracking-wider text-primary">Model</span>
                 <input
                   data-testid="edit-model"
                   value={result.model || ""}
@@ -397,7 +397,7 @@ export default function ResultView({
                 />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="font-vt323 text-sm uppercase tracking-wider text-primary">Year</span>
+                <span className="font-vt323 text-[13px] uppercase tracking-wider text-primary">Year</span>
                 <input
                   data-testid="edit-year"
                   value={result.year || ""}
@@ -408,7 +408,7 @@ export default function ResultView({
                 />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="font-vt323 text-sm uppercase tracking-wider text-primary">Colour</span>
+                <span className="font-vt323 text-[13px] uppercase tracking-wider text-primary">Colour</span>
                 <input
                   data-testid="edit-color"
                   value={result.color || ""}
@@ -419,7 +419,7 @@ export default function ResultView({
                 />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="font-vt323 text-sm uppercase tracking-wider text-primary">Trim</span>
+                <span className="font-vt323 text-[13px] uppercase tracking-wider text-primary">Trim</span>
                 <input
                   data-testid="edit-trim"
                   value={result.trim || ""}

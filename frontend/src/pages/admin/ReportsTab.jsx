@@ -110,7 +110,7 @@ export default function ReportsTab() {
                 >
                   <div className="mb-2 flex flex-wrap items-center gap-2">
                     <Badge tone="secondary">{r.target_type}</Badge>
-                    <span className="flex items-center gap-1 rounded-full border-2 border-destructive/50 bg-destructive/10 px-2.5 py-0.5 font-vt323 text-xs uppercase tracking-wider text-destructive">
+                    <span className="flex items-center gap-1 rounded-full border-2 border-destructive/50 bg-destructive/10 px-2.5 py-0.5 font-vt323 text-[11px] uppercase tracking-wider text-destructive">
                       <Flag className="h-3 w-3" /> {r.count} report{r.count > 1 ? "s" : ""}
                     </span>
                     <span className="font-nunito text-xs text-muted-foreground">last {r.last_reported ? new Date(r.last_reported).toLocaleDateString() : ""}</span>

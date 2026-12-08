@@ -94,7 +94,7 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
           <p className="font-fredoka text-base font-semibold text-foreground">
             {item.make} <span className="text-primary">{item.model}</span>
           </p>
-          <p className="font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
+          <p className="font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
             {[item.vehicle_type, item.year].filter(Boolean).join(" · ") || "—"}
             {colorLivery && (
               <span data-testid={`gallery-color-${item.id}`} className="text-secondary"> · {colorLivery}</span>
@@ -134,10 +134,10 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
           <RelativeDate
             iso={item.spotted_at || item.created_at}
             testid={`gallery-date-rel-${item.id}`}
-            className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground hover:text-foreground"
+            className="font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground hover:text-foreground"
           />
           {hasLoc && (
-            <span className="flex items-center gap-1 font-vt323 text-xs uppercase tracking-wider text-secondary">
+            <span className="flex items-center gap-1 font-vt323 text-[11px] uppercase tracking-wider text-secondary">
               <MapPin className="h-3 w-3 shrink-0" />
               {locationText}
             </span>

@@ -50,7 +50,7 @@ function RoutePopup({ r }) {
       >
         {r.name}
       </span>
-      <p className="mt-0.5 flex items-center gap-2 font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
+      <p className="mt-0.5 flex items-center gap-2 font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">
         <RouteIcon className="h-3 w-3 text-primary" /> {formatDistance(r.distance_km)}
         {r.duration_sec != null && (
           <>
@@ -59,7 +59,7 @@ function RoutePopup({ r }) {
         )}
       </p>
       {r.weather?.temp_c != null && (
-        <p className="mt-0.5 flex items-center gap-1.5 font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
+        <p className="mt-0.5 flex items-center gap-1.5 font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">
           <WeatherIcon className="h-3 w-3 text-primary" /> {formatTemp(r.weather.temp_c)}
           {r.weather.label && <span className="normal-case">· {r.weather.label}</span>}
         </p>
@@ -190,7 +190,7 @@ function EventPopup({ ev, onOpen }) {
         )}
       </div>
       <p className="mt-1 font-fredoka text-sm font-bold leading-tight text-foreground hover:text-primary">{ev.title}</p>
-      <p className="mt-1 flex items-center gap-1.5 font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
+      <p className="mt-1 flex items-center gap-1.5 font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">
         <CalendarDays className="h-3 w-3 text-primary" /> {eventDateBadge(ev.start_at, ev.event_tz)} · {eventTime(ev.start_at, ev.event_tz)}
       </p>
       <span className="mt-2 inline-flex items-center gap-1 font-fredoka text-xs font-semibold text-primary">
@@ -532,7 +532,7 @@ export default function MapPage() {
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[hsl(var(--route-pin))]/20 text-[hsl(var(--route-pin))]">
               <Flame className="h-4 w-4" />
             </span>
-            <p className="font-vt323 text-xs uppercase tracking-widest text-[hsl(var(--route-pin))]">
+            <p className="font-vt323 text-[11px] uppercase tracking-widest text-[hsl(var(--route-pin))]">
               Trending routes{trending[0]?.this_week ? " · this week" : ""}
             </p>
           </div>

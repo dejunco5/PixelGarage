@@ -71,7 +71,7 @@ export default function NotFoundPage() {
               className="h-28 w-40 object-contain sm:h-32 sm:w-48"
             />
           </button>
-          <p className="font-vt323 text-sm uppercase tracking-widest text-muted-foreground">
+          <p className="font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">
             You found a wild{" "}
             <span className="text-foreground">
               {[current.make, current.model].filter(Boolean).join(" ") || "artwork"}

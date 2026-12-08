@@ -19,7 +19,7 @@ import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/u
 
 const inputCls =
   "w-full min-w-0 rounded-xl border-2 border-border bg-background px-3 py-2.5 font-nunito text-sm text-foreground outline-none focus:border-primary";
-const labelCls = "font-vt323 text-sm uppercase tracking-widest text-muted-foreground";
+const labelCls = "font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground";
 const MOBILE_QUERY = "(max-width: 767px)";
 
 export default function EventForm({ open, onOpenChange, event, onSaved }) {

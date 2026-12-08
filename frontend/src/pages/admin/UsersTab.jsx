@@ -161,7 +161,7 @@ export default function UsersTab() {
           )}
           {segment !== "all" && (
             <div data-testid="admin-segment-active" className="mb-4 flex items-center gap-2">
-              <span className="font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
+              <span className="font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
                 Filtered to {segment === "admins" ? "Admins" : segment === "own_key" ? "Own AI key" : "Supporters"}
               </span>
               <button
@@ -229,7 +229,7 @@ export default function UsersTab() {
                     {(u.is_owner || u.is_bootstrap) && (
                       <span
                         data-testid={`admin-owner-badge-${u.user_id}`}
-                        className="rounded-full border-2 px-2.5 py-0.5 font-vt323 text-xs uppercase tracking-wider"
+                        className="rounded-full border-2 px-2.5 py-0.5 font-vt323 text-[11px] uppercase tracking-wider"
                         style={{ borderColor: "rgba(139,92,246,0.5)", background: "rgba(139,92,246,0.12)", color: "#7c3aed" }}
                       >
                         <Gem className="mr-1 inline h-3 w-3 align-[-1px]" />Owner
@@ -240,7 +240,7 @@ export default function UsersTab() {
                       <span
                         data-testid={`admin-byok-badge-${u.user_id}`}
                         title="Using their own Gemini API key — exempt from the monthly scan limit"
-                        className="rounded-full border-2 px-2.5 py-0.5 font-vt323 text-xs uppercase tracking-wider"
+                        className="rounded-full border-2 px-2.5 py-0.5 font-vt323 text-[11px] uppercase tracking-wider"
                         style={{ borderColor: "rgba(16,185,129,0.5)", background: "rgba(16,185,129,0.12)", color: "#059669" }}
                       >
                         <KeyRound className="mr-1 inline h-3 w-3 align-[-1px]" />BYOK
@@ -249,7 +249,7 @@ export default function UsersTab() {
                     {u.is_locked && (
                       <span
                         data-testid={`admin-locked-badge-${u.user_id}`}
-                        className="rounded-full border-2 border-destructive/50 bg-destructive/10 px-2.5 py-0.5 font-vt323 text-xs uppercase tracking-wider text-destructive"
+                        className="rounded-full border-2 border-destructive/50 bg-destructive/10 px-2.5 py-0.5 font-vt323 text-[11px] uppercase tracking-wider text-destructive"
                       >
                         <Lock className="mr-1 inline h-3 w-3 align-[-1px]" />Locked
                       </span>
@@ -258,7 +258,7 @@ export default function UsersTab() {
                       <span className="flex items-center gap-1.5">
                         <span
                           data-testid={`admin-supporter-badge-${u.user_id}`}
-                          className="rounded-full border-2 px-2.5 py-0.5 font-vt323 text-xs uppercase tracking-wider"
+                          className="rounded-full border-2 px-2.5 py-0.5 font-vt323 text-[11px] uppercase tracking-wider"
                           style={{ borderColor: "rgba(245,179,1,0.55)", background: "rgba(245,179,1,0.14)", color: "#b07d00" }}
                         >
                           <Heart className="mr-1 inline h-3 w-3 align-[-1px]" />Supporter

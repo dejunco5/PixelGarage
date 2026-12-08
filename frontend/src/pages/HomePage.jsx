@@ -18,7 +18,7 @@ function ChoiceCard({ to, testid, Icon, tag, title, prompt, cta }) {
         <Icon className="h-7 w-7" />
       </span>
       <div className="space-y-1">
-        <span className="font-vt323 text-sm uppercase tracking-widest text-primary">{tag}</span>
+        <span className="font-vt323 text-[13px] uppercase tracking-widest text-primary">{tag}</span>
         <h2 className="font-fredoka text-2xl font-bold leading-tight text-foreground">{title}</h2>
       </div>
       <p className="font-nunito text-base text-muted-foreground">{prompt}</p>

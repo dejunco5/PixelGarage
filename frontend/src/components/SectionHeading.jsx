@@ -6,7 +6,7 @@ export function SectionHeading({ eyebrow, title, Icon, accent = "primary", testi
   const color = accent === "secondary" ? "text-secondary" : "text-primary";
   return (
     <div data-testid={testid} className="flex flex-col gap-0.5">
-      <span className="font-vt323 text-base uppercase tracking-widest text-muted-foreground">
+      <span className="font-vt323 text-[14px] uppercase tracking-widest text-muted-foreground">
         {eyebrow}
       </span>
       <div className="flex items-center gap-2.5">

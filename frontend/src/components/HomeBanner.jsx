@@ -99,7 +99,7 @@ export default function HomeBanner({ firstName }) {
 
       {/* Welcome greeting */}
       <div className="relative z-30 flex flex-col">
-        <span className="mb-3 inline-flex w-fit items-center gap-2 rounded-full border-2 border-border bg-secondary/15 px-3 py-1 font-vt323 text-xs uppercase tracking-widest text-secondary">
+        <span className="mb-3 inline-flex w-fit items-center gap-2 rounded-full border-2 border-border bg-secondary/15 px-3 py-1 font-vt323 text-[11px] uppercase tracking-widest text-secondary">
           <Sparkles className="h-3.5 w-3.5" /> {greeting.badge}
         </span>
         <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-5xl">

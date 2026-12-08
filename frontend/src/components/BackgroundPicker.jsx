@@ -183,7 +183,7 @@ export default function BackgroundPicker({ value, onChange }) {
     <div className="space-y-6">
       {/* BACKGROUND */}
       <div>
-        <p className="mb-2 font-vt323 text-sm uppercase tracking-widest text-muted-foreground">1 · Background</p>
+        <p className="mb-2 font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">1 · Background</p>
         <Tabs value={mode} onValueChange={setMode}>
           <TabsList className="flex h-auto flex-wrap justify-start gap-2 bg-transparent p-0">
             {BG_MODES.map(({ key, label, Icon }) => (
@@ -218,7 +218,7 @@ export default function BackgroundPicker({ value, onChange }) {
                 </label>
                 {recentColors.length > 0 && (
                   <div data-testid="bg-recent-colors">
-                    <p className="mb-1.5 font-vt323 text-xs uppercase tracking-widest text-muted-foreground">Recent</p>
+                    <p className="mb-1.5 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">Recent</p>
                     <div className="flex flex-wrap gap-2">
                       {recentColors.map((c) => (
                         <button key={c} type="button" data-testid={`bg-recent-color-${c.replace("#", "")}`}
@@ -248,7 +248,7 @@ export default function BackgroundPicker({ value, onChange }) {
                 </button>
                 {recentGrads.length > 0 && (
                   <div data-testid="bg-recent-gradients" className="mt-1">
-                    <p className="mb-1.5 font-vt323 text-xs uppercase tracking-widest text-muted-foreground">Recent</p>
+                    <p className="mb-1.5 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">Recent</p>
                     <div className="flex flex-wrap gap-2">
                       {recentGrads.map((g, i) => (
                         <button key={`${g.top}-${g.bottom}-${i}`} type="button" data-testid={`bg-recent-gradient-${i}`}
@@ -281,7 +281,7 @@ export default function BackgroundPicker({ value, onChange }) {
           <TabsContent value="scene" className="mt-4 space-y-4">
             {popular.length > 0 && (
               <div>
-                <p className="mb-2 flex items-center gap-1.5 font-vt323 text-sm uppercase tracking-widest text-secondary"><Flame className="h-3.5 w-3.5" /> Popular</p>
+                <p className="mb-2 flex items-center gap-1.5 font-vt323 text-[13px] uppercase tracking-widest text-secondary"><Flame className="h-3.5 w-3.5" /> Popular</p>
                 <div className="flex flex-wrap gap-2">
                   {popular.map((p) => {
                     const active = (setting || null) === (p.setting || null) && (vibe || null) === (p.vibe || null);
@@ -302,7 +302,7 @@ export default function BackgroundPicker({ value, onChange }) {
               </div>
             )}
             <div>
-              <p className="mb-2 font-vt323 text-sm uppercase tracking-widest text-secondary">Setting</p>
+              <p className="mb-2 font-vt323 text-[13px] uppercase tracking-widest text-secondary">Setting</p>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {SETTINGS.map((s) => (
                   <Tile key={s.key} testid={`bg-setting-${s.key}`} active={setting === s.key}
@@ -312,7 +312,7 @@ export default function BackgroundPicker({ value, onChange }) {
               </div>
             </div>
             <div>
-              <p className="mb-2 font-vt323 text-sm uppercase tracking-widest text-secondary">Vibe</p>
+              <p className="mb-2 font-vt323 text-[13px] uppercase tracking-widest text-secondary">Vibe</p>
               <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
                 {VIBES.map((v) => (
                   <Tile key={v.key} testid={`bg-vibe-${v.key}`} active={vibe === v.key}
@@ -342,7 +342,7 @@ export default function BackgroundPicker({ value, onChange }) {
               <CollapsibleContent className="mt-3 space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <p className="mb-2 font-vt323 text-sm uppercase tracking-widest text-secondary">Time of day</p>
+                    <p className="mb-2 font-vt323 text-[13px] uppercase tracking-widest text-secondary">Time of day</p>
                     <div className="flex flex-wrap gap-2">
                       {TOD.map((t) => (
                         <Chip key={t.key} testid={`bg-tod-${t.key}`} active={tod === t.key} onClick={() => setTod(tod === t.key ? null : t.key)}>{t.label}</Chip>
@@ -350,7 +350,7 @@ export default function BackgroundPicker({ value, onChange }) {
                     </div>
                   </div>
                   <div>
-                    <p className="mb-2 font-vt323 text-sm uppercase tracking-widest text-secondary">Weather</p>
+                    <p className="mb-2 font-vt323 text-[13px] uppercase tracking-widest text-secondary">Weather</p>
                     <div className="flex flex-wrap gap-2">
                       {WEATHER.map((w) => (
                         <Chip key={w.key} testid={`bg-weather-${w.key}`} active={weather === w.key} onClick={() => setWeather(weather === w.key ? null : w.key)}>{w.label}</Chip>
@@ -363,7 +363,7 @@ export default function BackgroundPicker({ value, onChange }) {
           </TabsContent>
 
           <TabsContent value="custom" className="mt-4">
-            <label htmlFor="bg-custom-prompt" className="mb-2 block font-vt323 text-sm uppercase tracking-widest text-secondary">Describe your background</label>
+            <label htmlFor="bg-custom-prompt" className="mb-2 block font-vt323 text-[13px] uppercase tracking-widest text-secondary">Describe your background</label>
             <textarea id="bg-custom-prompt" data-testid="bg-scene-prompt" value={prompt}
               onChange={(e) => setPrompt(e.target.value.slice(0, MAX_PROMPT))} rows={3} maxLength={MAX_PROMPT}
               placeholder="e.g. a neon-lit diner in the rain, a peach-to-lavender sunset gradient, or a bold tartan pattern"
@@ -378,7 +378,7 @@ export default function BackgroundPicker({ value, onChange }) {
 
       {/* FINISH */}
       <div className="border-t-2 border-dashed border-border/60 pt-5">
-        <p className="mb-2 font-vt323 text-sm uppercase tracking-widest text-muted-foreground">2 · Finish</p>
+        <p className="mb-2 font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">2 · Finish</p>
         <div className="flex flex-wrap gap-2">
           {FINISHES.map(({ key, label, Icon }) => (
             <button key={key} type="button" data-testid={`bg-finish-${key}`} onClick={() => setFinish(key)}
@@ -411,7 +411,7 @@ export default function BackgroundPicker({ value, onChange }) {
       <div className="flex items-center gap-3">
         <span className="h-10 w-10 shrink-0 rounded-xl border-2 border-border" style={triggerStyle} />
         <div>
-          <p className="font-vt323 text-xs uppercase tracking-widest text-muted-foreground">Artwork background</p>
+          <p className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">Artwork background</p>
           <p className="font-fredoka text-sm font-bold text-foreground" data-testid="bg-summary">{summary}</p>
         </div>
       </div>

@@ -77,7 +77,7 @@ export function CopyKeyArt() {
 export function PasteArt() {
   return (
     <BrowserFrame url="pixelgarage.net/settings" testid="guide-art-paste">
-      <span className="font-vt323 text-base uppercase tracking-widest text-secondary">AI &amp; API</span>
+      <span className="font-vt323 text-[14px] uppercase tracking-widest text-secondary">AI &amp; API</span>
       <div className="mt-2 rounded-xl border-2 border-border bg-background px-3 py-2 font-mono text-xs text-muted-foreground">
         Paste your Gemini API key
       </div>

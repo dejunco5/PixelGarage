@@ -397,7 +397,7 @@ ${trkpts}
             className="w-full resize-y rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
           />
           <div className="mt-3">
-            <p className="mb-2 font-vt323 text-xs uppercase tracking-widest text-muted-foreground">Vibe tags</p>
+            <p className="mb-2 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">Vibe tags</p>
             <RouteTagSelector value={tagsSel} onChange={setTagsSel} />
           </div>
           <div className="mt-3 flex items-center justify-between gap-3">

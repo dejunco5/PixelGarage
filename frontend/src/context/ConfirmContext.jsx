@@ -144,7 +144,7 @@ export function ConfirmProvider({ children }) {
             {holdToConfirm && (
               <p
                 data-testid="confirm-hold-hint"
-                className="mt-4 font-vt323 text-sm uppercase tracking-wider text-destructive"
+                className="mt-4 font-vt323 text-[13px] uppercase tracking-wider text-destructive"
               >
                 Press &amp; hold the button for {Math.round(holdMs / 1000)} seconds to confirm
               </p>

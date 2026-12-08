@@ -239,7 +239,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
             </div>
             {specialAvatars.length > 0 && (
               <div className="mt-1 flex flex-col gap-2 rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 p-3">
-                <span className="flex items-center gap-1.5 font-vt323 text-xs uppercase tracking-widest text-primary">
+                <span className="flex items-center gap-1.5 font-vt323 text-[11px] uppercase tracking-widest text-primary">
                   <Sparkles className="h-3.5 w-3.5" /> Special avatars
                 </span>
                 <div className="flex flex-wrap gap-2.5">
@@ -310,7 +310,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <span className={label}>Bio</span>
-              <span className="font-vt323 text-xs uppercase tracking-wider text-muted-foreground">
+              <span className="font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">
                 {bio.length}/250
               </span>
             </div>

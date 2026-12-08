@@ -98,12 +98,12 @@ export default function StylePromptTab() {
       {data && (
         <div className="space-y-3">
           <div className="rounded-xl border-2 border-border bg-card p-3">
-            <p className="font-vt323 text-xs uppercase tracking-widest text-muted-foreground">System persona</p>
+            <p className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">System persona</p>
             <p data-testid="preview-system" className="mt-1 font-nunito text-sm text-foreground">{data.system}</p>
           </div>
           <div className="rounded-xl border-2 border-border bg-card">
             <div className="flex items-center justify-between border-b-2 border-border px-3 py-2">
-              <p className="font-vt323 text-xs uppercase tracking-widest text-muted-foreground">
+              <p className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
                 Prompt ({data.prompt?.length || 0} chars)
               </p>
               <button

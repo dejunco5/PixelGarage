@@ -101,7 +101,7 @@ export default function RenderStep({
           <>
             {result.original_image ? (
               <>
-                <p className="mb-2 font-vt323 text-base uppercase tracking-widest text-muted-foreground">slide to reveal your art</p>
+                <p className="mb-2 font-vt323 text-[14px] uppercase tracking-widest text-muted-foreground">slide to reveal your art</p>
                 <BeforeAfterSlider
                   className="mx-auto max-w-md"
                   before={mediaUrl(result.original_image)}

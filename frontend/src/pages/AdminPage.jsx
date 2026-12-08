@@ -100,7 +100,7 @@ export default function AdminPage() {
         {TAB_GROUPS.map((group, gi) => (
           <div key={group.label || `pinned-${gi}`} className="flex flex-wrap items-center gap-2">
             {group.label && (
-              <span className="mr-1 font-vt323 text-xs uppercase tracking-widest text-muted-foreground">
+              <span className="mr-1 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
                 {group.label}
               </span>
             )}

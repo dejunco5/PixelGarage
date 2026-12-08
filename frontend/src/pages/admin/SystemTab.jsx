@@ -161,7 +161,7 @@ export default function SystemTab() {
                       <span className="font-nunito text-sm text-muted-foreground">
                         <span data-testid="storage-used" className="font-bold text-foreground">{fmtBytes(storage.used_bytes)}</span>
                         {" of "}{fmtBytes(storage.total_bytes)} used
-                        <span className={`ml-2 font-vt323 text-xs uppercase tracking-wider ${storage.percent >= 90 ? "text-destructive" : storage.percent >= 75 ? "text-amber-600" : "text-emerald-600"}`}>{storage.percent}%</span>
+                        <span className={`ml-2 font-vt323 text-[11px] uppercase tracking-wider ${storage.percent >= 90 ? "text-destructive" : storage.percent >= 75 ? "text-amber-600" : "text-emerald-600"}`}>{storage.percent}%</span>
                       </span>
                     ) : (
                       <span className="font-nunito text-xs text-muted-foreground">No capacity reference — set <span className="font-mono">DB_QUOTA_MB</span></span>
@@ -216,7 +216,7 @@ export default function SystemTab() {
                           <span data-testid="objstore-used" className="font-bold text-foreground">{fmtBytes(storage.object_storage.total_bytes)}</span>
                           {storage.object_storage.total_capacity ? <span className="text-muted-foreground"> of {fmtBytes(storage.object_storage.total_capacity)}</span> : <span className="text-muted-foreground"> used</span>}
                           {storage.object_storage.percent != null && (
-                            <span className={`ml-2 font-vt323 text-xs uppercase tracking-wider ${storage.object_storage.percent >= 90 ? "text-destructive" : storage.object_storage.percent >= 75 ? "text-amber-600" : "text-emerald-600"}`}>{storage.object_storage.percent}%</span>
+                            <span className={`ml-2 font-vt323 text-[11px] uppercase tracking-wider ${storage.object_storage.percent >= 90 ? "text-destructive" : storage.object_storage.percent >= 75 ? "text-amber-600" : "text-emerald-600"}`}>{storage.object_storage.percent}%</span>
                           )}
                         </span>
                       </div>
@@ -297,7 +297,7 @@ export default function SystemTab() {
                           </div>
                           <div className={`flex items-center gap-1.5 ${s.tone}`}>
                             <StatusIcon className="h-4 w-4" />
-                            <span className="font-vt323 text-xs uppercase tracking-wider">{s.label}</span>
+                            <span className="font-vt323 text-[11px] uppercase tracking-wider">{s.label}</span>
                             {it.latency_ms != null && it.status !== "not_configured" && (
                               <span className="ml-auto font-nunito text-[11px] text-muted-foreground">{it.latency_ms} ms</span>
                             )}
@@ -323,7 +323,7 @@ export default function SystemTab() {
                     <div className="flex flex-wrap items-center gap-2">
                       <AlertTriangle className={`h-4 w-4 ${e.severity === "critical" ? "text-destructive" : "text-amber-500"}`} />
                       <span className="font-fredoka text-sm font-semibold text-foreground">{e.subject}</span>
-                      {e.severity === "critical" && <span className="rounded-full border-2 border-destructive/40 bg-destructive/10 px-2 py-0.5 font-vt323 text-xs uppercase tracking-wider text-destructive">critical</span>}
+                      {e.severity === "critical" && <span className="rounded-full border-2 border-destructive/40 bg-destructive/10 px-2 py-0.5 font-vt323 text-[11px] uppercase tracking-wider text-destructive">critical</span>}
                       <span className="font-nunito text-xs text-muted-foreground">{e.created_at ? new Date(e.created_at).toLocaleString() : ""}</span>
                     </div>
                     {e.detail && <pre className="mt-1.5 overflow-x-auto whitespace-pre-wrap break-all font-mono text-xs text-muted-foreground">{JSON.stringify(e.detail)}</pre>}

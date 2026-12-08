@@ -10,7 +10,7 @@ const input = "w-full rounded-xl border-2 border-border bg-card px-3 py-2 font-n
 function Field({ label, children }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="font-vt323 text-sm uppercase tracking-widest text-muted-foreground">{label}</span>
+      <span className="font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">{label}</span>
       {children}
     </label>
   );

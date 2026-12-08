@@ -18,7 +18,7 @@ const TYPE_ICONS = {
 function Spec({ label, value }) {
   return (
     <div className="card-cozy p-3">
-      <p className="font-vt323 text-base uppercase tracking-wider text-primary">{label}</p>
+      <p className="font-vt323 text-[14px] uppercase tracking-wider text-primary">{label}</p>
       <p className="mt-1 font-fredoka text-sm font-semibold text-foreground">{value}</p>
     </div>
   );
@@ -94,7 +94,7 @@ export default function EncyclopediaDetailPage() {
           </h1>
 
           {(entry.generation || entry.trim || entry.year_range) && (
-            <span className="mt-2 inline-block rounded-full border-2 border-border bg-card px-3 py-1 font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
+            <span className="mt-2 inline-block rounded-full border-2 border-border bg-card px-3 py-1 font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
               {[entry.generation, entry.trim, entry.year_range].filter(Boolean).join(" · ")}
             </span>
           )}

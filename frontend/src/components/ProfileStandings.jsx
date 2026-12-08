@@ -52,7 +52,7 @@ export default function ProfileStandings({ userId, isSelf = true }) {
       <img src={mediaUrl(v.sprite_image || v.original_image)} alt={v.label} className="h-12 w-16 shrink-0 rounded-lg object-cover" />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-fredoka text-sm font-semibold text-foreground">{v.label}</span>
-        <span className="flex items-center gap-1 font-vt323 text-sm uppercase tracking-wide text-primary">
+        <span className="flex items-center gap-1 font-vt323 text-[13px] uppercase tracking-wide text-primary">
           {kind === "rarest" ? (
             <><Gem className="h-3.5 w-3.5" /> Rarest{v.count != null ? ` · ${v.count <= 1 ? "only 1" : v.count} spotted` : ""}</>
           ) : (
@@ -130,20 +130,20 @@ export default function ProfileStandings({ userId, isSelf = true }) {
                     onClick={() => navigate(`/feed?view=discover&panel=leaderboards&lb=${meta.id}&t=${Date.now()}`)}
                     className="flex flex-col gap-1 rounded-xl border-2 border-border bg-card p-3 text-left transition-transform duration-150 hover:-translate-y-0.5"
                   >
-                    <span className="flex items-center gap-1.5 font-vt323 text-xs uppercase tracking-widest text-muted-foreground">
+                    <span className="flex items-center gap-1.5 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
                       <meta.Icon className="h-3.5 w-3.5 text-primary" /> {meta.label}
                     </span>
                     {ranked ? (
                       <>
                         <span className="font-fredoka text-2xl font-bold leading-none text-foreground">#{entry.rank}</span>
-                        <span className="truncate font-vt323 text-sm uppercase tracking-wide text-secondary">
+                        <span className="truncate font-vt323 text-[13px] uppercase tracking-wide text-secondary">
                           {valueLabel(meta, entry.value)}
                         </span>
                       </>
                     ) : (
                       <>
                         <span className="font-fredoka text-lg font-bold leading-tight text-muted-foreground">Unranked</span>
-                        <span className="font-vt323 text-sm">&nbsp;</span>
+                        <span className="font-vt323 text-[13px]">&nbsp;</span>
                       </>
                     )}
                   </button>

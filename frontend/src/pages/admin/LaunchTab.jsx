@@ -74,7 +74,7 @@ export default function LaunchTab() {
 
       {groups.map((group) => (
         <div key={group} className="space-y-2">
-          <h3 className="font-vt323 text-sm uppercase tracking-widest text-muted-foreground">{group}</h3>
+          <h3 className="font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">{group}</h3>
           {items.filter((i) => i.group === group).map((item) => (
             <button
               key={item.id}

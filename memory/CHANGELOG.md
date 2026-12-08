@@ -2817,3 +2817,7 @@ Remaining (not built — needs your action): PUSH NOTIFICATIONS require Firebase
 
 ## 2026-12-08 — Spotlight card matches other cards
 - Changed the "this week's spotlight" card from the translucent bg-secondary/5 + border-b-4 surface to the standard card-cozy surface (opaque bg-card, border-border, chunky shadow), keeping its accent icon/text. Now consistent with every other card.
+
+## 2026-12-08 — Right-sized Space Mono labels
+- Space Mono renders ~1px larger than the old VT323 at the same size, so reduced the label tiers wherever font-vt323 is used (56 files, scoped to those elements only): text-base→14px, text-sm→13px, text-xs→11px, text-[11px]→10px; left text-[10px] and smaller alone.
+- Verified via screenshots (Home + Community Discover): labels read comfortably, no wrapping/layout breakage, hierarchy preserved.

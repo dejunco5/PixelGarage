@@ -78,7 +78,7 @@ export function Badge({ children, tone = "muted" }) {
     muted: "border-border bg-card text-muted-foreground",
   };
   return (
-    <span className={`rounded-full border-2 px-2.5 py-0.5 font-vt323 text-xs uppercase tracking-wider ${tones[tone]}`}>
+    <span className={`rounded-full border-2 px-2.5 py-0.5 font-vt323 text-[11px] uppercase tracking-wider ${tones[tone]}`}>
       {children}
     </span>
   );
@@ -129,7 +129,7 @@ export function StatCard({ Icon, label, value, testid, trend, onClick, active })
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-fredoka text-2xl font-bold leading-none text-foreground">{value ?? "—"}</p>
-          <p className="mt-1 truncate font-vt323 text-xs uppercase tracking-wider text-muted-foreground">{label}</p>
+          <p className="mt-1 truncate font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">{label}</p>
         </div>
       </div>
       {trend && trend.length >= 2 && (

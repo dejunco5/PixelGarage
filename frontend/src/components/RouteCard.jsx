@@ -98,7 +98,7 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
           )}
         </div>
 
-        <div className="flex flex-col gap-1.5 font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
+        <div className="flex flex-col gap-1.5 font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
           <span className="flex items-center gap-2">
             <RouteIcon className="h-3.5 w-3.5 text-primary" />
             <span className="text-foreground">{formatDistance(r.distance_km)}</span>

@@ -292,7 +292,7 @@ export default function PublicProfilePage() {
                     className="h-full w-full object-cover"
                   />
                 </div>
-                <span className="w-full truncate text-center font-vt323 text-xs uppercase leading-tight tracking-wider text-muted-foreground">
+                <span className="w-full truncate text-center font-vt323 text-[11px] uppercase leading-tight tracking-wider text-muted-foreground">
                   {v.make} {v.model}
                 </span>
               </div>
@@ -331,7 +331,7 @@ export default function PublicProfilePage() {
                   >
                     <Icon className="h-7 w-7" />
                   </div>
-                  <span className="font-vt323 text-sm uppercase leading-tight tracking-wider text-foreground">
+                  <span className="font-vt323 text-[13px] uppercase leading-tight tracking-wider text-foreground">
                     {b.name}
                   </span>
                 </div>

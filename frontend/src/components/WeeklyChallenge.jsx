@@ -96,7 +96,7 @@ export default function WeeklyChallenge({ compact = false, className = "" }) {
             <Icon className="h-6 w-6" />
           </span>
           <div>
-            <span className="font-vt323 text-sm uppercase tracking-widest text-primary">
+            <span className="font-vt323 text-[13px] uppercase tracking-widest text-primary">
               Weekly community challenge
             </span>
             <h3 data-testid="challenge-title" className="font-fredoka text-xl font-bold leading-tight text-foreground">
@@ -107,7 +107,7 @@ export default function WeeklyChallenge({ compact = false, className = "" }) {
         </div>
         <span
           data-testid="challenge-timeleft"
-          className="hidden shrink-0 rounded-full border-2 border-border bg-card px-2.5 py-1 font-vt323 text-xs uppercase tracking-wider text-muted-foreground sm:inline-block"
+          className="hidden shrink-0 rounded-full border-2 border-border bg-card px-2.5 py-1 font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground sm:inline-block"
         >
           {timeLeft(data.ends_at)}
         </span>

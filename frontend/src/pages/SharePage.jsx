@@ -72,7 +72,7 @@ export default function SharePage() {
         />
 
         <div className="card-cozy mt-8 p-6">
-            <p className="font-vt323 text-base uppercase tracking-widest text-secondary">
+            <p className="font-vt323 text-[14px] uppercase tracking-widest text-secondary">
               {data.owner_name ? `Collected by ${data.owner_name}` : "Collected on Art Garage"}
             </p>
             <h1
@@ -81,7 +81,7 @@ export default function SharePage() {
             >
               {data.make} <span className="text-primary">{data.model}</span>
             </h1>
-            <div className="mt-3 flex flex-wrap gap-2 font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
+            <div className="mt-3 flex flex-wrap gap-2 font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
               {data.year && <span className="rounded-full border-2 border-border bg-card px-3 py-1">{data.year}</span>}
               {data.vehicle_type && <span className="rounded-full border-2 border-border bg-card px-3 py-1">{data.vehicle_type}</span>}
               {data.color && <span className="rounded-full border-2 border-border bg-card px-3 py-1">{data.color}</span>}
