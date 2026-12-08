@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-08 — Garage: Save sprite / Save photo on collected vehicles (web)
+Added "Save sprite" and "Save photo" buttons to the Garage vehicle detail overlay (`VehicleInfoOverlay`), beside the existing Share/Scan actions, reusing `lib/download.js` (`downloadImage` + `vehicleFilename`). Each shows the transient "Saved ✓" confirmation (`savedKind` state, resets on carousel move). Non-guests only. Verified (browser): both buttons render on a collected vehicle; Save photo → "Saved ✓".
+Note (native share sheet): the app ALREADY uses it — `ShareSpriteButton.tryNativeImageShare` calls `navigator.share({ files: [...] })` (Web Share API L2) with the sprite's Polaroid image on mobile, falling back to the desktop share menu when file-sharing isn't supported. No change needed.
+
 ## 2026-12-08 — Capture: save sprite + "Saved ✓" confirmation (web)
 - **Save Sprite:** one-tap "Save Sprite" button next to "Share Sprite" on the result screen downloads the finished pixel sprite (`save-sprite-btn`). New `lib/download.js` `downloadImage()` (fetches remote/R2 URLs as a blob so the download name sticks cross-origin; data URLs download directly) + `vehicleFilename()` for a friendly name like `2019-ford-f-150-sprite.png`.
 - **Saved ✓ confirmation:** after any photo download (manual Save photo or auto-save), a transient green "Saved" badge shows on the capture preview and the button swaps to "Saved ✓" for ~2.5s; the Save Sprite button shows the same "Saved ✓" state. `CapturePanel` save logic refactored to a `savePhoto` helper driving the badge.
