@@ -524,15 +524,55 @@ async def moderate_scene_prompt(text: str, api_key: Optional[str] = None) -> tup
 
 
 
+async def describe_style_from_reference(style_ref_b64: str, api_key: Optional[str] = None) -> str:
+    """Vision pass: describe ONLY the artistic STYLE of a user-supplied reference
+    image, never its content. The resulting prose is injected into the sprite
+    prompt so the IMAGE model gets a concrete textual style directive (which it
+    follows far more reliably than an abstract 'match the second image's style').
+    Returns "" on any failure so the render still proceeds with the generic clause."""
+    system_message = (
+        "You are an art director writing a SHORT, concrete style directive. You describe ONLY how an image "
+        "is rendered — its medium and technique — and NEVER its subject matter, objects, scene or composition."
+    )
+    prompt = (
+        "In 1-2 SHORT sentences, write a concrete art-style directive that another artist could follow to "
+        "reproduce the exact LOOK of this image on a COMPLETELY DIFFERENT subject. Name the medium/technique "
+        "(e.g. 'loose impressionist oil painting', 'watercolour wash', 'graphite sketch', 'pop-art screen "
+        "print'), then the key visual traits: brushwork/linework and edge quality, shading, the colour "
+        "palette (dominant hues, saturation, warm/cool), and any surface texture (canvas, paper grain, "
+        "halftone dots). Be punchy and directive, like a prompt — not an analytical essay. "
+        "ABSOLUTE RULE: do NOT describe, name or hint at ANY object, subject, vehicle, person, place, scene "
+        "or composition shown — write only about HOW it is painted/drawn, never WHAT it depicts. "
+        "Return plain prose only, no preamble, labels or quotes."
+    )
+    try:
+        small = await asyncio.to_thread(downscale_for_llm, strip_data_url(style_ref_b64))
+        resp = await generate_text(
+            model_google=GOOGLE_VISION_MODEL,
+            system=system_message,
+            prompt=prompt,
+            images=[(small, "image/jpeg")],
+            temperature=0.2,
+            api_key=api_key,
+        )
+        return (resp if isinstance(resp, str) else str(resp)).strip().strip('"').strip()
+    except Exception as e:
+        logger.error(f"Style-reference description failed (continuing without it): {e}")
+        return ""
+
+
 def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Optional[str] = None,
                         has_plate: bool = False, has_logo_image: bool = False,
-                        user_hint: Optional[str] = None, has_style_ref: bool = False) -> tuple[str, str]:
+                        user_hint: Optional[str] = None, has_style_ref: bool = False,
+                        style_ref_desc: Optional[str] = None) -> tuple[str, str]:
     """Assemble the (prompt, system persona) for a vehicle artwork render.
 
     Pure text, no network — the single source of truth shared by generate_sprite
     and the admin per-style prompt preview. `has_style_ref` means a user-supplied
     STYLE reference image is passed as the SECOND image: match only its artistic
-    look, never its content."""
+    look, never its content. `style_ref_desc` is an optional textual description of
+    that reference's style (from describe_style_from_reference) — when present it is
+    embedded so the image model follows a concrete style directive."""
     from services.backgrounds import build_background_clause
     from services.styles import resolve_style
 
@@ -545,25 +585,33 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
     # 1. EXACT VEHICLE / FIDELITY
     fidelity_clause = (
         f"Reproduce the SPECIFIC {vt} shown in the reference photo — NOT a generic {vt}: match its exact body "
-        f"shape, proportions and stance, its exact paint colour and finish (gloss, matte or metallic, including "
-        f"any two-tone), and its distinctive details such as wheel/rim design, spoiler or body kit, roof type "
-        f"(e.g. coupe vs convertible), grille and headlight/taillight shapes. Faithfully render its real badges, "
-        f"decals, sponsor markings and livery lettering. Do NOT add features it doesn't have or omit ones it "
-        f"clearly does."
+        f"shape, proportions and stance, its paint colour (including any two-tone), and its distinctive details "
+        f"such as wheel/rim design, spoiler or body kit, roof type (e.g. coupe vs convertible), grille and "
+        f"headlight/taillight shapes. Faithfully render its real badges, decals, sponsor markings and livery "
+        f"lettering. Do NOT add features it doesn't have or omit ones it clearly does. Render its surface in the "
+        f"chosen ART STYLE, not as a photograph."
     )
 
     # 2. ART STYLE (from the selected style; pixel art is the default)
     style_clause = st["style_clause"]
-    if has_style_ref:
-        # A user-supplied STYLE reference image is passed as the SECOND image.
-        # Transfer ONLY its artistic look — never its content.
+    if has_style_ref and (style_ref_desc or "").strip():
+        # Custom style: use the concise style directive derived from the user's
+        # reference image (vision pass) exactly like a built-in preset clause. The
+        # reference image itself is NOT sent to the image model, so no content can
+        # leak — only this textual look is applied.
         style_clause = (
-            "Reproduce the ARTISTIC STYLE of the SECOND reference image ONLY — its medium, linework, brush or "
-            "pencil texture, shading technique, colour-palette treatment and overall finish. CRITICAL: the "
-            "second image is a STYLE SAMPLE, not content — do NOT copy, trace, include or be influenced by ANY "
-            "of its actual subjects, objects, vehicles, people, scenery, background, logos, text or composition. "
-            "Apply ONLY its look to THIS vehicle from the FIRST photo, keeping the vehicle's real colours, "
-            "proportions and form clearly readable."
+            f"{(style_ref_desc or '').strip()} Render the vehicle fully in this style — clearly a hand-made "
+            f"illustration/painting, NOT a photograph or a lightly-filtered photo — while keeping the vehicle's "
+            f"real colours, proportions and form clearly readable."
+        )
+    elif has_style_ref:
+        # Fallback when the vision description failed: lean on the attached sample.
+        style_clause = (
+            "Reproduce the ARTISTIC STYLE of the reference sample ONLY — its medium, linework, brush or pencil "
+            "texture, shading technique, colour-palette treatment and overall finish — so the result is clearly "
+            "an illustration/painting, NOT a photograph. Do NOT copy or include ANY of its actual subjects, "
+            "objects, scenery, logos, text or composition; keep the vehicle's real colours, proportions and "
+            "form clearly readable."
         )
 
     # 3. ANGLE & FACING
@@ -651,13 +699,23 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
         style = DEFAULT_STYLE
     has_plate = bool(sanitize_plate_boxes(car.get("plate_boxes")))
 
+    # Describe the reference's artistic style in words first — the image model
+    # follows a concrete textual style directive far more reliably than an
+    # abstract "match the second image's style".
+    style_ref_desc = None
+    if has_style_ref:
+        style_ref_desc = await describe_style_from_reference(style_ref_b64, api_key=api_key)
+
     prompt, system = build_sprite_prompt(
         car, background or {"mode": "default"}, style=style,
         has_plate=has_plate, user_hint=user_hint, has_style_ref=has_style_ref,
+        style_ref_desc=style_ref_desc,
     )
+    # Only the vehicle photo goes to the image model. The user's style reference is
+    # NOT sent — its look is already captured as text (style_ref_desc) above — so the
+    # model can't copy any of the reference's actual content, and it stylises far more
+    # strongly (a second photo makes it anchor back to realism).
     sprite_inputs = [(image_b64, _guess_mime(image_b64))]
-    if style_ref_b64:
-        sprite_inputs.append((style_ref_b64, _guess_mime(style_ref_b64)))
     try:
         async with _AI_SEMAPHORE.slot():
             images = await generate_image(
