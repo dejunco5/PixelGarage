@@ -1,5 +1,13 @@
 # Changelog
 
+# Changelog
+
+## 2026-12-08 — Firm up per-style prompts + owner prompt preview (web + backend)
+- **Shared prompt builder**: extracted `build_sprite_prompt(...)` in `services/ai.py` as the single source of truth; `generate_sprite` now calls it.
+- **Removed pixel/sprite leakage** from shared clauses so non-pixel styles aren't nudged toward a sprite look: `_sprite_angle_clause` now says "artwork" (not "sprite"), and the glass/mirror highlights are style-driven ("in the same <style> style") instead of hardcoded "cel-shaded". Verified: watercolour/oil/comic/synthwave prompts contain no "sprite"/"cel-shaded"; pixel art legitimately still does via its own clause.
+- **Owner/admin prompt preview**: new `GET /api/admin/style-prompt-preview` (`require_admin`) returns the exact assembled prompt + persona for any style / background mode / plate state, for a sample vehicle — NO generation, NO Gemini credits. New admin tab **Content → Art Styles** (`pages/admin/StylePromptTab.jsx`) with style chips, bg/plate toggles, copy button.
+- Verified end-to-end (browser + curl, admin auth): all 5 styles return distinct ~4.4k-char prompts and the tab renders/switches correctly.
+
 ## 2026-12-08 — Multi-style artwork engine (Phase 1 of "Art Garage" idea) (web + backend)
 Vehicles can now be rendered in **5 art styles**, with **Pixel Art kept as the default**. Styles: Pixel Art, Watercolour, Comic Ink, Oil Painting, Neon Synthwave. Name stays "PixelGarage" for now (rebrand deferred to a later phase per user).
 - **New** `backend/services/styles.py`: style registry (id, label, noun, short, persona, style_clause, bg_style). `resolve_style` / `normalize_style_id` (defaults to pixel_art).

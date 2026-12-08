@@ -14,6 +14,31 @@ from holidays import holiday_calendar, coverage_status, active_holiday
 router = APIRouter()
 
 
+@router.get("/admin/style-prompt-preview")
+async def style_prompt_preview(style: str = "pixel_art", bg_mode: str = "default",
+                               has_plate: bool = True, _: dict = Depends(require_admin)):
+    """Owner/admin tool: return the EXACT per-style artwork prompt that would be
+    sent to the image model (for a sample vehicle). No image is generated and no
+    Gemini credits are spent — this just assembles and returns the prompt text."""
+    from services.ai import build_sprite_prompt
+    from services.styles import STYLES, resolve_style, normalize_style_id
+    sid = normalize_style_id(style)
+    sample = {"vehicle_type": "Car", "year": "1994", "color": "classic red", "make": "Mazda", "model": "MX-5 Miata"}
+    bg = {"mode": "photo"} if bg_mode == "photo" else {"mode": "default"}
+    prompt, system = build_sprite_prompt(
+        sample, bg, style=sid, has_plate=has_plate,
+        has_logo_image=(has_plate and sid == "pixel_art"),
+    )
+    _ = resolve_style(sid)
+    return {
+        "style": sid,
+        "styles": [{"id": s["id"], "label": s["label"]} for s in STYLES.values()],
+        "system": system,
+        "prompt": prompt,
+        "sample_vehicle": f"{sample['year']} {sample['make']} {sample['model']}",
+    }
+
+
 @router.get("/admin/system-health")
 async def system_health(_: dict = Depends(require_admin)):
     """Operational snapshot for the admin System panel: Redis, DB pool/ping,

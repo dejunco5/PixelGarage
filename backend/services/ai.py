@@ -334,9 +334,9 @@ def _sprite_angle_clause(t: str) -> str:
     return (
         f"Render the {t} from the SAME camera angle, orientation and viewing direction as it "
         f"appears in the reference photo. Critically, preserve the exact LEFT/RIGHT facing "
-        f"direction: if the {t} faces left in the photo it MUST face left in the sprite, and if it "
+        f"direction: if the {t} faces left in the photo it MUST face left in the artwork, and if it "
         f"faces right it MUST face right. Do NOT mirror, flip, rotate or reverse it, and do not "
-        f"invent a new viewpoint — the sprite must point the same way the vehicle points in the "
+        f"invent a new viewpoint — the artwork must point the same way the vehicle points in the "
         f"original image. "
     )
 
@@ -524,9 +524,15 @@ async def moderate_scene_prompt(text: str, api_key: Optional[str] = None) -> tup
 
 
 
-async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] = None,
-                          card_meta: Optional[dict] = None, api_key: Optional[str] = None,
-                          user_hint: Optional[str] = None, style: Optional[str] = None) -> Optional[dict]:
+def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Optional[str] = None,
+                        has_plate: bool = False, has_logo_image: bool = False,
+                        user_hint: Optional[str] = None) -> tuple[str, str]:
+    """Assemble the (prompt, system persona) for a vehicle artwork render.
+
+    Pure text, no network — the single source of truth shared by generate_sprite
+    and the admin per-style prompt preview. `has_logo_image` means the real pixel
+    logo is supplied as a reference image (pixel art only); other styles describe
+    the emblem in their own art style instead."""
     from services.backgrounds import build_background_clause
     from services.styles import resolve_style
 
@@ -534,7 +540,6 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
     vtype = car.get("vehicle_type", "") or "vehicle"
     vt = vtype.lower()
     descriptor = f"{car.get('year','')} {car.get('color','')} {car.get('make','')} {car.get('model','')}".strip()
-
     framing_clause, background_clause = build_background_clause(vt, background or {"mode": "default"}, st["bg_style"])
 
     # 1. EXACT VEHICLE / FIDELITY
@@ -553,15 +558,9 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
     # 3. ANGLE & FACING
     angle_clause = _sprite_angle_clause(vt).strip()
 
-    # 5. LICENSE PLATE (conditional on detection)
-    pg_logo_b64 = None
-    has_plate = bool(sanitize_plate_boxes(car.get("plate_boxes")))
+    # 6. LICENSE PLATE (conditional on detection)
     if has_plate:
-        # Only the pixel-art style uses the real pixel logo reference image; other
-        # styles get a described emblem drawn in their own art style instead.
-        if st["id"] == "pixel_art":
-            pg_logo_b64 = await asyncio.to_thread(get_pg_logo_b64)
-        if pg_logo_b64:
+        if has_logo_image:
             logo_clause = (
                 "At the LEFT end of the plate, like a registration seal, place the PixelGarage logo EXACTLY as "
                 "shown in the SECOND reference image provided (a little pixel-art house/garage with a terracotta "
@@ -589,12 +588,12 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
             f"no plate at all."
         )
 
-    # 8 + 9. GLASS & MIRRORS (combined)
+    # 8. GLASS & MIRRORS (highlights follow the chosen art style, not a fixed look)
     glass_mirror_clause = (
-        "Render the glass — windshield and windows — as realistic stylized glass: tinted and reflective with "
-        "cel-shaded highlights and a subtle hint of interior (seats/dashboard) or sky reflection showing "
-        "through so it reads as real see-through glass, NOT flat opaque panels. Render the side mirrors as "
-        "solid body-coloured housings (at most a small reflective mirror face), NOT as tinted window glass."
+        f"Render the glass — windshield and windows — as stylised glass: tinted and reflective with highlights "
+        f"in the same {st['short']} style and a subtle hint of interior (seats/dashboard) or sky reflection "
+        f"showing through so it reads as real see-through glass, NOT flat opaque panels. Render the side mirrors "
+        f"as solid body-coloured housings (at most a small reflective mirror face), NOT as tinted window glass."
     )
 
     # Rules ordered by priority (lower number = higher priority).
@@ -625,6 +624,26 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
             f"10. USER REFINEMENT (honour only where it does NOT conflict with rules 1-9 — never change "
             f"the vehicle's identity, make or model): {user_hint}\n\nABOVE ALL:",
         )
+    return prompt, f"You are {st['persona']}."
+
+
+async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] = None,
+                          card_meta: Optional[dict] = None, api_key: Optional[str] = None,
+                          user_hint: Optional[str] = None, style: Optional[str] = None) -> Optional[dict]:
+    from services.styles import resolve_style
+
+    st = resolve_style(style)
+    # The real pixel logo reference image is ONLY used for pixel art; other styles
+    # describe the emblem in their own style instead.
+    pg_logo_b64 = None
+    has_plate = bool(sanitize_plate_boxes(car.get("plate_boxes")))
+    if has_plate and st["id"] == "pixel_art":
+        pg_logo_b64 = await asyncio.to_thread(get_pg_logo_b64)
+
+    prompt, system = build_sprite_prompt(
+        car, background or {"mode": "default"}, style=style,
+        has_plate=has_plate, has_logo_image=bool(pg_logo_b64), user_hint=user_hint,
+    )
     sprite_inputs = [(image_b64, _guess_mime(image_b64))]
     if pg_logo_b64:
         sprite_inputs.append((pg_logo_b64, "image/png"))
@@ -632,7 +651,7 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
         async with _AI_SEMAPHORE.slot():
             images = await generate_image(
                 model_google=GOOGLE_IMAGE_MODEL,
-                system=f"You are {st['persona']}.",
+                system=system,
                 prompt=prompt,
                 images=sprite_inputs,
                 api_key=api_key,

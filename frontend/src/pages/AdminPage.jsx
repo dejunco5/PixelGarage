@@ -14,6 +14,7 @@ import SecurityTab from "./admin/SecurityTab";
 import SystemTab from "./admin/SystemTab";
 import DependenciesTab from "./admin/DependenciesTab";
 import LaunchTab from "./admin/LaunchTab";
+import StylePromptTab from "./admin/StylePromptTab";
 
 const TAB_COMPONENTS = {
   overview: OverviewTab,
@@ -26,6 +27,7 @@ const TAB_COMPONENTS = {
   system: SystemTab,
   deps: DependenciesTab,
   launch: LaunchTab,
+  "art-styles": StylePromptTab,
 };
 
 const VALID_TAB_IDS = new Set(TAB_GROUPS.flatMap((g) => g.tabs.map((t) => t.id)));
