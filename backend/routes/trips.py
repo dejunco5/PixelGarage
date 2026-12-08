@@ -9,7 +9,7 @@ from core.deps import current_user, optional_user
 from core.feeds import route_filter, distance_km
 from models.schemas import RouteCreate, RouteNotesUpdate, RouteVisibilityUpdate
 from services.geo import path_distance_km, fetch_weather
-from services.gamification import apply_badges
+from services.gamification import apply_badges, route_trigger
 from services.quests import evaluate_quests
 from services.reactions import attach
 from services.notifications import notify_trending_route
@@ -123,7 +123,7 @@ async def create_route(req: RouteCreate, user: dict = Depends(current_user)):
     await db.routes.insert_one(doc)
     result = _public(doc)
     quest_res = await evaluate_quests(user, "route", doc)
-    _, new_badges, level_up = await apply_badges(user)
+    _, new_badges, level_up = await apply_badges(user, trigger=route_trigger(doc))
     result["new_badges"] = new_badges
     result["completed_quests"] = quest_res["completed"]
     result["quest_streak_milestone"] = quest_res["streak_milestone"]

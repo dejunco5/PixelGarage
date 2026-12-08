@@ -1,3 +1,6 @@
+import { useNavigate } from "react-router-dom";
+import { Car, Route as RouteIcon, CalendarDays, ChevronRight } from "lucide-react";
+import { mediaUrl } from "@/lib/api";
 import { badgeIcon } from "@/components/BadgeCard";
 import { tierColor } from "@/lib/badges";
 import {
@@ -20,11 +23,56 @@ function formatUnlocked(iso) {
   }
 }
 
+// Deep link to the item that unlocked the badge.
+function sourceLink(src) {
+  if (!src || !src.id) return null;
+  if (src.kind === "vehicle") return `/garage?focus=${src.id}`;
+  if (src.kind === "route") return `/routes/${src.id}`;
+  if (src.kind === "event") return `/events/${src.id}`;
+  return null;
+}
+
+const SOURCE_ICON = { vehicle: Car, route: RouteIcon, event: CalendarDays };
+
+function UnlockedBy({ src, onNavigate }) {
+  const link = sourceLink(src);
+  if (!link) return null;
+  const FallbackIcon = SOURCE_ICON[src.kind] || Car;
+  const img = src.image ? mediaUrl(src.image) : null;
+  return (
+    <button
+      type="button"
+      data-testid="badge-detail-source"
+      onClick={() => onNavigate(link)}
+      className="mt-1 flex w-full items-center gap-3 rounded-2xl border border-border bg-card px-3 py-2.5 text-left transition-colors hover:bg-muted"
+    >
+      <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted text-muted-foreground">
+        {img ? (
+          <img src={img} alt="" className="h-full w-full object-cover" />
+        ) : (
+          <FallbackIcon className="h-5 w-5" />
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="font-vt323 text-xs uppercase tracking-widest text-muted-foreground">Unlocked by</p>
+        <p className="truncate font-nunito text-sm font-semibold text-foreground">{src.label}</p>
+      </div>
+      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+    </button>
+  );
+}
+
 export default function BadgeDetailDialog({ badge, open, onOpenChange, isMobile }) {
+  const navigate = useNavigate();
   if (!badge) return null;
   const Icon = badgeIcon(badge.icon);
   const color = tierColor(badge.tier);
   const when = badge.earned_at ? formatUnlocked(badge.earned_at) : null;
+
+  const go = (link) => {
+    onOpenChange(false);
+    navigate(link);
+  };
 
   const body = (
     <div data-testid="badge-detail" className="flex flex-col items-center gap-4 px-6 pb-8 pt-2 text-center">
@@ -55,6 +103,7 @@ export default function BadgeDetailDialog({ badge, open, onOpenChange, isMobile 
           </p>
         )}
       </div>
+      <UnlockedBy src={badge.source} onNavigate={go} />
     </div>
   );
 

@@ -18,13 +18,16 @@ _ROUTE_FIELDS = {
 }
 
 
-async def apply_badges(user: dict):
+async def apply_badges(user: dict, trigger: dict = None):
     """Recompute badges + XP for a user, persist, and return
-    (earned_set, new_badges, level_up). level_up is None or {level, title}."""
+    (earned_set, new_badges, level_up). level_up is None or {level, title}.
+    trigger (optional) is a small {kind,id,label,image} descriptor of the item
+    that drove this action (vehicle/route/event); any badge newly earned here is
+    attributed to it for the badge detail card's 'Unlocked by' indicator."""
     user_id = user["user_id"]
     fresh = await db.users.find_one(
         {"user_id": user_id},
-        {"_id": 0, "earned_badges": 1, "badge_earned_at": 1, "total_quests_completed": 1, "xp": 1, "secret_progress": 1, "hunts_completed": 1, "spotlight_hits": 1, "quest_streak_best": 1, "rare_quests_completed": 1, "timezone": 1},
+        {"_id": 0, "earned_badges": 1, "badge_earned_at": 1, "badge_source": 1, "total_quests_completed": 1, "xp": 1, "secret_progress": 1, "hunts_completed": 1, "spotlight_hits": 1, "quest_streak_best": 1, "rare_quests_completed": 1, "timezone": 1},
     ) or {}
     records = await db.car_records.find(
         {"user_id": user_id, "collected": {"$ne": False}}, _REC_FIELDS
@@ -70,6 +73,13 @@ async def apply_badges(user: dict):
         for bid in new_ids:
             meta.setdefault(bid, now_iso)
         updates["badge_earned_at"] = meta
+        if trigger:
+            # Attribute each newly earned badge to the item that drove this action
+            # (the "Unlocked by" chip). setdefault => never overwrite an existing one.
+            src = dict(fresh.get("badge_source") or {})
+            for bid in new_ids:
+                src.setdefault(bid, trigger)
+            updates["badge_source"] = src
     if xp != (fresh.get("xp") or 0) or not had_xp:
         updates["xp"] = xp
         updates["level"] = new_level
@@ -86,6 +96,27 @@ async def apply_badges(user: dict):
         await notify_level_up(user_id, new_level, title_for(new_level))
 
     return earned, new_badges, level_up
+
+
+def vehicle_trigger(doc):
+    """{kind,id,label,image} for a scanned/collected vehicle record."""
+    parts = [doc.get("year"), doc.get("make"), doc.get("model")]
+    label = " ".join(
+        str(x) for x in parts if x and str(x).lower() not in ("unknown", "none")
+    ).strip()
+    return {
+        "kind": "vehicle", "id": doc.get("id"),
+        "label": label or (doc.get("make") or "Vehicle"),
+        "image": doc.get("sprite_image") or doc.get("original_image"),
+    }
+
+
+def route_trigger(doc):
+    return {"kind": "route", "id": doc.get("id"), "label": doc.get("name") or "Route", "image": None}
+
+
+def event_trigger(doc):
+    return {"kind": "event", "id": doc.get("id"), "label": doc.get("title") or "Event", "image": doc.get("cover_image")}
 
 
 async def _record_rarities(records):
