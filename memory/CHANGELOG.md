@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-08 — Multi-style artwork engine (Phase 1 of "Art Garage" idea) (web + backend)
+Vehicles can now be rendered in **5 art styles**, with **Pixel Art kept as the default**. Styles: Pixel Art, Watercolour, Comic Ink, Oil Painting, Neon Synthwave. Name stays "PixelGarage" for now (rebrand deferred to a later phase per user).
+- **New** `backend/services/styles.py`: style registry (id, label, noun, short, persona, style_clause, bg_style). `resolve_style` / `normalize_style_id` (defaults to pixel_art).
+- `services/ai.py generate_sprite(..., style=)`: style drives the rule-2 STYLE clause, the artwork noun, the "rendered as" line, and the system persona. The pixel logo reference image is ONLY passed for pixel_art; other styles get a described emblem drawn in their own style. Branded "PIXELGARAGE" plate retained, now rendered "in the same <style> style" (per user choice).
+- `services/backgrounds.py build_background_clause(..., style_bg=)`: the scene/custom/photo/pattern background clauses now say "in the SAME <style_bg> style" instead of hardcoded pixel-art.
+- Schemas: `RecognizeRequest.style`, `SpriteRegenRequest.style`, `CarRecord.art_style` (default "pixel_art").
+- `routes/scan.py`: persists `art_style` on the record and passes style to generation. `routes/garage.py`: regenerate accepts a new style, updates `art_style`, and passes it through `_make_sprite_later`.
+- **New** `frontend/components/StylePicker.jsx` (ART_STYLES) shown on the scan screen (above the background picker) and in the regenerate drawer; last style remembered via `bgRecents` (`pg-art-style-last`).
+- Backfilled all existing records (2) to `art_style=pixel_art`.
+- Verified: per-style prompt assembly builds distinct clauses for all 5 styles; schemas accept `style`; CarRecord defaults correctly; frontend compiles. NOT verified: rendered image output per style and full scan→persist e2e — both require a member's paid Gemini key (unavailable in preview; testing agent can't generate either). The StylePicker sits in the same key-gated render branch as the proven BackgroundPicker.
+
 ## 2026-12-08 — "From picture" background: true pixel-art, not pixelated photo (web/backend)
 Rewrote the `photo` background prompt clause in `services/backgrounds.py` so the AI REDRAWS the scene from scratch as original pixel art instead of effectively pixelating/downsampling the reference photo. New wording explicitly forbids pixelate/mosaic/blur/posterize/downsample, uses the photo only as inspiration for the kind of setting, and enforces the vehicle's cel-shaded style (limited palette, bold outlines, flat colour blocks, hard stepped shading, chunky crisp pixels). Prompt-only change; API contract unchanged. Verified the clause renders correctly via `build_background_clause('car', {'mode':'photo'})`. NOTE: rendered image output NOT verified here — requires a live scan with a member's Gemini key.
 

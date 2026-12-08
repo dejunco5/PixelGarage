@@ -36,6 +36,7 @@ class RecognizeRequest(BaseModel):
     lng: Optional[float] = None
     location_precision: Optional[str] = "exact"  # "exact" | "obscured"
     background: Optional[dict] = None  # sprite background chosen at scan time
+    style: Optional[str] = None  # art style chosen at scan time (default: pixel_art)
     make_sprite: bool = True  # False = identify + save the photo only (no image AI call)
     spotted_at: Optional[str] = None  # user-chosen spot datetime (ISO); display-only
 
@@ -84,6 +85,7 @@ class CarRecord(BaseModel):
     bg_mode: Optional[str] = "default"  # sprite background chosen at scan: default|color|gradient|scene
     bg_setting: Optional[str] = None  # scene setting preset key (when bg_mode=="scene")
     bg_vibe: Optional[str] = None  # scene vibe preset key (when bg_mode=="scene")
+    art_style: Optional[str] = "pixel_art"  # art style the artwork was rendered in
     lat: Optional[float] = None
     lng: Optional[float] = None
     location_precision: Optional[str] = None
@@ -232,6 +234,7 @@ class CollectRequest(BaseModel):
 
 class SpriteRegenRequest(BaseModel):
     background: Optional[dict] = None
+    style: Optional[str] = None  # redraw in a different art style (default: keep current)
     hint: Optional[str] = Field(default=None, max_length=300)
 
 

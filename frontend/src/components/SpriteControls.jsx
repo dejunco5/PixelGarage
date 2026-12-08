@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import BackgroundPicker from "@/components/BackgroundPicker";
-import { getLastBackground, setLastBackground } from "@/lib/bgRecents";
+import StylePicker from "@/components/StylePicker";
+import { getLastBackground, setLastBackground, setLastStyle } from "@/lib/bgRecents";
 import {
   Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter,
 } from "@/components/ui/drawer";
@@ -29,6 +30,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
   const [removing, setRemoving] = useState(false);
   const [open, setOpen] = useState(false);
   const [bg, setBg] = useState(() => getLastBackground() || initialBackground(item));
+  const [style, setStyle] = useState(() => item?.art_style || "pixel_art");
   const [hint, setHint] = useState("");
   const timer = useRef(null);
   const alive = useRef(true);
@@ -77,9 +79,11 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
     setOpen(false);
     setBusy(true);
     setLastBackground(bg);
+    setLastStyle(style);
     try {
       await api.post(`/garage/${item.id}/sprite?regenerate=true`, {
         background: bg,
+        style,
         hint: hint.trim() || null,
       });
       poll();
@@ -143,11 +147,14 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
               <Wand2 className="h-5 w-5 text-primary" /> Regenerate sprite
             </DrawerTitle>
             <DrawerDescription className="font-nunito text-sm">
-              Pick a new background and, if you like, add a suggestion to guide the redraw.
+              Pick an art style and background, and if you like, add a suggestion to guide the redraw.
             </DrawerDescription>
           </DrawerHeader>
           <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-2">
-            <BackgroundPicker value={bg} onChange={setBg} />
+            <StylePicker value={style} onChange={setStyle} idPrefix="regen-style" />
+            <div className="mt-6">
+              <BackgroundPicker value={bg} onChange={setBg} />
+            </div>
             <div className="mt-6">
               <label htmlFor="sprite-hint" className="mb-2 flex items-center gap-2 font-fredoka text-sm font-semibold text-foreground">
                 <Sparkles className="h-4 w-4 text-secondary" /> Suggestions for the AI (optional)

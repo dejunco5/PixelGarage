@@ -13,6 +13,7 @@ from core.config import SCAN_JOB_TIMEOUT_SEC
 from models.schemas import RecognizeRequest, CarRecord, normalize_spotted_at
 from services.gemini_client import ImageBillingRequired, UserKeyProblem
 from services.ai import downscale_for_llm, downscale_for_sprite, recognize_car, generate_sprite, fuzz_coord, blur_plate_regions, openai_moderate_image_flagged, moderate_user_text
+from services.styles import normalize_style_id
 from services.images import validate_image
 from services.vehicle_types import normalize_vehicle_type
 from services.users import scans_this_month, scan_limit_for, sprites_need_billing, has_gemini_key
@@ -313,7 +314,8 @@ async def _process_scan(job_id: str, user: dict, req_data: dict, api_key: Option
             try:
                 await _set_scan_stage(job_id, "drawing_sprite")
                 sprite_src = await asyncio.to_thread(downscale_for_sprite, stored_b64)
-                sprite = await generate_sprite(sprite_src, car, _bg, card_meta=card_meta, api_key=api_key)
+                sprite = await generate_sprite(sprite_src, car, _bg, card_meta=card_meta, api_key=api_key,
+                                               style=req_data.get("style"))
                 sprite_status = "ok" if sprite else "failed"
                 if sprite and api_key and user.get("sprites_billing_off"):
                     await db.users.update_one({"user_id": user["user_id"]}, {"$unset": {"sprites_billing_off": "", "sprites_checked_at": ""}})
@@ -373,6 +375,7 @@ async def _process_scan(job_id: str, user: dict, req_data: dict, api_key: Option
             bg_mode=(req_data.get("background") or {}).get("mode", "default"),
             bg_setting=(req_data.get("background") or {}).get("setting") if (req_data.get("background") or {}).get("mode") == "scene" else None,
             bg_vibe=(req_data.get("background") or {}).get("vibe") if (req_data.get("background") or {}).get("mode") == "scene" else None,
+            art_style=normalize_style_id(req_data.get("style")),
             lat=lat_s,
             lng=lng_s,
             location_precision=prec,

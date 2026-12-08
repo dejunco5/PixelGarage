@@ -526,14 +526,16 @@ async def moderate_scene_prompt(text: str, api_key: Optional[str] = None) -> tup
 
 async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] = None,
                           card_meta: Optional[dict] = None, api_key: Optional[str] = None,
-                          user_hint: Optional[str] = None) -> Optional[dict]:
+                          user_hint: Optional[str] = None, style: Optional[str] = None) -> Optional[dict]:
     from services.backgrounds import build_background_clause
+    from services.styles import resolve_style
 
+    st = resolve_style(style)
     vtype = car.get("vehicle_type", "") or "vehicle"
     vt = vtype.lower()
     descriptor = f"{car.get('year','')} {car.get('color','')} {car.get('make','')} {car.get('model','')}".strip()
 
-    framing_clause, background_clause = build_background_clause(vt, background or {"mode": "default"})
+    framing_clause, background_clause = build_background_clause(vt, background or {"mode": "default"}, st["bg_style"])
 
     # 1. EXACT VEHICLE / FIDELITY
     fidelity_clause = (
@@ -545,12 +547,8 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
         f"clearly does."
     )
 
-    # 2. PIXEL-ART STYLE
-    style_clause = (
-        "Strong cel-shaded video-game style: bold outlines, flat cel-shaded colour bands with only a few "
-        "distinct shades, hard-edged specular highlights, crisp aliased pixel edges — NOT photorealistic, no "
-        "smooth gradients — with vibrant colours matching the real vehicle."
-    )
+    # 2. ART STYLE (from the selected style; pixel art is the default)
+    style_clause = st["style_clause"]
 
     # 3. ANGLE & FACING
     angle_clause = _sprite_angle_clause(vt).strip()
@@ -559,7 +557,10 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
     pg_logo_b64 = None
     has_plate = bool(sanitize_plate_boxes(car.get("plate_boxes")))
     if has_plate:
-        pg_logo_b64 = await asyncio.to_thread(get_pg_logo_b64)
+        # Only the pixel-art style uses the real pixel logo reference image; other
+        # styles get a described emblem drawn in their own art style instead.
+        if st["id"] == "pixel_art":
+            pg_logo_b64 = await asyncio.to_thread(get_pg_logo_b64)
         if pg_logo_b64:
             logo_clause = (
                 "At the LEFT end of the plate, like a registration seal, place the PixelGarage logo EXACTLY as "
@@ -568,8 +569,9 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
             )
         else:
             logo_clause = (
-                "At the LEFT end of the plate, like a registration seal, place a small pixel-art garage emblem — a "
-                "little house/garage with a terracotta roof (#E2744F) and a roll-up door on a cream tile. "
+                f"At the LEFT end of the plate, like a registration seal, place a small garage emblem — a little "
+                f"house/garage with a terracotta roof (#E2744F) and a roll-up door on a cream tile, drawn in the "
+                f"same {st['short']} style as the rest of the artwork. "
             )
         plate_clause = (
             f"The vehicle's real number plate becomes a fun branded PixelGarage plate. KEEP the real plate's "
@@ -577,8 +579,8 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
             f"European plate, square/JDM plate or small motorcycle plate), but restyle its FACE: a cream / "
             f"off-white background (#FBEFD9) with a thin terracotta-orange border (#E2744F) and the bold text "
             f"\"PIXELGARAGE\" in that same terracotta-orange (#E2744F) with a dark brown outline (#4D3939), "
-            f"stacked as \"PIXEL\" over \"GARAGE\" when the plate is short or square. {logo_clause}NEVER show the "
-            f"real registration number."
+            f"stacked as \"PIXEL\" over \"GARAGE\" when the plate is short or square. {logo_clause}Render this "
+            f"plate in the same {st['short']} style as the rest of the artwork. NEVER show the real registration number."
         )
     else:
         plate_clause = (
@@ -597,11 +599,11 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
 
     # Rules ordered by priority (lower number = higher priority).
     prompt = (
-        f"Create a clean, high-definition retro pixel-art sprite of this exact {vt} — a {descriptor}. "
+        f"Create a clean, high-definition {st['noun']} of this exact {vt} — a {descriptor}. "
         f"Follow every rule below IN THIS PRIORITY ORDER (lower numbers matter most; never let a later rule "
         f"break an earlier one):\n"
         f"1. EXACT VEHICLE: {fidelity_clause}\n"
-        f"2. PIXEL-ART STYLE: {style_clause}\n"
+        f"2. ART STYLE: {style_clause}\n"
         f"3. ANGLE & FACING: {angle_clause}\n"
         f"4. BACKGROUND: {background_clause}\n"
         f"5. FRAMING: {framing_clause}\n"
@@ -612,7 +614,7 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
         f"8. GLASS & MIRRORS: {glass_mirror_clause}\n"
         f"9. HOUSEKEEPING: a single vehicle only, no watermark, no added text or captions, framed as a SQUARE "
         f"1:1 composition filling the frame edge to edge with no letterbox bars.\n\n"
-        f"ABOVE ALL: it must be THIS exact {descriptor}, rendered in crisp cel-shaded pixel art, facing the "
+        f"ABOVE ALL: it must be THIS exact {descriptor}, rendered as {st['short']}, facing the "
         f"SAME direction as the reference photo."
     )
     if user_hint:
@@ -630,7 +632,7 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
         async with _AI_SEMAPHORE.slot():
             images = await generate_image(
                 model_google=GOOGLE_IMAGE_MODEL,
-                system="You are a professional pixel-art sprite artist.",
+                system=f"You are {st['persona']}.",
                 prompt=prompt,
                 images=sprite_inputs,
                 api_key=api_key,

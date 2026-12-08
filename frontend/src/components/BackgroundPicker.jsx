@@ -274,7 +274,7 @@ export default function BackgroundPicker({ value, onChange }) {
 
           <TabsContent value="photo" className="mt-4">
             <p className="font-nunito text-xs text-muted-foreground">
-              The AI recreates the environment from your photo as a matching pixel-art scene.
+              The AI recreates the environment from your photo to match your chosen art style.
             </p>
           </TabsContent>
 

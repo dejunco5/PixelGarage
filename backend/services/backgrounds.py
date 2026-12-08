@@ -232,7 +232,7 @@ def validate_background(bg):
     return result
 
 
-def build_background_clause(vt: str, bg: dict) -> tuple[str, str]:
+def build_background_clause(vt: str, bg: dict, style_bg: str = "cel-shaded pixel-art") -> tuple[str, str]:
     """Return (framing_clause, background_clause) for the sprite prompt given a
     validated background config. `vt` is the lowercase vehicle type word."""
     mode = (bg or {}).get("mode", "default")
@@ -262,7 +262,7 @@ def build_background_clause(vt: str, bg: dict) -> tuple[str, str]:
 
     if mode == "pattern":
         clause = (
-            f"Place the {vt} on a flat, stylised pixel-art background of {PATTERNS[bg['pattern']]}, "
+            f"Place the {vt} on a flat, stylised {style_bg} background of {PATTERNS[bg['pattern']]}, "
             f"filling the whole frame edge to edge (a repeating pattern, NOT a real-world scene). Add a "
             f"subtle soft drop shadow beneath the {vt} and a gentle scrim so it stays clearly distinguishable."
         )
@@ -279,9 +279,8 @@ def build_background_clause(vt: str, bg: dict) -> tuple[str, str]:
             f"Build the background from this user description: \"{desc}\". If it describes a place, setting "
             f"or scene, create that environment around the vehicle; if it describes a colour, gradient, "
             f"pattern or texture, fill the whole frame edge to edge with it and add a soft drop shadow and "
-            f"gentle scrim beneath the {vt}. Render EVERYTHING in the SAME cel-shaded pixel-art style as the "
-            f"vehicle (matching outlines, flat colour bands and crisp pixel edges) so it feels cohesive. Do "
-            f"NOT change how the vehicle itself is drawn — only build the background."
+            f"gentle scrim beneath the {vt}. Render EVERYTHING in the SAME {style_bg} style as the vehicle so "
+            f"it feels cohesive. Do NOT change how the vehicle itself is drawn — only build the background."
         )
         return framing, clause
 
@@ -309,9 +308,8 @@ def build_background_clause(vt: str, bg: dict) -> tuple[str, str]:
         )
         clause = (
             f"Set the {vt} within {scene_desc}{mod_clause}. Render the surrounding scene in the "
-            f"SAME cel-shaded pixel-art style as the vehicle (matching outlines, flat colour bands and "
-            f"crisp pixel edges) so it feels cohesive. Do NOT change how the vehicle itself is "
-            f"drawn — only add the surrounding scene around it."
+            f"SAME {style_bg} style as the vehicle so it feels cohesive. Do NOT change how the vehicle "
+            f"itself is drawn — only add the surrounding scene around it."
         )
         return framing, clause
 
@@ -324,14 +322,12 @@ def build_background_clause(vt: str, bg: dict) -> tuple[str, str]:
         clause = (
             "Use the reference photo ONLY as inspiration for the KIND of setting around the vehicle "
             "(the type of street, buildings, landscape, sky, time of day and lighting mood) — then "
-            "REDRAW that environment COMPLETELY FROM SCRATCH as original, hand-crafted pixel art. Do "
-            "NOT pixelate, mosaic, blur, posterize or downsample the photograph itself; it must look "
-            "like a deliberately illustrated pixel-art scene, NOT a photo run through a pixel filter. "
-            "Match the EXACT same cel-shaded pixel-art style as the vehicle: a deliberately limited "
-            "colour palette, bold clean outlines, flat blocks of colour, hard-edged stepped shading "
-            "and chunky, crisp aliased pixels with simplified, stylised shapes. Do NOT reproduce "
-            "recognizable real people, and obscure any plate characters so they cannot be read. Do NOT "
-            "change how the vehicle itself is drawn — only build the surrounding scene around it."
+            f"REDRAW that environment COMPLETELY FROM SCRATCH in the SAME {style_bg} style as the vehicle. "
+            "Do NOT pixelate, mosaic, blur, posterize, trace or downsample the photograph itself; it must "
+            "look like a deliberately illustrated scene that matches the vehicle's art style, NOT a photo run "
+            "through a filter. Do NOT reproduce recognizable real people, and obscure any plate characters so "
+            "they cannot be read. Do NOT change how the vehicle itself is drawn — only build the surrounding "
+            "scene around it."
         )
         return framing, clause
 

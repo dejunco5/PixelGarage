@@ -43,6 +43,25 @@ export function setLastBackground(bg) {
   }
 }
 
+// Remembers the last-chosen art style so the next scan + the regenerate drawer
+// default to it.
+const LAST_STYLE_KEY = "pg-art-style-last";
+export const getLastStyle = () => {
+  try {
+    return localStorage.getItem(LAST_STYLE_KEY) || "pixel_art";
+  } catch {
+    return "pixel_art";
+  }
+};
+export function setLastStyle(style) {
+  if (!style) return;
+  try {
+    localStorage.setItem(LAST_STYLE_KEY, style);
+  } catch {
+    /* ignore */
+  }
+}
+
 export function pushRecentBackground(bg) {
   if (!bg) return;
   if (bg.mode === "color" && bg.color) {

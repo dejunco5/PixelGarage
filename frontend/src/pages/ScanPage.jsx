@@ -18,11 +18,12 @@ import PageHeader from "@/components/PageHeader";
 import OwnKeyPrompt from "@/components/OwnKeyPrompt";
 import SpriteBillingNotice from "@/components/SpriteBillingNotice";
 import BackgroundPicker from "@/components/BackgroundPicker";
+import StylePicker from "@/components/StylePicker";
 import SpriteToggle from "@/components/SpriteToggle";
 import CaptureModeChooser from "@/components/CaptureModeChooser";
 import ManualEntryForm from "@/components/ManualEntryForm";
 import SpotDateTime from "@/components/SpotDateTime";
-import { pushRecentBackground, setLastBackground } from "@/lib/bgRecents";
+import { pushRecentBackground, setLastBackground, getLastStyle, setLastStyle } from "@/lib/bgRecents";
 
 const AF_GAG_KEY = "pg-april-gag";
 
@@ -36,6 +37,7 @@ export default function ScanPage() {
   const [notes, setNotes] = useState("");
   const [traits, setTraits] = useState([]);
   const [background, setBackground] = useState({ mode: "default" });
+  const [artStyle, setArtStyle] = useState(getLastStyle);
   const [makeSprite, setMakeSprite] = useState(true);
   const [captureImage, setCaptureImage] = useState(null);
   const [capturePreview, setCapturePreview] = useState(null);
@@ -142,6 +144,7 @@ export default function ScanPage() {
 
     const payload = { image_base64: base64 };
     if (!user?.is_guest) payload.make_sprite = makeSprite;
+    if (makeSprite && artStyle) { payload.style = artStyle; setLastStyle(artStyle); }
     if (makeSprite && background && (background.mode !== "default" || (background.finish && background.finish !== "none"))) {
       payload.background = background;
       pushRecentBackground(background);
@@ -381,7 +384,12 @@ export default function ScanPage() {
                 <SpriteToggle checked={makeSprite} onChange={setMakeSprite} locked={!!usage?.sprites_need_billing} />
               )}
               {captureMode === "scan" && !user?.is_guest && makeSprite && !usage?.sprites_need_billing && (
-                <BackgroundPicker value={background} onChange={setBackground} />
+                <>
+                  <div className="mt-6">
+                    <StylePicker value={artStyle} onChange={(s) => { setArtStyle(s); setLastStyle(s); }} />
+                  </div>
+                  <BackgroundPicker value={background} onChange={setBackground} />
+                </>
               )}
               {!user?.is_guest && (
                 <SpotDateTime
