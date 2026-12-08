@@ -1,8 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import Webcam from "react-webcam";
 import exifr from "exifr";
-import { Upload, Camera, X, ImageUp, Lock, Download } from "lucide-react";
-import { toast } from "sonner";
+import { Upload, Camera, X, ImageUp, Lock, Download, Check } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 
 const stripPrefix = (dataUrl) => dataUrl.split(",")[1] || dataUrl;
@@ -66,7 +65,15 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
   const [preview, setPreview] = useState(demo ? DEMO_PHOTO : (initialImage || null));
   // Where the current preview came from — a live-camera shot can be saved to the device.
   const [source, setSource] = useState(null);
+  const [saved, setSaved] = useState(false);
   const { settings } = useSettings();
+
+  const savePhoto = (dataUrl) => {
+    if (downloadPhoto(dataUrl)) {
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+    }
+  };
   // Date/GPS pulled from an uploaded photo's EXIF (null when unavailable).
   const [meta, setMeta] = useState(initialMeta || null);
   const [camReady, setCamReady] = useState(false);
@@ -124,7 +131,7 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
       const dataUrl = await downscaleImage(file);
       setPreview(dataUrl);
       setSource(src);
-      if (src === "camera" && settings.autoSaveLivePhotos) downloadPhoto(dataUrl);
+      if (src === "camera" && settings.autoSaveLivePhotos) savePhoto(dataUrl);
     } catch {
       // Decode failed (e.g. HEIC the browser can't render) — fall back to the
       // original so the user still gets a preview and a clear backend message.
@@ -132,7 +139,7 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
       reader.onload = () => {
         setPreview(reader.result);
         setSource(src);
-        if (src === "camera" && settings.autoSaveLivePhotos) downloadPhoto(reader.result);
+        if (src === "camera" && settings.autoSaveLivePhotos) savePhoto(reader.result);
       };
       reader.readAsDataURL(file);
     }
@@ -149,7 +156,7 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
       setPreview(shot);
       setSource("camera");
       setMeta(null); // webcam frames carry no EXIF
-      if (settings.autoSaveLivePhotos) downloadPhoto(shot);
+      if (settings.autoSaveLivePhotos) savePhoto(shot);
     }
   }, [settings.autoSaveLivePhotos]);
 
@@ -239,11 +246,20 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
             {!demo && source === "camera" && (
               <button
                 data-testid="save-photo-btn"
-                onClick={() => { if (downloadPhoto(preview)) toast.success("Photo saved to your device."); }}
+                onClick={() => savePhoto(preview)}
                 className="absolute bottom-3 right-3 z-10 flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-3 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
               >
-                <Download className="h-4 w-4" /> Save photo
+                {saved ? <Check className="h-4 w-4 text-green-600" /> : <Download className="h-4 w-4" />}
+                {saved ? "Saved ✓" : "Save photo"}
               </button>
+            )}
+            {!demo && saved && (
+              <div
+                data-testid="photo-saved-badge"
+                className="absolute left-3 top-3 z-10 flex items-center gap-1.5 rounded-full border-2 border-green-600/60 bg-green-600/90 px-3 py-1.5 font-fredoka text-sm font-semibold text-white shadow-sm"
+              >
+                <Check className="h-4 w-4" /> Saved
+              </div>
             )}
           </div>
         ) : mode === "upload" ? (

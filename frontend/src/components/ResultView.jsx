@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
-import { RotateCcw, Car, Check, Repeat, Loader2, Key, PenLine, Tag, Pencil, Trash2 } from "lucide-react";
+import { RotateCcw, Car, Check, Repeat, Loader2, Key, PenLine, Tag, Pencil, Trash2, Download } from "lucide-react";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import RarityBadge from "@/components/RarityBadge";
 import api, { mediaUrl } from "@/lib/api";
+import { downloadImage, vehicleFilename } from "@/lib/download";
 import { celebrate } from "@/lib/badges";
 import { toast } from "sonner";
 
@@ -51,7 +52,18 @@ export default function ResultView({
   const trim = formatTrim(result);
   const [rarity, setRarity] = useState(null);
   const [editing, setEditing] = useState(false);
+  const [spriteSaved, setSpriteSaved] = useState(false);
   const canEdit = !unknown && !demo && typeof onEditDetails === "function";
+
+  const saveSprite = async () => {
+    const ok = await downloadImage(mediaUrl(result.sprite_image), vehicleFilename(result, "sprite", "png"));
+    if (ok) {
+      setSpriteSaved(true);
+      setTimeout(() => setSpriteSaved(false), 2500);
+    } else {
+      toast.error("Couldn't save the sprite. Please try again.");
+    }
+  };
 
   useEffect(() => {
     if (unknown || !result.make) {
@@ -282,6 +294,15 @@ export default function ResultView({
               testid="share-sprite-btn"
               className="flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70"
             />
+            <button
+              type="button"
+              data-testid="save-sprite-btn"
+              onClick={saveSprite}
+              className="flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70"
+            >
+              {spriteSaved ? <Check className="h-4 w-4 text-green-600" /> : <Download className="h-4 w-4" />}
+              {spriteSaved ? "Saved ✓" : "Save Sprite"}
+            </button>
           </div>
         )}
         {result.sprite_image && !unknown && (

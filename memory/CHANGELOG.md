@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-08 — Capture: save sprite + "Saved ✓" confirmation (web)
+- **Save Sprite:** one-tap "Save Sprite" button next to "Share Sprite" on the result screen downloads the finished pixel sprite (`save-sprite-btn`). New `lib/download.js` `downloadImage()` (fetches remote/R2 URLs as a blob so the download name sticks cross-origin; data URLs download directly) + `vehicleFilename()` for a friendly name like `2019-ford-f-150-sprite.png`.
+- **Saved ✓ confirmation:** after any photo download (manual Save photo or auto-save), a transient green "Saved" badge shows on the capture preview and the button swaps to "Saved ✓" for ~2.5s; the Save Sprite button shows the same "Saved ✓" state. `CapturePanel` save logic refactored to a `savePhoto` helper driving the badge.
+Verified (browser): photo Save → green "Saved" badge + "Saved ✓" button, auto-clears after 2.5s. ⚠️ The Save Sprite button needs a BYOK-scanned sprite to exercise live; it reuses the verified download path and sits in the same gated share row as the working Share button.
+
 ## 2026-12-08 — Capture: auto-save / save live-camera photos to device (web/backend)
 Web browsers can't write to the device camera roll (native-only), so this is implemented as a **download**. New Settings toggle "Auto-save live photos" (`autoSaveLivePhotos`, default off) — when on, every live-camera shot (desktop webcam `capture()` or mobile native-camera input) is auto-downloaded as a JPEG; phones then offer "Save to Photos". Plus a manual "Save photo" button (`save-photo-btn`) in the capture preview, shown only for live-camera shots (tracked via `source` state; uploads already exist on-device). `CapturePanel` uses `useSettings` + a `downloadPhoto` helper. Setting added to `SettingsContext` (DEFAULTS/KEYS/coerce) and backend `SettingsUpdate` (persists to preferences, syncs across devices). Verified: `/settings` persists the key (API); Settings toggle renders/flips; live capture shows the Save photo button (browser).
 
