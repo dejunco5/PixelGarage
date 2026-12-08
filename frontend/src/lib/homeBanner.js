@@ -9,23 +9,6 @@ export function timeBucket(d = new Date()) {
   return "night";
 }
 
-// Holiday ids that have their full dawn/day/sunset/night banner set generated
-// under /public/banners/holidays/<id>/. Until an id is added here it gracefully
-// falls back to the base time-of-day banner. Populated as art is produced.
-export const HOLIDAY_BANNERS = new Set([
-  "lunar", "diwali", "muertos", "christmas", "eid", "hanami", "carnival",
-  "oktoberfest", "kwanzaa", "halloween", "holi", "midautumn", "midsummer",
-  "nye", "stpatricks", "aprilfools",
-]);
-
-export function resolveBanner({ holidayId = null, now = new Date() } = {}) {
-  const bucket = timeBucket(now);
-  if (holidayId && HOLIDAY_BANNERS.has(holidayId)) {
-    return { src: `/banners/holidays/${holidayId}/${bucket}.webp`, bucket, holidayId };
-  }
-  return { src: `/banners/${bucket}.webp`, bucket, holidayId: null };
-}
-
 // Time-of-day welcome copy (used when no holiday is active). `title` takes the
 // first name. Kept warm + cozy to match Art Garage's tone.
 const TIME_GREETING = {

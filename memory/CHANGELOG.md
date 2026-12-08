@@ -2790,3 +2790,8 @@ Remaining (not built — needs your action): PUSH NOTIFICATIONS require Firebase
 - New logo + app icons (favicon/32/180/192/512 + header + backend share badge) = cozy garage-with-easel mark; new empty-state illustration = blank canvas with a question mark on an easel. De-pixelated non-pixel imagery.
 - AI render prompt: branded license plate now reads "ART GARAGE" (stacked ART/GARAGE) and every style draws the garage emblem in its own style (dropped the stale pixel-logo reference image). NOTE: actual Gemini image output was NOT tested (no member Gemini key in preview).
 - Verified by testing_agent (iterations 19-20) + screenshots: backend 11/11, Space Mono effective, logo/empty-state load, no visible PixelGarage/sprite leaks on guest surfaces, style leaderboard + art-style filters still work.
+
+## 2026-12-08 — Info-only Home hero (replaces pixel-art banner)
+- Replaced the image/scene Home hero with an info-only hero: a warm brand-gradient card (border + chunky shadow) with a large faint time-of-day glyph (Sunrise/Sun/Sunset/Moon), the greeting, progress strip, holiday particles, and guest CTA. Removed the <img> background + scroll parallax.
+- Greeting still changes by local time of day and active holiday (resolveGreeting unchanged); removed the now-dead resolveBanner/HOLIDAY_BANNERS helpers. The 68 pixel-art banner webp files under /public/banners are now unused (left in place, not referenced).
+- Verified via screenshot: no image, night greeting + moon glyph, guest CTA present, compiles clean.
