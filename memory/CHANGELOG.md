@@ -2814,3 +2814,6 @@ Remaining (not built — needs your action): PUSH NOTIFICATIONS require Firebase
 ## 2026-12-08 — Particles behind the cards (not over them)
 - Removed the scoped HolidayEffects layers from the Home hero and SpotlightCard; both now rely on the global full-screen particle layer (z-index -1) that renders behind all content, so holiday particles sit BEHIND both cards and never over their faces.
 - Verified via mocked Christmas: 0 particles inside the hero, 0 inside the spotlight card, 40 in the global background layer.
+
+## 2026-12-08 — Spotlight card matches other cards
+- Changed the "this week's spotlight" card from the translucent bg-secondary/5 + border-b-4 surface to the standard card-cozy surface (opaque bg-card, border-border, chunky shadow), keeping its accent icon/text. Now consistent with every other card.

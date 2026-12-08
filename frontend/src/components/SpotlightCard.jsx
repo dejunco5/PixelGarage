@@ -38,7 +38,7 @@ export default function SpotlightCard({ className = "" }) {
     <Link
       to={to}
       data-testid="vehicle-spotlight"
-      className={`group flex h-full flex-col rounded-2xl border-2 border-b-4 border-secondary/50 bg-secondary/5 p-5 transition-transform duration-150 hover:-translate-y-0.5 ${className}`}
+      className={`group card-cozy flex h-full flex-col p-5 transition-transform duration-150 hover:-translate-y-0.5 ${className}`}
     >
       <div className="flex items-start gap-4">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-b-4 border-secondary/40 bg-secondary/15 text-secondary transition-colors group-hover:bg-secondary group-hover:text-secondary-foreground">
