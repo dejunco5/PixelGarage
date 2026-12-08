@@ -435,7 +435,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
           </div>
           <div className="flex flex-col gap-2">
             {styleTrends.styles.map((st, i) => {
-              const meta = STYLE_MAP[st.id] || { label: st.id, swatch: "#888" };
+              const meta = STYLE_MAP[st.id] || { label: st.id };
               const top = styleTrends.styles[0]?.count || 1;
               const pct = Math.max(Math.round((st.count / top) * 100), 8);
               return (
@@ -448,8 +448,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
                   className="group flex w-full items-center gap-3 rounded-lg px-1.5 py-1 text-left transition-transform hover:-translate-y-0.5 hover:bg-muted/60"
                 >
                   <span
-                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-border font-vt323 text-[10px] font-bold text-foreground"
-                    style={{ background: meta.swatch }}
+                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 border-border bg-primary/15 font-vt323 text-[10px] font-bold text-primary"
                   >
                     {i + 1}
                   </span>
@@ -458,8 +457,8 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
                   </span>
                   <div className="h-3 flex-1 overflow-hidden rounded-full bg-muted">
                     <div
-                      className="h-full rounded-full transition-all duration-500"
-                      style={{ width: `${pct}%`, background: meta.swatch }}
+                      className="h-full rounded-full bg-primary transition-all duration-500"
+                      style={{ width: `${pct}%` }}
                     />
                   </div>
                   <span className="w-10 shrink-0 text-right font-vt323 text-[11px] text-muted-foreground">

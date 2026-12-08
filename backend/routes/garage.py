@@ -430,7 +430,7 @@ def _later_background(doc: dict) -> dict:
 
 async def _make_sprite_later(doc: dict, user: dict, api_key: Optional[str],
                              background: Optional[dict] = None, user_hint: Optional[str] = None,
-                             style: Optional[str] = None):
+                             style: Optional[str] = None, style_ref_b64: Optional[str] = None):
     from datetime import datetime, timezone
     from services.ai import generate_sprite
     from services.gemini_client import ImageBillingRequired, UserKeyProblem
@@ -443,7 +443,8 @@ async def _make_sprite_later(doc: dict, user: dict, api_key: Optional[str],
         loaded = await asyncio.to_thread(load_bytes_mime_sync, doc.get("original_image"))
         if loaded:
             img_b64 = base64.b64encode(loaded[0]).decode()
-            sprite = await generate_sprite(img_b64, doc, bg, api_key=api_key, user_hint=user_hint, style=art_style)
+            sprite = await generate_sprite(img_b64, doc, bg, api_key=api_key, user_hint=user_hint,
+                                           style=art_style, style_ref_b64=style_ref_b64)
             if sprite and sprite.get("sprite"):
                 from services.storage import store_if
                 fresh = await db.car_records.find_one({"id": rid, "user_id": uid}, {"_id": 0, "collected": 1}) or {}
@@ -487,7 +488,7 @@ async def make_sprite_later(record_id: str, request: Request, regenerate: bool =
 
     # Regenerate options: validate the chosen background and moderate the free-text
     # scene prompt + refinement hint BEFORE dispatching the paid redraw.
-    background, user_hint, style = None, None, None
+    background, user_hint, style, style_ref_b64 = None, None, None, None
     # Options (style / background / refinement hint). Parsed for the FIRST render
     # too (two-step flow: identify, then render with a chosen style), not only
     # regenerate. Moderate any free-text BEFORE dispatching the paid draw.
@@ -503,7 +504,13 @@ async def make_sprite_later(record_id: str, request: Request, regenerate: bool =
                 allowed, reason = await moderate_scene_prompt(background["prompt"], api_key=api_key)
                 if not allowed:
                     raise HTTPException(status_code=400, detail=reason)
-        if opts.style:
+        # One-off style reference image (a data URL / base64). Never stored; only
+        # its artistic look is transferred, tagged as the "custom" style.
+        if (opts.style_ref or "").strip():
+            raw = opts.style_ref.strip()
+            style_ref_b64 = raw.split(",", 1)[1] if raw.startswith("data:") else raw
+            style = "custom"
+        elif opts.style:
             from services.styles import normalize_style_id
             style = normalize_style_id(opts.style)
         if (opts.hint or "").strip():
@@ -533,7 +540,7 @@ async def make_sprite_later(record_id: str, request: Request, regenerate: bool =
         if regenerate and doc.get("sprite_image"):
             from services.storage import delete_values
             await delete_values([doc.get("sprite_image")])
-        task = asyncio.create_task(_make_sprite_later(doc, dict(user), api_key, background=background, user_hint=user_hint, style=style))
+        task = asyncio.create_task(_make_sprite_later(doc, dict(user), api_key, background=background, user_hint=user_hint, style=style, style_ref_b64=style_ref_b64))
         _SPRITE_TASKS.add(task)
         task.add_done_callback(_SPRITE_TASKS.discard)
     return {"status": "generating"}

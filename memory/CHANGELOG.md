@@ -2821,3 +2821,9 @@ Remaining (not built — needs your action): PUSH NOTIFICATIONS require Firebase
 ## 2026-12-08 — Right-sized Space Mono labels
 - Space Mono renders ~1px larger than the old VT323 at the same size, so reduced the label tiers wherever font-vt323 is used (56 files, scoped to those elements only): text-base→14px, text-sm→13px, text-xs→11px, text-[11px]→10px; left text-[10px] and smaller alone.
 - Verified via screenshots (Home + Community Discover): labels read comfortably, no wrapping/layout breakage, hierarchy preserved.
+
+## 2026-12-08 — Art style selector: 10 options + custom reference upload
+- Added 4 presets (Pencil Sketch, Papercraft, Low-Poly 3D, Pop Art) → 9 presets; removed all colour swatches from the picker and the ArtStyleTag/leaderboard (text-only now; leaderboard bars use the primary colour).
+- New "Custom" tile: upload a reference image whose ARTISTIC STYLE ONLY the AI mimics (strict prompt clause forbids copying any content/subjects). Reference is downscaled in-browser and sent one-off (NOT stored); these artworks tag art_style="custom" (label "Custom", filterable).
+- Backend: styles.py 10-id registry incl custom; SpriteRegenRequest.style_ref; /garage/{id}/sprite forces+persists custom when a ref is present; generate_sprite passes the ref as a 2nd image with has_style_ref, falls back to pixel_art if custom w/o ref. Wired into RenderStep, SpriteControls regenerate, and the garage photo-only render controls.
+- Verified by testing_agent iteration_21 (17/17 backend, frontend picker/upload/clear + no-swatch + no regressions). NOTE: actual Gemini render of a custom reference is UNTESTED (no member Gemini key in preview).

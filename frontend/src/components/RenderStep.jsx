@@ -21,6 +21,7 @@ export default function RenderStep({
   onBack, onCollect, onCollectAndScan, collecting, onSpriteSaved, canUseAi = true,
 }) {
   const [saved, setSaved] = useState(false);
+  const [styleRef, setStyleRef] = useState(null);
   const spriteSrc = mediaUrl(result.sprite_image);
   const hasSprite = !!result.sprite_image;
 
@@ -82,12 +83,18 @@ export default function RenderStep({
             <KeyProblemNotice message={result.sprite_error} testid="render-key-problem" />
           ) : canUseAi ? (
             <div data-testid="render-controls" className="space-y-6">
-              <StylePicker value={artStyle} onChange={(s) => { setArtStyle(s); setLastStyle(s); }} />
+              <StylePicker
+                value={artStyle}
+                onChange={(s) => { setArtStyle(s); if (s !== "custom") setLastStyle(s); }}
+                styleRef={styleRef}
+                onStyleRefChange={setStyleRef}
+              />
               <BackgroundPicker value={background} onChange={setBackground} />
               <MakeSpriteButton
                 item={result}
                 style={artStyle}
                 background={background}
+                styleRef={styleRef}
                 label="Render art"
                 busyLabel="Rendering your art…"
                 testid="render-art-btn"

@@ -526,13 +526,13 @@ async def moderate_scene_prompt(text: str, api_key: Optional[str] = None) -> tup
 
 def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Optional[str] = None,
                         has_plate: bool = False, has_logo_image: bool = False,
-                        user_hint: Optional[str] = None) -> tuple[str, str]:
+                        user_hint: Optional[str] = None, has_style_ref: bool = False) -> tuple[str, str]:
     """Assemble the (prompt, system persona) for a vehicle artwork render.
 
     Pure text, no network — the single source of truth shared by generate_sprite
-    and the admin per-style prompt preview. `has_logo_image` means the real pixel
-    logo is supplied as a reference image (pixel art only); other styles describe
-    the emblem in their own art style instead."""
+    and the admin per-style prompt preview. `has_style_ref` means a user-supplied
+    STYLE reference image is passed as the SECOND image: match only its artistic
+    look, never its content."""
     from services.backgrounds import build_background_clause
     from services.styles import resolve_style
 
@@ -554,6 +554,17 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
 
     # 2. ART STYLE (from the selected style; pixel art is the default)
     style_clause = st["style_clause"]
+    if has_style_ref:
+        # A user-supplied STYLE reference image is passed as the SECOND image.
+        # Transfer ONLY its artistic look — never its content.
+        style_clause = (
+            "Reproduce the ARTISTIC STYLE of the SECOND reference image ONLY — its medium, linework, brush or "
+            "pencil texture, shading technique, colour-palette treatment and overall finish. CRITICAL: the "
+            "second image is a STYLE SAMPLE, not content — do NOT copy, trace, include or be influenced by ANY "
+            "of its actual subjects, objects, vehicles, people, scenery, background, logos, text or composition. "
+            "Apply ONLY its look to THIS vehicle from the FIRST photo, keeping the vehicle's real colours, "
+            "proportions and form clearly readable."
+        )
 
     # 3. ANGLE & FACING
     angle_clause = _sprite_angle_clause(vt).strip()
@@ -629,19 +640,24 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
 
 async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] = None,
                           card_meta: Optional[dict] = None, api_key: Optional[str] = None,
-                          user_hint: Optional[str] = None, style: Optional[str] = None) -> Optional[dict]:
-    # Every style describes the garage emblem in its own art style (the plate
-    # branding is drawn, not pasted), so no external logo reference image is used.
-    pg_logo_b64 = None
+                          user_hint: Optional[str] = None, style: Optional[str] = None,
+                          style_ref_b64: Optional[str] = None) -> Optional[dict]:
+    from services.styles import DEFAULT_STYLE
+    # A user-supplied STYLE reference image (one-off, never stored) is passed as
+    # the SECOND image; its look is transferred, never its content. "custom" style
+    # only makes sense with a reference image, so fall back without one.
+    has_style_ref = bool(style_ref_b64)
+    if style == "custom" and not has_style_ref:
+        style = DEFAULT_STYLE
     has_plate = bool(sanitize_plate_boxes(car.get("plate_boxes")))
 
     prompt, system = build_sprite_prompt(
         car, background or {"mode": "default"}, style=style,
-        has_plate=has_plate, has_logo_image=bool(pg_logo_b64), user_hint=user_hint,
+        has_plate=has_plate, user_hint=user_hint, has_style_ref=has_style_ref,
     )
     sprite_inputs = [(image_b64, _guess_mime(image_b64))]
-    if pg_logo_b64:
-        sprite_inputs.append((pg_logo_b64, "image/png"))
+    if style_ref_b64:
+        sprite_inputs.append((style_ref_b64, _guess_mime(style_ref_b64)))
     try:
         async with _AI_SEMAPHORE.slot():
             images = await generate_image(

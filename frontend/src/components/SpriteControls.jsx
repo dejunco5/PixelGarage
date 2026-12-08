@@ -31,6 +31,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
   const [open, setOpen] = useState(false);
   const [bg, setBg] = useState(() => getLastBackground() || initialBackground(item));
   const [style, setStyle] = useState(() => item?.art_style || "pixel_art");
+  const [styleRef, setStyleRef] = useState(null);
   const [hint, setHint] = useState("");
   const timer = useRef(null);
   const alive = useRef(true);
@@ -79,11 +80,12 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
     setOpen(false);
     setBusy(true);
     setLastBackground(bg);
-    setLastStyle(style);
+    if (style !== "custom") setLastStyle(style);
     try {
       await api.post(`/garage/${item.id}/sprite?regenerate=true`, {
         background: bg,
         style,
+        style_ref: styleRef || undefined,
         hint: hint.trim() || null,
       });
       poll();
@@ -151,7 +153,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
             </DrawerDescription>
           </DrawerHeader>
           <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-2">
-            <StylePicker value={style} onChange={setStyle} idPrefix="regen-style" />
+            <StylePicker value={style} onChange={setStyle} idPrefix="regen-style" styleRef={styleRef} onStyleRefChange={setStyleRef} />
             <div className="mt-6">
               <BackgroundPicker value={bg} onChange={setBg} />
             </div>

@@ -12,7 +12,7 @@ const MAX_POLLS = 50;
 // Optionally renders in a chosen style/background (two-step flow's render step).
 export default function MakeSpriteButton({
   item, onSpriteSaved, onNeedsBilling,
-  style, background, label, busyLabel, className, testid,
+  style, background, styleRef, label, busyLabel, className, testid,
 }) {
   const { setUser } = useAuth();
   const navigate = useNavigate();
@@ -70,7 +70,8 @@ export default function MakeSpriteButton({
     setBusy(true);
     try {
       const body = {};
-      if (style) body.style = style;
+      if (styleRef) body.style_ref = styleRef;
+      else if (style) body.style = style;
       if (background && (background.mode !== "default" || (background.finish && background.finish !== "none"))) {
         body.background = background;
       }

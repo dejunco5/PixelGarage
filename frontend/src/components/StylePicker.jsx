@@ -1,24 +1,85 @@
-import { Check } from "lucide-react";
+import { useRef, useState } from "react";
+import { Check, Upload, X, ImagePlus } from "lucide-react";
 
 // Art styles the member can render a vehicle in. IDs MUST match the backend
 // registry in services/styles.py. Pixel Art is the default/original style.
+// `custom` is the "upload your own reference" option (rendered as a special tile).
 export const ART_STYLES = [
-  { id: "pixel_art", label: "Pixel Art", swatch: "linear-gradient(135deg,#8b5cf6,#ec4899)" },
-  { id: "watercolour", label: "Watercolour", swatch: "linear-gradient(135deg,#7dd3fc,#fbcfe8,#fde68a)" },
-  { id: "comic_ink", label: "Comic Ink", swatch: "linear-gradient(135deg,#111827 40%,#f59e0b)" },
-  { id: "oil_painting", label: "Oil Painting", swatch: "linear-gradient(135deg,#7c2d12,#eab308,#1e3a8a)" },
-  { id: "synthwave", label: "Neon Synthwave", swatch: "linear-gradient(135deg,#2b0c54,#ff2db0,#06b6d4)" },
+  { id: "pixel_art", label: "Pixel Art" },
+  { id: "watercolour", label: "Watercolour" },
+  { id: "comic_ink", label: "Comic Ink" },
+  { id: "oil_painting", label: "Oil Painting" },
+  { id: "synthwave", label: "Neon Synthwave" },
+  { id: "pencil_sketch", label: "Pencil Sketch" },
+  { id: "papercraft", label: "Papercraft" },
+  { id: "low_poly", label: "Low-Poly 3D" },
+  { id: "pop_art", label: "Pop Art" },
+  { id: "custom", label: "Custom", custom: true },
 ];
 
-// Compact inline chips for choosing the art style (used on the scan screen and
-// in the regenerate drawer).
-export default function StylePicker({ value, onChange, idPrefix = "style" }) {
+// Preset tiles shown in the picker grid (everything except the custom uploader).
+export const PRESET_STYLES = ART_STYLES.filter((s) => !s.custom);
+
+const MAX_REF_PX = 768;
+
+// Downscale a chosen reference image to a compact JPEG data URL in the browser.
+function fileToStyleRef(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        const scale = Math.min(1, MAX_REF_PX / Math.max(img.width, img.height));
+        const w = Math.round(img.width * scale);
+        const h = Math.round(img.height * scale);
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", 0.85));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// Chips for choosing the art style. When `styleRef`/`onStyleRefChange` are
+// provided, a "Custom" tile lets the user upload a reference image whose
+// artistic style (only) the AI will mimic.
+export default function StylePicker({ value, onChange, idPrefix = "style", styleRef, onStyleRefChange }) {
   const active = value || "pixel_art";
+  const allowCustom = typeof onStyleRefChange === "function";
+  const fileRef = useRef(null);
+  const [err, setErr] = useState("");
+
+  const pickFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { setErr("Please choose an image file."); return; }
+    setErr("");
+    try {
+      const dataUrl = await fileToStyleRef(file);
+      onStyleRefChange(dataUrl);
+      onChange("custom");
+    } catch {
+      setErr("Couldn't read that image. Try another.");
+    }
+  };
+
+  const clearRef = () => {
+    onStyleRefChange(null);
+    if (active === "custom") onChange("pixel_art");
+  };
+
   return (
     <div data-testid="style-picker">
       <p className="mb-2 font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">Art style</p>
       <div className="flex flex-wrap gap-2">
-        {ART_STYLES.map((s) => {
+        {PRESET_STYLES.map((s) => {
           const on = active === s.id;
           return (
             <button
@@ -26,18 +87,72 @@ export default function StylePicker({ value, onChange, idPrefix = "style" }) {
               type="button"
               data-testid={`${idPrefix}-${s.id}`}
               aria-pressed={on}
-              onClick={() => onChange(s.id)}
-              className={`flex items-center gap-2 rounded-xl border-2 border-b-4 px-3 py-2 font-fredoka text-xs font-semibold transition-transform active:translate-y-0.5 active:border-b-2 ${
+              onClick={() => { onChange(s.id); onStyleRefChange?.(null); }}
+              className={`flex items-center gap-1.5 rounded-xl border-2 border-b-4 px-3 py-2 font-fredoka text-xs font-semibold transition-transform active:translate-y-0.5 active:border-b-2 ${
                 on ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"
               }`}
             >
-              <span className="h-5 w-5 shrink-0 rounded-md border border-border" style={{ background: s.swatch }} />
               {s.label}
               {on && <Check className="h-3.5 w-3.5 text-primary" />}
             </button>
           );
         })}
+
+        {allowCustom && (
+          <button
+            type="button"
+            data-testid={`${idPrefix}-custom`}
+            aria-pressed={active === "custom"}
+            onClick={() => fileRef.current?.click()}
+            className={`flex items-center gap-1.5 rounded-xl border-2 border-b-4 px-3 py-2 font-fredoka text-xs font-semibold transition-transform active:translate-y-0.5 active:border-b-2 ${
+              active === "custom" ? "border-primary bg-primary/10 text-foreground" : "border-dashed border-border bg-card text-muted-foreground hover:bg-muted"
+            }`}
+          >
+            <ImagePlus className="h-3.5 w-3.5" />
+            {styleRef ? "Change reference" : "Upload style"}
+            {active === "custom" && <Check className="h-3.5 w-3.5 text-primary" />}
+          </button>
+        )}
       </div>
+
+      {allowCustom && (
+        <>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            onChange={pickFile}
+            data-testid={`${idPrefix}-custom-input`}
+            className="hidden"
+          />
+          {styleRef && (
+            <div data-testid={`${idPrefix}-custom-preview`} className="mt-3 flex items-start gap-3 rounded-xl border-2 border-border bg-muted/40 p-3">
+              <img src={styleRef} alt="style reference" className="h-16 w-16 shrink-0 rounded-lg border-2 border-border object-cover" />
+              <div className="min-w-0 flex-1">
+                <p className="font-fredoka text-xs font-semibold text-foreground">Custom style reference</p>
+                <p className="mt-0.5 font-nunito text-xs leading-snug text-muted-foreground">
+                  The AI copies only the <span className="font-semibold text-foreground">artistic style</span> of this image — never its actual subjects or content.
+                </p>
+              </div>
+              <button
+                type="button"
+                data-testid={`${idPrefix}-custom-clear`}
+                onClick={clearRef}
+                aria-label="Remove style reference"
+                className="shrink-0 rounded-full border-2 border-border p-1 text-muted-foreground transition-colors hover:border-destructive hover:text-destructive"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+          {err && <p className="mt-2 font-nunito text-xs text-destructive">{err}</p>}
+          {!styleRef && (
+            <p className="mt-2 flex items-center gap-1.5 font-nunito text-xs text-muted-foreground">
+              <Upload className="h-3 w-3" /> Or upload an image to copy its art style (its style only, not its content).
+            </p>
+          )}
+        </>
+      )}
     </div>
   );
 }

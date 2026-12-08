@@ -10,9 +10,8 @@ export default function ArtStyleTag({ item, className = "", testid }) {
   return (
     <span
       data-testid={testid}
-      className={`inline-flex w-fit items-center gap-1.5 rounded-full border-2 border-border bg-card px-2 py-0.5 font-fredoka text-[10px] font-semibold uppercase tracking-wide text-foreground ${className}`}
+      className={`inline-flex w-fit items-center gap-1 rounded-full border-2 border-border bg-card px-2 py-0.5 font-fredoka text-[10px] font-semibold uppercase tracking-wide text-foreground ${className}`}
     >
-      <span className="h-2.5 w-2.5 rounded-full" style={{ background: s.swatch }} />
       {s.label}
     </span>
   );

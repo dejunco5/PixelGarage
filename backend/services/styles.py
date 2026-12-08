@@ -85,6 +85,72 @@ STYLES = {
             "proportions and form recognisable under the neon."
         ),
     },
+    "pencil_sketch": {
+        "id": "pencil_sketch",
+        "label": "Pencil Sketch",
+        "noun": "hand-drawn pencil sketch",
+        "short": "pencil sketch",
+        "persona": "a professional graphite pencil artist",
+        "bg_style": "pencil-sketched",
+        "style_clause": (
+            "Detailed hand-drawn graphite pencil sketch: expressive pencil linework, cross-hatching and "
+            "smudged shading for tone, visible paper grain, mostly greyscale with only restrained hints of the "
+            "vehicle's real colour — hand-drawn and illustrated, NOT photographic — while keeping the vehicle's "
+            "proportions and form clearly readable."
+        ),
+    },
+    "papercraft": {
+        "id": "papercraft",
+        "label": "Papercraft",
+        "noun": "layered cut-paper illustration",
+        "short": "cut-paper craft",
+        "persona": "a professional papercraft / cut-paper collage artist",
+        "bg_style": "layered cut-paper",
+        "style_clause": (
+            "Charming layered cut-paper / papercraft style: the vehicle built from flat pieces of coloured paper "
+            "with clean cut edges, subtle paper grain and soft drop shadows between stacked layers for depth — "
+            "handcrafted and tactile, NOT photographic — while keeping the vehicle's real colours, proportions "
+            "and form clearly readable."
+        ),
+    },
+    "low_poly": {
+        "id": "low_poly",
+        "label": "Low-Poly 3D",
+        "noun": "low-poly 3D render",
+        "short": "low-poly 3D",
+        "persona": "a professional low-poly 3D artist",
+        "bg_style": "low-poly 3D",
+        "style_clause": (
+            "Stylised low-poly 3D render: the vehicle built from a faceted mesh of flat triangular polygons with "
+            "crisp geometric facets, simple flat-shaded faces and clean studio lighting catching each plane — "
+            "clearly a stylised 3D model, NOT photographic — while keeping the vehicle's real colours, "
+            "proportions and overall form clearly readable."
+        ),
+    },
+    "pop_art": {
+        "id": "pop_art",
+        "label": "Pop Art",
+        "noun": "pop-art halftone print",
+        "short": "pop-art halftone",
+        "persona": "a professional pop-art screen-print illustrator",
+        "bg_style": "pop-art halftone",
+        "style_clause": (
+            "Bold 1960s pop-art screen-print style: thick black outlines, flat high-contrast blocks of punchy "
+            "saturated colour, Ben-Day halftone dot shading and a silk-screen poster feel — graphic and "
+            "illustrated, NOT photographic — while keeping the vehicle's proportions and form clearly readable."
+        ),
+    },
+    "custom": {
+        "id": "custom",
+        "label": "Custom",
+        "noun": "artwork",
+        "short": "reference-image art",
+        "persona": "a versatile artist who faithfully reproduces a given art style",
+        "bg_style": "reference-image art",
+        "style_clause": (
+            "Render the vehicle in a distinctive illustrated art style (the specific look is supplied separately)."
+        ),
+    },
 }
 
 STYLE_IDS = tuple(STYLES.keys())
