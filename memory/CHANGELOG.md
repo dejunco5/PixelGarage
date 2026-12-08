@@ -2805,3 +2805,8 @@ Remaining (not built — needs your action): PUSH NOTIFICATIONS require Firebase
 - Removed the festive body::before/body::after CSS block in index.css that painted a full-screen pixel-art scene per seasonal theme. Holiday themes now use their palette colours + the normal subtle backdrop + existing particles only (no scene image).
 - Deleted all 16 /public/theme-backgrounds images (~20M freed). No code references remain.
 - Verified via mocked Christmas holiday: data-theme=christmas, body::after has no image, snow particles present, red/green palette + tinted hero intact.
+
+## 2026-12-08 — Hero cleanup + particles behind spotlight
+- Removed the time-of-day glyph and all gradient (incl. holiday tint) from the Home info-hero; it is now a plain card. Dropped the unused TimeIcon/THEME_MAP/tint helpers.
+- Added the same scoped HolidayEffects particle layer behind the SpotlightCard content, so holiday particles now render behind BOTH the hero and the "this week's spotlight" box.
+- Verified via mocked Christmas holiday: hero bg none + no glyph, 40 particles in hero and 40 in the spotlight card.
