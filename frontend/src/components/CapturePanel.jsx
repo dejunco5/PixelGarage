@@ -1,5 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from "react";
-import Webcam from "react-webcam";
+import { useState, useRef, useEffect } from "react";
 import exifr from "exifr";
 import { Upload, Camera, X, ImageUp, Lock, Download, Check } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
@@ -52,16 +51,22 @@ async function downscaleImage(file, maxDim = MAX_UPLOAD_DIM, quality = 0.82) {
 
 const RIGHTS_KEY = "pg-upload-rights";
 
-// On mobile we prefer the OS camera app (real zoom/flash/focus) over the
-// in-browser webcam. Detected once at module load.
-const IS_MOBILE =
-  typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+// Platform detection (once at module load) decides the capture UI:
+//   Android -> Upload + Camera tabs (Android's upload picker isn't a reliable
+//              way to reach the camera, so the dedicated tab stays);
+//   iOS     -> single picker (its file input already offers Take Photo + Library);
+//   desktop -> single file upload (no in-browser webcam).
+const UA = typeof navigator !== "undefined" ? navigator.userAgent : "";
+const IS_ANDROID = /Android/i.test(UA);
+const IS_IOS =
+  /iPhone|iPad|iPod/i.test(UA) ||
+  (typeof navigator !== "undefined" && navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
 // Generic, license-free demo car shown pre-loaded for demo-mode visitors.
 const DEMO_PHOTO = "/demo/demo-photo.png";
 
 export default function CapturePanel({ onChange, demo = false, initialImage = null, initialMeta = null }) {
-  const [mode, setMode] = useState(IS_MOBILE ? "camera" : "upload");
+  const [mode, setMode] = useState(IS_ANDROID ? "camera" : "upload");
   const [preview, setPreview] = useState(demo ? DEMO_PHOTO : (initialImage || null));
   // Where the current preview came from — a live-camera shot can be saved to the device.
   const [source, setSource] = useState(null);
@@ -76,7 +81,6 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
   };
   // Date/GPS pulled from an uploaded photo's EXIF (null when unavailable).
   const [meta, setMeta] = useState(initialMeta || null);
-  const [camReady, setCamReady] = useState(false);
   const [rightsAccepted, setRightsAccepted] = useState(() => {
     try {
       return localStorage.getItem(RIGHTS_KEY) === "1";
@@ -84,7 +88,6 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
       return false;
     }
   });
-  const webcamRef = useRef(null);
   const fileRef = useRef(null);
   const nativeCamRef = useRef(null);
 
@@ -150,18 +153,9 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
     readFile(e.dataTransfer.files?.[0]);
   };
 
-  const capture = useCallback(() => {
-    const shot = webcamRef.current?.getScreenshot();
-    if (shot) {
-      setPreview(shot);
-      setSource("camera");
-      setMeta(null); // webcam frames carry no EXIF
-      if (settings.autoSaveLivePhotos) savePhoto(shot);
-    }
-  }, [settings.autoSaveLivePhotos]);
-
   return (
     <section data-testid="capture-panel">
+      {IS_ANDROID && (
       <div className="mb-5 flex gap-3">
         <button
           data-testid="tab-upload"
@@ -203,11 +197,12 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
             setSource(null);
           }}
         >
-          {demo ? <Lock className="h-4 w-4" /> : <Camera className="h-4 w-4" />} {IS_MOBILE ? "Camera" : "Live Camera"}
+          {demo ? <Lock className="h-4 w-4" /> : <Camera className="h-4 w-4" />} Camera
         </button>
       </div>
+      )}
 
-      {/* Native camera capture (mobile): opens the OS camera app for a single photo. */}
+      {/* Native camera capture (Android tab): opens the OS camera app for a single photo. */}
       <input
         ref={nativeCamRef}
         data-testid="native-camera-input"
@@ -221,7 +216,7 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
       {demo && (
         <p data-testid="demo-camera-note" className="-mt-3 mb-4 flex items-center gap-1.5 font-nunito text-xs text-muted-foreground">
           <Lock className="h-3.5 w-3.5 text-primary" />
-          Upload and camera are only available after signing up.
+          Adding a photo is only available after signing up.
         </p>
       )}
 
@@ -282,10 +277,10 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
               <ImageUp className="h-8 w-8" />
             </span>
             <p className="font-fredoka text-xl font-semibold text-foreground">
-              Drop a photo or click
+              {IS_IOS ? "Tap to take or choose a photo" : "Drop a photo or click"}
             </p>
             <p className="font-vt323 text-base uppercase tracking-widest text-muted-foreground">
-              JPG · PNG · WEBP
+              {IS_IOS ? "Camera · Photo Library" : "JPG · PNG · WEBP"}
             </p>
             <input
               ref={fileRef}
@@ -296,7 +291,7 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
               onChange={(e) => readFile(e.target.files?.[0])}
             />
           </div>
-        ) : IS_MOBILE ? (
+        ) : (
           <div
             data-testid="native-camera-panel"
             className="m-4 flex min-h-[320px] flex-col items-center justify-center gap-4 rounded-2xl border-4 border-dashed border-border bg-muted/50 p-10 text-center"
@@ -318,20 +313,6 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
             >
               <Camera className="h-4 w-4" /> Open Camera
             </button>
-          </div>
-        ) : (
-          <div className="relative min-h-[320px]">
-            <Webcam
-              ref={webcamRef}
-              audio={false}
-              screenshotFormat="image/jpeg"
-              videoConstraints={{ facingMode: "environment" }}
-              onUserMedia={() => setCamReady(true)}
-              className="max-h-[460px] w-full object-cover"
-            />
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <div className="h-28 w-40 rounded-2xl border-4 border-primary/70" />
-            </div>
           </div>
         )}
       </div>
@@ -355,19 +336,6 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
             </span>
           </label>
         )}
-
-        <div className="flex flex-wrap gap-3">
-          {!preview && mode === "camera" && !IS_MOBILE ? (
-            <button
-              data-testid="capture-btn"
-              disabled={!camReady}
-              onClick={capture}
-              className="btn-ghost-cozy flex items-center gap-2 px-6 py-3 text-base disabled:opacity-50"
-            >
-              <Camera className="h-4 w-4" /> Capture Frame
-            </button>
-          ) : null}
-        </div>
       </div>
     </section>
   );

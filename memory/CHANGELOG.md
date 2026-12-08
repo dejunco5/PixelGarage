@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-08 — Platform-aware capture input (web)
+Capture screen now adapts to the device: **Android** keeps both Upload + Camera tabs (its upload picker can't reliably reach the camera); **iOS** shows a single "Add photo" picker (its file input already offers Take Photo + Photo Library); **desktop** is a single upload-only dropzone (removed the in-browser live webcam — nobody shoots Live Photos of cars via webcam). Split `IS_MOBILE` into `IS_ANDROID` / `IS_IOS`, removed the `react-webcam` path and "Capture Frame" button, and gave iOS a tap-friendly dropzone label. Verified (browser): desktop shows no tabs, no webcam, single dropzone, scan flow intact.
+
 ## 2026-12-08 — Wallpaper label: stamp make/model + PixelGarage mark (web)
 Added a "Stamp name & PixelGarage mark" checkbox to the Save Wallpaper menu (`WallpaperSaveButton`, default on, remembered in localStorage `pg-wallpaper-label`). When on, `downloadWallpaper(..., opts)` draws the vehicle title (e.g. "1994 Mazda MX-5 Miata") in the Fredoka brand font over a bottom scrim, with a smaller "PixelGarage" mark beneath; font sizes scale with output size so phone/tablet/desktop all look right (`document.fonts.ready` awaited before drawing). New `vehicleTitle()` helper. Verified (browser): toggle present; rendered crop shows the title + mark correctly in-font over the scrim.
 
