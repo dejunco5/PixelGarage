@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-08 — HEIC support + Android tab memory (web)
+- **HEIC/HEIF photos**: iPhone photos (`.heic`/`.heif`) are now detected and converted to JPEG client-side via `heic2any` (dynamically imported) before preview/scan, so they reliably show a preview and scan correctly. Added a "Processing photo…" panel while converting; relaxed the image guard to accept HEIC files even when the browser reports an empty MIME type. Verified end-to-end (browser): a real `.heic` triggered the processing panel, converted to a JPEG preview (1280×800), and rendered correctly.
+- **Smart default tab (Android)**: the capture screen now remembers the last-used tab (Upload or Camera) in `localStorage` (`pg-capture-tab`) and opens to it next time; persisted on tab tap.
+
 ## 2026-12-08 — Platform-aware capture input (web)
 Capture screen now adapts to the device: **Android** keeps both Upload + Camera tabs (its upload picker can't reliably reach the camera); **iOS** shows a single "Add photo" picker (its file input already offers Take Photo + Photo Library); **desktop** is a single upload-only dropzone (removed the in-browser live webcam — nobody shoots Live Photos of cars via webcam). Split `IS_MOBILE` into `IS_ANDROID` / `IS_IOS`, removed the `react-webcam` path and "Capture Frame" button, and gave iOS a tap-friendly dropzone label. Verified (browser): desktop shows no tabs, no webcam, single dropzone, scan flow intact.
 

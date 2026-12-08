@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import exifr from "exifr";
-import { Upload, Camera, X, ImageUp, Lock, Download, Check } from "lucide-react";
+import { Upload, Camera, X, ImageUp, Lock, Download, Check, Loader2 } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 
 const stripPrefix = (dataUrl) => dataUrl.split(",")[1] || dataUrl;
@@ -49,7 +49,20 @@ async function downscaleImage(file, maxDim = MAX_UPLOAD_DIM, quality = 0.82) {
   return canvas.toDataURL("image/jpeg", quality);
 }
 
+// iOS photos are often HEIC/HEIF, which most browsers can't decode or preview.
+// Detect them and convert to JPEG (via heic2any, loaded on demand) before use.
+const isHeic = (file) =>
+  /image\/hei(c|f)/i.test(file?.type || "") || /\.(heic|heif)$/i.test(file?.name || "");
+
+async function toDisplayBlob(file) {
+  if (!isHeic(file)) return file;
+  const { default: heic2any } = await import("heic2any");
+  const out = await heic2any({ blob: file, toType: "image/jpeg", quality: 0.9 });
+  return Array.isArray(out) ? out[0] : out;
+}
+
 const RIGHTS_KEY = "pg-upload-rights";
+const TAB_KEY = "pg-capture-tab"; // Android: remember last used Upload/Camera tab
 
 // Platform detection (once at module load) decides the capture UI:
 //   Android -> Upload + Camera tabs (Android's upload picker isn't a reliable
@@ -66,10 +79,19 @@ const IS_IOS =
 const DEMO_PHOTO = "/demo/demo-photo.png";
 
 export default function CapturePanel({ onChange, demo = false, initialImage = null, initialMeta = null }) {
-  const [mode, setMode] = useState(IS_ANDROID ? "camera" : "upload");
+  const [mode, setMode] = useState(() => {
+    if (!IS_ANDROID) return "upload";
+    try {
+      const v = localStorage.getItem(TAB_KEY);
+      return v === "upload" || v === "camera" ? v : "camera";
+    } catch {
+      return "camera";
+    }
+  });
   const [preview, setPreview] = useState(demo ? DEMO_PHOTO : (initialImage || null));
   // Where the current preview came from — a live-camera shot can be saved to the device.
   const [source, setSource] = useState(null);
+  const [processing, setProcessing] = useState(false); // converting/downscaling a photo
   const [saved, setSaved] = useState(false);
   const { settings } = useSettings();
 
@@ -128,23 +150,27 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
   };
 
   const readFile = async (file, src = "upload") => {
-    if (!file || !file.type.startsWith("image/")) return;
-    extractMeta(file); // read EXIF from the ORIGINAL file (before re-encode)
+    const looksImage = file && (file.type?.startsWith("image/") || isHeic(file));
+    if (!looksImage) return;
+    extractMeta(file); // read EXIF from the ORIGINAL file (before convert/re-encode)
+    setProcessing(true);
     try {
-      const dataUrl = await downscaleImage(file);
+      const blob = await toDisplayBlob(file); // HEIC/HEIF -> JPEG when needed
+      const dataUrl = await downscaleImage(blob);
       setPreview(dataUrl);
       setSource(src);
       if (src === "camera" && settings.autoSaveLivePhotos) savePhoto(dataUrl);
     } catch {
-      // Decode failed (e.g. HEIC the browser can't render) — fall back to the
-      // original so the user still gets a preview and a clear backend message.
+      // Conversion/decode failed — fall back to the original so the user still
+      // gets a preview (non-HEIC) and a clear backend message.
       const reader = new FileReader();
       reader.onload = () => {
         setPreview(reader.result);
         setSource(src);
-        if (src === "camera" && settings.autoSaveLivePhotos) savePhoto(reader.result);
       };
       reader.readAsDataURL(file);
+    } finally {
+      setProcessing(false);
     }
   };
 
@@ -171,6 +197,7 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
           onClick={() => {
             if (demo) return;
             setMode("upload");
+            try { localStorage.setItem(TAB_KEY, "upload"); } catch { /* ignore */ }
             setPreview(null);
             setMeta(null);
             setSource(null);
@@ -192,6 +219,7 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
           onClick={() => {
             if (demo) return;
             setMode("camera");
+            try { localStorage.setItem(TAB_KEY, "camera"); } catch { /* ignore */ }
             setPreview(null);
             setMeta(null);
             setSource(null);
@@ -221,7 +249,18 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
       )}
 
       <div className="card-cozy overflow-hidden p-0">
-        {preview ? (
+        {processing && !preview ? (
+          <div
+            data-testid="processing-panel"
+            className="m-4 flex min-h-[320px] flex-col items-center justify-center gap-4 rounded-2xl border-4 border-dashed border-border bg-muted/50 p-10 text-center"
+          >
+            <Loader2 className="h-10 w-10 animate-spin text-primary" />
+            <p className="font-fredoka text-xl font-semibold text-foreground">Processing photo…</p>
+            <p className="font-vt323 text-base uppercase tracking-widest text-muted-foreground">
+              Converting for preview
+            </p>
+          </div>
+        ) : preview ? (
           <div className="relative">
             <img
               src={preview}
