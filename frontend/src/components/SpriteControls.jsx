@@ -32,6 +32,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
   const [bg, setBg] = useState(() => getLastBackground() || initialBackground(item));
   const [style, setStyle] = useState(() => item?.art_style || "pixel_art");
   const [styleRef, setStyleRef] = useState(null);
+  const [renderMode, setRenderMode] = useState("faithful");
   const [hint, setHint] = useState("");
   const timer = useRef(null);
   const alive = useRef(true);
@@ -86,6 +87,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
         background: bg,
         style,
         style_ref: styleRef || undefined,
+        render_mode: renderMode === "painted" ? "painted" : undefined,
         hint: hint.trim() || null,
       });
       poll();
@@ -153,7 +155,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
             </DrawerDescription>
           </DrawerHeader>
           <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-2">
-            <StylePicker value={style} onChange={setStyle} idPrefix="regen-style" styleRef={styleRef} onStyleRefChange={setStyleRef} />
+            <StylePicker value={style} onChange={setStyle} idPrefix="regen-style" styleRef={styleRef} onStyleRefChange={setStyleRef} renderMode={renderMode} onRenderModeChange={setRenderMode} />
             <div className="mt-6">
               <BackgroundPicker value={bg} onChange={setBg} />
             </div>

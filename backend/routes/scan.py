@@ -316,7 +316,8 @@ async def _process_scan(job_id: str, user: dict, req_data: dict, api_key: Option
                 await _set_scan_stage(job_id, "drawing_sprite")
                 sprite_src = await asyncio.to_thread(downscale_for_sprite, stored_b64)
                 sprite = await generate_sprite(sprite_src, car, _bg, card_meta=card_meta, api_key=api_key,
-                                               style=req_data.get("style"))
+                                               style=req_data.get("style"),
+                                               render_mode=("painted" if str(req_data.get("render_mode") or "").lower() == "painted" else "faithful"))
                 sprite_status = "ok" if sprite else "failed"
                 if sprite and api_key and user.get("sprites_billing_off"):
                     await db.users.update_one({"user_id": user["user_id"]}, {"$unset": {"sprites_billing_off": "", "sprites_checked_at": ""}})

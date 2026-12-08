@@ -49,7 +49,7 @@ function fileToStyleRef(file) {
 // Chips for choosing the art style. When `styleRef`/`onStyleRefChange` are
 // provided, a "Custom" tile lets the user upload a reference image whose
 // artistic style (only) the AI will mimic.
-export default function StylePicker({ value, onChange, idPrefix = "style", styleRef, onStyleRefChange }) {
+export default function StylePicker({ value, onChange, idPrefix = "style", styleRef, onStyleRefChange, renderMode, onRenderModeChange }) {
   const active = value || "pixel_art";
   const allowCustom = typeof onStyleRefChange === "function";
   const fileRef = useRef(null);
@@ -114,6 +114,38 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
           </button>
         )}
       </div>
+
+      {typeof onRenderModeChange === "function" && (
+        <div className="mt-4" data-testid={`${idPrefix}-render-mode`}>
+          <p className="mb-1.5 font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">Render</p>
+          <div className="flex gap-2">
+            {[
+              { id: "faithful", label: "Faithful", hint: "Closely matches your photo" },
+              { id: "painted", label: "Fully painted", hint: "Painted from scratch — more artistic" },
+            ].map((m) => {
+              const on = (renderMode || "faithful") === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  data-testid={`${idPrefix}-mode-${m.id}`}
+                  aria-pressed={on}
+                  onClick={() => onRenderModeChange(m.id)}
+                  className={`flex-1 rounded-xl border-2 border-b-4 px-3 py-2 text-left transition-transform active:translate-y-0.5 active:border-b-2 ${
+                    on ? "border-primary bg-primary/10" : "border-border bg-card hover:bg-muted"
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5 font-fredoka text-xs font-semibold text-foreground">
+                    {m.label}
+                    {on && <Check className="h-3.5 w-3.5 text-primary" />}
+                  </span>
+                  <span className="mt-0.5 block font-nunito text-[11px] leading-snug text-muted-foreground">{m.hint}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {allowCustom && (
         <>

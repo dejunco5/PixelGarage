@@ -22,6 +22,7 @@ export default function RenderStep({
 }) {
   const [saved, setSaved] = useState(false);
   const [styleRef, setStyleRef] = useState(null);
+  const [renderMode, setRenderMode] = useState("faithful");
   const spriteSrc = mediaUrl(result.sprite_image);
   const hasSprite = !!result.sprite_image;
 
@@ -88,6 +89,8 @@ export default function RenderStep({
                 onChange={(s) => { setArtStyle(s); if (s !== "custom") setLastStyle(s); }}
                 styleRef={styleRef}
                 onStyleRefChange={setStyleRef}
+                renderMode={renderMode}
+                onRenderModeChange={setRenderMode}
               />
               <BackgroundPicker value={background} onChange={setBackground} />
               <MakeSpriteButton
@@ -95,6 +98,7 @@ export default function RenderStep({
                 style={artStyle}
                 background={background}
                 styleRef={styleRef}
+                renderMode={renderMode}
                 label="Render art"
                 busyLabel="Rendering your art…"
                 testid="render-art-btn"

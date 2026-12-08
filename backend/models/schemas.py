@@ -245,6 +245,7 @@ class SpriteRegenRequest(BaseModel):
     style: Optional[str] = None  # redraw in a different art style (default: keep current)
     hint: Optional[str] = Field(default=None, max_length=300)
     style_ref: Optional[str] = None  # one-off data URL / base64: user style reference (not stored)
+    render_mode: Optional[str] = None  # "faithful" (edit the photo) | "painted" (paint from scratch)
 
 
 class OwnedUpdate(BaseModel):

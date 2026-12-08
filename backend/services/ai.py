@@ -567,15 +567,15 @@ async def describe_style_from_reference(style_ref_b64: str, api_key: Optional[st
 def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Optional[str] = None,
                         has_plate: bool = False, has_logo_image: bool = False,
                         user_hint: Optional[str] = None, has_style_ref: bool = False,
-                        style_ref_desc: Optional[str] = None) -> tuple[str, str]:
+                        style_ref_desc: Optional[str] = None, render_mode: str = "faithful") -> tuple[str, str]:
     """Assemble the (prompt, system persona) for a vehicle artwork render.
 
     Pure text, no network — the single source of truth shared by generate_sprite
-    and the admin per-style prompt preview. `has_style_ref` means a user-supplied
-    STYLE reference image is passed as the SECOND image: match only its artistic
-    look, never its content. `style_ref_desc` is an optional textual description of
-    that reference's style (from describe_style_from_reference) — when present it is
-    embedded so the image model follows a concrete style directive."""
+    and the admin per-style prompt preview. `has_style_ref`/`style_ref_desc` carry a
+    user style reference (its textual look only; the image is never sent on). When
+    `render_mode == "painted"` the artwork is painted FROM SCRATCH from a written
+    brief (no photo given to the model) so it reads as a genuine painting, not a
+    stylised photo; "faithful" (default) edits the actual photo."""
     from services.backgrounds import build_background_clause
     from services.styles import resolve_style
 
@@ -664,7 +664,29 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
     )
 
     # Rules ordered by priority (lower number = higher priority).
-    if has_style_ref:
+    if render_mode == "painted":
+        # From-scratch painting: no photo is given to the model, so it paints the
+        # vehicle from this written brief and the result reads as a genuine artwork
+        # rather than a stylised photo. Works for presets and custom styles alike.
+        veh_desc = str(car.get("photo_description") or car.get("vehicle_blurb") or "").strip()
+        subject = f" Depict it accurately: {veh_desc}" if veh_desc else ""
+        plate_line = (f"{plate_clause} " if has_plate else "")
+        prompt = (
+            f"Paint an original {st['noun']} — a hand-made, from-scratch artistic interpretation — of a "
+            f"{descriptor}.{subject} Show it as a single {vt} in a flattering 3/4 front view, facing left, "
+            f"with no people.\n\n"
+            f"ART STYLE — paint it ENTIRELY in this style; a genuine from-scratch {st['noun']}, NOT a photograph "
+            f"and NOT a filtered photo: {style_clause} Render every surface with visible, expressive strokes, "
+            f"marks and texture; NO photographic detail and NO glossy photo-real reflections.\n"
+            f"KEEP IT RECOGNISABLE as a {descriptor} — correct body type, proportions, grille, head/tail-light "
+            f"shapes, wheels and stance, and keep its true paint colour; do NOT morph it into a different model.\n"
+            f"BACKGROUND: {background_clause}\n"
+            f"{plate_line}HOUSEKEEPING: a single {vt} only, no watermark, no added text or captions, square 1:1 "
+            f"composition filling the frame edge to edge.\n\n"
+            f"ABOVE ALL: it must read as a hand-made {st['noun']} of this {descriptor}, clearly painted/drawn — "
+            f"never a photograph."
+        )
+    elif has_style_ref:
         # Reference-image renders are an ARTISTIC INTERPRETATION: the STYLE leads and
         # the vehicle stays recognisable but is not reproduced photo-faithfully.
         prompt = (
@@ -723,14 +745,15 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
 async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] = None,
                           card_meta: Optional[dict] = None, api_key: Optional[str] = None,
                           user_hint: Optional[str] = None, style: Optional[str] = None,
-                          style_ref_b64: Optional[str] = None) -> Optional[dict]:
+                          style_ref_b64: Optional[str] = None, render_mode: str = "faithful") -> Optional[dict]:
     from services.styles import DEFAULT_STYLE
-    # A user-supplied STYLE reference image (one-off, never stored) is passed as
-    # the SECOND image; its look is transferred, never its content. "custom" style
-    # only makes sense with a reference image, so fall back without one.
+    # A user-supplied STYLE reference image (one-off, never stored) describes the
+    # look only — the image itself is never sent on, so no content can leak.
+    # "custom" style only makes sense with a reference image, so fall back without one.
     has_style_ref = bool(style_ref_b64)
     if style == "custom" and not has_style_ref:
         style = DEFAULT_STYLE
+    painted = render_mode == "painted"
     has_plate = bool(sanitize_plate_boxes(car.get("plate_boxes")))
 
     # Describe the reference's artistic style in words first — the image model
@@ -743,13 +766,13 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
     prompt, system = build_sprite_prompt(
         car, background or {"mode": "default"}, style=style,
         has_plate=has_plate, user_hint=user_hint, has_style_ref=has_style_ref,
-        style_ref_desc=style_ref_desc,
+        style_ref_desc=style_ref_desc, render_mode=render_mode,
     )
-    # Only the vehicle photo goes to the image model. The user's style reference is
-    # NOT sent — its look is already captured as text (style_ref_desc) above — so the
-    # model can't copy any of the reference's actual content, and it stylises far more
-    # strongly (a second photo makes it anchor back to realism).
-    sprite_inputs = [(image_b64, _guess_mime(image_b64))]
+    # In "faithful" mode the vehicle photo is the edit base. In "painted" mode we
+    # send NO photo so the model paints the vehicle from the written brief (a true
+    # from-scratch artwork, not a stylised photo). The style reference image is
+    # never sent in either mode — only its textual look — so no content can leak.
+    sprite_inputs = [] if painted else [(image_b64, _guess_mime(image_b64))]
     try:
         async with _AI_SEMAPHORE.slot():
             images = await generate_image(
