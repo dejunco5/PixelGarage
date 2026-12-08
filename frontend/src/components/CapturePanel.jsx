@@ -43,11 +43,11 @@ const IS_MOBILE =
 // Generic, license-free demo car shown pre-loaded for demo-mode visitors.
 const DEMO_PHOTO = "/demo/demo-photo.png";
 
-export default function CapturePanel({ onChange, demo = false }) {
+export default function CapturePanel({ onChange, demo = false, initialImage = null, initialMeta = null }) {
   const [mode, setMode] = useState(IS_MOBILE ? "camera" : "upload");
-  const [preview, setPreview] = useState(demo ? DEMO_PHOTO : null);
+  const [preview, setPreview] = useState(demo ? DEMO_PHOTO : (initialImage || null));
   // Date/GPS pulled from an uploaded photo's EXIF (null when unavailable).
-  const [meta, setMeta] = useState(null);
+  const [meta, setMeta] = useState(initialMeta || null);
   const [camReady, setCamReady] = useState(false);
   const [rightsAccepted, setRightsAccepted] = useState(() => {
     try {
@@ -67,6 +67,7 @@ export default function CapturePanel({ onChange, demo = false }) {
   useEffect(() => {
     onChangeRef.current?.({
       image: preview ? stripPrefix(preview) : null,
+      preview: preview || null,
       canScan: !!preview && (rightsAccepted || demo),
       meta,
     });

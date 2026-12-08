@@ -38,6 +38,7 @@ export default function ScanPage() {
   const [background, setBackground] = useState({ mode: "default" });
   const [makeSprite, setMakeSprite] = useState(true);
   const [captureImage, setCaptureImage] = useState(null);
+  const [capturePreview, setCapturePreview] = useState(null);
   const [canScan, setCanScan] = useState(false);
   const [usage, setUsage] = useState(null);
   // EXIF (date + GPS) from an uploaded photo, and the chosen spot date/time.
@@ -45,8 +46,9 @@ export default function ScanPage() {
   const [spotSource, setSpotSource] = useState("now");
   const [spottedAt, setSpottedAt] = useState(null);
 
-  const handleCaptureChange = ({ image, canScan: ready, meta }) => {
+  const handleCaptureChange = ({ image, preview, canScan: ready, meta }) => {
     setCaptureImage(image);
+    setCapturePreview(preview || null);
     setCanScan(ready);
     setPhotoMeta(meta || null);
   };
@@ -240,6 +242,10 @@ export default function ScanPage() {
         setOwned(false);
         setNotes("");
         setTraits([]);
+        // Collected this one — start a fresh capture for the NEXT vehicle.
+        setCaptureImage(null);
+        setCapturePreview(null);
+        setPhotoMeta(null);
         setStatus("idle");
         window.scrollTo({ top: 0, behavior: "smooth" });
       } else {
@@ -327,7 +333,7 @@ export default function ScanPage() {
             <SpriteBillingNotice compact testid="scan-sprite-billing" onRechecked={loadUsage} />
           )}
           <DailyQuests className="mb-6" only="scan" />
-          <CapturePanel onChange={handleCaptureChange} demo={user?.is_guest} />
+          <CapturePanel onChange={handleCaptureChange} demo={user?.is_guest} initialImage={capturePreview} initialMeta={photoMeta} />
           {!user?.is_guest && <CaptureModeChooser value={captureMode} onChange={setMode} />}
           {captureMode === "scan" && needsKey ? (
             <div className="mt-6"><OwnKeyPrompt onAdd={() => navigate("/settings#ai-key")} /></div>

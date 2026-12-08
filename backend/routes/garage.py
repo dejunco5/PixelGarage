@@ -414,14 +414,15 @@ async def _make_sprite_later(doc: dict, user: dict, api_key: Optional[str]):
 
 
 @router.post("/garage/{record_id}/sprite")
-async def make_sprite_later(record_id: str, request: Request, user: dict = Depends(current_user)):
+async def make_sprite_later(record_id: str, request: Request, regenerate: bool = False, user: dict = Depends(current_user)):
     """Turn a saved photo-only vehicle into a pixel sprite (runs in the background;
-    poll GET /garage/{id} until sprite_status leaves "generating")."""
+    poll GET /garage/{id} until sprite_status leaves "generating"). Pass
+    ?regenerate=true to redraw a vehicle that already has a sprite."""
     from datetime import datetime, timezone, timedelta
     doc = await db.car_records.find_one({"id": record_id, "user_id": user["user_id"]}, {"_id": 0})
     if not doc:
         raise HTTPException(status_code=404, detail="Record not found")
-    if doc.get("sprite_image"):
+    if doc.get("sprite_image") and not regenerate:
         return {"status": "ok"}
     if str(doc.get("vehicle_type") or "None") == "None" or not doc.get("original_image"):
         raise HTTPException(status_code=400, detail="This scan has no vehicle photo to draw from.")
@@ -432,16 +433,43 @@ async def make_sprite_later(record_id: str, request: Request, user: dict = Depen
     await enforce_ai_rate(user["user_id"], request)
     now = datetime.now(timezone.utc)
     stale = (now - timedelta(seconds=_SPRITE_STALE_SEC)).isoformat()
+    update = {"$set": {"sprite_status": "generating", "sprite_started_at": now.isoformat()}}
+    # Redraw: clear the current sprite so pollers wait for the fresh one, not the old.
+    if regenerate:
+        update["$unset"] = {"sprite_image": "", "sprite_error": ""}
     claimed = await db.car_records.update_one(
         {"id": record_id, "user_id": user["user_id"], "$or": [
             {"sprite_status": {"$ne": "generating"}}, {"sprite_started_at": {"$lt": stale}}]},
-        {"$set": {"sprite_status": "generating", "sprite_started_at": now.isoformat()}},
+        update,
     )
     if claimed.modified_count == 1:
+        if regenerate and doc.get("sprite_image"):
+            from services.storage import delete_values
+            await delete_values([doc.get("sprite_image")])
         task = asyncio.create_task(_make_sprite_later(doc, dict(user), api_key))
         _SPRITE_TASKS.add(task)
         task.add_done_callback(_SPRITE_TASKS.discard)
     return {"status": "generating"}
+
+
+@router.delete("/garage/{record_id}/sprite")
+async def remove_sprite(record_id: str, user: dict = Depends(current_user)):
+    """Drop a vehicle's sprite, keeping the source photo (used before collecting
+    when the user doesn't want a sprite, or wants to redraw from scratch)."""
+    doc = await db.car_records.find_one(
+        {"id": record_id, "user_id": user["user_id"]}, {"_id": 0, "sprite_image": 1}
+    )
+    if not doc:
+        raise HTTPException(status_code=404, detail="Record not found")
+    if doc.get("sprite_image"):
+        from services.storage import delete_values
+        await delete_values([doc.get("sprite_image")])
+    await db.car_records.update_one(
+        {"id": record_id, "user_id": user["user_id"]},
+        {"$set": {"sprite_status": "skipped"},
+         "$unset": {"sprite_image": "", "sprite_error": "", "sprite_started_at": ""}},
+    )
+    return {"status": "removed"}
 
 
 @router.get("/garage/{record_id}", response_model=CarRecord)

@@ -12,6 +12,7 @@ import SignUpNudge from "@/components/SignUpNudge";
 import SpriteBillingNotice from "@/components/SpriteBillingNotice";
 import KeyProblemNotice from "@/components/KeyProblemNotice";
 import MakeSpriteButton from "@/components/MakeSpriteButton";
+import SpriteControls from "@/components/SpriteControls";
 import ScannedTag from "@/components/ScannedTag";
 import { BeforeAfterSlider } from "@/components/BeforeAfterSlider";
 
@@ -237,6 +238,14 @@ export default function ResultView({
         )}
         {!result.sprite_image && result.sprite_status === "key_problem" && !demo && (
           <div className="mx-auto max-w-md"><KeyProblemNotice message={result.sprite_error} testid="result-key-problem" /></div>
+        )}
+
+        {result.sprite_image && !demo && !unknown && canUseAi && result.id && (
+          <SpriteControls
+            item={result}
+            onSpriteSaved={onSpriteSaved}
+            onNeedsBilling={() => onSpriteSaved?.(result.id, null, "needs_billing")}
+          />
         )}
 
         {result.sprite_image && !demo && result.id && (
