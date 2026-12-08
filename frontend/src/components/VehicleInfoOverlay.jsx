@@ -18,6 +18,9 @@ import RelativeDate from "@/components/RelativeDate";
 import SpriteBillingNotice from "@/components/SpriteBillingNotice";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import { VehicleTraitChips, VehicleTraitSelector } from "@/components/VehicleTraits";
+import StylePicker from "@/components/StylePicker";
+import BackgroundPicker from "@/components/BackgroundPicker";
+import { getLastStyle, setLastStyle } from "@/lib/bgRecents";
 import { formatDistance, formatDuration } from "@/lib/routeUtils";
 import { formatColorLivery, formatTrim, placeLabelFromAddress } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
@@ -106,6 +109,8 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
   const hasSprite = Boolean(effectiveSprite);
   const [mode, setMode] = useState(hasSprite ? "sprite" : "photo");
   const [billingHint, setBillingHint] = useState(false);
+  const [renderStyle, setRenderStyle] = useState(item?.art_style || getLastStyle());
+  const [renderBg, setRenderBg] = useState({ mode: "default" });
   const [savedKind, setSavedKind] = useState(null); // transient "sprite" | "photo" after a save
   const [info, setInfo] = useState(null); // null = loading
   const [blurb, setBlurb] = useState(null); // null = loading, "" = none, text = show
@@ -125,6 +130,8 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
   useEffect(() => {
     setMode(item?.sprite_image ? "sprite" : "photo");
     setBillingHint(false);
+    setRenderStyle(item?.art_style || getLastStyle());
+    setRenderBg({ mode: "default" });
     setSavedKind(null);
     setNoteText(item?.notes || "");
     setTraitDraft(item?.traits || []);
@@ -378,10 +385,17 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
         )}
 
         {!hasSprite && !isGuest && onSpriteSaved && item.original_image && item.vehicle_type !== "None" && (
-          <div className="mt-3">
+          <div className="mt-3 space-y-4" data-testid="info-render-controls">
+            <StylePicker value={renderStyle} onChange={(s) => { setRenderStyle(s); setLastStyle(s); }} idPrefix="info-style" />
+            <BackgroundPicker value={renderBg} onChange={setRenderBg} />
             <MakeSpriteButton
               key={item.id}
               item={item}
+              style={renderStyle}
+              background={renderBg}
+              label="Render art"
+              busyLabel="Rendering your art…"
+              className="btn-primary-cozy flex w-full items-center justify-center gap-2 px-6 py-3 text-base disabled:opacity-60"
               onSpriteSaved={(id, sprite) => { onSpriteSaved(id, sprite); setMode("sprite"); }}
               onNeedsBilling={() => setBillingHint(true)}
             />

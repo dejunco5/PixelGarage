@@ -5,6 +5,7 @@ import SpriteVignette from "@/components/SpriteVignette";
 import SpotlightPills from "@/components/SpotlightPills";
 import RarityBadge from "@/components/RarityBadge";
 import ScannedTag from "@/components/ScannedTag";
+import ArtStyleTag from "@/components/ArtStyleTag";
 import { formatColorLivery, formatTrim, placeLabelFromAddress } from "@/lib/mapUtils";
 import RelativeDate from "@/components/RelativeDate";
 import { useSettings } from "@/context/SettingsContext";
@@ -102,6 +103,7 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
               <span data-testid={`gallery-trim-${item.id}`} className="text-secondary"> · {trimText}</span>
             )}
           </p>
+          <ArtStyleTag item={item} className="mt-1" testid={`gallery-style-${item.id}`} />
         </div>
         {item.owned && (
           <span

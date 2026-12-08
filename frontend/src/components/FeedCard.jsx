@@ -18,6 +18,7 @@ import { useSettings } from "@/context/SettingsContext";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import MediaPopout from "@/components/MediaPopout";
 import ScannedTag from "@/components/ScannedTag";
+import ArtStyleTag from "@/components/ArtStyleTag";
 
 // Refresh Leaflet's size once the flipped face becomes visible.
 function InvalidateSize() {
@@ -205,6 +206,7 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
                     <span data-testid={`feed-trim-${item.id}`} className="text-secondary"> · {trimText}</span>
                   )}
                 </p>
+                <ArtStyleTag item={item} testid={`feed-style-${item.id}`} />
               </div>
               {traits.length > 0 && (
                 <div

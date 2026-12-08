@@ -2,6 +2,10 @@
 
 # Changelog
 
+## 2026-12-08 — Render from Garage + art-style tags on cards (web)
+- **Render from Garage**: a photo-only collected spot's detail (`VehicleInfoOverlay`) now shows the full Style + Background pickers above the render button (reusing `StylePicker`/`BackgroundPicker` + the style-aware `MakeSpriteButton`), defaulting to the spot's `art_style` (or last-used). Same deliberate render step as the scan flow, now for already-saved spots. Verified (browser): the picker + "Render art" controls appear on a photo-only spot.
+- **Art-style tags on cards**: new `ArtStyleTag` chip (colour dot + style label) shown on every sprite-bearing card in the Garage (`Gallery`) and community feed (`FeedCard`); hidden for photo-only spots and unknown styles. No backend change needed — `/garage` (full projection) and `/feed` (exclusion projection) already return `art_style`. Verified (browser + curl): Garage card shows "PIXEL ART" on the sprite card and nothing on the photo-only card; feed returns `art_style`.
+
 ## 2026-12-08 — Two-step scan: Identify, then (optional) Render art (web + backend)
 Split the scan flow into two deliberate steps per user's spec (optional render, two distinct screens, no quick shortcut).
 - **Scan is now identify-only**: `ScanPage` sends `make_sprite=false`; the Style + Background pickers and the make-sprite toggle were removed from the pre-scan screen. Recognition is fast/cheap; no image spend at scan time.
