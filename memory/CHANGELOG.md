@@ -2795,3 +2795,8 @@ Remaining (not built — needs your action): PUSH NOTIFICATIONS require Firebase
 - Replaced the image/scene Home hero with an info-only hero: a warm brand-gradient card (border + chunky shadow) with a large faint time-of-day glyph (Sunrise/Sun/Sunset/Moon), the greeting, progress strip, holiday particles, and guest CTA. Removed the <img> background + scroll parallax.
 - Greeting still changes by local time of day and active holiday (resolveGreeting unchanged); removed the now-dead resolveBanner/HOLIDAY_BANNERS helpers. The 68 pixel-art banner webp files under /public/banners are now unused (left in place, not referenced).
 - Verified via screenshot: no image, night greeting + moon glyph, guest CTA present, compiles clean.
+
+## 2026-12-08 — Tidy banners + holiday hero tint
+- Deleted the 68 unused pixel-art Home banner images (/public/banners, ~15M freed).
+- Home info-hero now tints its gradient + time-of-day glyph with the active festivals palette during a holiday window (from themes.js swatch), matching the greeting. Verified via mocked /api/holidays/active (Christmas -> red→green gradient, Seasons greetings copy, snow particles).
+- DISCOVERED (not yet actioned): each seasonal theme still paints a full-screen PIXEL-ART scene via body::after from /public/theme-backgrounds/<holiday>.(png|jpeg) — 16 images, ~20M. This is the other holiday pixel art; flagged to user for a decision.

@@ -7,6 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import api from "@/lib/api";
 import HolidayEffects from "@/components/HolidayEffects";
 import { resolveGreeting, timeBucket } from "@/lib/homeBanner";
+import { THEME_MAP } from "@/lib/themes";
 import { playSfx } from "@/lib/sfx";
 
 const WARM_UP_TAPS = 5; // taps on the hero to "warm up the garage" (secret theme)
@@ -14,6 +15,9 @@ const WARM_UP_TAPS = 5; // taps on the hero to "warm up the garage" (secret them
 // A big faint time-of-day glyph is the only decoration — the hero is info-only
 // (no scene image), so the greeting itself carries the time/holiday feel.
 const TIME_ICON = { dawn: Sunrise, day: Sun, sunset: Sunset, night: Moon };
+
+// Adds an alpha channel to an "hsl(h s% l%)" swatch string.
+const tint = (hsl, a) => (hsl ? hsl.replace(")", ` / ${a})`) : undefined);
 
 // Info-only welcome hero: greeting + progress shift by local time of day and by
 // the active recognized holiday, with holiday particles drifting behind it.
@@ -45,6 +49,15 @@ export default function HomeBanner({ firstName }) {
     firstName,
   });
   const TimeIcon = TIME_ICON[bucket] || Sun;
+  // During a holiday window, tint the hero gradient + glyph with that festival's
+  // palette so the look matches the greeting, regardless of the user's theme.
+  const holidayTheme = holidayId ? THEME_MAP[holidayId] : null;
+  const heroStyle = holidayTheme?.swatch
+    ? {
+        backgroundImage: `linear-gradient(135deg, ${tint(holidayTheme.swatch.primary, 0.22)}, hsl(var(--card)) 55%, ${tint(holidayTheme.swatch.accent, 0.22)})`,
+      }
+    : undefined;
+  const glyphStyle = holidayTheme?.swatch ? { color: tint(holidayTheme.swatch.primary, 0.16) } : undefined;
   const [revving, setRevving] = useState(false);
   const tapsRef = useRef(0);
   const firedRef = useRef(false);
@@ -78,6 +91,7 @@ export default function HomeBanner({ firstName }) {
           handleWarmUp();
         }
       }}
+      style={heroStyle}
       className={`relative mb-8 cursor-pointer select-none overflow-hidden rounded-3xl border-2 border-b-4 border-border bg-gradient-to-br from-primary/15 via-card to-accent/15 p-5 shadow-[0_6px_0_0_hsl(var(--border))] sm:p-8 ${
         revving ? "banner-rev" : ""
       }`}
@@ -88,6 +102,7 @@ export default function HomeBanner({ firstName }) {
       {/* Decorative time-of-day glyph */}
       <TimeIcon
         aria-hidden="true"
+        style={glyphStyle}
         className="pointer-events-none absolute -right-4 -top-4 z-10 h-40 w-40 text-primary/10 sm:h-56 sm:w-56"
         strokeWidth={1.5}
       />
