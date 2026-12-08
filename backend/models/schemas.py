@@ -225,6 +225,8 @@ class CollectRequest(BaseModel):
     make: Optional[str] = Field(default=None, max_length=60)
     model: Optional[str] = Field(default=None, max_length=80)
     year: Optional[str] = Field(default=None, max_length=12)
+    color: Optional[str] = Field(default=None, max_length=40)
+    trim: Optional[str] = Field(default=None, max_length=60)
 
 
 class SpriteRegenRequest(BaseModel):

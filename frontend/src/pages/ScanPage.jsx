@@ -22,7 +22,7 @@ import SpriteToggle from "@/components/SpriteToggle";
 import CaptureModeChooser from "@/components/CaptureModeChooser";
 import ManualEntryForm from "@/components/ManualEntryForm";
 import SpotDateTime from "@/components/SpotDateTime";
-import { pushRecentBackground } from "@/lib/bgRecents";
+import { pushRecentBackground, setLastBackground } from "@/lib/bgRecents";
 
 const AF_GAG_KEY = "pg-april-gag";
 
@@ -145,6 +145,7 @@ export default function ScanPage() {
     if (makeSprite && background && (background.mode !== "default" || (background.finish && background.finish !== "none"))) {
       payload.background = background;
       pushRecentBackground(background);
+      setLastBackground(background);
     }
     if (locEnabled && location) {
       payload.lat = location.lat;
@@ -222,6 +223,33 @@ export default function ScanPage() {
     setNotes("");
     setTraits([]);
     setDetailEdits({});
+    setStatus("idle");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  // Full restart: unlike "Scan Again" (which keeps the photo + choices), this
+  // discards everything and returns to a blank capture flow.
+  const handleAbandon = async () => {
+    if (!user?.is_guest && result?.id) {
+      api.delete(`/garage/${result.id}`).catch(() => {});
+    }
+    setResult(null);
+    setOwned(false);
+    setNotes("");
+    setTraits([]);
+    setDetailEdits({});
+    setCaptureImage(null);
+    setCapturePreview(null);
+    setPhotoMeta(null);
+    setBackground({ mode: "default" });
+    setMakeSprite(typeof savedSpritePref === "boolean" ? savedSpritePref : true);
+    setLocEnabled(false);
+    setLocation(null);
+    setPrecision(settings.defaultPrecision);
+    setSpotSource("now");
+    setSpottedAt(null);
+    setScanError(null);
+    setMode(null);
     setStatus("idle");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -312,6 +340,7 @@ export default function ScanPage() {
           owned={owned}
           setOwned={setOwned}
           onScanAgain={handleScanAgain}
+          onAbandon={handleAbandon}
           onCollect={() => handleCollect(false)}
           onCollectAndScan={() => handleCollect(true)}
           notes={notes}

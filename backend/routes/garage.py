@@ -109,7 +109,7 @@ async def collect_record(
         )
         doc["traits"] = traits_val
 
-    # Quick corrections to make/model/year made on the result screen before collecting.
+    # Quick corrections to make/model/year/color/trim made on the result screen before collecting.
     if req:
         edits = {}
         if req.make is not None and req.make.strip():
@@ -118,6 +118,10 @@ async def collect_record(
             edits["model"] = req.model.strip()[:80]
         if req.year is not None:
             edits["year"] = req.year.strip()[:12] or None
+        if req.color is not None:
+            edits["color"] = req.color.strip()[:40] or None
+        if req.trim is not None:
+            edits["trim"] = req.trim.strip()[:60] or None
         if edits:
             await db.car_records.update_one(
                 {"id": record_id, "user_id": user["user_id"]}, {"$set": edits}

@@ -23,6 +23,26 @@ const write = (k, v) => {
 export const getRecentColors = () => read(COLORS_KEY);
 export const getRecentGradients = () => read(GRADS_KEY);
 
+// Remembers the full last-picked background (any mode) so the regenerate drawer
+// can default to it.
+const LAST_KEY = "pg-bg-last";
+export const getLastBackground = () => {
+  try {
+    const v = JSON.parse(localStorage.getItem(LAST_KEY));
+    return v && typeof v === "object" ? v : null;
+  } catch {
+    return null;
+  }
+};
+export function setLastBackground(bg) {
+  if (!bg) return;
+  try {
+    localStorage.setItem(LAST_KEY, JSON.stringify(bg));
+  } catch {
+    /* ignore */
+  }
+}
+
 export function pushRecentBackground(bg) {
   if (!bg) return;
   if (bg.mode === "color" && bg.color) {

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { RotateCcw, Car, Check, Repeat, Loader2, Key, PenLine, Tag, Pencil } from "lucide-react";
+import { RotateCcw, Car, Check, Repeat, Loader2, Key, PenLine, Tag, Pencil, Trash2 } from "lucide-react";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import RarityBadge from "@/components/RarityBadge";
 import api, { mediaUrl } from "@/lib/api";
@@ -33,6 +33,7 @@ export default function ResultView({
   owned,
   setOwned,
   onScanAgain,
+  onAbandon,
   onCollect,
   onCollectAndScan,
   notes = "",
@@ -141,6 +142,17 @@ export default function ResultView({
           >
             <RotateCcw className="h-4 w-4" /> Scan Again
           </button>
+          {onAbandon && !demo && (
+            <button
+              data-testid="abandon-btn"
+              onClick={onAbandon}
+              disabled={collecting}
+              title="Discard this scan and all your choices, and start over"
+              className="flex items-center gap-2 rounded-full border-2 border-border px-5 py-3 font-fredoka text-sm font-semibold text-muted-foreground transition-colors hover:border-destructive hover:text-destructive disabled:opacity-50"
+            >
+              <Trash2 className="h-4 w-4" /> Abandon
+            </button>
+          )}
           {!unknown && (
             demo ? (
               <button
@@ -360,6 +372,28 @@ export default function ResultView({
                   onChange={(e) => onEditDetails({ year: e.target.value })}
                   maxLength={12}
                   placeholder="e.g. 1998"
+                  className="rounded-xl border-2 border-border bg-card p-2.5 font-nunito text-sm text-foreground outline-none focus:border-primary"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-vt323 text-sm uppercase tracking-wider text-primary">Colour</span>
+                <input
+                  data-testid="edit-color"
+                  value={result.color || ""}
+                  onChange={(e) => onEditDetails({ color: e.target.value })}
+                  maxLength={40}
+                  placeholder="e.g. Red"
+                  className="rounded-xl border-2 border-border bg-card p-2.5 font-nunito text-sm text-foreground outline-none focus:border-primary"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-vt323 text-sm uppercase tracking-wider text-primary">Trim</span>
+                <input
+                  data-testid="edit-trim"
+                  value={result.trim || ""}
+                  onChange={(e) => onEditDetails({ trim: e.target.value })}
+                  maxLength={60}
+                  placeholder="e.g. Turbo"
                   className="rounded-xl border-2 border-border bg-card p-2.5 font-nunito text-sm text-foreground outline-none focus:border-primary"
                 />
               </label>

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import BackgroundPicker from "@/components/BackgroundPicker";
+import { getLastBackground, setLastBackground } from "@/lib/bgRecents";
 import {
   Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter,
 } from "@/components/ui/drawer";
@@ -27,7 +28,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [open, setOpen] = useState(false);
-  const [bg, setBg] = useState(() => initialBackground(item));
+  const [bg, setBg] = useState(() => getLastBackground() || initialBackground(item));
   const [hint, setHint] = useState("");
   const timer = useRef(null);
   const alive = useRef(true);
@@ -75,6 +76,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
   const regenerate = async () => {
     setOpen(false);
     setBusy(true);
+    setLastBackground(bg);
     try {
       await api.post(`/garage/${item.id}/sprite?regenerate=true`, {
         background: bg,
