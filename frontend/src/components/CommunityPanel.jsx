@@ -12,6 +12,7 @@ import { formatDistance } from "@/lib/routeUtils";
 import { ROUTE_TAG_MAP } from "@/lib/routeTags";
 import { traitLabel } from "@/lib/vehicleTraits";
 import { VEHICLE_TYPES } from "@/lib/vehicleTypes";
+import { ART_STYLES } from "@/components/StylePicker";
 import { useAuth } from "@/context/AuthContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -24,6 +25,8 @@ const LB_TABS = [
   { id: "quests", label: "Questers", Icon: Target, unit: "quests", singular: "quest" },
   { id: "badges", label: "Badges", Icon: Award, unit: "badges" },
 ];
+
+const STYLE_MAP = Object.fromEntries(ART_STYLES.map((s) => [s.id, s]));
 
 const RANK_STYLE = {
   0: "bg-yellow-400 text-yellow-950 border-yellow-500",
@@ -64,6 +67,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
   const [rarest, setRarest] = useState([]);
   const [topHearts, setTopHearts] = useState([]);
   const [typeCounts, setTypeCounts] = useState(null);
+  const [styleTrends, setStyleTrends] = useState(null);
   const [tab, setTab] = useState("collectors");
   const [searchParams] = useSearchParams();
   const rarestRef = useRef(null);
@@ -101,6 +105,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
     api.get("/community/rarest?limit=6").then(({ data }) => setRarest(data || [])).catch(() => setRarest([]));
     api.get("/community/top-hearts?limit=6").then(({ data }) => setTopHearts(data || [])).catch(() => setTopHearts([]));
     api.get("/feed/type-counts").then(({ data }) => setTypeCounts(data.counts || {})).catch(() => setTypeCounts({}));
+    api.get("/community/style-trends").then(({ data }) => setStyleTrends(data || null)).catch(() => setStyleTrends(null));
   }, []);
 
   // Scroll-spy: highlight the section-nav pill for whichever spotlight section
@@ -416,6 +421,51 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
               Rarest type: {rarestType.label} · only {rarestType.count} spotted
             </p>
           )}
+        </div>
+      )}
+
+      {/* Popular art styles — community-wide artwork counts per style this week */}
+      {styleTrends && styleTrends.styles.length > 0 && (
+        <div className="mt-6" data-testid="community-style-trends">
+          <div className="mb-2 flex items-center gap-1.5">
+            <Palette className="h-4 w-4 text-primary" />
+            <span className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
+              {styleTrends.window === "week" ? "Popular art styles this week" : "Popular art styles"}
+            </span>
+          </div>
+          <div className="flex flex-col gap-2">
+            {styleTrends.styles.map((st, i) => {
+              const meta = STYLE_MAP[st.id] || { label: st.id, swatch: "#888" };
+              const top = styleTrends.styles[0]?.count || 1;
+              const pct = Math.max(Math.round((st.count / top) * 100), 8);
+              return (
+                <div
+                  key={st.id}
+                  data-testid={`style-trend-${st.id}`}
+                  className="flex items-center gap-3"
+                >
+                  <span
+                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-border font-vt323 text-[10px] font-bold text-foreground"
+                    style={{ background: meta.swatch }}
+                  >
+                    {i + 1}
+                  </span>
+                  <span className="w-24 shrink-0 truncate font-fredoka text-xs font-semibold text-foreground sm:w-28">
+                    {meta.label}
+                  </span>
+                  <div className="h-3 flex-1 overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full rounded-full transition-all duration-500"
+                      style={{ width: `${pct}%`, background: meta.swatch }}
+                    />
+                  </div>
+                  <span className="w-10 shrink-0 text-right font-vt323 text-xs text-muted-foreground">
+                    {st.count}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 

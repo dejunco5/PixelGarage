@@ -510,6 +510,37 @@ async def _compute_community_stats(user):
     }
 
 
+@router.get("/community/style-trends")
+async def community_style_trends(user: dict = Depends(optional_user)):
+    """Which art styles are most popular across the community this week.
+    Falls back to all-time when no artwork was rendered in the last 7 days."""
+    from core.cache import cached
+    return await cached("community:style-trends", 60, lambda: _compute_style_trends(user))
+
+
+async def _compute_style_trends(user):
+    known = known_filter(user)
+    week = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+
+    async def _agg(extra):
+        rows = await db.car_records.aggregate([
+            {"$match": {**known, "sprite_image": {"$nin": [None, ""]}, **extra}},
+            {"$group": {"_id": {"$ifNull": ["$art_style", "pixel_art"]}, "count": {"$sum": 1}}},
+        ]).to_list(100)
+        return {r["_id"]: r["count"] for r in rows if r["_id"]}
+
+    counts = await _agg({"created_at": {"$gte": week}})
+    window = "week"
+    if not counts:
+        counts = await _agg({})
+        window = "all"
+    styles = sorted(
+        ({"id": sid, "count": c} for sid, c in counts.items()),
+        key=lambda x: (-x["count"], x["id"]),
+    )
+    return {"window": window, "total": sum(counts.values()), "styles": styles}
+
+
 async def _leaderboard_rows(user):
     """Cached wrapper. Board rows are viewer-independent (known/route/user
     filters ignore identity), so they're cached globally for a short TTL; the

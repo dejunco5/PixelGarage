@@ -2773,3 +2773,8 @@ Tested GREEN (testing_agent iteration_5: 6/7 pass; fixed the 1 reported bug + se
 Installed earlier this fork: expo-location, react-native-view-shot, expo-sharing, expo-media-library, react-native-maps, expo-image-picker, lucide-react-native, react-native-svg, expo-haptics.
 
 Remaining (not built — needs your action): PUSH NOTIFICATIONS require Firebase google-services.json + a native build (Publish); cannot be validated in Expo Go / web preview.
+
+## 2026-12-08 — Style Leaderboard (Popular art styles this week)
+- Added `GET /api/community/style-trends` (routes/community.py): ranks art styles by rendered-artwork count over the last 7 days, falling back to all-time when the week is empty; 60s cached, respects community visibility and requires a sprite.
+- Added a "Popular art styles this week" section to the Community > Discover panel (CommunityPanel.jsx) showing each style ranked with a proportional bar, swatch, label and count (reuses ART_STYLES from StylePicker).
+- Verified by testing_agent: 11/11 backend pytest passed, frontend section renders and matches payload, no regression to other Discover sections.
