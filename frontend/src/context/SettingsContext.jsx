@@ -19,6 +19,7 @@ const DEFAULTS = {
   distanceUnit: "km", // "km" | "mi"
   tempUnit: "C", // "C" | "F"
   locationEnabled: true, // master gate for any location request
+  autoSaveLivePhotos: false, // auto-download live-camera photos to the device
 };
 
 const KEYS = {
@@ -29,6 +30,7 @@ const KEYS = {
   distanceUnit: "pg-distance-unit",
   tempUnit: "pg-temp-unit",
   locationEnabled: "pg-location-enabled",
+  autoSaveLivePhotos: "pg-autosave-live",
 };
 
 function coerce(key, raw) {
@@ -40,6 +42,7 @@ function coerce(key, raw) {
   if (key === "distanceUnit") return raw === "km" || raw === "mi" ? raw : undefined;
   if (key === "tempUnit") return raw === "C" || raw === "F" ? raw : undefined;
   if (key === "locationEnabled") return raw === "true" || raw === "false" ? raw === "true" : undefined;
+  if (key === "autoSaveLivePhotos") return raw === "true" || raw === "false" ? raw === "true" : undefined;
   return undefined;
 }
 

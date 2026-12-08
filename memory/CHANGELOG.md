@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-08 — Capture: auto-save / save live-camera photos to device (web/backend)
+Web browsers can't write to the device camera roll (native-only), so this is implemented as a **download**. New Settings toggle "Auto-save live photos" (`autoSaveLivePhotos`, default off) — when on, every live-camera shot (desktop webcam `capture()` or mobile native-camera input) is auto-downloaded as a JPEG; phones then offer "Save to Photos". Plus a manual "Save photo" button (`save-photo-btn`) in the capture preview, shown only for live-camera shots (tracked via `source` state; uploads already exist on-device). `CapturePanel` uses `useSettings` + a `downloadPhoto` helper. Setting added to `SettingsContext` (DEFAULTS/KEYS/coerce) and backend `SettingsUpdate` (persists to preferences, syncs across devices). Verified: `/settings` persists the key (API); Settings toggle renders/flips; live capture shows the Save photo button (browser).
+
 ## 2026-12-08 — Capture flow: colour/trim edits, last-background default, Abandon (web/backend)
 - **Colour + trim quick edits:** the result-screen "Edit details" form now also edits Colour and Trim (alongside make/model/year). `CollectRequest` gained `color`/`trim`, applied in `collect_record`. Verified via API (edits applied) + browser (Colour edit updates the stat live).
 - **Regenerate drawer remembers the last background:** new `getLastBackground`/`setLastBackground` in `lib/bgRecents` store the full last-picked background (any mode). `ScanPage` saves it at scan time and `SpriteControls` saves it on regenerate; the drawer defaults to it (falling back to the record's stored background).

@@ -1,9 +1,27 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import Webcam from "react-webcam";
 import exifr from "exifr";
-import { Upload, Camera, X, ImageUp, Lock } from "lucide-react";
+import { Upload, Camera, X, ImageUp, Lock, Download } from "lucide-react";
+import { toast } from "sonner";
+import { useSettings } from "@/context/SettingsContext";
 
 const stripPrefix = (dataUrl) => dataUrl.split(",")[1] || dataUrl;
+
+// Browsers can't write to the device camera roll; the closest we can do is
+// download the captured photo (phones then offer "Save to Photos").
+function downloadPhoto(dataUrl) {
+  try {
+    const a = document.createElement("a");
+    a.href = dataUrl;
+    a.download = `pixelgarage-${Date.now()}.jpg`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 // Downscale + re-encode an uploaded/captured photo to a bounded JPEG BEFORE it
 // hits the network. Full-resolution phone photos (4-8 MB) make both the upload
@@ -46,6 +64,9 @@ const DEMO_PHOTO = "/demo/demo-photo.png";
 export default function CapturePanel({ onChange, demo = false, initialImage = null, initialMeta = null }) {
   const [mode, setMode] = useState(IS_MOBILE ? "camera" : "upload");
   const [preview, setPreview] = useState(demo ? DEMO_PHOTO : (initialImage || null));
+  // Where the current preview came from — a live-camera shot can be saved to the device.
+  const [source, setSource] = useState(null);
+  const { settings } = useSettings();
   // Date/GPS pulled from an uploaded photo's EXIF (null when unavailable).
   const [meta, setMeta] = useState(initialMeta || null);
   const [camReady, setCamReady] = useState(false);
@@ -96,17 +117,23 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
     }
   };
 
-  const readFile = async (file) => {
+  const readFile = async (file, src = "upload") => {
     if (!file || !file.type.startsWith("image/")) return;
     extractMeta(file); // read EXIF from the ORIGINAL file (before re-encode)
     try {
       const dataUrl = await downscaleImage(file);
       setPreview(dataUrl);
+      setSource(src);
+      if (src === "camera" && settings.autoSaveLivePhotos) downloadPhoto(dataUrl);
     } catch {
       // Decode failed (e.g. HEIC the browser can't render) — fall back to the
       // original so the user still gets a preview and a clear backend message.
       const reader = new FileReader();
-      reader.onload = () => setPreview(reader.result);
+      reader.onload = () => {
+        setPreview(reader.result);
+        setSource(src);
+        if (src === "camera" && settings.autoSaveLivePhotos) downloadPhoto(reader.result);
+      };
       reader.readAsDataURL(file);
     }
   };
@@ -120,9 +147,11 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
     const shot = webcamRef.current?.getScreenshot();
     if (shot) {
       setPreview(shot);
+      setSource("camera");
       setMeta(null); // webcam frames carry no EXIF
+      if (settings.autoSaveLivePhotos) downloadPhoto(shot);
     }
-  }, []);
+  }, [settings.autoSaveLivePhotos]);
 
   return (
     <section data-testid="capture-panel">
@@ -143,6 +172,7 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
             setMode("upload");
             setPreview(null);
             setMeta(null);
+            setSource(null);
           }}
         >
           {demo ? <Lock className="h-4 w-4" /> : <Upload className="h-4 w-4" />} Upload
@@ -163,6 +193,7 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
             setMode("camera");
             setPreview(null);
             setMeta(null);
+            setSource(null);
           }}
         >
           {demo ? <Lock className="h-4 w-4" /> : <Camera className="h-4 w-4" />} {IS_MOBILE ? "Camera" : "Live Camera"}
@@ -177,7 +208,7 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
         accept="image/*"
         capture="environment"
         className="hidden"
-        onChange={(e) => readFile(e.target.files?.[0])}
+        onChange={(e) => readFile(e.target.files?.[0], "camera")}
       />
 
       {demo && (
@@ -199,10 +230,19 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
             {!demo && (
               <button
                 data-testid="clear-preview"
-                onClick={() => { setPreview(null); setMeta(null); }}
+                onClick={() => { setPreview(null); setMeta(null); setSource(null); }}
                 className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-xl border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-destructive hover:text-destructive-foreground active:translate-y-1 active:border-b-2"
               >
                 <X className="h-4 w-4" />
+              </button>
+            )}
+            {!demo && source === "camera" && (
+              <button
+                data-testid="save-photo-btn"
+                onClick={() => { if (downloadPhoto(preview)) toast.success("Photo saved to your device."); }}
+                className="absolute bottom-3 right-3 z-10 flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-3 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+              >
+                <Download className="h-4 w-4" /> Save photo
               </button>
             )}
           </div>

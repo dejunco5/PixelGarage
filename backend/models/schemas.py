@@ -171,6 +171,7 @@ class SettingsUpdate(BaseModel):
     distanceUnit: Optional[Literal["km", "mi"]] = None
     tempUnit: Optional[Literal["C", "F"]] = None
     locationEnabled: Optional[bool] = None
+    autoSaveLivePhotos: Optional[bool] = None
     theme: Optional[Literal[
         "sunny", "mint", "coastal", "blossom", "paper",
         "midnight", "deepsea", "terminal", "campfire", "crimson",

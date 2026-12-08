@@ -505,6 +505,14 @@ export default function SettingsPage() {
           />
         </Row>
 
+        <Row Icon={Download} title="Auto-save live photos" desc="Automatically download each photo you take with the live camera to this device.">
+          <Switch
+            data-testid="setting-autosave-live"
+            checked={settings.autoSaveLivePhotos}
+            onCheckedChange={(v) => updateSetting("autoSaveLivePhotos", v)}
+          />
+        </Row>
+
         {user && !user.is_guest && (
           <Row
             Icon={Globe}
