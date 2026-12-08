@@ -56,7 +56,7 @@ export default function PushToggle() {
     ? "This browser doesn't support push notifications."
     : denied
     ? "Blocked in your browser settings. Allow notifications for this site to turn them on."
-    : "Get alerts on this device even when PixelGarage is closed. Applies to this device only.";
+    : "Get alerts on this device even when Art Garage is closed. Applies to this device only.";
 
   return (
     <div

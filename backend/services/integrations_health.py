@@ -1,4 +1,4 @@
-"""Live health of every external integration PixelGarage depends on.
+"""Live health of every external integration Art Garage depends on.
 
 `check_all()` runs light, bounded probes concurrently (cost-free live pings where
 possible, config-only where a live call would cost money). Shared by the admin

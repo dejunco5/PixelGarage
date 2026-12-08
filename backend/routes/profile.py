@@ -471,7 +471,7 @@ async def digest_preview(user: dict = Depends(current_user)):
     ).sort("created_at", -1).limit(15).to_list(15)
     if not items:
         items = [
-            {"title": "Someone loved your sprite", "body": "A driver hearted your latest pixel-art car."},
+            {"title": "Someone loved your sprite", "body": "A driver hearted your latest artwork."},
             {"title": "You're on a 3-day streak!", "body": "Keep scanning to grow your garage."},
         ]
     cadence = (user.get("preferences") or {}).get("emailDigest")
@@ -479,7 +479,7 @@ async def digest_preview(user: dict = Depends(current_user)):
     html = build_digest_html(user.get("name") or "", cadence, items, email)
     ok = await send_email(
         email,
-        "Your PixelGarage digest (preview)",
+        "Your Art Garage digest (preview)",
         html,
         headers=unsub_headers(email),
     )
@@ -581,10 +581,10 @@ async def remove_gemini_key(user: dict = Depends(current_user)):
 def _unsub_page(heading: str, msg: str, action_html: str) -> str:
     """Self-contained HTML for the unsubscribe confirmation / result page."""
     return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{heading} — PixelGarage</title></head>
+<title>{heading} — Art Garage</title></head>
 <body style="margin:0;font-family:Nunito,Segoe UI,Arial,sans-serif;background:#f5f3ef;color:#2b2b2b;">
 <div style="max-width:460px;margin:12vh auto;background:#fff;border:2px solid #e6e2da;border-radius:16px;overflow:hidden;text-align:center;">
-  <div style="background:#ff7a45;padding:16px;"><span style="font-family:Fredoka,Arial,sans-serif;font-size:22px;font-weight:700;color:#fff;">PixelGarage</span></div>
+  <div style="background:#ff7a45;padding:16px;"><span style="font-family:Fredoka,Arial,sans-serif;font-size:22px;font-weight:700;color:#fff;">Art Garage</span></div>
   <div style="padding:32px 28px;">
     <h1 style="font-family:Fredoka,Arial,sans-serif;font-size:24px;margin:0 0 10px;">{heading}</h1>
     <p style="font-size:15px;line-height:1.6;color:#555;margin:0 0 24px;">{msg}</p>
@@ -617,7 +617,7 @@ async def email_unsubscribe_page(token: str):
         f'<div style="margin-top:14px;"><a href="{APP_URL}/settings" style="color:#8a8a8a;font-size:13px;text-decoration:underline;">No thanks, keep them</a></div>'
     )
     return HTMLResponse(
-        _unsub_page("Unsubscribe from email digests?", "Confirm below to stop receiving PixelGarage email digests. You can turn them back on anytime in Settings.", action),
+        _unsub_page("Unsubscribe from email digests?", "Confirm below to stop receiving Art Garage email digests. You can turn them back on anytime in Settings.", action),
     )
 
 

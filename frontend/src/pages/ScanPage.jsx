@@ -128,7 +128,7 @@ export default function ScanPage() {
         setResult(data);
         setStatus("done");
         toast.success(`Identified: ${data.make} ${data.model}`, {
-          description: "Demo sprite — sign up to scan your own vehicles.",
+          description: "Demo artwork — sign up to scan your own vehicles.",
         });
       } catch {
         toast.error("Demo scan failed. Please try again.");

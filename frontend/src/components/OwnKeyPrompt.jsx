@@ -10,8 +10,8 @@ export default function OwnKeyPrompt({ onAdd }) {
       <div>
         <h2 className="font-fredoka text-2xl font-bold text-foreground">Bring your own Gemini key to scan</h2>
         <p className="mt-2 max-w-xl font-nunito text-sm text-muted-foreground">
-          PixelGarage doesn't take payments, so scanning runs on your own Google Gemini API key. A free key
-          lets you scan, identify and collect photos of your rides; pixel sprites need billing turned on in
+          Art Garage doesn't take payments, so scanning runs on your own Google Gemini API key. A free key
+          lets you scan, identify and collect photos of your rides; artworks need billing turned on in
           Google (a few cents each). Your key is encrypted and never shown again after saving.
         </p>
       </div>

@@ -16,8 +16,8 @@ export async function shareSprite(recordId, { make, model } = {}) {
   }
 
   const name = [make, model].filter(Boolean).join(" ") || "my vehicle";
-  const title = `${name} · PixelGarage`;
-  const text = `Check out my ${name} pixel sprite on PixelGarage!`;
+  const title = `${name} · Art Garage`;
+  const text = `Check out my ${name} artwork on Art Garage!`;
 
   if (navigator.share) {
     try {
@@ -50,8 +50,8 @@ export async function shareGarage(recordIds, { ownerName } = {}) {
   }
 
   const url = data.share_url;
-  const title = ownerName ? `${ownerName}'s pixel garage · PixelGarage` : "My pixel garage · PixelGarage";
-  const text = "Check out my pixel garage on PixelGarage!";
+  const title = ownerName ? `${ownerName}'s garage · Art Garage` : "My garage · Art Garage";
+  const text = "Check out my garage on Art Garage!";
 
   if (navigator.share) {
     try {

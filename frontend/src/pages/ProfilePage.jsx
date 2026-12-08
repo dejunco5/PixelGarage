@@ -161,8 +161,8 @@ export default function ProfilePage() {
             menuTestid="profile-share-menu"
             label="Share my profile"
             url={`${window.location.origin}/u/${user.user_id}`}
-            title={`${user.name} · PixelGarage`}
-            text="Check out my pixel garage on PixelGarage!"
+            title={`${user.name} · Art Garage`}
+            text="Check out my garage on Art Garage!"
             className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-sm"
           />
         </div>

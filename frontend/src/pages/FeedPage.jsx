@@ -482,7 +482,7 @@ export default function FeedPage() {
       <PageHeader
         icon={Users}
         title="Community"
-        subtitle="Fresh sprites, routes, meetups and leaderboards from drivers everywhere."
+        subtitle="Fresh artworks, routes, meetups and leaderboards from drivers everywhere."
         testid="community-header"
       />
 
@@ -654,7 +654,7 @@ export default function FeedPage() {
           <EmptyState
             testid="feed-empty"
             title="The community garage is just getting started"
-            description="No rides have been spotted yet. Be the first to put a pixel-art vehicle on the board — every spot you share shows up right here for the whole community."
+            description="No rides have been spotted yet. Be the first to put a vehicle artwork on the board — every spot you share shows up right here for the whole community."
           >
             {user?.is_guest ? (
               <button

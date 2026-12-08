@@ -69,7 +69,7 @@ async def status(user: dict = Depends(current_user)):
 @router.post("/push/test")
 async def test_push(user: dict = Depends(current_user)):
     await send_push_to_user(
-        user["user_id"], "PixelGarage",
+        user["user_id"], "Art Garage",
         "Push notifications are working — see you on the road!",
         link="/scan", tag="push-test",
     )

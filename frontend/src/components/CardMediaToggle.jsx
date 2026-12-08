@@ -25,7 +25,7 @@ export default function CardMediaToggle({ mode, setMode, testid }) {
       data-testid={testid}
       className="flex items-center gap-0.5 rounded-full border-2 border-border bg-card/90 p-0.5 backdrop-blur-sm"
     >
-      {opt("sprite", Boxes, "Sprite")}
+      {opt("sprite", Boxes, "Artwork")}
       {opt("photo", ImageIcon, "Photo")}
     </div>
   );

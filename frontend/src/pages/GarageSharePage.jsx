@@ -23,13 +23,13 @@ export default function GarageSharePage() {
   if (error) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-6 text-center">
-        <img src={LOGO_SRC} alt="PixelGarage" data-testid="garage-share-notfound-logo" className="h-9 w-auto" />
+        <img src={LOGO_SRC} alt="Art Garage" data-testid="garage-share-notfound-logo" className="h-9 w-auto" />
         <h1 className="font-fredoka text-3xl font-bold text-foreground">Garage not found</h1>
         <p className="max-w-sm font-nunito text-sm text-muted-foreground">
           This share link may have expired or been removed.
         </p>
         <Link to="/login?mode=register" data-testid="garage-share-notfound-cta" className="btn-primary-cozy px-6 py-3">
-          Explore PixelGarage
+          Explore Art Garage
         </Link>
       </div>
     );
@@ -50,7 +50,7 @@ export default function GarageSharePage() {
       <div className="mx-auto max-w-3xl">
         {/* Brand */}
         <div className="mb-8 flex items-center justify-center gap-2">
-          <img src={LOGO_SRC} alt="PixelGarage" className="h-8 w-auto" />
+          <img src={LOGO_SRC} alt="Art Garage" className="h-8 w-auto" />
         </div>
 
         {/* Collage card */}
@@ -72,11 +72,11 @@ export default function GarageSharePage() {
               className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl"
             >
               {data.owner_name ? `${data.owner_name}'s ` : ""}
-              <span className="text-primary">pixel garage</span>
+              <span className="text-primary">garage</span>
             </h1>
             <div className="flex flex-wrap justify-center gap-2 font-vt323 text-sm uppercase tracking-wider text-muted-foreground">
               <span className="flex items-center gap-1 rounded-full border-2 border-border bg-card px-3 py-1">
-                <Sparkles className="h-3.5 w-3.5" /> {data.total_sprites} sprites
+                <Sparkles className="h-3.5 w-3.5" /> {data.total_sprites} {data.total_sprites === 1 ? "artwork" : "artworks"}
               </span>
               <span className="flex items-center gap-1 rounded-full border-2 border-border bg-card px-3 py-1">
                 <Trophy className="h-3.5 w-3.5" /> {data.badges} badges
@@ -94,7 +94,7 @@ export default function GarageSharePage() {
                 <div className="flex aspect-square items-center justify-center overflow-hidden">
                   <img
                     src={mediaUrl(s.sprite_image)}
-                    alt={`${s.make} ${s.model} pixel sprite`}
+                    alt={`${s.make} ${s.model} artwork`}
                     className="h-full w-full object-contain"
                   />
                 </div>
@@ -106,7 +106,7 @@ export default function GarageSharePage() {
           </div>
 
           <p className="px-6 pb-6 font-nunito text-xs leading-relaxed text-muted-foreground">
-            Original, transformative pixel-art renderings — personal fan art, not official
+            Original, transformative artworks — personal fan art, not official
             merchandise, and not affiliated with, endorsed by, or sponsored by any vehicle
             manufacturer or brand.
           </p>
@@ -117,9 +117,9 @@ export default function GarageSharePage() {
           <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/20 text-primary">
             <Sparkles className="h-6 w-6" />
           </span>
-          <h2 className="font-fredoka text-2xl font-bold text-foreground">Build your own pixel garage</h2>
+          <h2 className="font-fredoka text-2xl font-bold text-foreground">Build your own garage</h2>
           <p className="mx-auto mt-2 max-w-md font-nunito text-sm text-muted-foreground">
-            Spot any car, bike, boat or plane and watch AI render it into a clean cel-shaded pixel sprite.
+            Spot any car, bike, boat or plane and watch AI render it into a clean piece of artwork.
             Collect them all, earn badges, and map your finds.
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">

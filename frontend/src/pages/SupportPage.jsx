@@ -227,9 +227,9 @@ export default function SupportPage() {
           <Sparkles className="h-5 w-5" />
         </span>
         <div>
-          <h2 className="font-fredoka text-lg font-semibold text-foreground">About PixelGarage sprites</h2>
+          <h2 className="font-fredoka text-lg font-semibold text-foreground">About Art Garage artworks</h2>
           <p className="mt-1 font-nunito text-sm leading-relaxed text-muted-foreground">
-            The sprites PixelGarage creates are original, hand-styled pixel-art interpretations —
+            The artworks Art Garage creates are original, hand-styled artwork interpretations —
             personal, transformative fan art made for your own collection. They are not official
             merchandise and are not affiliated with, endorsed by, or sponsored by any vehicle
             manufacturer or brand. Brand names are used only to describe a vehicle.
@@ -332,14 +332,14 @@ export default function SupportPage() {
             <Field label="Short summary">
               <input
                 data-testid="bug-summary" value={bug.summary} onChange={setB("summary")} required maxLength={200}
-                placeholder="e.g. Sprite doesn't download on iPhone"
+                placeholder="e.g. Artwork doesn't download on iPhone"
                 className={inputCls}
               />
             </Field>
             <Field label="What happened / steps to reproduce">
               <textarea
                 data-testid="bug-steps" value={bug.steps} onChange={setB("steps")} required rows={5} maxLength={5000}
-                placeholder="1. Spotted a ride  2. Tapped Download Sprite  3. Nothing happened…"
+                placeholder="1. Spotted a ride  2. Tapped Download Artwork  3. Nothing happened…"
                 className={`${inputCls} resize-y leading-relaxed`}
               />
             </Field>
@@ -404,7 +404,7 @@ export default function SupportPage() {
                 className={`${inputCls} resize-y leading-relaxed`}
               />
             </Field>
-            <Field label="Link to the infringing content on PixelGarage">
+            <Field label="Link to the infringing content on Art Garage">
               <input
                 data-testid="dmca-url" value={dmca.infringing_url} onChange={setD("infringing_url")}
                 required maxLength={1000} placeholder="https://…/s/abcd1234" className={inputCls}

@@ -19,8 +19,8 @@ const STEPS = [
   },
   {
     Art: BillingArt,
-    title: "Optional: turn on billing for sprites",
-    body: "A free key is enough to scan, identify and save photos of your rides. Google only draws images on paid projects, so turn on billing for the key's project if you want pixel sprites. Each sprite costs a few cents, charged by Google, not PixelGarage. Tip: set a monthly budget alert in Google's billing settings.",
+    title: "Optional: turn on billing for artworks",
+    body: "A free key is enough to scan, identify and save photos of your rides. Google only draws images on paid projects, so turn on billing for the key's project if you want artworks. Each artwork costs a few cents, charged by Google, not Art Garage. Tip: set a monthly budget alert in Google's billing settings.",
     optional: true,
   },
   {
@@ -30,7 +30,7 @@ const STEPS = [
   },
   {
     Art: PasteArt,
-    title: "Paste it into PixelGarage",
+    title: "Paste it into Art Garage",
     body: "Open Settings → AI & API, paste the key and save. We check it with Google, store it encrypted and never show it again.",
   },
 ];
@@ -46,7 +46,7 @@ function Step({ step, n }) {
           </span>
           <h2 className="font-fredoka text-xl font-bold text-foreground">{step.title}</h2>
           {step.optional && (
-            <span className="rounded-full bg-secondary/15 px-2 py-0.5 font-nunito text-[11px] font-bold text-secondary">For sprites</span>
+            <span className="rounded-full bg-secondary/15 px-2 py-0.5 font-nunito text-[11px] font-bold text-secondary">For artworks</span>
           )}
         </div>
         <p className="mt-3 font-nunito text-sm leading-relaxed text-muted-foreground">{step.body}</p>
@@ -74,7 +74,7 @@ export default function KeyGuidePage() {
       <PageHeader
         icon={BookKey}
         title="Get your Gemini key"
-        subtitle="PixelGarage doesn't take payments. Scanning runs on your own Google Gemini key: free to create, and setup takes about two minutes."
+        subtitle="Art Garage doesn't take payments. Scanning runs on your own Google Gemini key: free to create, and setup takes about two minutes."
         testid="key-guide-header"
       />
       <ol className="flex flex-col gap-5">
@@ -83,7 +83,7 @@ export default function KeyGuidePage() {
       <div className="mt-6 flex items-start gap-3 rounded-2xl border-2 border-border bg-muted/40 p-4">
         <Info className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
         <p className="font-nunito text-sm text-muted-foreground">
-          Without billing, your scans save the photo instead of a sprite. Turn billing on any time and
+          Without billing, your scans save the photo instead of artwork. Turn billing on any time and
           tap “I've turned on billing” on the Scan page or in Settings. Google's screens change from time to
           time, so the buttons might look a little different.
         </p>

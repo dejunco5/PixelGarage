@@ -2782,3 +2782,11 @@ Remaining (not built — needs your action): PUSH NOTIFICATIONS require Firebase
 ## 2026-12-08 — Clickable style leaderboard rows
 - Style-leaderboard rows in Community > Discover are now buttons; tapping one jumps to the Feed view with that art style applied as the active filter (new onStyleClick handler in FeedPage, following the existing onVibeClick/onTraitClick/onTypeClick pattern).
 - Verified end-to-end in the browser: clicking "Pixel Art" switches to Feed, shows the "ART STYLE: Pixel Art" active chip, and filters the grid to matching artwork.
+
+## 2026-12-08 — Rebrand: PixelGarage → Art Garage (web)
+- Renamed the app brand app-wide (header wordmark, titles/meta, manifest, PWA, emails, notifications, share OG pages + polaroid/collage stamps, digests). Domain pixelgarage.net, info@pixelgarage.net, storage path prefixes, password blocklist and MFA issuer were intentionally left unchanged.
+- Full style-neutral copy pass: every user-facing "pixel-art sprite"/"sprite" string now reads "artwork/art"; "Pixel Art" kept only as the style name. Internal identifiers (sprite_image, sprite_status, mode="sprite", API routes, testids, download tokens) unchanged.
+- Swapped the label/accent font VT323 → Space Mono (index.html load + tailwind token + the index.css override that was forcing VT323).
+- New logo + app icons (favicon/32/180/192/512 + header + backend share badge) = cozy garage-with-easel mark; new empty-state illustration = blank canvas with a question mark on an easel. De-pixelated non-pixel imagery.
+- AI render prompt: branded license plate now reads "ART GARAGE" (stacked ART/GARAGE) and every style draws the garage emblem in its own style (dropped the stale pixel-logo reference image). NOTE: actual Gemini image output was NOT tested (no member Gemini key in preview).
+- Verified by testing_agent (iterations 19-20) + screenshots: backend 11/11, Space Mono effective, logo/empty-state load, no visible PixelGarage/sprite leaks on guest surfaces, style leaderboard + art-style filters still work.

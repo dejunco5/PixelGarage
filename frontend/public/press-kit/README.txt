@@ -1,4 +1,4 @@
-PixelGarage — Social & Promo Asset Pack
+Art Garage — Social & Promo Asset Pack
 =======================================
 Cozy retro pixel-art brand. Warm cream + amber/orange palette.
 
@@ -23,6 +23,6 @@ Voice:  friendly, cozy, playful — "Scan it. Sprite it. Collect it."
 
 NOTES
 -----
-- All images are royalty-free, generated for PixelGarage.
+- All images are royalty-free, generated for Art Garage.
 - For exact platform pixel sizes, crop/scale as needed (assets are high-res).
 - Wordmark asset works best over light/neutral backgrounds.

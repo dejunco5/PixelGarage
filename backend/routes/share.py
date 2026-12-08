@@ -124,7 +124,7 @@ async def create_share_link(record_id: str, request: Request,
     if not doc:
         raise HTTPException(status_code=404, detail="Record not found")
     if not doc.get("sprite_image"):
-        raise HTTPException(status_code=400, detail="Only vehicles with a pixel sprite can be shared.")
+        raise HTTPException(status_code=400, detail="Only vehicles with artwork can be shared.")
 
     share_id = doc.get("share_id") or secrets.token_urlsafe(8)
     await db.car_records.update_one(
@@ -173,8 +173,8 @@ async def shared_sprite_image(share_id: str):
 
 
 # ---------------------------------------------------------------------------
-# Branded pixel-art "Polaroid" — the sprite (on its background) in a cozy
-# instant-film frame with a caption + PixelGarage wordmark. Used everywhere a
+# Branded "Polaroid" — the artwork (on its background) in a cozy
+# instant-film frame with a caption + Art Garage wordmark. Used everywhere a
 # sprite can be shared, and as the OG/Twitter preview image.
 # ---------------------------------------------------------------------------
 
@@ -288,9 +288,9 @@ def _render_polaroid(sprite_bytes: bytes, make, model, year, vtype) -> bytes:
     if bits:
         d.text((cap_x, y), "  ·  ".join(bits).upper(), font=_pixel_font(40), fill=POLA_SOFT)
 
-    # branding bottom-right: header logo + PixelGarage wordmark, URL beneath
+    # branding bottom-right: header logo + Art Garage wordmark, URL beneath
     bf = _brand_font(38, 700)   # match the header wordmark (Fredoka bold 700)
-    w1 = d.textlength("Pixel", font=bf)
+    w1 = d.textlength("Art ", font=bf)
     w2 = d.textlength("Garage", font=bf)
     logo_sz = 58
     gap = 14
@@ -312,7 +312,7 @@ def _render_polaroid(sprite_bytes: bytes, make, model, year, vtype) -> bytes:
         pass
     text_y = brand_top + (logo_sz - 38) / 2 - 4
     tx = bx + logo_sz + gap
-    d.text((tx, text_y), "Pixel", font=bf, fill=POLA_INK)
+    d.text((tx, text_y), "Art ", font=bf, fill=POLA_INK)
     d.text((tx + w1, text_y), "Garage", font=bf, fill=POLA_CORAL)
     d.text((end_x - url_w, url_y), url, font=uf, fill=POLA_CORAL)  # URL beneath branding
 
@@ -338,7 +338,7 @@ def _render_polaroid(sprite_bytes: bytes, make, model, year, vtype) -> bytes:
 
 @router.get("/s/{share_id}/polaroid.png")
 async def shared_polaroid_image(share_id: str):
-    """PUBLIC. Branded pixel-art Polaroid of the shared sprite (OG + downloads)."""
+    """PUBLIC. Branded Polaroid of the shared artwork (OG + downloads)."""
     doc = await db.car_records.find_one(
         {"share_id": share_id, "owner_locked": {"$ne": True}},
         {"_id": 0, "sprite_image": 1, "user_id": 1,
@@ -376,8 +376,8 @@ async def shared_sprite_page(share_id: str, request: Request):
     base = _base_url(request)
     name = f'{doc.get("make") or ""} {doc.get("model") or ""}'.strip() or "A vehicle"
     year = doc.get("year")
-    title = f"{name}" + (f" ({year})" if year else "") + " · PixelGarage"
-    desc = f"{name} — spotted and pixel-rendered into a cel-shaded sprite on PixelGarage. Scan any vehicle to build your own pixel garage."
+    title = f"{name}" + (f" ({year})" if year else "") + " · Art Garage"
+    desc = f"{name} — spotted and rendered into artwork on Art Garage. Scan any vehicle to build your own garage."
     img = f"{base}/api/s/{share_id}/polaroid.png"
     page = f"{base}/s/{share_id}"
 
@@ -392,7 +392,7 @@ async def shared_sprite_page(share_id: str, request: Request):
 <title>{t}</title>
 <meta name="description" content="{d}"/>
 <meta property="og:type" content="website"/>
-<meta property="og:site_name" content="PixelGarage"/>
+<meta property="og:site_name" content="Art Garage"/>
 <meta property="og:title" content="{t}"/>
 <meta property="og:description" content="{d}"/>
 <meta property="og:image" content="{img}"/>
@@ -408,7 +408,7 @@ async def shared_sprite_page(share_id: str, request: Request):
 <script nonce="{nonce}">window.location.replace({page!r});</script>
 </head>
 <body style="font-family:system-ui,sans-serif;background:#fff;color:#333;text-align:center;padding:3rem">
-<p>Opening this sprite on <a href="{page_url}">PixelGarage</a>…</p>
+<p>Opening this artwork on <a href="{page_url}">Art Garage</a>…</p>
 </body>
 </html>"""
     return HTMLResponse(content=doc_html, headers={
@@ -561,8 +561,8 @@ def _render_collage(records: list, owner_name: str | None) -> bytes:
     # Header
     title_font = _load_font(True, 46)
     sub_font = _load_font(False, 26)
-    draw.text((48, 40), "PIXELGARAGE", font=title_font, fill=accent)
-    sub = f"{owner_name}'s garage" if owner_name else "A pixel garage"
+    draw.text((48, 40), "ART GARAGE", font=title_font, fill=accent)
+    sub = f"{owner_name}'s garage" if owner_name else "A garage"
     draw.text((50, 96), sub, font=sub_font, fill=text_c)
 
     # Grid area
@@ -644,8 +644,8 @@ async def garage_share_page(share_id: str, request: Request):
 
     base = _base_url(request)
     owner = user.get("name") or "A driver"
-    title = f"{owner}'s pixel garage · PixelGarage"
-    desc = f"{owner} pixel-rendered {len(records)} vehicle{'s' if len(records) != 1 else ''} on PixelGarage. Scan any vehicle to build your own pixel garage."
+    title = f"{owner}'s garage · Art Garage"
+    desc = f"{owner} rendered {len(records)} vehicle{'s' if len(records) != 1 else ''} into artwork on Art Garage. Scan any vehicle to build your own garage."
     img = f"{base}/api/gs/{share_id}/collage.png"
     page = f"{base}/gs/{share_id}"
 
@@ -660,7 +660,7 @@ async def garage_share_page(share_id: str, request: Request):
 <title>{t}</title>
 <meta name="description" content="{d}"/>
 <meta property="og:type" content="website"/>
-<meta property="og:site_name" content="PixelGarage"/>
+<meta property="og:site_name" content="Art Garage"/>
 <meta property="og:title" content="{t}"/>
 <meta property="og:description" content="{d}"/>
 <meta property="og:image" content="{img}"/>
@@ -676,7 +676,7 @@ async def garage_share_page(share_id: str, request: Request):
 <script nonce="{nonce}">window.location.replace({page!r});</script>
 </head>
 <body style="font-family:system-ui,sans-serif;background:#fff;color:#333;text-align:center;padding:3rem">
-<p>Opening this garage on <a href="{page_url}">PixelGarage</a>…</p>
+<p>Opening this garage on <a href="{page_url}">Art Garage</a>…</p>
 </body>
 </html>"""
     return HTMLResponse(content=doc_html, headers={

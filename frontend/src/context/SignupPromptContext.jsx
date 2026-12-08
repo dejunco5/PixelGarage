@@ -31,14 +31,14 @@ export function SignupPromptProvider({ children }) {
         open={open}
         onOpenChange={setOpen}
         testid="signup-prompt-modal"
-        title="Join PixelGarage"
+        title="Join Art Garage"
         description={message}
       >
         <div className="flex flex-col items-center gap-4 pt-1 text-center">
           <img
             src="/mascot-car.png"
             alt=""
-            className="h-24 w-24 object-contain [image-rendering:pixelated]"
+            className="h-24 w-24 object-contain"
           />
           <button
             data-testid="signup-prompt-create"

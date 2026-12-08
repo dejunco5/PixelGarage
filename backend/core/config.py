@@ -23,7 +23,7 @@ VAPID_SUBJECT = os.environ.get('VAPID_SUBJECT', 'mailto:info@pixelgarage.net')
 
 # Resend transactional email
 RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '')
-RESEND_FROM = os.environ.get('RESEND_FROM', 'PixelGarage <noreply@notifications.pixelgarage.net>')
+RESEND_FROM = os.environ.get('RESEND_FROM', 'Art Garage <noreply@notifications.pixelgarage.net>')
 ADMIN_INBOX = os.environ.get('ADMIN_INBOX', 'info@pixelgarage.net')
 # Default Reply-To for outbound transactional emails (matches the website).
 REPLY_TO = os.environ.get('REPLY_TO', 'info@pixelgarage.net')

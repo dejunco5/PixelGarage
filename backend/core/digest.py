@@ -243,7 +243,7 @@ async def _email_digests():
         html = build_digest_html(u.get("name") or "", cadence, items, email)
         ok = await send_email(
             email,
-            f"Your PixelGarage {cadence} digest",
+            f"Your Art Garage {cadence} digest",
             html,
             headers=unsub_headers(email),
         )

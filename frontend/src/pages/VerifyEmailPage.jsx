@@ -39,9 +39,9 @@ export default function VerifyEmailPage() {
     <div className="relative flex min-h-screen items-center justify-center px-4 py-10">
       <div className="w-full max-w-md text-center" data-testid="verify-email-page">
         <div className="mb-6 flex items-center justify-center gap-2">
-          <img src={LOGO_SRC} alt="PixelGarage" className="h-10 w-10 rounded-xl border-2 border-border object-cover" />
+          <img src={LOGO_SRC} alt="Art Garage" className="h-10 w-10 rounded-xl border-2 border-border object-cover" />
           <span className="font-fredoka text-2xl font-bold tracking-tight text-foreground">
-            Pixel<span className="text-primary">Garage</span>
+            Art <span className="text-primary">Garage</span>
           </span>
         </div>
         <div className="card-cozy px-6 py-12">

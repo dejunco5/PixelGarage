@@ -3,7 +3,7 @@
 // cross-origin, so fetch them as a blob first; data URLs download directly.
 export async function downloadImage(src, filename) {
   if (!src) return false;
-  const name = filename || `pixelgarage-${Date.now()}.png`;
+  const name = filename || `art-garage-${Date.now()}.png`;
   try {
     let href = src;
     let revoke = null;
@@ -32,7 +32,7 @@ export function vehicleFilename(item, suffix = "", ext = "png") {
     (x) => x && !["unknown", "none"].includes(String(x).toLowerCase())
   );
   const base = parts.join(" ").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  return `${base || "pixelgarage"}${suffix ? `-${suffix}` : ""}.${ext}`;
+  return `${base || "art-garage"}${suffix ? `-${suffix}` : ""}.${ext}`;
 }
 
 // Compose a wallpaper-sized PNG from a sprite: the sprite's scene fills the
@@ -42,7 +42,7 @@ export function vehicleFilename(item, suffix = "", ext = "png") {
 export async function downloadWallpaper(spriteSrc, filename, size = { w: 1080, h: 2340 }, opts = {}) {
   if (!spriteSrc) return false;
   const W = size.w, H = size.h;
-  const name = filename || `pixelgarage-wallpaper-${Date.now()}.png`;
+  const name = filename || `art-garage-wallpaper-${Date.now()}.png`;
   let objUrl = null;
   try {
     const res = await fetch(spriteSrc, { mode: "cors" });
@@ -82,7 +82,7 @@ export async function downloadWallpaper(spriteSrc, filename, size = { w: 1080, h
     const sh = img.height * fit;
     ctx.drawImage(img, (W - sw) / 2, (H - sh) / 2, sw, sh);
 
-    // Optional label: vehicle title + small PixelGarage mark, over a bottom scrim.
+    // Optional label: vehicle title + small Art Garage mark, over a bottom scrim.
     if (opts.title || opts.mark) {
       try { await document.fonts.ready; } catch { /* use fallback font */ }
       const scrimH = H * 0.26;
@@ -104,7 +104,7 @@ export async function downloadWallpaper(spriteSrc, filename, size = { w: 1080, h
         ctx.shadowBlur = Math.round(W * 0.006);
         ctx.font = `500 ${Math.round(W * 0.028)}px Fredoka, system-ui, sans-serif`;
         ctx.fillStyle = "rgba(255,255,255,0.9)";
-        ctx.fillText("PixelGarage", W / 2, H - Math.round(H * 0.05));
+        ctx.fillText("Art Garage", W / 2, H - Math.round(H * 0.05));
       }
       ctx.shadowBlur = 0;
     }

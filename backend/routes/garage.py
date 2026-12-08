@@ -468,7 +468,7 @@ async def _make_sprite_later(doc: dict, user: dict, api_key: Optional[str],
 @router.post("/garage/{record_id}/sprite")
 async def make_sprite_later(record_id: str, request: Request, regenerate: bool = False,
                             opts: Optional[SpriteRegenRequest] = None, user: dict = Depends(current_user)):
-    """Turn a saved photo-only vehicle into a pixel sprite (runs in the background;
+    """Turn a saved photo-only vehicle into artwork (runs in the background;
     poll GET /garage/{id} until sprite_status leaves "generating"). Pass
     ?regenerate=true (with an optional background + hint) to redraw a vehicle
     that already has a sprite."""

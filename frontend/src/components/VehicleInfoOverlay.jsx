@@ -413,7 +413,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
                 className="flex items-center gap-1.5 rounded-full border-2 border-b-4 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
               >
                 {savedKind === "sprite" ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Download className="h-3.5 w-3.5" />}
-                {savedKind === "sprite" ? "Saved ✓" : "Save sprite"}
+                {savedKind === "sprite" ? "Saved ✓" : "Save artwork"}
               </button>
             )}
             {item.original_image && (
@@ -445,7 +445,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
                 recordId={item.id}
                 make={item.make}
                 model={item.model}
-                label="Share sprite"
+                label="Share artwork"
                 testid="info-share-btn"
                 iconClassName="h-3.5 w-3.5"
                 className="flex items-center gap-1.5 rounded-full border-2 border-b-4 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
@@ -597,7 +597,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
           <SignUpNudge
             testid="vehicle-info-nudge"
             className="mt-4"
-            message="Sign up to collect your own vehicles, mark them as owned, add notes & traits, and share your sprites."
+            message="Sign up to collect your own vehicles, mark them as owned, add notes & traits, and share your artworks."
           />
         )}
 

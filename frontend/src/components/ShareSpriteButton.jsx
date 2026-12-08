@@ -16,8 +16,8 @@ async function tryNativeImageShare(polaroidUrl, name) {
     if (!navigator.canShare({ files: [file] })) return false;
     await navigator.share({
       files: [file],
-      title: `${name} · PixelGarage`,
-      text: `Check out my ${name} pixel sprite on PixelGarage!`,
+      title: `${name} · Art Garage`,
+      text: `Check out my ${name} artwork on Art Garage!`,
     });
     return true;
   } catch (err) {
@@ -31,7 +31,7 @@ async function tryNativeImageShare(polaroidUrl, name) {
 export function ShareSpriteButton({
   recordId, make, model,
   className = "flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70",
-  label = "Share sprite",
+  label = "Share artwork",
   iconClassName = "h-4 w-4",
   testid = "share-sprite-btn",
 }) {
@@ -83,7 +83,7 @@ export function ShareSpriteButton({
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `PixelGarage-${name.replace(/\s+/g, "-")}.png`;
+      a.download = `Art Garage-${name.replace(/\s+/g, "-")}.png`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -105,7 +105,7 @@ export function ShareSpriteButton({
         >
           <ShareOptions
             url={linksRef.current.pageUrl}
-            text={`Check out my ${name} pixel sprite on PixelGarage!`}
+            text={`Check out my ${name} artwork on Art Garage!`}
             extraItems={
               <ShareMenuItem onClick={downloadPolaroid} icon={Download} tid="share-download-polaroid">
                 Download Image

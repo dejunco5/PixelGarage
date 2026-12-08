@@ -253,7 +253,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
             label="Share"
             url={`${window.location.origin}/events/${ev.id}`}
             title={ev.title}
-            text={`Check out "${ev.title}" on PixelGarage`}
+            text={`Check out "${ev.title}" on Art Garage`}
           />
           <button data-testid="event-detail-calendar" onClick={addToCalendar} className="btn-ghost-cozy flex items-center gap-1.5 px-4 py-2 text-sm"><CalendarPlus className="h-4 w-4" /> Add to calendar</button>
           {ev.is_mine ? (

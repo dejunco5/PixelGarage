@@ -105,7 +105,7 @@ async def _npm_latest(client, sem, name):
 
 async def _resolve(ecosystem, items, fetch):
     sem = asyncio.Semaphore(_CONCURRENCY)
-    async with httpx.AsyncClient(headers={"User-Agent": "PixelGarage-admin"}) as client:
+    async with httpx.AsyncClient(headers={"User-Agent": "Art Garage-admin"}) as client:
         latto = await asyncio.gather(*[fetch(client, sem, n) for n, _ in items])
     rows = []
     for (name, installed), latest in zip(items, latto):
@@ -158,7 +158,7 @@ async def _enrich_vulns(all_rows):
     queries = [{"version": r["installed"],
                 "package": {"name": r["name"], "ecosystem": _osv_ecosystem(r["ecosystem"])}}
                for r in rows]
-    async with httpx.AsyncClient(headers={"User-Agent": "PixelGarage-admin"}) as client:
+    async with httpx.AsyncClient(headers={"User-Agent": "Art Garage-admin"}) as client:
         id_lists = []
         for c in range(0, len(queries), 100):
             chunk = queries[c:c + 100]
@@ -332,7 +332,7 @@ def _dep_report_email_html(data: dict) -> str:
     parts = []
     parts.append(
         f'<p style="margin:0 0 16px;font-size:15px;line-height:1.6;">'
-        f'Weekly snapshot of PixelGarage dependencies. '
+        f'Weekly snapshot of Art Garage dependencies. '
         f'<b>Backend:</b> {_num(ps,"outdated")} outdated, {_num(ps,"major_outdated")} major behind. '
         f'<b>Frontend:</b> {_num(ns,"outdated")} outdated, {_num(ns,"major_outdated")} major behind.'
         f'</p>'
@@ -406,7 +406,7 @@ def _dep_report_email_html(data: dict) -> str:
         f'text-decoration:none;font-family:Fredoka,Arial,sans-serif;font-weight:700;'
         f'padding:12px 24px;border-radius:10px;">Open dependency dashboard</a></div>'
     )
-    footer = ("This is an automated weekly dependency report for PixelGarage admins. "
+    footer = ("This is an automated weekly dependency report for Art Garage admins. "
               "It is sent to the admin inbox regardless of user email preferences.")
     return _shell("Weekly dependency report", "".join(parts), footer_html=footer)
 
@@ -448,9 +448,9 @@ async def send_weekly_dep_report(force: bool = False) -> dict:
         if not claimed:
             return {"sent": False, "reason": "already_sent_this_week", "week": week}
 
-    subj = "PixelGarage weekly dependency report"
+    subj = "Art Garage weekly dependency report"
     if vuln_n:
-        subj = f"\u26a0 {vuln_n} vulnerable dependency(ies) \u2014 PixelGarage weekly report"
+        subj = f"\u26a0 {vuln_n} vulnerable dependency(ies) \u2014 Art Garage weekly report"
     html = _dep_report_email_html(data)
     await enqueue_email(ADMIN_INBOX, subj, html)
     logger.info("weekly dependency report enqueued to %s (week=%s, vulnerable=%d)", ADMIN_INBOX, week, vuln_n)

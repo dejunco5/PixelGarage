@@ -62,7 +62,7 @@ export default function ResultView({
       setSpriteSaved(true);
       setTimeout(() => setSpriteSaved(false), 2500);
     } else {
-      toast.error("Couldn't save the sprite. Please try again.");
+      toast.error("Couldn't save the artwork. Please try again.");
     }
   };
 
@@ -123,7 +123,7 @@ export default function ResultView({
               <p className="mt-2 max-w-md font-nunito text-sm text-muted-foreground">
                 {result.hint
                   ? result.hint
-                  : "PixelGarage only collects things you can ride with moving parts — cars, bikes, boats, planes, and the like. Try scanning a real ride!"}
+                  : "Art Garage only collects things you can ride with moving parts — cars, bikes, boats, planes, and the like. Try scanning a real ride!"}
               </p>
             </>
           ) : (
@@ -227,16 +227,16 @@ export default function ResultView({
         {result.sprite_image && result.original_image && !unknown ? (
           <>
             <p className="mb-2 font-vt323 text-base uppercase tracking-widest text-muted-foreground">
-              slide to reveal your sprite
+              slide to reveal your artwork
             </p>
             <BeforeAfterSlider
               className="mx-auto max-w-md"
               before={mediaUrl(result.original_image)}
               after={spriteSrc}
               beforeLabel="Photo"
-              afterLabel="Sprite"
+              afterLabel="Artwork"
               beforeAlt="source photo"
-              afterAlt="pixel sprite"
+              afterAlt="artwork"
               beforeTestid="result-original"
               afterTestid="result-sprite"
             />
@@ -244,13 +244,13 @@ export default function ResultView({
         ) : (
           <div>
             <p className="mb-2 font-vt323 text-base uppercase tracking-widest text-muted-foreground">
-              {result.sprite_image ? "rendered pixel sprite" : "source photo"}
+              {result.sprite_image ? "rendered artwork" : "source photo"}
             </p>
             <div className="card-cozy relative mx-auto max-w-md overflow-hidden p-0">
               {result.sprite_image ? (
                 <img
                   src={spriteSrc}
-                  alt="sprite"
+                  alt="artwork"
                   data-testid="result-sprite"
                   className="aspect-square w-full bg-muted object-contain"
                 />
@@ -266,7 +266,7 @@ export default function ResultView({
                 <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 p-8 text-center">
                   <Car className="h-10 w-10 text-muted-foreground" />
                   <p className="font-vt323 text-base uppercase tracking-widest text-muted-foreground">
-                    {unknown ? "Not a rideable vehicle — no sprite" : "Sprite unavailable"}
+                    {unknown ? "Not a rideable vehicle — no artwork" : "Artwork unavailable"}
                   </p>
                 </div>
               )}
@@ -295,7 +295,7 @@ export default function ResultView({
               recordId={result.id}
               make={result.make}
               model={result.model}
-              label="Share Sprite"
+              label="Share artwork"
               testid="share-sprite-btn"
               className="flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70"
             />
@@ -306,7 +306,7 @@ export default function ResultView({
               className="flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70"
             >
               {spriteSaved ? <Check className="h-4 w-4 text-green-600" /> : <Download className="h-4 w-4" />}
-              {spriteSaved ? "Saved ✓" : "Save Sprite"}
+              {spriteSaved ? "Saved ✓" : "Save artwork"}
             </button>
             <WallpaperSaveButton
               spriteUrl={mediaUrl(result.sprite_image)}
@@ -321,7 +321,7 @@ export default function ResultView({
             data-testid="sprite-fanart-note"
             className="mt-3 font-nunito text-xs leading-relaxed text-muted-foreground"
           >
-            A personal, transformative pixel-art rendering created for your collection — original
+            A personal, transformative artwork created for your collection — original
             fan art, not official merchandise, and not affiliated with any manufacturer or brand.
           </p>
         )}
@@ -331,7 +331,7 @@ export default function ResultView({
         <SignUpNudge
           testid="scan-result-nudge"
           className="mt-6"
-          message="Love it? Create a free account to save this sprite to your Garage, share it, and start earning badges."
+          message="Love it? Create a free account to save this artwork to your Garage, share it, and start earning badges."
           cta="Sign up to save & share"
         />
       )}

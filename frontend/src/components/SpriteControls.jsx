@@ -43,7 +43,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
         const { data } = await api.get(`/garage/${item.id}`);
         if (data.sprite_image) {
           setBusy(false);
-          toast.success("Your new sprite is ready!");
+          toast.success("Your new artwork is ready!");
           setUser((u) => (u ? { ...u, sprites_need_billing: false } : u));
           onSpriteSaved?.(item.id, data.sprite_image, "ok");
           return;
@@ -65,7 +65,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
         }
         if (data.sprite_status === "failed") {
           setBusy(false);
-          toast.error("Couldn't redraw this sprite. Please try again in a moment.");
+          toast.error("Couldn't redraw this artwork. Please try again in a moment.");
           onSpriteSaved?.(item.id, null, "skipped");
           return;
         }
@@ -96,7 +96,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
           duration: 8000,
         });
       } else {
-        toast.error(typeof d === "string" ? d : d?.message || "Couldn't redraw the sprite. Please try again.");
+        toast.error(typeof d === "string" ? d : d?.message || "Couldn't redraw the artwork. Please try again.");
       }
     }
   };
@@ -105,10 +105,10 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
     setRemoving(true);
     try {
       await api.delete(`/garage/${item.id}/sprite`);
-      toast.success("Sprite removed — your photo is kept.");
+      toast.success("Artwork removed — your photo is kept.");
       onSpriteSaved?.(item.id, null, "skipped");
     } catch {
-      toast.error("Couldn't remove the sprite. Please try again.");
+      toast.error("Couldn't remove the artwork. Please try again.");
     } finally {
       setRemoving(false);
     }
@@ -126,7 +126,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
           className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-60"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
-          {busy ? "Regenerating…" : "Regenerate sprite"}
+          {busy ? "Regenerating…" : "Regenerate artwork"}
         </button>
         <button
           type="button"
@@ -136,7 +136,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
           className="flex items-center gap-2 rounded-full border-2 border-border px-4 py-2 font-fredoka text-sm font-semibold text-muted-foreground transition-colors hover:border-destructive hover:text-destructive disabled:opacity-60"
         >
           {removing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-          Remove sprite
+          Remove artwork
         </button>
       </div>
 
@@ -144,7 +144,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
         <DrawerContent data-testid="regenerate-drawer" className="max-h-[90dvh] font-nunito">
           <DrawerHeader className="text-left">
             <DrawerTitle className="flex items-center gap-2 font-fredoka text-xl">
-              <Wand2 className="h-5 w-5 text-primary" /> Regenerate sprite
+              <Wand2 className="h-5 w-5 text-primary" /> Regenerate artwork
             </DrawerTitle>
             <DrawerDescription className="font-nunito text-sm">
               Pick an art style and background, and if you like, add a suggestion to guide the redraw.

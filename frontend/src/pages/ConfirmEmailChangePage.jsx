@@ -40,9 +40,9 @@ export default function ConfirmEmailChangePage() {
     <div className="relative flex min-h-screen items-center justify-center px-4 py-10">
       <div className="w-full max-w-md text-center" data-testid="confirm-email-change-page">
         <div className="mb-6 flex items-center justify-center gap-2">
-          <img src={LOGO_SRC} alt="PixelGarage" className="h-10 w-10 rounded-xl border-2 border-border object-cover" />
+          <img src={LOGO_SRC} alt="Art Garage" className="h-10 w-10 rounded-xl border-2 border-border object-cover" />
           <span className="font-fredoka text-2xl font-bold tracking-tight text-foreground">
-            Pixel<span className="text-primary">Garage</span>
+            Art <span className="text-primary">Garage</span>
           </span>
         </div>
         <div className="card-cozy px-6 py-12">
@@ -54,7 +54,7 @@ export default function ConfirmEmailChangePage() {
               </h1>
               <p className="mb-6 font-nunito text-sm text-muted-foreground">
                 {token
-                  ? "Press the button to switch your PixelGarage sign-in email to this address."
+                  ? "Press the button to switch your Art Garage sign-in email to this address."
                   : "Press the button to stop the change. Your email will stay the same."}
               </p>
               <button type="button" onClick={submit} data-testid={token ? "email-change-confirm-btn" : "email-change-cancel-btn"} className="btn-primary-cozy inline-block px-6 py-3">

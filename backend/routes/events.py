@@ -407,7 +407,7 @@ async def event_ics(event_id: str, user: dict = Depends(optional_user)):
     loc = doc.get("location") or {}
     loc_str = loc.get("address") or loc.get("name") or ""
     lines = [
-        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//PixelGarage//Events//EN",
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Art Garage//Events//EN",
         "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
         f"UID:{doc['id']}@pixelgarage",
         f"DTSTAMP:{_ics_dt(datetime.now(timezone.utc).isoformat())}",

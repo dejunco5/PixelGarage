@@ -8,7 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 const POLL_MS = 3000;
 const MAX_POLLS = 50;
 
-// "Make sprite" for a saved photo-only vehicle (runs on the user's own key).
+// "Make art" for a saved photo-only vehicle (runs on the user's own key).
 // Optionally renders in a chosen style/background (two-step flow's render step).
 export default function MakeSpriteButton({
   item, onSpriteSaved, onNeedsBilling,
@@ -91,7 +91,7 @@ export default function MakeSpriteButton({
       className={className || "flex items-center gap-1.5 rounded-full border-2 border-b-4 border-primary/60 bg-primary px-4 py-1.5 font-fredoka text-xs font-semibold text-primary-foreground transition-transform duration-150 hover:brightness-105 active:translate-y-1 active:border-b-2 disabled:opacity-70"}
     >
       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
-      {busy ? (busyLabel || "Drawing your sprite…") : (label || "Make sprite")}
+      {busy ? (busyLabel || "Drawing your artwork…") : (label || "Make art")}
     </button>
   );
 }

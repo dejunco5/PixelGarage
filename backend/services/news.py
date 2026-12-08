@@ -90,7 +90,7 @@ RETIRED_SOURCE_IDS = ["whatvan", "cranestoday", "rermag"]
 
 # Some publishers reject requests with no/non-browser User-Agent (e.g. 403s the
 # default httpx UA) even though the feed is otherwise public.
-_REQUEST_HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; PixelGarageBot/1.0)"}
+_REQUEST_HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; ArtGarageBot/1.0)"}
 
 
 async def get_news_feed() -> list[dict]:

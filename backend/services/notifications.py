@@ -218,7 +218,7 @@ async def notify_reaction(target_type, target_id, reactor_id):
 async def notify_supporter_badge(user_id):
     await notify(
         user_id, "supporter", "You're a Supporter!",
-        "Thank you for backing PixelGarage! Your Supporter badge, gold ring and Golden Cruiser avatar are unlocked.",
+        "Thank you for backing Art Garage! Your Supporter badge, gold ring and Golden Cruiser avatar are unlocked.",
         "Heart", link="/profile",
     )
 
@@ -340,7 +340,7 @@ async def notify_digest(user_id, stats, dedupe_key=None):
         return
     body = "This week: " + ", ".join(parts) + ". Keep exploring!"
     await notify(
-        user_id, "digest", "Your week in PixelGarage", body, "Sparkles",
+        user_id, "digest", "Your week in Art Garage", body, "Sparkles",
         link="/profile", dedupe_key=dedupe_key,
     )
 

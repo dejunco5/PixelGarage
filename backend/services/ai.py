@@ -492,7 +492,7 @@ async def moderate_scene_prompt(text: str, api_key: Optional[str] = None) -> tup
         return False, reason
     system_message = (
         "You are a strict content moderator for a family-friendly vehicle app. Users describe a "
-        "BACKGROUND for a pixel-art vehicle sprite — this may be a scene/setting, or a colour, "
+        "BACKGROUND for a vehicle artwork — this may be a scene/setting, or a colour, "
         "gradient, pattern or texture. Respond ONLY with strict JSON."
     )
     prompt = (
@@ -562,8 +562,8 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
     if has_plate:
         if has_logo_image:
             logo_clause = (
-                "At the LEFT end of the plate, like a registration seal, place the PixelGarage logo EXACTLY as "
-                "shown in the SECOND reference image provided (a little pixel-art house/garage with a terracotta "
+                "At the LEFT end of the plate, like a registration seal, place the Art Garage logo EXACTLY as "
+                "shown in the SECOND reference image provided (a little house/garage with a terracotta "
                 "roof and roll-up door on a cream tile) — reproduce that logo faithfully, do not redesign it. "
             )
         else:
@@ -573,18 +573,18 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
                 f"same {st['short']} style as the rest of the artwork. "
             )
         plate_clause = (
-            f"The vehicle's real number plate becomes a fun branded PixelGarage plate. KEEP the real plate's "
+            f"The vehicle's real number plate becomes a fun branded Art Garage plate. KEEP the real plate's "
             f"outline, size, aspect ratio, shape and mounting position so it fits naturally (wide US plate, long "
             f"European plate, square/JDM plate or small motorcycle plate), but restyle its FACE: a cream / "
             f"off-white background (#FBEFD9) with a thin terracotta-orange border (#E2744F) and the bold text "
-            f"\"PIXELGARAGE\" in that same terracotta-orange (#E2744F) with a dark brown outline (#4D3939), "
-            f"stacked as \"PIXEL\" over \"GARAGE\" when the plate is short or square. {logo_clause}Render this "
+            f"\"ART GARAGE\" in that same terracotta-orange (#E2744F) with a dark brown outline (#4D3939), "
+            f"stacked as \"ART\" over \"GARAGE\" when the plate is short or square. {logo_clause}Render this "
             f"plate in the same {st['short']} style as the rest of the artwork. NEVER show the real registration number."
         )
     else:
         plate_clause = (
             f"This {vt} has NO number plate in the reference photo — do NOT add, invent, attach or draw any "
-            f"license plate, number plate, registration tag or PixelGarage plate anywhere on it; leave it with "
+            f"license plate, number plate, registration tag or Art Garage plate anywhere on it; leave it with "
             f"no plate at all."
         )
 
@@ -630,15 +630,10 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
 async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] = None,
                           card_meta: Optional[dict] = None, api_key: Optional[str] = None,
                           user_hint: Optional[str] = None, style: Optional[str] = None) -> Optional[dict]:
-    from services.styles import resolve_style
-
-    st = resolve_style(style)
-    # The real pixel logo reference image is ONLY used for pixel art; other styles
-    # describe the emblem in their own style instead.
+    # Every style describes the garage emblem in its own art style (the plate
+    # branding is drawn, not pasted), so no external logo reference image is used.
     pg_logo_b64 = None
     has_plate = bool(sanitize_plate_boxes(car.get("plate_boxes")))
-    if has_plate and st["id"] == "pixel_art":
-        pg_logo_b64 = await asyncio.to_thread(get_pg_logo_b64)
 
     prompt, system = build_sprite_prompt(
         car, background or {"mode": "default"}, style=style,

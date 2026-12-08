@@ -739,10 +739,10 @@ async def resend_verification(req: ResendVerificationRequest, request: Request):
 def _security_page(heading: str, msg: str, action_html: str, ok: bool = True):
     from fastapi.responses import HTMLResponse
     page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{heading} — PixelGarage</title></head>
+<title>{heading} — Art Garage</title></head>
 <body style="margin:0;font-family:Nunito,Segoe UI,Arial,sans-serif;background:#f5f3ef;color:#2b2b2b;">
 <div style="max-width:460px;margin:12vh auto;background:#fff;border:2px solid #e6e2da;border-radius:16px;overflow:hidden;text-align:center;">
-  <div style="background:#ff7a45;padding:16px;"><span style="font-family:Fredoka,Arial,sans-serif;font-size:22px;font-weight:700;color:#fff;">PixelGarage</span></div>
+  <div style="background:#ff7a45;padding:16px;"><span style="font-family:Fredoka,Arial,sans-serif;font-size:22px;font-weight:700;color:#fff;">Art Garage</span></div>
   <div style="padding:32px 28px;">
     <h1 style="font-family:Fredoka,Arial,sans-serif;font-size:24px;margin:0 0 10px;">{heading}</h1>
     <p style="font-size:15px;line-height:1.6;color:#555;margin:0 0 24px;">{msg}</p>

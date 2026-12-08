@@ -1,7 +1,7 @@
 import { Wand2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 
-// Per-scan choice: draw a pixel sprite now, or just identify + save the photo.
+// Per-scan choice: draw a piece of artwork now, or just identify + save the photo.
 export default function SpriteToggle({ checked, onChange, locked = false }) {
   const on = checked && !locked;
   return (
@@ -11,17 +11,17 @@ export default function SpriteToggle({ checked, onChange, locked = false }) {
           <Wand2 className="h-4 w-4" />
         </span>
         <div>
-          <p className="font-fredoka text-sm font-semibold text-foreground">Make a pixel sprite</p>
+          <p className="font-fredoka text-sm font-semibold text-foreground">Make a piece of artwork</p>
           <p data-testid="sprite-toggle-hint" className="font-nunito text-xs text-muted-foreground">
             {locked
-              ? "Sprites need billing on your Google key. This scan will identify and save the photo."
+              ? "Artwork needs billing on your Google key. This scan will identify and save the photo."
               : on
-                ? "Draws a sprite from your photo. Uses an extra AI image call."
-                : "Off: just identifies & saves the photo. You can make the sprite later from your garage."}
+                ? "Draws artwork from your photo. Uses an extra AI image call."
+                : "Off: just identifies & saves the photo. You can make the artwork later from your garage."}
           </p>
         </div>
       </div>
-      <Switch data-testid="sprite-toggle-switch" checked={on} disabled={locked} onCheckedChange={onChange} aria-label="Make a pixel sprite" />
+      <Switch data-testid="sprite-toggle-switch" checked={on} disabled={locked} onCheckedChange={onChange} aria-label="Make a piece of artwork" />
     </div>
   );
 }

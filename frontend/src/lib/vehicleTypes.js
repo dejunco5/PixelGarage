@@ -1,4 +1,4 @@
-// Canonical catalogue of the vehicle types PixelGarage recognizes as first-class
+// Canonical catalogue of the vehicle types Art Garage recognizes as first-class
 // categories, used by the Garage "Types" explorer, the Profile summary chip, and
 // the Community type breakdown. Keep in sync with backend badges._TYPES and the
 // AI recognition prompt in services/ai.py.

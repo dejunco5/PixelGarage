@@ -30,7 +30,7 @@ export default function NotFoundPage() {
           setCurrent(withSprite[Math.floor(Math.random() * withSprite.length)]);
         }
       })
-      .catch(() => { /* no sprite — the page still stands on its own */ });
+      .catch(() => { /* no artwork — the page still stands on its own */ });
     return () => { cancelled = true; };
   }, []);
 
@@ -44,12 +44,12 @@ export default function NotFoundPage() {
       <Link to="/home" data-testid="notfound-logo-link" className="flex items-center gap-2">
         <img
           src={LOGO_SRC}
-          alt="PixelGarage"
+          alt="Art Garage"
           data-testid="notfound-logo-img"
           className="h-10 w-10 rounded-xl border-2 border-border object-cover"
         />
         <span className="font-fredoka text-lg font-bold tracking-tight text-foreground">
-          Pixel<span className="text-primary">Garage</span>
+          Art <span className="text-primary">Garage</span>
         </span>
       </Link>
 
@@ -65,16 +65,16 @@ export default function NotFoundPage() {
           >
             <img
               src={mediaUrl(current.sprite_image)}
-              alt={`${current.make || ""} ${current.model || ""} pixel sprite`}
+              alt={`${current.make || ""} ${current.model || ""} artwork`}
               data-testid="notfound-sprite-img"
-              style={{ imageRendering: "pixelated" }}
+             
               className="h-28 w-40 object-contain sm:h-32 sm:w-48"
             />
           </button>
           <p className="font-vt323 text-sm uppercase tracking-widest text-muted-foreground">
             You found a wild{" "}
             <span className="text-foreground">
-              {[current.make, current.model].filter(Boolean).join(" ") || "sprite"}
+              {[current.make, current.model].filter(Boolean).join(" ") || "artwork"}
             </span>{" "}
             instead
           </p>

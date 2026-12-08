@@ -60,7 +60,7 @@ async def health():
 
 @api_router.get("/")
 async def root():
-    return {"message": "PixelGarage API"}
+    return {"message": "Art Garage API"}
 
 
 for r in (auth_router, scan_router, garage_router, profile_router,

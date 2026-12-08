@@ -204,7 +204,7 @@ async def send_dependency_report(_: dict = Depends(require_admin)):
 
 @router.get("/admin/integrations-health")
 async def integrations_health(_: dict = Depends(require_admin)):
-    """Live health of every external integration PixelGarage depends on. See
+    """Live health of every external integration Art Garage depends on. See
     services/integrations_health.check_all — a background heartbeat runs the same
     probes every few minutes and auto-alerts on down/degraded."""
     from datetime import datetime, timezone

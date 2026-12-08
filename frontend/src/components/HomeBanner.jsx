@@ -11,7 +11,7 @@ import { playSfx } from "@/lib/sfx";
 
 const WARM_UP_TAPS = 5; // taps on the banner to "warm up the garage" (secret theme)
 
-// Dynamic cozy pixel-art welcome hero: scene + greeting shift by local time of
+// Dynamic cozy welcome hero: scene + greeting shift by local time of
 // day and by the active recognized holiday, with holiday particles behind it.
 export default function HomeBanner({ firstName }) {
   const { holiday, holidayApplies } = useTheme();
@@ -111,7 +111,7 @@ export default function HomeBanner({ firstName }) {
       <img
         ref={imgRef}
         src={src}
-        alt="Cozy pixel-art street scene welcoming you home"
+        alt="Cozy street scene welcoming you home"
         onLoad={() => setLoaded(true)}
         className={`absolute inset-0 z-10 h-full w-full scale-110 object-cover object-[center_80%] transition-opacity duration-700 ${
           loaded ? "opacity-100" : "opacity-0"
@@ -154,7 +154,7 @@ export default function HomeBanner({ firstName }) {
         </h1>
         <p className="mt-1.5 max-w-lg font-nunito text-sm text-white/85 drop-shadow-[0_1px_5px_rgba(0,0,0,0.8)] sm:text-base">
           {isGuest
-            ? "Turn any car, bike, plane or boat into collectible pixel art — then map your drives and build a garage worth showing off."
+            ? "Turn any car, bike, plane or boat into collectible artwork — then map your drives and build a garage worth showing off."
             : greeting.subtitle}
         </p>
         {isGuest && (

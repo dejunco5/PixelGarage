@@ -95,7 +95,7 @@ const Tile = ({ active, onClick, testid, label, style, img }) => (
     }`}
   >
     <div className="aspect-[4/3] w-full" style={style}>
-      {img && <img src={img} alt={label} loading="lazy" className="h-full w-full object-cover" style={{ imageRendering: "pixelated" }} />}
+      {img && <img src={img} alt={label} loading="lazy" className="h-full w-full object-cover" />}
     </div>
     <span className="absolute inset-x-0 bottom-0 truncate bg-background/85 px-1.5 py-1 text-center font-fredoka text-[10px] font-semibold text-foreground">
       {label}
@@ -399,7 +399,7 @@ export default function BackgroundPicker({ value, onChange }) {
           </div>
         )}
         {finish === "card" && (
-          <p className="mt-3 font-nunito text-xs text-muted-foreground">Frames your sprite as a PixelGarage trading card with its name and a rarity badge.</p>
+          <p className="mt-3 font-nunito text-xs text-muted-foreground">Frames your artwork as an Art Garage trading card with its name and a rarity badge.</p>
         )}
       </div>
     </div>
@@ -411,7 +411,7 @@ export default function BackgroundPicker({ value, onChange }) {
       <div className="flex items-center gap-3">
         <span className="h-10 w-10 shrink-0 rounded-xl border-2 border-border" style={triggerStyle} />
         <div>
-          <p className="font-vt323 text-xs uppercase tracking-widest text-muted-foreground">Sprite background</p>
+          <p className="font-vt323 text-xs uppercase tracking-widest text-muted-foreground">Artwork background</p>
           <p className="font-fredoka text-sm font-bold text-foreground" data-testid="bg-summary">{summary}</p>
         </div>
       </div>
@@ -426,8 +426,8 @@ export default function BackgroundPicker({ value, onChange }) {
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogContent className="flex max-h-[85vh] max-w-2xl flex-col gap-0 overflow-hidden p-0" data-testid="background-overlay">
             <DialogHeader className="px-6 pb-4 pt-6">
-              <DialogTitle className="font-fredoka">Sprite background</DialogTitle>
-              <DialogDescription className="sr-only">Choose the background and finish for your generated pixel-art sprite.</DialogDescription>
+              <DialogTitle className="font-fredoka">Artwork background</DialogTitle>
+              <DialogDescription className="sr-only">Choose the background and finish for your generated artwork.</DialogDescription>
             </DialogHeader>
             <div className="overflow-y-auto px-6 pb-6">{body}</div>
           </DialogContent>
@@ -435,8 +435,8 @@ export default function BackgroundPicker({ value, onChange }) {
       ) : (
         <Drawer open={open} onOpenChange={setOpen}>
           <DrawerContent className="max-h-[92vh]" data-testid="background-overlay">
-            <DrawerHeader><DrawerTitle className="font-fredoka">Sprite background</DrawerTitle>
-              <DrawerDescription className="sr-only">Choose the background and finish for your generated pixel-art sprite.</DrawerDescription>
+            <DrawerHeader><DrawerTitle className="font-fredoka">Artwork background</DrawerTitle>
+              <DrawerDescription className="sr-only">Choose the background and finish for your generated artwork.</DrawerDescription>
             </DrawerHeader>
             <div className="overflow-y-auto px-4 pb-8">{body}</div>
           </DrawerContent>

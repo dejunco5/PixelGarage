@@ -27,7 +27,7 @@ export function resolveBanner({ holidayId = null, now = new Date() } = {}) {
 }
 
 // Time-of-day welcome copy (used when no holiday is active). `title` takes the
-// first name. Kept warm + cozy to match PixelGarage's tone.
+// first name. Kept warm + cozy to match Art Garage's tone.
 const TIME_GREETING = {
   dawn: {
     badge: "Good morning",
@@ -37,7 +37,7 @@ const TIME_GREETING = {
   day: {
     badge: "Welcome back",
     title: (n) => `Rev up, ${n}!`,
-    subtitle: "Your pixel garage is warmed up and ready — spot a fresh ride or hit the open road.",
+    subtitle: "Your garage is warmed up and ready — spot a fresh ride or hit the open road.",
   },
   sunset: {
     badge: "Good evening",
@@ -47,7 +47,7 @@ const TIME_GREETING = {
   night: {
     badge: "Burning the midnight oil",
     title: (n) => `Night shift, ${n}?`,
-    subtitle: "The garage glows after dark — render a sprite or plan tomorrow's drive.",
+    subtitle: "The garage glows after dark — render some artwork or plan tomorrow's drive.",
   },
 };
 
@@ -55,16 +55,16 @@ const TIME_GREETING = {
 // of the time of day. Falls back to a generic line built from the holiday label.
 const HOLIDAY_GREETING = {
   lunar:       { badge: "Happy Lunar New Year", title: (n) => `Fortune favors the fast, ${n}!`, subtitle: "Ring in the new year — may your garage overflow with lucky rides." },
-  diwali:      { badge: "Happy Diwali", title: (n) => `Light it up, ${n}!`, subtitle: "Celebrate the festival of lights with a dazzling new sprite." },
+  diwali:      { badge: "Happy Diwali", title: (n) => `Light it up, ${n}!`, subtitle: "Celebrate the festival of lights with a dazzling new artwork." },
   muertos:     { badge: "Feliz Día de Muertos", title: (n) => `Ride to remember, ${n}!`, subtitle: "Honor the classics — marigolds, memories, and beautiful machines." },
   christmas:   { badge: "Season's greetings", title: (n) => `Merry motoring, ${n}!`, subtitle: "Cozy up the garage — there's a gift of a ride waiting to be spotted." },
   eid:         { badge: "Eid Mubarak", title: (n) => `Blessings and horsepower, ${n}!`, subtitle: "Celebrate Eid with a shining new addition to your collection." },
-  hanami:      { badge: "Happy Hanami", title: (n) => `Bloom and vroom, ${n}!`, subtitle: "Cruise beneath the cherry blossoms and catch a petal-fresh sprite." },
+  hanami:      { badge: "Happy Hanami", title: (n) => `Bloom and vroom, ${n}!`, subtitle: "Cruise beneath the cherry blossoms and catch a petal-fresh artwork." },
   carnival:    { badge: "Feliz Carnaval", title: (n) => `Let's samba, ${n}!`, subtitle: "Rio's alive with color — bring that carnival energy to the streets." },
   oktoberfest: { badge: "Prost!", title: (n) => `Full throttle, ${n}!`, subtitle: "Raise a stein to the open Autobahn and a fresh ride." },
   kwanzaa:     { badge: "Joyous Kwanzaa", title: (n) => `Drive with purpose, ${n}!`, subtitle: "Celebrate heritage, community, and the road ahead." },
   halloween:   { badge: "Happy Halloween", title: (n) => `Spooky cruising, ${n}!`, subtitle: "Something wicked this way rolls — hunt down a haunting ride." },
-  holi:        { badge: "Happy Holi", title: (n) => `Splash of color, ${n}!`, subtitle: "Throw some color on the streets and catch a vibrant new sprite." },
+  holi:        { badge: "Happy Holi", title: (n) => `Splash of color, ${n}!`, subtitle: "Throw some color on the streets and catch a vibrant new artwork." },
   midautumn:   { badge: "Happy Mid-Autumn", title: (n) => `Under the harvest moon, ${n}!`, subtitle: "Lanterns are glowing — take a moonlit cruise for a rare ride." },
   midsummer:   { badge: "Happy Midsummer", title: (n) => `Endless daylight, ${n}!`, subtitle: "The sun's barely setting — make the most of the longest days." },
   nye:         { badge: "Happy New Year's Eve", title: (n) => `Countdown to glory, ${n}!`, subtitle: "One last drive of the year — make it a memorable one." },

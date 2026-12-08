@@ -32,14 +32,14 @@ export function ShareGarageDialog({ open, onOpenChange }) {
     setSelected((prev) => {
       if (prev.includes(id)) return prev.filter((x) => x !== id);
       if (prev.length >= MAX) {
-        toast.info(`You can pick up to ${MAX} sprites.`);
+        toast.info(`You can pick up to ${MAX} artworks.`);
         return prev;
       }
       return [...prev, id];
     });
   };
 
-  const shareText = "Check out my pixel garage on PixelGarage!";
+  const shareText = "Check out my garage on Art Garage!";
 
   const doShare = async () => {
     if (!selected.length) return;
@@ -47,7 +47,7 @@ export function ShareGarageDialog({ open, onOpenChange }) {
     try {
       const { data } = await api.post("/garage/share-collage", { record_ids: selected });
       setMinted({ shareUrl: data.share_url, pageUrl: data.page_url });
-      const title = user?.name ? `${user.name}'s pixel garage · PixelGarage` : "My pixel garage · PixelGarage";
+      const title = user?.name ? `${user.name}'s garage · Art Garage` : "My garage · Art Garage";
       if (navigator.share) {
         try {
           await navigator.share({ title, text: shareText, url: data.share_url });
@@ -71,7 +71,7 @@ export function ShareGarageDialog({ open, onOpenChange }) {
         <DialogHeader className="border-b-2 border-border/60 p-5">
           <DialogTitle className="font-fredoka text-2xl">Share your garage</DialogTitle>
           <DialogDescription className="font-nunito">
-            Hand-pick up to {MAX} sprites for a shareable collage card.
+            Hand-pick up to {MAX} artworks for a shareable collage card.
           </DialogDescription>
         </DialogHeader>
 
@@ -85,7 +85,7 @@ export function ShareGarageDialog({ open, onOpenChange }) {
               data-testid="share-garage-empty"
               className="py-10 text-center font-nunito text-sm text-muted-foreground"
             >
-              You don't have any pixel sprites yet. Scan a vehicle to get started!
+              You don't have any artworks yet. Scan a vehicle to get started!
             </p>
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">

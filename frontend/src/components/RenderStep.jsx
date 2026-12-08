@@ -27,7 +27,7 @@ export default function RenderStep({
   const saveSprite = async () => {
     const ok = await downloadImage(spriteSrc, vehicleFilename(result, "sprite", "png"));
     if (ok) { setSaved(true); setTimeout(() => setSaved(false), 2500); }
-    else toast.error("Couldn't save the sprite. Please try again.");
+    else toast.error("Couldn't save the artwork. Please try again.");
   };
 
   return (
@@ -131,7 +131,7 @@ export default function RenderStep({
                 recordId={result.id}
                 make={result.make}
                 model={result.model}
-                label="Share Sprite"
+                label="Share artwork"
                 testid="share-sprite-btn"
                 className="flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70"
               />
@@ -142,7 +142,7 @@ export default function RenderStep({
                 className="flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70"
               >
                 {saved ? <Check className="h-4 w-4 text-green-600" /> : <Download className="h-4 w-4" />}
-                {saved ? "Saved ✓" : "Save Sprite"}
+                {saved ? "Saved ✓" : "Save artwork"}
               </button>
               <WallpaperSaveButton
                 spriteUrl={spriteSrc}

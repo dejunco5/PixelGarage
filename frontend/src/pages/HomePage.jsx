@@ -53,7 +53,7 @@ export default function HomePage() {
           Icon={ScanLine}
           tag="Spot it"
           title="Scan a ride"
-          prompt="Point, shoot, and watch our AI turn any car, plane, or machine into a crisp pixel-art sprite for your collection."
+          prompt="Point, shoot, and watch our AI turn any car, plane, or machine into a crisp piece of artwork for your collection."
           cta="Start scanning"
         />
         <ChoiceCard

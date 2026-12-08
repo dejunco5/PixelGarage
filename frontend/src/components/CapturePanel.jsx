@@ -370,8 +370,8 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
               className="mt-0.5 h-4 w-4 shrink-0 accent-[hsl(var(--primary))]"
             />
             <span>
-              I confirm I own or have the right to use this image, and I grant PixelGarage a
-              license to generate, store, and display the resulting pixel-art sprite.
+              I confirm I own or have the right to use this image, and I grant Art Garage a
+              license to generate, store, and display the resulting artwork.
             </span>
           </label>
         )}

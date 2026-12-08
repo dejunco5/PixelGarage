@@ -1,7 +1,7 @@
 import { Aperture, PenLine } from "lucide-react";
 
 const OPTIONS = [
-  { id: "scan", Icon: Aperture, title: "Scan with AI", body: "AI identifies it, and can draw a pixel sprite. Uses your Gemini key." },
+  { id: "scan", Icon: Aperture, title: "Scan with AI", body: "AI identifies it, and can draw a piece of artwork. Uses your Gemini key." },
   { id: "manual", Icon: PenLine, title: "Enter details myself", body: "Type the make and model yourself. No AI key needed." },
 ];
 

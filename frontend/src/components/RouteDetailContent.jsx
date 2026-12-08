@@ -162,7 +162,7 @@ export default function RouteDetailContent({ id, variant = "page", onClose, onDe
       .map((p) => `      <trkpt lat="${p.lat}" lon="${p.lng}"></trkpt>`)
       .join("\n");
     const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="PixelGarage" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="Art Garage" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata>
     <name>${esc(route.name)}</name>
     <time>${esc(when)}</time>
@@ -329,7 +329,7 @@ ${trkpts}
             label="Share"
             url={`${window.location.origin}/routes/${id}`}
             title={route?.name}
-            text={`Check out my "${route?.name}" route on PixelGarage`}
+            text={`Check out my "${route?.name}" route on Art Garage`}
             disabled={isGuest}
             tooltip={isGuest ? "Available after signing up" : undefined}
             className="flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2.5 font-fredoka text-sm font-semibold text-foreground transition-transform hover:bg-muted active:translate-y-1 active:border-b-2 disabled:pointer-events-none disabled:opacity-50"

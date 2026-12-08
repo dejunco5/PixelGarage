@@ -28,7 +28,7 @@ function fmtDate(d) {
   return `${mm}/${dd}/${yy}`;
 }
 
-// A tiny pixel-art "PixelGarage" state flag: horizontal stripes + emblem canton.
+// A tiny pixel-art "Art Garage" state flag: horizontal stripes + emblem canton.
 function PixelFlag() {
   return (
     <div className="relative h-9 w-12 shrink-0 -rotate-1 overflow-hidden rounded-[3px] border-2 border-primary-foreground/50 shadow-sm">

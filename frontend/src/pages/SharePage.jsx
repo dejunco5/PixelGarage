@@ -33,13 +33,13 @@ export default function SharePage() {
   if (error) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-6 text-center">
-        <img src={LOGO_SRC} alt="PixelGarage" data-testid="share-notfound-logo" className="h-9 w-auto" />
-        <h1 className="font-fredoka text-3xl font-bold text-foreground">Sprite not found</h1>
+        <img src={LOGO_SRC} alt="Art Garage" data-testid="share-notfound-logo" className="h-9 w-auto" />
+        <h1 className="font-fredoka text-3xl font-bold text-foreground">Artwork not found</h1>
         <p className="max-w-sm font-nunito text-sm text-muted-foreground">
           This share link may have expired or been removed.
         </p>
         <Link to="/login?mode=register" data-testid="share-notfound-cta" className="btn-primary-cozy px-6 py-3">
-          Explore PixelGarage
+          Explore Art Garage
         </Link>
       </div>
     );
@@ -60,20 +60,20 @@ export default function SharePage() {
       <div className="mx-auto max-w-2xl">
         {/* Brand */}
         <div className="mb-8 flex items-center justify-center gap-2">
-          <img src={LOGO_SRC} alt="PixelGarage" className="h-8 w-auto" />
+          <img src={LOGO_SRC} alt="Art Garage" className="h-8 w-auto" />
         </div>
 
         {/* Snap */}
         <img
           src={`${ORIGIN}/api/s/${shareId}/polaroid.png`}
-          alt={`${name} pixel sprite`}
+          alt={`${name} artwork`}
           data-testid="share-sprite"
           className="mx-auto block w-auto max-w-full max-h-[78vh] object-contain drop-shadow-xl"
         />
 
         <div className="card-cozy mt-8 p-6">
             <p className="font-vt323 text-base uppercase tracking-widest text-secondary">
-              {data.owner_name ? `Collected by ${data.owner_name}` : "Collected on PixelGarage"}
+              {data.owner_name ? `Collected by ${data.owner_name}` : "Collected on Art Garage"}
             </p>
             <h1
               data-testid="share-title"
@@ -92,13 +92,13 @@ export default function SharePage() {
               onClick={download}
               className="mt-5 flex items-center gap-2 font-fredoka text-sm font-semibold text-secondary transition-opacity hover:opacity-70"
             >
-              <Download className="h-4 w-4" /> Download this sprite
+              <Download className="h-4 w-4" /> Download this artwork
             </button>
             <p
               data-testid="share-fanart-note"
               className="mt-4 font-nunito text-xs leading-relaxed text-muted-foreground"
             >
-              An original, transformative pixel-art rendering — personal fan art, not official
+              An original, transformative artwork — personal fan art, not official
               merchandise, and not affiliated with, endorsed by, or sponsored by any vehicle
               manufacturer or brand.
             </p>
@@ -109,9 +109,9 @@ export default function SharePage() {
           <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/20 text-primary">
             <Sparkles className="h-6 w-6" />
           </span>
-          <h2 className="font-fredoka text-2xl font-bold text-foreground">Build your own pixel garage</h2>
+          <h2 className="font-fredoka text-2xl font-bold text-foreground">Build your own garage</h2>
           <p className="mx-auto mt-2 max-w-md font-nunito text-sm text-muted-foreground">
-            Spot any car, bike, boat or plane and watch AI render it into a clean cel-shaded pixel sprite.
+            Spot any car, bike, boat or plane and watch AI render it into a clean piece of artwork.
             Collect them all, earn badges, and map your finds.
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">

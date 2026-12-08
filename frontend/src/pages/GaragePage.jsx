@@ -405,7 +405,7 @@ export default function GaragePage() {
       <PageHeader
         icon={Warehouse}
         title="Garage"
-        subtitle="Your whole collection, parked in one place — sprites and routes."
+        subtitle="Your whole collection, parked in one place — artworks and routes."
         testid="garage-header"
         action={
           !user?.is_guest && (

@@ -18,7 +18,7 @@ const getLabelPref = () => {
 };
 
 // Save-wallpaper control with a size picker (phone / tablet / desktop) and an
-// optional make/model + PixelGarage label stamp.
+// optional make/model + Art Garage label stamp.
 export default function WallpaperSaveButton({ spriteUrl, item, className = "", testid = "save-wallpaper-btn" }) {
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -71,7 +71,7 @@ export default function WallpaperSaveButton({ spriteUrl, item, className = "", t
           onCheckedChange={setLabelPref}
           onSelect={(e) => e.preventDefault()}
         >
-          Stamp name &amp; PixelGarage mark
+          Stamp name &amp; Art Garage mark
         </DropdownMenuCheckboxItem>
       </DropdownMenuContent>
     </DropdownMenu>

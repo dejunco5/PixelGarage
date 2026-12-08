@@ -1,6 +1,6 @@
 import { motion, useReducedMotion } from "framer-motion";
 
-// Cozy-retro section header: a VT323 pixel eyebrow above a Fredoka title with a
+// Cozy-retro section header: a Space Mono eyebrow above a Fredoka title with a
 // lucide icon. Accent tints the icon with a semantic token only.
 export function SectionHeading({ eyebrow, title, Icon, accent = "primary", testid }) {
   const color = accent === "secondary" ? "text-secondary" : "text-primary";

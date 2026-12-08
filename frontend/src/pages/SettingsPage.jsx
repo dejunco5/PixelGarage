@@ -74,7 +74,7 @@ const NOTIF_CATEGORIES = [
   { key: "badges", Icon: Award, title: "Badge unlocks", desc: "When you earn a new badge." },
   { key: "quests", Icon: Target, title: "Daily quests", desc: "When you complete a daily quest." },
   { key: "streaks", Icon: Flame, title: "Streaks", desc: "Streak milestones and end-of-day reminders." },
-  { key: "digest", Icon: Sparkles, title: "Weekly recap", desc: "A short summary of your week in PixelGarage." },
+  { key: "digest", Icon: Sparkles, title: "Weekly recap", desc: "A short summary of your week in Art Garage." },
 ];
 
 export default function SettingsPage() {
@@ -248,7 +248,7 @@ export default function SettingsPage() {
     const ok = await confirm({
       title: "Delete all your content?",
       description:
-        "This permanently deletes ALL of your vehicles, routes and events — including their photos, sprites, check-ins and reactions. Your account, badges and progress are kept. This cannot be undone.",
+        "This permanently deletes ALL of your vehicles, routes and events — including their photos, artworks, check-ins and reactions. Your account, badges and progress are kept. This cannot be undone.",
       confirmText: "Delete all content",
       holdToConfirm: true,
       holdMs: 5000,
@@ -343,7 +343,7 @@ export default function SettingsPage() {
     const ok = await confirm({
       title: "Delete your account?",
       description:
-        "This will immediately and permanently delete your account and all of your data — every spot, route, photo, and sprite. There's no going back.",
+        "This will immediately and permanently delete your account and all of your data — every spot, route, photo, and artwork. There's no going back.",
       confirmText: "Yes, delete everything",
       holdToConfirm: true,
       holdMs: 5000,
@@ -366,7 +366,7 @@ export default function SettingsPage() {
       <PageHeader
         icon={SettingsIcon}
         title="Settings"
-        subtitle="Tune PixelGarage to your taste — your preferences sync across devices."
+        subtitle="Tune Art Garage to your taste — your preferences sync across devices."
         testid="settings-header"
       />
 
@@ -493,13 +493,13 @@ export default function SettingsPage() {
           />
         </Row>
 
-        <Row Icon={settings.defaultMedia === "sprite" ? Image : Camera} title="Default card view" desc="Show the pixel sprite or the original photo first on vehicle cards.">
+        <Row Icon={settings.defaultMedia === "sprite" ? Image : Camera} title="Default card view" desc="Show the artwork or the original photo first on vehicle cards.">
           <Segmented
             testid="setting-media"
             value={settings.defaultMedia}
             onChange={(v) => updateSetting("defaultMedia", v)}
             options={[
-              { id: "sprite", label: "Sprite", Icon: Image },
+              { id: "sprite", label: "Artwork", Icon: Image },
               { id: "photo", label: "Photo", Icon: Camera },
             ]}
           />
@@ -571,8 +571,8 @@ export default function SettingsPage() {
                   <p className="font-fredoka text-sm font-semibold text-foreground">Enable location features</p>
                   <p className="font-nunito text-xs text-muted-foreground">
                     {settings.locationEnabled
-                      ? "PixelGarage may ask for your location for the features above."
-                      : "PixelGarage won't request your location anywhere."}
+                      ? "Art Garage may ask for your location for the features above."
+                      : "Art Garage won't request your location anywhere."}
                   </p>
                 </div>
               </div>
@@ -770,7 +770,7 @@ export default function SettingsPage() {
               desc={
                 user?.has_gemini_key
                   ? "Key is set — unlimited scans on your own key. Never shown again after saving."
-                  : "Scanning uses your own Google Gemini API key (free to create). Sprites need billing on it."
+                  : "Scanning uses your own Google Gemini API key (free to create). Artworks need billing on it."
               }
             >
               {!gkOpen && (
@@ -856,7 +856,7 @@ export default function SettingsPage() {
             <p data-testid="settings-section-privacy" className="px-1 pt-4 font-vt323 text-lg uppercase tracking-widest text-secondary">
               Privacy
             </p>
-            <Row Icon={profileVisibility === "private" ? Lock : Globe} title="Profile visibility" desc="Public: anyone can view your profile page. Private: only you (and admins) can. Your sprites and routes may still appear elsewhere in the app.">
+            <Row Icon={profileVisibility === "private" ? Lock : Globe} title="Profile visibility" desc="Public: anyone can view your profile page. Private: only you (and admins) can. Your artworks and routes may still appear elsewhere in the app.">
               <Segmented
                 testid="setting-profile-visibility"
                 value={profileVisibility}
@@ -895,7 +895,7 @@ export default function SettingsPage() {
           Your Data
         </p>
         {/* Data export */}
-        <Row Icon={Download} title="Export my data" desc="Get a complete copy of your account as a ZIP: a data.json plus every photo and sprite as image files. Prepared in the background, once a day.">
+        <Row Icon={Download} title="Export my data" desc="Get a complete copy of your account as a ZIP: a data.json plus every photo and artwork as image files. Prepared in the background, once a day.">
           <DataExportButton disabled={isGuest} />
         </Row>
         {isGuest && (
@@ -914,7 +914,7 @@ export default function SettingsPage() {
               <div>
                 <h3 className="font-fredoka text-base font-bold text-foreground">Delete all my content</h3>
                 <p className="max-w-md font-nunito text-sm text-muted-foreground">
-                  Remove every vehicle, route and event you've created (plus their photos, sprites,
+                  Remove every vehicle, route and event you've created (plus their photos, artworks,
                   check-ins and reactions). Your account, badges and progress stay.
                 </p>
               </div>
@@ -991,7 +991,7 @@ export default function SettingsPage() {
                 <h3 className="font-fredoka text-base font-bold text-foreground">Delete account</h3>
                 <p className="max-w-md font-nunito text-sm text-muted-foreground">
                   Permanently erase your account and everything in it — scans, routes, photos, and
-                  sprites. This cannot be undone.
+                  artworks. This cannot be undone.
                 </p>
               </div>
             </div>

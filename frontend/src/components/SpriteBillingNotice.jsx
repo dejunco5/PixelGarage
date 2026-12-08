@@ -15,7 +15,7 @@ export default function SpriteBillingNotice({ compact = false, onRechecked, test
     try {
       await api.post("/profile/gemini-key/sprites-recheck");
       setUser((u) => (u ? { ...u, sprites_need_billing: false } : u));
-      toast.success("Got it! Your next scan will try drawing a sprite again.");
+      toast.success("Got it! Your next scan will try drawing artwork again.");
       onRechecked?.();
     } catch {
       toast.error("Couldn't update that just now. Please try again.");
@@ -32,8 +32,8 @@ export default function SpriteBillingNotice({ compact = false, onRechecked, test
       <ImageOff className="mt-0.5 h-5 w-5 shrink-0 text-secondary" />
       <div className="flex-1">
         <p className="font-nunito text-sm text-foreground">
-          <span className="font-bold">{compact ? "Sprites are off." : "Photo saved, no sprite this time."}</span>{" "}
-          Scanning and identifying work on a free Gemini key, but Google only draws pixel sprites once billing is
+          <span className="font-bold">{compact ? "Artwork is off." : "Photo saved, no artwork this time."}</span>{" "}
+          Scanning and identifying work on a free Gemini key, but Google only draws artworks once billing is
           turned on for your key's project. {compact && "Until then, your scans keep the photo."}
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">

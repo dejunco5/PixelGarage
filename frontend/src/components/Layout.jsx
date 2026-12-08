@@ -118,13 +118,13 @@ export default function Layout() {
                 file in eslint.config.js. */}
             <img
               src={LOGO_SRC}
-              alt="PixelGarage"
+              alt="Art Garage"
               onClick={handleLogoTap}
               data-testid="header-logo-img"
               className="h-9 w-9 rounded-xl border-2 border-border object-cover"
             />
             <span className="font-fredoka text-lg font-bold tracking-tight text-foreground sm:text-xl">
-              Pixel<span className="text-primary">Garage</span>
+              Art <span className="text-primary">Garage</span>
             </span>
           </Link>
 
@@ -387,9 +387,9 @@ export default function Layout() {
 
       <footer className="relative z-10 border-t-2 border-border py-6 pb-32 text-center font-vt323 text-base uppercase tracking-widest text-muted-foreground md:pb-6">
         <SocialLinks className="mb-5" />
-        Recognition and sprite generation powered by Gemini Vision + Nano Banana
+        Recognition and artwork generation powered by Gemini Vision + Nano Banana
         <span className="mt-2 block px-4 text-xs normal-case tracking-normal">
-          Sprites are original, transformative pixel-art fan art for personal collections — not official
+          Artwork is original, transformative fan art for personal collections — not official
           merchandise, and not affiliated with any manufacturer or brand.{" "}
           <Link to="/support" onClick={markScrollTop} className="font-semibold text-primary hover:underline">
             Support &amp; copyright

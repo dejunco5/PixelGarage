@@ -1,4 +1,4 @@
-/* PixelGarage service worker — web push delivery */
+/* Art Garage service worker — web push delivery */
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -15,7 +15,7 @@ self.addEventListener("push", (event) => {
   } catch (e) {
     data = {};
   }
-  const title = data.title || "PixelGarage";
+  const title = data.title || "Art Garage";
   const options = {
     body: data.body || "",
     icon: data.icon || "/icon-192.png",

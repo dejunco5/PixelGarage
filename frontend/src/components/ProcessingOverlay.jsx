@@ -5,7 +5,7 @@ import { Loader2, Check, X, ScanSearch, Car, Palette } from "lucide-react";
 const STEP_DEFS = {
   checking: { label: "Checking photo", Icon: ScanSearch },
   identifying: { label: "Identifying vehicle", Icon: Car },
-  drawing_sprite: { label: "Drawing sprite", Icon: Palette },
+  drawing_sprite: { label: "Drawing artwork", Icon: Palette },
 };
 
 export default function ProcessingOverlay({ stage = "checking", showSprite = true, failed = false, errorMsg, onRetry }) {
@@ -136,7 +136,7 @@ export default function ProcessingOverlay({ stage = "checking", showSprite = tru
         </div>
       ) : (
         <p className="mt-4 font-nunito text-sm text-muted-foreground">
-          This can take 10-25 seconds while we identify it{showSprite ? " and render your sprite" : ""}.
+          This can take 10-25 seconds while we identify it{showSprite ? " and render your artwork" : ""}.
         </p>
       )}
     </section>

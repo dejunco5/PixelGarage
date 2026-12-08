@@ -11,12 +11,12 @@ export default function PrivacyPage() {
           <Link to="/home" className="flex items-center gap-2" data-testid="privacy-logo-link">
             <img
               src={LOGO_SRC}
-              alt="PixelGarage"
+              alt="Art Garage"
               data-testid="privacy-logo-img"
               className="h-9 w-9 rounded-xl border-2 border-border object-cover"
             />
             <span className="font-fredoka text-lg font-bold tracking-tight text-foreground">
-              Pixel<span className="text-primary">Garage</span>
+              Art <span className="text-primary">Garage</span>
             </span>
           </Link>
           <Link

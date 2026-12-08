@@ -15,9 +15,9 @@ export default function PrivacyContent() {
   return (
     <div className="flex flex-col gap-7 font-nunito text-sm leading-relaxed">
       <p className="text-muted-foreground">
-        This Privacy Policy explains what information PixelGarage ("PixelGarage",
+        This Privacy Policy explains what information Art Garage ("Art Garage",
         "we", "us"), operated by an individual, collects, how we use it, who we share it with, and the choices
-        you have. By creating an account or using PixelGarage you agree to the
+        you have. By creating an account or using Art Garage you agree to the
         practices described here. If you don't agree, please don't use the app.
       </p>
 
@@ -29,7 +29,7 @@ export default function PrivacyContent() {
         </p>
         <p>
           <strong>Vehicle scans.</strong> For each scan we store the photo you
-          submit, the pixel-art sprite we generate from it, and the recognized
+          submit, the artwork we generate from it, and the recognized
           vehicle details (make, model, type, etc.). We automatically detect and
           blur visible license plates before storing the photo.
         </p>
@@ -65,7 +65,7 @@ export default function PrivacyContent() {
 
       <Section id="use" title="How we use your information">
         <ul className="list-disc space-y-1 pl-5">
-          <li>To provide the core app: recognizing vehicles, generating sprites, and running your garage, badges, routes, map, and community features.</li>
+          <li>To provide the core app: recognizing vehicles, generating artwork, and running your garage, badges, routes, map, and community features.</li>
           <li>To authenticate you, keep you signed in, and protect your account (device alerts, brute-force and abuse protection).</li>
           <li>To send you transactional email: verification, password reset, welcome, security alerts, and — only if you opt in — activity digests.</li>
           <li>To run AI features with the Gemini API key you provide.</li>
@@ -90,7 +90,7 @@ export default function PrivacyContent() {
           process data only to provide their service to us:
         </p>
         <ul className="list-disc space-y-1 pl-5">
-          <li><strong>Google Gemini API</strong> — receives your scan photo (using your own API key) to identify the vehicle and generate its sprite and descriptions.</li>
+          <li><strong>Google Gemini API</strong> — receives your scan photo (using your own API key) to identify the vehicle and generate its artwork and descriptions.</li>
           <li><strong>OpenAI Moderation</strong> — checks uploaded photos and text for unsafe content.</li>
           <li><strong>Resend</strong> — delivers our transactional and digest emails.</li>
           <li><strong>Emergent</strong> — hosts the app, its database and your uploaded images, and provides the AI used for app-run tasks (such as grouping news and filling encyclopedia entries when no personal key is used).</li>
@@ -148,7 +148,7 @@ export default function PrivacyContent() {
 
       <Section id="children" title="Children">
         <p>
-          PixelGarage is only for adults aged 18 and over. It is not directed to
+          Art Garage is only for adults aged 18 and over. It is not directed to
           anyone under 18, and we do not knowingly collect their personal
           information. If you believe someone under 18 has provided us data,
           contact us and we'll remove it.
@@ -159,7 +159,7 @@ export default function PrivacyContent() {
         <p>
           We and our service providers may process and store your information in
           countries other than your own, including the United States. By using
-          PixelGarage you consent to this transfer, subject to the protections
+          Art Garage you consent to this transfer, subject to the protections
           described in this policy.
         </p>
       </Section>
@@ -168,7 +168,7 @@ export default function PrivacyContent() {
         <p>
           We may update this policy as the app evolves. We'll revise the "Last
           updated" date above and, for significant changes, provide a more prominent
-          notice. Your continued use of PixelGarage after an update means you accept
+          notice. Your continued use of Art Garage after an update means you accept
           the revised policy.
         </p>
       </Section>

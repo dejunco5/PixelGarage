@@ -31,8 +31,8 @@ async def alert(subject: str, detail: dict, throttle_key: str = None, throttle_s
         from services.email import fire_email, _shell, _rows
         body = (
             "<p style='font-size:14px;color:#555;'>An operational event was flagged on "
-            "PixelGarage:</p>" + _rows(list(detail.items()))
+            "Art Garage:</p>" + _rows(list(detail.items()))
         )
-        fire_email(ADMIN_INBOX, f"[PixelGarage OPS] {subject}", _shell(subject, body))
+        fire_email(ADMIN_INBOX, f"[Art Garage OPS] {subject}", _shell(subject, body))
     except Exception as e:
         logger.error("ops alert failed: %s", e)

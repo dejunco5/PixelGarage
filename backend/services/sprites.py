@@ -1,9 +1,9 @@
 """Sprite post-processing.
 
-The AI image model renders the vehicle as a cel-shaded pixel-art sprite. We keep
+The AI image model renders the vehicle as artwork. We keep
 that render as produced (only centered on a square canvas), except for two
 post-effects applied here: a duotone luminance map (mode="duotone") and a
-PixelGarage trading-card frame with a nameplate (mode="card")."""
+Art Garage trading-card frame with a nameplate (mode="card")."""
 import io
 import os
 import base64
@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 _FONT_DIR = os.path.join(os.path.dirname(__file__), "..", "assets", "fonts")
 
-# Card frame palette (PixelGarage brand) and rarity-tier accent colours.
+# Card frame palette (Art Garage brand) and rarity-tier accent colours.
 _CARD_CREAM = (251, 239, 217)
 _CARD_TERRA = (226, 116, 79)
 _CARD_INK = (77, 57, 57)
@@ -112,7 +112,7 @@ def _apply_duotone(img: Image.Image, palette: str) -> Image.Image:
 
 
 def _render_card(sprite_sq: Image.Image, meta: dict) -> Image.Image:
-    """Wrap a square sprite in a PixelGarage trading-card frame with a nameplate
+    """Wrap a square sprite in a Art Garage trading-card frame with a nameplate
     (vehicle name + rarity pill). Output stays square so it fits square cards."""
     S = sprite_sq.width
     card = Image.new("RGB", (S, S), _CARD_CREAM)

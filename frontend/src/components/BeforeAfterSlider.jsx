@@ -8,7 +8,7 @@ export function BeforeAfterSlider({
   before,
   after,
   beforeLabel = "Photo",
-  afterLabel = "Sprite",
+  afterLabel = "Artwork",
   beforeAlt = "photo",
   afterAlt = "sprite",
   beforeTestid,
@@ -120,7 +120,7 @@ export function BeforeAfterSlider({
           type="button"
           tabIndex={0}
           role="slider"
-          aria-label="Reveal sprite"
+          aria-label="Reveal artwork"
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(pos)}

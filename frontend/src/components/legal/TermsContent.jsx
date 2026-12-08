@@ -18,8 +18,8 @@ export default function TermsContent() {
     <div className="flex flex-col gap-7 font-nunito text-sm leading-relaxed">
       <p className="text-muted-foreground">
         These Terms of Service ("Terms") are a legal agreement between you and
-        PixelGarage ("PixelGarage", "we", "us"), operated by an individual, governing your use of the
-        PixelGarage app and website (the "Service"). By creating an account or
+        Art Garage ("Art Garage", "we", "us"), operated by an individual, governing your use of the
+        Art Garage app and website (the "Service"). By creating an account or
         using the Service you agree to these Terms and to our{" "}
         <Link to="/privacy" className="font-semibold text-primary underline">Privacy Policy</Link>.
         If you don't agree, please don't use the Service.
@@ -27,7 +27,7 @@ export default function TermsContent() {
 
       <Section id="eligibility" title="1. Eligibility">
         <p>
-          You must be at least 18 years old to use PixelGarage. By using the Service you represent
+          You must be at least 18 years old to use Art Garage. By using the Service you represent
           that you meet this requirement and that the information you provide is
           accurate.
         </p>
@@ -59,9 +59,9 @@ export default function TermsContent() {
       <Section id="content" title="4. Your content &amp; license">
         <p>
           You keep ownership of the photos, notes, routes, and other content you
-          submit ("Your Content"). You grant PixelGarage a non-exclusive, worldwide,
+          submit ("Your Content"). You grant Art Garage a non-exclusive, worldwide,
           royalty-free license to host, store, process, adapt (including generating
-          pixel-art sprites and descriptions), and display Your Content as needed to
+          artworks and descriptions), and display Your Content as needed to
           operate and provide the Service — including showing content you choose to
           make public in the community feed, map, spotlight, and leaderboards.
         </p>
@@ -72,32 +72,32 @@ export default function TermsContent() {
         </p>
       </Section>
 
-      <Section id="ip" title="5. Sprites, recognition &amp; intellectual property">
+      <Section id="ip" title="5. Artwork, recognition &amp; intellectual property">
         <p>
-          PixelGarage generates original, transformative pixel-art fan art for your
-          personal collection. Sprites are <strong>not</strong> official merchandise
+          Art Garage generates original, transformative fan art for your
+          personal collection. Artworks are <strong>not</strong> official merchandise
           and are <strong>not</strong> affiliated with, endorsed by, or sponsored by
           any vehicle manufacturer or brand. Vehicle names and logos belong to their
           respective owners.
         </p>
         <p>
-          Vehicle recognition, sprites, and descriptions are produced by automated AI
+          Vehicle recognition, artwork, and descriptions are produced by automated AI
           and may be inaccurate or incomplete. They are provided for entertainment
           and personal use, "as is," and should not be relied upon as authoritative.
         </p>
         <p>
           The Service itself — including its software, design, and branding (other
-          than Your Content) — is owned by PixelGarage and protected by law.
+          than Your Content) — is owned by Art Garage and protected by law.
         </p>
       </Section>
 
       <Section id="free" title="6. Free service &amp; your own AI key">
         <p>
-          PixelGarage is free to use. We don't sell plans or subscriptions and we
+          Art Garage is free to use. We don't sell plans or subscriptions and we
           don't take payments or collect any payment details.
         </p>
         <p>
-          AI features such as vehicle recognition, sprite generation and vehicle
+          AI features such as vehicle recognition, artwork generation and vehicle
           write-ups run on <strong>your own Google Gemini API key</strong>, which you
           add in{" "}
           <Link to="/settings" className="font-semibold text-primary underline">Settings → AI &amp; API</Link>.
@@ -109,7 +109,7 @@ export default function TermsContent() {
       </Section>
 
       <Section id="ads" title="7. Advertising">
-        <p>PixelGarage doesn't show ads.</p>
+        <p>Art Garage doesn't show ads.</p>
       </Section>
 
       <Section id="privacy" title="8. Privacy">
@@ -153,7 +153,7 @@ export default function TermsContent() {
 
       <Section id="liability" title="12. Limitation of liability">
         <p>
-          To the maximum extent permitted by law, PixelGarage will not be liable for
+          To the maximum extent permitted by law, Art Garage will not be liable for
           any indirect, incidental, special, consequential, or punitive damages, or
           loss of data, arising from your use of the Service. Our total liability for
           any claim relating to the Service will not exceed US $25.
@@ -162,7 +162,7 @@ export default function TermsContent() {
 
       <Section id="indemnity" title="13. Indemnification">
         <p>
-          You agree to indemnify and hold PixelGarage harmless from claims, damages,
+          You agree to indemnify and hold Art Garage harmless from claims, damages,
           and expenses arising out of Your Content or your violation of these Terms
           or of any law or the rights of a third party.
         </p>
