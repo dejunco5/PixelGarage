@@ -39,7 +39,7 @@ export function vehicleFilename(item, suffix = "", ext = "png") {
 // frame as a blurred cover backdrop, with the crisp sprite centered on top.
 // `size` sets the output dimensions (phone/tablet/desktop). Loads via a blob
 // URL so the canvas isn't tainted on export.
-export async function downloadWallpaper(spriteSrc, filename, size = { w: 1080, h: 2340 }) {
+export async function downloadWallpaper(spriteSrc, filename, size = { w: 1080, h: 2340 }, opts = {}) {
   if (!spriteSrc) return false;
   const W = size.w, H = size.h;
   const name = filename || `pixelgarage-wallpaper-${Date.now()}.png`;
@@ -82,6 +82,33 @@ export async function downloadWallpaper(spriteSrc, filename, size = { w: 1080, h
     const sh = img.height * fit;
     ctx.drawImage(img, (W - sw) / 2, (H - sh) / 2, sw, sh);
 
+    // Optional label: vehicle title + small PixelGarage mark, over a bottom scrim.
+    if (opts.title || opts.mark) {
+      try { await document.fonts.ready; } catch { /* use fallback font */ }
+      const scrimH = H * 0.26;
+      const sg = ctx.createLinearGradient(0, H - scrimH, 0, H);
+      sg.addColorStop(0, "rgba(0,0,0,0)");
+      sg.addColorStop(1, "rgba(0,0,0,0.62)");
+      ctx.fillStyle = sg;
+      ctx.fillRect(0, H - scrimH, W, scrimH);
+
+      ctx.textAlign = "center";
+      ctx.shadowColor = "rgba(0,0,0,0.55)";
+      if (opts.title) {
+        ctx.shadowBlur = Math.round(W * 0.012);
+        ctx.font = `600 ${Math.round(W * 0.05)}px Fredoka, system-ui, sans-serif`;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(opts.title, W / 2, H - Math.round(H * 0.085), W * 0.9);
+      }
+      if (opts.mark) {
+        ctx.shadowBlur = Math.round(W * 0.006);
+        ctx.font = `500 ${Math.round(W * 0.028)}px Fredoka, system-ui, sans-serif`;
+        ctx.fillStyle = "rgba(255,255,255,0.9)";
+        ctx.fillText("PixelGarage", W / 2, H - Math.round(H * 0.05));
+      }
+      ctx.shadowBlur = 0;
+    }
+
     const outBlob = await new Promise((r) => canvas.toBlob(r, "image/png"));
     if (!outBlob) return false;
     const outUrl = URL.createObjectURL(outBlob);
@@ -98,6 +125,14 @@ export async function downloadWallpaper(spriteSrc, filename, size = { w: 1080, h
   } finally {
     if (objUrl) setTimeout(() => URL.revokeObjectURL(objUrl), 1000);
   }
+}
+
+// "1994 Mazda MX-5 Miata" (skips unknown parts) for the wallpaper label.
+export function vehicleTitle(item) {
+  const parts = [item?.year, item?.make, item?.model].filter(
+    (x) => x && !["unknown", "none", "n/a"].includes(String(x).toLowerCase())
+  );
+  return parts.join(" ").trim();
 }
 
 // Wallpaper output sizes offered when saving.

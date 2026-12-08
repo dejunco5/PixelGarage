@@ -1,20 +1,38 @@
 import { useState } from "react";
 import { Smartphone, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { downloadWallpaper, vehicleFilename, WALLPAPER_SIZES } from "@/lib/download";
+import { downloadWallpaper, vehicleFilename, vehicleTitle, WALLPAPER_SIZES } from "@/lib/download";
 import {
-  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator,
+  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem,
+  DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuCheckboxItem,
 } from "@/components/ui/dropdown-menu";
 
-// Save-wallpaper control with a size picker (phone / tablet / desktop).
-// `className` styles the trigger so it blends with each surface.
+const LABEL_KEY = "pg-wallpaper-label";
+const getLabelPref = () => {
+  try {
+    const v = localStorage.getItem(LABEL_KEY);
+    return v === null ? true : v === "true";
+  } catch {
+    return true;
+  }
+};
+
+// Save-wallpaper control with a size picker (phone / tablet / desktop) and an
+// optional make/model + PixelGarage label stamp.
 export default function WallpaperSaveButton({ spriteUrl, item, className = "", testid = "save-wallpaper-btn" }) {
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [label, setLabel] = useState(getLabelPref);
+
+  const setLabelPref = (v) => {
+    setLabel(v);
+    try { localStorage.setItem(LABEL_KEY, String(v)); } catch { /* ignore */ }
+  };
 
   const pick = async (size) => {
     setBusy(true);
-    const ok = await downloadWallpaper(spriteUrl, vehicleFilename(item, `wallpaper-${size.key}`, "png"), size);
+    const opts = label ? { title: vehicleTitle(item), mark: true } : {};
+    const ok = await downloadWallpaper(spriteUrl, vehicleFilename(item, `wallpaper-${size.key}`, "png"), size, opts);
     setBusy(false);
     if (ok) {
       setSaved(true);
@@ -46,6 +64,15 @@ export default function WallpaperSaveButton({ spriteUrl, item, className = "", t
             <span className="text-xs text-muted-foreground">{size.sub}</span>
           </DropdownMenuItem>
         ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuCheckboxItem
+          data-testid="wallpaper-label-toggle"
+          checked={label}
+          onCheckedChange={setLabelPref}
+          onSelect={(e) => e.preventDefault()}
+        >
+          Stamp name &amp; PixelGarage mark
+        </DropdownMenuCheckboxItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-08 — Wallpaper label: stamp make/model + PixelGarage mark (web)
+Added a "Stamp name & PixelGarage mark" checkbox to the Save Wallpaper menu (`WallpaperSaveButton`, default on, remembered in localStorage `pg-wallpaper-label`). When on, `downloadWallpaper(..., opts)` draws the vehicle title (e.g. "1994 Mazda MX-5 Miata") in the Fredoka brand font over a bottom scrim, with a smaller "PixelGarage" mark beneath; font sizes scale with output size so phone/tablet/desktop all look right (`document.fonts.ready` awaited before drawing). New `vehicleTitle()` helper. Verified (browser): toggle present; rendered crop shows the title + mark correctly in-font over the scrim.
+
 ## 2026-12-08 — Wallpaper sizes: phone / tablet / desktop (web)
 "Save Wallpaper" is now a size picker (shadcn DropdownMenu) offering Phone (1080×2340), Tablet (2048×2732) and Desktop (2560×1440). `downloadWallpaper(src, filename, size)` is parameterised by output dimensions (composition generalises to portrait + landscape; crisp sprite fit within 86% width / 70% height). New reusable `WallpaperSaveButton` component (dropdown + "Saved ✓" + busy state) replaces the inline buttons in both `ResultView` and `VehicleInfoOverlay`; filenames include the size (e.g. `1994-mazda-mx-5-miata-wallpaper-desktop.png`). Verified (browser): all three sizes listed; picking Desktop downloaded the correctly-named PNG and showed "Saved ✓".
 
