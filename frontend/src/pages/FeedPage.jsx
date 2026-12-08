@@ -4,11 +4,12 @@ import {
   Rss, Loader2, Users, Compass, LocateFixed, Award,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
   Zap, Forklift, Mountain, CalendarDays, ToyBrick,
-  Radio, MousePointerClick, Upload, ExternalLink, Sparkles, Newspaper, BookOpen,
+  Radio, MousePointerClick, Upload, ExternalLink, Sparkles, Newspaper, BookOpen, Palette,
 } from "lucide-react";
 import api from "@/lib/api";
 import SearchBox from "@/components/SearchBox";
 import FilterSortMenu from "@/components/FilterSortMenu";
+import { ART_STYLES } from "@/components/StylePicker";
 import ActiveFilterChips from "@/components/ActiveFilterChips";
 import CategoryToggle from "@/components/CategoryToggle";
 import PageHeader from "@/components/PageHeader";
@@ -153,6 +154,8 @@ export default function FeedPage() {
   const [trimCounts, setTrimCounts] = useState({});
   const [trimTotal, setTrimTotal] = useState(0);
   const [filterScene, setFilterScene] = useState("all");
+  const [filterStyle, setFilterStyle] = useState("all");
+  const [styleCounts, setStyleCounts] = useState({});
   const [sortBy, setSortBy] = useState("newest");
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -264,10 +267,16 @@ export default function FeedPage() {
     } catch {
       /* ignore */
     }
+    try {
+      const { data } = await api.get(`/feed/style-counts?q=${encodeURIComponent(searchTerm || "")}`);
+      setStyleCounts(data.counts || {});
+    } catch {
+      /* ignore */
+    }
   }, []);
 
   const load = useCallback(
-    async (skip, searchTerm, type, sort, trait, livery, color, trim, reqId, meLoc, following, scene, cursor) => {
+    async (skip, searchTerm, type, sort, trait, livery, color, trim, style, reqId, meLoc, following, scene, cursor) => {
       try {
         const geo = sort === "nearest" && meLoc ? `&lat=${meLoc.lat}&lng=${meLoc.lng}` : "";
         const foll = following ? "&following=true" : "";
@@ -283,7 +292,7 @@ export default function FeedPage() {
             searchTerm || ""
           )}&type=${encodeURIComponent(type)}&sort=${sort}&trait=${encodeURIComponent(
             trait || "all"
-          )}&livery=${encodeURIComponent(livery || "all")}&color=${encodeURIComponent(color || "all")}&trim=${encodeURIComponent(trim || "all")}${geo}${foll}${sc}${ks}`
+          )}&livery=${encodeURIComponent(livery || "all")}&color=${encodeURIComponent(color || "all")}&trim=${encodeURIComponent(trim || "all")}&style=${encodeURIComponent(style || "all")}${geo}${foll}${sc}${ks}`
         );
         if (reqId != null && reqId !== reqRef.current) return; // stale response
         seedReactions(data);
@@ -302,9 +311,9 @@ export default function FeedPage() {
   useEffect(() => {
     const id = ++reqRef.current;
     const p = paintParams(filterPaint);
-    load(0, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color, filterTrim, id, me, followingOnly, filterScene === "scene");
+    load(0, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color, filterTrim, filterStyle, id, me, followingOnly, filterScene === "scene");
     loadCounts(debouncedSearch);
-  }, [debouncedSearch, filterType, sortBy, filterTrait, filterPaint, filterTrim, filterScene, load, loadCounts, me, followingOnly, reloadKey]);
+  }, [debouncedSearch, filterType, sortBy, filterTrait, filterPaint, filterTrim, filterStyle, filterScene, load, loadCounts, me, followingOnly, reloadKey]);
 
   // Scroll to + highlight a card when arriving from the map ("view in feed").
   // If the card isn't on the loaded page, fetch it once and prepend it.
@@ -375,7 +384,7 @@ export default function FeedPage() {
     const last = items && items.length ? items[items.length - 1] : null;
     const cursor =
       sortBy === "newest" && last ? { before: last.created_at, beforeId: last.id } : null;
-    await load(items.length, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color, filterTrim, ++reqRef.current, me, followingOnly, filterScene === "scene", cursor);
+    await load(items.length, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color, filterTrim, filterStyle, ++reqRef.current, me, followingOnly, filterScene === "scene", cursor);
     setLoadingMore(false);
   };
 
@@ -426,6 +435,19 @@ export default function FeedPage() {
             { id: "all", label: "All" },
             { id: "__any__", label: "Any trim", count: trimTotal, Icon: Award },
             ...trimEntries.map(([tm, count]) => ({ id: tm, label: tm, count, Icon: Award })),
+          ],
+        }]
+      : []),
+    ...(ART_STYLES.some((s) => (styleCounts[s.id] || 0) > 0)
+      ? [{
+          key: "style",
+          label: "Art style",
+          value: filterStyle,
+          onChange: setFilterStyle,
+          defaultId: "all",
+          options: [
+            { id: "all", label: "All" },
+            ...ART_STYLES.filter((s) => (styleCounts[s.id] || 0) > 0).map((s) => ({ id: s.id, label: s.label, count: styleCounts[s.id], Icon: Palette })),
           ],
         }]
       : []),
@@ -584,7 +606,7 @@ export default function FeedPage() {
           {category === "vehicles" ? (
             <FilterSortMenu
               testid="feed-filter-sort"
-              activeCount={(filterType !== "all" ? 1 : 0) + (filterTrait !== "all" ? 1 : 0) + paintActive(filterPaint) + (filterTrim !== "all" ? 1 : 0) + (filterScene !== "all" ? 1 : 0)}
+              activeCount={(filterType !== "all" ? 1 : 0) + (filterTrait !== "all" ? 1 : 0) + paintActive(filterPaint) + (filterTrim !== "all" ? 1 : 0) + (filterStyle !== "all" ? 1 : 0) + (filterScene !== "all" ? 1 : 0)}
               sections={feedVehicleSections}
             />
           ) : (

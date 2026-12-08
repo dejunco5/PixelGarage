@@ -186,6 +186,7 @@ async def get_garage(
     color: str = "",
     trait: str = "",
     trim: str = "",
+    style: str = "",
     skip: int = 0,
     limit: int = 24,
     user: dict = Depends(current_user),
@@ -205,6 +206,11 @@ async def get_garage(
     tm = (trim or "").strip()
     if tm and tm != "all":
         query["trim"] = {"$nin": [None, ""]} if tm == "__any__" else tm
+    st = (style or "").strip()
+    if st and st != "all":
+        # Style filter targets rendered artwork, so require a sprite in that style.
+        query["art_style"] = st
+        query["sprite_image"] = {"$nin": [None, ""]}
     and_conds = []
     if type and type != "all":
         if type == "Car":
@@ -227,6 +233,29 @@ async def get_garage(
         cursor = cursor.collation({"locale": "en", "strength": 2})  # case-insensitive A–Z
     docs = await cursor.sort(field, direction).skip(skip).limit(limit).to_list(limit)
     return docs
+
+
+@router.get("/garage/style-counts")
+async def garage_style_counts(q: str = "", user: dict = Depends(current_user)):
+    """Per-art-style counts across the user's collected ARTWORK (sprite-bearing)."""
+    match = {
+        "user_id": user["user_id"],
+        "collected": {"$ne": False},
+        "sprite_image": {"$nin": [None, ""]},
+    }
+    sf = _search_filter(q)
+    if sf:
+        match.update(sf)
+    rows = await db.car_records.aggregate([
+        {"$match": match},
+        {"$group": {"_id": {"$ifNull": ["$art_style", "pixel_art"]}, "count": {"$sum": 1}}},
+    ]).to_list(100)
+    counts, total = {}, 0
+    for r in rows:
+        key = r["_id"] or "pixel_art"
+        counts[key] = counts.get(key, 0) + r["count"]
+        total += r["count"]
+    return {"total": total, "counts": counts}
 
 
 @router.get("/garage/type-counts")

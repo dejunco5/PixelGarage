@@ -12,6 +12,7 @@ import Gallery from "@/components/Gallery";
 import TypeExplorer from "@/components/TypeExplorer";
 import SearchBox from "@/components/SearchBox";
 import FilterSortMenu from "@/components/FilterSortMenu";
+import { ART_STYLES } from "@/components/StylePicker";
 import ActiveFilterChips from "@/components/ActiveFilterChips";
 import CategoryToggle from "@/components/CategoryToggle";
 import PageHeader from "@/components/PageHeader";
@@ -97,6 +98,8 @@ export default function GaragePage() {
   const [filterTrim, setFilterTrim] = useState("all");
   const [trimCounts, setTrimCounts] = useState({});
   const [trimTotal, setTrimTotal] = useState(0);
+  const [filterStyle, setFilterStyle] = useState("all");
+  const [styleCounts, setStyleCounts] = useState({});
   const [sortBy, setSortBy] = useState("newest");
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -168,12 +171,19 @@ export default function GaragePage() {
       } catch {
         /* ignore */
       }
+      try {
+        const { data } = await api.get(`/garage/style-counts?q=${encodeURIComponent(searchTerm || "")}`);
+        if (reqId != null && reqId !== reqRef.current) return;
+        setStyleCounts(data.counts || {});
+      } catch {
+        /* ignore */
+      }
     },
     []
   );
 
   const load = useCallback(
-    async (skip, type, sort, searchTerm, livery, color, trait, trim, reqId) => {
+    async (skip, type, sort, searchTerm, livery, color, trait, trim, styleFilter, reqId) => {
       try {
         const { data } = await api.get(
           `/garage?type=${encodeURIComponent(type)}&sort=${sort}&q=${encodeURIComponent(
@@ -182,7 +192,7 @@ export default function GaragePage() {
             color || "all"
           )}&trait=${encodeURIComponent(trait || "all")}&trim=${encodeURIComponent(
             trim || "all"
-          )}&skip=${skip}&limit=${PAGE}`
+          )}&style=${encodeURIComponent(styleFilter || "all")}&skip=${skip}&limit=${PAGE}`
         );
         if (reqId != null && reqId !== reqRef.current) return; // stale response
         setHasMore(data.length === PAGE);
@@ -201,9 +211,9 @@ export default function GaragePage() {
   useEffect(() => {
     const id = ++reqRef.current;
     const p = paintParams(filterPaint);
-    load(0, filterType, sortBy, debouncedSearch, p.livery, p.color, filterTrait, filterTrim, id);
+    load(0, filterType, sortBy, debouncedSearch, p.livery, p.color, filterTrait, filterTrim, filterStyle, id);
     loadCounts(debouncedSearch, id);
-  }, [filterType, sortBy, debouncedSearch, filterPaint, filterTrait, filterTrim, load, loadCounts, reloadKey]);
+  }, [filterType, sortBy, debouncedSearch, filterPaint, filterTrait, filterTrim, filterStyle, load, loadCounts, reloadKey]);
 
   // Scroll to + highlight a card when arriving from the map ("view in garage").
   // If the card isn't on the loaded page, fetch it once and prepend it.
@@ -295,7 +305,7 @@ export default function GaragePage() {
   const loadMore = async () => {
     setLoadingMore(true);
     const p = paintParams(filterPaint);
-    await load(items.length, filterType, sortBy, debouncedSearch, p.livery, p.color, filterTrait, filterTrim);
+    await load(items.length, filterType, sortBy, debouncedSearch, p.livery, p.color, filterTrait, filterTrim, filterStyle);
     setLoadingMore(false);
   };
 
@@ -315,6 +325,7 @@ export default function GaragePage() {
   const paintOpts = paintOptions({ liveryCounts, colorCounts, liveryTotal });
   const traitEntries = Object.entries(traitCounts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const trimEntries = Object.entries(trimCounts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const styleEntries = ART_STYLES.map((s) => [s.id, s.label, styleCounts[s.id] || 0]).filter(([, , c]) => c > 0);
   const searching = debouncedSearch.length > 0;
 
   const garageVehicleSections = [
@@ -364,6 +375,19 @@ export default function GaragePage() {
             { id: "all", label: "All" },
             { id: "__any__", label: "Any trim", count: trimTotal, Icon: Award },
             ...trimEntries.map(([tm, count]) => ({ id: tm, label: tm, count, Icon: Award })),
+          ],
+        }]
+      : []),
+    ...(styleEntries.length > 0
+      ? [{
+          key: "style",
+          label: "Art style",
+          value: filterStyle,
+          onChange: setFilterStyle,
+          defaultId: "all",
+          options: [
+            { id: "all", label: "All" },
+            ...styleEntries.map(([id, label, count]) => ({ id, label, count, Icon: Palette })),
           ],
         }]
       : []),
@@ -439,7 +463,7 @@ export default function GaragePage() {
         {isVehicleList ? (
           <FilterSortMenu
             testid="garage-filter-sort"
-            activeCount={(filterType !== "all" ? 1 : 0) + paintActive(filterPaint) + (filterTrait !== "all" ? 1 : 0) + (filterTrim !== "all" ? 1 : 0)}
+            activeCount={(filterType !== "all" ? 1 : 0) + paintActive(filterPaint) + (filterTrait !== "all" ? 1 : 0) + (filterTrim !== "all" ? 1 : 0) + (filterStyle !== "all" ? 1 : 0)}
             sections={garageVehicleSections}
           />
         ) : category === "routes" ? (

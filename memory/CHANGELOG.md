@@ -2,6 +2,12 @@
 
 # Changelog
 
+## 2026-12-08 — Filter by art style (Garage + community feed) (web + backend)
+Added an "Art style" filter mirroring the existing filters, offering all styles (incl. Pixel Art).
+- **Backend**: `GET /garage` and `GET /feed` accept a `style` param (matches `art_style` AND requires a sprite, so it targets artwork not photo-only spots). New `GET /garage/style-counts` and `GET /feed/style-counts` aggregations (group by `art_style`, sprite-bearing only). No data migration — every spot already has `art_style`.
+- **Frontend**: `GaragePage` + `FeedPage` gain `filterStyle` state, a style-counts fetch, the `style` query param, an "Art style" section in `FilterSortMenu` (styles with counts + Palette icon via `ART_STYLES`), active-filter chip, and `activeCount`.
+- Verified end-to-end (no Gemini key needed — query/UI only): Garage filter menu shows "Art style · Pixel Art (1)"; selecting it filters the grid to the pixel-art sprite with an active chip, excluding photo-only spots. Feed endpoints verified via curl (`/feed/style-counts` → {pixel_art:1}; `/feed?style=…` filters correctly). Both compile clean.
+
 ## 2026-12-08 — Render from Garage + art-style tags on cards (web)
 - **Render from Garage**: a photo-only collected spot's detail (`VehicleInfoOverlay`) now shows the full Style + Background pickers above the render button (reusing `StylePicker`/`BackgroundPicker` + the style-aware `MakeSpriteButton`), defaulting to the spot's `art_style` (or last-used). Same deliberate render step as the scan flow, now for already-saved spots. Verified (browser): the picker + "Render art" controls appear on a photo-only spot.
 - **Art-style tags on cards**: new `ArtStyleTag` chip (colour dot + style label) shown on every sprite-bearing card in the Garage (`Gallery`) and community feed (`FeedCard`); hidden for photo-only spots and unknown styles. No backend change needed — `/garage` (full projection) and `/feed` (exclusion projection) already return `art_style`. Verified (browser + curl): Garage card shows "PIXEL ART" on the sprite card and nothing on the photo-only card; feed returns `art_style`.

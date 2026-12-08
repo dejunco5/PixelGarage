@@ -115,6 +115,7 @@ async def get_feed(
     livery: str = "",
     color: str = "",
     trim: str = "",
+    style: str = "",
     following: bool = False,
     scene: bool = False,
     lat: float = None,
@@ -151,6 +152,10 @@ async def get_feed(
     tm = (trim or "").strip()
     if tm and tm != "all":
         query["trim"] = {"$nin": [None, ""]} if tm == "__any__" else tm
+    stl = (style or "").strip()
+    if stl and stl != "all":
+        query["art_style"] = stl
+        query["sprite_image"] = {"$nin": [None, ""]}
     if sort == "nearest" and lat is not None and lng is not None:
         if sf:
             # $text search can't share a pipeline with $geoNear (both must be the
@@ -313,6 +318,24 @@ async def feed_trim_counts(q: str = "", user: dict = Depends(optional_user)):
         return {"total": sum(counts.values()), "counts": counts}
 
     return await cached(f"feed:trim-counts:{(q or '').strip().lower()}", 60, _compute)
+
+
+@router.get("/feed/style-counts")
+async def feed_style_counts(q: str = "", user: dict = Depends(optional_user)):
+    """Per-art-style counts across the public feed's artwork (respects search)."""
+    async def _compute():
+        match = {**known_filter(user), "sprite_image": {"$nin": [None, ""]}}
+        sf = _feed_search(q)
+        if sf:
+            match.update(sf)
+        rows = await db.car_records.aggregate([
+            {"$match": match},
+            {"$group": {"_id": {"$ifNull": ["$art_style", "pixel_art"]}, "count": {"$sum": 1}}},
+        ]).to_list(100)
+        counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
+        return {"total": sum(counts.values()), "counts": counts}
+
+    return await cached(f"feed:style-counts:{(q or '').strip().lower()}", 60, _compute)
 
 
 @router.get("/community/rarest")
