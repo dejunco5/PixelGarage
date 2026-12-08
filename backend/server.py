@@ -268,6 +268,7 @@ async def _run_startup():
     )
     await db.notifications.create_index("user_id")
     await db.notifications.create_index([("user_id", 1), ("created_at", -1)])
+    await db.notification_log.create_index([("user_id", 1), ("dedupe_key", 1)], unique=True, name="notif_log_dedupe")
     await db.push_subscriptions.create_index([("user_id", 1), ("endpoint", 1)], unique=True)
     await db.follows.create_index([("follower_id", 1), ("following_id", 1)], unique=True)
     await db.follows.create_index("following_id")

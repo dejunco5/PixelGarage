@@ -40,17 +40,37 @@ async def _allowed(user_id, notif_type):
 
 
 async def notify(user_id, type, title, body, icon, link=None, dedupe_key=None):
-    """Insert a notification for a user, skipping if dedupe_key already exists
-    or if the user has muted this notification type."""
+    """Insert a notification for a user, skipping if this dedupe_key has already
+    been sent to the user, or if the user has muted this notification type.
+
+    De-duplication is tracked in `notification_log`, which PERSISTS even after the
+    user clears/deletes the notification. This is what stops cleared notifications
+    from repopulating when a read/load path (e.g. the spotlight re-detector) calls
+    notify() again with the same key. Date/week-scoped keys still re-notify in a
+    new period because the key itself changes.
+    """
     if not user_id:
         return
     if not await _allowed(user_id, type):
         return
+    now_iso = datetime.now(timezone.utc).isoformat()
     if dedupe_key:
+        seen = await db.notification_log.find_one(
+            {"user_id": user_id, "dedupe_key": dedupe_key}, {"_id": 1}
+        )
+        if seen:
+            return
+        # Pre-existing notification created before the ledger existed: backfill the
+        # ledger (so it won't repopulate once cleared) and skip re-creating it.
         existing = await db.notifications.find_one(
             {"user_id": user_id, "dedupe_key": dedupe_key}, {"_id": 1}
         )
         if existing:
+            await db.notification_log.update_one(
+                {"user_id": user_id, "dedupe_key": dedupe_key},
+                {"$setOnInsert": {"user_id": user_id, "dedupe_key": dedupe_key, "first_sent_at": now_iso}},
+                upsert=True,
+            )
             return
     await db.notifications.insert_one({
         "id": str(uuid.uuid4()),
@@ -62,8 +82,14 @@ async def notify(user_id, type, title, body, icon, link=None, dedupe_key=None):
         "link": link,
         "read": False,
         "dedupe_key": dedupe_key,
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": now_iso,
     })
+    if dedupe_key:
+        await db.notification_log.update_one(
+            {"user_id": user_id, "dedupe_key": dedupe_key},
+            {"$setOnInsert": {"user_id": user_id, "dedupe_key": dedupe_key, "first_sent_at": now_iso}},
+            upsert=True,
+        )
     fire_push(user_id, title, body, link, dedupe_key)
 
 

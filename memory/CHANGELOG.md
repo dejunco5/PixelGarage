@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-08 — Fix: notifications repopulating after being cleared (backend)
+Root cause: `notify()` de-duplicated by checking whether a notification row with the `dedupe_key` currently EXISTS. Clearing a notification deletes the row, so any re-trigger recreated it. The chief re-trigger is the garage page, which on every load calls `POST /notifications/spotlight` (GaragePage.jsx) and re-fires `notify()` for a vehicle still in a community spotlight — so cleared spotlight notifications kept coming back. (Same class as the earlier quest-reminder repopulation.)
+Fix: added a persistent `notification_log` ledger keyed by `(user_id, dedupe_key)` (unique index `notif_log_dedupe`). `notify()` now skips any key it has ever sent; the ledger persists through clearing, so cleared notifications don't repopulate. Pre-existing notifications are backfilled into the ledger on next trigger. Date/week-scoped keys still re-notify in a new period. Verified by direct reproduction (notify → clear → re-trigger ⇒ not recreated).
+
 ## 2026-12-07 — Tap spotted location → map (web)
 The spotted location name in the vehicle detail overlay is now tappable: it jumps straight to the map centered on that spot with the vehicle's pin popup open (`/map?lat&lng&id` — same target as the "View on map" button). Verified: tapping "San Francisco, CA" opened the map on the pin.
 (Note: the community cards already surface location — they flip to a map back side showing the reverse-geocoded place name with a pin and a jump-to-map button — so no separate feed location line was needed.)
