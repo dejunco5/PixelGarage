@@ -1,6 +1,11 @@
 """Badge definitions and evaluation from a user's scanned records and routes."""
-from datetime import datetime
+from datetime import datetime, timezone
 from collections import Counter
+
+try:
+    from zoneinfo import ZoneInfo
+except Exception:  # pragma: no cover
+    ZoneInfo = None
 
 from holidays import HOLIDAY_MAP, active_badge_ids
 
@@ -234,6 +239,28 @@ def _parse_dt(s):
         return None
 
 
+def _resolve_zone(tz):
+    """Resolve a saved IANA timezone name to a tzinfo, falling back to UTC.
+    Time-based badges (night_owl, early_bird, weekend, holiday windows) must be
+    judged in the spotter's local time, not server UTC."""
+    if tz and ZoneInfo is not None:
+        try:
+            return ZoneInfo(tz)
+        except Exception:
+            pass
+    return timezone.utc
+
+
+def _to_local(d, zone):
+    """Convert a parsed timestamp to the user's local zone. created_at/spotted_at
+    are stored as UTC; a naive value is assumed UTC for safety."""
+    if d is None:
+        return None
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=timezone.utc)
+    return d.astimezone(zone)
+
+
 def _weather_cat(w):
     if not w:
         return None
@@ -425,9 +452,9 @@ def _ownership_badges(known):
     return earned
 
 
-def _time_badges(known):
+def _time_badges(known, zone=timezone.utc):
     earned = set()
-    dts = [d for d in (_parse_dt(r.get("created_at")) for r in known) if d]
+    dts = [d for d in (_to_local(_parse_dt(r.get("created_at")), zone) for r in known) if d]
     for d in dts:
         if d.hour < 5:
             earned.add("night_owl")
@@ -491,11 +518,11 @@ def _route_badges(routes):
     return earned, wcats
 
 
-def _holiday_badges(known):
-    """Award a holiday badge for any scan whose date falls in that window."""
+def _holiday_badges(known, zone=timezone.utc):
+    """Award a holiday badge for any scan whose local date falls in that window."""
     earned = set()
     for r in known:
-        d = _parse_dt(r.get("created_at"))
+        d = _to_local(_parse_dt(r.get("created_at")), zone)
         if d:
             earned |= active_badge_ids(d)
     if len(earned) >= 5:
@@ -584,9 +611,11 @@ def _generation_badges(known):
     return earned
 
 
-def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, checkins=0, rarities=None, secret_progress=None, hunts_completed=0, spotlight_hits=0, quest_streak_best=0):
-    """records + routes (list of dicts) + quests_completed -> set of earned badge ids."""
+def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, checkins=0, rarities=None, secret_progress=None, hunts_completed=0, spotlight_hits=0, quest_streak_best=0, tz=None):
+    """records + routes (list of dicts) + quests_completed -> set of earned badge ids.
+    tz = user's saved IANA timezone so time-based badges use local, not UTC, time."""
     routes = routes or []
+    zone = _resolve_zone(tz)
     known = _known_records(records)
     known_real = _real_records(known)
 
@@ -610,8 +639,8 @@ def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, 
     earned |= _trait_badges(known)
     earned |= _ownership_badges(known)
     earned |= _generation_badges(known)
-    earned |= _time_badges(known)
-    earned |= _holiday_badges(known)
+    earned |= _time_badges(known, zone)
+    earned |= _holiday_badges(known, zone)
     earned |= route_earned
     earned |= _quest_badges(quests_completed)
     earned |= _event_badges(events_created, checkins)
