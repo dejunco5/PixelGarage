@@ -56,7 +56,7 @@ function StatCard({ Icon, label, value, sub, testid }) {
   );
 }
 
-export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick }) {
+export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick, onStyleClick }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { openRoute } = useRouteDrawer();
@@ -439,10 +439,13 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
               const top = styleTrends.styles[0]?.count || 1;
               const pct = Math.max(Math.round((st.count / top) * 100), 8);
               return (
-                <div
+                <button
                   key={st.id}
+                  type="button"
                   data-testid={`style-trend-${st.id}`}
-                  className="flex items-center gap-3"
+                  onClick={() => onStyleClick?.(st.id)}
+                  title={`See ${meta.label} spots in the feed`}
+                  className="group flex w-full items-center gap-3 rounded-lg px-1.5 py-1 text-left transition-transform hover:-translate-y-0.5 hover:bg-muted/60"
                 >
                   <span
                     className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-border font-vt323 text-[10px] font-bold text-foreground"
@@ -450,7 +453,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
                   >
                     {i + 1}
                   </span>
-                  <span className="w-24 shrink-0 truncate font-fredoka text-xs font-semibold text-foreground sm:w-28">
+                  <span className="w-24 shrink-0 truncate font-fredoka text-xs font-semibold text-foreground group-hover:text-primary sm:w-28">
                     {meta.label}
                   </span>
                   <div className="h-3 flex-1 overflow-hidden rounded-full bg-muted">
@@ -462,7 +465,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick 
                   <span className="w-10 shrink-0 text-right font-vt323 text-xs text-muted-foreground">
                     {st.count}
                   </span>
-                </div>
+                </button>
               );
             })}
           </div>

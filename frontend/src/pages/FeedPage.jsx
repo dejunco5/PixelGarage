@@ -128,6 +128,12 @@ export default function FeedPage() {
     setFilterType(type);
     setTimeout(() => catchesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
   };
+  const handleStyleClick = (style) => {
+    setView("feed");
+    setCategory("vehicles");
+    setFilterStyle(style);
+    setTimeout(() => catchesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  };
   const [items, setItems] = useState(null);
   const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -544,7 +550,7 @@ export default function FeedPage() {
         <div className="mb-8">
           <SceneShowcase />
         </div>
-        <CommunityPanel onVibeClick={handleVibeClick} onTraitClick={handleTraitClick} onTypeClick={handleTypeClick} />
+        <CommunityPanel onVibeClick={handleVibeClick} onTraitClick={handleTraitClick} onTypeClick={handleTypeClick} onStyleClick={handleStyleClick} />
       </div>
 
       {view === "events" && <EventsPanel autoHost={searchParams.get("host") === "1"} />}

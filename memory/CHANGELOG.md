@@ -2778,3 +2778,7 @@ Remaining (not built — needs your action): PUSH NOTIFICATIONS require Firebase
 - Added `GET /api/community/style-trends` (routes/community.py): ranks art styles by rendered-artwork count over the last 7 days, falling back to all-time when the week is empty; 60s cached, respects community visibility and requires a sprite.
 - Added a "Popular art styles this week" section to the Community > Discover panel (CommunityPanel.jsx) showing each style ranked with a proportional bar, swatch, label and count (reuses ART_STYLES from StylePicker).
 - Verified by testing_agent: 11/11 backend pytest passed, frontend section renders and matches payload, no regression to other Discover sections.
+
+## 2026-12-08 — Clickable style leaderboard rows
+- Style-leaderboard rows in Community > Discover are now buttons; tapping one jumps to the Feed view with that art style applied as the active filter (new onStyleClick handler in FeedPage, following the existing onVibeClick/onTraitClick/onTypeClick pattern).
+- Verified end-to-end in the browser: clicking "Pixel Art" switches to Feed, shows the "ART STYLE: Pixel Art" active chip, and filters the grid to matching artwork.
