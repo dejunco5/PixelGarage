@@ -2800,3 +2800,8 @@ Remaining (not built — needs your action): PUSH NOTIFICATIONS require Firebase
 - Deleted the 68 unused pixel-art Home banner images (/public/banners, ~15M freed).
 - Home info-hero now tints its gradient + time-of-day glyph with the active festivals palette during a holiday window (from themes.js swatch), matching the greeting. Verified via mocked /api/holidays/active (Christmas -> red→green gradient, Seasons greetings copy, snow particles).
 - DISCOVERED (not yet actioned): each seasonal theme still paints a full-screen PIXEL-ART scene via body::after from /public/theme-backgrounds/<holiday>.(png|jpeg) — 16 images, ~20M. This is the other holiday pixel art; flagged to user for a decision.
+
+## 2026-12-08 — Removed holiday scene backgrounds
+- Removed the festive body::before/body::after CSS block in index.css that painted a full-screen pixel-art scene per seasonal theme. Holiday themes now use their palette colours + the normal subtle backdrop + existing particles only (no scene image).
+- Deleted all 16 /public/theme-backgrounds images (~20M freed). No code references remain.
+- Verified via mocked Christmas holiday: data-theme=christmas, body::after has no image, snow particles present, red/green palette + tinted hero intact.
