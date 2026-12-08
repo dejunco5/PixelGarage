@@ -99,6 +99,9 @@ def downscale_for_sprite(clean_b64: str) -> str:
         return clean_b64
 
 
+        return clean_b64
+
+
 _PG_LOGO_B64 = None  # cached base64 of the PixelGarage logo reference image
 
 
@@ -595,14 +598,15 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
     # 2. ART STYLE (from the selected style; pixel art is the default)
     style_clause = st["style_clause"]
     if has_style_ref and (style_ref_desc or "").strip():
-        # Custom style: use the concise style directive derived from the user's
-        # reference image (vision pass) exactly like a built-in preset clause. The
-        # reference image itself is NOT sent to the image model, so no content can
-        # leak — only this textual look is applied.
+        # Custom style: the concise style/texture/palette description from the
+        # reference (vision pass) IS the style directive. The reference image
+        # itself is NOT sent to the image model, so no content can leak. Framed as
+        # an artistic INTERPRETATION so the style and palette lead, not the photo.
         style_clause = (
-            f"{(style_ref_desc or '').strip()} Render the vehicle fully in this style — clearly a hand-made "
-            f"illustration/painting, NOT a photograph or a lightly-filtered photo — while keeping the vehicle's "
-            f"real colours, proportions and form clearly readable."
+            f"{(style_ref_desc or '').strip()} Reproduce this style's medium, brushwork/linework, texture and "
+            f"COLOUR PALETTE as faithfully as possible — the palette, lighting and surface treatment should "
+            f"follow THIS STYLE, not the original photo, so the result is clearly a hand-made illustration/"
+            f"painting and NOT a photograph. The vehicle may be recoloured and reinterpreted to fit the style."
         )
     elif has_style_ref:
         # Fallback when the vision description failed: lean on the attached sample.
@@ -656,25 +660,50 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
     )
 
     # Rules ordered by priority (lower number = higher priority).
-    prompt = (
-        f"Create a clean, high-definition {st['noun']} of this exact {vt} — a {descriptor}. "
-        f"Follow every rule below IN THIS PRIORITY ORDER (lower numbers matter most; never let a later rule "
-        f"break an earlier one):\n"
-        f"1. EXACT VEHICLE: {fidelity_clause}\n"
-        f"2. ART STYLE: {style_clause}\n"
-        f"3. ANGLE & FACING: {angle_clause}\n"
-        f"4. BACKGROUND: {background_clause}\n"
-        f"5. FRAMING: {framing_clause}\n"
-        f"6. LICENSE PLATE: {plate_clause}\n"
-        f"7. NO PEOPLE: no people or humans anywhere — no drivers, passengers, pedestrians or bystanders; leave "
-        f"the seats empty. Do NOT add or invent any animals that are not in the reference photo; only keep an "
-        f"animal if one genuinely appears in the photo.\n"
-        f"8. GLASS & MIRRORS: {glass_mirror_clause}\n"
-        f"9. HOUSEKEEPING: a single vehicle only, no watermark, no added text or captions, framed as a SQUARE "
-        f"1:1 composition filling the frame edge to edge with no letterbox bars.\n\n"
-        f"ABOVE ALL: it must be THIS exact {descriptor}, rendered as {st['short']}, facing the "
-        f"SAME direction as the reference photo."
-    )
+    if has_style_ref:
+        # Reference-image renders are an ARTISTIC INTERPRETATION: the STYLE leads and
+        # the vehicle stays recognisable but is not reproduced photo-faithfully.
+        prompt = (
+            f"Create an ARTISTIC INTERPRETATION of this {vt} — a {descriptor} — as a {st['noun']}, using the "
+            f"art style described below. This is an artistic interpretation, NOT a faithful photo reproduction. "
+            f"Follow every rule below IN THIS PRIORITY ORDER (lower numbers matter most):\n"
+            f"1. ART STYLE (most important): {style_clause}\n"
+            f"2. RECOGNISABLE VEHICLE: keep it clearly recognisable as this {descriptor} — its body type, overall "
+            f"shape, proportions and stance, and key identifying features (grille, head/tail-light shapes, "
+            f"wheels, roof type). Do NOT morph it into a different vehicle. But do NOT chase photographic "
+            f"accuracy of fine detail — let the art style reinterpret its surfaces, colours and textures.\n"
+            f"3. ANGLE & FACING: {angle_clause}\n"
+            f"4. BACKGROUND: {background_clause}\n"
+            f"5. FRAMING: {framing_clause}\n"
+            f"6. LICENSE PLATE: {plate_clause}\n"
+            f"7. NO PEOPLE: no people or humans anywhere — no drivers, passengers, pedestrians or bystanders; "
+            f"leave the seats empty. Do NOT add or invent any animals that are not in the reference photo.\n"
+            f"8. GLASS & MIRRORS: {glass_mirror_clause}\n"
+            f"9. HOUSEKEEPING: a single vehicle only, no watermark, no added text or captions, framed as a SQUARE "
+            f"1:1 composition filling the frame edge to edge with no letterbox bars.\n\n"
+            f"ABOVE ALL: it must read as a hand-made artwork of this {descriptor} in the described style, facing "
+            f"the SAME direction as the reference photo — prioritise the artistic style over photographic accuracy."
+        )
+    else:
+        prompt = (
+            f"Create a clean, high-definition {st['noun']} of this exact {vt} — a {descriptor}. "
+            f"Follow every rule below IN THIS PRIORITY ORDER (lower numbers matter most; never let a later rule "
+            f"break an earlier one):\n"
+            f"1. EXACT VEHICLE: {fidelity_clause}\n"
+            f"2. ART STYLE: {style_clause}\n"
+            f"3. ANGLE & FACING: {angle_clause}\n"
+            f"4. BACKGROUND: {background_clause}\n"
+            f"5. FRAMING: {framing_clause}\n"
+            f"6. LICENSE PLATE: {plate_clause}\n"
+            f"7. NO PEOPLE: no people or humans anywhere — no drivers, passengers, pedestrians or bystanders; leave "
+            f"the seats empty. Do NOT add or invent any animals that are not in the reference photo; only keep an "
+            f"animal if one genuinely appears in the photo.\n"
+            f"8. GLASS & MIRRORS: {glass_mirror_clause}\n"
+            f"9. HOUSEKEEPING: a single vehicle only, no watermark, no added text or captions, framed as a SQUARE "
+            f"1:1 composition filling the frame edge to edge with no letterbox bars.\n\n"
+            f"ABOVE ALL: it must be THIS exact {descriptor}, rendered as {st['short']}, facing the "
+            f"SAME direction as the reference photo."
+        )
     if user_hint:
         # A free-text refinement the user typed when regenerating. It must never
         # override fidelity (rule 1) or turn the vehicle into something else.
