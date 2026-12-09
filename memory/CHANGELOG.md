@@ -2,6 +2,12 @@
 
 # Changelog
 
+## 2026-12-09 — Render art page follow-ups (web)
+- Moved the Upload Reference info (i) button to sit directly beside the Upload Reference button (in the style row); its explanation expands below the row.
+- "Name an artist or movement" is now a persistent toggle button (like the Upload Reference / background custom option): it stays visible and shows an active/highlighted state when chosen, revealing the input + explanation below instead of disappearing.
+- Moved the Style strength slider above the Render (Faithful / Fully painted) options.
+- Verified: lint clean + compiles. (Render controls still require a member Gemini key to view live.)
+
 ## 2026-12-09 — Render art page audit (web)
 - Removed "Collect" and "Collect & Scan Another" from the render page (RenderStep); collecting now happens via "Back to details". Cleaned up the dead props.
 - Reminder note now reads: "Rendering art is optional — go back to Collect this spot without art and lock it in."

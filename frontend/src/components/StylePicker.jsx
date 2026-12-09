@@ -92,26 +92,7 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
 
   return (
     <div data-testid="style-picker">
-      <div className="mb-2 flex items-center gap-1.5">
-        <p className="font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">Art style</p>
-        {allowCustom && (
-          <button
-            type="button"
-            data-testid="style-ref-info-btn"
-            aria-label="About Upload Reference"
-            aria-expanded={showRefInfo}
-            onClick={() => setShowRefInfo((v) => !v)}
-            className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-border text-muted-foreground transition-colors hover:border-primary hover:text-primary"
-          >
-            <Info className="h-3 w-3" />
-          </button>
-        )}
-      </div>
-      {showRefInfo && allowCustom && (
-        <p data-testid="style-ref-info" className="mb-2 rounded-xl border-2 border-border bg-muted/40 px-3 py-2 font-nunito text-xs leading-snug text-muted-foreground">
-          <span className="font-semibold text-foreground">Upload Reference:</span> upload any image and the AI copies only its artistic style — never its actual subjects or content — when rendering your vehicle.
-        </p>
-      )}
+      <p className="mb-2 font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">Art style</p>
       <div className="flex flex-wrap gap-2">
         {PRESET_STYLES.map((s) => {
           const on = active === s.id;
@@ -147,40 +128,83 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
             {active === "custom" && <Check className="h-3.5 w-3.5 text-primary" />}
           </button>
         )}
+        {allowCustom && (
+          <button
+            type="button"
+            data-testid="style-ref-info-btn"
+            aria-label="About Upload Reference"
+            aria-expanded={showRefInfo}
+            onClick={() => setShowRefInfo((v) => !v)}
+            className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-border text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+          >
+            <Info className="h-4 w-4" />
+          </button>
+        )}
+
+        {allowPrompt && (
+          <button
+            type="button"
+            data-testid={`${idPrefix}-prompt-toggle`}
+            aria-pressed={showPrompt}
+            onClick={() => setShowPrompt((v) => !v)}
+            className={`flex items-center gap-1.5 rounded-xl border-2 px-3 py-2 font-fredoka text-xs font-semibold transition-transform active:translate-y-0.5 ${
+              showPrompt ? "border-primary bg-primary/10 text-foreground" : "border-dashed border-border bg-card text-muted-foreground hover:bg-muted"
+            }`}
+          >
+            <Type className="h-3.5 w-3.5" /> Name an artist or movement
+            {showPrompt && <Check className="h-3.5 w-3.5 text-primary" />}
+          </button>
+        )}
       </div>
 
-      {allowPrompt && (
-        <div className="mt-3">
-          {!showPrompt ? (
-            <button
-              type="button"
-              data-testid={`${idPrefix}-prompt-toggle`}
-              onClick={() => setShowPrompt(true)}
-              className="flex items-center gap-1.5 rounded-xl border-2 border-dashed border-border bg-card px-3 py-2 font-fredoka text-xs font-semibold text-muted-foreground transition-colors hover:border-primary hover:text-primary"
-            >
-              <Type className="h-3.5 w-3.5" /> Name an artist or movement
-            </button>
-          ) : (
-            <div data-testid={`${idPrefix}-prompt`}>
-              <input
-                type="text"
-                maxLength={120}
-                value={stylePrompt || ""}
-                placeholder="e.g. Van Gogh, Art Deco"
-                data-testid={`${idPrefix}-prompt-input`}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  onStylePromptChange(v);
-                  if (v.trim()) onChange("custom");
-                  else if (active === "custom" && !styleRef) onChange("pixel_art");
-                }}
-                className="w-full rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-sm text-foreground placeholder:text-muted-foreground/70 focus:border-primary focus:outline-none"
-              />
-              <p className="mt-1 font-nunito text-[11px] leading-snug text-muted-foreground">
-                Renders your vehicle in that artist or art movement's style — their look only, never their actual artwork.
-              </p>
-            </div>
-          )}
+      {showRefInfo && allowCustom && (
+        <p data-testid="style-ref-info" className="mt-2 rounded-xl border-2 border-border bg-muted/40 px-3 py-2 font-nunito text-xs leading-snug text-muted-foreground">
+          <span className="font-semibold text-foreground">Upload Reference:</span> upload any image and the AI copies only its artistic style — never its actual subjects or content — when rendering your vehicle.
+        </p>
+      )}
+
+      {allowPrompt && showPrompt && (
+        <div className="mt-3" data-testid={`${idPrefix}-prompt`}>
+          <input
+            type="text"
+            maxLength={120}
+            value={stylePrompt || ""}
+            placeholder="e.g. Van Gogh, Art Deco"
+            data-testid={`${idPrefix}-prompt-input`}
+            onChange={(e) => {
+              const v = e.target.value;
+              onStylePromptChange(v);
+              if (v.trim()) onChange("custom");
+              else if (active === "custom" && !styleRef) onChange("pixel_art");
+            }}
+            className="w-full rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-sm text-foreground placeholder:text-muted-foreground/70 focus:border-primary focus:outline-none"
+          />
+          <p className="mt-1 font-nunito text-[11px] leading-snug text-muted-foreground">
+            Renders your vehicle in that artist or art movement's style — their look only, never their actual artwork.
+          </p>
+        </div>
+      )}
+
+      {typeof onStrengthChange === "function" && (
+        <div className="mt-4" data-testid={`${idPrefix}-strength`}>
+          <div className="mb-1.5 flex items-center justify-between">
+            <p className="font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">Style strength</p>
+            <span className="font-fredoka text-xs font-semibold text-primary" data-testid={`${idPrefix}-strength-value`}>{strengthLabel(strength)}</span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            value={strength ?? 60}
+            data-testid={`${idPrefix}-strength-slider`}
+            onChange={(e) => onStrengthChange(Number(e.target.value))}
+            className="w-full accent-primary"
+          />
+          <div className="mt-1 flex justify-between font-nunito text-[10px] uppercase tracking-wide text-muted-foreground">
+            <span>Subtle</span>
+            <span>Bold</span>
+          </div>
         </div>
       )}
 
@@ -212,29 +236,6 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
                 </button>
               );
             })}
-          </div>
-        </div>
-      )}
-
-      {typeof onStrengthChange === "function" && (
-        <div className="mt-4" data-testid={`${idPrefix}-strength`}>
-          <div className="mb-1.5 flex items-center justify-between">
-            <p className="font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">Style strength</p>
-            <span className="font-fredoka text-xs font-semibold text-primary" data-testid={`${idPrefix}-strength-value`}>{strengthLabel(strength)}</span>
-          </div>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            step={5}
-            value={strength ?? 60}
-            data-testid={`${idPrefix}-strength-slider`}
-            onChange={(e) => onStrengthChange(Number(e.target.value))}
-            className="w-full accent-primary"
-          />
-          <div className="mt-1 flex justify-between font-nunito text-[10px] uppercase tracking-wide text-muted-foreground">
-            <span>Subtle</span>
-            <span>Bold</span>
           </div>
         </div>
       )}
