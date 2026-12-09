@@ -14,12 +14,14 @@ function ChoiceCard({ to, testid, Icon, tag, title, prompt, cta }) {
       data-testid={testid}
       className="card-cozy group relative flex flex-col gap-4 overflow-hidden p-7 transition-transform duration-150 hover:-translate-y-1"
     >
-      <span className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-b-4 border-primary/40 bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-        <Icon className="h-7 w-7" />
-      </span>
-      <div className="space-y-1">
-        <span className="font-vt323 text-[13px] uppercase tracking-widest text-primary">{tag}</span>
-        <h2 className="font-fredoka text-2xl font-bold leading-tight text-foreground">{title}</h2>
+      <div className="flex items-center gap-4">
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-b-4 border-primary/40 bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+          <Icon className="h-7 w-7" />
+        </span>
+        <div className="min-w-0 space-y-0.5">
+          <span className="block font-vt323 text-[13px] uppercase tracking-widest text-primary">{tag}</span>
+          <h2 className="font-fredoka text-2xl font-bold leading-tight text-foreground">{title}</h2>
+        </div>
       </div>
       <p className="font-nunito text-base text-muted-foreground">{prompt}</p>
       <span className="mt-auto flex items-center gap-2 font-fredoka text-sm font-semibold text-primary">

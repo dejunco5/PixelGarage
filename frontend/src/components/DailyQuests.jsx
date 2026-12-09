@@ -186,16 +186,18 @@ export default function DailyQuests({ className = "", only }) {
               rerolling={rerolling}
             />
           ))}
-          {hasRerollable && (
-            <p data-testid="quest-reroll-hint" className="font-nunito text-[11px] text-muted-foreground">
-              {rerollUsed
-                ? "You've used today's reroll — a fresh set drops tomorrow."
-                : "Stuck on a quest? Tap the swap icon to reroll one (once a day)."}
+          <div className="mt-0.5 space-y-1">
+            {hasRerollable && (
+              <p data-testid="quest-reroll-hint" className="font-nunito text-[11px] leading-snug text-muted-foreground">
+                {rerollUsed
+                  ? "You've used today's reroll — a fresh set drops tomorrow."
+                  : "Stuck on a quest? Tap the swap icon to reroll one (once a day)."}
+              </p>
+            )}
+            <p data-testid="quest-footer" className="font-nunito text-[11px] leading-snug text-muted-foreground">
+              {footer}
             </p>
-          )}
-          <p data-testid="quest-footer" className="mt-1 font-nunito text-xs text-muted-foreground">
-            {footer}
-          </p>
+          </div>
         </div>
       )}
     </section>
