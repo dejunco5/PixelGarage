@@ -1,55 +1,47 @@
-"""Per-vehicle rarity scoring. Rarity is relative to how common a make+model is
-across the community, with a boost for exotic/prestige marques and liveries.
-Turns collecting into a more game-like loop."""
-from badges import EXOTIC, GERMAN, JDM, EV
+"""Per-vehicle rarity. Rarity reflects how rare AND collectible the REAL-WORLD
+vehicle is, as assessed by AI at recognition time and stored on the record. It is
+NOT based on community counts. Diecast toys and never-rated vehicles have no tier."""
 
-_BLANK = {"", "none", "n/a", "na", "null", "unknown"}
+_LEGENDARY, _EPIC, _RARE, _UNCOMMON = 82, 62, 42, 24
 
 
-def compute_rarity(count, make, vehicle_type=None, livery=None):
-    """Return a rarity dict {tier, score, count} for a vehicle.
-
-    `count` is how many of this make+model exist across the community
-    (including this one). Fewer copies -> rarer."""
-    if str(vehicle_type or "").strip().lower() == "diecast":
+def coerce_score(v):
+    """Best-effort 0-100 int from the AI output (int, float or numeric string)."""
+    try:
+        if v is None:
+            return None
+        return max(0, min(100, int(float(v))))
+    except (TypeError, ValueError):
         return None
 
-    count = max(1, int(count or 1))
-    if count <= 1:
-        base = 62
-    elif count == 2:
-        base = 50
-    elif count == 3:
-        base = 42
-    elif count <= 5:
-        base = 34
-    elif count <= 10:
-        base = 24
-    elif count <= 20:
-        base = 14
-    else:
-        base = 6
 
-    mk = (make or "").lower().strip()
-    boost = 0
-    if mk in EXOTIC:
-        boost += 38
-    elif mk in GERMAN or mk in JDM:
-        boost += 10
-    if mk in EV:
-        boost += 8
-    if livery and str(livery).strip().lower() not in _BLANK:
-        boost += 6
+def tier_from_score(score):
+    s = coerce_score(score) or 0
+    if s >= _LEGENDARY:
+        return "legendary"
+    if s >= _EPIC:
+        return "epic"
+    if s >= _RARE:
+        return "rare"
+    if s >= _UNCOMMON:
+        return "uncommon"
+    return "common"
 
-    score = min(100, base + boost)
-    if score >= 82:
-        tier = "legendary"
-    elif score >= 62:
-        tier = "epic"
-    elif score >= 42:
-        tier = "rare"
-    elif score >= 24:
-        tier = "uncommon"
-    else:
-        tier = "common"
-    return {"tier": tier, "score": score, "count": count}
+
+def rarity_from_ai(score, reason=None, vehicle_type=None):
+    """Build a rarity dict {tier, score, reason} from the AI real-world score.
+    Returns None for diecast toys or an unscored vehicle."""
+    if str(vehicle_type or "").strip().lower() == "diecast":
+        return None
+    s = coerce_score(score)
+    if s is None:
+        return None
+    return {"tier": tier_from_score(s), "score": s,
+            "reason": (str(reason).strip() or None) if reason else None}
+
+
+def rarity_from_record(r):
+    """Read a record's stored AI rarity. None if diecast or never rated."""
+    if not r:
+        return None
+    return rarity_from_ai(r.get("rarity_score"), r.get("rarity_reason"), r.get("vehicle_type"))

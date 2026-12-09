@@ -53,8 +53,7 @@ def _is_toy_entry(d: dict) -> bool:
 
 
 async def _representative_images(pairs: list, user_id: str | None) -> dict:
-    """One batched aggregate for a whole page of (make, model) pairs — mirrors
-    community.py's _mm_counts, which the app already uses for exactly this
+    """One batched aggregate for a whole page of (make, model) pairs — the
     "look up something per item, for a whole page, in one round trip" shape."""
     if not user_id:
         return {}

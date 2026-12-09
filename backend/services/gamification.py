@@ -4,7 +4,11 @@ from datetime import datetime, timezone
 from core.db import db
 from badges import BADGES, evaluate_badges
 from services.notifications import notify_badges, notify_level_up
-from services.rarity import compute_rarity
+from services.rarity import rarity_from_record
+
+# Rarity badges moved from community-count to AI real-world scoring; keep any a
+# member already earned so the data-source change never revokes an achievement.
+_STICKY_RARITY_BADGES = {"rarity_legendary_1", "rarity_legendary_3", "rarity_epic_5", "rarity_only_one"}
 from services.leveling import compute_xp, level_from_xp, title_for, TIER_XP
 
 _TIER_BY_BADGE = {b["id"]: b.get("tier") for b in BADGES}
@@ -12,7 +16,7 @@ _TIER_BY_BADGE = {b["id"]: b.get("tier") for b in BADGES}
 _REC_FIELDS = {
     "_id": 0, "make": 1, "model": 1, "vehicle_type": 1, "year_range": 1,
     "color": 1, "livery": 1, "traits": 1, "owned": 1, "lat": 1, "lng": 1, "created_at": 1,
-    "art_style": 1, "sprite_status": 1, "sprite_image": 1,
+    "art_style": 1, "sprite_status": 1, "sprite_image": 1, "rarity_score": 1, "rarity_reason": 1,
 }
 _ROUTE_FIELDS = {
     "_id": 0, "distance_km": 1, "source": 1, "vehicle": 1, "weather": 1,
@@ -54,6 +58,10 @@ async def apply_badges(user: dict, trigger: dict = None):
         tz=fresh.get("timezone"),
     )
     previous = set(fresh.get("earned_badges", []))
+    # Rarity badges switched from community-count to AI real-world scoring. A
+    # member's older vehicles aren't AI-rated yet (unrated until re-scanned), so
+    # don't revoke rarity achievements they already earned — keep them sticky.
+    earned |= (previous & _STICKY_RARITY_BADGES)
     new_ids = earned - previous
 
     badge_xp = sum(TIER_XP.get(_TIER_BY_BADGE.get(bid), 40) for bid in earned)
@@ -121,22 +129,5 @@ def event_trigger(doc):
 
 
 async def _record_rarities(records):
-    """Compute a rarity dict per record from community make+model counts."""
-    makes = list({r.get("make") for r in records if r.get("make")})
-    counts = {}
-    if makes:
-        rows = await db.car_records.aggregate([
-            # Diecast excluded so a toy doesn't inflate the denominator used
-            # to score a REAL vehicle's rarity (see rarity.py::compute_rarity).
-            {"$match": {"make": {"$in": makes}, "vehicle_type": {"$nin": ["None", None, "Diecast"]},
-                        "collected": {"$ne": False}, "guest": {"$ne": True}}},
-            {"$group": {"_id": {"mk": "$make", "md": "$model"}, "count": {"$sum": 1}}},
-        ]).to_list(3000)
-        counts = {(r["_id"]["mk"], r["_id"]["md"]): r["count"] for r in rows}
-    return [
-        compute_rarity(
-            counts.get((r.get("make"), r.get("model")), 1),
-            r.get("make"), r.get("vehicle_type"), r.get("livery"),
-        )
-        for r in records
-    ]
+    """Each record's AI real-world rarity (stored at recognition). None if unrated/diecast."""
+    return [rarity_from_record(r) for r in records]

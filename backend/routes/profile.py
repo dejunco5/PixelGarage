@@ -61,7 +61,7 @@ async def get_profile(user: dict = Depends(current_user)):
         {"user_id": user["user_id"], "collected": {"$ne": False}},
         {"_id": 0, "make": 1, "model": 1, "vehicle_type": 1, "color": 1, "livery": 1,
          "traits": 1, "owned": 1, "lat": 1, "lng": 1, "created_at": 1,
-         "art_style": 1, "sprite_status": 1, "sprite_image": 1},
+         "art_style": 1, "sprite_status": 1, "sprite_image": 1, "rarity_score": 1, "rarity_reason": 1},
     ).to_list(2000)
     known = [r for r in records if str(r.get("make", "")).lower() not in ("", "unknown")]
     # Diecast keeps its own type-badge track, not the real-vehicle collecting

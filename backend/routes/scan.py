@@ -14,6 +14,7 @@ from models.schemas import RecognizeRequest, CarRecord, normalize_spotted_at
 from services.gemini_client import ImageBillingRequired, UserKeyProblem
 from services.ai import downscale_for_llm, downscale_for_sprite, recognize_car, generate_sprite, fuzz_coord, blur_plate_regions, openai_moderate_image_flagged, moderate_user_text
 from services.styles import normalize_style_id
+from services.rarity import coerce_score
 from services.images import validate_image
 from services.vehicle_types import normalize_vehicle_type
 from services.users import scans_this_month, scan_limit_for, sprites_need_billing, has_gemini_key
@@ -304,14 +305,13 @@ async def _process_scan(job_id: str, user: dict, req_data: dict, api_key: Option
             _bg = req_data.get("background") or {}
             card_meta = None
             if _bg.get("finish") == "card":
-                from services.rarity import compute_rarity
+                from services.rarity import rarity_from_ai
                 mk, md = str(car.get("make", "")), str(car.get("model", ""))
-                cnt = await db.car_records.count_documents({"make": mk, "model": md}) + 1
-                rarity = compute_rarity(cnt, mk, vtype, car.get("livery"))
+                rar = rarity_from_ai(car.get("rarity_score"), vehicle_type=vtype)
                 name = " ".join(p for p in [
                     str(car.get("year")) if car.get("year") else "", mk, md,
                 ] if p and p.lower() not in ("none", "unknown")).strip()
-                card_meta = {"name": name or f"{mk} {md}".strip(), "tier": rarity["tier"]}
+                card_meta = {"name": name or f"{mk} {md}".strip(), "tier": (rar["tier"] if rar else "common")}
             try:
                 await _set_scan_stage(job_id, "drawing_sprite")
                 sprite_src = await asyncio.to_thread(downscale_for_sprite, stored_b64)
@@ -370,6 +370,8 @@ async def _process_scan(job_id: str, user: dict, req_data: dict, api_key: Option
             vehicle_blurb=(photo_desc or None),
             year_range=(str(car.get("year_range")).strip() or None) if is_vehicle and car.get("year_range") else None,
             generation=(str(car.get("generation")).strip() or None) if is_vehicle and car.get("generation") else None,
+            rarity_score=(coerce_score(car.get("rarity_score")) if is_vehicle else None),
+            rarity_reason=((str(car.get("rarity_reason")).strip() or None) if is_vehicle and car.get("rarity_reason") else None),
             hint=(str(car.get("hint")).strip() or None) if not is_vehicle and car.get("hint") else None,
             original_image=original_data_url,
             sprite_image=sprite_full,

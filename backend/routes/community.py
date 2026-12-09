@@ -11,7 +11,7 @@ from core.cache import cached
 from holidays import active_window_range, SEASONAL_METRIC
 from services.search import suggest_terms
 from services.reactions import REACTIONS, TARGET_TYPES, toggle, attach
-from services.rarity import compute_rarity
+from services.rarity import rarity_from_record
 from models.schemas import ReportCreate
 from services.notifications import (
     notify_reaction, notify_most_loved_top, notify_rarest_find,
@@ -349,7 +349,7 @@ async def _rarest_rows(limit: int = 6, user=None):
 
     async def _compute():
         rows = await db.car_records.aggregate([
-            # Diecast is excluded the same way compute_rarity() is: it has its
+            # Diecast is excluded from the rarest spotlight: it has its
             # own type-badge track, not the real-vehicle rarity economy.
             {"$match": {**known_filter(user), "sprite_image": {"$nin": [None, ""]},
                         "vehicle_type": {"$ne": "Diecast"}}},
@@ -438,8 +438,8 @@ async def _compute_community_stats(user):
         {"$sort": {"count": -1}}, {"$limit": 1},
     ])
     rare = await one([
-        # Diecast excluded the same way _rarest_rows/compute_rarity are — it
-        # has its own type-badge track, not the real-vehicle rarity economy.
+        # Diecast excluded from the rarest spotlight — it has its own
+        # type-badge track, not the real-vehicle rarity economy.
         {"$match": {**known, "make": {"$nin": _UNKNOWN}, "vehicle_type": {"$ne": "Diecast"}}},
         {"$group": {"_id": {"make": "$make", "model": "$model"}, "count": {"$sum": 1}}},
         {"$match": {"count": 1}},
@@ -986,19 +986,12 @@ async def spotlight_flags(ids: str = "", user: dict = Depends(optional_user)):
         for idx, it in enumerate(hearts_items)
         if it["kind"] == "vehicle"
     }
-    # Rarity per vehicle, from community make+model counts.
+    # Rarity per vehicle — the AI real-world rating stored at recognition time.
     docs = await db.car_records.find(
         {"id": {"$in": id_list}},
-        {"_id": 0, "id": 1, "make": 1, "model": 1, "vehicle_type": 1, "livery": 1},
+        {"_id": 0, "id": 1, "vehicle_type": 1, "rarity_score": 1, "rarity_reason": 1},
     ).to_list(len(id_list))
-    counts = await _mm_counts([(d.get("make"), d.get("model")) for d in docs], user)
-    rarity_by_id = {
-        d["id"]: compute_rarity(
-            counts.get((d.get("make"), d.get("model")), 1),
-            d.get("make"), d.get("vehicle_type"), d.get("livery"),
-        )
-        for d in docs
-    }
+    rarity_by_id = {d["id"]: rarity_from_record(d) for d in docs}
     return {
         i: {
             "rarest": i in rare_map,
@@ -1012,32 +1005,14 @@ async def spotlight_flags(ids: str = "", user: dict = Depends(optional_user)):
     }
 
 
-async def _mm_counts(pairs, user=None):
-    """Community count of each (make, model) pair the viewer can see."""
-    makes = list({mk for (mk, md) in pairs if mk})
-    if not makes:
-        return {}
-    rows = await db.car_records.aggregate([
-        # Diecast excluded so a toy doesn't inflate the denominator used to
-        # score a REAL vehicle's rarity (see rarity.py::compute_rarity).
-        {"$match": {**known_filter(user), "make": {"$in": makes}, "vehicle_type": {"$ne": "Diecast"}}},
-        {"$group": {"_id": {"mk": "$make", "md": "$model"}, "count": {"$sum": 1}}},
-    ]).to_list(3000)
-    return {(r["_id"]["mk"], r["_id"]["md"]): r["count"] for r in rows}
-
-
 @router.get("/community/rarity-lookup")
 async def rarity_lookup(
     make: str = "", model: str = "", vehicle_type: str = "", livery: str = "",
     user: dict = Depends(optional_user),
 ):
-    """Rarity for a vehicle identity (used on the scan-result reveal before a
-    record is collected)."""
-    if not make:
-        return {"rarity": None}
-    counts = await _mm_counts([(make, model)], user)
-    c = counts.get((make, model), 0) or 1
-    return {"rarity": compute_rarity(c, make, vehicle_type, livery)}
+    """Deprecated: per-vehicle rarity is now assessed by AI at recognition time and
+    returned with the scan result, so there is nothing to look up by identity."""
+    return {"rarity": None}
 
 
 @router.get("/community/challenge")

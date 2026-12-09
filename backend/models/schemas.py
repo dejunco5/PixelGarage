@@ -87,6 +87,8 @@ class CarRecord(BaseModel):
     bg_setting: Optional[str] = None  # scene setting preset key (when bg_mode=="scene")
     bg_vibe: Optional[str] = None  # scene vibe preset key (when bg_mode=="scene")
     art_style: Optional[str] = "pixel_art"  # art style the artwork was rendered in
+    rarity_score: Optional[int] = None  # AI real-world rarity 0-100 (None = never AI-rated); tier derived from this
+    rarity_reason: Optional[str] = None  # AI one-line justification for the rarity score
     lat: Optional[float] = None
     lng: Optional[float] = None
     location_precision: Optional[str] = None

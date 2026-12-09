@@ -571,11 +571,11 @@ def _event_badges(events_created, checkins):
     return earned
 
 
-# Rarity-based badges — leverage the community rarity score.
+# Rarity-based badges — driven by each vehicle's AI real-world rarity rating.
 _add("rarity_legendary_1", "First Legend", "Collect a Legendary-rarity vehicle.", "Crown", "gold")
 _add("rarity_legendary_3", "Rarity Royalty", "Collect 3 Legendary-rarity vehicles.", "Crown", "diamond")
 _add("rarity_epic_5", "Epic Collector", "Collect 5 Epic-or-rarer vehicles.", "Sparkles", "diamond")
-_add("rarity_only_one", "Treasure Hunter", "Collect a vehicle that's the only one in the community.", "Gem", "gold")
+_add("rarity_only_one", "Treasure Hunter", "Collect an ultra-rare real-world vehicle (rated among the rarest).", "Gem", "gold")
 
 
 def _rarity_badges(rarities):
@@ -584,14 +584,14 @@ def _rarity_badges(rarities):
         return earned
     legendary = sum(1 for r in rarities if r and r.get("tier") == "legendary")
     epic_plus = sum(1 for r in rarities if r and r.get("tier") in ("epic", "legendary"))
-    only_one = any(r and (r.get("count") or 99) <= 1 for r in rarities)
+    ultra = any(r and (r.get("score") or 0) >= 95 for r in rarities)
     if legendary >= 1:
         earned.add("rarity_legendary_1")
     if legendary >= 3:
         earned.add("rarity_legendary_3")
     if epic_plus >= 5:
         earned.add("rarity_epic_5")
-    if only_one:
+    if ultra:
         earned.add("rarity_only_one")
     return earned
 

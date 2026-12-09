@@ -33,11 +33,18 @@ export function rarityMeta(tier) {
   return RARITY_TIERS[tier] || RARITY_TIERS.common;
 }
 
-// A short, human blurb about how rare this vehicle is in the community.
+// Derive the rarity tier from the AI real-world score (mirrors backend rarity.py).
+export function tierFromScore(score) {
+  const s = Math.max(0, Math.min(100, Number(score) || 0));
+  if (s >= 82) return "legendary";
+  if (s >= 62) return "epic";
+  if (s >= 42) return "rare";
+  if (s >= 24) return "uncommon";
+  return "common";
+}
+
+// A short, human blurb about why this vehicle has its rarity (the AI's reason).
 export function rarityBlurb(rarity) {
   if (!rarity) return "";
-  const c = rarity.count || 1;
-  if (c <= 1) return "The only one in the community";
-  if (c === 2) return "Only 2 in the community";
-  return `${c} in the community`;
+  return rarity.reason || rarityMeta(rarity.tier).label;
 }

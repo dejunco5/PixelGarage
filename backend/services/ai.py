@@ -163,7 +163,7 @@ async def recognize_car(image_b64: str, api_key: Optional[str] = None) -> dict:
 
     prompt = (
         "Identify the vehicle in this image. Respond ONLY with a JSON object using exactly these keys: "
-        '"vehicle_type", "make", "model", "trim", "year", "color", "livery", "body_type", "confidence", "description", "photo_description", "year_range", "generation", "hint", "plate_boxes". '
+        '"vehicle_type", "make", "model", "trim", "year", "color", "livery", "body_type", "confidence", "description", "photo_description", "year_range", "generation", "rarity_score", "rarity_reason", "hint", "plate_boxes". '
         '"vehicle_type" MUST be one of exactly: '
         '"Car", "Motorcycle", "Scooter", "Bicycle", "Truck", "Bus", "Van", "Airplane", '
         '"Helicopter", "Train", "Boat", "Tractor", "Utility", "Recreation", "Diecast", "Other". '
@@ -226,6 +226,17 @@ async def recognize_car(image_b64: str, api_key: Optional[str] = None) -> dict:
         "acceptable if that's all that applies. 'generation' is a SHORT generation label when the model "
         "has well-known generations (e.g. '1st generation', 'Mk4', 'C8', 'S650', 'W205'); empty string "
         "\"\" if not applicable. Set both 'year_range' and 'generation' to \"\" when the subject is REJECTED. "
+        "'rarity_score' is an INTEGER 0-100 estimating how RARE AND COLLECTIBLE this specific vehicle "
+        "(its make/model/generation) is in the REAL WORLD — weigh production scarcity, exclusivity and "
+        "limited editions, enthusiast desirability and collector value TOGETHER. Judge the vehicle's "
+        "real-world standing, NOT how often it is photographed or scanned. Rough guide: 0-23 = ordinary "
+        "mass-market vehicle (common economy/family car, standard commuter bike); 24-41 = slightly "
+        "uncommon or enthusiast-flavoured; 42-61 = genuinely rare or sought-after; 62-81 = exotic, "
+        "high-performance or clearly collectible; 82-94 = very rare, prestige or limited-production; "
+        "95-100 = ultra-rare, iconic grails, hypercars or near one-of-a-kind. For a Diecast toy, score "
+        "the REAL vehicle it depicts. 'rarity_reason' is ONE short phrase (<= 12 words) justifying the "
+        "score (e.g. 'limited-run homologation special, highly collectible'). Set 'rarity_score' to 0 and "
+        "'rarity_reason' to \"\" when the subject is REJECTED. "
         "Set 'photo_description' to an empty string \"\" when the subject is REJECTED (see below). "
         "REJECTION RULE: If the main subject is NOT an eligible vehicle — i.e. it is not something a "
         "person can ride/board (a toy/diecast/scale-model replica of an eligible vehicle still counts "

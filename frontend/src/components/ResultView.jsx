@@ -2,8 +2,9 @@ import { useState, useEffect } from "react";
 import { RotateCcw, Car, Check, Repeat, Loader2, Key, PenLine, Tag, Pencil, Trash2, Download, Wand2 } from "lucide-react";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import RarityBadge from "@/components/RarityBadge";
-import api, { mediaUrl } from "@/lib/api";
+import { mediaUrl } from "@/lib/api";
 import { downloadImage, vehicleFilename } from "@/lib/download";
+import { tierFromScore } from "@/lib/rarity";
 import WallpaperSaveButton from "@/components/WallpaperSaveButton";
 import { celebrate } from "@/lib/badges";
 import { toast } from "sonner";
@@ -67,42 +68,29 @@ export default function ResultView({
   };
 
   useEffect(() => {
-    if (unknown || !result.make) {
+    if (unknown || !result.make || result.rarity_score == null) {
       setRarity(null);
       return;
     }
-    let cancelled = false;
-    api
-      .get("/community/rarity-lookup", {
-        params: {
-          make: result.make,
-          model: result.model || "",
-          vehicle_type: result.vehicle_type || "",
-          livery: result.livery || "",
-        },
-      })
-      .then(({ data }) => {
-        if (cancelled) return;
-        const r = data.rarity || null;
-        setRarity(r);
-        if (r && (r.tier === "epic" || r.tier === "legendary")) {
-          celebrate();
-          toast.success(
-            r.tier === "legendary" ? "Legendary find!" : "Epic find!",
-            {
-              description: `Your ${result.make} ${result.model} is ${
-                r.tier === "legendary" ? "a Legendary" : "an Epic"
-              } rarity in the community.`,
-              duration: 5000,
-            }
-          );
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
+    const r = {
+      tier: tierFromScore(result.rarity_score),
+      score: result.rarity_score,
+      reason: result.rarity_reason || null,
     };
-  }, [unknown, result.make, result.model, result.vehicle_type, result.livery]);
+    setRarity(r);
+    if (r.tier === "epic" || r.tier === "legendary") {
+      celebrate();
+      toast.success(
+        r.tier === "legendary" ? "Legendary find!" : "Epic find!",
+        {
+          description: `Your ${result.make} ${result.model} is ${
+            r.tier === "legendary" ? "a Legendary" : "an Epic"
+          } real-world rarity.`,
+          duration: 5000,
+        }
+      );
+    }
+  }, [unknown, result.make, result.model, result.rarity_score, result.rarity_reason]);
   const spriteSrc = mediaUrl(result.sprite_image);
 
   return (
