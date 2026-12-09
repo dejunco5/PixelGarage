@@ -119,8 +119,8 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
             data-testid={`${idPrefix}-custom`}
             aria-pressed={active === "custom"}
             onClick={() => fileRef.current?.click()}
-            className={`flex items-center gap-1.5 rounded-xl border-2 px-3 py-2 font-fredoka text-xs font-semibold transition-transform active:translate-y-0.5 ${
-              active === "custom" ? "border-solid border-primary bg-primary/10 text-foreground" : "border-dashed border-border bg-card text-muted-foreground hover:bg-muted"
+            className={`flex items-center gap-1.5 rounded-xl border-2 border-b-4 px-3 py-2 font-fredoka text-xs font-semibold transition-transform active:translate-y-0.5 active:border-b-2 ${
+              active === "custom" ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"
             }`}
           >
             <ImagePlus className="h-3.5 w-3.5" />
@@ -147,8 +147,8 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
             data-testid={`${idPrefix}-prompt-toggle`}
             aria-pressed={showPrompt}
             onClick={() => setShowPrompt((v) => !v)}
-            className={`flex items-center gap-1.5 rounded-xl border-2 px-3 py-2 font-fredoka text-xs font-semibold transition-transform active:translate-y-0.5 ${
-              showPrompt ? "border-solid border-primary bg-primary/10 text-foreground" : "border-dashed border-border bg-card text-muted-foreground hover:bg-muted"
+            className={`flex items-center gap-1.5 rounded-xl border-2 border-b-4 px-3 py-2 font-fredoka text-xs font-semibold transition-transform active:translate-y-0.5 active:border-b-2 ${
+              showPrompt ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"
             }`}
           >
             <Type className="h-3.5 w-3.5" /> Name an artist or movement

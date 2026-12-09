@@ -2,6 +2,9 @@
 
 # Changelog
 
+## 2026-12-09 — Render art page: remove dashed borders (web)
+- Upload Reference and "Name an artist or movement" buttons now use the exact same styling as the preset style options (solid border-2 border-b-4, raised bottom edge) — no dashed borders in any state.
+
 ## 2026-12-09 — Render art page tweaks 3 (web)
 - Forced solid borders on the Upload Reference and "Name an artist or movement" buttons when checked/active (border-solid; dashed only when inactive).
 - Moved the info (i) marker onto the Upload Reference button itself (inline span with stopPropagation so tapping it toggles the explanation without opening the file picker); removed the separate info button.
