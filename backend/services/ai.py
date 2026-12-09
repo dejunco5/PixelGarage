@@ -842,8 +842,18 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
                           card_meta: Optional[dict] = None, api_key: Optional[str] = None,
                           user_hint: Optional[str] = None, style: Optional[str] = None,
                           style_ref_b64: Optional[str] = None, render_mode: str = "faithful",
-                          style_strength: Optional[int] = None, palette_source: str = "original") -> Optional[dict]:
+                          style_strength: Optional[int] = None, palette_source: str = "original",
+                          on_stage=None) -> Optional[dict]:
     from services.styles import DEFAULT_STYLE
+
+    async def _stage(name):
+        # Report pipeline progress so the client can show a real multi-step screen.
+        if on_stage:
+            try:
+                await on_stage(name)
+            except Exception:
+                pass
+
     # A user-supplied STYLE reference image (one-off, never stored) describes the
     # look only — the image itself is never sent on, so no content can leak.
     # "custom" style only makes sense with a reference image, so fall back without one.
@@ -860,9 +870,11 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
     style_ref_desc = None
     ref_scene_desc = None
     if has_style_ref:
+        await _stage("reading_style")
         style_ref_desc = await describe_style_from_reference(style_ref_b64, api_key=api_key)
         # 'Scene from reference' background: describe the reference's SETTING too.
         if bg.get("mode") == "ref_scene":
+            await _stage("reading_scene")
             ref_scene_desc = await describe_scene_from_reference(style_ref_b64, api_key=api_key)
 
     prompt, system = build_sprite_prompt(
@@ -872,6 +884,7 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
         style_strength=style_strength, palette_source=palette_source,
         ref_scene_desc=ref_scene_desc,
     )
+    await _stage("painting")
     # In "faithful" mode the vehicle photo is the edit base. In "painted" mode we
     # send NO photo so the model paints the vehicle from the written brief (a true
     # from-scratch artwork, not a stylised photo). The style reference image is
@@ -896,6 +909,7 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
         return None
     if images:
         raw = images[0]
+        await _stage("finishing")
         return await asyncio.to_thread(finalize_sprite, raw, background=background or {"mode": "default"}, card_meta=card_meta)
     logger.error("Sprite gen returned no image.")
     return None

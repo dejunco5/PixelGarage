@@ -80,6 +80,7 @@ class CarRecord(BaseModel):
     original_image: str  # data URL
     sprite_image: Optional[str] = None  # data URL / media ref — the AI sprite on its neutral background
     sprite_status: Optional[str] = None  # ok | skipped | needs_billing | key_problem | failed (None = not attempted / legacy)
+    sprite_stage: Optional[str] = None  # live render phase: preparing|reading_style|reading_scene|painting|finishing
     scanned: bool = True  # False = details entered by hand (not identified by AI)
     sprite_error: Optional[str] = None  # user-facing reason when sprite_status == "key_problem"
     bg_mode: Optional[str] = "default"  # sprite background chosen at scan: default|color|gradient|scene

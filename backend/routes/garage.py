@@ -441,6 +441,10 @@ async def _make_sprite_later(doc: dict, user: dict, api_key: Optional[str],
     bg = background if background is not None else _later_background(doc)
     art_style = style or doc.get("art_style")
     status, sprite_url, sprite_error = "failed", None, None
+
+    async def _on_stage(name):
+        await db.car_records.update_one({"id": rid, "user_id": uid}, {"$set": {"sprite_stage": name}})
+
     try:
         loaded = await asyncio.to_thread(load_bytes_mime_sync, doc.get("original_image"))
         if loaded:
@@ -448,7 +452,7 @@ async def _make_sprite_later(doc: dict, user: dict, api_key: Optional[str],
             sprite = await generate_sprite(img_b64, doc, bg, api_key=api_key, user_hint=user_hint,
                                            style=art_style, style_ref_b64=style_ref_b64,
                                            render_mode=render_mode, style_strength=style_strength,
-                                           palette_source=palette_source)
+                                           palette_source=palette_source, on_stage=_on_stage)
             if sprite and sprite.get("sprite"):
                 from services.storage import store_if
                 fresh = await db.car_records.find_one({"id": rid, "user_id": uid}, {"_id": 0, "collected": 1}) or {}
@@ -467,7 +471,7 @@ async def _make_sprite_later(doc: dict, user: dict, api_key: Optional[str],
     if sprite_url:
         update["sprite_image"] = sprite_url
         await db.users.update_one({"user_id": uid}, {"$unset": {"sprites_billing_off": "", "sprites_checked_at": ""}})
-    await db.car_records.update_one({"id": rid, "user_id": uid}, {"$set": update, "$unset": {"sprite_started_at": ""}})
+    await db.car_records.update_one({"id": rid, "user_id": uid}, {"$set": update, "$unset": {"sprite_started_at": "", "sprite_stage": ""}})
 
 
 @router.post("/garage/{record_id}/sprite")
@@ -542,7 +546,7 @@ async def make_sprite_later(record_id: str, request: Request, regenerate: bool =
     await enforce_ai_rate(user["user_id"], request)
     now = datetime.now(timezone.utc)
     stale = (now - timedelta(seconds=_SPRITE_STALE_SEC)).isoformat()
-    update = {"$set": {"sprite_status": "generating", "sprite_started_at": now.isoformat()}}
+    update = {"$set": {"sprite_status": "generating", "sprite_started_at": now.isoformat(), "sprite_stage": "preparing"}}
     if style:
         update["$set"]["art_style"] = style
     # Redraw: clear the current sprite so pollers wait for the fresh one, not the old.

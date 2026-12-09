@@ -32,7 +32,7 @@ export default function ProcessingOverlay({ stage = "checking", showSprite = tru
             className={`h-7 w-7 ${failed ? "text-destructive" : "text-primary retro-bounce"}`}
             strokeWidth={2.5}
           />
-          <p className="font-vt323 text-3xl uppercase tracking-widest text-foreground">
+          <p className="font-vt323 text-2xl uppercase tracking-widest text-foreground">
             {failed ? (
               "Scan stopped"
             ) : (
@@ -53,7 +53,7 @@ export default function ProcessingOverlay({ stage = "checking", showSprite = tru
                 key={key}
                 data-testid={`scan-step-${key}`}
                 data-state={state}
-                className={`flex items-center gap-3 font-vt323 text-xl uppercase tracking-wider ${
+                className={`flex items-center gap-3 font-vt323 text-base uppercase tracking-wider ${
                   isFailed
                     ? "text-destructive"
                     : done

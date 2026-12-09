@@ -4,6 +4,7 @@ import { Wand2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import RenderProgressOverlay from "@/components/RenderProgressOverlay";
 
 const POLL_MS = 3000;
 const MAX_POLLS = 50;
@@ -17,8 +18,22 @@ export default function MakeSpriteButton({
   const { setUser } = useAuth();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(item.sprite_status === "generating");
+  const [stage, setStage] = useState(item.sprite_stage || "preparing");
   const timer = useRef(null);
   const alive = useRef(true);
+
+  // Which progress steps apply to THIS render (mirrors the backend pipeline):
+  // the reference-reading steps only exist when a style reference / reference
+  // scene are actually used.
+  const hasRef = !!styleRef;
+  const refScene = hasRef && background?.mode === "ref_scene";
+  const steps = [
+    "preparing",
+    hasRef && "reading_style",
+    refScene && "reading_scene",
+    "painting",
+    "finishing",
+  ].filter(Boolean);
 
   useEffect(() => () => { alive.current = false; clearTimeout(timer.current); }, []);
 
@@ -27,6 +42,7 @@ export default function MakeSpriteButton({
       if (!alive.current) return;
       try {
         const { data } = await api.get(`/garage/${item.id}`);
+        if (data.sprite_stage) setStage(data.sprite_stage);
         if (data.sprite_image) {
           setBusy(false);
           toast.success("Your art is ready!");
@@ -67,6 +83,7 @@ export default function MakeSpriteButton({
   }, [item.id]);
 
   const start = async () => {
+    setStage("preparing");
     setBusy(true);
     try {
       const body = {};
@@ -86,6 +103,10 @@ export default function MakeSpriteButton({
       toast.error(typeof d === "string" ? d : d?.message || "Couldn't start the art. Please try again.");
     }
   };
+
+  if (busy) {
+    return <RenderProgressOverlay steps={steps} stage={stage} />;
+  }
 
   return (
     <button
