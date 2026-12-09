@@ -347,6 +347,7 @@ export default function ScanPage() {
             background={background}
             setBackground={setBackground}
             onBack={() => { setResultStep("identify"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+            onCollect={() => handleCollect(false)}
             collecting={collecting}
             canUseAi={!needsKey}
             onSpriteSaved={(_id, sprite, st = "ok") => setResult((r) => (r ? { ...r, sprite_image: sprite, sprite_status: st } : r))}

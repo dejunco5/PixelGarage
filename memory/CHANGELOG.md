@@ -2,6 +2,12 @@
 
 # Changelog
 
+## 2026-12-09 — Render flow: progress replaces form + results Collect (web)
+- Removed the post-render fan-art disclaimer paragraph (duplicated the footer disclaimer).
+- Pressing "Render art" now hides the form (StylePicker/BackgroundPicker), Back button, and reminder, showing the full render-progress screen in their place (like scanning); when done it drops onto the results view. Wired via MakeSpriteButton onBusyChange → RenderStep `rendering` state.
+- Render results view now has a single ghost (non-highlighted) Collect button (→ handleCollect → /garage); no "Collect & Scan Another".
+- "Rendering art is optional" reminder now only shows on the render form, not on the results view.
+
 ## 2026-12-09 — Render art page: palette moved + relabeled (web)
 - Palette options now render right beneath the uploaded-reference row (gated on an uploaded reference) instead of at the bottom of the panel.
 - Relabeled: first option "Keep vehicle's palette" (hint: vehicle stays its true paint colour); second option "Use reference palette" — "Recolors the vehicle toward the reference image palette".

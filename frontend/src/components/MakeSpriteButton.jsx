@@ -12,7 +12,7 @@ const MAX_POLLS = 50;
 // "Make art" for a saved photo-only vehicle (runs on the user's own key).
 // Optionally renders in a chosen style/background (two-step flow's render step).
 export default function MakeSpriteButton({
-  item, onSpriteSaved, onNeedsBilling,
+  item, onSpriteSaved, onNeedsBilling, onBusyChange,
   style, background, styleRef, stylePrompt, renderMode, strength, paletteSource, label, busyLabel, className, testid,
 }) {
   const { setUser } = useAuth();
@@ -37,6 +37,8 @@ export default function MakeSpriteButton({
   ].filter(Boolean);
 
   useEffect(() => () => { alive.current = false; clearTimeout(timer.current); }, []);
+
+  useEffect(() => { onBusyChange?.(busy); }, [busy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const poll = (n = 0) => {
     timer.current = setTimeout(async () => {

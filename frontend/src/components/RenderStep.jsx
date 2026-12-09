@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, Check, Download } from "lucide-react";
+import { ArrowLeft, Check, Download, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { mediaUrl } from "@/lib/api";
 import { downloadImage, vehicleFilename } from "@/lib/download";
@@ -18,9 +18,10 @@ import { BeforeAfterSlider } from "@/components/BeforeAfterSlider";
 // the artwork (optional), then collect. Reached from the identify result.
 export default function RenderStep({
   result, artStyle, setArtStyle, background, setBackground,
-  onBack, collecting, onSpriteSaved, canUseAi = true,
+  onBack, onCollect, collecting, onSpriteSaved, canUseAi = true,
 }) {
   const [saved, setSaved] = useState(false);
+  const [rendering, setRendering] = useState(false);
   const [styleRef, setStyleRef] = useState(null);
   const [stylePrompt, setStylePrompt] = useState("");
   const [renderMode, setRenderMode] = useState("faithful");
@@ -44,24 +45,28 @@ export default function RenderStep({
             {result.make} <span className="text-primary">{result.model}</span>
           </h2>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            data-testid="render-back-btn"
-            onClick={onBack}
-            disabled={collecting}
-            className="btn-ghost-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-50"
-          >
-            <ArrowLeft className="h-4 w-4" /> Back to details
-          </button>
-        </div>
+        {!rendering && (
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              data-testid="render-back-btn"
+              onClick={onBack}
+              disabled={collecting}
+              className="btn-ghost-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-50"
+            >
+              <ArrowLeft className="h-4 w-4" /> Back to details
+            </button>
+          </div>
+        )}
       </div>
 
-      <p
-        data-testid="render-collect-note"
-        className="mb-6 rounded-xl border-2 border-dashed border-border bg-muted/40 px-4 py-2.5 text-center font-nunito text-xs text-muted-foreground"
-      >
-        Rendering art is optional — go back to <span className="font-semibold text-foreground">Collect</span> this spot without art and lock it in.
-      </p>
+      {!hasSprite && !rendering && (
+        <p
+          data-testid="render-collect-note"
+          className="mb-6 rounded-xl border-2 border-dashed border-border bg-muted/40 px-4 py-2.5 text-center font-nunito text-xs text-muted-foreground"
+        >
+          Rendering art is optional — go back to <span className="font-semibold text-foreground">Collect</span> this spot without art and lock it in.
+        </p>
+      )}
 
       <div className="mx-auto max-w-3xl">
         {!hasSprite ? (
@@ -71,21 +76,25 @@ export default function RenderStep({
             <KeyProblemNotice message={result.sprite_error} testid="render-key-problem" />
           ) : canUseAi ? (
             <div data-testid="render-controls" className="space-y-6">
-              <StylePicker
-                value={artStyle}
-                onChange={(s) => { setArtStyle(s); if (s !== "custom") setLastStyle(s); }}
-                styleRef={styleRef}
-                onStyleRefChange={setStyleRef}
-                stylePrompt={stylePrompt}
-                onStylePromptChange={setStylePrompt}
-                renderMode={renderMode}
-                onRenderModeChange={setRenderMode}
-                strength={strength}
-                onStrengthChange={setStrength}
-                paletteSource={paletteSource}
-                onPaletteSourceChange={setPaletteSource}
-              />
-              <BackgroundPicker value={background} onChange={setBackground} hasStyleRef={!!styleRef} />
+              {!rendering && (
+                <>
+                  <StylePicker
+                    value={artStyle}
+                    onChange={(s) => { setArtStyle(s); if (s !== "custom") setLastStyle(s); }}
+                    styleRef={styleRef}
+                    onStyleRefChange={setStyleRef}
+                    stylePrompt={stylePrompt}
+                    onStylePromptChange={setStylePrompt}
+                    renderMode={renderMode}
+                    onRenderModeChange={setRenderMode}
+                    strength={strength}
+                    onStrengthChange={setStrength}
+                    paletteSource={paletteSource}
+                    onPaletteSourceChange={setPaletteSource}
+                  />
+                  <BackgroundPicker value={background} onChange={setBackground} hasStyleRef={!!styleRef} />
+                </>
+              )}
               <MakeSpriteButton
                 item={result}
                 style={artStyle}
@@ -99,6 +108,7 @@ export default function RenderStep({
                 busyLabel="Rendering your art…"
                 testid="render-art-btn"
                 className="btn-primary-cozy flex w-full items-center justify-center gap-2 px-6 py-3.5 text-base disabled:opacity-60"
+                onBusyChange={setRendering}
                 onSpriteSaved={onSpriteSaved}
                 onNeedsBilling={() => onSpriteSaved?.(result.id, null, "needs_billing")}
               />
@@ -158,10 +168,16 @@ export default function RenderStep({
                 className="flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70 disabled:opacity-60"
               />
             </div>
-            <p data-testid="sprite-fanart-note" className="mt-3 font-nunito text-xs leading-relaxed text-muted-foreground">
-              A personal, transformative art rendering created for your collection — original fan art, not official
-              merchandise, and not affiliated with any manufacturer or brand.
-            </p>
+            {onCollect && (
+              <button
+                data-testid="collect-btn"
+                onClick={onCollect}
+                disabled={collecting}
+                className="btn-ghost-cozy mt-5 flex w-full items-center justify-center gap-2 px-6 py-3.5 text-base disabled:opacity-60"
+              >
+                {collecting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Collect
+              </button>
+            )}
           </>
         )}
       </div>
