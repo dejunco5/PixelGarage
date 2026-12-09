@@ -18,6 +18,7 @@ import PublicProfilePage from "@/pages/PublicProfilePage";
 import FeedPage from "@/pages/FeedPage";
 import MapPage from "@/pages/MapPage";
 import RouteRecordPage from "@/pages/RouteRecordPage";
+import EventCreatePage from "@/pages/EventCreatePage";
 import RouteDetailPage from "@/pages/RouteDetailPage";
 import EncyclopediaDetailPage from "@/pages/EncyclopediaDetailPage";
 import EventDetailPage from "@/pages/EventDetailPage";
@@ -69,6 +70,7 @@ function AppRouter() {
         <Route path="/routes/new" element={<RouteRecordPage />} />
         <Route path="/routes/:id" element={<RouteDetailPage />} />
         <Route path="/encyclopedia/:key" element={<EncyclopediaDetailPage />} />
+        <Route path="/events/new" element={<EventCreatePage />} />
         <Route path="/events/:id" element={<EventDetailPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/guide/gemini-key" element={<KeyGuidePage />} />

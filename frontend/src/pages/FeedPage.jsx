@@ -5,7 +5,7 @@ import {
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
   Zap, Forklift, Mountain, CalendarDays, ToyBrick,
   Radio, MousePointerClick, Upload, ExternalLink, Sparkles, Newspaper, BookOpen, Palette,
-  CalendarClock, History, CalendarPlus, User,
+  CalendarClock, History, User,
 } from "lucide-react";
 import api from "@/lib/api";
 import SearchBox from "@/components/SearchBox";
@@ -116,8 +116,6 @@ export default function FeedPage() {
   const [eventTypeCounts, setEventTypeCounts] = useState({});
   const [eventSort, setEventSort] = useState("default");
   const [eventSearch, setEventSearch] = useState("");
-  const [eventHostOpen, setEventHostOpen] = useState(false);
-  const [eventReloadKey, setEventReloadKey] = useState(0);
   const catchesRef = useRef(null);
   const tabScrollRef = useRef(null);
   const [tabFade, setTabFade] = useState(false);
@@ -255,18 +253,7 @@ export default function FeedPage() {
     if (val === "nearest" && !(await acquireLocation())) return;
     setEventSort(val);
   };
-  const hostEvent = () => {
-    if (user?.is_guest) return promptSignup("Sign up for a free account to host an event.");
-    setEventHostOpen(true);
-  };
   const handleEventFacets = useCallback((c) => setEventTypeCounts(c), []);
-  const autoHostedRef = useRef(false);
-  useEffect(() => {
-    if (category === "events" && searchParams.get("host") === "1" && !autoHostedRef.current && user && !user.is_guest) {
-      autoHostedRef.current = true;
-      setEventHostOpen(true);
-    }
-  }, [category, searchParams, user]);
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedSearch(search.trim()), 350);
@@ -729,20 +716,11 @@ export default function FeedPage() {
                 sections={feedRouteSections}
               />
             ) : (
-              <>
-                <FilterSortMenu
-                  testid="feed-events-filter-sort"
-                  activeCount={(eventScope !== "upcoming" ? 1 : 0) + eventType.length}
-                  sections={feedEventSections}
-                />
-                <button
-                  data-testid="events-host-btn"
-                  onClick={hostEvent}
-                  className="btn-primary-cozy flex items-center gap-2 px-4 py-2 text-sm sm:ml-auto"
-                >
-                  <CalendarPlus className="h-4 w-4" /> Host an event
-                </button>
-              </>
+              <FilterSortMenu
+                testid="feed-events-filter-sort"
+                activeCount={(eventScope !== "upcoming" ? 1 : 0) + eventType.length}
+                sections={feedEventSections}
+              />
             )}
           </div>
         </div>
@@ -761,10 +739,6 @@ export default function FeedPage() {
           search={eventSearch}
           near={eventSort === "nearest"}
           me={me}
-          hostOpen={eventHostOpen}
-          onHostOpenChange={setEventHostOpen}
-          onHostSaved={() => { setEventScope("mine"); setEventReloadKey((k) => k + 1); }}
-          reloadKey={eventReloadKey}
         />
       ) : category === "routes" ? (
         <RoutesGrid mine={false} search={routeSearch} sort={routeSort} source={routeSource} tag={routeTag} following={followingOnly} lat={routeSort === "nearest" ? me?.lat ?? null : null} lng={routeSort === "nearest" ? me?.lng ?? null : null} />

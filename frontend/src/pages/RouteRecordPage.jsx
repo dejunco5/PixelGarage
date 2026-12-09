@@ -1,19 +1,39 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { useSearchParams, useLocation, useNavigate, Link } from "react-router-dom";
+import { useSearchParams, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Play, Pause, Square, Undo2, Trash2, Radio, MousePointerClick,
-  Upload, MapPin, Clock, Route as RouteIcon, ArrowLeft, AlertTriangle,
+  Upload, MapPin, Clock, Route as RouteIcon, ArrowLeft, ArrowRight, AlertTriangle,
 } from "lucide-react";
 import RouteMap from "@/components/RouteMap";
 import RouteSaveDialog from "@/components/RouteSaveDialog";
 import { useSettings } from "@/context/SettingsContext";
-import { haversineKm, pathDistanceKm, formatDistance, formatDuration } from "@/lib/routeUtils";
+import { haversineKm, pathDistanceKm, formatDistance, formatDuration, parseGpx } from "@/lib/routeUtils";
 import PageHeader from "@/components/PageHeader";
 
+function OptionCard({ Icon, title, desc, onClick, testid }) {
+  return (
+    <button
+      data-testid={testid}
+      onClick={onClick}
+      className="card-cozy group flex w-full items-center gap-4 p-4 text-left transition-transform duration-150 hover:-translate-y-0.5"
+    >
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-b-4 border-primary/40 bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+        <Icon className="h-6 w-6" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-fredoka text-base font-bold text-foreground">{title}</span>
+        <span className="mt-0.5 block font-nunito text-sm text-muted-foreground">{desc}</span>
+      </span>
+      <ArrowRight className="h-5 w-5 shrink-0 text-primary transition-transform group-hover:translate-x-1" />
+    </button>
+  );
+}
+
+
 export default function RouteRecordPage() {
-  const [params] = useSearchParams();
-  const mode = params.get("mode") || "live"; // live | manual | gpx
+  const [params, setParams] = useSearchParams();
+  const mode = params.get("mode"); // null = picker | live | manual | gpx
   const { state } = useLocation();
   const navigate = useNavigate();
   const { settings } = useSettings();
@@ -31,6 +51,24 @@ export default function RouteRecordPage() {
   const timerRef = useRef(null);
   const lastRef = useRef(null);
   const wakeLockRef = useRef(null);
+  const pickFileRef = useRef(null);
+
+  const chooseMode = (m) => setParams({ mode: m });
+  const onGpxPick = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const pts = parseGpx(text);
+      if (pts.length < 2) { toast.error("Couldn't find a track in that GPX file."); return; }
+      setPoints(pts);
+      setParams({ mode: "gpx" });
+    } catch {
+      toast.error("Failed to read the GPX file.");
+    } finally {
+      e.target.value = "";
+    }
+  };
 
   const distance = useMemo(() => pathDistanceKm(points), [points]);
 
@@ -55,7 +93,7 @@ export default function RouteRecordPage() {
 
   // Best-effort initial centering for live/manual modes.
   useEffect(() => {
-    if (mode === "gpx" || !navigator.geolocation || !settings.locationEnabled) return;
+    if (!mode || mode === "gpx" || !navigator.geolocation || !settings.locationEnabled) return;
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setCenter([pos.coords.latitude, pos.coords.longitude]);
@@ -171,14 +209,35 @@ export default function RouteRecordPage() {
     mode === "live" ? "Record a route" : mode === "manual" ? "Draw a route" : "Import route";
   const Icon = mode === "live" ? Radio : mode === "manual" ? MousePointerClick : Upload;
 
+  if (!mode) {
+    return (
+      <div data-testid="route-entry-page">
+        <PageHeader
+          icon={RouteIcon}
+          title="Log a route"
+          subtitle="Record your drive live, draw it on the map, or import a GPX track."
+          testid="route-entry-header"
+        />
+        <div className="mx-auto flex max-w-lg flex-col gap-3">
+          <OptionCard testid="new-route-live" Icon={Radio} title="Record live" desc="Auto-track your GPS position while the app is open." onClick={() => chooseMode("live")} />
+          <OptionCard testid="new-route-manual" Icon={MousePointerClick} title="Draw on map" desc="Tap points on the map to sketch out a route by hand." onClick={() => chooseMode("manual")} />
+          <OptionCard testid="new-route-gpx" Icon={Upload} title="Import GPX" desc="Upload a recorded track from another app or device." onClick={() => pickFileRef.current?.click()} />
+        </div>
+        <input ref={pickFileRef} type="file" accept=".gpx,application/gpx+xml,text/xml" className="hidden" data-testid="gpx-file-input" onChange={onGpxPick} />
+      </div>
+    );
+  }
+
   return (
     <div data-testid="route-record-page">
-      <Link
-        to="/routes"
+      <button
+        type="button"
+        data-testid="route-back-entry"
+        onClick={() => navigate("/routes/new")}
         className="mb-4 inline-flex items-center gap-1.5 font-fredoka text-sm font-semibold text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="h-4 w-4" /> Back to routes
-      </Link>
+        <ArrowLeft className="h-4 w-4" /> Back
+      </button>
 
       <PageHeader icon={Icon} title={title} testid="route-record-header" />
 

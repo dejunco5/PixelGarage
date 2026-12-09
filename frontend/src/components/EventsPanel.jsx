@@ -5,7 +5,6 @@ import api from "@/lib/api";
 import { SkeletonFeedGrid } from "@/components/Skeleton";
 import EmptyState from "@/components/EmptyState";
 import EventCard from "@/components/EventCard";
-import EventForm from "@/components/EventForm";
 import { useAuth } from "@/context/AuthContext";
 import { useEventDrawer } from "@/context/EventDrawerContext";
 
@@ -17,7 +16,7 @@ const matchesSearch = (ev, q) =>
 
 // Controlled events grid. The parent (FeedPage) owns scope / types / search / sort
 // (rendered in the shared control bar) and passes them in; this only fetches +
-// renders + handles "interested" and the host form, matching the vehicle/route grids.
+// renders + handles "interested". Hosting a new event lives on EventCreatePage.
 export default function EventsPanel({
   scope = "upcoming",
   types = [],
@@ -25,9 +24,6 @@ export default function EventsPanel({
   search = "",
   near = false,
   me = null,
-  hostOpen = false,
-  onHostOpenChange,
-  onHostSaved,
   reloadKey = 0,
 }) {
   const { user } = useAuth();
@@ -131,7 +127,7 @@ export default function EventsPanel({
             q
               ? `No events match “${search.trim()}”.`
               : scope === "mine"
-              ? "Tap “Host an event” above to add your first meetup."
+              ? "Tap the + button to host your first meetup."
               : scope === "past"
               ? "No past events to show."
               : "Be the first to host a real-world meetup!"
@@ -180,12 +176,6 @@ export default function EventsPanel({
           )}
         </>
       )}
-
-      <EventForm
-        open={hostOpen}
-        onOpenChange={onHostOpenChange}
-        onSaved={() => { onHostOpenChange?.(false); onHostSaved?.(); }}
-      />
     </div>
   );
 }

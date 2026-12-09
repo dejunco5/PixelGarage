@@ -2,6 +2,16 @@
 
 # Changelog
 
+## 2026-12-09 — Create flow: route picker page + back-button rules (web)
+- The route entry page (/routes/new) now shows an in-page picker (Record live / Draw on map / Import GPX), matching what the old modal offered, instead of defaulting straight into live recording. "Log a route" (radial/dropdown + Home CTAs) lands here.
+- Main route and event entry pages have no back button; the individual Record / Draw / GPX route pages have a Back button that returns to the route entry picker.
+- Removed the now-unused RouteModePicker modal; "Log a route" navigates to the entry page.
+
+## 2026-12-09 — Central create radial + route/event create pages (web)
+- Mobile bottom-nav center button is now a "+" that opens a 3-option radial (Capture a vehicle / Log a route / Host an event); desktop top-nav shows a matching "Create" dropdown.
+- Hosting an event is now a full page (/events/new) mirroring the capture page; the EventForm modal is retained only for editing an existing event (extracted shared fields into EventFormFields).
+- Removed the standalone "New route" (Garage) and "Host an event" (Events tab) buttons; Home CTAs/quests now link directly to /routes/new and /events/new.
+
 ## 2026-12-09 — Theming: dedupe medal palette (web)
 - Extracted the duplicated gold/silver/bronze leaderboard medal color map into one shared `RANK_STYLE` constant in `lib/tier.js`; CommunityPanel and MapPage now import it instead of each defining their own identical copy.
 

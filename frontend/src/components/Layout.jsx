@@ -15,6 +15,7 @@ import WelcomeTour from "@/components/WelcomeTour";
 import NotificationBell from "@/components/NotificationBell";
 import PullToRefresh from "@/components/PullToRefresh";
 import BottomTabBar from "@/components/BottomTabBar";
+import { DesktopCreateMenu } from "@/components/CreateMenu";
 import { SocialLinks } from "@/components/SocialLinks";
 import HolidayEffects from "@/components/HolidayEffects";
 import HolidayBanner from "@/components/HolidayBanner";
@@ -131,24 +132,29 @@ export default function Layout() {
 
           {/* Core destinations (desktop) */}
           <nav className="hidden items-center gap-1 md:flex">
-            {CORE_LINKS.map(({ to, label, icon: Icon, testid }) => (
-              <NavLink
-                key={to}
-                to={to}
-                data-testid={testid}
-                onClick={markScrollTop}
-                className={({ isActive }) =>
-                  `flex items-center gap-2 rounded-xl px-3 py-2 font-fredoka text-sm font-medium transition-colors duration-150 ${
-                    isActive
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                  }`
-                }
-              >
-                <Icon className="h-5 w-5" />
-                <span>{label}</span>
-              </NavLink>
-            ))}
+            {CORE_LINKS.map(({ to, label, icon: Icon, testid }) => {
+              if (to === "/capture") {
+                return <DesktopCreateMenu key={to} />;
+              }
+              return (
+                <NavLink
+                  key={to}
+                  to={to}
+                  data-testid={testid}
+                  onClick={markScrollTop}
+                  className={({ isActive }) =>
+                    `flex items-center gap-2 rounded-xl px-3 py-2 font-fredoka text-sm font-medium transition-colors duration-150 ${
+                      isActive
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    }`
+                  }
+                >
+                  <Icon className="h-5 w-5" />
+                  <span>{label}</span>
+                </NavLink>
+              );
+            })}
           </nav>
 
           {/* Right cluster: Bell + User menu */}

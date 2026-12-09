@@ -37,7 +37,7 @@ function QuestRow({ quest, interactive, onReroll, canReroll, rerolling }) {
   const navigate = useNavigate();
   const Icon = ICONS[quest.icon] || Target;
   const done = quest.done;
-  const to = quest.cat === "scan" ? "/capture" : "/garage?tab=routes&new=1";
+  const to = quest.cat === "scan" ? "/capture" : "/routes/new";
   const a = ACCENT[quest.cat] || ACCENT.scan;
   const Wrapper = interactive ? "button" : "div";
   const showReroll = interactive && onReroll && canReroll && !done;

@@ -59,7 +59,7 @@ export default function HomePage() {
           cta="Start scanning"
         />
         <ChoiceCard
-          to="/garage?tab=routes&new=1"
+          to="/routes/new"
           testid="home-routes-card"
           Icon={RouteIcon}
           tag="Log it"
@@ -68,7 +68,7 @@ export default function HomePage() {
           cta="Start a route"
         />
         <ChoiceCard
-          to="/feed?view=events&host=1"
+          to="/events/new"
           testid="home-host-event-card"
           Icon={CalendarPlus}
           tag="Gather up"

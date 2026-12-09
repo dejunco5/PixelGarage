@@ -132,7 +132,7 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
           search.trim()
             ? "Try a different search."
             : mine
-            ? "Tap “New route” above to record, draw, or import your first drive!"
+            ? "Use the + Create button to record, draw, or import your first drive!"
             : "Be the first to share a scenic drive with the community!"
         }
       />

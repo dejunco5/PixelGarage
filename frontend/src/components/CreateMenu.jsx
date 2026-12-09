@@ -1,0 +1,147 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Camera, Route as RouteIcon, CalendarPlus, Plus } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import { useSignupPrompt } from "@/context/SignupPromptContext";
+import { markScrollTop } from "@/lib/scrollIntent";
+
+// The three create actions, shared by the mobile radial and the desktop dropdown.
+export const CREATE_OPTIONS = [
+  { id: "vehicle", label: "Capture a vehicle", Icon: Camera },
+  { id: "route", label: "Log a route", Icon: RouteIcon },
+  { id: "event", label: "Host an event", Icon: CalendarPlus },
+];
+
+function useCreateActions() {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { promptSignup } = useSignupPrompt();
+
+  const run = (id) => {
+    markScrollTop();
+    if (id === "vehicle") {
+      navigate("/capture");
+    } else if (id === "route") {
+      if (user?.is_guest) promptSignup("Create a free account to record and save routes.");
+      else navigate("/routes/new");
+    } else if (id === "event") {
+      if (user?.is_guest) promptSignup("Sign up for a free account to host an event.");
+      else navigate("/events/new");
+    }
+  };
+
+  return { run };
+}
+
+// Mobile bottom-bar center button: a raised "+" that fans out the three create
+// options as a speed-dial above it. Replaces the old direct Capture link.
+export function CreateRadial({ label = "Create", testid = "nav-capture" }) {
+  const { run } = useCreateActions();
+  const [open, setOpen] = useState(false);
+
+  const choose = (id) => { setOpen(false); run(id); };
+
+  return (
+    <div className="relative flex flex-1 flex-col items-center">
+      {open && (
+        <button
+          type="button"
+          aria-label="Close create menu"
+          data-testid="create-radial-backdrop"
+          onClick={() => setOpen(false)}
+          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
+        />
+      )}
+
+      <div
+        className={`absolute bottom-[4.5rem] left-1/2 z-50 flex -translate-x-1/2 flex-col items-stretch gap-2.5 transition-all duration-200 ${
+          open ? "pointer-events-auto opacity-100" : "pointer-events-none translate-y-3 opacity-0"
+        }`}
+      >
+        {CREATE_OPTIONS.map(({ id, label: optLabel, Icon }, i) => (
+          <button
+            key={id}
+            type="button"
+            data-testid={`create-opt-${id}`}
+            onClick={() => choose(id)}
+            style={{ transitionDelay: open ? `${i * 45}ms` : "0ms" }}
+            className="flex items-center gap-3 whitespace-nowrap rounded-full border-2 border-b-4 border-border bg-card px-4 py-2.5 font-fredoka text-sm font-semibold text-foreground shadow-lg transition-transform duration-150 active:translate-y-0.5 active:border-b-2"
+          >
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/15 text-primary">
+              <Icon className="h-4 w-4" />
+            </span>
+            {optLabel}
+          </button>
+        ))}
+      </div>
+
+      <button
+        type="button"
+        data-testid={`bottom-${testid}`}
+        aria-expanded={open}
+        aria-label="Create"
+        onClick={() => setOpen((o) => !o)}
+        className="-mt-6 flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-card bg-primary text-primary-foreground shadow-lg transition-transform duration-150 active:scale-95"
+      >
+        <Plus className={`h-7 w-7 transition-transform duration-200 ${open ? "rotate-45" : ""}`} />
+      </button>
+      <span className="pb-1.5 font-fredoka text-[11px] font-semibold text-primary">{label}</span>
+    </div>
+  );
+}
+
+// Desktop top-nav create button: a "+" that opens a dropdown of the three options.
+export function DesktopCreateMenu() {
+  const { run } = useCreateActions();
+  const [open, setOpen] = useState(false);
+
+  const choose = (id) => { setOpen(false); run(id); };
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        data-testid="nav-capture"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className={`flex items-center gap-2 rounded-xl px-3 py-2 font-fredoka text-sm font-medium transition-colors duration-150 ${
+          open ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+        }`}
+      >
+        <Plus className="h-5 w-5" />
+        <span>Create</span>
+      </button>
+
+      {open && (
+        <>
+          <button
+            type="button"
+            aria-hidden
+            tabIndex={-1}
+            onClick={() => setOpen(false)}
+            className="fixed inset-0 z-40 cursor-default"
+          />
+          <div
+            data-testid="create-menu"
+            className="absolute left-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-xl border-2 border-border bg-card shadow-xl"
+          >
+            {CREATE_OPTIONS.map(({ id, label: optLabel, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                data-testid={`create-opt-${id}`}
+                onClick={() => choose(id)}
+                className="flex w-full items-center gap-3 border-b border-border/60 px-4 py-3 text-left font-fredoka text-sm font-semibold text-foreground transition-colors last:border-0 hover:bg-muted"
+              >
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/15 text-primary">
+                  <Icon className="h-4 w-4" />
+                </span>
+                {optLabel}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
