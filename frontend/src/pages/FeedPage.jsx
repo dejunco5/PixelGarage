@@ -510,7 +510,7 @@ export default function FeedPage() {
           ref={tabScrollRef}
           onScroll={updateTabFade}
           data-testid="community-view-toggle"
-          className="inline-flex max-w-full gap-1 overflow-x-auto rounded-2xl border-2 border-border bg-card p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="inline-flex max-w-full gap-1 overflow-x-auto overscroll-x-contain touch-pan-x rounded-2xl border-2 border-border bg-card p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
         {[
           { id: "feed", label: "Feed", Icon: Rss },
