@@ -394,8 +394,8 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
               renderMode={renderMode}
               strength={renderStrength}
               paletteSource={renderPalette}
-              label="Render art"
-              busyLabel="Rendering your art…"
+              label="Render artwork"
+              busyLabel="Rendering your artwork…"
               className="btn-primary-cozy flex w-full items-center justify-center gap-2 px-6 py-3 text-base disabled:opacity-60"
               onSpriteSaved={(id, sprite) => { onSpriteSaved(id, sprite); setMode("sprite"); }}
               onNeedsBilling={() => setBillingHint(true)}

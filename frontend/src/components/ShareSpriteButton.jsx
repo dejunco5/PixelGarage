@@ -12,7 +12,7 @@ async function tryNativeImageShare(polaroidUrl, name) {
     const resp = await fetch(polaroidUrl);
     if (!resp.ok) return false;
     const blob = await resp.blob();
-    const file = new File([blob], "pixelgarage.png", { type: "image/png" });
+    const file = new File([blob], "art-garage.png", { type: "image/png" });
     if (!navigator.canShare({ files: [file] })) return false;
     await navigator.share({
       files: [file],

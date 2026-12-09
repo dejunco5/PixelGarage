@@ -2,6 +2,10 @@
 
 # Changelog
 
+## 2026-12-09 — Nomenclature pass (web)
+- Standardized the AI-image vocabulary to the verb "Render" + noun "artwork" everywhere user-facing: "Render artwork", "Rendering your artwork…", "step 2 — render artwork", the optional-render reminder, ResultView CTA, the SpriteToggle label/help/aria, and the MakeSpriteButton defaults. ("Share artwork" already matched; the "Pixel Art" style name is unchanged.)
+- Fixed old-brand leftovers in user-visible output file names: downloaded photo is now `art-garage-<timestamp>.jpg` and the shared artwork file is `art-garage.png`. Added "art garage"/"artgarage" variants to the weak-password blocklist. (pixelgarage.net domain and info@pixelgarage.net email intentionally left unchanged.)
+
 ## 2026-12-09 — Events filter: multiselect + faceting (web)
 - Events "Type" filter is now multi-select with facet counts (only event types present in the current scope/search are shown, each with a count), matching the Vehicle/Route filter menus. Active filter chips render one per selected type; Show and Sort remain single-select like their counterparts.
 

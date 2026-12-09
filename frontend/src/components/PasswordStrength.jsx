@@ -10,7 +10,7 @@ const COMMON = new Set([
   "111111", "11111111", "000000", "00000000", "aaaaaaaa", "trustno1",
   "sunshine", "princess", "football", "baseball", "dragon", "monkey",
   "master", "superman", "batman", "starwars", "whatever", "changeme",
-  "pixelgarage", "pixelgarage1", "garage123",
+  "pixelgarage", "pixelgarage1", "artgarage", "artgarage1", "art garage", "garage123",
 ]);
 
 const SEQS = ["abcdefghijklmnopqrstuvwxyz", "qwertyuiop", "asdfghjkl", "zxcvbnm", "1234567890"];

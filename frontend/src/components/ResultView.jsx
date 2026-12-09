@@ -137,7 +137,7 @@ export default function ResultView({
                     disabled={collecting}
                     className="btn-ghost-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-60"
                   >
-                    <Wand2 className="h-4 w-4" /> Render art →
+                    <Wand2 className="h-4 w-4" /> Render artwork →
                   </button>
                 )}
                 <button

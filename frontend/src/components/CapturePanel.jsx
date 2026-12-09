@@ -12,7 +12,7 @@ function downloadPhoto(dataUrl) {
   try {
     const a = document.createElement("a");
     a.href = dataUrl;
-    a.download = `pixelgarage-${Date.now()}.jpg`;
+    a.download = `art-garage-${Date.now()}.jpg`;
     document.body.appendChild(a);
     a.click();
     a.remove();

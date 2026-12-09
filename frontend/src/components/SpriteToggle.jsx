@@ -11,17 +11,17 @@ export default function SpriteToggle({ checked, onChange, locked = false }) {
           <Wand2 className="h-4 w-4" />
         </span>
         <div>
-          <p className="font-fredoka text-sm font-semibold text-foreground">Make a piece of artwork</p>
+          <p className="font-fredoka text-sm font-semibold text-foreground">Render artwork</p>
           <p data-testid="sprite-toggle-hint" className="font-nunito text-xs text-muted-foreground">
             {locked
               ? "Artwork needs billing on your Google key. This scan will identify and save the photo."
               : on
                 ? "Draws artwork from your photo. Uses an extra AI image call."
-                : "Off: just identifies & saves the photo. You can make the artwork later from your garage."}
+                : "Off: just identifies & saves the photo. You can render the artwork later from your garage."}
           </p>
         </div>
       </div>
-      <Switch data-testid="sprite-toggle-switch" checked={on} disabled={locked} onCheckedChange={onChange} aria-label="Make a piece of artwork" />
+      <Switch data-testid="sprite-toggle-switch" checked={on} disabled={locked} onCheckedChange={onChange} aria-label="Render artwork" />
     </div>
   );
 }

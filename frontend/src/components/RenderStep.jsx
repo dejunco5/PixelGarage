@@ -32,7 +32,7 @@ export default function RenderStep({
     <section data-testid="render-step">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="font-vt323 text-lg uppercase tracking-widest text-secondary">step 2 — render art</p>
+          <p className="font-vt323 text-lg uppercase tracking-widest text-secondary">step 2 — render artwork</p>
           <h2 data-testid="render-title" className="mt-1 font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
             {result.make} <span className="text-primary">{result.model}</span>
           </h2>
@@ -56,7 +56,7 @@ export default function RenderStep({
           data-testid="render-collect-note"
           className="mb-6 rounded-xl border-2 border-dashed border-border bg-muted/40 px-4 py-2.5 text-center font-nunito text-xs text-muted-foreground"
         >
-          Rendering art is optional — go back to <span className="font-semibold text-foreground">Collect</span> this spot without art and lock it in.
+          Rendering artwork is optional — go back to <span className="font-semibold text-foreground">Collect</span> this spot without artwork and lock it in.
         </p>
       )}
 
@@ -96,8 +96,8 @@ export default function RenderStep({
                 renderMode={renderMode}
                 strength={strength}
                 paletteSource={paletteSource}
-                label="Render art"
-                busyLabel="Rendering your art…"
+                label="Render artwork"
+                busyLabel="Rendering your artwork…"
                 testid="render-art-btn"
                 className="btn-primary-cozy flex w-full items-center justify-center gap-2 px-6 py-3.5 text-base disabled:opacity-60"
                 onBusyChange={setRendering}
