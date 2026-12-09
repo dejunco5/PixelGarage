@@ -197,6 +197,7 @@ export default function PublicProfilePage() {
         name={data.name}
         picture={data.picture}
         statusUser={data}
+        frame={data.avatar_frame}
         bio={data.bio}
         dreamCar={data.dream_car}
         dreamRide={data.dream_ride}

@@ -137,6 +137,7 @@ class HomeLocation(BaseModel):
 class ProfileUpdate(BaseModel):
     name: Optional[str] = Field(default=None, max_length=60)
     picture: Optional[str] = None  # avatar path (/avatars/..) or base64 data URL
+    avatar_frame: Optional[str] = Field(default=None, max_length=20)
     bio: Optional[str] = Field(default=None, max_length=250)
     dream_car: Optional[DreamCar] = None
     dream_ride: Optional[str] = Field(default=None, max_length=60)

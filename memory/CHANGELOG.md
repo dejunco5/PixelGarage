@@ -2,6 +2,16 @@
 
 # Changelog
 
+## 2026-12-09 — Profile: rebrand, avatars→upload/vehicle, frames, AG licence, rarest-in-details (web + backend)
+- **Licence card**: banner now reads "ART GARAGE" (was PIXELGARAGE); licence numbers start with **AG** (was PG). Applies to private + public profiles.
+- **Avatars**: removed the preset pixel-art avatars and the special-avatar image picker. Avatar is now set via **Upload**, **From my vehicles** (pick a collected vehicle's painted artwork OR its photo — per-image tiles, user chooses), or **Remove**.
+- **Frames** (replace special avatars): coloured avatar **glows** the user equips from the ones they've earned — Owner/Admin/Supporter by status + 4 unlockables (prism/monster/phantom/duck via `unlocked_avatars`; admins get all). New `lib/frames.js` + CSS glow classes (`avatar-frame-*`). Chosen frame renders as the glow on both profile cards; no frame falls back to the status ring. Frame section hidden for users with none earned.
+- **Rarest find** box moved INTO the "The details" section on the private profile.
+- **Backend**: `ProfileUpdate.avatar_frame`; PUT validates entitlement (`_frame_allowed`, rejects unearned → 400); `public_user` + `/users/{id}/public` return `avatar_frame`.
+- **Fix**: clearing a frame (and clearing the avatar) now persists — the editor sends an empty-string sentinel instead of `null` (which the backend had read as "not provided"). Verified live: equip→persists, clear→null persists.
+- Verified by testing_agent iteration_36 (11/11 backend + web) and a follow-up live round-trip for the clear-frame fix. Note: rarest-in-details placement is code-verified; the preview seed has no rarity-scored vehicles so it couldn't be shown visually.
+
+
 ## 2026-12-09 — Live faceting: counts reflect other selected filters (web + backend)
 - Each Filter & Sort option's count now updates to reflect the OTHER filters already chosen (standard faceted search: a group applies every other group's filters + search but ignores its OWN selections, so you can keep multi-selecting within a group).
 - **Backend**: `core/filters.py` gained `skip`-aware `apply_vehicle_filters`, plus `facet_match` and `facet_key` helpers. All `/feed/*-counts` and `/garage/*-counts` endpoints now accept `type,trait,livery,color,trim,style` and apply all groups except their own (livery/color-counts skip the shared "paint" group). `/encyclopedia/type-counts` respects `make` and `make-counts` respects `type`. Cache keys include the facet inputs.

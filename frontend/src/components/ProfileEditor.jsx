@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
-import { Upload, Loader2, MapPin, Check, Search, X, Sparkles } from "lucide-react";
+import { Upload, Loader2, MapPin, Check, Search, X, Car, Images, Trash2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -13,13 +13,11 @@ import {
   Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription,
 } from "@/components/ui/drawer";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import api, { API } from "@/lib/api";
+import api, { API, mediaUrl } from "@/lib/api";
 import { placeLabelFromAddress } from "@/lib/mapUtils";
-import { SPECIAL_AVATARS } from "@/lib/avatars";
+import { FRAME_CLASS, earnedFrames } from "@/lib/frames";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
-
-const PRESET_AVATARS = Array.from({ length: 11 }, (_, i) => `/avatars/av${i + 1}.png`);
 
 function PendingEmailNotice({ email, onChange }) {
   const [busy, setBusy] = useState("");
@@ -64,6 +62,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
   const [email, setEmail] = useState(user.email || "");
   const [currentPassword, setCurrentPassword] = useState("");
   const [picture, setPicture] = useState(user.picture || "");
+  const [frame, setFrame] = useState(user.avatar_frame || "");
   const [bio, setBio] = useState(user.bio || "");
   const [dcRide, setDcRide] = useState(
     user.dream_ride ||
@@ -74,6 +73,27 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
   const [home, setHome] = useState(user.home_location || null);
   const [saving, setSaving] = useState(false);
   const fileRef = useRef(null);
+
+  const [showVehicles, setShowVehicles] = useState(false);
+  const [vehicles, setVehicles] = useState(null);
+  const [vehLoading, setVehLoading] = useState(false);
+
+  const openVehicles = async () => {
+    if (vehicles !== null) {
+      setShowVehicles((v) => !v);
+      return;
+    }
+    setVehLoading(true);
+    setShowVehicles(true);
+    try {
+      const { data } = await api.get("/garage?limit=60");
+      setVehicles(Array.isArray(data) ? data : []);
+    } catch {
+      setVehicles([]);
+    } finally {
+      setVehLoading(false);
+    }
+  };
 
   const [q, setQ] = useState("");
   const [results, setResults] = useState([]);
@@ -133,13 +153,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
     reader.readAsDataURL(file);
   };
 
-  const specialAvatars = SPECIAL_AVATARS.filter((a) => {
-    if (a.gate === "owner") return authUser?.is_owner;
-    if (a.gate === "admin") return authUser?.is_admin;
-    if (a.gate === "supporter") return authUser?.is_supporter || authUser?.is_admin;
-    // Easter-egg unlocks: admins get them all automatically.
-    return authUser?.is_admin || (unlockedAvatars || []).includes(a.id);
-  });
+  const frames = earnedFrames(authUser, unlockedAvatars);
   const canEditEmail = user.auth_provider === "email";
   const emailChanged =
     canEditEmail && email.trim().toLowerCase() !== (user.email || "").toLowerCase();
@@ -157,7 +171,8 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
     try {
       const payload = {
         name: name.trim(),
-        picture: picture || null,
+        picture: picture,
+        avatar_frame: frame,
         bio,
         dream_ride: dcRide.trim(),
         home_location: home,
@@ -190,44 +205,54 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
   const body = (
     <div className="flex flex-col gap-6 py-2">
           {/* Avatar */}
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-3">
             <span className={label}>Avatar</span>
-            <div className="flex flex-wrap gap-2.5">
-              {PRESET_AVATARS.map((src) => (
+            <div className="flex items-center gap-4">
+              <div className="rounded-xl border-2 border-border bg-background p-1">
+                {picture ? (
+                  <img
+                    data-testid="avatar-preview"
+                    src={picture.startsWith("data:") ? picture : mediaUrl(picture)}
+                    alt="Your avatar"
+                    className={`h-20 w-20 rounded-lg object-cover ${frame ? FRAME_CLASS[frame] || "" : ""}`}
+                  />
+                ) : (
+                  <div
+                    data-testid="avatar-preview"
+                    className={`flex h-20 w-20 items-center justify-center rounded-lg bg-primary/15 ${frame ? FRAME_CLASS[frame] || "" : ""}`}
+                  >
+                    <Car className="h-9 w-9 text-primary" />
+                  </div>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
                 <button
-                  key={src}
                   type="button"
-                  data-testid={`avatar-${src.split("/").pop().replace(".png", "")}`}
-                  onClick={() => setPicture(src)}
-                  className={`relative h-14 w-14 overflow-hidden rounded-full transition-transform duration-150 hover:-translate-y-0.5 ${
-                    picture === src ? "ring-2 ring-primary" : "ring-1 ring-border/60"
-                  }`}
+                  data-testid="avatar-upload-btn"
+                  onClick={() => fileRef.current?.click()}
+                  className="btn-ghost-cozy flex items-center gap-1.5 px-3 py-2 text-sm"
                 >
-                  <img src={src} alt="avatar option" className="h-full w-full object-cover" />
-                  {picture === src && (
-                    <span className="absolute inset-0 flex items-center justify-center bg-primary/30">
-                      <Check className="h-5 w-5 text-primary-foreground" />
-                    </span>
-                  )}
+                  <Upload className="h-4 w-4" /> Upload
                 </button>
-              ))}
-              <button
-                type="button"
-                data-testid="avatar-upload-btn"
-                onClick={() => fileRef.current?.click()}
-                className="flex h-14 w-14 flex-col items-center justify-center gap-0.5 rounded-full border-2 border-dashed border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              >
-                <Upload className="h-4 w-4" />
-                <span className="font-vt323 text-[10px] uppercase">Upload</span>
-              </button>
-              {picture && picture.startsWith("data:") && (
-                <div className="relative h-14 w-14 overflow-hidden rounded-full ring-2 ring-primary">
-                  <img src={picture} alt="your avatar" className="h-full w-full object-cover" />
-                  <span className="absolute inset-0 flex items-center justify-center bg-primary/30">
-                    <Check className="h-5 w-5 text-primary-foreground" />
-                  </span>
-                </div>
-              )}
+                <button
+                  type="button"
+                  data-testid="avatar-vehicles-btn"
+                  onClick={openVehicles}
+                  className="btn-ghost-cozy flex items-center gap-1.5 px-3 py-2 text-sm"
+                >
+                  <Images className="h-4 w-4" /> From my vehicles
+                </button>
+                {picture && (
+                  <button
+                    type="button"
+                    data-testid="avatar-remove-btn"
+                    onClick={() => setPicture("")}
+                    className="btn-ghost-cozy flex items-center gap-1.5 px-3 py-2 text-sm text-muted-foreground"
+                  >
+                    <Trash2 className="h-4 w-4" /> Remove
+                  </button>
+                )}
+              </div>
               <input
                 ref={fileRef}
                 data-testid="avatar-file-input"
@@ -237,35 +262,99 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
                 onChange={(e) => onUpload(e.target.files?.[0])}
               />
             </div>
-            {specialAvatars.length > 0 && (
-              <div className="mt-1 flex flex-col gap-2 rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 p-3">
-                <span className="flex items-center gap-1.5 font-vt323 text-[11px] uppercase tracking-widest text-primary">
-                  <Sparkles className="h-3.5 w-3.5" /> Special avatars
-                </span>
-                <div className="flex flex-wrap gap-2.5">
-                  {specialAvatars.map((a) => (
-                    <button
-                      key={a.id}
-                      type="button"
-                      data-testid={`avatar-special-${a.id}`}
-                      onClick={() => setPicture(a.src)}
-                      title={a.label}
-                      className={`relative h-14 w-14 overflow-hidden rounded-full transition-transform duration-150 hover:-translate-y-0.5 ${
-                        picture === a.src ? "ring-2 ring-primary" : "ring-1 ring-border/60"
-                      }`}
-                    >
-                      <img src={a.src} alt={a.label} className="h-full w-full object-cover" />
-                      {picture === a.src && (
-                        <span className="absolute inset-0 flex items-center justify-center bg-primary/30">
-                          <Check className="h-5 w-5 text-primary-foreground" />
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                </div>
+
+            {showVehicles && (
+              <div data-testid="avatar-vehicle-picker" className="rounded-xl border-2 border-border bg-muted/30 p-3">
+                {vehLoading ? (
+                  <div className="flex h-20 items-center justify-center">
+                    <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                  </div>
+                ) : !vehicles || vehicles.length === 0 ? (
+                  <p className="py-6 text-center font-nunito text-sm text-muted-foreground">
+                    No vehicles in your garage yet — spot one to use it here.
+                  </p>
+                ) : (
+                  <>
+                    <p className="mb-2 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
+                      Tap artwork or a photo to use it
+                    </p>
+                    <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+                      {vehicles.flatMap((v) => {
+                        const tiles = [];
+                        if (v.sprite_image) tiles.push({ key: `${v.id}-art`, src: v.sprite_image, kind: "Art" });
+                        if (v.original_image) tiles.push({ key: `${v.id}-photo`, src: v.original_image, kind: "Photo" });
+                        return tiles.map((t) => (
+                          <button
+                            key={t.key}
+                            type="button"
+                            data-testid={`avatar-vehicle-${t.key}`}
+                            onClick={() => { setPicture(t.src); setShowVehicles(false); }}
+                            title={`${v.make || ""} ${v.model || ""} — ${t.kind}`}
+                            className={`relative aspect-square overflow-hidden rounded-lg border-2 transition-transform duration-150 hover:-translate-y-0.5 ${
+                              picture === t.src ? "border-primary ring-2 ring-primary" : "border-border"
+                            }`}
+                          >
+                            <img src={mediaUrl(t.src)} alt={`${v.make} ${v.model}`} className="h-full w-full object-cover" />
+                            <span className="absolute bottom-0 left-0 right-0 bg-foreground/70 py-0.5 text-center font-vt323 text-[9px] uppercase tracking-wider text-background">
+                              {t.kind}
+                            </span>
+                            {picture === t.src && (
+                              <span className="absolute inset-0 flex items-center justify-center bg-primary/30">
+                                <Check className="h-5 w-5 text-primary-foreground" />
+                              </span>
+                            )}
+                          </button>
+                        ));
+                      })}
+                    </div>
+                  </>
+                )}
               </div>
             )}
           </div>
+
+          {/* Frames (earned) */}
+          {frames.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <span className={label}>Frame</span>
+              <p className="-mt-1 font-nunito text-xs text-muted-foreground">
+                A glow around your avatar. You've earned these.
+              </p>
+              <div className="flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  data-testid="frame-none"
+                  onClick={() => setFrame("")}
+                  className={`flex h-14 w-14 items-center justify-center rounded-full border-2 font-vt323 text-[10px] uppercase transition-transform duration-150 hover:-translate-y-0.5 ${
+                    !frame ? "border-primary text-primary" : "border-border text-muted-foreground"
+                  }`}
+                >
+                  None
+                </button>
+                {frames.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    data-testid={`frame-${f.id}`}
+                    onClick={() => setFrame(f.id)}
+                    title={`${f.label} — ${f.hint}`}
+                    className="flex flex-col items-center gap-1"
+                  >
+                    <span
+                      className={`flex h-12 w-12 items-center justify-center rounded-full bg-primary/15 ${f.className} ${
+                        frame === f.id ? "" : "opacity-80"
+                      }`}
+                    >
+                      {frame === f.id ? <Check className="h-5 w-5 text-primary" /> : <Car className="h-5 w-5 text-primary" />}
+                    </span>
+                    <span className={`font-vt323 text-[10px] uppercase tracking-wider ${frame === f.id ? "text-primary" : "text-muted-foreground"}`}>
+                      {f.label}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Driver name */}
           <div className="flex flex-col gap-2">

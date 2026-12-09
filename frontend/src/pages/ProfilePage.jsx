@@ -174,6 +174,7 @@ export default function ProfilePage() {
           name={user.name}
           picture={user.picture}
           statusUser={authUser}
+          frame={user.avatar_frame}
           bio={user.bio}
           dreamCar={user.dream_car}
           dreamRide={user.dream_ride}
@@ -227,12 +228,11 @@ export default function ProfilePage() {
         />
       </div>
 
-      {rarest_vehicle && <RarestFindCard vehicle={rarest_vehicle} className="mb-8" />}
-
       {/* Secondary stats */}
       <p className="mb-3 px-1 font-vt323 text-lg uppercase tracking-widest text-secondary">
         The details
       </p>
+      {rarest_vehicle && <RarestFindCard vehicle={rarest_vehicle} className="mb-4" />}
       <div className="mb-12 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <StatTile icon={Car} label="Unique Makes" value={stats.unique_makes} />
         <StatTile icon={Layers} label="Unique Models" value={stats.unique_models} />

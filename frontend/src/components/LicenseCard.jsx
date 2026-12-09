@@ -1,13 +1,14 @@
 import { Star, MapPin, Pencil, IdCard, Car } from "lucide-react";
 import TierPills from "@/components/TierPills";
 import { ringClass } from "@/lib/tier";
+import { FRAME_CLASS } from "@/lib/frames";
 import { mediaUrl } from "@/lib/api";
 
-// Turn an opaque user id into a fun, stable license number: "PG 4F2A 91C7".
+// Turn an opaque user id into a fun, stable license number: "AG 4F2A 91C7".
 function licenseNumber(userId) {
   const raw = String(userId || "").replace(/[^a-z0-9]/gi, "").toUpperCase();
-  const s = (raw.slice(-8) || "PIXELCAR").padStart(8, "0").slice(0, 8);
-  return `PG ${s.slice(0, 4)} ${s.slice(4, 8)}`;
+  const s = (raw.slice(-8) || "ARTGARAG").padStart(8, "0").slice(0, 8);
+  return `AG ${s.slice(0, 4)} ${s.slice(4, 8)}`;
 }
 
 function classLabel(u) {
@@ -74,6 +75,7 @@ export default function LicenseCard({
   name,
   picture,
   statusUser,
+  frame,
   bio,
   dreamCar,
   dreamRide,
@@ -92,6 +94,7 @@ export default function LicenseCard({
     ? `${dreamCar.make}${dreamCar.model ? ` ${dreamCar.model}` : ""}`
     : "";
   const cls = classLabel(statusUser);
+  const glow = frame ? (FRAME_CLASS[frame] || "") : ringClass(statusUser);
   const hasPills =
     statusUser?.is_admin || statusUser?.is_supporter || statusUser?.is_owner;
 
@@ -122,7 +125,7 @@ export default function LicenseCard({
           <PixelFlag />
           <div className="leading-tight">
             <p className="font-fredoka text-sm font-extrabold tracking-wide sm:text-base">
-              PIXELGARAGE
+              ART GARAGE
             </p>
             <p className="font-vt323 text-[11px] uppercase tracking-[0.28em] opacity-90">
               State Driver License
@@ -156,12 +159,12 @@ export default function LicenseCard({
                 data-testid={`${testidPrefix}-avatar`}
                 src={mediaUrl(picture)}
                 alt="Profile avatar"
-                className={`h-28 w-28 rounded-lg object-cover ${ringClass(statusUser)}`}
+                className={`h-28 w-28 rounded-lg object-cover ${glow}`}
               />
             ) : (
               <div
                 data-testid={`${testidPrefix}-avatar`}
-                className={`flex h-28 w-28 items-center justify-center rounded-lg bg-primary/15 ${ringClass(statusUser)}`}
+                className={`flex h-28 w-28 items-center justify-center rounded-lg bg-primary/15 ${glow}`}
               >
                 <Car className="h-12 w-12 text-primary" />
               </div>

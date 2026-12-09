@@ -974,6 +974,21 @@ html[data-theme="toybox"] body::after {
         box-shadow: 0 0 0 3px hsl(var(--card)), 0 0 0 5px #8b5cf6, 0 0 12px 5px rgba(139, 92, 246, 0.5);
         animation: owner-pulse 2.2s ease-in-out infinite;
     }
+    /* Earned avatar frames: coloured glows the user can equip in Edit profile. */
+    .avatar-frame-prism {
+        box-shadow: 0 0 0 3px hsl(var(--card)), 0 0 0 5px #ec4899, 0 0 14px 6px rgba(236, 72, 153, 0.45), 0 0 22px 10px rgba(56, 189, 248, 0.3);
+        animation: prism-hue 6s linear infinite;
+    }
+    .avatar-frame-monster {
+        box-shadow: 0 0 0 3px hsl(var(--card)), 0 0 0 5px #22c55e, 0 0 14px 6px rgba(34, 197, 94, 0.45);
+    }
+    .avatar-frame-phantom {
+        box-shadow: 0 0 0 3px hsl(var(--card)), 0 0 0 5px #6366f1, 0 0 16px 7px rgba(99, 102, 241, 0.55);
+        animation: phantom-breathe 3s ease-in-out infinite;
+    }
+    .avatar-frame-duck {
+        box-shadow: 0 0 0 3px hsl(var(--card)), 0 0 0 5px #facc15, 0 0 14px 6px rgba(250, 204, 21, 0.5);
+    }
 }
 
 @keyframes owner-pulse {
@@ -985,6 +1000,18 @@ html[data-theme="toybox"] body::after {
     }
 }
 .reduce-motion .avatar-ring-owner {
+    animation: none;
+}
+@keyframes prism-hue {
+    0% { filter: hue-rotate(0deg); }
+    100% { filter: hue-rotate(360deg); }
+}
+@keyframes phantom-breathe {
+    0%, 100% { box-shadow: 0 0 0 3px hsl(var(--card)), 0 0 0 5px #6366f1, 0 0 10px 4px rgba(99, 102, 241, 0.4); }
+    50% { box-shadow: 0 0 0 3px hsl(var(--card)), 0 0 0 5px #818cf8, 0 0 22px 10px rgba(99, 102, 241, 0.75); }
+}
+.reduce-motion .avatar-frame-prism,
+.reduce-motion .avatar-frame-phantom {
     animation: none;
 }
 

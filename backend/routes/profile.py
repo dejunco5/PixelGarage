@@ -56,6 +56,24 @@ def _validate_picture_ref(pic, user):
     raise HTTPException(status_code=400, detail="Invalid avatar.")
 
 
+_UNLOCK_FRAMES = {"prism", "monster", "phantom", "duck"}
+
+
+def _frame_allowed(frame, user):
+    """Whether this user may equip the given avatar frame. Admins get all."""
+    if user_is_admin(user):
+        return True
+    if frame == "owner":
+        return user_is_owner(user)
+    if frame == "admin":
+        return user_is_admin(user)
+    if frame == "supporter":
+        return user_is_supporter(user)
+    if frame in _UNLOCK_FRAMES:
+        return frame in set(user.get("unlocked_avatars") or [])
+    return False
+
+
 async def _rarest_vehicle(user_id: str):
     """The member's highest AI-rated collected vehicle (excludes diecast and
     never-rated vehicles). Returns a small card payload or None."""
@@ -222,6 +240,12 @@ async def update_profile(req: ProfileUpdate, user: dict = Depends(current_user))
     if req.home_location is not None:
         updates["home_location"] = req.home_location.model_dump()
 
+    if req.avatar_frame is not None:
+        frame = (req.avatar_frame or "").strip()
+        if frame and not _frame_allowed(frame, user):
+            raise HTTPException(status_code=400, detail="You haven't unlocked that frame.")
+        updates["avatar_frame"] = frame or None
+
     if updates:
         await db.users.update_one({"user_id": user["user_id"]}, {"$set": updates})
         # Propagate name/avatar changes to all of this user's scans (feed/garage/map).
@@ -296,6 +320,7 @@ async def public_profile(user_id: str, _: dict = Depends(optional_user)):
         "user_id": user_id,
         "name": u.get("name"),
         "picture": u.get("picture"),
+        "avatar_frame": u.get("avatar_frame"),
         "bio": u.get("bio"),
         "level": level_info(u.get("xp") or 0),
         "is_admin": user_is_admin(u),

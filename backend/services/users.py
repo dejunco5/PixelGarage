@@ -87,6 +87,7 @@ def public_user(user: dict) -> dict:
         "email": "demo@demo.pixelgarage.net" if is_guest else user.get("email"),
         "name": user.get("name"),
         "picture": user.get("picture"),
+        "avatar_frame": user.get("avatar_frame"),
         "auth_provider": user.get("auth_provider"),
         "is_admin": user_is_admin(user),
         "is_owner": user_is_owner(user),
