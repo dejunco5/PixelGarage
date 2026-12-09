@@ -50,7 +50,7 @@ export function CreateRadial({ label = "Create", testid = "nav-capture" }) {
     { dx: 72, dy: -58 },
   ];
 
-  const maskFade = "linear-gradient(to top, #000 0%, #000 34%, transparent 92%)";
+  const maskFade = "linear-gradient(to top, #000 0%, #000 30%, transparent 96%)";
 
   return (
     <>
@@ -77,7 +77,7 @@ export function CreateRadial({ label = "Create", testid = "nav-capture" }) {
           {open && (
             <div
               aria-hidden="true"
-              className="pointer-events-none fixed inset-x-0 bottom-0 z-[55] h-64 bg-background/25 backdrop-blur-md"
+              className="pointer-events-none fixed inset-x-0 bottom-0 z-[55] h-80 bg-background/25 backdrop-blur-md"
               style={{ WebkitMaskImage: maskFade, maskImage: maskFade }}
             />
           )}
