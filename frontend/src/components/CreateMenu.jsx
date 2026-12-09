@@ -101,7 +101,7 @@ export function CreateRadial({ label = "Create", testid = "nav-capture" }) {
                     opacity: open ? 1 : 0,
                     transitionDelay: open ? `${i * 45}ms` : "0ms",
                   }}
-                  className={`absolute left-1/2 top-1/2 flex flex-col items-center gap-0.5 rounded-2xl border-2 border-b-4 border-border bg-card px-3 py-2 text-primary shadow-lg transition-all duration-200 active:translate-y-0.5 active:border-b-2 ${
+                  className={`absolute left-1/2 top-1/2 flex w-20 flex-col items-center gap-0.5 rounded-2xl border-2 border-b-4 border-border bg-card px-2 py-2 text-primary shadow-lg transition-all duration-200 active:translate-y-0.5 active:border-b-2 ${
                     open ? "pointer-events-auto" : "pointer-events-none"
                   }`}
                 >
