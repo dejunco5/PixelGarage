@@ -433,7 +433,8 @@ async def _make_sprite_later(doc: dict, user: dict, api_key: Optional[str],
                              background: Optional[dict] = None, user_hint: Optional[str] = None,
                              style: Optional[str] = None, style_ref_b64: Optional[str] = None,
                              render_mode: str = "faithful", style_strength: Optional[int] = None,
-                             palette_source: str = "original", gen_id: Optional[str] = None):
+                             palette_source: str = "original", style_prompt: Optional[str] = None,
+                             gen_id: Optional[str] = None):
     from datetime import datetime, timezone
     from services.ai import generate_sprite, RenderCancelled
     from services.gemini_client import ImageBillingRequired, UserKeyProblem
@@ -460,7 +461,8 @@ async def _make_sprite_later(doc: dict, user: dict, api_key: Optional[str],
             sprite = await generate_sprite(img_b64, doc, bg, api_key=api_key, user_hint=user_hint,
                                            style=art_style, style_ref_b64=style_ref_b64,
                                            render_mode=render_mode, style_strength=style_strength,
-                                           palette_source=palette_source, on_stage=_on_stage)
+                                           palette_source=palette_source, style_prompt=style_prompt,
+                                           on_stage=_on_stage)
             if sprite and sprite.get("sprite"):
                 from services.storage import store_if
                 fresh = await db.car_records.find_one({"id": rid, "user_id": uid}, {"_id": 0, "collected": 1}) or {}
@@ -518,6 +520,7 @@ async def make_sprite_later(record_id: str, request: Request, regenerate: bool =
     # Regenerate options: validate the chosen background and moderate the free-text
     # scene prompt + refinement hint BEFORE dispatching the paid redraw.
     background, user_hint, style, style_ref_b64 = None, None, None, None
+    style_prompt = None
     render_mode = "faithful"
     style_strength, palette_source = None, "original"
     # Options (style / background / refinement hint). Parsed for the FIRST render
@@ -544,6 +547,18 @@ async def make_sprite_later(record_id: str, request: Request, regenerate: bool =
         elif opts.style:
             from services.styles import normalize_style_id
             style = normalize_style_id(opts.style)
+        # Typed artist / art-movement name — an alternative (or additional) custom
+        # style directive. Free text, so moderate it BEFORE dispatching the draw.
+        if (opts.style_prompt or "").strip():
+            from services.ai import moderate_user_text
+            allowed, reason = await moderate_user_text(
+                opts.style_prompt.strip()[:120],
+                "That artist or movement name isn't allowed. Please edit it and try again.",
+            )
+            if not allowed:
+                raise HTTPException(status_code=400, detail=reason)
+            style_prompt = opts.style_prompt.strip()[:120]
+            style = "custom"
         if (opts.hint or "").strip():
             from services.ai import moderate_user_text
             allowed, reason = await moderate_user_text(
@@ -583,7 +598,7 @@ async def make_sprite_later(record_id: str, request: Request, regenerate: bool =
         if regenerate and doc.get("sprite_image"):
             from services.storage import delete_values
             await delete_values([doc.get("sprite_image")])
-        task = asyncio.create_task(_make_sprite_later(doc, dict(user), api_key, background=background, user_hint=user_hint, style=style, style_ref_b64=style_ref_b64, render_mode=render_mode, style_strength=style_strength, palette_source=palette_source, gen_id=gen_id))
+        task = asyncio.create_task(_make_sprite_later(doc, dict(user), api_key, background=background, user_hint=user_hint, style=style, style_ref_b64=style_ref_b64, render_mode=render_mode, style_strength=style_strength, palette_source=palette_source, style_prompt=style_prompt, gen_id=gen_id))
         _SPRITE_TASKS.add(task)
         task.add_done_callback(_SPRITE_TASKS.discard)
     return {"status": "generating"}

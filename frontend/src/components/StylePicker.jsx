@@ -59,9 +59,12 @@ function fileToStyleRef(file) {
 // Chips for choosing the art style. When `styleRef`/`onStyleRefChange` are
 // provided, a "Custom" tile lets the user upload a reference image whose
 // artistic style (only) the AI will mimic.
-export default function StylePicker({ value, onChange, idPrefix = "style", styleRef, onStyleRefChange, renderMode, onRenderModeChange, strength, onStrengthChange, paletteSource, onPaletteSourceChange }) {
+export default function StylePicker({ value, onChange, idPrefix = "style", styleRef, onStyleRefChange, stylePrompt, onStylePromptChange, renderMode, onRenderModeChange, strength, onStrengthChange, paletteSource, onPaletteSourceChange }) {
   const active = value || "pixel_art";
   const allowCustom = typeof onStyleRefChange === "function";
+  const allowPrompt = typeof onStylePromptChange === "function";
+  const promptSet = !!(stylePrompt && stylePrompt.trim());
+  const customActive = active === "custom" && (styleRef || promptSet);
   const fileRef = useRef(null);
   const [err, setErr] = useState("");
 
@@ -82,7 +85,7 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
 
   const clearRef = () => {
     onStyleRefChange(null);
-    if (active === "custom") onChange("pixel_art");
+    if (active === "custom" && !promptSet) onChange("pixel_art");
   };
 
   return (
@@ -97,7 +100,7 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
               type="button"
               data-testid={`${idPrefix}-${s.id}`}
               aria-pressed={on}
-              onClick={() => { onChange(s.id); onStyleRefChange?.(null); }}
+              onClick={() => { onChange(s.id); onStyleRefChange?.(null); onStylePromptChange?.(""); }}
               className={`flex items-center gap-1.5 rounded-xl border-2 border-b-4 px-3 py-2 font-fredoka text-xs font-semibold transition-transform active:translate-y-0.5 active:border-b-2 ${
                 on ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"
               }`}
@@ -124,6 +127,28 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
           </button>
         )}
       </div>
+
+      {allowPrompt && (
+        <div className="mt-3" data-testid={`${idPrefix}-prompt`}>
+          <input
+            type="text"
+            maxLength={120}
+            value={stylePrompt || ""}
+            placeholder="Or name an artist or movement — e.g. Van Gogh, Art Deco"
+            data-testid={`${idPrefix}-prompt-input`}
+            onChange={(e) => {
+              const v = e.target.value;
+              onStylePromptChange(v);
+              if (v.trim()) onChange("custom");
+              else if (active === "custom" && !styleRef) onChange("pixel_art");
+            }}
+            className="w-full rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-sm text-foreground placeholder:text-muted-foreground/70 focus:border-primary focus:outline-none"
+          />
+          <p className="mt-1 font-nunito text-[11px] leading-snug text-muted-foreground">
+            Renders your vehicle in that artist or art movement's style — their look only, never their actual artwork.
+          </p>
+        </div>
+      )}
 
       {typeof onRenderModeChange === "function" && (
         <div className="mt-4" data-testid={`${idPrefix}-render-mode`}>
@@ -191,57 +216,24 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
             className="hidden"
           />
           {styleRef && (
-            <>
-              <div data-testid={`${idPrefix}-custom-preview`} className="mt-3 flex items-start gap-3 rounded-xl border-2 border-border bg-muted/40 p-3">
-                <img src={styleRef} alt="style reference" className="h-16 w-16 shrink-0 rounded-lg border-2 border-border object-cover" />
-                <div className="min-w-0 flex-1">
-                  <p className="font-fredoka text-xs font-semibold text-foreground">Custom style reference</p>
-                  <p className="mt-0.5 font-nunito text-xs leading-snug text-muted-foreground">
-                    The AI copies only the <span className="font-semibold text-foreground">artistic style</span> of this image — never its actual subjects or content.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  data-testid={`${idPrefix}-custom-clear`}
-                  onClick={clearRef}
-                  aria-label="Remove style reference"
-                  className="shrink-0 rounded-full border-2 border-border p-1 text-muted-foreground transition-colors hover:border-destructive hover:text-destructive"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
+            <div data-testid={`${idPrefix}-custom-preview`} className="mt-3 flex items-start gap-3 rounded-xl border-2 border-border bg-muted/40 p-3">
+              <img src={styleRef} alt="style reference" className="h-16 w-16 shrink-0 rounded-lg border-2 border-border object-cover" />
+              <div className="min-w-0 flex-1">
+                <p className="font-fredoka text-xs font-semibold text-foreground">Custom style reference</p>
+                <p className="mt-0.5 font-nunito text-xs leading-snug text-muted-foreground">
+                  The AI copies only the <span className="font-semibold text-foreground">artistic style</span> of this image — never its actual subjects or content.
+                </p>
               </div>
-              {typeof onPaletteSourceChange === "function" && (
-                <div className="mt-3" data-testid={`${idPrefix}-palette`}>
-                  <p className="mb-1.5 font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">Palette</p>
-                  <div className="flex gap-2">
-                    {[
-                      { id: "original", label: "Keep car's colour", hint: "Vehicle stays its true paint colour" },
-                      { id: "reference", label: "Use reference palette", hint: "Recolours the car toward the reference" },
-                    ].map((pp) => {
-                      const on = (paletteSource || "original") === pp.id;
-                      return (
-                        <button
-                          key={pp.id}
-                          type="button"
-                          data-testid={`${idPrefix}-palette-${pp.id}`}
-                          aria-pressed={on}
-                          onClick={() => onPaletteSourceChange(pp.id)}
-                          className={`flex-1 rounded-xl border-2 border-b-4 px-3 py-2 text-left transition-transform active:translate-y-0.5 active:border-b-2 ${
-                            on ? "border-primary bg-primary/10" : "border-border bg-card hover:bg-muted"
-                          }`}
-                        >
-                          <span className="flex items-center gap-1.5 font-fredoka text-xs font-semibold text-foreground">
-                            {pp.label}
-                            {on && <Check className="h-3.5 w-3.5 text-primary" />}
-                          </span>
-                          <span className="mt-0.5 block font-nunito text-[11px] leading-snug text-muted-foreground">{pp.hint}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </>
+              <button
+                type="button"
+                data-testid={`${idPrefix}-custom-clear`}
+                onClick={clearRef}
+                aria-label="Remove style reference"
+                className="shrink-0 rounded-full border-2 border-border p-1 text-muted-foreground transition-colors hover:border-destructive hover:text-destructive"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
           )}
           {err && <p className="mt-2 font-nunito text-xs text-destructive">{err}</p>}
           {!styleRef && (
@@ -250,6 +242,38 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
             </p>
           )}
         </>
+      )}
+
+      {customActive && typeof onPaletteSourceChange === "function" && (
+        <div className="mt-3" data-testid={`${idPrefix}-palette`}>
+          <p className="mb-1.5 font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">Palette</p>
+          <div className="flex gap-2">
+            {[
+              { id: "original", label: "Keep car's colour", hint: "Vehicle stays its true paint colour" },
+              { id: "reference", label: "Use style palette", hint: "Recolours the car toward the chosen style" },
+            ].map((pp) => {
+              const on = (paletteSource || "original") === pp.id;
+              return (
+                <button
+                  key={pp.id}
+                  type="button"
+                  data-testid={`${idPrefix}-palette-${pp.id}`}
+                  aria-pressed={on}
+                  onClick={() => onPaletteSourceChange(pp.id)}
+                  className={`flex-1 rounded-xl border-2 border-b-4 px-3 py-2 text-left transition-transform active:translate-y-0.5 active:border-b-2 ${
+                    on ? "border-primary bg-primary/10" : "border-border bg-card hover:bg-muted"
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5 font-fredoka text-xs font-semibold text-foreground">
+                    {pp.label}
+                    {on && <Check className="h-3.5 w-3.5 text-primary" />}
+                  </span>
+                  <span className="mt-0.5 block font-nunito text-[11px] leading-snug text-muted-foreground">{pp.hint}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       )}
     </div>
   );

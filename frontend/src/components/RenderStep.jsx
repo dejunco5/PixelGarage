@@ -22,6 +22,7 @@ export default function RenderStep({
 }) {
   const [saved, setSaved] = useState(false);
   const [styleRef, setStyleRef] = useState(null);
+  const [stylePrompt, setStylePrompt] = useState("");
   const [renderMode, setRenderMode] = useState("faithful");
   const [strength, setStrength] = useState(60);
   const [paletteSource, setPaletteSource] = useState("original");
@@ -91,6 +92,8 @@ export default function RenderStep({
                 onChange={(s) => { setArtStyle(s); if (s !== "custom") setLastStyle(s); }}
                 styleRef={styleRef}
                 onStyleRefChange={setStyleRef}
+                stylePrompt={stylePrompt}
+                onStylePromptChange={setStylePrompt}
                 renderMode={renderMode}
                 onRenderModeChange={setRenderMode}
                 strength={strength}
@@ -104,6 +107,7 @@ export default function RenderStep({
                 style={artStyle}
                 background={background}
                 styleRef={styleRef}
+                stylePrompt={stylePrompt}
                 renderMode={renderMode}
                 strength={strength}
                 paletteSource={paletteSource}

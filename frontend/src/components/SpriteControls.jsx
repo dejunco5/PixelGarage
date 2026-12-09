@@ -33,6 +33,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
   const [bg, setBg] = useState(() => getLastBackground() || initialBackground(item));
   const [style, setStyle] = useState(() => item?.art_style || "pixel_art");
   const [styleRef, setStyleRef] = useState(null);
+  const [stylePrompt, setStylePrompt] = useState("");
   const [renderMode, setRenderMode] = useState("faithful");
   const [strength, setStrength] = useState(60);
   const [paletteSource, setPaletteSource] = useState("original");
@@ -98,9 +99,10 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
         background: bg,
         style,
         style_ref: styleRef || undefined,
+        style_prompt: stylePrompt.trim() || undefined,
         render_mode: renderMode === "painted" ? "painted" : undefined,
         style_strength: strength !== 60 ? strength : undefined,
-        palette_source: styleRef && paletteSource === "reference" ? "reference" : undefined,
+        palette_source: (styleRef || stylePrompt.trim()) && paletteSource === "reference" ? "reference" : undefined,
         hint: hint.trim() || null,
       });
       poll();
@@ -184,7 +186,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
             </DrawerDescription>
           </DrawerHeader>
           <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-2">
-            <StylePicker value={style} onChange={setStyle} idPrefix="regen-style" styleRef={styleRef} onStyleRefChange={setStyleRef} renderMode={renderMode} onRenderModeChange={setRenderMode} strength={strength} onStrengthChange={setStrength} paletteSource={paletteSource} onPaletteSourceChange={setPaletteSource} />
+            <StylePicker value={style} onChange={setStyle} idPrefix="regen-style" styleRef={styleRef} onStyleRefChange={setStyleRef} stylePrompt={stylePrompt} onStylePromptChange={setStylePrompt} renderMode={renderMode} onRenderModeChange={setRenderMode} strength={strength} onStrengthChange={setStrength} paletteSource={paletteSource} onPaletteSourceChange={setPaletteSource} />
             <div className="mt-6">
               <BackgroundPicker value={bg} onChange={setBg} hasStyleRef={!!styleRef} />
             </div>

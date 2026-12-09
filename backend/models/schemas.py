@@ -246,6 +246,7 @@ class SpriteRegenRequest(BaseModel):
     style: Optional[str] = None  # redraw in a different art style (default: keep current)
     hint: Optional[str] = Field(default=None, max_length=300)
     style_ref: Optional[str] = None  # one-off data URL / base64: user style reference (not stored)
+    style_prompt: Optional[str] = Field(default=None, max_length=120)  # custom: typed artist / art-movement name (not stored)
     render_mode: Optional[str] = None  # "faithful" (edit the photo) | "painted" (paint from scratch)
     style_strength: Optional[int] = Field(default=None, ge=0, le=100)  # how heavily the art style is applied
     palette_source: Optional[str] = None  # custom only: "original" (keep paint) | "reference" (use ref palette)

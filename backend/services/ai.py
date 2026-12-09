@@ -630,7 +630,7 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
                         user_hint: Optional[str] = None, has_style_ref: bool = False,
                         style_ref_desc: Optional[str] = None, render_mode: str = "faithful",
                         style_strength: Optional[int] = None, palette_source: str = "original",
-                        ref_scene_desc: Optional[str] = None) -> tuple[str, str]:
+                        ref_scene_desc: Optional[str] = None, style_prompt: Optional[str] = None) -> tuple[str, str]:
     """Assemble the (prompt, system persona) for a vehicle artwork render.
 
     Pure text, no network — the single source of truth shared by generate_sprite
@@ -685,26 +685,37 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
 
     # 2. ART STYLE (from the selected style; pixel art is the default)
     style_clause = st["style_clause"]
-    use_ref_palette = has_style_ref and str(palette_source).lower() == "reference"
-    if has_style_ref and (style_ref_desc or "").strip():
-        # Custom style: the concise style/texture/palette description from the
-        # reference (vision pass) IS the style directive. The reference image
-        # itself is NOT sent to the image model, so no content can leak. Framed as
-        # an artistic INTERPRETATION so the style and palette lead, not the photo.
+    typed_style = (style_prompt or "").strip()
+    has_custom_desc = has_style_ref and bool((style_ref_desc or "").strip())
+    use_ref_palette = (has_style_ref or bool(typed_style)) and str(palette_source).lower() == "reference"
+    if has_custom_desc or typed_style:
+        # Custom style: a concise style directive drives the look. It comes from the
+        # reference image's vision description and/or a typed artist / art-movement
+        # name. The reference image itself is NEVER sent to the image model, so no
+        # content can leak. Framed as an artistic INTERPRETATION so the style leads.
         if use_ref_palette:
             palette_clause = (
-                "PALETTE: let the reference's COLOUR PALETTE lead — you may recolour and reinterpret the vehicle's "
-                "paint toward that palette so the whole piece feels unified, as long as it stays recognisably the "
-                "same vehicle."
+                "PALETTE: let the chosen style's COLOUR PALETTE lead — you may recolour and reinterpret the "
+                "vehicle's paint toward that palette so the whole piece feels unified, as long as it stays "
+                "recognisably the same vehicle."
             )
         else:
             palette_clause = (
                 "IMPORTANT: keep the vehicle's TRUE PAINT COLOUR from the photo — a black vehicle stays black, a red "
-                "one stays red — do NOT recolour the bodywork to the reference's palette; the reference palette may "
-                "influence only the lighting, highlights, shadows and ambient tones, never the car's base colour."
+                "one stays red — do NOT recolour the bodywork to the style's palette; that palette may influence "
+                "only the lighting, highlights, shadows and ambient tones, never the car's base colour."
+            )
+        directive = []
+        if has_custom_desc:
+            directive.append((style_ref_desc or "").strip())
+        if typed_style:
+            directive.append(
+                f'Render it in the distinctive artistic style of "{typed_style}" — emulate that artist or art '
+                f"movement's characteristic medium, brushwork or linework, colour treatment, texture and overall "
+                f"aesthetic."
             )
         style_clause = (
-            f"{(style_ref_desc or '').strip()} Reproduce this style's medium, brushwork/linework, texture, "
+            f"{' '.join(directive)} Reproduce this style's medium, brushwork/linework, texture, "
             f"shading and finish as faithfully as possible: render EVERY surface — even large flat body panels, "
             f"glass and ground — with visible, expressive strokes, marks and texture. NO smooth photographic "
             f"shading, NO glossy photo-real reflections and NO fine photographic detail, so the result is "
@@ -848,7 +859,7 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
                           user_hint: Optional[str] = None, style: Optional[str] = None,
                           style_ref_b64: Optional[str] = None, render_mode: str = "faithful",
                           style_strength: Optional[int] = None, palette_source: str = "original",
-                          on_stage=None) -> Optional[dict]:
+                          style_prompt: Optional[str] = None, on_stage=None) -> Optional[dict]:
     from services.styles import DEFAULT_STYLE
 
     async def _stage(name):
@@ -863,10 +874,12 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
                 pass
 
     # A user-supplied STYLE reference image (one-off, never stored) describes the
-    # look only — the image itself is never sent on, so no content can leak.
-    # "custom" style only makes sense with a reference image, so fall back without one.
+    # look only — the image itself is never sent on, so no content can leak. A typed
+    # artist / art-movement name is an alternative (or additional) custom directive.
+    # "custom" style needs at least one of those, so fall back without either.
     has_style_ref = bool(style_ref_b64)
-    if style == "custom" and not has_style_ref:
+    typed_style = bool((style_prompt or "").strip())
+    if style == "custom" and not has_style_ref and not typed_style:
         style = DEFAULT_STYLE
     painted = render_mode == "painted"
     has_plate = bool(sanitize_plate_boxes(car.get("plate_boxes")))
@@ -890,7 +903,7 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
         has_plate=has_plate, user_hint=user_hint, has_style_ref=has_style_ref,
         style_ref_desc=style_ref_desc, render_mode=render_mode,
         style_strength=style_strength, palette_source=palette_source,
-        ref_scene_desc=ref_scene_desc,
+        ref_scene_desc=ref_scene_desc, style_prompt=style_prompt,
     )
     await _stage("painting")
     # In "faithful" mode the vehicle photo is the edit base. In "painted" mode we

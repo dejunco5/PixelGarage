@@ -111,6 +111,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
   const [billingHint, setBillingHint] = useState(false);
   const [renderStyle, setRenderStyle] = useState(item?.art_style || getLastStyle());
   const [renderStyleRef, setRenderStyleRef] = useState(null);
+  const [renderStylePrompt, setRenderStylePrompt] = useState("");
   const [renderMode, setRenderMode] = useState("faithful");
   const [renderStrength, setRenderStrength] = useState(60);
   const [renderPalette, setRenderPalette] = useState("original");
@@ -390,7 +391,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
 
         {!hasSprite && !isGuest && onSpriteSaved && item.original_image && item.vehicle_type !== "None" && (
           <div className="mt-3 space-y-4" data-testid="info-render-controls">
-            <StylePicker value={renderStyle} onChange={(s) => { setRenderStyle(s); if (s !== "custom") setLastStyle(s); }} idPrefix="info-style" styleRef={renderStyleRef} onStyleRefChange={setRenderStyleRef} renderMode={renderMode} onRenderModeChange={setRenderMode} strength={renderStrength} onStrengthChange={setRenderStrength} paletteSource={renderPalette} onPaletteSourceChange={setRenderPalette} />
+            <StylePicker value={renderStyle} onChange={(s) => { setRenderStyle(s); if (s !== "custom") setLastStyle(s); }} idPrefix="info-style" styleRef={renderStyleRef} onStyleRefChange={setRenderStyleRef} stylePrompt={renderStylePrompt} onStylePromptChange={setRenderStylePrompt} renderMode={renderMode} onRenderModeChange={setRenderMode} strength={renderStrength} onStrengthChange={setRenderStrength} paletteSource={renderPalette} onPaletteSourceChange={setRenderPalette} />
             <BackgroundPicker value={renderBg} onChange={setRenderBg} hasStyleRef={!!renderStyleRef} />
             <MakeSpriteButton
               key={item.id}
@@ -398,6 +399,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
               style={renderStyle}
               background={renderBg}
               styleRef={renderStyleRef}
+              stylePrompt={renderStylePrompt}
               renderMode={renderMode}
               strength={renderStrength}
               paletteSource={renderPalette}
