@@ -7,9 +7,9 @@ import { markScrollTop } from "@/lib/scrollIntent";
 
 // The three create actions, shared by the mobile radial and the desktop dropdown.
 export const CREATE_OPTIONS = [
-  { id: "vehicle", label: "Capture a vehicle", Icon: Camera },
-  { id: "route", label: "Log a route", Icon: RouteIcon },
-  { id: "event", label: "Host an event", Icon: CalendarPlus },
+  { id: "vehicle", label: "Capture a vehicle", short: "Vehicle", Icon: Camera },
+  { id: "route", label: "Log a route", short: "Route", Icon: RouteIcon },
+  { id: "event", label: "Host an event", short: "Event", Icon: CalendarPlus },
 ];
 
 function useCreateActions() {
@@ -42,10 +42,11 @@ export function CreateRadial({ label = "Create", testid = "nav-capture" }) {
   const choose = (id) => { setOpen(false); run(id); };
 
   // Arc offsets (px) from the "+" center: left-low, top, right-low — a semi-circle.
+  // Nudged up to clear the nav bar and leave room for the labels below each icon.
   const ARC = [
-    { dx: -66, dy: -42 },
-    { dx: 0, dy: -82 },
-    { dx: 66, dy: -42 },
+    { dx: -72, dy: -58 },
+    { dx: 0, dy: -104 },
+    { dx: 72, dy: -58 },
   ];
 
   return (
@@ -61,14 +62,13 @@ export function CreateRadial({ label = "Create", testid = "nav-capture" }) {
       )}
 
       <div className="relative z-50 -mt-6">
-        {CREATE_OPTIONS.map(({ id, label: optLabel, Icon }, i) => (
+        {CREATE_OPTIONS.map(({ id, label: optLabel, short, Icon }, i) => (
           <button
             key={id}
             type="button"
             data-testid={`create-opt-${id}`}
             onClick={() => choose(id)}
             aria-label={optLabel}
-            title={optLabel}
             style={{
               transform: open
                 ? `translate(calc(-50% + ${ARC[i].dx}px), calc(-50% + ${ARC[i].dy}px)) scale(1)`
@@ -76,11 +76,16 @@ export function CreateRadial({ label = "Create", testid = "nav-capture" }) {
               opacity: open ? 1 : 0,
               transitionDelay: open ? `${i * 45}ms` : "0ms",
             }}
-            className={`absolute left-1/2 top-1/2 flex h-12 w-12 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-primary shadow-lg transition-all duration-200 active:translate-y-0.5 active:border-b-2 ${
+            className={`absolute left-1/2 top-1/2 flex flex-col items-center gap-1 transition-all duration-200 ${
               open ? "pointer-events-auto" : "pointer-events-none"
             }`}
           >
-            <Icon className="h-5 w-5" />
+            <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-primary shadow-lg transition-transform active:translate-y-0.5 active:border-b-2">
+              <Icon className="h-5 w-5" />
+            </span>
+            <span className="whitespace-nowrap rounded-full bg-card/90 px-2 py-0.5 font-fredoka text-[10px] font-bold text-foreground shadow-sm">
+              {short}
+            </span>
           </button>
         ))}
 
