@@ -255,42 +255,59 @@ export default function FeedPage() {
       .catch(() => setFeedRouteCount(0));
   }, []);
 
-  const loadCounts = useCallback(async (searchTerm) => {
+  const loadCounts = useCallback(async (searchTerm, filters = {}) => {
+    const { type = [], trait = [], paint = [], trim = [], style = [] } = filters;
+    const pp = paintParams(paint);
+    // Build a facet query string that applies every active group EXCEPT `skip`,
+    // so each facet's counts reflect the other filters you've already chosen.
+    const qs = (skip) => {
+      const p = new URLSearchParams();
+      p.set("q", searchTerm || "");
+      if (skip !== "type" && type.length) p.set("type", type.join(","));
+      if (skip !== "trait" && trait.length) p.set("trait", trait.join(","));
+      if (skip !== "paint") {
+        if (pp.livery) p.set("livery", pp.livery);
+        if (pp.color) p.set("color", pp.color);
+      }
+      if (skip !== "trim" && trim.length) p.set("trim", trim.join(","));
+      if (skip !== "style" && style.length) p.set("style", style.join(","));
+      return p.toString();
+    };
     try {
-      const { data } = await api.get(`/feed/type-counts?q=${encodeURIComponent(searchTerm || "")}`);
+      const { data } = await api.get(`/feed/type-counts?${qs("type")}`);
       setCounts(data.counts || {});
       setTotal(data.total || 0);
     } catch {
       /* ignore */
     }
     try {
-      const { data } = await api.get(`/feed/trait-counts?q=${encodeURIComponent(searchTerm || "")}`);
+      const { data } = await api.get(`/feed/trait-counts?${qs("trait")}`);
       setTraitCounts(data.counts || {});
       setTraitTotal(data.total || 0);
     } catch {
       /* ignore */
     }
     try {
-      const { data } = await api.get(`/feed/livery-counts?q=${encodeURIComponent(searchTerm || "")}`);
+      const { data } = await api.get(`/feed/livery-counts?${qs("paint")}`);
       setLiveryCounts(data.counts || {});
     } catch {
       /* ignore */
     }
     try {
-      const { data } = await api.get(`/feed/color-counts?q=${encodeURIComponent(searchTerm || "")}`);
+      const { data } = await api.get(`/feed/color-counts?${qs("paint")}`);
       setColorCounts(data.counts || {});
     } catch {
       /* ignore */
     }
     try {
-      const { data } = await api.get(`/feed/trim-counts?q=${encodeURIComponent(searchTerm || "")}`);
+      const { data } = await api.get(`/feed/trim-counts?${qs("trim")}`);
       setTrimCounts(data.counts || {});
       setTrimTotal(data.total || 0);
     } catch {
       /* ignore */
     }
     try {
-      const { data } = await api.get(`/feed/style-counts?q=${encodeURIComponent(searchTerm || "")}`);
+      const { data } = await api.get(`/feed/style-counts?${qs("style")}`);
       setStyleCounts(data.counts || {});
     } catch {
       /* ignore */
@@ -334,7 +351,7 @@ export default function FeedPage() {
     const id = ++reqRef.current;
     const p = paintParams(filterPaint);
     load(0, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color, filterTrim, filterStyle, id, me, followingOnly, filterScene === "scene");
-    loadCounts(debouncedSearch);
+    loadCounts(debouncedSearch, { type: filterType, trait: filterTrait, paint: filterPaint, trim: filterTrim, style: filterStyle });
   }, [debouncedSearch, filterType, sortBy, filterTrait, filterPaint, filterTrim, filterStyle, filterScene, load, loadCounts, me, followingOnly, reloadKey]);
 
   // Scroll to + highlight a card when arriving from the map ("view in feed").

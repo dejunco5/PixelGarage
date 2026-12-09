@@ -31,36 +31,71 @@ def type_cond(types):
     return conds[0] if len(conds) == 1 else {"$or": conds}
 
 
-def apply_vehicle_filters(query, and_conds, *, type="", trait="", livery="",
+def apply_vehicle_filters(query, and_conds, *, skip=None, type="", trait="", livery="",
                           color="", trim="", style=""):
-    """Mutate `query` / `and_conds` in place with multi-select category filters."""
-    tc = type_cond(split_multi(type))
-    if tc:
-        and_conds.append(tc)
+    """Mutate `query` / `and_conds` in place with multi-select category filters.
 
-    traits = split_multi(trait)
-    if traits:
-        query["traits"] = {"$exists": True, "$ne": []} if "__any__" in traits else {"$in": traits}
+    `skip` names one group ("type" | "trait" | "paint" | "trim" | "style") to
+    leave out — used for live facet counts so a group's own selections don't
+    constrain its own option counts.
+    """
+    if skip != "type":
+        tc = type_cond(split_multi(type))
+        if tc:
+            and_conds.append(tc)
+
+    if skip != "trait":
+        traits = split_multi(trait)
+        if traits:
+            query["traits"] = {"$exists": True, "$ne": []} if "__any__" in traits else {"$in": traits}
 
     # Livery + colour form one logical "paint" group -> OR across both.
-    liveries = split_multi(livery)
-    colors = split_multi(color)
-    paint_or = []
-    if liveries:
-        paint_or.append({"livery": {"$nin": [None, ""]}} if "__any__" in liveries
-                        else {"livery": {"$in": liveries}})
-    if colors:
-        paint_or.append({"color": {"$in": colors}})
-    if len(paint_or) == 1:
-        query.update(paint_or[0])
-    elif len(paint_or) > 1:
-        and_conds.append({"$or": paint_or})
+    if skip != "paint":
+        liveries = split_multi(livery)
+        colors = split_multi(color)
+        paint_or = []
+        if liveries:
+            paint_or.append({"livery": {"$nin": [None, ""]}} if "__any__" in liveries
+                            else {"livery": {"$in": liveries}})
+        if colors:
+            paint_or.append({"color": {"$in": colors}})
+        if len(paint_or) == 1:
+            query.update(paint_or[0])
+        elif len(paint_or) > 1:
+            and_conds.append({"$or": paint_or})
 
-    trims = split_multi(trim)
-    if trims:
-        query["trim"] = {"$nin": [None, ""]} if "__any__" in trims else {"$in": trims}
+    if skip != "trim":
+        trims = split_multi(trim)
+        if trims:
+            query["trim"] = {"$nin": [None, ""]} if "__any__" in trims else {"$in": trims}
 
-    styles = split_multi(style)
-    if styles:
-        query["art_style"] = {"$in": styles}
-        query["sprite_image"] = {"$nin": [None, ""]}
+    if skip != "style":
+        styles = split_multi(style)
+        if styles:
+            query["art_style"] = {"$in": styles}
+            query["sprite_image"] = {"$nin": [None, ""]}
+
+
+def facet_match(base, *, skip, type="", trait="", livery="", color="", trim="", style=""):
+    """Return a $match dict = base filters + every active group except `skip`."""
+    match = dict(base)
+    and_conds = []
+    apply_vehicle_filters(match, and_conds, skip=skip, type=type, trait=trait,
+                          livery=livery, color=color, trim=trim, style=style)
+    if and_conds:
+        existing = match.get("$and")
+        match["$and"] = (existing or []) + and_conds
+    return match
+
+
+def facet_key(skip, q="", type="", trait="", livery="", color="", trim="", style=""):
+    """Stable cache-key suffix capturing the facet inputs (own group excluded)."""
+    groups = {"type": type, "trait": trait, "paint": f"{livery}|{color}", "trim": trim, "style": style}
+    parts = [f"q={(q or '').strip().lower()}"]
+    for g, v in groups.items():
+        if g == skip:
+            continue
+        v = (v or "").strip().lower()
+        if v and v not in ("all", "|"):
+            parts.append(f"{g}={v}")
+    return ":".join(parts)

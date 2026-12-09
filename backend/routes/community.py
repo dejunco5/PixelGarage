@@ -7,7 +7,7 @@ import uuid
 from core.db import db
 from core.deps import current_user, optional_user
 from core.feeds import known_filter, route_filter, user_filter, distance_km
-from core.filters import apply_vehicle_filters
+from core.filters import apply_vehicle_filters, facet_match, facet_key
 from core.cache import cached
 from holidays import active_window_range, SEASONAL_METRIC
 from services.search import suggest_terms
@@ -194,10 +194,13 @@ async def get_feed(
 
 
 @router.get("/feed/type-counts")
-async def feed_type_counts(q: str = "", user: dict = Depends(optional_user)):
-    """Per-vehicle-type counts across the public feed (respects search)."""
+async def feed_type_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
+                           color: str = "", trim: str = "", style: str = "",
+                           user: dict = Depends(optional_user)):
+    """Per-vehicle-type counts across the public feed (respects search + other filters)."""
     async def _compute():
-        match = known_filter(user)
+        match = facet_match(known_filter(user), skip="type", type=type, trait=trait,
+                            livery=livery, color=color, trim=trim, style=style)
         sf = _feed_search(q)
         if sf:
             match.update(sf)
@@ -214,7 +217,8 @@ async def feed_type_counts(q: str = "", user: dict = Depends(optional_user)):
             total += r["count"]
         return {"total": total, "counts": counts}
 
-    return await cached(f"feed:type-counts:{(q or '').strip().lower()}", 60, _compute)
+    key = facet_key("type", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style)
+    return await cached(f"feed:type-counts:{key}", 60, _compute)
 
 
 @router.get("/feed/suggest")
@@ -223,10 +227,14 @@ async def feed_suggest(q: str = "", user: dict = Depends(optional_user)):
 
 
 @router.get("/feed/trait-counts")
-async def feed_trait_counts(q: str = "", user: dict = Depends(optional_user)):
-    """Per-trait counts across the public feed (respects search)."""
+async def feed_trait_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
+                            color: str = "", trim: str = "", style: str = "",
+                            user: dict = Depends(optional_user)):
+    """Per-trait counts across the public feed (respects search + other filters)."""
     async def _compute():
-        match = {**known_filter(user), "traits": {"$exists": True, "$ne": []}}
+        base = {**known_filter(user), "traits": {"$exists": True, "$ne": []}}
+        match = facet_match(base, skip="trait", type=type, trait=trait, livery=livery,
+                            color=color, trim=trim, style=style)
         sf = _feed_search(q)
         if sf:
             match.update(sf)
@@ -239,13 +247,18 @@ async def feed_trait_counts(q: str = "", user: dict = Depends(optional_user)):
         total = await db.car_records.count_documents(match)
         return {"total": total, "counts": counts}
 
-    return await cached(f"feed:trait-counts:{(q or '').strip().lower()}", 60, _compute)
+    key = facet_key("trait", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style)
+    return await cached(f"feed:trait-counts:{key}", 60, _compute)
 
 
 @router.get("/feed/livery-counts")
-async def feed_livery_counts(q: str = "", user: dict = Depends(optional_user)):
+async def feed_livery_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
+                             color: str = "", trim: str = "", style: str = "",
+                             user: dict = Depends(optional_user)):
     async def _compute():
-        match = {**known_filter(user), "livery": {"$nin": [None, ""]}}
+        base = {**known_filter(user), "livery": {"$nin": [None, ""]}}
+        match = facet_match(base, skip="paint", type=type, trait=trait, livery=livery,
+                            color=color, trim=trim, style=style)
         sf = _feed_search(q)
         if sf:
             match.update(sf)
@@ -256,13 +269,18 @@ async def feed_livery_counts(q: str = "", user: dict = Depends(optional_user)):
         counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
         return {"total": sum(counts.values()), "counts": counts}
 
-    return await cached(f"feed:livery-counts:{(q or '').strip().lower()}", 60, _compute)
+    key = facet_key("paint", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style)
+    return await cached(f"feed:livery-counts:{key}", 60, _compute)
 
 
 @router.get("/feed/color-counts")
-async def feed_color_counts(q: str = "", user: dict = Depends(optional_user)):
+async def feed_color_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
+                            color: str = "", trim: str = "", style: str = "",
+                            user: dict = Depends(optional_user)):
     async def _compute():
-        match = {**known_filter(user), "color": {"$nin": [None, "", "Unknown", "unknown", "N/A", "n/a"]}}
+        base = {**known_filter(user), "color": {"$nin": [None, "", "Unknown", "unknown", "N/A", "n/a"]}}
+        match = facet_match(base, skip="paint", type=type, trait=trait, livery=livery,
+                            color=color, trim=trim, style=style)
         sf = _feed_search(q)
         if sf:
             match.update(sf)
@@ -273,14 +291,19 @@ async def feed_color_counts(q: str = "", user: dict = Depends(optional_user)):
         counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
         return {"total": sum(counts.values()), "counts": counts}
 
-    return await cached(f"feed:color-counts:{(q or '').strip().lower()}", 60, _compute)
+    key = facet_key("paint", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style)
+    return await cached(f"feed:color-counts:{key}", 60, _compute)
 
 
 @router.get("/feed/trim-counts")
-async def feed_trim_counts(q: str = "", user: dict = Depends(optional_user)):
-    """Per-trim counts across the public feed (respects search)."""
+async def feed_trim_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
+                           color: str = "", trim: str = "", style: str = "",
+                           user: dict = Depends(optional_user)):
+    """Per-trim counts across the public feed (respects search + other filters)."""
     async def _compute():
-        match = {**known_filter(user), "trim": {"$nin": [None, "", "Unknown", "unknown", "N/A", "n/a"]}}
+        base = {**known_filter(user), "trim": {"$nin": [None, "", "Unknown", "unknown", "N/A", "n/a"]}}
+        match = facet_match(base, skip="trim", type=type, trait=trait, livery=livery,
+                            color=color, trim=trim, style=style)
         sf = _feed_search(q)
         if sf:
             match.update(sf)
@@ -291,14 +314,19 @@ async def feed_trim_counts(q: str = "", user: dict = Depends(optional_user)):
         counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
         return {"total": sum(counts.values()), "counts": counts}
 
-    return await cached(f"feed:trim-counts:{(q or '').strip().lower()}", 60, _compute)
+    key = facet_key("trim", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style)
+    return await cached(f"feed:trim-counts:{key}", 60, _compute)
 
 
 @router.get("/feed/style-counts")
-async def feed_style_counts(q: str = "", user: dict = Depends(optional_user)):
-    """Per-art-style counts across the public feed's artwork (respects search)."""
+async def feed_style_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
+                            color: str = "", trim: str = "", style: str = "",
+                            user: dict = Depends(optional_user)):
+    """Per-art-style counts across the public feed's artwork (respects search + other filters)."""
     async def _compute():
-        match = {**known_filter(user), "sprite_image": {"$nin": [None, ""]}}
+        base = {**known_filter(user), "sprite_image": {"$nin": [None, ""]}}
+        match = facet_match(base, skip="style", type=type, trait=trait, livery=livery,
+                            color=color, trim=trim, style=style)
         sf = _feed_search(q)
         if sf:
             match.update(sf)
@@ -309,7 +337,8 @@ async def feed_style_counts(q: str = "", user: dict = Depends(optional_user)):
         counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
         return {"total": sum(counts.values()), "counts": counts}
 
-    return await cached(f"feed:style-counts:{(q or '').strip().lower()}", 60, _compute)
+    key = facet_key("style", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style)
+    return await cached(f"feed:style-counts:{key}", 60, _compute)
 
 
 @router.get("/community/rarest")

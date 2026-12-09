@@ -2,6 +2,13 @@
 
 # Changelog
 
+## 2026-12-09 — Live faceting: counts reflect other selected filters (web + backend)
+- Each Filter & Sort option's count now updates to reflect the OTHER filters already chosen (standard faceted search: a group applies every other group's filters + search but ignores its OWN selections, so you can keep multi-selecting within a group).
+- **Backend**: `core/filters.py` gained `skip`-aware `apply_vehicle_filters`, plus `facet_match` and `facet_key` helpers. All `/feed/*-counts` and `/garage/*-counts` endpoints now accept `type,trait,livery,color,trim,style` and apply all groups except their own (livery/color-counts skip the shared "paint" group). `/encyclopedia/type-counts` respects `make` and `make-counts` respects `type`. Cache keys include the facet inputs.
+- **Frontend**: FeedPage/GaragePage `loadCounts` build a per-facet query string (own group omitted) from current filter state and refetch on change; EncyclopediaBrowser cross-feeds type↔make.
+- Verified by testing_agent iteration_35: 25/25 backend pytest + UI — selecting "Classic Red" collapsed Vehicle type from Car2/Truck1 to All1/Car1; selecting within a group did NOT shrink that group's own counts; no regressions, no console errors.
+
+
 ## 2026-12-09 — Multi-select Filter & Sort (web + backend)
 - Every Filter & Sort menu now supports **multiple simultaneous category selections** (e.g. Cars + Trucks). Sort stays single-select. Semantics: OR within a group, AND across groups; "All" clears a group; "__any__" (Any trait/livery/trim) is exclusive within its group.
 - **Shared**: `FilterSortMenu` gained a per-section `multi` flag (array `value`, in-component toggle logic); `ActiveFilterChips` renders one removable chip per selected value; `paintFilter` is array-aware (livery/color → comma lists, OR'd as one paint group).

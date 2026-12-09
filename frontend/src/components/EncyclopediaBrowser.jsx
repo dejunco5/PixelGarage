@@ -50,14 +50,18 @@ export default function EncyclopediaBrowser() {
   useEffect(() => { load(); }, [load]);
 
   useEffect(() => {
-    const params = new URLSearchParams({ q: debouncedSearch });
-    api.get(`/encyclopedia/type-counts?${params.toString()}`)
+    // Facet counts: type-counts reflects the selected make(s) and vice-versa.
+    const typeParams = new URLSearchParams({ q: debouncedSearch });
+    if (filterMake.length) typeParams.set("make", filterMake.join(","));
+    const makeParams = new URLSearchParams({ q: debouncedSearch });
+    if (filterType.length) makeParams.set("type", filterType.join(","));
+    api.get(`/encyclopedia/type-counts?${typeParams.toString()}`)
       .then(({ data }) => { setTypeCounts(data.counts || {}); setTotal(data.total || 0); })
       .catch(() => { setTypeCounts({}); setTotal(0); });
-    api.get(`/encyclopedia/make-counts?${params.toString()}`)
+    api.get(`/encyclopedia/make-counts?${makeParams.toString()}`)
       .then(({ data }) => setMakeCounts(data.counts || {}))
       .catch(() => setMakeCounts({}));
-  }, [debouncedSearch]);
+  }, [debouncedSearch, filterType, filterMake]);
 
   const loadMore = async () => {
     if (!items) return;

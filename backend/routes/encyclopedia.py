@@ -130,10 +130,14 @@ async def suggest_encyclopedia(q: str = "", user: dict = Depends(optional_user))
 
 
 @router.get("/encyclopedia/type-counts")
-async def encyclopedia_type_counts(q: str = "", user: dict = Depends(optional_user)):
+async def encyclopedia_type_counts(q: str = "", make: str = "", user: dict = Depends(optional_user)):
     async def _compute():
+        match = _search_filter(q)
+        makes = split_multi(make)
+        if makes:
+            match["make"] = makes[0] if len(makes) == 1 else {"$in": makes}
         pipeline = [
-            {"$match": _search_filter(q)},
+            {"$match": match},
             {"$group": {"_id": {"$ifNull": ["$vehicle_type", "Car"]}, "count": {"$sum": 1}}},
         ]
         rows = await db.vehicle_info.aggregate(pipeline).to_list(100)
@@ -144,14 +148,19 @@ async def encyclopedia_type_counts(q: str = "", user: dict = Depends(optional_us
             total += r["count"]
         return {"total": total, "counts": counts}
 
-    return await cached(f"encyclopedia:type-counts:{(q or '').strip().lower()}", 60, _compute)
+    mk = ",".join(split_multi(make))
+    return await cached(f"encyclopedia:type-counts:{(q or '').strip().lower()}:{mk.lower()}", 60, _compute)
 
 
 @router.get("/encyclopedia/make-counts")
-async def encyclopedia_make_counts(q: str = "", user: dict = Depends(optional_user)):
+async def encyclopedia_make_counts(q: str = "", type: str = "", user: dict = Depends(optional_user)):
     async def _compute():
+        match = _search_filter(q)
+        types = split_multi(type)
+        if types:
+            match["vehicle_type"] = types[0] if len(types) == 1 else {"$in": types}
         pipeline = [
-            {"$match": _search_filter(q)},
+            {"$match": match},
             {"$group": {"_id": "$make", "count": {"$sum": 1}}},
         ]
         rows = await db.vehicle_info.aggregate(pipeline).to_list(500)
@@ -162,7 +171,8 @@ async def encyclopedia_make_counts(q: str = "", user: dict = Depends(optional_us
             total += r["count"]
         return {"total": total, "counts": counts}
 
-    return await cached(f"encyclopedia:make-counts:{(q or '').strip().lower()}", 60, _compute)
+    tp = ",".join(split_multi(type))
+    return await cached(f"encyclopedia:make-counts:{(q or '').strip().lower()}:{tp.lower()}", 60, _compute)
 
 
 @router.get("/encyclopedia/{key}")

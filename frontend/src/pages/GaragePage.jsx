@@ -127,13 +127,30 @@ export default function GaragePage() {
   }, []);
 
   const loadCounts = useCallback(
-    async (searchTerm, reqId) => {
+    async (searchTerm, reqId, filters = {}) => {
+      const { type = [], trait = [], paint = [], trim = [], style = [] } = filters;
+      const pp = paintParams(paint);
+      const qs = (skip) => {
+        const p = new URLSearchParams();
+        p.set("q", searchTerm || "");
+        if (skip !== "type" && type.length) p.set("type", type.join(","));
+        if (skip !== "trait" && trait.length) p.set("trait", trait.join(","));
+        if (skip !== "paint") {
+          if (pp.livery) p.set("livery", pp.livery);
+          if (pp.color) p.set("color", pp.color);
+        }
+        if (skip !== "trim" && trim.length) p.set("trim", trim.join(","));
+        if (skip !== "style" && style.length) p.set("style", style.join(","));
+        return p.toString();
+      };
       try {
-        const { data } = await api.get(`/garage/type-counts?q=${encodeURIComponent(searchTerm || "")}`);
+        const { data } = await api.get(`/garage/type-counts?${qs("type")}`);
         if (reqId != null && reqId !== reqRef.current) return; // stale response
         setCounts(data.counts || {});
         setTotal(data.total || 0);
-        if (!searchTerm) setGrandTotal(data.total || 0);
+        if (!searchTerm && type.length === 0 && trait.length === 0 && paint.length === 0 && trim.length === 0 && style.length === 0) {
+          setGrandTotal(data.total || 0);
+        }
       } catch (e) {
         // Guest (401): empty-state CTA. Real failures: show the retry panel, not an empty garage.
         if (e?.response?.status !== 401) setLoadError(true);
@@ -142,21 +159,21 @@ export default function GaragePage() {
         setGrandTotal(0);
       }
       try {
-        const { data } = await api.get(`/garage/livery-counts?q=${encodeURIComponent(searchTerm || "")}`);
+        const { data } = await api.get(`/garage/livery-counts?${qs("paint")}`);
         if (reqId != null && reqId !== reqRef.current) return;
         setLiveryCounts(data.counts || {});
       } catch {
         /* ignore */
       }
       try {
-        const { data } = await api.get(`/garage/color-counts?q=${encodeURIComponent(searchTerm || "")}`);
+        const { data } = await api.get(`/garage/color-counts?${qs("paint")}`);
         if (reqId != null && reqId !== reqRef.current) return;
         setColorCounts(data.counts || {});
       } catch {
         /* ignore */
       }
       try {
-        const { data } = await api.get(`/garage/trait-counts?q=${encodeURIComponent(searchTerm || "")}`);
+        const { data } = await api.get(`/garage/trait-counts?${qs("trait")}`);
         if (reqId != null && reqId !== reqRef.current) return;
         setTraitCounts(data.counts || {});
         setTraitTotal(data.total || 0);
@@ -164,7 +181,7 @@ export default function GaragePage() {
         /* ignore */
       }
       try {
-        const { data } = await api.get(`/garage/trim-counts?q=${encodeURIComponent(searchTerm || "")}`);
+        const { data } = await api.get(`/garage/trim-counts?${qs("trim")}`);
         if (reqId != null && reqId !== reqRef.current) return;
         setTrimCounts(data.counts || {});
         setTrimTotal(data.total || 0);
@@ -172,7 +189,7 @@ export default function GaragePage() {
         /* ignore */
       }
       try {
-        const { data } = await api.get(`/garage/style-counts?q=${encodeURIComponent(searchTerm || "")}`);
+        const { data } = await api.get(`/garage/style-counts?${qs("style")}`);
         if (reqId != null && reqId !== reqRef.current) return;
         setStyleCounts(data.counts || {});
       } catch {
@@ -212,7 +229,7 @@ export default function GaragePage() {
     const id = ++reqRef.current;
     const p = paintParams(filterPaint);
     load(0, filterType, sortBy, debouncedSearch, p.livery, p.color, filterTrait, filterTrim, filterStyle, id);
-    loadCounts(debouncedSearch, id);
+    loadCounts(debouncedSearch, id, { type: filterType, trait: filterTrait, paint: filterPaint, trim: filterTrim, style: filterStyle });
   }, [filterType, sortBy, debouncedSearch, filterPaint, filterTrait, filterTrim, filterStyle, load, loadCounts, reloadKey]);
 
   // Scroll to + highlight a card when arriving from the map ("view in garage").
@@ -313,7 +330,7 @@ export default function GaragePage() {
     try {
       await api.delete(`/garage/${id}`);
       setItems((h) => h.filter((r) => r.id !== id));
-      loadCounts(debouncedSearch);
+      loadCounts(debouncedSearch, null, { type: filterType, trait: filterTrait, paint: filterPaint, trim: filterTrim, style: filterStyle });
       toast.success("Removed from your garage");
     } catch {
       toast.error("Couldn't delete that. Please try again.");

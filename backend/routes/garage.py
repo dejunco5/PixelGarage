@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Depends, Query, Request
 
 from core.db import db
 from core.deps import current_user
-from core.filters import apply_vehicle_filters
+from core.filters import apply_vehicle_filters, facet_match
 from core.ratelimit import enforce_ai_rate
 from models.schemas import CarRecord, NotesUpdate, CollectRequest, OwnedUpdate, SpriteRegenRequest, DetailsUpdate
 from services.ai import strip_data_url, generate_vehicle_blurb
@@ -213,13 +213,17 @@ async def get_garage(
 
 
 @router.get("/garage/style-counts")
-async def garage_style_counts(q: str = "", user: dict = Depends(current_user)):
+async def garage_style_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
+                              color: str = "", trim: str = "", style: str = "",
+                              user: dict = Depends(current_user)):
     """Per-art-style counts across the user's collected ARTWORK (sprite-bearing)."""
-    match = {
+    base = {
         "user_id": user["user_id"],
         "collected": {"$ne": False},
         "sprite_image": {"$nin": [None, ""]},
     }
+    match = facet_match(base, skip="style", type=type, trait=trait, livery=livery,
+                        color=color, trim=trim, style=style)
     sf = _search_filter(q)
     if sf:
         match.update(sf)
@@ -236,9 +240,13 @@ async def garage_style_counts(q: str = "", user: dict = Depends(current_user)):
 
 
 @router.get("/garage/type-counts")
-async def garage_type_counts(q: str = "", user: dict = Depends(current_user)):
-    """Per-vehicle-type counts across the user's collected garage (respects search)."""
-    match = {"user_id": user["user_id"], "collected": {"$ne": False}}
+async def garage_type_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
+                             color: str = "", trim: str = "", style: str = "",
+                             user: dict = Depends(current_user)):
+    """Per-vehicle-type counts across the user's collected garage (respects search + other filters)."""
+    base = {"user_id": user["user_id"], "collected": {"$ne": False}}
+    match = facet_match(base, skip="type", type=type, trait=trait, livery=livery,
+                        color=color, trim=trim, style=style)
     sf = _search_filter(q)
     if sf:
         match.update(sf)
@@ -257,9 +265,13 @@ async def garage_type_counts(q: str = "", user: dict = Depends(current_user)):
 
 
 @router.get("/garage/livery-counts")
-async def garage_livery_counts(q: str = "", user: dict = Depends(current_user)):
-    """Per-livery counts across the user's collected liveried vehicles (respects search)."""
-    match = {"user_id": user["user_id"], "collected": {"$ne": False}, "livery": {"$nin": [None, ""]}}
+async def garage_livery_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
+                               color: str = "", trim: str = "", style: str = "",
+                               user: dict = Depends(current_user)):
+    """Per-livery counts across the user's collected liveried vehicles (respects search + other filters)."""
+    base = {"user_id": user["user_id"], "collected": {"$ne": False}, "livery": {"$nin": [None, ""]}}
+    match = facet_match(base, skip="paint", type=type, trait=trait, livery=livery,
+                        color=color, trim=trim, style=style)
     sf = _search_filter(q)
     if sf:
         match.update(sf)
@@ -278,10 +290,14 @@ async def garage_livery_counts(q: str = "", user: dict = Depends(current_user)):
 
 
 @router.get("/garage/color-counts")
-async def garage_color_counts(q: str = "", user: dict = Depends(current_user)):
-    """Per-color counts across the user's collected vehicles (respects search)."""
-    match = {"user_id": user["user_id"], "collected": {"$ne": False},
-             "color": {"$nin": [None, "", "Unknown", "unknown", "N/A", "n/a"]}}
+async def garage_color_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
+                              color: str = "", trim: str = "", style: str = "",
+                              user: dict = Depends(current_user)):
+    """Per-color counts across the user's collected vehicles (respects search + other filters)."""
+    base = {"user_id": user["user_id"], "collected": {"$ne": False},
+            "color": {"$nin": [None, "", "Unknown", "unknown", "N/A", "n/a"]}}
+    match = facet_match(base, skip="paint", type=type, trait=trait, livery=livery,
+                        color=color, trim=trim, style=style)
     sf = _search_filter(q)
     if sf:
         match.update(sf)
@@ -295,9 +311,13 @@ async def garage_color_counts(q: str = "", user: dict = Depends(current_user)):
 
 
 @router.get("/garage/trait-counts")
-async def garage_trait_counts(q: str = "", user: dict = Depends(current_user)):
-    """Per-trait counts across the user's collected traited vehicles (respects search)."""
-    match = {"user_id": user["user_id"], "collected": {"$ne": False}, "traits": {"$exists": True, "$ne": []}}
+async def garage_trait_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
+                              color: str = "", trim: str = "", style: str = "",
+                              user: dict = Depends(current_user)):
+    """Per-trait counts across the user's collected traited vehicles (respects search + other filters)."""
+    base = {"user_id": user["user_id"], "collected": {"$ne": False}, "traits": {"$exists": True, "$ne": []}}
+    match = facet_match(base, skip="trait", type=type, trait=trait, livery=livery,
+                        color=color, trim=trim, style=style)
     sf = _search_filter(q)
     if sf:
         match.update(sf)
@@ -312,10 +332,14 @@ async def garage_trait_counts(q: str = "", user: dict = Depends(current_user)):
 
 
 @router.get("/garage/trim-counts")
-async def garage_trim_counts(q: str = "", user: dict = Depends(current_user)):
-    """Per-trim counts across the user's collected vehicles that have a trim (respects search)."""
-    match = {"user_id": user["user_id"], "collected": {"$ne": False},
-             "trim": {"$nin": [None, "", "Unknown", "unknown", "N/A", "n/a"]}}
+async def garage_trim_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
+                             color: str = "", trim: str = "", style: str = "",
+                             user: dict = Depends(current_user)):
+    """Per-trim counts across the user's collected vehicles that have a trim (respects search + other filters)."""
+    base = {"user_id": user["user_id"], "collected": {"$ne": False},
+            "trim": {"$nin": [None, "", "Unknown", "unknown", "N/A", "n/a"]}}
+    match = facet_match(base, skip="trim", type=type, trait=trait, livery=livery,
+                        color=color, trim=trim, style=style)
     sf = _search_filter(q)
     if sf:
         match.update(sf)
