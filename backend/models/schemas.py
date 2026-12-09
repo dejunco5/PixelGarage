@@ -62,6 +62,7 @@ class CarRecord(BaseModel):
     user_id: Optional[str] = None
     user_name: Optional[str] = None
     user_picture: Optional[str] = None
+    user_avatar_frame: Optional[str] = None
     vehicle_type: Optional[str] = "Car"
     make: str
     model: str

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, useMap } from "react-leaflet";
 import { MapPin, User, Trash2, Loader2, Flag } from "lucide-react";
 import api, { API, mediaUrl } from "@/lib/api";
+import { FRAME_CLASS } from "@/lib/frames";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
@@ -266,10 +267,10 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
                 <img
                   src={mediaUrl(item.user_picture)}
                   alt="driver"
-                  className="h-11 w-11 shrink-0 rounded-full object-cover"
+                  className={`h-11 w-11 shrink-0 rounded-full object-cover ${FRAME_CLASS[item.user_avatar_frame] || ""}`}
                 />
               ) : (
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary ${FRAME_CLASS[item.user_avatar_frame] || ""}`}>
                   <User className="h-6 w-6" />
                 </span>
               )}

@@ -254,10 +254,12 @@ async def update_profile(req: ProfileUpdate, user: dict = Depends(current_user))
             propagate["user_name"] = updates["name"]
         if "picture" in updates:
             propagate["user_picture"] = updates["picture"]
+        if "avatar_frame" in updates:
+            propagate["user_avatar_frame"] = updates["avatar_frame"]
         if propagate:
-            await db.car_records.update_many(
-                {"user_id": user["user_id"]}, {"$set": propagate}
-            )
+            uid = user["user_id"]
+            await db.car_records.update_many({"user_id": uid}, {"$set": propagate})
+            await db.routes.update_many({"user_id": uid}, {"$set": propagate})
         # Remove the replaced avatar file — only if it was this user's own upload.
         old_pic = user.get("picture")
         if "picture" in updates and old_pic and old_pic != updates["picture"]:

@@ -357,6 +357,7 @@ async def _process_scan(job_id: str, user: dict, req_data: dict, api_key: Option
             user_id=user["user_id"],
             user_name=user.get("name") or user.get("email"),
             user_picture=user.get("picture"),
+            user_avatar_frame=user.get("avatar_frame"),
             vehicle_type=vtype if is_vehicle else "None",
             make=str(car.get("make", "Unknown")),
             model=str(car.get("model", "Unknown")),

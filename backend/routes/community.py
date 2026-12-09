@@ -554,43 +554,45 @@ async def _compute_leaderboard_rows(user):
     collectors = await db.car_records.aggregate([
         {"$match": {**known, "user_id": {"$ne": None}}},
         {"$group": {"_id": "$user_id", "value": {"$sum": 1},
-                    "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}}},
+                    "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}, "avatar_frame": {"$first": "$user_avatar_frame"}}},
         {"$sort": {"value": -1}},
     ]).to_list(5000)
 
     explorers = await db.routes.aggregate([
         {"$match": {**route_filter(user), "user_id": {"$ne": None}}},
         {"$group": {"_id": "$user_id", "value": {"$sum": "$distance_km"},
-                    "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}}},
+                    "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}, "avatar_frame": {"$first": "$user_avatar_frame"}}},
         {"$sort": {"value": -1}},
     ]).to_list(5000)
 
     diverse = await db.car_records.aggregate([
         {"$match": {**known, "user_id": {"$ne": None}, "make": {"$nin": _UNKNOWN}}},
         {"$group": {"_id": "$user_id", "makes": {"$addToSet": "$make"},
-                    "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}}},
-        {"$project": {"value": {"$size": "$makes"}, "name": 1, "picture": 1}},
+                    "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}, "avatar_frame": {"$first": "$user_avatar_frame"}}},
+        {"$project": {"value": {"$size": "$makes"}, "name": 1, "picture": 1, "avatar_frame": 1}},
         {"$sort": {"value": -1}},
     ]).to_list(5000)
 
     spotters = await db.car_records.aggregate([
         {"$match": {**known, "user_id": {"$ne": None}, "livery": {"$nin": [None, ""]}}},
         {"$group": {"_id": "$user_id", "value": {"$sum": 1},
-                    "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}}},
+                    "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}, "avatar_frame": {"$first": "$user_avatar_frame"}}},
         {"$sort": {"value": -1}},
     ]).to_list(5000)
 
     users = await db.users.find(
-        user_filter(user), {"_id": 0, "user_id": 1, "name": 1, "picture": 1,
+        user_filter(user), {"_id": 0, "user_id": 1, "name": 1, "picture": 1, "avatar_frame": 1,
                             "earned_badges": 1, "total_quests_completed": 1}
     ).to_list(2000)
     champs = sorted(
         ({"_id": u.get("user_id"), "name": u.get("name"), "picture": u.get("picture"),
+          "avatar_frame": u.get("avatar_frame"),
           "value": len(u.get("earned_badges") or [])} for u in users),
         key=lambda x: x["value"], reverse=True,
     )
     questers = sorted(
         ({"_id": u.get("user_id"), "name": u.get("name"), "picture": u.get("picture"),
+          "avatar_frame": u.get("avatar_frame"),
           "value": int(u.get("total_quests_completed") or 0)} for u in users),
         key=lambda x: x["value"], reverse=True,
     )
@@ -606,6 +608,7 @@ def _fmt_lb(row, rounding=False):
         "user_id": row["_id"],
         "name": row.get("name") or "Anon",
         "picture": row.get("picture"),
+        "avatar_frame": row.get("avatar_frame"),
         "value": round(row.get("value") or 0, 1) if rounding else (row.get("value") or 0),
     }
 
@@ -656,7 +659,7 @@ async def seasonal_leaderboard(user: dict = Depends(optional_user)):
             {"$match": {**route_filter(user), "user_id": {"$ne": None},
                         "created_at": {"$gte": start_iso, "$lte": end_iso}}},
             {"$group": {"_id": "$user_id", "value": {"$sum": "$distance_km"},
-                        "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}}},
+                        "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}, "avatar_frame": {"$first": "$user_avatar_frame"}}},
             {"$sort": {"value": -1}},
         ]).to_list(5000)
         rounding = True
@@ -666,7 +669,7 @@ async def seasonal_leaderboard(user: dict = Depends(optional_user)):
             {"$match": {**known_filter(user), "user_id": {"$ne": None},
                         "created_at": {"$gte": start_iso, "$lte": end_iso}}},
             {"$group": {"_id": "$user_id", "value": {"$sum": 1},
-                        "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}}},
+                        "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}, "avatar_frame": {"$first": "$user_avatar_frame"}}},
             {"$sort": {"value": -1}},
         ]).to_list(5000)
         rounding = False
@@ -862,7 +865,7 @@ async def top_hearts(limit: int = 6, user: dict = Depends(optional_user)):
 
 _SCENE_PROJ = {
     "_id": 0, "id": 1, "make": 1, "model": 1, "year": 1, "color": 1,
-    "sprite_image": 1, "user_id": 1, "user_name": 1, "user_picture": 1,
+    "sprite_image": 1, "user_id": 1, "user_name": 1, "user_picture": 1, "user_avatar_frame": 1,
     "vehicle_type": 1, "created_at": 1, "bg_mode": 1, "scanned": 1,
 }
 

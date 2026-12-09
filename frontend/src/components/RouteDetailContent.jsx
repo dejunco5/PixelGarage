@@ -6,6 +6,7 @@ import {
   Globe, Lock, EyeOff, User, Radio, MousePointerClick, Upload, Navigation, Download, MapPinned, PenLine, Flag,
 } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
+import { FRAME_CLASS } from "@/lib/frames";
 import { SkeletonCard } from "@/components/Skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
@@ -470,9 +471,9 @@ ${trkpts}
           className="flex items-center gap-2.5"
         >
           {route.user_picture ? (
-            <img src={mediaUrl(route.user_picture)} alt="" className="h-9 w-9 rounded-full object-cover" />
+            <img src={mediaUrl(route.user_picture)} alt="" className={`h-9 w-9 rounded-full object-cover ${FRAME_CLASS[route.user_avatar_frame] || ""}`} />
           ) : (
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/15 text-primary">
+            <span className={`flex h-9 w-9 items-center justify-center rounded-full bg-primary/15 text-primary ${FRAME_CLASS[route.user_avatar_frame] || ""}`}>
               <User className="h-4 w-4" />
             </span>
           )}

@@ -4,6 +4,7 @@ import {
   Route as RouteIcon, Clock, CalendarDays, User, Car, Globe, Lock, EyeOff, MapPinned, Trash2,
 } from "lucide-react";
 import { mediaUrl } from "@/lib/api";
+import { FRAME_CLASS } from "@/lib/frames";
 import RoutePreview from "@/components/RoutePreview";
 import ReactionBar from "@/components/ReactionBar";
 import { RouteTagChips } from "@/components/RouteTags";
@@ -144,9 +145,9 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
             className="mt-auto flex min-w-0 items-center gap-2 pt-1 text-left disabled:cursor-default"
           >
             {r.user_picture ? (
-              <img src={mediaUrl(r.user_picture)} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
+              <img src={mediaUrl(r.user_picture)} alt="" className={`h-8 w-8 shrink-0 rounded-full object-cover ${FRAME_CLASS[r.user_avatar_frame] || ""}`} />
             ) : (
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+              <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary ${FRAME_CLASS[r.user_avatar_frame] || ""}`}>
                 <User className="h-4 w-4" />
               </span>
             )}

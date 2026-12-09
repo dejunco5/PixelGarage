@@ -2,6 +2,14 @@
 
 # Changelog
 
+## 2026-12-09 — Frames show everywhere the avatar appears (web + backend)
+- The equipped avatar frame (glow) now renders wherever a user's avatar shows, not just the profile card: header nav, Feed cards (spotter), Community leaderboards + the "me" row, Route cards, Route detail, and both profile license cards.
+- **Backend**: denormalised `user_avatar_frame` onto `car_records` (CarRecord schema + scan/capture create) and `routes` (trips create + feed returns); propagate on profile save to car_records + routes; surfaced in the feed projection, all 6 leaderboard aggregations + `_fmt_lb`, champs/questers, and seasonal board. `/profile` + public already return `avatar_frame`.
+- **Frontend**: apply `FRAME_CLASS[frame]` glow on both the `<img>` and the icon-fallback `<span>` at every avatar site (FeedCard, Layout header ×2, CommunityPanel rows + me-row, RouteCard, RouteDetailContent).
+- Verified by testing_agent iteration_37 (backend 6/6) + live: admin 'prism' frame persists, leaderboard payload carries avatar_frame, header avatar renders `avatar-frame-prism` glow. Fixed the testing-agent-found HIGH bug where fallback spans (no uploaded picture) missed the glow.
+- Not yet covered (lower-traffic, noted): event check-in/creator avatars and comment-author avatars — can follow if wanted.
+
+
 ## 2026-12-09 — Profile: rebrand, avatars→upload/vehicle, frames, AG licence, rarest-in-details (web + backend)
 - **Licence card**: banner now reads "ART GARAGE" (was PIXELGARAGE); licence numbers start with **AG** (was PG). Applies to private + public profiles.
 - **Avatars**: removed the preset pixel-art avatars and the special-avatar image picker. Avatar is now set via **Upload**, **From my vehicles** (pick a collected vehicle's painted artwork OR its photo — per-image tiles, user chooses), or **Remove**.

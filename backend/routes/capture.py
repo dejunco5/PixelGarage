@@ -91,6 +91,7 @@ async def capture_manual(req: ManualCaptureRequest, request: Request, user: dict
     await db.car_records.delete_many({"user_id": user["user_id"], "collected": False})
     record = CarRecord(
         user_id=user["user_id"], user_name=user.get("name") or user.get("email"), user_picture=user.get("picture"),
+        user_avatar_frame=user.get("avatar_frame"),
         vehicle_type=normalize_vehicle_type(req.vehicle_type), make=fields["make"], model=fields["model"],
         year=fields["year"], trim=fields["trim"], color=fields["color"],
         original_image=f"data:image/jpeg;base64,{stored_b64}", sprite_status="skipped", scanned=False,
