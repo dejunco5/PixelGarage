@@ -402,6 +402,21 @@ export default function MapPage() {
   const visRoutes = mineOnly && myUid ? routes.filter((r) => r.user_id === myUid) : routes;
   const visEvents = mineOnly ? [] : events;
 
+  // Right-edge fade hint for the horizontally-scrollable filter row (mirrors the
+  // community view toggle). Shown while there's more to scroll to the right.
+  const filterRowRef = useRef(null);
+  const [filterFade, setFilterFade] = useState(false);
+  const updateFilterFade = useCallback(() => {
+    const el = filterRowRef.current;
+    if (!el) return;
+    setFilterFade(el.scrollWidth - el.clientWidth - el.scrollLeft > 8);
+  }, []);
+  useEffect(() => {
+    updateFilterFade();
+    window.addEventListener("resize", updateFilterFade);
+    return () => window.removeEventListener("resize", updateFilterFade);
+  }, [updateFilterFade, myUid]);
+
   const nearest = me
     ? [
         ...(showScans ? visScans.map((p) => ({ kind: "scan", id: p.id, lat: p.lat, lng: p.lng, label: `${p.make || ""} ${p.model || ""}`.trim() || "Vehicle" })) : []),
@@ -433,15 +448,20 @@ export default function MapPage() {
         data-testid="map-sticky-controls"
         className="sticky top-[var(--app-header-h)] z-30 -mx-4 mb-8 border-b-2 border-border/60 bg-background/95 px-4 py-3 backdrop-blur-md sm:-mx-8 sm:px-8"
       >
-        <div className="flex max-w-full items-center gap-3 overflow-x-auto font-nunito text-xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>button]:shrink-0 [&>button]:whitespace-nowrap">
+        <div className="relative inline-block max-w-full">
+        <div
+          ref={filterRowRef}
+          onScroll={updateFilterFade}
+          data-testid="map-filter-row"
+          className="inline-flex max-w-full items-center gap-1 overflow-x-auto overscroll-x-contain touch-pan-x rounded-2xl border-2 border-border bg-card p-1 font-fredoka text-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>button]:shrink-0 [&>button]:whitespace-nowrap">
         <button
           data-testid="map-filter-scans"
           onClick={() => setShowScans((v) => !v)}
           aria-pressed={showScans}
-          className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 font-semibold transition-all duration-150 active:scale-95 ${
+          className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 font-semibold transition-colors duration-150 ${
             showScans
-              ? "border-primary/60 bg-primary/10 text-foreground"
-              : "border-border bg-card text-muted-foreground opacity-70 hover:opacity-100"
+              ? "bg-primary/10 text-foreground"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground"
           }`}
         >
           <span
@@ -457,10 +477,10 @@ export default function MapPage() {
           data-testid="map-filter-routes"
           onClick={() => setShowRoutes((v) => !v)}
           aria-pressed={showRoutes}
-          className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 font-semibold transition-all duration-150 active:scale-95 ${
+          className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 font-semibold transition-colors duration-150 ${
             showRoutes
-              ? "border-primary/60 bg-primary/10 text-foreground"
-              : "border-border bg-card text-muted-foreground opacity-70 hover:opacity-100"
+              ? "bg-primary/10 text-foreground"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground"
           }`}
         >
           <span
@@ -476,10 +496,10 @@ export default function MapPage() {
           data-testid="map-filter-events"
           onClick={() => setShowEvents((v) => !v)}
           aria-pressed={showEvents}
-          className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 font-semibold transition-all duration-150 active:scale-95 ${
+          className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 font-semibold transition-colors duration-150 ${
             showEvents
-              ? "border-primary/60 bg-primary/10 text-foreground"
-              : "border-border bg-card text-muted-foreground opacity-70 hover:opacity-100"
+              ? "bg-primary/10 text-foreground"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground"
           }`}
         >
           <span
@@ -496,10 +516,10 @@ export default function MapPage() {
             data-testid="map-filter-mine"
             onClick={() => setMineOnly((v) => !v)}
             aria-pressed={mineOnly}
-            className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 font-semibold transition-all duration-150 active:scale-95 ${
+            className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 font-semibold transition-colors duration-150 ${
               mineOnly
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card text-foreground hover:bg-muted"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground"
             }`}
           >
             <User className="h-3.5 w-3.5" />
@@ -510,15 +530,21 @@ export default function MapPage() {
           data-testid="map-near-me"
           onClick={goNearMe}
           disabled={locating}
-          className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 font-semibold transition-all duration-150 active:scale-95 disabled:opacity-60 ${
+          className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 font-semibold transition-colors duration-150 disabled:opacity-60 ${
             me
-              ? "border-primary bg-primary text-primary-foreground"
-              : "border-border bg-card text-foreground hover:bg-muted"
+              ? "bg-primary text-primary-foreground"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground"
           }`}
         >
           {locating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LocateFixed className="h-3.5 w-3.5" />}
           Near me
         </button>
+        </div>
+        <div
+          aria-hidden
+          data-testid="map-filter-scroll-hint"
+          className={`pointer-events-none absolute inset-y-0 right-0 w-14 rounded-r-2xl bg-gradient-to-l from-card via-card/70 to-transparent transition-opacity duration-200 ${filterFade ? "opacity-100" : "opacity-0"}`}
+        />
         </div>
       </div>
 

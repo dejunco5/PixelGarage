@@ -2855,7 +2855,11 @@ Mirrored the scan progress screen for the render flow, with steps that show/hide
 - Backend: generate_sprite takes an on_stage async callback and emits real stages — reading_style (only with a custom reference), reading_scene (only with 'Scene from reference'), painting, finishing. _make_sprite_later persists each to car_records.sprite_stage; dispatch seeds 'preparing'; completion unsets it. Added sprite_stage to the CarRecord response model so GET /garage/{id} exposes it to the poller. Verified real stage order: reading_style→reading_scene→painting→finishing.
 - Frontend: new RenderProgressOverlay.jsx mirrors ProcessingOverlay (same cozy card + stepper + progress bar). MakeSpriteButton now shows it while rendering, reading the live sprite_stage from its existing poll and computing the visible steps from the user's selections (reference style / reference scene steps appear only when used). Used by the scan Render step and the garage photo-only render.
 - Fixed: the progress-screen accent font felt too big under Share Tech Mono — reduced the title text-3xl→text-2xl and steps text-xl→text-base on both the scan ProcessingOverlay and the new RenderProgressOverlay.
-- Verified: backend real stage-order test (TEST_GEMINI_API_KEY), eslint clean, app loads, and a standalone visual preview confirming sizing + conditional steps. ### 2026-12-09 — Home page audit tweaks
+- Verified: backend real stage-order test (TEST_GEMINI_API_KEY), eslint clean, app loads, and a standalone visual preview confirming sizing + conditional steps. ### 2026-12-09 — Map filter row restyle
+- Reformatted the map filter pills (Scans/Routes/Events/Mine/Near me) into a single rounded-2xl bordered segmented control matching the community Feed/Discover/Events toggle, with a right-edge scroll-fade hint; kept the colored legend dots.
+- Added `overscroll-x-contain` + `touch-pan-x` to the row so horizontal scrolling no longer triggers vertical page scroll or pull-to-refresh.
+
+### 2026-12-09 — Home page audit tweaks
 - Daily Quest box: the two reminder lines (reroll hint + streak footer) were different sizes (`text-[11px]` vs `text-xs`) with an awkward `mt-1`. Unified both to `text-[11px]` and grouped them with even `space-y-1` spacing.
 - Home CTA cards (Scan a ride / Track a route / Host an event): moved the icon onto the same row as the tag + title (was stacked above) to save vertical space.
 
