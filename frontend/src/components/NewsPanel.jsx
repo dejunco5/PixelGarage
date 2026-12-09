@@ -130,14 +130,7 @@ export default function NewsPanel() {
 
   return (
     <div data-testid="news-panel">
-      <div className="mb-4 flex items-center gap-2">
-        <h2 className="font-fredoka text-xl font-bold text-foreground">Vehicle news</h2>
-      </div>
-
       <div className="mb-4 flex w-full flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <FilterSortMenu testid="news-filter-sort" activeCount={activeCount} sections={newsSections} />
-        </div>
         <div className="w-full">
           <SearchBox
             value={search}
@@ -146,6 +139,9 @@ export default function NewsPanel() {
             inputTestid="news-search-input"
             clearTestid="news-search-clear"
           />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <FilterSortMenu testid="news-filter-sort" activeCount={activeCount} sections={newsSections} />
         </div>
       </div>
 

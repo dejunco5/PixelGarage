@@ -2,6 +2,10 @@
 
 # Changelog
 
+## 2026-12-09 — Community page tweaks (web)
+- News tab: removed the redundant "Vehicle news" heading (the tab is already labelled News).
+- Feed and News tabs: moved the search box above the Filter & Sort control (Feed order is now Category → Search → Filter & Sort).
+
 ## 2026-12-09 — UI consistency pass (web)
 - Adopted the standard PageHeader on Admin and Route-record pages (removed their hand-rolled copies). Kept the deliberate exceptions: Encyclopedia/Route detail pages (heading is the item name + hero/back-link) and the public profile (driver-license card, matching the owner profile).
 - Formalized the pill button tier with a tokenized `.btn-pill-cozy` class and documented the rule (chunky rounded-xl for primary/structural actions, rounded-full pills for compact contextual actions). Replaced hand-rolled share / view-on-map pill strings with the token.

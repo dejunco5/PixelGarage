@@ -622,23 +622,6 @@ export default function FeedPage() {
               options={CATEGORY_OPTIONS}
               counts={{ vehicles: total, routes: feedRouteCount }}
             />
-            {category === "vehicles" ? (
-              <div className="sm:ml-auto">
-              <FilterSortMenu
-                testid="feed-filter-sort"
-                activeCount={(followingOnly ? 1 : 0) + filterType.length + filterTrait.length + paintActive(filterPaint) + filterTrim.length + filterStyle.length + (filterScene !== "all" ? 1 : 0)}
-                sections={feedVehicleSections}
-              />
-              </div>
-            ) : category === "routes" ? (
-              <div className="sm:ml-auto">
-              <FilterSortMenu
-                testid="feed-routes-filter-sort"
-                activeCount={(followingOnly ? 1 : 0) + routeSource.length + routeTag.length}
-                sections={feedRouteSections}
-              />
-              </div>
-            ) : null}
           </div>
           {category !== "events" && (
             <div className="w-full">
@@ -663,6 +646,23 @@ export default function FeedPage() {
               )}
             </div>
           )}
+          {category === "vehicles" ? (
+            <div>
+              <FilterSortMenu
+                testid="feed-filter-sort"
+                activeCount={(followingOnly ? 1 : 0) + filterType.length + filterTrait.length + paintActive(filterPaint) + filterTrim.length + filterStyle.length + (filterScene !== "all" ? 1 : 0)}
+                sections={feedVehicleSections}
+              />
+            </div>
+          ) : category === "routes" ? (
+            <div>
+              <FilterSortMenu
+                testid="feed-routes-filter-sort"
+                activeCount={(followingOnly ? 1 : 0) + routeSource.length + routeTag.length}
+                sections={feedRouteSections}
+              />
+            </div>
+          ) : null}
         </div>
       </div>
 
