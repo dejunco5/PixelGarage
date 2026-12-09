@@ -65,7 +65,7 @@ export default function LocationPicker({
             type="button"
             data-testid="use-my-location"
             onClick={useMyLocation}
-            className="btn-primary-cozy flex items-center gap-2 px-3 py-2 text-sm"
+            className="btn-ghost-cozy flex items-center gap-2 px-3 py-2 text-sm"
           >
             <LocateFixed className="h-3.5 w-3.5" /> Use my location
           </button>

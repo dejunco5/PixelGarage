@@ -39,7 +39,6 @@ export default function SpotDateTime({ source, setSource, value, onChange, photo
     <div data-testid="spot-datetime" className="card-cozy mt-5 p-4">
       <div className="flex items-center gap-2 font-fredoka text-base font-semibold text-foreground">
         <CalendarClock className="h-4 w-4 text-primary" /> Spot date &amp; time
-        <span className="font-nunito text-sm font-normal text-muted-foreground">(optional)</span>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         {OPTIONS.map(({ id, label, Icon, disabled }) => {

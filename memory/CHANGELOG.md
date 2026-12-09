@@ -2,7 +2,11 @@
 
 # Changelog
 
-## 2026-12-09 — Fix: frames missing on community cards (backfill)
+## 2026-12-09 — Capture screen tweaks (web)
+- Removed "(optional)" from the "Spot date & time" heading — a value (defaulting to "Now") is always saved.
+- "Use my location" changed from filled primary (btn-primary-cozy) to ghost (btn-ghost-cozy) so it no longer reads as pre-selected/active; now matches the sibling "Choose on map" action.
+
+
 - Root cause: records created before the frame-snapshot code shipped had no `user_avatar_frame`, and there was no backfill — so the owner's community/feed/route cards showed no glow even with a frame equipped. Header showed it (reads live user), cards did not (read the stale denormalized snapshot).
 - Fix: added `/app/backend/scripts/backfill_avatar_frames.py` (safe, idempotent, per-user $set, no deletes) and ran it on the preview DB — stamps each user's current `avatar_frame` onto their car_records/routes/event_checkins (`user_avatar_frame`) and events (`creator_avatar_frame`).
 - Verified (testing_agent iter39, web): feed returns `user_avatar_frame`; dejunco5's F-150 card avatar now carries `avatar-ring-owner`; 4/4 backend tests pass.
