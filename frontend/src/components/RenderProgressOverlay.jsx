@@ -13,7 +13,7 @@ const STEP_DEFS = {
 
 // Mirrors ProcessingOverlay (the scan screen). `steps` is the ordered list of
 // stage keys that apply to this render; `stage` is the current backend stage.
-export default function RenderProgressOverlay({ steps, stage = "preparing", failed = false, errorMsg, onRetry }) {
+export default function RenderProgressOverlay({ steps, stage = "preparing", failed = false, errorMsg, onRetry, onCancel, cancelling = false }) {
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
     if (failed) return;
@@ -119,6 +119,21 @@ export default function RenderProgressOverlay({ steps, stage = "preparing", fail
           />
         </div>
       </div>
+
+      {!failed && onCancel && (
+        <div className="mt-4 flex justify-center">
+          <button
+            type="button"
+            data-testid="render-cancel-btn"
+            onClick={onCancel}
+            disabled={cancelling}
+            className="flex items-center gap-2 rounded-full border-2 border-border px-5 py-2 font-fredoka text-sm font-semibold text-muted-foreground transition-colors hover:border-destructive hover:text-destructive disabled:opacity-60"
+          >
+            {cancelling ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
+            {cancelling ? "Cancelling…" : "Cancel render"}
+          </button>
+        </div>
+      )}
 
       {failed && (
         <div className="mt-4 flex flex-col items-start gap-3">

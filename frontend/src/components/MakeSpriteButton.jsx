@@ -19,6 +19,7 @@ export default function MakeSpriteButton({
   const navigate = useNavigate();
   const [busy, setBusy] = useState(item.sprite_status === "generating");
   const [stage, setStage] = useState(item.sprite_stage || "preparing");
+  const [cancelling, setCancelling] = useState(false);
   const timer = useRef(null);
   const alive = useRef(true);
 
@@ -104,8 +105,27 @@ export default function MakeSpriteButton({
     }
   };
 
+  const cancel = async () => {
+    setCancelling(true);
+    clearTimeout(timer.current);
+    try {
+      await api.post(`/garage/${item.id}/sprite/cancel`);
+    } catch { /* best effort */ }
+    if (!alive.current) return;
+    setCancelling(false);
+    setBusy(false);
+    toast("Render cancelled.");
+  };
+
   if (busy) {
-    return <RenderProgressOverlay steps={steps} stage={stage} />;
+    return (
+      <RenderProgressOverlay
+        steps={steps}
+        stage={stage}
+        onCancel={cancel}
+        cancelling={cancelling}
+      />
+    );
   }
 
   return (

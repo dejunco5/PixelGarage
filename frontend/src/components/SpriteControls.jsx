@@ -6,6 +6,7 @@ import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import BackgroundPicker from "@/components/BackgroundPicker";
 import StylePicker from "@/components/StylePicker";
+import RenderProgressOverlay from "@/components/RenderProgressOverlay";
 import { getLastBackground, setLastBackground, setLastStyle } from "@/lib/bgRecents";
 import {
   Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter,
@@ -36,15 +37,22 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
   const [strength, setStrength] = useState(60);
   const [paletteSource, setPaletteSource] = useState("original");
   const [hint, setHint] = useState("");
+  const [stage, setStage] = useState("preparing");
+  const [cancelling, setCancelling] = useState(false);
   const timer = useRef(null);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; clearTimeout(timer.current); }, []);
+
+  const hasRef = !!styleRef;
+  const refScene = hasRef && bg?.mode === "ref_scene";
+  const steps = ["preparing", hasRef && "reading_style", refScene && "reading_scene", "painting", "finishing"].filter(Boolean);
 
   const poll = (n = 0) => {
     timer.current = setTimeout(async () => {
       if (!alive.current) return;
       try {
         const { data } = await api.get(`/garage/${item.id}`);
+        if (data.sprite_stage) setStage(data.sprite_stage);
         if (data.sprite_image) {
           setBusy(false);
           toast.success("Your new artwork is ready!");
@@ -81,6 +89,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
 
   const regenerate = async () => {
     setOpen(false);
+    setStage("preparing");
     setBusy(true);
     setLastBackground(bg);
     if (style !== "custom") setLastStyle(style);
@@ -109,6 +118,16 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
     }
   };
 
+  const cancelRender = async () => {
+    setCancelling(true);
+    clearTimeout(timer.current);
+    try { await api.post(`/garage/${item.id}/sprite/cancel`); } catch { /* best effort */ }
+    if (!alive.current) return;
+    setCancelling(false);
+    setBusy(false);
+    toast("Render cancelled.");
+  };
+
   const remove = async () => {
     setRemoving(true);
     try {
@@ -125,6 +144,11 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
   const disabled = busy || removing;
   return (
     <>
+      {busy ? (
+        <div className="mt-4">
+          <RenderProgressOverlay steps={steps} stage={stage} onCancel={cancelRender} cancelling={cancelling} />
+        </div>
+      ) : (
       <div data-testid="sprite-controls" className="mt-4 flex flex-wrap items-center justify-center gap-3">
         <button
           type="button"
@@ -133,8 +157,8 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
           disabled={disabled}
           className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-60"
         >
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
-          {busy ? "Regenerating…" : "Regenerate artwork"}
+          <Wand2 className="h-4 w-4" />
+          Regenerate artwork
         </button>
         <button
           type="button"
@@ -147,6 +171,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
           Remove artwork
         </button>
       </div>
+      )}
 
       <Drawer open={open} onOpenChange={setOpen}>
         <DrawerContent data-testid="regenerate-drawer" className="max-h-[90dvh] font-nunito">

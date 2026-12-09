@@ -27,6 +27,11 @@ _AI_SEMAPHORE = DistSem("ai", int(os.environ.get("AI_MAX_CONCURRENCY", "6")))
 logger = logging.getLogger(__name__)
 
 
+class RenderCancelled(Exception):
+    """Raised by a generate_sprite stage callback when the user cancels a render."""
+
+
+
 def _is_quota_error(err: str) -> bool:
     e = (err or "").lower()
     return any(k in e for k in ("budget", "quota", "resource_exhausted", "resource exhausted", "429", "exceeded"))
@@ -848,9 +853,12 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
 
     async def _stage(name):
         # Report pipeline progress so the client can show a real multi-step screen.
+        # The callback may raise RenderCancelled to abort (user cancelled) — let it through.
         if on_stage:
             try:
                 await on_stage(name)
+            except RenderCancelled:
+                raise
             except Exception:
                 pass
 

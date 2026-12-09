@@ -1,6 +1,7 @@
 from typing import List, Optional
 import re
 import base64
+import uuid
 
 from fastapi import APIRouter, HTTPException, Depends, Query, Request
 
@@ -432,9 +433,9 @@ async def _make_sprite_later(doc: dict, user: dict, api_key: Optional[str],
                              background: Optional[dict] = None, user_hint: Optional[str] = None,
                              style: Optional[str] = None, style_ref_b64: Optional[str] = None,
                              render_mode: str = "faithful", style_strength: Optional[int] = None,
-                             palette_source: str = "original"):
+                             palette_source: str = "original", gen_id: Optional[str] = None):
     from datetime import datetime, timezone
-    from services.ai import generate_sprite
+    from services.ai import generate_sprite, RenderCancelled
     from services.gemini_client import ImageBillingRequired, UserKeyProblem
     from services.storage import load_bytes_mime_sync
     rid, uid = doc["id"], user["user_id"]
@@ -443,7 +444,14 @@ async def _make_sprite_later(doc: dict, user: dict, api_key: Optional[str],
     status, sprite_url, sprite_error = "failed", None, None
 
     async def _on_stage(name):
-        await db.car_records.update_one({"id": rid, "user_id": uid}, {"$set": {"sprite_stage": name}})
+        # Stage update is conditional on the generation token: if it no longer
+        # matches (the user cancelled, or a newer render superseded this one),
+        # abort by raising RenderCancelled so we don't do the costly image gen.
+        res = await db.car_records.update_one(
+            {"id": rid, "user_id": uid, "sprite_gen_id": gen_id},
+            {"$set": {"sprite_stage": name}})
+        if res.matched_count == 0:
+            raise RenderCancelled()
 
     try:
         loaded = await asyncio.to_thread(load_bytes_mime_sync, doc.get("original_image"))
@@ -458,6 +466,8 @@ async def _make_sprite_later(doc: dict, user: dict, api_key: Optional[str],
                 fresh = await db.car_records.find_one({"id": rid, "user_id": uid}, {"_id": 0, "collected": 1}) or {}
                 sprite_url = await store_if(fresh.get("collected"), f"sprites/{uid}", sprite["sprite"])
                 status = "ok"
+    except RenderCancelled:
+        return  # user cancelled — the cancel endpoint already restored the record
     except UserKeyProblem as kp:
         status, sprite_error = "key_problem", str(kp)
     except ImageBillingRequired:
@@ -471,7 +481,10 @@ async def _make_sprite_later(doc: dict, user: dict, api_key: Optional[str],
     if sprite_url:
         update["sprite_image"] = sprite_url
         await db.users.update_one({"user_id": uid}, {"$unset": {"sprites_billing_off": "", "sprites_checked_at": ""}})
-    await db.car_records.update_one({"id": rid, "user_id": uid}, {"$set": update, "$unset": {"sprite_started_at": "", "sprite_stage": ""}})
+    # Only write the result if this render still owns the token (not cancelled/superseded).
+    await db.car_records.update_one(
+        {"id": rid, "user_id": uid, "sprite_gen_id": gen_id},
+        {"$set": update, "$unset": {"sprite_started_at": "", "sprite_stage": "", "sprite_gen_id": ""}})
 
 
 @router.post("/garage/{record_id}/sprite")
@@ -545,8 +558,9 @@ async def make_sprite_later(record_id: str, request: Request, regenerate: bool =
 
     await enforce_ai_rate(user["user_id"], request)
     now = datetime.now(timezone.utc)
+    gen_id = uuid.uuid4().hex
     stale = (now - timedelta(seconds=_SPRITE_STALE_SEC)).isoformat()
-    update = {"$set": {"sprite_status": "generating", "sprite_started_at": now.isoformat(), "sprite_stage": "preparing"}}
+    update = {"$set": {"sprite_status": "generating", "sprite_started_at": now.isoformat(), "sprite_stage": "preparing", "sprite_gen_id": gen_id}}
     if style:
         update["$set"]["art_style"] = style
     # Redraw: clear the current sprite so pollers wait for the fresh one, not the old.
@@ -561,10 +575,32 @@ async def make_sprite_later(record_id: str, request: Request, regenerate: bool =
         if regenerate and doc.get("sprite_image"):
             from services.storage import delete_values
             await delete_values([doc.get("sprite_image")])
-        task = asyncio.create_task(_make_sprite_later(doc, dict(user), api_key, background=background, user_hint=user_hint, style=style, style_ref_b64=style_ref_b64, render_mode=render_mode, style_strength=style_strength, palette_source=palette_source))
+        task = asyncio.create_task(_make_sprite_later(doc, dict(user), api_key, background=background, user_hint=user_hint, style=style, style_ref_b64=style_ref_b64, render_mode=render_mode, style_strength=style_strength, palette_source=palette_source, gen_id=gen_id))
         _SPRITE_TASKS.add(task)
         task.add_done_callback(_SPRITE_TASKS.discard)
     return {"status": "generating"}
+
+
+@router.post("/garage/{record_id}/sprite/cancel")
+async def cancel_sprite(record_id: str, user: dict = Depends(current_user)):
+    """Cancel an in-progress render. Clears the generation token so the running
+    task discards its result (and skips the costly image gen if not started yet),
+    and returns the vehicle to its pre-render state (photo-only)."""
+    doc = await db.car_records.find_one(
+        {"id": record_id, "user_id": user["user_id"]}, {"_id": 0, "sprite_status": 1, "sprite_image": 1})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Record not found")
+    if doc.get("sprite_status") != "generating":
+        return {"status": "not_generating"}
+    set_fields = {"sprite_status": "ok"} if doc.get("sprite_image") else {}
+    unset_fields = {"sprite_gen_id": "", "sprite_stage": "", "sprite_started_at": ""}
+    if not set_fields:
+        unset_fields["sprite_status"] = ""
+    op = {"$unset": unset_fields}
+    if set_fields:
+        op["$set"] = set_fields
+    await db.car_records.update_one({"id": record_id, "user_id": user["user_id"]}, op)
+    return {"status": "cancelled"}
 
 
 @router.patch("/garage/{record_id}/details")
