@@ -101,14 +101,12 @@ export function CreateRadial({ label = "Create", testid = "nav-capture" }) {
                     opacity: open ? 1 : 0,
                     transitionDelay: open ? `${i * 45}ms` : "0ms",
                   }}
-                  className={`absolute left-1/2 top-1/2 flex flex-col items-center gap-1 transition-all duration-200 ${
+                  className={`absolute left-1/2 top-1/2 flex flex-col items-center gap-0.5 rounded-2xl border-2 border-b-4 border-border bg-card px-3 py-2 text-primary shadow-lg transition-all duration-200 active:translate-y-0.5 active:border-b-2 ${
                     open ? "pointer-events-auto" : "pointer-events-none"
                   }`}
                 >
-                  <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-primary shadow-lg transition-transform active:translate-y-0.5 active:border-b-2">
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <span className="whitespace-nowrap rounded-full bg-card/90 px-2 py-0.5 font-fredoka text-[10px] font-bold text-foreground shadow-sm">
+                  <Icon className="h-5 w-5" />
+                  <span className="whitespace-nowrap font-fredoka text-[10px] font-bold text-foreground">
                     {short}
                   </span>
                 </button>
