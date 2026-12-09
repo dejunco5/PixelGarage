@@ -2,6 +2,10 @@
 
 # Changelog
 
+## 2026-12-09 — Create radial: labels + blur backdrop (web)
+- Renamed the bottom "Create" button and desktop dropdown button to "New"; renamed the vehicle radial label to "Capture".
+- Added a gentle blur/dim backdrop below the New button and radial icons that obscures the rest of the nav bar + screen bottom and fades out above the icons. Implemented by portaling the blur + "+"/arc cluster to document.body (the nav's own backdrop-blur stacking context prevented an in-nav blur from covering the whole bar); a spacer preserves bar layout. Added short text labels (Capture/Route/Event) under each radial icon.
+
 ## 2026-12-09 — Mobile create radial redesign (web)
 - Replaced the stacked full-width labeled pills + dark backdrop with small circular icon-only buttons arranged in a semi-circle above the "+" create button. Removed the black/blur overlay (now an invisible tap-to-close catcher). Desktop Create dropdown unchanged.
 

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { Camera, Route as RouteIcon, CalendarPlus, Plus } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -7,7 +8,7 @@ import { markScrollTop } from "@/lib/scrollIntent";
 
 // The three create actions, shared by the mobile radial and the desktop dropdown.
 export const CREATE_OPTIONS = [
-  { id: "vehicle", label: "Capture a vehicle", short: "Vehicle", Icon: Camera },
+  { id: "vehicle", label: "Capture a vehicle", short: "Capture", Icon: Camera },
   { id: "route", label: "Log a route", short: "Route", Icon: RouteIcon },
   { id: "event", label: "Host an event", short: "Event", Icon: CalendarPlus },
 ];
@@ -49,59 +50,87 @@ export function CreateRadial({ label = "Create", testid = "nav-capture" }) {
     { dx: 72, dy: -58 },
   ];
 
+  const maskFade = "linear-gradient(to top, #000 0%, #000 34%, transparent 92%)";
+
   return (
-    <div className="relative flex flex-1 flex-col items-center">
-      {open && (
-        <button
-          type="button"
-          aria-label="Close create menu"
-          data-testid="create-radial-backdrop"
-          onClick={() => setOpen(false)}
-          className="fixed inset-0 z-40 bg-transparent"
-        />
-      )}
-
-      <div className="relative z-50 -mt-6">
-        {CREATE_OPTIONS.map(({ id, label: optLabel, short, Icon }, i) => (
-          <button
-            key={id}
-            type="button"
-            data-testid={`create-opt-${id}`}
-            onClick={() => choose(id)}
-            aria-label={optLabel}
-            style={{
-              transform: open
-                ? `translate(calc(-50% + ${ARC[i].dx}px), calc(-50% + ${ARC[i].dy}px)) scale(1)`
-                : "translate(-50%, -50%) scale(0.3)",
-              opacity: open ? 1 : 0,
-              transitionDelay: open ? `${i * 45}ms` : "0ms",
-            }}
-            className={`absolute left-1/2 top-1/2 flex flex-col items-center gap-1 transition-all duration-200 ${
-              open ? "pointer-events-auto" : "pointer-events-none"
-            }`}
-          >
-            <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-primary shadow-lg transition-transform active:translate-y-0.5 active:border-b-2">
-              <Icon className="h-5 w-5" />
-            </span>
-            <span className="whitespace-nowrap rounded-full bg-card/90 px-2 py-0.5 font-fredoka text-[10px] font-bold text-foreground shadow-sm">
-              {short}
-            </span>
-          </button>
-        ))}
-
-        <button
-          type="button"
-          data-testid={`bottom-${testid}`}
-          aria-expanded={open}
-          aria-label="Create"
-          onClick={() => setOpen((o) => !o)}
-          className="relative flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-card bg-primary text-primary-foreground shadow-lg transition-transform duration-150 active:scale-95"
-        >
-          <Plus className={`h-7 w-7 transition-transform duration-200 ${open ? "rotate-45" : ""}`} />
-        </button>
+    <>
+      {/* Reserve the center slot so the bar's other tabs stay evenly spaced.
+          The real "+" button is rendered in the portal below so it can sit
+          above the blur overlay. */}
+      <div className="flex flex-1 flex-col items-center gap-0.5 py-2" aria-hidden="true">
+        <span className="h-8 w-full max-w-[3.5rem]" />
+        <span className="font-fredoka text-[11px] font-semibold text-transparent">New</span>
       </div>
-      <span className="pb-1.5 font-fredoka text-[11px] font-semibold text-primary">{label}</span>
-    </div>
+
+      {createPortal(
+        <div className="md:hidden">
+          {open && (
+            <button
+              type="button"
+              aria-label="Close create menu"
+              data-testid="create-radial-backdrop"
+              onClick={() => setOpen(false)}
+              className="fixed inset-0 z-[54] bg-transparent"
+            />
+          )}
+
+          {open && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none fixed inset-x-0 bottom-0 z-[55] h-64 bg-background/25 backdrop-blur-md"
+              style={{ WebkitMaskImage: maskFade, maskImage: maskFade }}
+            />
+          )}
+
+          <div
+            className={`fixed bottom-0 left-1/2 flex -translate-x-1/2 flex-col items-center transition-[z-index] ${open ? "z-[60]" : "z-50"}`}
+            style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+          >
+            <div className="relative -mt-6">
+              {CREATE_OPTIONS.map(({ id, label: optLabel, short, Icon }, i) => (
+                <button
+                  key={id}
+                  type="button"
+                  data-testid={`create-opt-${id}`}
+                  onClick={() => choose(id)}
+                  aria-label={optLabel}
+                  style={{
+                    transform: open
+                      ? `translate(calc(-50% + ${ARC[i].dx}px), calc(-50% + ${ARC[i].dy}px)) scale(1)`
+                      : "translate(-50%, -50%) scale(0.3)",
+                    opacity: open ? 1 : 0,
+                    transitionDelay: open ? `${i * 45}ms` : "0ms",
+                  }}
+                  className={`absolute left-1/2 top-1/2 flex flex-col items-center gap-1 transition-all duration-200 ${
+                    open ? "pointer-events-auto" : "pointer-events-none"
+                  }`}
+                >
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-primary shadow-lg transition-transform active:translate-y-0.5 active:border-b-2">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <span className="whitespace-nowrap rounded-full bg-card/90 px-2 py-0.5 font-fredoka text-[10px] font-bold text-foreground shadow-sm">
+                    {short}
+                  </span>
+                </button>
+              ))}
+
+              <button
+                type="button"
+                data-testid={`bottom-${testid}`}
+                aria-expanded={open}
+                aria-label="Create"
+                onClick={() => setOpen((o) => !o)}
+                className="relative flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-card bg-primary text-primary-foreground shadow-lg transition-transform duration-150 active:scale-95"
+              >
+                <Plus className={`h-7 w-7 transition-transform duration-200 ${open ? "rotate-45" : ""}`} />
+              </button>
+            </div>
+            <span className="pb-1.5 font-fredoka text-[11px] font-semibold text-primary">{label}</span>
+          </div>
+        </div>,
+        document.body
+      )}
+    </>
   );
 }
 
@@ -124,7 +153,7 @@ export function DesktopCreateMenu() {
         }`}
       >
         <Plus className="h-5 w-5" />
-        <span>Create</span>
+        <span>New</span>
       </button>
 
       {open && (
