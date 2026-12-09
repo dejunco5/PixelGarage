@@ -401,35 +401,32 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
           </div>
         )}
 
-        {!isGuest && item.original_image && (
-          <div className="mt-3 flex flex-wrap items-center gap-3" data-testid="info-save-row">
-            <ShareImageButton
-              src={mediaUrl(item.original_image)}
-              filename={vehicleFilename(item, "photo", "jpg")}
-              name={`${item.make} ${item.model}`.trim() || "my vehicle"}
-              label="Share photo"
-              testid="info-share-photo-btn"
-              iconClassName="h-3.5 w-3.5"
-              className="flex items-center gap-1.5 rounded-full border-2 border-b-4 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
-            />
-          </div>
-        )}
-
-        {((hasSprite && !isGuest) || (flags && (flags.rarest || flags.top_liked))) && (
-          <div className="mt-3 flex items-center justify-between gap-2">
-            {hasSprite && !isGuest ? (
-              <ShareSpriteButton
-                recordId={item.id}
-                make={item.make}
-                model={item.model}
-                label="Share artwork"
-                testid="info-share-btn"
-                iconClassName="h-3.5 w-3.5"
-                className="flex items-center gap-1.5 rounded-full border-2 border-b-4 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
-              />
-            ) : (
-              <span />
-            )}
+        {((!isGuest && (item.original_image || hasSprite)) || (flags && (flags.rarest || flags.top_liked))) && (
+          <div className="mt-3 flex items-center justify-between gap-2" data-testid="info-save-row">
+            <div className="flex flex-wrap items-center gap-2">
+              {hasSprite && !isGuest && (
+                <ShareSpriteButton
+                  recordId={item.id}
+                  make={item.make}
+                  model={item.model}
+                  label="Share artwork"
+                  testid="info-share-btn"
+                  iconClassName="h-3.5 w-3.5"
+                  className="flex items-center gap-1.5 rounded-full border-2 border-b-4 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+                />
+              )}
+              {!isGuest && item.original_image && (
+                <ShareImageButton
+                  src={mediaUrl(item.original_image)}
+                  filename={vehicleFilename(item, "photo", "jpg")}
+                  name={`${item.make} ${item.model}`.trim() || "my vehicle"}
+                  label="Share photo"
+                  testid="info-share-photo-btn"
+                  iconClassName="h-3.5 w-3.5"
+                  className="flex items-center gap-1.5 rounded-full border-2 border-b-4 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+                />
+              )}
+            </div>
             {flags && (flags.rarest || flags.top_liked) ? (
               <SpotlightPills rarest={flags.rarest} topLiked={flags.top_liked} rarestRank={flags.rarest_rank} lovedRank={flags.loved_rank} vehicleId={item.id} testidPrefix="info" onNavigate={onClose} />
             ) : (

@@ -2,6 +2,9 @@
 
 # Changelog
 
+## 2026-12-09 — Vehicle overlay: share buttons on one line (web)
+- Merged "Share artwork" and "Share photo" into a single row (left group) on the vehicle info overlay, with the spotlight pills kept on the right.
+
 ## 2026-12-09 — Share (not save) for artwork + photo; remove wallpaper (web)
 - New reusable ShareImageButton (native share sheet with the image file; desktop fallback menu with "Download image").
 - Replaced all "Save artwork"/"Save photo" download buttons with Share controls that include download: artwork uses the existing ShareSpriteButton (share page + Download Image); photo uses ShareImageButton ("Share photo").
