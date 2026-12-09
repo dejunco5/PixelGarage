@@ -64,7 +64,6 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
   const allowCustom = typeof onStyleRefChange === "function";
   const allowPrompt = typeof onStylePromptChange === "function";
   const promptSet = !!(stylePrompt && stylePrompt.trim());
-  const customActive = active === "custom" && (styleRef || promptSet);
   const fileRef = useRef(null);
   const [err, setErr] = useState("");
   const [showRefInfo, setShowRefInfo] = useState(false);
@@ -185,6 +184,38 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
       )}
       {allowCustom && err && <p className="mt-2 font-nunito text-xs text-destructive">{err}</p>}
 
+      {styleRef && typeof onPaletteSourceChange === "function" && (
+        <div className="mt-3" data-testid={`${idPrefix}-palette`}>
+          <p className="mb-1.5 font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">Palette</p>
+          <div className="flex gap-2">
+            {[
+              { id: "original", label: "Keep vehicle's palette", hint: "Vehicle stays its true paint colour" },
+              { id: "reference", label: "Use reference palette", hint: "Recolors the vehicle toward the reference image palette" },
+            ].map((pp) => {
+              const on = (paletteSource || "original") === pp.id;
+              return (
+                <button
+                  key={pp.id}
+                  type="button"
+                  data-testid={`${idPrefix}-palette-${pp.id}`}
+                  aria-pressed={on}
+                  onClick={() => onPaletteSourceChange(pp.id)}
+                  className={`flex-1 rounded-xl border-2 border-b-4 px-3 py-2 text-left transition-transform active:translate-y-0.5 active:border-b-2 ${
+                    on ? "border-primary bg-primary/10" : "border-border bg-card hover:bg-muted"
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5 font-fredoka text-xs font-semibold text-foreground">
+                    {pp.label}
+                    {on && <Check className="h-3.5 w-3.5 text-primary" />}
+                  </span>
+                  <span className="mt-0.5 block font-nunito text-[11px] leading-snug text-muted-foreground">{pp.hint}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {allowPrompt && showPrompt && (
         <div className="mt-3" data-testid={`${idPrefix}-prompt`}>
           <input
@@ -271,38 +302,6 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
           data-testid={`${idPrefix}-custom-input`}
           className="hidden"
         />
-      )}
-
-      {customActive && typeof onPaletteSourceChange === "function" && (
-        <div className="mt-3" data-testid={`${idPrefix}-palette`}>
-          <p className="mb-1.5 font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">Palette</p>
-          <div className="flex gap-2">
-            {[
-              { id: "original", label: "Keep car's colour", hint: "Vehicle stays its true paint colour" },
-              { id: "reference", label: "Use style palette", hint: "Recolours the car toward the chosen style" },
-            ].map((pp) => {
-              const on = (paletteSource || "original") === pp.id;
-              return (
-                <button
-                  key={pp.id}
-                  type="button"
-                  data-testid={`${idPrefix}-palette-${pp.id}`}
-                  aria-pressed={on}
-                  onClick={() => onPaletteSourceChange(pp.id)}
-                  className={`flex-1 rounded-xl border-2 border-b-4 px-3 py-2 text-left transition-transform active:translate-y-0.5 active:border-b-2 ${
-                    on ? "border-primary bg-primary/10" : "border-border bg-card hover:bg-muted"
-                  }`}
-                >
-                  <span className="flex items-center gap-1.5 font-fredoka text-xs font-semibold text-foreground">
-                    {pp.label}
-                    {on && <Check className="h-3.5 w-3.5 text-primary" />}
-                  </span>
-                  <span className="mt-0.5 block font-nunito text-[11px] leading-snug text-muted-foreground">{pp.hint}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
       )}
     </div>
   );

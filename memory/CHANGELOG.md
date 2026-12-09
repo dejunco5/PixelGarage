@@ -2,6 +2,11 @@
 
 # Changelog
 
+## 2026-12-09 — Render art page: palette moved + relabeled (web)
+- Palette options now render right beneath the uploaded-reference row (gated on an uploaded reference) instead of at the bottom of the panel.
+- Relabeled: first option "Keep vehicle's palette" (hint: vehicle stays its true paint colour); second option "Use reference palette" — "Recolors the vehicle toward the reference image palette".
+- Note: palette now shows only when a reference image is uploaded (previously also appeared for a named-artist prompt), matching the reference-specific wording.
+
 ## 2026-12-09 — Render art page: reposition custom reference preview (web)
 - The uploaded custom-reference preview card now appears directly below the style options row (next to the Upload Reference button) instead of at the very bottom after the strength/render sections, where it felt disconnected.
 
