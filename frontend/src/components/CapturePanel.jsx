@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 import exifr from "exifr";
-import { Upload, Camera, X, ImageUp, Lock, Download, Check, Loader2 } from "lucide-react";
+import { Upload, Camera, X, ImageUp, Lock, Check, Loader2 } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
+import ShareImageButton from "@/components/ShareImageButton";
 
 const stripPrefix = (dataUrl) => dataUrl.split(",")[1] || dataUrl;
 
@@ -278,14 +279,16 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
               </button>
             )}
             {!demo && source === "camera" && (
-              <button
-                data-testid="save-photo-btn"
-                onClick={() => savePhoto(preview)}
-                className="absolute bottom-3 right-3 z-10 flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-3 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
-              >
-                {saved ? <Check className="h-4 w-4 text-green-600" /> : <Download className="h-4 w-4" />}
-                {saved ? "Saved ✓" : "Save photo"}
-              </button>
+              <div className="absolute bottom-3 right-3 z-10">
+                <ShareImageButton
+                  src={preview}
+                  filename={`art-garage-${Date.now()}.jpg`}
+                  name="photo"
+                  label="Share photo"
+                  testid="share-photo-btn"
+                  className="flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-3 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+                />
+              </div>
             )}
             {!demo && saved && (
               <div

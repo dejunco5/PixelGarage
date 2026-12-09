@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
-import { RotateCcw, Car, Check, Loader2, Key, PenLine, Tag, Pencil, Trash2, Download, Wand2 } from "lucide-react";
+import { RotateCcw, Car, Check, Loader2, Key, PenLine, Tag, Pencil, Trash2, Wand2 } from "lucide-react";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import RarityBadge from "@/components/RarityBadge";
 import { mediaUrl } from "@/lib/api";
-import { downloadImage, vehicleFilename } from "@/lib/download";
+import { vehicleFilename } from "@/lib/download";
 import { tierFromScore } from "@/lib/rarity";
-import WallpaperSaveButton from "@/components/WallpaperSaveButton";
+import ShareImageButton from "@/components/ShareImageButton";
 import { celebrate } from "@/lib/badges";
 import { toast } from "sonner";
 
@@ -53,18 +53,8 @@ export default function ResultView({
   const trim = formatTrim(result);
   const [rarity, setRarity] = useState(null);
   const [editing, setEditing] = useState(false);
-  const [spriteSaved, setSpriteSaved] = useState(false);
   const canEdit = !unknown && !demo && typeof onEditDetails === "function";
 
-  const saveSprite = async () => {
-    const ok = await downloadImage(mediaUrl(result.sprite_image), vehicleFilename(result, "sprite", "png"));
-    if (ok) {
-      setSpriteSaved(true);
-      setTimeout(() => setSpriteSaved(false), 2500);
-    } else {
-      toast.error("Couldn't save the artwork. Please try again.");
-    }
-  };
 
   useEffect(() => {
     if (unknown || !result.make || result.rarity_score == null) {
@@ -273,21 +263,15 @@ export default function ResultView({
               testid="share-sprite-btn"
               className="flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70"
             />
-            <button
-              type="button"
-              data-testid="save-sprite-btn"
-              onClick={saveSprite}
-              className="flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70"
-            >
-              {spriteSaved ? <Check className="h-4 w-4 text-green-600" /> : <Download className="h-4 w-4" />}
-              {spriteSaved ? "Saved ✓" : "Save artwork"}
-            </button>
-            <WallpaperSaveButton
-              spriteUrl={mediaUrl(result.sprite_image)}
-              item={result}
-              testid="save-wallpaper-btn"
-              className="flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70 disabled:opacity-60"
-            />
+            {result.original_image && (
+              <ShareImageButton
+                src={mediaUrl(result.original_image)}
+                filename={vehicleFilename(result, "photo", "jpg")}
+                name={`${result.make} ${result.model}`.trim() || "my vehicle"}
+                label="Share photo"
+                testid="share-photo-btn"
+              />
+            )}
           </div>
         )}
         {result.sprite_image && !unknown && (

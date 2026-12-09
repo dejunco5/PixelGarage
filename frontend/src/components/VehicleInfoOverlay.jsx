@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Lock, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, Download, Check } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Lock, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import SpriteVignette from "@/components/SpriteVignette";
@@ -9,8 +9,8 @@ import SpotlightPills from "@/components/SpotlightPills";
 import RarityBadge from "@/components/RarityBadge";
 import SignUpNudge from "@/components/SignUpNudge";
 import api, { mediaUrl } from "@/lib/api";
-import { downloadImage, vehicleFilename } from "@/lib/download";
-import WallpaperSaveButton from "@/components/WallpaperSaveButton";
+import { vehicleFilename } from "@/lib/download";
+import ShareImageButton from "@/components/ShareImageButton";
 import MakeSpriteButton from "@/components/MakeSpriteButton";
 import ScanPhotoButton from "@/components/ScanPhotoButton";
 import ScannedTag from "@/components/ScannedTag";
@@ -116,7 +116,6 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
   const [renderStrength, setRenderStrength] = useState(60);
   const [renderPalette, setRenderPalette] = useState("original");
   const [renderBg, setRenderBg] = useState({ mode: "default" });
-  const [savedKind, setSavedKind] = useState(null); // transient "sprite" | "photo" after a save
   const [info, setInfo] = useState(null); // null = loading
   const [blurb, setBlurb] = useState(null); // null = loading, "" = none, text = show
   const blurbCache = useRef({});
@@ -137,7 +136,6 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
     setBillingHint(false);
     setRenderStyle(item?.art_style || getLastStyle());
     setRenderBg({ mode: "default" });
-    setSavedKind(null);
     setNoteText(item?.notes || "");
     setTraitDraft(item?.traits || []);
   }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -304,16 +302,6 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
     }
   };
 
-  const saveImage = async (src, filename, kind) => {
-    const ok = await downloadImage(src, filename);
-    if (ok) {
-      setSavedKind(kind);
-      setTimeout(() => setSavedKind((k) => (k === kind ? null : k)), 2500);
-    } else {
-      toast.error("Couldn't save the image. Please try again.");
-    }
-  };
-
   const toggleOwned = async () => {
     setSavingOwned(true);
     try {
@@ -413,38 +401,17 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
           </div>
         )}
 
-        {!isGuest && (hasSprite || item.original_image) && (
+        {!isGuest && item.original_image && (
           <div className="mt-3 flex flex-wrap items-center gap-3" data-testid="info-save-row">
-            {hasSprite && (
-              <button
-                type="button"
-                data-testid="info-save-sprite-btn"
-                onClick={() => saveImage(mediaUrl(item.sprite_image), vehicleFilename(item, "sprite", "png"), "sprite")}
-                className="flex items-center gap-1.5 rounded-full border-2 border-b-4 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
-              >
-                {savedKind === "sprite" ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Download className="h-3.5 w-3.5" />}
-                {savedKind === "sprite" ? "Saved ✓" : "Save artwork"}
-              </button>
-            )}
-            {item.original_image && (
-              <button
-                type="button"
-                data-testid="info-save-photo-btn"
-                onClick={() => saveImage(mediaUrl(item.original_image), vehicleFilename(item, "photo", "jpg"), "photo")}
-                className="flex items-center gap-1.5 rounded-full border-2 border-b-4 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
-              >
-                {savedKind === "photo" ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Download className="h-3.5 w-3.5" />}
-                {savedKind === "photo" ? "Saved ✓" : "Save photo"}
-              </button>
-            )}
-            {hasSprite && (
-              <WallpaperSaveButton
-                spriteUrl={mediaUrl(item.sprite_image)}
-                item={item}
-                testid="info-save-wallpaper-btn"
-                className="flex items-center gap-1.5 rounded-full border-2 border-b-4 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2 disabled:opacity-60"
-              />
-            )}
+            <ShareImageButton
+              src={mediaUrl(item.original_image)}
+              filename={vehicleFilename(item, "photo", "jpg")}
+              name={`${item.make} ${item.model}`.trim() || "my vehicle"}
+              label="Share photo"
+              testid="info-share-photo-btn"
+              iconClassName="h-3.5 w-3.5"
+              className="flex items-center gap-1.5 rounded-full border-2 border-b-4 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+            />
           </div>
         )}
 

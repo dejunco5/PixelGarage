@@ -2,6 +2,13 @@
 
 # Changelog
 
+## 2026-12-09 — Share (not save) for artwork + photo; remove wallpaper (web)
+- New reusable ShareImageButton (native share sheet with the image file; desktop fallback menu with "Download image").
+- Replaced all "Save artwork"/"Save photo" download buttons with Share controls that include download: artwork uses the existing ShareSpriteButton (share page + Download Image); photo uses ShareImageButton ("Share photo").
+- Added "Share photo" alongside "Share artwork" wherever both appear (ResultView render result, RenderStep results, VehicleInfoOverlay); CapturePanel camera-shot "Save photo" → "Share photo" (autosave setting unchanged).
+- Removed the "Save wallpaper" option (WallpaperSaveButton) from all locations (ResultView, RenderStep, VehicleInfoOverlay).
+- Verified: lint clean + compiles; garage vehicle overlay confirmed showing Share photo with no save/wallpaper buttons.
+
 ## 2026-12-09 — Render flow: progress replaces form + results Collect (web)
 - Removed the post-render fan-art disclaimer paragraph (duplicated the footer disclaimer).
 - Pressing "Render art" now hides the form (StylePicker/BackgroundPicker), Back button, and reminder, showing the full render-progress screen in their place (like scanning); when done it drops onto the results view. Wired via MakeSpriteButton onBusyChange → RenderStep `rendering` state.

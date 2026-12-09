@@ -1,15 +1,14 @@
 import { useState } from "react";
-import { ArrowLeft, Check, Download, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { ArrowLeft, Check, Loader2 } from "lucide-react";
 import { mediaUrl } from "@/lib/api";
-import { downloadImage, vehicleFilename } from "@/lib/download";
+import { vehicleFilename } from "@/lib/download";
 import { setLastStyle } from "@/lib/bgRecents";
 import StylePicker from "@/components/StylePicker";
 import BackgroundPicker from "@/components/BackgroundPicker";
 import MakeSpriteButton from "@/components/MakeSpriteButton";
 import SpriteControls from "@/components/SpriteControls";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
-import WallpaperSaveButton from "@/components/WallpaperSaveButton";
+import ShareImageButton from "@/components/ShareImageButton";
 import SpriteBillingNotice from "@/components/SpriteBillingNotice";
 import KeyProblemNotice from "@/components/KeyProblemNotice";
 import { BeforeAfterSlider } from "@/components/BeforeAfterSlider";
@@ -20,7 +19,6 @@ export default function RenderStep({
   result, artStyle, setArtStyle, background, setBackground,
   onBack, onCollect, collecting, onSpriteSaved, canUseAi = true,
 }) {
-  const [saved, setSaved] = useState(false);
   const [rendering, setRendering] = useState(false);
   const [styleRef, setStyleRef] = useState(null);
   const [stylePrompt, setStylePrompt] = useState("");
@@ -29,12 +27,6 @@ export default function RenderStep({
   const [paletteSource, setPaletteSource] = useState("original");
   const spriteSrc = mediaUrl(result.sprite_image);
   const hasSprite = !!result.sprite_image;
-
-  const saveSprite = async () => {
-    const ok = await downloadImage(spriteSrc, vehicleFilename(result, "sprite", "png"));
-    if (ok) { setSaved(true); setTimeout(() => setSaved(false), 2500); }
-    else toast.error("Couldn't save the artwork. Please try again.");
-  };
 
   return (
     <section data-testid="render-step">
@@ -152,21 +144,15 @@ export default function RenderStep({
                 testid="share-sprite-btn"
                 className="flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70"
               />
-              <button
-                type="button"
-                data-testid="save-sprite-btn"
-                onClick={saveSprite}
-                className="flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70"
-              >
-                {saved ? <Check className="h-4 w-4 text-green-600" /> : <Download className="h-4 w-4" />}
-                {saved ? "Saved ✓" : "Save artwork"}
-              </button>
-              <WallpaperSaveButton
-                spriteUrl={spriteSrc}
-                item={result}
-                testid="save-wallpaper-btn"
-                className="flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70 disabled:opacity-60"
-              />
+              {result.original_image && (
+                <ShareImageButton
+                  src={mediaUrl(result.original_image)}
+                  filename={vehicleFilename(result, "photo", "jpg")}
+                  name={`${result.make} ${result.model}`.trim() || "my vehicle"}
+                  label="Share photo"
+                  testid="share-photo-btn"
+                />
+              )}
             </div>
             {onCollect && (
               <button
