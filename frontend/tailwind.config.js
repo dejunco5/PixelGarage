@@ -10,7 +10,7 @@ module.exports = {
       fontFamily: {
         fredoka: ['Fredoka', 'sans-serif'],
         nunito: ['Nunito', 'sans-serif'],
-        vt323: ['Space Mono', 'monospace'],
+        vt323: ['Share Tech Mono', 'monospace'],
       },
       borderRadius: {
         lg: 'var(--radius)',
