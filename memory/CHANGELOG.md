@@ -2,6 +2,11 @@
 
 # Changelog
 
+## 2026-12-09 — Vehicle overlay layout reorder (web)
+- Scanned pill now overlays the bottom-right of the artwork/photo image.
+- Generation bar (gen/range + generations-collected) moved to directly below the year/color/trim line.
+- Rarest/spotlight pills moved onto the same line as the rarity badge, placed below the "Spotted …" line; share row now holds only the share buttons.
+
 ## 2026-12-09 — Vehicle overlay: share buttons on one line (web)
 - Merged "Share artwork" and "Share photo" into a single row (left group) on the vehicle info overlay, with the spotlight pills kept on the right.
 
