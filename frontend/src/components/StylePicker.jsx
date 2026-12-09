@@ -163,6 +163,28 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
         </p>
       )}
 
+      {allowCustom && styleRef && (
+        <div data-testid={`${idPrefix}-custom-preview`} className="mt-3 flex items-start gap-3 rounded-xl border-2 border-border bg-muted/40 p-3">
+          <img src={styleRef} alt="style reference" className="h-16 w-16 shrink-0 rounded-lg border-2 border-border object-cover" />
+          <div className="min-w-0 flex-1">
+            <p className="font-fredoka text-xs font-semibold text-foreground">Custom style reference</p>
+            <p className="mt-0.5 font-nunito text-xs leading-snug text-muted-foreground">
+              The AI copies only the <span className="font-semibold text-foreground">artistic style</span> of this image — never its actual subjects or content.
+            </p>
+          </div>
+          <button
+            type="button"
+            data-testid={`${idPrefix}-custom-clear`}
+            onClick={clearRef}
+            aria-label="Remove style reference"
+            className="shrink-0 rounded-full border-2 border-border p-1 text-muted-foreground transition-colors hover:border-destructive hover:text-destructive"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+      {allowCustom && err && <p className="mt-2 font-nunito text-xs text-destructive">{err}</p>}
+
       {allowPrompt && showPrompt && (
         <div className="mt-3" data-testid={`${idPrefix}-prompt`}>
           <input
@@ -241,37 +263,14 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
       )}
 
       {allowCustom && (
-        <>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            onChange={pickFile}
-            data-testid={`${idPrefix}-custom-input`}
-            className="hidden"
-          />
-          {styleRef && (
-            <div data-testid={`${idPrefix}-custom-preview`} className="mt-3 flex items-start gap-3 rounded-xl border-2 border-border bg-muted/40 p-3">
-              <img src={styleRef} alt="style reference" className="h-16 w-16 shrink-0 rounded-lg border-2 border-border object-cover" />
-              <div className="min-w-0 flex-1">
-                <p className="font-fredoka text-xs font-semibold text-foreground">Custom style reference</p>
-                <p className="mt-0.5 font-nunito text-xs leading-snug text-muted-foreground">
-                  The AI copies only the <span className="font-semibold text-foreground">artistic style</span> of this image — never its actual subjects or content.
-                </p>
-              </div>
-              <button
-                type="button"
-                data-testid={`${idPrefix}-custom-clear`}
-                onClick={clearRef}
-                aria-label="Remove style reference"
-                className="shrink-0 rounded-full border-2 border-border p-1 text-muted-foreground transition-colors hover:border-destructive hover:text-destructive"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          )}
-          {err && <p className="mt-2 font-nunito text-xs text-destructive">{err}</p>}
-        </>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          onChange={pickFile}
+          data-testid={`${idPrefix}-custom-input`}
+          className="hidden"
+        />
       )}
 
       {customActive && typeof onPaletteSourceChange === "function" && (

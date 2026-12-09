@@ -2,6 +2,9 @@
 
 # Changelog
 
+## 2026-12-09 — Render art page: reposition custom reference preview (web)
+- The uploaded custom-reference preview card now appears directly below the style options row (next to the Upload Reference button) instead of at the very bottom after the strength/render sections, where it felt disconnected.
+
 ## 2026-12-09 — Render art page: remove dashed borders (web)
 - Upload Reference and "Name an artist or movement" buttons now use the exact same styling as the preset style options (solid border-2 border-b-4, raised bottom edge) — no dashed borders in any state.
 
