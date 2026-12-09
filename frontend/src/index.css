@@ -1096,7 +1096,7 @@ html[data-theme="toybox"] body::after {
     50% { content: ".."; }
     75%, 100% { content: "..."; }
 }
-.retro-dots::after { content: "..."; animation: retro-dots 1.2s steps(1) infinite; }
+.retro-dots::after { content: "..."; animation: retro-dots 1.2s steps(1) infinite; display: inline-block; width: 3ch; text-align: left; vertical-align: bottom; }
 
 .reduce-motion .retro-bounce,
 .reduce-motion .retro-loader-bar { animation: none; }
