@@ -9,6 +9,7 @@ import ProfileEditor from "@/components/ProfileEditor";
 import ProfileStandings from "@/components/ProfileStandings";
 import SignUpNudge from "@/components/SignUpNudge";
 import LicenseCard from "@/components/LicenseCard";
+import RarestFindCard from "@/components/RarestFindCard";
 import ShareMenu from "@/components/ShareMenu";
 import { useAuth } from "@/context/AuthContext";
 import { getNewBadgeIds, clearNewBadgeIds } from "@/lib/badges";
@@ -150,7 +151,7 @@ export default function ProfilePage() {
     );
   }
 
-  const { user, stats, badges, level } = data;
+  const { user, stats, badges, level, rarest_vehicle } = data;
 
   return (
     <div data-testid="profile-page">
@@ -225,6 +226,8 @@ export default function ProfilePage() {
           badgeCount={newBadgeCount}
         />
       </div>
+
+      {rarest_vehicle && <RarestFindCard vehicle={rarest_vehicle} className="mb-8" />}
 
       {/* Secondary stats */}
       <p className="mb-3 px-1 font-vt323 text-lg uppercase tracking-widest text-secondary">

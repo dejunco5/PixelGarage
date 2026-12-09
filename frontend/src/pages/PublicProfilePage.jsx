@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
 import { SkeletonProfile } from "@/components/Skeleton";
+import RarestFindCard from "@/components/RarestFindCard";
 import { tierColor } from "@/lib/badges";
 import { useAuth } from "@/context/AuthContext";
 import { useSignupPrompt } from "@/context/SignupPromptContext";
@@ -267,6 +268,8 @@ export default function PublicProfilePage() {
       <div className="mt-10">
         <ProfileStandings userId={userId} isSelf={false} />
       </div>
+
+      {data.rarest_vehicle && <RarestFindCard vehicle={data.rarest_vehicle} className="mt-10" />}
 
       {/* Owned rides (small sprites) */}
       {data.owned_vehicles?.length > 0 && (

@@ -12,6 +12,7 @@ from models.schemas import ProfileUpdate, SettingsUpdate, TimezoneUpdate, Gemini
 from services.users import public_user, user_is_admin, user_is_supporter, user_is_owner, SAFE_USER_PROJECTION
 from services.byok import byok, validate_gemini_key
 from services.gamification import _record_rarities
+from services.rarity import rarity_from_record
 from services.leveling import level_info, compute_xp, level_from_xp, TIER_XP
 from badges import BADGES, badge_progress
 
@@ -53,6 +54,27 @@ def _validate_picture_ref(pic, user):
     if pic.startswith("/avatars/") or pic.startswith("/api/media/") or pic.startswith("pixelgarage/"):
         return pic
     raise HTTPException(status_code=400, detail="Invalid avatar.")
+
+
+async def _rarest_vehicle(user_id: str):
+    """The member's highest AI-rated collected vehicle (excludes diecast and
+    never-rated vehicles). Returns a small card payload or None."""
+    doc = await db.car_records.find_one(
+        {"user_id": user_id, "collected": {"$ne": False},
+         "vehicle_type": {"$ne": "Diecast"}, "rarity_score": {"$ne": None},
+         "$or": [{"sprite_image": {"$nin": [None, ""]}}, {"original_image": {"$nin": [None, ""]}}]},
+        {"_id": 0, "id": 1, "make": 1, "model": 1, "year": 1, "vehicle_type": 1,
+         "sprite_image": 1, "original_image": 1, "rarity_score": 1, "rarity_reason": 1},
+        sort=[("rarity_score", -1), ("created_at", -1)],
+    )
+    rar = rarity_from_record(doc) if doc else None
+    if not rar:
+        return None
+    return {
+        "id": doc.get("id"), "make": doc.get("make"), "model": doc.get("model"),
+        "year": doc.get("year"), "sprite_image": doc.get("sprite_image"),
+        "original_image": doc.get("original_image"), "rarity": rar,
+    }
 
 
 @router.get("/profile")
@@ -121,6 +143,7 @@ async def get_profile(user: dict = Depends(current_user)):
             "quest_streak": int(streak.get("count") or 0),
         },
         "badges": badges,
+        "rarest_vehicle": await _rarest_vehicle(user["user_id"]),
     }
 
 
@@ -289,6 +312,7 @@ async def public_profile(user_id: str, _: dict = Depends(optional_user)):
         "followers_count": followers_count,
         "following_count": following_count,
         "is_following": is_following,
+        "rarest_vehicle": await _rarest_vehicle(user_id),
         "is_private": False,
         "profile_visibility": visibility,
     }

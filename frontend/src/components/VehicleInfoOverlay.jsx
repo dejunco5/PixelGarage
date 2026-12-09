@@ -528,7 +528,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
 
         {flags?.rarity && (
           <div className="mt-3" data-testid="info-rarity">
-            <RarityBadge rarity={flags.rarity} showBlurb size="md" testid="info-rarity-badge" />
+            <RarityBadge rarity={flags.rarity} explain size="md" testid="info-rarity-badge" />
           </div>
         )}
 
