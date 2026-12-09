@@ -2,6 +2,14 @@
 
 # Changelog
 
+## 2026-12-09 — Frames extended to event avatars (web + backend)
+- Event host (creator) avatar and event check-in avatars now carry the equipped frame glow, on both the photo and the icon-fallback.
+- Backend: events store `creator_avatar_frame` on create; check-ins store `user_avatar_frame`; `_public` projects `user_avatar_frame` for check-ins. Profile save propagates frame changes to `db.events` (creator_avatar_frame) and `db.event_checkins` (user_avatar_frame), matching car_records/routes propagation.
+- Frontend: EventDetail.jsx applies `FRAME_CLASS` to host + check-in `<img>` and fallback `<span>`.
+- No comment feature exists in the app, so "comment authors" was out of scope.
+- Verified: testing_agent iter38 — 3/3 backend pytest + web UI confirm host & check-in glows (incl. icon fallback).
+
+
 ## 2026-12-09 — Frames show everywhere the avatar appears (web + backend)
 - The equipped avatar frame (glow) now renders wherever a user's avatar shows, not just the profile card: header nav, Feed cards (spotter), Community leaderboards + the "me" row, Route cards, Route detail, and both profile license cards.
 - **Backend**: denormalised `user_avatar_frame` onto `car_records` (CarRecord schema + scan/capture create) and `routes` (trips create + feed returns); propagate on profile save to car_records + routes; surfaced in the feed projection, all 6 leaderboard aggregations + `_fmt_lb`, champs/questers, and seasonal board. `/profile` + public already return `avatar_frame`.

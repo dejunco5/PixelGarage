@@ -260,6 +260,16 @@ async def update_profile(req: ProfileUpdate, user: dict = Depends(current_user))
             uid = user["user_id"]
             await db.car_records.update_many({"user_id": uid}, {"$set": propagate})
             await db.routes.update_many({"user_id": uid}, {"$set": propagate})
+            await db.event_checkins.update_many({"user_id": uid}, {"$set": propagate})
+            # Events denormalize the host under creator_* field names.
+            ev_prop = {}
+            if "name" in updates:
+                ev_prop["creator_name"] = updates["name"]
+            if "picture" in updates:
+                ev_prop["creator_picture"] = updates["picture"]
+            if "avatar_frame" in updates:
+                ev_prop["creator_avatar_frame"] = updates["avatar_frame"]
+            await db.events.update_many({"creator_id": uid}, {"$set": ev_prop})
         # Remove the replaced avatar file — only if it was this user's own upload.
         old_pic = user.get("picture")
         if "picture" in updates and old_pic and old_pic != updates["picture"]:

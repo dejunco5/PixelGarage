@@ -170,7 +170,7 @@ async def _public(doc: dict, viewer_id):
         await db.event_checkins.find_one({**ci_q, "user_id": viewer_id}, {"_id": 1}) is not None
     )
     d["checkins"] = await db.event_checkins.find(
-        ci_q, {"_id": 0, "user_name": 1, "user_picture": 1, "verified": 1}
+        ci_q, {"_id": 0, "user_name": 1, "user_picture": 1, "user_avatar_frame": 1, "verified": 1}
     ).sort("checked_in_at", -1).limit(8).to_list(8)
     return d
 
@@ -223,6 +223,7 @@ async def create_event(req: EventCreate, user: dict = Depends(current_user)):
         "creator_id": user["user_id"],
         "creator_name": user.get("name") or "A driver",
         "creator_picture": user.get("picture"),
+        "creator_avatar_frame": user.get("avatar_frame"),
         "title": ev_title,
         "description": ev_desc,
         "type": req.type,
@@ -492,6 +493,7 @@ async def checkin_event(event_id: str, req: EventCheckin, user: dict = Depends(c
             "user_id": uid,
             "user_name": user.get("name") or "A driver",
             "user_picture": user.get("picture"),
+            "user_avatar_frame": user.get("avatar_frame"),
             "occurrence_date": occ_date,
             "checked_in_at": now.isoformat(),
             "lat": req.lat,
