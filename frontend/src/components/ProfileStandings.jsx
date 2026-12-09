@@ -54,7 +54,7 @@ export default function ProfileStandings({ userId, isSelf = true }) {
         <span className="block truncate font-fredoka text-sm font-semibold text-foreground">{v.label}</span>
         <span className="flex items-center gap-1 font-vt323 text-[13px] uppercase tracking-wide text-primary">
           {kind === "rarest" ? (
-            <><Gem className="h-3.5 w-3.5" /> Rarest{v.count != null ? ` · ${v.count <= 1 ? "only 1" : v.count} spotted` : ""}</>
+            <><Gem className="h-3.5 w-3.5" /> Rarest{v.rank ? ` · #${v.rank}` : ""}</>
           ) : (
             <><Heart className="h-3.5 w-3.5" /> Most loved{v.rank ? ` · #${v.rank}` : ""}</>
           )}

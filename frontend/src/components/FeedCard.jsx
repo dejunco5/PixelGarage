@@ -231,7 +231,7 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
                 <SpotlightPills
                   rarest={spotlight?.rarest}
                   topLiked={spotlight?.top_liked}
-                  rarestCount={spotlight?.rarest_count}
+                  rarestRank={spotlight?.rarest_rank}
                   lovedRank={spotlight?.loved_rank}
                   testidPrefix={`feed-${item.id}`}
                   onNavigate={onSpotlightNavigate}

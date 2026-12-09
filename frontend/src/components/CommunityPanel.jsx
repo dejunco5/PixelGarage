@@ -13,6 +13,7 @@ import { ROUTE_TAG_MAP } from "@/lib/routeTags";
 import { traitLabel } from "@/lib/vehicleTraits";
 import { VEHICLE_TYPES } from "@/lib/vehicleTypes";
 import { ART_STYLES } from "@/components/StylePicker";
+import RarityBadge from "@/components/RarityBadge";
 import { useAuth } from "@/context/AuthContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -102,7 +103,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
     api.get("/community/stats").then(({ data }) => setStats(data)).catch(() => setStats({}));
     api.get("/community/leaderboards").then(({ data }) => setBoards(data)).catch(() => setBoards({}));
     api.get("/community/seasonal-leaderboard").then(({ data }) => setSeasonal(data.active || null)).catch(() => setSeasonal(null));
-    api.get("/community/rarest?limit=6").then(({ data }) => setRarest(data || [])).catch(() => setRarest([]));
+    api.get("/community/rarest?limit=5").then(({ data }) => setRarest(data || [])).catch(() => setRarest([]));
     api.get("/community/top-hearts?limit=6").then(({ data }) => setTopHearts(data || [])).catch(() => setTopHearts([]));
     api.get("/feed/type-counts").then(({ data }) => setTypeCounts(data.counts || {})).catch(() => setTypeCounts({}));
     api.get("/community/style-trends").then(({ data }) => setStyleTrends(data || null)).catch(() => setStyleTrends(null));
@@ -484,22 +485,20 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
               Rarest finds
             </span>
           </div>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 stagger-children">
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 stagger-children">
             {rarest.map((r) => (
               <button
                 key={r.id}
                 data-testid={`rarest-${r.id}`}
                 onClick={() => openVehicle(r.id)}
-                title={`${r.make} ${r.model}`}
+                title={`${r.make} ${r.model}${r.rarity?.reason ? ` — ${r.rarity.reason}` : ""}`}
                 className="group flex flex-col items-center gap-1 rounded-xl border-2 border-border bg-card p-2 transition-transform hover:-translate-y-0.5"
               >
                 <img src={mediaUrl(r.sprite_image || r.original_image)} alt={`${r.make} ${r.model}`} className="h-12 w-full object-contain" />
                 <span className="line-clamp-1 w-full text-center font-fredoka text-[10px] font-semibold text-foreground">
                   {r.model}
                 </span>
-                <span className="rounded-full bg-primary/15 px-1.5 font-vt323 text-[10px] text-primary">
-                  {r.count === 1 ? "1 of a kind" : `${r.count} spotted`}
-                </span>
+                {r.rarity && <RarityBadge rarity={r.rarity} size="sm" />}
               </button>
             ))}
           </div>

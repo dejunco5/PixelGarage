@@ -339,40 +339,35 @@ async def feed_style_counts(q: str = "", user: dict = Depends(optional_user)):
 
 
 @router.get("/community/rarest")
-async def community_rarest(limit: int = 6, user: dict = Depends(optional_user)):
-    """Spotlight the rarest finds: vehicles whose make+model is least common across the feed."""
+async def community_rarest(limit: int = 5, user: dict = Depends(optional_user)):
+    """Spotlight the rarest finds: the top vehicles by AI real-world rarity score,
+    ties broken by most recent."""
     return await _rarest_rows(limit, user)
 
 
-async def _rarest_rows(limit: int = 6, user=None):
+async def _rarest_rows(limit: int = 5, user=None):
     limit = max(1, min(limit, 12))
 
     async def _compute():
-        rows = await db.car_records.aggregate([
-            # Diecast is excluded from the rarest spotlight: it has its
-            # own type-badge track, not the real-vehicle rarity economy.
-            {"$match": {**known_filter(user), "sprite_image": {"$nin": [None, ""]},
-                        "vehicle_type": {"$ne": "Diecast"}}},
-            {"$sort": {"created_at": -1}},
-            {"$group": {
-                "_id": {"mk": "$make", "md": "$model"},
-                "count": {"$sum": 1},
-                "id": {"$first": "$id"},
-                "make": {"$first": "$make"},
-                "model": {"$first": "$model"},
-                "year": {"$first": "$year"},
-                "sprite_image": {"$first": "$sprite_image"},
-            }},
-            {"$sort": {"count": 1, "_id": 1}},
-            {"$limit": limit},
-        ]).to_list(limit)
-        return [
-            {"id": r["id"], "make": r["make"], "model": r["model"],
-             "year": r.get("year"), "sprite_image": r["sprite_image"], "count": r["count"]}
-            for r in rows
-        ]
+        rows = await db.car_records.find(
+            # Rank by the AI real-world rarity score (ties → most recent). Diecast
+            # and never-rated vehicles are excluded (they have no real-vehicle score).
+            {**known_filter(user), "sprite_image": {"$nin": [None, ""]},
+             "vehicle_type": {"$nin": ["None", None, "Diecast"]}, "rarity_score": {"$ne": None}},
+            {"_id": 0, "id": 1, "make": 1, "model": 1, "year": 1, "sprite_image": 1,
+             "vehicle_type": 1, "rarity_score": 1, "rarity_reason": 1},
+        ).sort([("rarity_score", -1), ("created_at", -1)]).to_list(limit)
+        out = []
+        for r in rows:
+            rar = rarity_from_record(r)
+            if not rar:
+                continue
+            out.append({"id": r["id"], "make": r.get("make"), "model": r.get("model"),
+                        "year": r.get("year"), "sprite_image": r.get("sprite_image"),
+                        "rarity": rar})
+        return out
 
-    return await cached(f"community:rarest:{limit}", 60, _compute)
+    return await cached(f"community:rarest:v2:{limit}", 60, _compute)
 
 
 @router.get("/map/points")
@@ -696,11 +691,13 @@ async def _spotlights_for(target_id, viewer):
     ))
     if not mine:
         return {"rarest": [], "loved": []}
-    rare = await _rarest_rows(6, viewer)
+    rare = await _rarest_rows(5, viewer)
+    rank_of = {r["id"]: idx + 1 for idx, r in enumerate(rare)}
     rarest = [
         {"id": r["id"],
          "label": (f"{r.get('make', '')} {r.get('model', '')}".strip()) or "Vehicle",
-         "sprite_image": r.get("sprite_image"), "count": r.get("count")}
+         "sprite_image": r.get("sprite_image"), "rarity": r.get("rarity"),
+         "rank": rank_of.get(r["id"])}
         for r in rare if r["id"] in mine
     ]
     items = await _top_hearts_items(6, viewer)
@@ -973,13 +970,13 @@ async def _top_hearts_items_uncached(limit: int = 6, user=None):
 @router.get("/community/spotlight-flags")
 async def spotlight_flags(ids: str = "", user: dict = Depends(optional_user)):
     """For a batch of vehicle ids, report if each is in the current Rarest Finds
-    or Most Loved (top hearts) spotlights, plus the rarity count and loved rank.
-    Also returns a per-vehicle rarity tier."""
+    (top-5 by AI rarity score) or Most Loved (top hearts) spotlights, plus the
+    rarest rank and loved rank. Also returns a per-vehicle AI rarity tier."""
     id_list = [i for i in (ids or "").split(",") if i][:100]
     if not id_list:
         return {}
-    rare_rows = await _rarest_rows(6, user)
-    rare_map = {r["id"]: r.get("count") for r in rare_rows}
+    rare_rows = await _rarest_rows(5, user)
+    rare_rank = {r["id"]: idx + 1 for idx, r in enumerate(rare_rows)}
     hearts_items = await _top_hearts_items(6, user)
     loved_map = {
         it["id"]: {"rank": idx + 1, "hearts": it.get("hearts")}
@@ -994,8 +991,8 @@ async def spotlight_flags(ids: str = "", user: dict = Depends(optional_user)):
     rarity_by_id = {d["id"]: rarity_from_record(d) for d in docs}
     return {
         i: {
-            "rarest": i in rare_map,
-            "rarest_count": rare_map.get(i),
+            "rarest": i in rare_rank,
+            "rarest_rank": rare_rank.get(i),
             "top_liked": i in loved_map,
             "loved_rank": loved_map.get(i, {}).get("rank"),
             "hearts": loved_map.get(i, {}).get("hearts"),

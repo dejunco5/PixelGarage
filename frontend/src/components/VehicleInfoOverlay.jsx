@@ -464,7 +464,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
               <span />
             )}
             {flags && (flags.rarest || flags.top_liked) ? (
-              <SpotlightPills rarest={flags.rarest} topLiked={flags.top_liked} rarestCount={flags.rarest_count} lovedRank={flags.loved_rank} vehicleId={item.id} testidPrefix="info" onNavigate={onClose} />
+              <SpotlightPills rarest={flags.rarest} topLiked={flags.top_liked} rarestRank={flags.rarest_rank} lovedRank={flags.loved_rank} vehicleId={item.id} testidPrefix="info" onNavigate={onClose} />
             ) : (
               <span />
             )}

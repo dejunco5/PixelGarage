@@ -8,7 +8,7 @@ import { Gem, Heart } from "lucide-react";
 export default function SpotlightPills({
   rarest,
   topLiked,
-  rarestCount,
+  rarestRank,
   lovedRank,
   vehicleId,
   testidPrefix = "spotlight",
@@ -33,12 +33,7 @@ export default function SpotlightPills({
       navigate(`/feed?view=discover&panel=${panel}&t=${t}`);
     }
   };
-  const rareLabel =
-    rarestCount == null
-      ? "Rarest"
-      : rarestCount <= 1
-      ? "Rarest · only 1 spotted"
-      : `Rarest · ${rarestCount} spotted`;
+  const rareLabel = rarestRank ? `Rarest · #${rarestRank}` : "Rarest";
   return (
     <div
       data-testid={`${testidPrefix}-spotlight`}
