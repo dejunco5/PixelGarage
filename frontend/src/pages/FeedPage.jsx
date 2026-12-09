@@ -14,7 +14,6 @@ import ActiveFilterChips from "@/components/ActiveFilterChips";
 import CategoryToggle from "@/components/CategoryToggle";
 import PageHeader from "@/components/PageHeader";
 import CommunityPanel from "@/components/CommunityPanel";
-import WeeklyChallenge from "@/components/WeeklyChallenge";
 import EventsPanel from "@/components/EventsPanel";
 import NewsPanel from "@/components/NewsPanel";
 import EncyclopediaBrowser from "@/components/EncyclopediaBrowser";
@@ -571,9 +570,6 @@ export default function FeedPage() {
       </div>
 
       <div className={view === "discover" ? "" : "hidden"}>
-        <div className="mb-6">
-          <WeeklyChallenge />
-        </div>
         <div className="mb-8">
           <SceneShowcase />
         </div>

@@ -2,6 +2,13 @@
 
 # Changelog
 
+## 2026-12-09 — Discover view UI audit (web)
+- **Removed Weekly Community Challenge** from the Discover view (it already lives on Home); dropped `<WeeklyChallenge/>` render + import from `FeedPage.jsx`. SceneShowcase now sits directly above Community Pulse.
+- **Removed the Rarest Finds & Leaderboards shortcut pills** from the Discover `discover-section-nav` jump bar in `CommunityPanel.jsx` — only "Most Loved" remains, and the bar now only renders when top-hearts data exists (gated on `stats && topHearts.length > 0`), so no empty nav shell. The Rarest finds grid and Leaderboards SECTIONS themselves are unchanged.
+- **Top Type stat card** count wording changed from "N artworks" → "N spots" (singular "spot" at 1).
+- Verified by testing_agent iteration_30 (logged-in 390px): all 3 pass, Rarest finds grid + Leaderboards sections still present, no console errors.
+
+
 ## 2026-12-09 — Community toggle scroll containment + Feed tab UI audit (web)
 - **Community view-toggle**: added `overscroll-x-contain touch-pan-x` so a horizontal swipe across the tabs stays horizontal (parity with the Map filter row). Verified `touch-action: pan-x` / `overscroll-behavior-x: contain` on the preview.
 - **Feed tab refactor** (`FeedPage.jsx`, narrow-mobile first):

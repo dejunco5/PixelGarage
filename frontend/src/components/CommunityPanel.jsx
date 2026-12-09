@@ -239,7 +239,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
     { testid: "stat-trending-brand", Icon: TrendingUp, label: "Trending Brand",
       value: v(s.trending_brand?.label), sub: s.trending_brand ? `${s.trending_brand.count} this week` : null },
     { testid: "stat-top-type", Icon: Shapes, label: "Top Type",
-      value: v(s.top_style?.label), sub: s.top_style ? `${s.top_style.count} artworks` : null },
+      value: v(s.top_style?.label), sub: s.top_style ? `${s.top_style.count} ${s.top_style.count === 1 ? "spot" : "spots"}` : null },
     { testid: "stat-top-model", Icon: Trophy, label: "Most Collected",
       value: v(s.top_model?.label), sub: s.top_model ? `${s.top_model.count} collected` : null },
     { testid: "stat-total-scans", Icon: Zap, label: "Artworks", value: v(s.total_scans) },
@@ -280,7 +280,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
 
   return (
     <section data-testid="community-panel" className="mb-10 card-cozy p-5 sm:p-6">
-      {stats && (rarest.length > 0 || topHearts.length > 0 || boards) && (
+      {stats && topHearts.length > 0 && (
         <div
           ref={sectionNavRef}
           data-testid="discover-section-nav"
@@ -288,9 +288,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
         >
           <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {[
-              { id: "rarest", label: "Rarest Finds", Icon: Gem, ref: rarestRef, show: rarest.length > 0 },
               { id: "loved", label: "Most Loved", Icon: Heart, ref: lovedRef, show: topHearts.length > 0 },
-              { id: "leaderboards", label: "Leaderboards", Icon: Award, ref: leaderboardRef, show: !!boards },
             ]
               .filter((s) => s.show)
               .map((s) => (
