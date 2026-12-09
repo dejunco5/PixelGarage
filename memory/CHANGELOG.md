@@ -2,6 +2,17 @@
 
 # Changelog
 
+## 2026-12-09 — Community toggle scroll containment + Feed tab UI audit (web)
+- **Community view-toggle**: added `overscroll-x-contain touch-pan-x` so a horizontal swipe across the tabs stays horizontal (parity with the Map filter row). Verified `touch-action: pan-x` / `overscroll-behavior-x: contain` on the preview.
+- **Feed tab refactor** (`FeedPage.jsx`, narrow-mobile first):
+  1. Removed the "Latest spots" heading (moved the `catchesRef` scroll anchor onto the Feed wrapper so spotlight/vibe deep-scrolls still work).
+  2. Moved the "Following" pill INTO the Filter & Sort menu as a "People" section (Everyone / Following), gated to logged-in non-guests; now also drives an active-filter chip + activeCount.
+  3. Moved the search box BELOW the category/Filter&Sort row (full-width).
+  4. Moved "Events" from the top-level community-view-toggle (now Feed · Discover · News · Encyclopedia) to a Feed CATEGORY tab alongside Vehicles & Routes (`CATEGORY_OPTIONS`). `/feed?view=events` (and `?host=1`) now opens the Feed view with the Events category active; EventsPanel renders there.
+  - Layout: category toggle + Filter&Sort use `flex-wrap` so the button wraps below the 3-tab toggle at 390px instead of overflowing.
+  - Verified by testing_agent iteration_29: all 11 checks pass (guest + member sessions). Minor pre-existing note: at 390px the 4-tab view-toggle needs a horizontal swipe (right-edge fade working as designed).
+
+
 ## 2026-12-08 — Filter by art style (Garage + community feed) (web + backend)
 Added an "Art style" filter mirroring the existing filters, offering all styles (incl. Pixel Art).
 - **Backend**: `GET /garage` and `GET /feed` accept a `style` param (matches `art_style` AND requires a sprite, so it targets artwork not photo-only spots). New `GET /garage/style-counts` and `GET /feed/style-counts` aggregations (group by `art_style`, sprite-bearing only). No data migration — every spot already has `art_style`.

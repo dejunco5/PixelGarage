@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
-  Rss, Loader2, Users, Compass, LocateFixed, Award,
+  Rss, Loader2, Users, Compass, LocateFixed, Award, Route as RouteIcon,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
   Zap, Forklift, Mountain, CalendarDays, ToyBrick,
   Radio, MousePointerClick, Upload, ExternalLink, Sparkles, Newspaper, BookOpen, Palette,
@@ -68,28 +68,39 @@ const ROUTE_SOURCES = [
 
 const ROUTE_VIBES = [{ id: "all", label: "Any vibe" }, ...ROUTE_TAGS];
 
+const CATEGORY_OPTIONS = [
+  { id: "vehicles", label: "Vehicles", Icon: Car },
+  { id: "routes", label: "Routes", Icon: RouteIcon },
+  { id: "events", label: "Events", Icon: CalendarDays },
+];
+
 
 export default function FeedPage() {
   const [searchParams] = useSearchParams();
-  const [category, setCategory] = useState(
-    searchParams.get("tab") === "routes" ? "routes" : "vehicles"
-  );
+  const [category, setCategory] = useState(() => {
+    const tab = searchParams.get("tab");
+    const v = searchParams.get("view");
+    if (tab === "routes") return "routes";
+    if (tab === "events" || v === "events") return "events";
+    return "vehicles";
+  });
   const [view, setView] = useState(() => {
     const v = searchParams.get("view");
     if (v === "discover") return "discover";
-    if (v === "events") return "events";
     if (v === "news") return "news";
     if (v === "encyclopedia") return "encyclopedia";
     return "feed";
   });
   // Keep the view in sync with the ?view= param so tapping a spotlight
   // notification switches to Discover even when already on the Community page.
+  // Events now lives as a Feed category, so ?view=events opens the Feed view
+  // with the Events tab active.
   useEffect(() => {
     const v = searchParams.get("view");
     if (v === "discover") setView("discover");
-    else if (v === "events") setView("events");
     else if (v === "news") setView("news");
     else if (v === "encyclopedia") setView("encyclopedia");
+    else if (v === "events") { setView("feed"); setCategory("events"); }
     else if (v === "feed") setView("feed");
   }, [searchParams]);
   const [routeSearch, setRouteSearch] = useState("");
@@ -401,7 +412,23 @@ export default function FeedPage() {
   const paintOpts = paintOptions({ liveryCounts, colorCounts, liveryTotal });
   const searching = debouncedSearch.length > 0;
 
+  const followingSection =
+    user && !user.is_guest
+      ? [{
+          key: "following",
+          label: "People",
+          value: followingOnly ? "following" : "all",
+          onChange: (v) => setFollowingOnly(v === "following"),
+          defaultId: "all",
+          options: [
+            { id: "all", label: "Everyone" },
+            { id: "following", label: "Following", Icon: Users },
+          ],
+        }]
+      : [];
+
   const feedVehicleSections = [
+    ...followingSection,
     {
       key: "type",
       label: "Vehicle type",
@@ -472,6 +499,7 @@ export default function FeedPage() {
   ];
 
   const feedRouteSections = [
+    ...followingSection,
     { key: "source", label: "Recorded via", value: routeSource, onChange: setRouteSource, defaultId: "all", options: ROUTE_SOURCES },
     { key: "vibe", label: "Vibe", value: routeTag, onChange: setRouteTag, defaultId: "all", options: ROUTE_VIBES },
     { key: "sort", label: "Sort", value: routeSort, onChange: handleRouteSort, defaultId: "newest", options: ROUTE_SORTS },
@@ -515,7 +543,6 @@ export default function FeedPage() {
         {[
           { id: "feed", label: "Feed", Icon: Rss },
           { id: "discover", label: "Discover", Icon: Compass },
-          { id: "events", label: "Events", Icon: CalendarDays },
           { id: "news", label: "News", Icon: Newspaper },
           { id: "encyclopedia", label: "Encyclopedia", Icon: BookOpen },
         ].map((t) => {
@@ -553,84 +580,79 @@ export default function FeedPage() {
         <CommunityPanel onVibeClick={handleVibeClick} onTraitClick={handleTraitClick} onTypeClick={handleTypeClick} onStyleClick={handleStyleClick} />
       </div>
 
-      {view === "events" && <EventsPanel autoHost={searchParams.get("host") === "1"} />}
-
       {view === "news" && <NewsPanel />}
 
       {view === "encyclopedia" && <EncyclopediaBrowser />}
 
-      <div className={view === "feed" ? "" : "hidden"}>
-      <h2 ref={catchesRef} className="mb-4 scroll-mt-24 font-fredoka text-xl font-bold text-foreground">Latest spots</h2>
+      <div ref={catchesRef} className={`scroll-mt-24 ${view === "feed" ? "" : "hidden"}`}>
 
       <div
         data-testid="feed-sticky-controls"
         className="sticky top-[var(--app-header-h)] z-30 -mx-4 mb-6 border-b-2 border-border/60 bg-background/95 px-4 py-3 backdrop-blur-md sm:-mx-8 sm:px-8"
       >
-        <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
-        <CategoryToggle
-          value={category}
-          onChange={setCategory}
-          testid="feed-category"
-          counts={{ vehicles: total, routes: feedRouteCount }}
-        />
-          {user && !user.is_guest && (
-            <button
-              data-testid="feed-following-toggle"
-              onClick={() => setFollowingOnly((v) => !v)}
-              className={`flex shrink-0 items-center gap-1.5 rounded-full border-2 border-b-4 px-3.5 py-2 font-fredoka text-sm font-bold transition-transform duration-150 active:translate-y-0.5 active:border-b-2 ${
-                followingOnly
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card text-foreground hover:bg-muted"
-              }`}
-              title="Show only people you follow"
-            >
-              <Users className="h-4 w-4" />
-              Following
-            </button>
-          )}
-          <div className="w-full sm:w-64">
+        <div className="flex w-full flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <CategoryToggle
+              value={category}
+              onChange={setCategory}
+              testid="feed-category"
+              options={CATEGORY_OPTIONS}
+              counts={{ vehicles: total, routes: feedRouteCount }}
+            />
             {category === "vehicles" ? (
-              <SearchBox
-                value={search}
-                onValueChange={setSearch}
-                suggestUrl="/feed/suggest"
-                placeholder="Search make or model…"
-                inputTestid="feed-search-input"
-                clearTestid="feed-search-clear"
+              <div className="sm:ml-auto">
+              <FilterSortMenu
+                testid="feed-filter-sort"
+                activeCount={(followingOnly ? 1 : 0) + (filterType !== "all" ? 1 : 0) + (filterTrait !== "all" ? 1 : 0) + paintActive(filterPaint) + (filterTrim !== "all" ? 1 : 0) + (filterStyle !== "all" ? 1 : 0) + (filterScene !== "all" ? 1 : 0)}
+                sections={feedVehicleSections}
               />
-            ) : (
-              <SearchBox
-                value={routeSearch}
-                onValueChange={setRouteSearch}
-                suggestUrl="/routes/feed/suggest"
-                placeholder="Search route name…"
-                inputTestid="feed-route-search-input"
-                clearTestid="feed-route-search-clear"
+              </div>
+            ) : category === "routes" ? (
+              <div className="sm:ml-auto">
+              <FilterSortMenu
+                testid="feed-routes-filter-sort"
+                activeCount={(followingOnly ? 1 : 0) + (routeSource !== "all" ? 1 : 0) + (routeTag !== "all" ? 1 : 0)}
+                sections={feedRouteSections}
               />
-            )}
+              </div>
+            ) : null}
           </div>
-          {category === "vehicles" ? (
-            <FilterSortMenu
-              testid="feed-filter-sort"
-              activeCount={(filterType !== "all" ? 1 : 0) + (filterTrait !== "all" ? 1 : 0) + paintActive(filterPaint) + (filterTrim !== "all" ? 1 : 0) + (filterStyle !== "all" ? 1 : 0) + (filterScene !== "all" ? 1 : 0)}
-              sections={feedVehicleSections}
-            />
-          ) : (
-            <FilterSortMenu
-              testid="feed-routes-filter-sort"
-              activeCount={(routeSource !== "all" ? 1 : 0) + (routeTag !== "all" ? 1 : 0)}
-              sections={feedRouteSections}
-            />
+          {category !== "events" && (
+            <div className="w-full">
+              {category === "vehicles" ? (
+                <SearchBox
+                  value={search}
+                  onValueChange={setSearch}
+                  suggestUrl="/feed/suggest"
+                  placeholder="Search make or model…"
+                  inputTestid="feed-search-input"
+                  clearTestid="feed-search-clear"
+                />
+              ) : (
+                <SearchBox
+                  value={routeSearch}
+                  onValueChange={setRouteSearch}
+                  suggestUrl="/routes/feed/suggest"
+                  placeholder="Search route name…"
+                  inputTestid="feed-route-search-input"
+                  clearTestid="feed-route-search-clear"
+                />
+              )}
+            </div>
           )}
         </div>
       </div>
 
-      <ActiveFilterChips
-        sections={category === "vehicles" ? feedVehicleSections : feedRouteSections}
-        testid="feed-active-filters"
-      />
+      {category !== "events" && (
+        <ActiveFilterChips
+          sections={category === "vehicles" ? feedVehicleSections : feedRouteSections}
+          testid="feed-active-filters"
+        />
+      )}
 
-      {category === "routes" ? (
+      {category === "events" ? (
+        <EventsPanel autoHost={searchParams.get("host") === "1"} />
+      ) : category === "routes" ? (
         <RoutesGrid mine={false} search={routeSearch} sort={routeSort} source={routeSource} tag={routeTag} following={followingOnly} lat={routeSort === "nearest" ? me?.lat ?? null : null} lng={routeSort === "nearest" ? me?.lng ?? null : null} />
       ) : (
         <>
