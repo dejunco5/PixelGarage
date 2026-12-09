@@ -2,6 +2,14 @@
 
 # Changelog
 
+## 2026-12-09 — Events filter: multiselect + faceting (web)
+- Events "Type" filter is now multi-select with facet counts (only event types present in the current scope/search are shown, each with a count), matching the Vehicle/Route filter menus. Active filter chips render one per selected type; Show and Sort remain single-select like their counterparts.
+
+## 2026-12-09 — Events tab made consistent with Vehicles/Routes (web)
+- Lifted the Events controls into FeedPage's shared sticky bar: Category toggle → Search box → Filter & Sort (+ Host an event button), matching the Vehicle/Route tabs.
+- Moved the events scope (Upcoming/Past/Mine), type, and Near-me sort into the shared Filter & Sort menu (with Active filter chips); removed the old bespoke "Real-world meetups" heading, segmented control, near pill, inline search, and type-chip row.
+- EventsPanel is now a controlled grid (parent owns scope/type/search/sort); retained Happening-now section, Interested toggle, host form, and near-me distances. Empty states now use the shared EmptyState.
+
 ## 2026-12-09 — Community page tweaks (web)
 - News tab: removed the redundant "Vehicle news" heading (the tab is already labelled News).
 - Feed and News tabs: moved the search box above the Filter & Sort control (Feed order is now Category → Search → Filter & Sort).

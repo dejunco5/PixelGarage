@@ -5,6 +5,7 @@ import {
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
   Zap, Forklift, Mountain, CalendarDays, ToyBrick,
   Radio, MousePointerClick, Upload, ExternalLink, Sparkles, Newspaper, BookOpen, Palette,
+  CalendarClock, History, CalendarPlus, User,
 } from "lucide-react";
 import api from "@/lib/api";
 import SearchBox from "@/components/SearchBox";
@@ -25,6 +26,7 @@ import LoadError from "@/components/LoadError";
 import { SkeletonFeedGrid } from "@/components/Skeleton";
 import RoutesGrid from "@/components/RoutesGrid";
 import { ROUTE_TAGS } from "@/lib/routeTags";
+import { EVENT_TYPES } from "@/lib/eventUtils";
 import { traitLabel } from "@/lib/vehicleTraits";
 import { paintParams, paintOptions, paintActive } from "@/lib/paintFilter";
 import { useAuth } from "@/context/AuthContext";
@@ -109,6 +111,13 @@ export default function FeedPage() {
     const v = searchParams.get("vibe");
     return v ? [v] : [];
   });
+  const [eventScope, setEventScope] = useState("upcoming");
+  const [eventType, setEventType] = useState([]);
+  const [eventTypeCounts, setEventTypeCounts] = useState({});
+  const [eventSort, setEventSort] = useState("default");
+  const [eventSearch, setEventSearch] = useState("");
+  const [eventHostOpen, setEventHostOpen] = useState(false);
+  const [eventReloadKey, setEventReloadKey] = useState(0);
   const catchesRef = useRef(null);
   const tabScrollRef = useRef(null);
   const [tabFade, setTabFade] = useState(false);
@@ -242,6 +251,22 @@ export default function FeedPage() {
     if (val === "nearest" && !(await acquireLocation())) return;
     setRouteSort(val);
   };
+  const handleEventSort = async (val) => {
+    if (val === "nearest" && !(await acquireLocation())) return;
+    setEventSort(val);
+  };
+  const hostEvent = () => {
+    if (user?.is_guest) return promptSignup("Sign up for a free account to host an event.");
+    setEventHostOpen(true);
+  };
+  const handleEventFacets = useCallback((c) => setEventTypeCounts(c), []);
+  const autoHostedRef = useRef(false);
+  useEffect(() => {
+    if (category === "events" && searchParams.get("host") === "1" && !autoHostedRef.current && user && !user.is_guest) {
+      autoHostedRef.current = true;
+      setEventHostOpen(true);
+    }
+  }, [category, searchParams, user]);
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedSearch(search.trim()), 350);
@@ -531,6 +556,44 @@ export default function FeedPage() {
     { key: "sort", label: "Sort", value: routeSort, onChange: handleRouteSort, defaultId: "newest", options: ROUTE_SORTS },
   ];
 
+  const feedEventSections = [
+    {
+      key: "scope",
+      label: "Show",
+      value: eventScope,
+      onChange: setEventScope,
+      defaultId: "upcoming",
+      options: [
+        { id: "upcoming", label: "Upcoming", Icon: CalendarClock },
+        { id: "past", label: "Past", Icon: History },
+        { id: "mine", label: "Mine", Icon: User },
+      ],
+    },
+    {
+      key: "type",
+      label: "Type",
+      multi: true,
+      value: eventType,
+      onChange: setEventType,
+      defaultId: "all",
+      options: [
+        { id: "all", label: "All" },
+        ...EVENT_TYPES.filter((t) => (eventTypeCounts[t] || 0) > 0).map((t) => ({ id: t, label: t, count: eventTypeCounts[t] })),
+      ],
+    },
+    {
+      key: "sort",
+      label: "Sort",
+      value: eventSort,
+      onChange: handleEventSort,
+      defaultId: "default",
+      options: [
+        { id: "default", label: "Soonest" },
+        { id: "nearest", label: "Nearest me", Icon: LocateFixed },
+      ],
+    },
+  ];
+
   return (
     <div data-testid="feed-page">
       <PageHeader
@@ -623,58 +686,86 @@ export default function FeedPage() {
               counts={{ vehicles: total, routes: feedRouteCount }}
             />
           </div>
-          {category !== "events" && (
-            <div className="w-full">
-              {category === "vehicles" ? (
-                <SearchBox
-                  value={search}
-                  onValueChange={setSearch}
-                  suggestUrl="/feed/suggest"
-                  placeholder="Search make or model…"
-                  inputTestid="feed-search-input"
-                  clearTestid="feed-search-clear"
-                />
-              ) : (
-                <SearchBox
-                  value={routeSearch}
-                  onValueChange={setRouteSearch}
-                  suggestUrl="/routes/feed/suggest"
-                  placeholder="Search route name…"
-                  inputTestid="feed-route-search-input"
-                  clearTestid="feed-route-search-clear"
-                />
-              )}
-            </div>
-          )}
-          {category === "vehicles" ? (
-            <div>
+          <div className="w-full">
+            {category === "vehicles" ? (
+              <SearchBox
+                value={search}
+                onValueChange={setSearch}
+                suggestUrl="/feed/suggest"
+                placeholder="Search make or model…"
+                inputTestid="feed-search-input"
+                clearTestid="feed-search-clear"
+              />
+            ) : category === "routes" ? (
+              <SearchBox
+                value={routeSearch}
+                onValueChange={setRouteSearch}
+                suggestUrl="/routes/feed/suggest"
+                placeholder="Search route name…"
+                inputTestid="feed-route-search-input"
+                clearTestid="feed-route-search-clear"
+              />
+            ) : (
+              <SearchBox
+                value={eventSearch}
+                onValueChange={setEventSearch}
+                placeholder="Search events…"
+                inputTestid="events-search-input"
+                clearTestid="events-search-clear"
+              />
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {category === "vehicles" ? (
               <FilterSortMenu
                 testid="feed-filter-sort"
                 activeCount={(followingOnly ? 1 : 0) + filterType.length + filterTrait.length + paintActive(filterPaint) + filterTrim.length + filterStyle.length + (filterScene !== "all" ? 1 : 0)}
                 sections={feedVehicleSections}
               />
-            </div>
-          ) : category === "routes" ? (
-            <div>
+            ) : category === "routes" ? (
               <FilterSortMenu
                 testid="feed-routes-filter-sort"
                 activeCount={(followingOnly ? 1 : 0) + routeSource.length + routeTag.length}
                 sections={feedRouteSections}
               />
-            </div>
-          ) : null}
+            ) : (
+              <>
+                <FilterSortMenu
+                  testid="feed-events-filter-sort"
+                  activeCount={(eventScope !== "upcoming" ? 1 : 0) + eventType.length}
+                  sections={feedEventSections}
+                />
+                <button
+                  data-testid="events-host-btn"
+                  onClick={hostEvent}
+                  className="btn-primary-cozy flex items-center gap-2 px-4 py-2 text-sm sm:ml-auto"
+                >
+                  <CalendarPlus className="h-4 w-4" /> Host an event
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
-      {category !== "events" && (
-        <ActiveFilterChips
-          sections={category === "vehicles" ? feedVehicleSections : feedRouteSections}
-          testid="feed-active-filters"
-        />
-      )}
+      <ActiveFilterChips
+        sections={category === "vehicles" ? feedVehicleSections : category === "routes" ? feedRouteSections : feedEventSections}
+        testid="feed-active-filters"
+      />
 
       {category === "events" ? (
-        <EventsPanel autoHost={searchParams.get("host") === "1"} />
+        <EventsPanel
+          scope={eventScope}
+          types={eventType}
+          onFacets={handleEventFacets}
+          search={eventSearch}
+          near={eventSort === "nearest"}
+          me={me}
+          hostOpen={eventHostOpen}
+          onHostOpenChange={setEventHostOpen}
+          onHostSaved={() => { setEventScope("mine"); setEventReloadKey((k) => k + 1); }}
+          reloadKey={eventReloadKey}
+        />
       ) : category === "routes" ? (
         <RoutesGrid mine={false} search={routeSearch} sort={routeSort} source={routeSource} tag={routeTag} following={followingOnly} lat={routeSort === "nearest" ? me?.lat ?? null : null} lng={routeSort === "nearest" ? me?.lng ?? null : null} />
       ) : (
