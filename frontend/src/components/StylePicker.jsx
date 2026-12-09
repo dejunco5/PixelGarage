@@ -120,24 +120,24 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
             aria-pressed={active === "custom"}
             onClick={() => fileRef.current?.click()}
             className={`flex items-center gap-1.5 rounded-xl border-2 px-3 py-2 font-fredoka text-xs font-semibold transition-transform active:translate-y-0.5 ${
-              active === "custom" ? "border-primary bg-primary/10 text-foreground" : "border-dashed border-border bg-card text-muted-foreground hover:bg-muted"
+              active === "custom" ? "border-solid border-primary bg-primary/10 text-foreground" : "border-dashed border-border bg-card text-muted-foreground hover:bg-muted"
             }`}
           >
             <ImagePlus className="h-3.5 w-3.5" />
             {styleRef ? "Change reference" : "Upload Reference"}
             {active === "custom" && <Check className="h-3.5 w-3.5 text-primary" />}
-          </button>
-        )}
-        {allowCustom && (
-          <button
-            type="button"
-            data-testid="style-ref-info-btn"
-            aria-label="About Upload Reference"
-            aria-expanded={showRefInfo}
-            onClick={() => setShowRefInfo((v) => !v)}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-border text-muted-foreground transition-colors hover:border-primary hover:text-primary"
-          >
-            <Info className="h-4 w-4" />
+            <span
+              role="button"
+              tabIndex={0}
+              data-testid="style-ref-info-btn"
+              aria-label="About Upload Reference"
+              aria-expanded={showRefInfo}
+              onClick={(e) => { e.stopPropagation(); setShowRefInfo((v) => !v); }}
+              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); setShowRefInfo((v) => !v); } }}
+              className="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full text-current opacity-70 transition-opacity hover:opacity-100"
+            >
+              <Info className="h-3.5 w-3.5" />
+            </span>
           </button>
         )}
 
@@ -148,7 +148,7 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
             aria-pressed={showPrompt}
             onClick={() => setShowPrompt((v) => !v)}
             className={`flex items-center gap-1.5 rounded-xl border-2 px-3 py-2 font-fredoka text-xs font-semibold transition-transform active:translate-y-0.5 ${
-              showPrompt ? "border-primary bg-primary/10 text-foreground" : "border-dashed border-border bg-card text-muted-foreground hover:bg-muted"
+              showPrompt ? "border-solid border-primary bg-primary/10 text-foreground" : "border-dashed border-border bg-card text-muted-foreground hover:bg-muted"
             }`}
           >
             <Type className="h-3.5 w-3.5" /> Name an artist or movement

@@ -2,6 +2,10 @@
 
 # Changelog
 
+## 2026-12-09 — Render art page tweaks 3 (web)
+- Forced solid borders on the Upload Reference and "Name an artist or movement" buttons when checked/active (border-solid; dashed only when inactive).
+- Moved the info (i) marker onto the Upload Reference button itself (inline span with stopPropagation so tapping it toggles the explanation without opening the file picker); removed the separate info button.
+
 ## 2026-12-09 — Render art page follow-ups (web)
 - Moved the Upload Reference info (i) button to sit directly beside the Upload Reference button (in the style row); its explanation expands below the row.
 - "Name an artist or movement" is now a persistent toggle button (like the Upload Reference / background custom option): it stays visible and shows an active/highlighted state when chosen, revealing the input + explanation below instead of disappearing.
