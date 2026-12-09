@@ -2,6 +2,13 @@
 
 # Changelog
 
+## 2026-12-09 — Edit-profile frame picker polish (web)
+- Frame legend now an even 4-col grid (was a cramped wrap row); labels wrap/center, generous row gap so glows don't collide with labels.
+- Avatar preview wrapper given `shrink-0` so it stays square (no horizontal compression on narrow screens).
+- Re-spread frame colors for separation: NIGHT PHANTOM indigo→blue (#3b82f6, away from OWNER violet); LUCKY yellow→orange (#f97316, away from GOLDEN gold).
+- Added a per-frame earned-reminder line beneath the legend showing the selected frame's hint (e.g. "How you earned Prism: Collect one of every vehicle type.").
+
+
 ## 2026-12-09 — Frames extended to event avatars (web + backend)
 - Event host (creator) avatar and event check-in avatars now carry the equipped frame glow, on both the photo and the icon-fallback.
 - Backend: events store `creator_avatar_frame` on create; check-ins store `user_avatar_frame`; `_public` projects `user_avatar_frame` for check-ins. Profile save propagates frame changes to `db.events` (creator_avatar_frame) and `db.event_checkins` (user_avatar_frame), matching car_records/routes propagation.

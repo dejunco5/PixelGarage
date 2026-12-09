@@ -154,6 +154,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
   };
 
   const frames = earnedFrames(authUser, unlockedAvatars);
+  const selectedFrame = frames.find((f) => f.id === frame) || null;
   const canEditEmail = user.auth_provider === "email";
   const emailChanged =
     canEditEmail && email.trim().toLowerCase() !== (user.email || "").toLowerCase();
@@ -208,7 +209,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
           <div className="flex flex-col gap-3">
             <span className={label}>Avatar</span>
             <div className="flex items-center gap-4">
-              <div className="rounded-xl border-2 border-border bg-background p-1">
+              <div className="shrink-0 rounded-xl border-2 border-border bg-background p-1">
                 {picture ? (
                   <img
                     data-testid="avatar-preview"
@@ -320,16 +321,23 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
               <p className="-mt-1 font-nunito text-xs text-muted-foreground">
                 A glow around your avatar. You've earned these.
               </p>
-              <div className="flex flex-wrap gap-2.5">
+              <div className="grid grid-cols-4 gap-x-2 gap-y-6 pt-1">
                 <button
                   type="button"
                   data-testid="frame-none"
                   onClick={() => setFrame("")}
-                  className={`flex h-14 w-14 items-center justify-center rounded-full border-2 font-vt323 text-[10px] uppercase transition-transform duration-150 hover:-translate-y-0.5 ${
-                    !frame ? "border-primary text-primary" : "border-border text-muted-foreground"
-                  }`}
+                  className="flex flex-col items-center gap-1.5"
                 >
-                  None
+                  <span
+                    className={`flex h-12 w-12 items-center justify-center rounded-full border-2 font-vt323 text-[10px] uppercase transition-transform duration-150 hover:-translate-y-0.5 ${
+                      !frame ? "border-primary text-primary" : "border-border text-muted-foreground"
+                    }`}
+                  >
+                    None
+                  </span>
+                  <span className={`font-vt323 text-[10px] uppercase tracking-wide ${!frame ? "text-primary" : "text-muted-foreground"}`}>
+                    None
+                  </span>
                 </button>
                 {frames.map((f) => (
                   <button
@@ -338,21 +346,26 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
                     data-testid={`frame-${f.id}`}
                     onClick={() => setFrame(f.id)}
                     title={`${f.label} — ${f.hint}`}
-                    className="flex flex-col items-center gap-1"
+                    className="flex flex-col items-center gap-1.5"
                   >
                     <span
-                      className={`flex h-12 w-12 items-center justify-center rounded-full bg-primary/15 ${f.className} ${
+                      className={`flex h-12 w-12 items-center justify-center rounded-full bg-primary/15 transition-transform duration-150 hover:-translate-y-0.5 ${f.className} ${
                         frame === f.id ? "" : "opacity-80"
                       }`}
                     >
                       {frame === f.id ? <Check className="h-5 w-5 text-primary" /> : <Car className="h-5 w-5 text-primary" />}
                     </span>
-                    <span className={`font-vt323 text-[10px] uppercase tracking-wider ${frame === f.id ? "text-primary" : "text-muted-foreground"}`}>
+                    <span className={`text-center font-vt323 text-[10px] uppercase leading-tight tracking-wide ${frame === f.id ? "text-primary" : "text-muted-foreground"}`}>
                       {f.label}
                     </span>
                   </button>
                 ))}
               </div>
+              {selectedFrame && (
+                <p data-testid="frame-hint" className="font-nunito text-xs text-muted-foreground">
+                  <span className="font-semibold text-foreground">How you earned {selectedFrame.label}:</span> {selectedFrame.hint}
+                </p>
+              )}
             </div>
           )}
 
