@@ -2,6 +2,9 @@
 
 # Changelog
 
+## 2026-12-09 — Scan results rarity: info popover instead of inline text (web)
+- ResultView rarity badge switched from showBlurb (inline written explanation) to the explain mode: a small info button next to the pill expands to show the score (x/100 bar) + reason. Removes the written text from the page. Reuses the existing RarityBadge explain popover.
+
 ## 2026-12-09 — Capture location picker: keep options visible + highlight selection (web)
 - "Choose on map" no longer disappears once a location mode is active (removed the !enabled guard).
 - Added a selected-method highlight: the chosen option (Use my location / Choose on map / Use photo location) shows border-primary + tint; others stay neutral. "Remove" clears the selection.

@@ -430,7 +430,7 @@ export default function ResultView({
 
       {rarity && (
         <div className="mt-6" data-testid="result-rarity">
-          <RarityBadge rarity={rarity} showBlurb size="md" testid="result-rarity-badge" />
+          <RarityBadge rarity={rarity} explain size="md" testid="result-rarity-badge" />
         </div>
       )}
 
