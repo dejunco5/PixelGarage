@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import {
   Warehouse, Loader2, Sticker, Tag, Palette, Award, Shapes,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
-  Zap, Forklift, Mountain, Route as RouteIcon, ToyBrick,
+  Zap, Forklift, Mountain, Route as RouteIcon, ToyBrick, CalendarDays,
   Radio, MousePointerClick, Upload, Share2,
 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -17,6 +17,9 @@ import ActiveFilterChips from "@/components/ActiveFilterChips";
 import CategoryToggle from "@/components/CategoryToggle";
 import PageHeader from "@/components/PageHeader";
 import RoutesGrid from "@/components/RoutesGrid";
+import EventsPanel from "@/components/EventsPanel";
+import { EVENT_TYPES } from "@/lib/eventUtils";
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { SkeletonFeedGrid } from "@/components/Skeleton";
 import EmptyState from "@/components/EmptyState";
 import LoadError from "@/components/LoadError";
@@ -63,13 +66,17 @@ const ROUTE_VIBES = [{ id: "all", label: "Any vibe" }, ...ROUTE_TAGS];
 export default function GaragePage() {
   const [searchParams] = useSearchParams();
   const [category, setCategory] = useState(
-    ["routes", "types"].includes(searchParams.get("tab")) ? searchParams.get("tab") : "vehicles"
+    ["routes", "events"].includes(searchParams.get("tab")) ? searchParams.get("tab") : "vehicles"
   );
   const isVehicleList = category === "vehicles";
   const [routeSearch, setRouteSearch] = useState("");
   const [routeSort, setRouteSort] = useState("newest");
   const [routeSource, setRouteSource] = useState([]);
   const [routeTag, setRouteTag] = useState([]);
+  const [eventSearch, setEventSearch] = useState("");
+  const [eventType, setEventType] = useState([]);
+  const [eventTypeCounts, setEventTypeCounts] = useState({});
+  const [typesOpen, setTypesOpen] = useState(false);
   const [items, setItems] = useState(null);
   const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -327,6 +334,8 @@ export default function GaragePage() {
     }
   };
 
+  const handleEventFacets = useCallback((c) => setEventTypeCounts(c), []);
+
   const typeEntries = Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const liveryTotal = Object.values(liveryCounts).reduce((n, c) => n + c, 0);
   const paintOpts = paintOptions({ liveryCounts, colorCounts, liveryTotal });
@@ -412,6 +421,21 @@ export default function GaragePage() {
     { key: "sort", label: "Sort", value: routeSort, onChange: setRouteSort, defaultId: "newest", options: ROUTE_SORTS },
   ];
 
+  const garageEventSections = [
+    {
+      key: "type",
+      label: "Type",
+      multi: true,
+      value: eventType,
+      onChange: setEventType,
+      defaultId: "all",
+      options: [
+        { id: "all", label: "All" },
+        ...EVENT_TYPES.filter((t) => (eventTypeCounts[t] || 0) > 0).map((t) => ({ id: t, label: t, count: eventTypeCounts[t] })),
+      ],
+    },
+  ];
+
   return (
     <div data-testid="garage-page">
       <PageHeader
@@ -445,10 +469,9 @@ export default function GaragePage() {
           options={[
             { id: "vehicles", label: "Vehicles", Icon: Car },
             { id: "routes", label: "Routes", Icon: RouteIcon },
-            { id: "types", label: "Types", Icon: Shapes },
+            { id: "events", label: "Events", Icon: CalendarDays },
           ]}
         />
-        {category !== "types" && (
         <div className="w-full sm:w-64">
           {isVehicleList ? (
             <SearchBox
@@ -459,7 +482,7 @@ export default function GaragePage() {
               inputTestid="garage-search-input"
               clearTestid="garage-search-clear"
             />
-          ) : (
+          ) : category === "routes" ? (
             <SearchBox
               value={routeSearch}
               onValueChange={setRouteSearch}
@@ -468,37 +491,60 @@ export default function GaragePage() {
               inputTestid="garage-route-search-input"
               clearTestid="garage-route-search-clear"
             />
+          ) : (
+            <SearchBox
+              value={eventSearch}
+              onValueChange={setEventSearch}
+              placeholder="Search your events…"
+              inputTestid="garage-event-search-input"
+              clearTestid="garage-event-search-clear"
+            />
           )}
         </div>
-        )}
         {isVehicleList ? (
-          <FilterSortMenu
-            testid="garage-filter-sort"
-            activeCount={filterType.length + paintActive(filterPaint) + filterTrait.length + filterTrim.length + filterStyle.length}
-            sections={garageVehicleSections}
-          />
+          <div className="flex items-center gap-2">
+            <FilterSortMenu
+              testid="garage-filter-sort"
+              activeCount={filterType.length + paintActive(filterPaint) + filterTrait.length + filterTrim.length + filterStyle.length}
+              sections={garageVehicleSections}
+            />
+            <button
+              type="button"
+              data-testid="garage-types-btn"
+              onClick={() => setTypesOpen(true)}
+              className="flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+            >
+              <Shapes className="h-4 w-4 text-primary" /> Types
+            </button>
+          </div>
         ) : category === "routes" ? (
           <FilterSortMenu
             testid="garage-routes-filter-sort"
             activeCount={routeSource.length + routeTag.length}
             sections={garageRouteSections}
           />
-        ) : null}
+        ) : (
+          <FilterSortMenu
+            testid="garage-events-filter-sort"
+            activeCount={eventType.length}
+            sections={garageEventSections}
+          />
+        )}
         </div>
       </div>
 
       <ActiveFilterChips
-        sections={category === "types" ? [] : category === "vehicles" ? garageVehicleSections : garageRouteSections}
+        sections={category === "vehicles" ? garageVehicleSections : category === "routes" ? garageRouteSections : garageEventSections}
         testid="garage-active-filters"
       />
 
-      {category === "types" ? (
-        <TypeExplorer
-          counts={counts}
-          onViewAll={(type) => {
-            setCategory("vehicles");
-            setFilterType(type);
-          }}
+      {category === "events" ? (
+        <EventsPanel
+          scope="mine"
+          types={eventType}
+          onFacets={handleEventFacets}
+          search={eventSearch}
+          backTo="/garage?tab=events"
         />
       ) : category === "routes" ? (
         <RoutesGrid mine={true} search={routeSearch} sort={routeSort} source={routeSource} tag={routeTag} />
@@ -607,6 +653,24 @@ export default function GaragePage() {
         />
       )}
       <ShareGarageDialog open={shareOpen} onOpenChange={setShareOpen} />
+
+      <Drawer open={typesOpen} onOpenChange={setTypesOpen}>
+        <DrawerContent data-testid="garage-types-drawer" className="max-h-[85vh]">
+          <DrawerHeader className="pb-2">
+            <DrawerTitle className="font-fredoka text-xl font-bold text-foreground">Vehicle types</DrawerTitle>
+          </DrawerHeader>
+          <div className="overflow-y-auto px-4 pb-6">
+            <TypeExplorer
+              counts={counts}
+              onViewAll={(type) => {
+                setTypesOpen(false);
+                setCategory("vehicles");
+                setFilterType([type]);
+              }}
+            />
+          </div>
+        </DrawerContent>
+      </Drawer>
     </div>
   );
 }

@@ -25,6 +25,7 @@ export default function EventsPanel({
   near = false,
   me = null,
   reloadKey = 0,
+  backTo = "/feed?view=events",
 }) {
   const { user } = useAuth();
   const { openEvent } = useEventDrawer();
@@ -153,7 +154,7 @@ export default function EventsPanel({
                     event={ev}
                     distanceKm={distanceFor(ev)}
                     busy={busyId === ev.id}
-                    onOpen={(e) => openEvent(e.id, { from: "/feed?view=events", onChanged: load })}
+                    onOpen={(e) => openEvent(e.id, { from: backTo, onChanged: load })}
                     onToggleInterested={toggleInterested}
                   />
                 ))}
@@ -168,7 +169,7 @@ export default function EventsPanel({
                   event={ev}
                   distanceKm={distanceFor(ev)}
                   busy={busyId === ev.id}
-                  onOpen={(e) => openEvent(e.id, { from: "/feed?view=events", onChanged: load })}
+                  onOpen={(e) => openEvent(e.id, { from: backTo, onChanged: load })}
                   onToggleInterested={toggleInterested}
                 />
               ))}

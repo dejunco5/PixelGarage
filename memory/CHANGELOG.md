@@ -2,6 +2,11 @@
 
 # Changelog
 
+## 2026-12-09 — Garage: Events tab + Types drawer (web)
+- Added an Events category to the Garage toggle (Vehicles / Routes / Events), showing the signed-in user's own hosted events via EventsPanel (scope="mine") with a search box and a faceted Type Filter & Sort — mirroring Vehicles/Routes. EventsPanel gained a `backTo` prop so the Garage event detail returns to /garage?tab=events.
+- Moved "Types" out of the toggle into a "Types" button on the Vehicles tab (next to Filter & Sort) that opens a bottom drawer containing TypeExplorer. "View all … in garage" closes the drawer, switches to Vehicles, and applies the type filter.
+- Fixed onViewAll setting filterType to a string (multiselect expects an array) which crashed ActiveFilterChips.
+
 ## 2026-12-09 — Create radial: labels + blur backdrop (web)
 - Renamed the bottom "Create" button and desktop dropdown button to "New"; renamed the vehicle radial label to "Capture".
 - Added a gentle blur/dim backdrop below the New button and radial icons that obscures the rest of the nav bar + screen bottom and fades out above the icons. Implemented by portaling the blur + "+"/arc cluster to document.body (the nav's own backdrop-blur stacking context prevented an in-nav blur from covering the whole bar); a spacer preserves bar layout. Added short text labels (Capture/Route/Event) under each radial icon.
