@@ -3,6 +3,7 @@ import { Navigate, useSearchParams } from "react-router-dom";
 import { ShieldCheck } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import PageHeader from "@/components/PageHeader";
 import { TAB_GROUPS, LEGACY_TAB_MAP } from "./admin/shared";
 import OverviewTab from "./admin/OverviewTab";
 import UsersTab from "./admin/UsersTab";
@@ -84,17 +85,12 @@ export default function AdminPage() {
 
   return (
     <div data-testid="admin-page">
-      <div className="mb-3 flex items-center gap-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
-          <ShieldCheck className="h-5 w-5" />
-        </span>
-        <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-          Admin
-        </h1>
-      </div>
-      <p className="mb-8 max-w-2xl font-nunito text-base text-muted-foreground">
-        Manage admin roles, and review DMCA takedown requests, contact messages, and bug reports.
-      </p>
+      <PageHeader
+        icon={ShieldCheck}
+        title="Admin"
+        subtitle="Manage admin roles, and review DMCA takedown requests, contact messages, and bug reports."
+        testid="admin-header"
+      />
 
       <div className="mb-6 flex flex-col gap-3">
         {TAB_GROUPS.map((group, gi) => (

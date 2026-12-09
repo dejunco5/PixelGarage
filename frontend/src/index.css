@@ -957,6 +957,12 @@ html[data-theme="toybox"] body::after {
     .btn-ghost-cozy {
         @apply rounded-xl border-2 border-b-4 border-border bg-card font-fredoka font-semibold tracking-wide text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2;
     }
+    /* Pill tier: compact, contextual/inline actions (share, view-on-map, chips).
+       Chunky rounded-xl btn-*-cozy stay for primary/structural actions. Callers
+       add their own padding + text size (e.g. "btn-pill-cozy gap-2 px-4 py-2 text-sm"). */
+    .btn-pill-cozy {
+        @apply inline-flex items-center rounded-full border-2 border-b-4 border-border bg-card font-fredoka font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2;
+    }
     .input-cozy {
         @apply w-full rounded-xl border-2 border-border bg-background px-4 py-3 font-nunito text-foreground outline-none transition-all duration-150 placeholder:text-muted-foreground focus:border-primary focus:ring-4 focus:ring-primary/20;
     }

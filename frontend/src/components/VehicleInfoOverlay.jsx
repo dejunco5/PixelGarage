@@ -414,7 +414,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
                 label="Share artwork"
                 testid="info-share-btn"
                 iconClassName="h-3.5 w-3.5"
-                className="flex items-center gap-1.5 rounded-full border-2 border-b-4 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+                className="btn-pill-cozy gap-1.5 px-3 py-1.5 text-xs"
               />
             )}
             {!isGuest && item.original_image && (
@@ -425,7 +425,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
                 label="Share photo"
                 testid="info-share-photo-btn"
                 iconClassName="h-3.5 w-3.5"
-                className="flex items-center gap-1.5 rounded-full border-2 border-b-4 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+                className="btn-pill-cozy gap-1.5 px-3 py-1.5 text-xs"
               />
             )}
           </div>
@@ -534,7 +534,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
                 onClose();
                 navigate(`/map?lat=${item.lat}&lng=${item.lng}&id=${item.id}`);
               }}
-              className="flex items-center gap-2 rounded-full border-2 border-b-4 border-border bg-card px-4 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+              className="btn-pill-cozy gap-2 px-4 py-2 text-sm"
             >
               <MapPin className="h-4 w-4 text-primary" /> View on map
             </button>

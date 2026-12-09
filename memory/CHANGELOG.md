@@ -2,6 +2,11 @@
 
 # Changelog
 
+## 2026-12-09 — UI consistency pass (web)
+- Adopted the standard PageHeader on Admin and Route-record pages (removed their hand-rolled copies). Kept the deliberate exceptions: Encyclopedia/Route detail pages (heading is the item name + hero/back-link) and the public profile (driver-license card, matching the owner profile).
+- Formalized the pill button tier with a tokenized `.btn-pill-cozy` class and documented the rule (chunky rounded-xl for primary/structural actions, rounded-full pills for compact contextual actions). Replaced hand-rolled share / view-on-map pill strings with the token.
+- Map marker-popup image placeholder now uses a Skeleton pulse (matching the app-wide image-loading vocabulary) instead of a lone spinner.
+
 ## 2026-12-09 — Vehicle overlay layout reorder (web)
 - Scanned pill now overlays the bottom-right of the artwork/photo image.
 - Generation bar (gen/range + generations-collected) moved to directly below the year/color/trim line.

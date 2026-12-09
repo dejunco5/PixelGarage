@@ -10,6 +10,7 @@ import RoutePreview from "@/components/RoutePreview";
 import RetroLoader from "@/components/RetroLoader";
 import PageHeader from "@/components/PageHeader";
 import EmptyState from "@/components/EmptyState";
+import { Skeleton } from "@/components/Skeleton";
 import { formatDistance, formatDuration, formatTemp, weatherIcon } from "@/lib/routeUtils";
 import { eventDateBadge, eventTime } from "@/lib/eventUtils";
 import { useAuth } from "@/context/AuthContext";
@@ -120,9 +121,7 @@ function ScanPopup({ point, detail }) {
           {img ? (
             <img src={img} alt="scan" className="h-full w-full object-cover" />
           ) : (
-            <div className="flex h-full items-center justify-center">
-              <Loader2 className="h-5 w-5 animate-spin text-primary" />
-            </div>
+            <Skeleton className="h-full w-full rounded-none" />
           )}
         </div>
         <p className="font-fredoka text-sm font-semibold text-foreground hover:text-primary">

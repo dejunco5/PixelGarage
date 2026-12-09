@@ -9,6 +9,7 @@ import RouteMap from "@/components/RouteMap";
 import RouteSaveDialog from "@/components/RouteSaveDialog";
 import { useSettings } from "@/context/SettingsContext";
 import { haversineKm, pathDistanceKm, formatDistance, formatDuration } from "@/lib/routeUtils";
+import PageHeader from "@/components/PageHeader";
 
 export default function RouteRecordPage() {
   const [params] = useSearchParams();
@@ -179,14 +180,7 @@ export default function RouteRecordPage() {
         <ArrowLeft className="h-4 w-4" /> Back to routes
       </Link>
 
-      <div className="mb-5 flex items-center gap-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
-          <Icon className="h-5 w-5" />
-        </span>
-        <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-          {title}
-        </h1>
-      </div>
+      <PageHeader icon={Icon} title={title} testid="route-record-header" />
 
       {/* Live stats bar */}
       <div className="mb-4 flex flex-wrap gap-3">
