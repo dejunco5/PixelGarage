@@ -17,12 +17,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
 import { useEventDrawer } from "@/context/EventDrawerContext";
-
-const RANK_STYLE = {
-  0: "bg-yellow-400 text-yellow-950 border-yellow-500",
-  1: "bg-slate-300 text-slate-800 border-slate-400",
-  2: "bg-amber-600 text-amber-50 border-amber-700",
-};
+import { RANK_STYLE } from "@/lib/tier";
 
 function RoutePopup({ r }) {
   const navigate = useNavigate();

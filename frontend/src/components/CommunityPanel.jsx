@@ -12,6 +12,7 @@ import FeedCard from "@/components/FeedCard";
 import { formatDistance } from "@/lib/routeUtils";
 import { ROUTE_TAG_MAP } from "@/lib/routeTags";
 import { traitLabel } from "@/lib/vehicleTraits";
+import { RANK_STYLE } from "@/lib/tier";
 import { VEHICLE_TYPES } from "@/lib/vehicleTypes";
 import { ART_STYLES } from "@/components/StylePicker";
 import RarityBadge from "@/components/RarityBadge";
@@ -29,12 +30,6 @@ const LB_TABS = [
 ];
 
 const STYLE_MAP = Object.fromEntries(ART_STYLES.map((s) => [s.id, s]));
-
-const RANK_STYLE = {
-  0: "bg-yellow-400 text-yellow-950 border-yellow-500",
-  1: "bg-slate-300 text-slate-800 border-slate-400",
-  2: "bg-amber-600 text-amber-50 border-amber-700",
-};
 
 function StatCard({ Icon, label, value, sub, testid }) {
   return (

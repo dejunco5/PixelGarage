@@ -2,6 +2,9 @@
 
 # Changelog
 
+## 2026-12-09 — Theming: dedupe medal palette (web)
+- Extracted the duplicated gold/silver/bronze leaderboard medal color map into one shared `RANK_STYLE` constant in `lib/tier.js`; CommunityPanel and MapPage now import it instead of each defining their own identical copy.
+
 ## 2026-12-09 — Nomenclature pass (web)
 - Standardized the AI-image vocabulary to the verb "Render" + noun "artwork" everywhere user-facing: "Render artwork", "Rendering your artwork…", "step 2 — render artwork", the optional-render reminder, ResultView CTA, the SpriteToggle label/help/aria, and the MakeSpriteButton defaults. ("Share artwork" already matched; the "Pixel Art" style name is unchanged.)
 - Fixed old-brand leftovers in user-visible output file names: downloaded photo is now `art-garage-<timestamp>.jpg` and the shared artwork file is `art-garage.png`. Added "art garage"/"artgarage" variants to the weak-password blocklist. (pixelgarage.net domain and info@pixelgarage.net email intentionally left unchanged.)
