@@ -151,7 +151,8 @@ def _render_card(sprite_sq: Image.Image, meta: dict) -> Image.Image:
     # Rarity pill.
     tier = (meta.get("tier") or "").lower()
     if tier in _TIER_COLORS:
-        pill_font = _font("VT323-Regular.ttf", int(plate_h * 0.3))
+        # Accent-label font — matches the web UI's Share Tech Mono labels.
+        pill_font = _font("ShareTechMono-Regular.ttf", int(plate_h * 0.26))
         label = tier.upper()
         tw = d.textlength(label, font=pill_font)
         pill_h = int(plate_h * 0.42)
@@ -161,8 +162,11 @@ def _render_card(sprite_sq: Image.Image, meta: dict) -> Image.Image:
         py0 = plate_y0 + int(plate_h * 0.52)
         d.rounded_rectangle([px0, py0, px1, py0 + pill_h], radius=pill_h // 2,
                             fill=_TIER_COLORS[tier])
-        d.text((px0 + (pill_w - tw) / 2, py0 + (pill_h - int(plate_h * 0.3)) / 2 - 1),
-               label, font=pill_font, fill=(255, 255, 255))
+        # Centre using the glyphs' actual bounding box so it's font-agnostic.
+        lb = d.textbbox((0, 0), label, font=pill_font)
+        lh = lb[3] - lb[1]
+        ty = py0 + (pill_h - lh) / 2 - lb[1]
+        d.text((px0 + (pill_w - tw) / 2, ty), label, font=pill_font, fill=(255, 255, 255))
     return card
 
 
