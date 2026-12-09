@@ -564,10 +564,68 @@ async def describe_style_from_reference(style_ref_b64: str, api_key: Optional[st
         return ""
 
 
+async def describe_scene_from_reference(style_ref_b64: str, api_key: Optional[str] = None) -> str:
+    """Vision pass for the 'Scene from reference' background option: describe ONLY
+    the SETTING / environment of the reference image (place, surroundings, backdrop,
+    sky, time of day, lighting mood) so it can be REDRAWN as the artwork background.
+    Deliberately the inverse of describe_style_from_reference — here we DO want the
+    scene content (but never the foreground vehicle/subject). Returns "" on failure."""
+    system_message = (
+        "You describe the SETTING and environment shown in an image — the place and backdrop around the "
+        "main subject — so an artist can recreate that environment. You never describe the foreground "
+        "subject/vehicle itself."
+    )
+    prompt = (
+        "In 1-2 SHORT sentences, describe the BACKGROUND SETTING of this image: the location/environment "
+        "(e.g. city street, coastal road, forest, studio), notable backdrop elements (buildings, landscape, "
+        "sky, ground surface), the time of day and the lighting/weather mood. Do NOT describe the main "
+        "foreground subject or any vehicle — only the surroundings. If there is no real setting (plain or "
+        "studio backdrop), say so briefly. Return plain prose only, no preamble or quotes."
+    )
+    try:
+        small = await asyncio.to_thread(downscale_for_llm, strip_data_url(style_ref_b64))
+        resp = await generate_text(
+            model_google=GOOGLE_VISION_MODEL,
+            system=system_message,
+            prompt=prompt,
+            images=[(small, "image/jpeg")],
+            temperature=0.3,
+            api_key=api_key,
+        )
+        return (resp if isinstance(resp, str) else str(resp)).strip().strip('"').strip()
+    except Exception as e:
+        logger.error(f"Scene-reference description failed (continuing without it): {e}")
+        return ""
+
+
+def _style_strength_clause(strength: Optional[int]) -> str:
+    """Map a 0-100 strength slider to an intensity directive woven into the style
+    rule. None / out-of-range falls back to the balanced default."""
+    try:
+        s = int(strength)
+    except (TypeError, ValueError):
+        s = 60
+    s = max(0, min(100, s))
+    if s <= 20:
+        return ("STYLE INTENSITY — VERY SUBTLE: apply the art style as a light touch; keep the result close to "
+                "a clean, only-lightly-stylised render.")
+    if s <= 45:
+        return "STYLE INTENSITY — SUBTLE: apply the art style gently and tastefully, without overpowering the subject."
+    if s <= 70:
+        return "STYLE INTENSITY — BALANCED: apply the art style clearly and confidently across the whole image."
+    if s <= 90:
+        return ("STYLE INTENSITY — STRONG: apply the art style heavily; let its strokes, marks and texture "
+                "dominate every surface.")
+    return ("STYLE INTENSITY — MAXIMUM: push the art style to its boldest, most exaggerated extreme — the "
+            "stylisation must be unmistakable and intense across the entire image.")
+
+
 def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Optional[str] = None,
                         has_plate: bool = False, has_logo_image: bool = False,
                         user_hint: Optional[str] = None, has_style_ref: bool = False,
-                        style_ref_desc: Optional[str] = None, render_mode: str = "faithful") -> tuple[str, str]:
+                        style_ref_desc: Optional[str] = None, render_mode: str = "faithful",
+                        style_strength: Optional[int] = None, palette_source: str = "original",
+                        ref_scene_desc: Optional[str] = None) -> tuple[str, str]:
     """Assemble the (prompt, system persona) for a vehicle artwork render.
 
     Pure text, no network — the single source of truth shared by generate_sprite
@@ -575,7 +633,10 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
     user style reference (its textual look only; the image is never sent on). When
     `render_mode == "painted"` the artwork is painted FROM SCRATCH from a written
     brief (no photo given to the model) so it reads as a genuine painting, not a
-    stylised photo; "faithful" (default) edits the actual photo."""
+    stylised photo; "faithful" (default) edits the actual photo. `style_strength`
+    (0-100) dials how heavily the style is applied. `palette_source` ("original" |
+    "reference", custom only) decides whether the reference palette may recolour the
+    vehicle. `ref_scene_desc` backs the 'Scene from reference' background option."""
     from services.backgrounds import build_background_clause
     from services.styles import resolve_style
 
@@ -584,6 +645,28 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
     vt = vtype.lower()
     descriptor = f"{car.get('year','')} {car.get('color','')} {car.get('make','')} {car.get('model','')}".strip()
     framing_clause, background_clause = build_background_clause(vt, background or {"mode": "default"}, st["bg_style"])
+
+    # 'Scene from reference' background: recreate the reference image's SETTING
+    # (described in words) and redraw it in the art style — mirrors "From Photo".
+    if (background or {}).get("mode") == "ref_scene":
+        scene = (ref_scene_desc or "").strip()
+        if scene:
+            framing_clause = (
+                f"The {vt} is the clear focal subject, sitting at a REALISTIC scale and orientation within the "
+                f"scene, resting naturally on the ground with believable perspective and a contact shadow. "
+            )
+            background_clause = (
+                f"Build the background as this SETTING (taken from a reference image): \"{scene}\". Recreate that "
+                f"environment around the vehicle and render it ENTIRELY in the SAME {st['bg_style']} style as the "
+                f"vehicle, so it reads as a deliberately illustrated scene (NOT a photo). Do NOT copy any "
+                f"foreground subject, vehicle, person, logo or text from the reference — only its setting. Do NOT "
+                f"change how the vehicle itself is drawn — only build the surrounding scene."
+            )
+        else:
+            background_clause = (
+                f"Place the {vt} on a COMPLETELY FLAT, UNIFORM, SOLID plain studio background in a single even "
+                f"neutral light-grey colour so the subject stands out cleanly."
+            )
 
     # 1. EXACT VEHICLE / FIDELITY
     fidelity_clause = (
@@ -597,20 +680,30 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
 
     # 2. ART STYLE (from the selected style; pixel art is the default)
     style_clause = st["style_clause"]
+    use_ref_palette = has_style_ref and str(palette_source).lower() == "reference"
     if has_style_ref and (style_ref_desc or "").strip():
         # Custom style: the concise style/texture/palette description from the
         # reference (vision pass) IS the style directive. The reference image
         # itself is NOT sent to the image model, so no content can leak. Framed as
         # an artistic INTERPRETATION so the style and palette lead, not the photo.
+        if use_ref_palette:
+            palette_clause = (
+                "PALETTE: let the reference's COLOUR PALETTE lead — you may recolour and reinterpret the vehicle's "
+                "paint toward that palette so the whole piece feels unified, as long as it stays recognisably the "
+                "same vehicle."
+            )
+        else:
+            palette_clause = (
+                "IMPORTANT: keep the vehicle's TRUE PAINT COLOUR from the photo — a black vehicle stays black, a red "
+                "one stays red — do NOT recolour the bodywork to the reference's palette; the reference palette may "
+                "influence only the lighting, highlights, shadows and ambient tones, never the car's base colour."
+            )
         style_clause = (
             f"{(style_ref_desc or '').strip()} Reproduce this style's medium, brushwork/linework, texture, "
-            f"shading and finish as STRONGLY and faithfully as possible: render EVERY surface — even large flat "
-            f"body panels, glass and ground — with visible, expressive strokes, marks and texture. NO smooth "
-            f"photographic shading, NO glossy photo-real reflections and NO fine photographic detail, so the "
-            f"result is unmistakably a hand-made illustration/painting and NOT a photograph or a filtered photo. "
-            f"IMPORTANT: keep the vehicle's TRUE PAINT COLOUR from the photo — a black vehicle stays black, a red "
-            f"one stays red — do NOT recolour the bodywork to the reference's palette; the reference palette may "
-            f"influence only the lighting, highlights, shadows and ambient tones, never the car's base colour."
+            f"shading and finish as faithfully as possible: render EVERY surface — even large flat body panels, "
+            f"glass and ground — with visible, expressive strokes, marks and texture. NO smooth photographic "
+            f"shading, NO glossy photo-real reflections and NO fine photographic detail, so the result is "
+            f"unmistakably a hand-made illustration/painting and NOT a photograph or a filtered photo. {palette_clause}"
         )
     elif has_style_ref:
         # Fallback when the vision description failed: lean on the attached sample.
@@ -621,6 +714,9 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
             "objects, scenery, logos, text or composition; keep the vehicle's real colours, proportions and "
             "form clearly readable."
         )
+
+    # Dial the overall strength of the art effect (applies to presets AND custom).
+    style_clause = f"{style_clause} {_style_strength_clause(style_strength)}"
 
     # 3. ANGLE & FACING
     angle_clause = _sprite_angle_clause(vt).strip()
@@ -745,7 +841,8 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
 async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] = None,
                           card_meta: Optional[dict] = None, api_key: Optional[str] = None,
                           user_hint: Optional[str] = None, style: Optional[str] = None,
-                          style_ref_b64: Optional[str] = None, render_mode: str = "faithful") -> Optional[dict]:
+                          style_ref_b64: Optional[str] = None, render_mode: str = "faithful",
+                          style_strength: Optional[int] = None, palette_source: str = "original") -> Optional[dict]:
     from services.styles import DEFAULT_STYLE
     # A user-supplied STYLE reference image (one-off, never stored) describes the
     # look only — the image itself is never sent on, so no content can leak.
@@ -755,18 +852,25 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
         style = DEFAULT_STYLE
     painted = render_mode == "painted"
     has_plate = bool(sanitize_plate_boxes(car.get("plate_boxes")))
+    bg = background or {"mode": "default"}
 
     # Describe the reference's artistic style in words first — the image model
     # follows a concrete textual style directive far more reliably than an
     # abstract "match the second image's style".
     style_ref_desc = None
+    ref_scene_desc = None
     if has_style_ref:
         style_ref_desc = await describe_style_from_reference(style_ref_b64, api_key=api_key)
+        # 'Scene from reference' background: describe the reference's SETTING too.
+        if bg.get("mode") == "ref_scene":
+            ref_scene_desc = await describe_scene_from_reference(style_ref_b64, api_key=api_key)
 
     prompt, system = build_sprite_prompt(
-        car, background or {"mode": "default"}, style=style,
+        car, bg, style=style,
         has_plate=has_plate, user_hint=user_hint, has_style_ref=has_style_ref,
         style_ref_desc=style_ref_desc, render_mode=render_mode,
+        style_strength=style_strength, palette_source=palette_source,
+        ref_scene_desc=ref_scene_desc,
     )
     # In "faithful" mode the vehicle photo is the edit base. In "painted" mode we
     # send NO photo so the model paints the vehicle from the written brief (a true

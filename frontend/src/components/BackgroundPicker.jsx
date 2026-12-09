@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { HexColorPicker } from "react-colorful";
 import {
   Square, Palette, Blend, Sparkles, Camera, Grid3x3, Contrast, CreditCard,
-  PartyPopper, Flame, Wand2, ChevronDown, Pencil, Type,
+  PartyPopper, Flame, Wand2, ChevronDown, Pencil, Type, Images,
 } from "lucide-react";
 import { getRecentColors, getRecentGradients } from "@/lib/bgRecents";
 import api from "@/lib/api";
@@ -63,6 +63,7 @@ const BG_MODES = [
   { key: "scene", label: "Scenes", Icon: Sparkles },
   { key: "custom", label: "Custom", Icon: Type },
   { key: "photo", label: "From Photo", Icon: Camera },
+  { key: "ref_scene", label: "From reference", Icon: Images },
 ];
 const FINISHES = [
   { key: "none", label: "None", Icon: Square },
@@ -103,7 +104,7 @@ const Tile = ({ active, onClick, testid, label, style, img }) => (
   </button>
 );
 
-export default function BackgroundPicker({ value, onChange }) {
+export default function BackgroundPicker({ value, onChange, hasStyleRef = false }) {
   const [open, setOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(
@@ -149,9 +150,18 @@ export default function BackgroundPicker({ value, onChange }) {
     if (mode === "pattern") return { mode: "pattern", pattern, ...fin };
     if (mode === "custom") return { mode: "custom", prompt, ...fin };
     if (mode === "photo") return { mode: "photo", ...fin };
+    if (mode === "ref_scene") return { mode: "ref_scene", ...fin };
     if (mode === "scene") return { mode: "scene", setting, vibe, tod, weather, ...fin };
     return { mode: "default", ...fin };
   };
+
+  // If the style reference is removed while "From reference" is selected, fall back.
+  useEffect(() => {
+    if (!hasStyleRef && mode === "ref_scene") setMode("default");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasStyleRef]);
+
+  const visibleModes = hasStyleRef ? BG_MODES : BG_MODES.filter((m) => m.key !== "ref_scene");
 
   const firstRef = useRef(true);
   useEffect(() => {
@@ -177,6 +187,7 @@ export default function BackgroundPicker({ value, onChange }) {
     : mode === "scene" ? { background: "linear-gradient(135deg, #1f2937, #0ea5e9 120%)" }
     : mode === "custom" ? { background: "linear-gradient(135deg, #e2744f, #5823cd 130%)" }
     : mode === "photo" ? { background: "linear-gradient(135deg, #334155, #f59e0b 130%)" }
+    : mode === "ref_scene" ? { background: "linear-gradient(135deg, #0f766e, #e2744f 130%)" }
     : { background: "linear-gradient(180deg, #e9e9ee, #d7d7de)" };
 
   const body = (
@@ -186,7 +197,7 @@ export default function BackgroundPicker({ value, onChange }) {
         <p className="mb-2 font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">1 · Background</p>
         <Tabs value={mode} onValueChange={setMode}>
           <TabsList className="flex h-auto flex-wrap justify-start gap-2 bg-transparent p-0">
-            {BG_MODES.map(({ key, label, Icon }) => (
+            {visibleModes.map(({ key, label, Icon }) => (
               <TabsTrigger
                 key={key}
                 value={key}
@@ -275,6 +286,12 @@ export default function BackgroundPicker({ value, onChange }) {
           <TabsContent value="photo" className="mt-4">
             <p className="font-nunito text-xs text-muted-foreground">
               The AI recreates the environment from your photo to match your chosen art style.
+            </p>
+          </TabsContent>
+
+          <TabsContent value="ref_scene" className="mt-4">
+            <p className="font-nunito text-xs text-muted-foreground">
+              The AI recreates the <span className="font-semibold text-foreground">setting from your reference image</span> as the background, redrawn in your chosen art style. Your vehicle still comes from your own photo. The reference is checked for safety before generating.
             </p>
           </TabsContent>
 

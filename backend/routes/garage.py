@@ -431,7 +431,8 @@ def _later_background(doc: dict) -> dict:
 async def _make_sprite_later(doc: dict, user: dict, api_key: Optional[str],
                              background: Optional[dict] = None, user_hint: Optional[str] = None,
                              style: Optional[str] = None, style_ref_b64: Optional[str] = None,
-                             render_mode: str = "faithful"):
+                             render_mode: str = "faithful", style_strength: Optional[int] = None,
+                             palette_source: str = "original"):
     from datetime import datetime, timezone
     from services.ai import generate_sprite
     from services.gemini_client import ImageBillingRequired, UserKeyProblem
@@ -446,7 +447,8 @@ async def _make_sprite_later(doc: dict, user: dict, api_key: Optional[str],
             img_b64 = base64.b64encode(loaded[0]).decode()
             sprite = await generate_sprite(img_b64, doc, bg, api_key=api_key, user_hint=user_hint,
                                            style=art_style, style_ref_b64=style_ref_b64,
-                                           render_mode=render_mode)
+                                           render_mode=render_mode, style_strength=style_strength,
+                                           palette_source=palette_source)
             if sprite and sprite.get("sprite"):
                 from services.storage import store_if
                 fresh = await db.car_records.find_one({"id": rid, "user_id": uid}, {"_id": 0, "collected": 1}) or {}
@@ -492,6 +494,7 @@ async def make_sprite_later(record_id: str, request: Request, regenerate: bool =
     # scene prompt + refinement hint BEFORE dispatching the paid redraw.
     background, user_hint, style, style_ref_b64 = None, None, None, None
     render_mode = "faithful"
+    style_strength, palette_source = None, "original"
     # Options (style / background / refinement hint). Parsed for the FIRST render
     # too (two-step flow: identify, then render with a chosen style), not only
     # regenerate. Moderate any free-text BEFORE dispatching the paid draw.
@@ -526,6 +529,15 @@ async def make_sprite_later(record_id: str, request: Request, regenerate: bool =
             user_hint = opts.hint.strip()
         if (opts.render_mode or "").strip().lower() == "painted":
             render_mode = "painted"
+        if opts.style_strength is not None:
+            style_strength = max(0, min(100, int(opts.style_strength)))
+        if str(opts.palette_source or "").lower() == "reference":
+            palette_source = "reference"
+        # 'Scene from reference' recreates the reference image's SETTING, so the
+        # reference image's CONTENT is reproduced — moderate it (fail-closed).
+        if style_ref_b64 and (background or {}).get("mode") == "ref_scene":
+            from services.ai import moderate_image_or_raise
+            await moderate_image_or_raise(style_ref_b64, "reference image")
 
     await enforce_ai_rate(user["user_id"], request)
     now = datetime.now(timezone.utc)
@@ -545,7 +557,7 @@ async def make_sprite_later(record_id: str, request: Request, regenerate: bool =
         if regenerate and doc.get("sprite_image"):
             from services.storage import delete_values
             await delete_values([doc.get("sprite_image")])
-        task = asyncio.create_task(_make_sprite_later(doc, dict(user), api_key, background=background, user_hint=user_hint, style=style, style_ref_b64=style_ref_b64, render_mode=render_mode))
+        task = asyncio.create_task(_make_sprite_later(doc, dict(user), api_key, background=background, user_hint=user_hint, style=style, style_ref_b64=style_ref_b64, render_mode=render_mode, style_strength=style_strength, palette_source=palette_source))
         _SPRITE_TASKS.add(task)
         task.add_done_callback(_SPRITE_TASKS.discard)
     return {"status": "generating"}

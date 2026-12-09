@@ -22,6 +22,16 @@ export const PRESET_STYLES = ART_STYLES.filter((s) => !s.custom);
 
 const MAX_REF_PX = 768;
 
+// Human label for the 0-100 style-strength slider (mirrors backend buckets).
+const strengthLabel = (s) => {
+  const v = s ?? 60;
+  if (v <= 20) return "Very subtle";
+  if (v <= 45) return "Subtle";
+  if (v <= 70) return "Balanced";
+  if (v <= 90) return "Strong";
+  return "Maximum";
+};
+
 // Downscale a chosen reference image to a compact JPEG data URL in the browser.
 function fileToStyleRef(file) {
   return new Promise((resolve, reject) => {
@@ -49,7 +59,7 @@ function fileToStyleRef(file) {
 // Chips for choosing the art style. When `styleRef`/`onStyleRefChange` are
 // provided, a "Custom" tile lets the user upload a reference image whose
 // artistic style (only) the AI will mimic.
-export default function StylePicker({ value, onChange, idPrefix = "style", styleRef, onStyleRefChange, renderMode, onRenderModeChange }) {
+export default function StylePicker({ value, onChange, idPrefix = "style", styleRef, onStyleRefChange, renderMode, onRenderModeChange, strength, onStrengthChange, paletteSource, onPaletteSourceChange }) {
   const active = value || "pixel_art";
   const allowCustom = typeof onStyleRefChange === "function";
   const fileRef = useRef(null);
@@ -147,6 +157,29 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
         </div>
       )}
 
+      {typeof onStrengthChange === "function" && (
+        <div className="mt-4" data-testid={`${idPrefix}-strength`}>
+          <div className="mb-1.5 flex items-center justify-between">
+            <p className="font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">Style strength</p>
+            <span className="font-fredoka text-xs font-semibold text-primary" data-testid={`${idPrefix}-strength-value`}>{strengthLabel(strength)}</span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            value={strength ?? 60}
+            data-testid={`${idPrefix}-strength-slider`}
+            onChange={(e) => onStrengthChange(Number(e.target.value))}
+            className="w-full accent-primary"
+          />
+          <div className="mt-1 flex justify-between font-nunito text-[10px] uppercase tracking-wide text-muted-foreground">
+            <span>Subtle</span>
+            <span>Bold</span>
+          </div>
+        </div>
+      )}
+
       {allowCustom && (
         <>
           <input
@@ -158,24 +191,57 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
             className="hidden"
           />
           {styleRef && (
-            <div data-testid={`${idPrefix}-custom-preview`} className="mt-3 flex items-start gap-3 rounded-xl border-2 border-border bg-muted/40 p-3">
-              <img src={styleRef} alt="style reference" className="h-16 w-16 shrink-0 rounded-lg border-2 border-border object-cover" />
-              <div className="min-w-0 flex-1">
-                <p className="font-fredoka text-xs font-semibold text-foreground">Custom style reference</p>
-                <p className="mt-0.5 font-nunito text-xs leading-snug text-muted-foreground">
-                  The AI copies only the <span className="font-semibold text-foreground">artistic style</span> of this image — never its actual subjects or content.
-                </p>
+            <>
+              <div data-testid={`${idPrefix}-custom-preview`} className="mt-3 flex items-start gap-3 rounded-xl border-2 border-border bg-muted/40 p-3">
+                <img src={styleRef} alt="style reference" className="h-16 w-16 shrink-0 rounded-lg border-2 border-border object-cover" />
+                <div className="min-w-0 flex-1">
+                  <p className="font-fredoka text-xs font-semibold text-foreground">Custom style reference</p>
+                  <p className="mt-0.5 font-nunito text-xs leading-snug text-muted-foreground">
+                    The AI copies only the <span className="font-semibold text-foreground">artistic style</span> of this image — never its actual subjects or content.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  data-testid={`${idPrefix}-custom-clear`}
+                  onClick={clearRef}
+                  aria-label="Remove style reference"
+                  className="shrink-0 rounded-full border-2 border-border p-1 text-muted-foreground transition-colors hover:border-destructive hover:text-destructive"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
               </div>
-              <button
-                type="button"
-                data-testid={`${idPrefix}-custom-clear`}
-                onClick={clearRef}
-                aria-label="Remove style reference"
-                className="shrink-0 rounded-full border-2 border-border p-1 text-muted-foreground transition-colors hover:border-destructive hover:text-destructive"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
+              {typeof onPaletteSourceChange === "function" && (
+                <div className="mt-3" data-testid={`${idPrefix}-palette`}>
+                  <p className="mb-1.5 font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">Palette</p>
+                  <div className="flex gap-2">
+                    {[
+                      { id: "original", label: "Keep car's colour", hint: "Vehicle stays its true paint colour" },
+                      { id: "reference", label: "Use reference palette", hint: "Recolours the car toward the reference" },
+                    ].map((pp) => {
+                      const on = (paletteSource || "original") === pp.id;
+                      return (
+                        <button
+                          key={pp.id}
+                          type="button"
+                          data-testid={`${idPrefix}-palette-${pp.id}`}
+                          aria-pressed={on}
+                          onClick={() => onPaletteSourceChange(pp.id)}
+                          className={`flex-1 rounded-xl border-2 border-b-4 px-3 py-2 text-left transition-transform active:translate-y-0.5 active:border-b-2 ${
+                            on ? "border-primary bg-primary/10" : "border-border bg-card hover:bg-muted"
+                          }`}
+                        >
+                          <span className="flex items-center gap-1.5 font-fredoka text-xs font-semibold text-foreground">
+                            {pp.label}
+                            {on && <Check className="h-3.5 w-3.5 text-primary" />}
+                          </span>
+                          <span className="mt-0.5 block font-nunito text-[11px] leading-snug text-muted-foreground">{pp.hint}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </>
           )}
           {err && <p className="mt-2 font-nunito text-xs text-destructive">{err}</p>}
           {!styleRef && (

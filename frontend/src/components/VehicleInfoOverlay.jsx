@@ -112,6 +112,8 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
   const [renderStyle, setRenderStyle] = useState(item?.art_style || getLastStyle());
   const [renderStyleRef, setRenderStyleRef] = useState(null);
   const [renderMode, setRenderMode] = useState("faithful");
+  const [renderStrength, setRenderStrength] = useState(60);
+  const [renderPalette, setRenderPalette] = useState("original");
   const [renderBg, setRenderBg] = useState({ mode: "default" });
   const [savedKind, setSavedKind] = useState(null); // transient "sprite" | "photo" after a save
   const [info, setInfo] = useState(null); // null = loading
@@ -388,8 +390,8 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
 
         {!hasSprite && !isGuest && onSpriteSaved && item.original_image && item.vehicle_type !== "None" && (
           <div className="mt-3 space-y-4" data-testid="info-render-controls">
-            <StylePicker value={renderStyle} onChange={(s) => { setRenderStyle(s); if (s !== "custom") setLastStyle(s); }} idPrefix="info-style" styleRef={renderStyleRef} onStyleRefChange={setRenderStyleRef} renderMode={renderMode} onRenderModeChange={setRenderMode} />
-            <BackgroundPicker value={renderBg} onChange={setRenderBg} />
+            <StylePicker value={renderStyle} onChange={(s) => { setRenderStyle(s); if (s !== "custom") setLastStyle(s); }} idPrefix="info-style" styleRef={renderStyleRef} onStyleRefChange={setRenderStyleRef} renderMode={renderMode} onRenderModeChange={setRenderMode} strength={renderStrength} onStrengthChange={setRenderStrength} paletteSource={renderPalette} onPaletteSourceChange={setRenderPalette} />
+            <BackgroundPicker value={renderBg} onChange={setRenderBg} hasStyleRef={!!renderStyleRef} />
             <MakeSpriteButton
               key={item.id}
               item={item}
@@ -397,6 +399,8 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
               background={renderBg}
               styleRef={renderStyleRef}
               renderMode={renderMode}
+              strength={renderStrength}
+              paletteSource={renderPalette}
               label="Render art"
               busyLabel="Rendering your art…"
               className="btn-primary-cozy flex w-full items-center justify-center gap-2 px-6 py-3 text-base disabled:opacity-60"

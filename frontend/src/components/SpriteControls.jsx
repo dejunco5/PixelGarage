@@ -33,6 +33,8 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
   const [style, setStyle] = useState(() => item?.art_style || "pixel_art");
   const [styleRef, setStyleRef] = useState(null);
   const [renderMode, setRenderMode] = useState("faithful");
+  const [strength, setStrength] = useState(60);
+  const [paletteSource, setPaletteSource] = useState("original");
   const [hint, setHint] = useState("");
   const timer = useRef(null);
   const alive = useRef(true);
@@ -88,6 +90,8 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
         style,
         style_ref: styleRef || undefined,
         render_mode: renderMode === "painted" ? "painted" : undefined,
+        style_strength: strength !== 60 ? strength : undefined,
+        palette_source: styleRef && paletteSource === "reference" ? "reference" : undefined,
         hint: hint.trim() || null,
       });
       poll();
@@ -155,9 +159,9 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
             </DrawerDescription>
           </DrawerHeader>
           <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-2">
-            <StylePicker value={style} onChange={setStyle} idPrefix="regen-style" styleRef={styleRef} onStyleRefChange={setStyleRef} renderMode={renderMode} onRenderModeChange={setRenderMode} />
+            <StylePicker value={style} onChange={setStyle} idPrefix="regen-style" styleRef={styleRef} onStyleRefChange={setStyleRef} renderMode={renderMode} onRenderModeChange={setRenderMode} strength={strength} onStrengthChange={setStrength} paletteSource={paletteSource} onPaletteSourceChange={setPaletteSource} />
             <div className="mt-6">
-              <BackgroundPicker value={bg} onChange={setBg} />
+              <BackgroundPicker value={bg} onChange={setBg} hasStyleRef={!!styleRef} />
             </div>
             <div className="mt-6">
               <label htmlFor="sprite-hint" className="mb-2 flex items-center gap-2 font-fredoka text-sm font-semibold text-foreground">

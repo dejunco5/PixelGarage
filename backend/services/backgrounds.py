@@ -148,7 +148,7 @@ def validate_background(bg):
     if not isinstance(bg, dict):
         return {"mode": "default"}
     mode = str(bg.get("mode") or "default").lower()
-    if mode not in ("default", "color", "gradient", "scene", "photo", "pattern", "custom"):
+    if mode not in ("default", "color", "gradient", "scene", "photo", "pattern", "custom", "ref_scene"):
         raise ValueError("Invalid background mode.")
 
     # Finish (post-effect) is applied on top of ANY background mode.
@@ -169,6 +169,11 @@ def validate_background(bg):
 
     if mode == "photo":
         return {"mode": "photo", **fin}
+
+    if mode == "ref_scene":
+        # Scene rebuilt from the user's style-reference image (handled in ai.py,
+        # which has the reference to describe). No extra fields to carry here.
+        return {"mode": "ref_scene", **fin}
 
     if mode == "pattern":
         pattern = str(bg.get("pattern") or "").strip().lower()
