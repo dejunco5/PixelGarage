@@ -2,7 +2,14 @@
 
 # Changelog
 
-## 2026-12-09 — Header frame spacing fix (web)
+## 2026-12-09 — Fix: frames missing on community cards (backfill)
+- Root cause: records created before the frame-snapshot code shipped had no `user_avatar_frame`, and there was no backfill — so the owner's community/feed/route cards showed no glow even with a frame equipped. Header showed it (reads live user), cards did not (read the stale denormalized snapshot).
+- Fix: added `/app/backend/scripts/backfill_avatar_frames.py` (safe, idempotent, per-user $set, no deletes) and ran it on the preview DB — stamps each user's current `avatar_frame` onto their car_records/routes/event_checkins (`user_avatar_frame`) and events (`creator_avatar_frame`).
+- Verified (testing_agent iter39, web): feed returns `user_avatar_frame`; dejunco5's F-150 card avatar now carries `avatar-ring-owner`; 4/4 backend tests pass.
+- Snapshot-on-create (scan.py/capture.py) + profile-save propagation (profile.py) already handle all future records.
+- NOTE: backfill ran on PREVIEW only. Production existing records need the same script run after a deploy (or the owner re-saving their profile) — not yet authorized/applied.
+
+
 - Top-right account menu button padding bumped (p-1 → py-1.5/pl-2/pr-2.5) so the equipped frame's ring no longer touches the box edges.
 - Confirmed frames already applied on vehicle cards (FeedCard) and route cards (RouteCard); backend returns user_avatar_frame on feed/route payloads.
 
