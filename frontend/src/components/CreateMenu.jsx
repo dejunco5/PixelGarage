@@ -43,11 +43,11 @@ export function CreateRadial({ label = "Create", testid = "nav-capture" }) {
   const choose = (id) => { setOpen(false); run(id); };
 
   // Arc offsets (px) from the "+" center: left-low, top, right-low — a semi-circle.
-  // Nudged up to clear the nav bar and leave room for the labels below each icon.
+  // Horizontal spread (±92) exceeds the 80px squircle width so cards never overlap.
   const ARC = [
-    { dx: -72, dy: -58 },
-    { dx: 0, dy: -104 },
-    { dx: 72, dy: -58 },
+    { dx: -92, dy: -66 },
+    { dx: 0, dy: -122 },
+    { dx: 92, dy: -66 },
   ];
 
   const maskFade = "linear-gradient(to top, #000 0%, #000 42%, transparent 100%)";
