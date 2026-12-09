@@ -482,9 +482,17 @@ async def _make_sprite_later(doc: dict, user: dict, api_key: Optional[str],
         update["sprite_image"] = sprite_url
         await db.users.update_one({"user_id": uid}, {"$unset": {"sprites_billing_off": "", "sprites_checked_at": ""}})
     # Only write the result if this render still owns the token (not cancelled/superseded).
-    await db.car_records.update_one(
+    res = await db.car_records.update_one(
         {"id": rid, "user_id": uid, "sprite_gen_id": gen_id},
         {"$set": update, "$unset": {"sprite_started_at": "", "sprite_stage": "", "sprite_gen_id": ""}})
+    # Recompute badges so art-style badges unlock as soon as the artwork lands
+    # (only when this render still owned the token and actually produced art).
+    if status == "ok" and sprite_url and res.modified_count == 1:
+        try:
+            await apply_badges(user, trigger=vehicle_trigger({**doc, "sprite_image": sprite_url, "art_style": art_style}))
+        except Exception as e:  # noqa: BLE001 — badge recompute must never break the render
+            import logging
+            logging.getLogger("garage").warning("apply_badges after render failed for %s: %s", rid, e)
 
 
 @router.post("/garage/{record_id}/sprite")

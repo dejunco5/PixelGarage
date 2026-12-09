@@ -2855,7 +2855,19 @@ Mirrored the scan progress screen for the render flow, with steps that show/hide
 - Backend: generate_sprite takes an on_stage async callback and emits real stages — reading_style (only with a custom reference), reading_scene (only with 'Scene from reference'), painting, finishing. _make_sprite_later persists each to car_records.sprite_stage; dispatch seeds 'preparing'; completion unsets it. Added sprite_stage to the CarRecord response model so GET /garage/{id} exposes it to the poller. Verified real stage order: reading_style→reading_scene→painting→finishing.
 - Frontend: new RenderProgressOverlay.jsx mirrors ProcessingOverlay (same cozy card + stepper + progress bar). MakeSpriteButton now shows it while rendering, reading the live sprite_stage from its existing poll and computing the visible steps from the user's selections (reference style / reference scene steps appear only when used). Used by the scan Render step and the garage photo-only render.
 - Fixed: the progress-screen accent font felt too big under Share Tech Mono — reduced the title text-3xl→text-2xl and steps text-xl→text-base on both the scan ProcessingOverlay and the new RenderProgressOverlay.
-- Verified: backend real stage-order test (TEST_GEMINI_API_KEY), eslint clean, app loads, and a standalone visual preview confirming sizing + conditional steps. NOTE: the live in-app render overlay wasn't exercised end-to-end in preview because the test member has no Gemini key (render 403s before progress begins); the regenerate drawer (SpriteControls) keeps its own inline progress and was left unchanged.
+- Verified: backend real stage-order test (TEST_GEMINI_API_KEY), eslint clean, app loads, and a standalone visual preview confirming sizing + conditional steps. ### 2026-12-09 — Art styles integrated into the badge system
+- Added 14 badges in `/app/backend/badges.py` (catalogue now 181):
+  - `first_art` "First Brushstroke" — render your first AI artwork.
+  - One per style (bronze): `style_pixel_art`…`style_pop_art` plus `style_custom` "Through Your Lens" (doubles as the custom-reference badge).
+  - Variety milestones: `styles_3` (bronze), `styles_5` (silver), `styles_all` (diamond, all 10 styles incl. custom).
+- Earned from a user's COLLECTED car_records that have finished artwork (`sprite_status=='ok'` or a `sprite_image`), keyed off the record's `art_style`. `styles_3/5/all` expose a progress bar via a new `art_styles` metric.
+- Wiring: `_art_style_badges()` + `evaluate_badges`/`badge_progress` in badges.py; added `art_style`/`sprite_status`/`sprite_image` to the record projections in `services/gamification.py` and `routes/profile.py`; `garage._make_sprite_later` now calls `apply_badges` after a successful render (guarded by the generation token) so a style badge unlocks as soon as the art lands. New Lucide icons registered in `BadgeCard.jsx` (Grid3x3, Droplet, Brush, Pencil, Scissors, Triangle, LayoutGrid, Wand2).
+- Verified: testing_agent iteration_25 (8/8 backend — catalogue/count, per-style + first_art on recompute, variety milestones at 3/5/10, photo-only records excluded, no regressions; web smoke clean) + main-agent synthetic evaluate_badges/progress checks.
+
+### 2026-12-09 — Render progress polish
+- Fixed the animated "…" on the render/scan progress screens reflowing the line on narrow mobile: `.retro-dots::after` now occupies a fixed `3ch` inline-block. Dropped both progress titles one step (`text-2xl`→`text-xl`).
+
+
 
 ### 2026-12-09 — Regen-drawer progress + cancel render
 - The multi-step RenderProgressOverlay now also shows in the regenerate drawer (SpriteControls) while redrawing — consistent progress across the scan Render step, garage Make-art, and regen.

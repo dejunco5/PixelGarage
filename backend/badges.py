@@ -156,6 +156,27 @@ _add("trait_variety_5", "Trait Hunter", "Collect vehicles spanning 5 different t
 _add("trait_variety_10", "Trait Collector", "Collect vehicles spanning 10 different traits.", "Boxes", "gold")
 _add("trait_variety_15", "Trait Curator", "Collect vehicles spanning 15 different traits.", "Medal", "diamond")
 
+# Art styles — earned by rendering a vehicle's AI artwork in each style / variety.
+_add("first_art", "First Brushstroke", "Render your first piece of AI artwork.", "Sparkles", "bronze")
+_ART_STYLE_BADGES = [
+    ("pixel_art", "Pixel Pusher", "Render artwork in the Pixel Art style.", "Grid3x3"),
+    ("watercolour", "Watercolourist", "Render artwork in the Watercolour style.", "Droplet"),
+    ("comic_ink", "Inkslinger", "Render artwork in the Comic Ink style.", "Brush"),
+    ("oil_painting", "Old Master", "Render artwork in the Oil Painting style.", "Palette"),
+    ("synthwave", "Neon Dreamer", "Render artwork in the Synthwave style.", "Zap"),
+    ("pencil_sketch", "Sketch Artist", "Render artwork in the Pencil Sketch style.", "Pencil"),
+    ("papercraft", "Paper Cutter", "Render artwork in the Papercraft style.", "Scissors"),
+    ("low_poly", "Polygon Pusher", "Render artwork in the Low Poly style.", "Triangle"),
+    ("pop_art", "Pop Artist", "Render artwork in the Pop Art style.", "LayoutGrid"),
+    ("custom", "Through Your Lens", "Render artwork from your own reference image.", "Wand2"),
+]
+_ART_STYLE_IDS = [s[0] for s in _ART_STYLE_BADGES]
+for _sid, _sname, _sdesc, _sicon in _ART_STYLE_BADGES:
+    _add(f"style_{_sid}", _sname, _sdesc, _sicon, "bronze")
+_add("styles_3", "Mixed Media", "Render artwork in 3 different art styles.", "Shapes", "bronze")
+_add("styles_5", "Style Explorer", "Render artwork in 5 different art styles.", "Boxes", "silver")
+_add("styles_all", "Master of All Styles", "Render artwork in all 10 art styles.", "Crown", "diamond")
+
 # Ownership
 _add("owner_1", "It's Mine!", "Mark a vehicle as owned.", "KeyRound", "bronze")
 _add("fleet_5", "Fleet Owner", "Own 5 vehicles.", "Warehouse", "gold")
@@ -611,6 +632,32 @@ def _generation_badges(known):
     return earned
 
 
+def _art_style_badges(records):
+    """Badges for the art styles a user has rendered their vehicles in. Counts
+    any collected record that has finished artwork (a sprite image)."""
+    earned = set()
+    styles = set()
+    has_art = False
+    for r in records:
+        if not (r.get("sprite_status") == "ok" or r.get("sprite_image")):
+            continue
+        has_art = True
+        sid = _norm(r.get("art_style")) or "pixel_art"
+        if sid in _ART_STYLE_IDS:
+            styles.add(sid)
+    if has_art:
+        earned.add("first_art")
+    for sid in styles:
+        earned.add(f"style_{sid}")
+    if len(styles) >= 3:
+        earned.add("styles_3")
+    if len(styles) >= 5:
+        earned.add("styles_5")
+    if len(styles) >= len(_ART_STYLE_IDS):
+        earned.add("styles_all")
+    return earned
+
+
 def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, checkins=0, rarities=None, secret_progress=None, hunts_completed=0, spotlight_hits=0, quest_streak_best=0, tz=None):
     """records + routes (list of dicts) + quests_completed -> set of earned badge ids.
     tz = user's saved IANA timezone so time-based badges use local, not UTC, time."""
@@ -646,6 +693,7 @@ def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, 
     earned |= _event_badges(events_created, checkins)
     earned |= _rarity_badges(rarities)
     earned |= _secret_badges(makes, distinct_types, wcats)
+    earned |= _art_style_badges(records)
     if (secret_progress or {}).get("garage_warmed"):
         earned.add("garage_whisperer")
     if int(hunts_completed or 0) >= 1:
@@ -675,6 +723,7 @@ _PROGRESS_SPECS = {
     "livery_1": ("liveries", 1), "livery_5": ("liveries", 5), "livery_10": ("liveries", 10),
     "livery_distinct_5": ("liveries_distinct", 5),
     "trait_variety_5": ("traits", 5), "trait_variety_10": ("traits", 10), "trait_variety_15": ("traits", 15),
+    "styles_3": ("art_styles", 3), "styles_5": ("art_styles", 5), "styles_all": ("art_styles", 10),
     "owner_1": ("owned", 1), "fleet_5": ("owned", 5), "fleet_10": ("owned", 10),
     "streak_3": ("streak", 3), "streak_7": ("streak", 7), "streak_30": ("streak", 30),
     "first_route": ("routes", 1), "routes_5": ("routes", 5), "routes_10": ("routes", 10), "routes_25": ("routes", 25),
@@ -719,6 +768,11 @@ def _badge_metrics(records, routes, quests_completed, events_created, checkins, 
         "liveries": len(liveries),
         "liveries_distinct": len(set(liveries)),
         "traits": len(all_traits),
+        "art_styles": len({
+            (_norm(r.get("art_style")) or "pixel_art") for r in known
+            if (r.get("sprite_status") == "ok" or r.get("sprite_image"))
+            and (_norm(r.get("art_style")) or "pixel_art") in _ART_STYLE_IDS
+        }),
         "owned": sum(1 for r in known if r.get("owned")),
         "streak": _longest_streak([d.date() for d in dts]) if dts else 0,
         "routes": len(routes),
