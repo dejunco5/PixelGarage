@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Check, Upload, X, ImagePlus } from "lucide-react";
+import { Check, X, ImagePlus, Info, Type } from "lucide-react";
 
 // Art styles the member can render a vehicle in. IDs MUST match the backend
 // registry in services/styles.py. Pixel Art is the default/original style.
@@ -67,6 +67,8 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
   const customActive = active === "custom" && (styleRef || promptSet);
   const fileRef = useRef(null);
   const [err, setErr] = useState("");
+  const [showRefInfo, setShowRefInfo] = useState(false);
+  const [showPrompt, setShowPrompt] = useState(promptSet);
 
   const pickFile = async (e) => {
     const file = e.target.files?.[0];
@@ -90,7 +92,26 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
 
   return (
     <div data-testid="style-picker">
-      <p className="mb-2 font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">Art style</p>
+      <div className="mb-2 flex items-center gap-1.5">
+        <p className="font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">Art style</p>
+        {allowCustom && (
+          <button
+            type="button"
+            data-testid="style-ref-info-btn"
+            aria-label="About Upload Reference"
+            aria-expanded={showRefInfo}
+            onClick={() => setShowRefInfo((v) => !v)}
+            className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-border text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+          >
+            <Info className="h-3 w-3" />
+          </button>
+        )}
+      </div>
+      {showRefInfo && allowCustom && (
+        <p data-testid="style-ref-info" className="mb-2 rounded-xl border-2 border-border bg-muted/40 px-3 py-2 font-nunito text-xs leading-snug text-muted-foreground">
+          <span className="font-semibold text-foreground">Upload Reference:</span> upload any image and the AI copies only its artistic style — never its actual subjects or content — when rendering your vehicle.
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         {PRESET_STYLES.map((s) => {
           const on = active === s.id;
@@ -117,36 +138,49 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
             data-testid={`${idPrefix}-custom`}
             aria-pressed={active === "custom"}
             onClick={() => fileRef.current?.click()}
-            className={`flex items-center gap-1.5 rounded-xl border-2 border-b-4 px-3 py-2 font-fredoka text-xs font-semibold transition-transform active:translate-y-0.5 active:border-b-2 ${
+            className={`flex items-center gap-1.5 rounded-xl border-2 px-3 py-2 font-fredoka text-xs font-semibold transition-transform active:translate-y-0.5 ${
               active === "custom" ? "border-primary bg-primary/10 text-foreground" : "border-dashed border-border bg-card text-muted-foreground hover:bg-muted"
             }`}
           >
             <ImagePlus className="h-3.5 w-3.5" />
-            {styleRef ? "Change reference" : "Upload style"}
+            {styleRef ? "Change reference" : "Upload Reference"}
             {active === "custom" && <Check className="h-3.5 w-3.5 text-primary" />}
           </button>
         )}
       </div>
 
       {allowPrompt && (
-        <div className="mt-3" data-testid={`${idPrefix}-prompt`}>
-          <input
-            type="text"
-            maxLength={120}
-            value={stylePrompt || ""}
-            placeholder="Or name an artist or movement — e.g. Van Gogh, Art Deco"
-            data-testid={`${idPrefix}-prompt-input`}
-            onChange={(e) => {
-              const v = e.target.value;
-              onStylePromptChange(v);
-              if (v.trim()) onChange("custom");
-              else if (active === "custom" && !styleRef) onChange("pixel_art");
-            }}
-            className="w-full rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-sm text-foreground placeholder:text-muted-foreground/70 focus:border-primary focus:outline-none"
-          />
-          <p className="mt-1 font-nunito text-[11px] leading-snug text-muted-foreground">
-            Renders your vehicle in that artist or art movement's style — their look only, never their actual artwork.
-          </p>
+        <div className="mt-3">
+          {!showPrompt ? (
+            <button
+              type="button"
+              data-testid={`${idPrefix}-prompt-toggle`}
+              onClick={() => setShowPrompt(true)}
+              className="flex items-center gap-1.5 rounded-xl border-2 border-dashed border-border bg-card px-3 py-2 font-fredoka text-xs font-semibold text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+            >
+              <Type className="h-3.5 w-3.5" /> Name an artist or movement
+            </button>
+          ) : (
+            <div data-testid={`${idPrefix}-prompt`}>
+              <input
+                type="text"
+                maxLength={120}
+                value={stylePrompt || ""}
+                placeholder="e.g. Van Gogh, Art Deco"
+                data-testid={`${idPrefix}-prompt-input`}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  onStylePromptChange(v);
+                  if (v.trim()) onChange("custom");
+                  else if (active === "custom" && !styleRef) onChange("pixel_art");
+                }}
+                className="w-full rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-sm text-foreground placeholder:text-muted-foreground/70 focus:border-primary focus:outline-none"
+              />
+              <p className="mt-1 font-nunito text-[11px] leading-snug text-muted-foreground">
+                Renders your vehicle in that artist or art movement's style — their look only, never their actual artwork.
+              </p>
+            </div>
+          )}
         </div>
       )}
 
@@ -236,11 +270,6 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
             </div>
           )}
           {err && <p className="mt-2 font-nunito text-xs text-destructive">{err}</p>}
-          {!styleRef && (
-            <p className="mt-2 flex items-center gap-1.5 font-nunito text-xs text-muted-foreground">
-              <Upload className="h-3 w-3" /> Or upload an image to copy its art style (its style only, not its content).
-            </p>
-          )}
         </>
       )}
 

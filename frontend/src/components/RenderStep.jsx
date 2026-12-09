@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { ArrowLeft, Check, Loader2, Repeat, Download } from "lucide-react";
+import { ArrowLeft, Check, Download } from "lucide-react";
 import { toast } from "sonner";
-import api, { mediaUrl } from "@/lib/api";
+import { mediaUrl } from "@/lib/api";
 import { downloadImage, vehicleFilename } from "@/lib/download";
 import { setLastStyle } from "@/lib/bgRecents";
 import StylePicker from "@/components/StylePicker";
@@ -18,7 +18,7 @@ import { BeforeAfterSlider } from "@/components/BeforeAfterSlider";
 // the artwork (optional), then collect. Reached from the identify result.
 export default function RenderStep({
   result, artStyle, setArtStyle, background, setBackground,
-  onBack, onCollect, onCollectAndScan, collecting, onSpriteSaved, canUseAi = true,
+  onBack, collecting, onSpriteSaved, canUseAi = true,
 }) {
   const [saved, setSaved] = useState(false);
   const [styleRef, setStyleRef] = useState(null);
@@ -53,22 +53,6 @@ export default function RenderStep({
           >
             <ArrowLeft className="h-4 w-4" /> Back to details
           </button>
-          <button
-            data-testid="collect-btn"
-            onClick={onCollect}
-            disabled={collecting}
-            className="btn-primary-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-60"
-          >
-            {collecting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Collect
-          </button>
-          <button
-            data-testid="collect-scan-btn"
-            onClick={onCollectAndScan}
-            disabled={collecting}
-            className="btn-ghost-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-50"
-          >
-            <Repeat className="h-4 w-4" /> Collect &amp; Scan Another
-          </button>
         </div>
       </div>
 
@@ -76,7 +60,7 @@ export default function RenderStep({
         data-testid="render-collect-note"
         className="mb-6 rounded-xl border-2 border-dashed border-border bg-muted/40 px-4 py-2.5 text-center font-nunito text-xs text-muted-foreground"
       >
-        Rendering art is optional — <span className="font-semibold text-foreground">Collect saves this spot (with or without art) and locks it in</span>.
+        Rendering art is optional — go back to <span className="font-semibold text-foreground">Collect</span> this spot without art and lock it in.
       </p>
 
       <div className="mx-auto max-w-3xl">

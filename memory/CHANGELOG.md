@@ -2,6 +2,13 @@
 
 # Changelog
 
+## 2026-12-09 — Render art page audit (web)
+- Removed "Collect" and "Collect & Scan Another" from the render page (RenderStep); collecting now happens via "Back to details". Cleaned up the dead props.
+- Reminder note now reads: "Rendering art is optional — go back to Collect this spot without art and lock it in."
+- StylePicker: fixed uneven dashed border on the upload tile (uniform border-2, no border-b-4); renamed "Upload style" → "Upload Reference" and added an (i) info button that expands an explanation; the artist/movement input is now hidden behind a "Name an artist or movement" option that reveals the box + explanation on click; removed the always-on upload reminder below the strength bar.
+- BackgroundPicker: removed the Pattern mode entirely (mode, tab, tiles, state, PATTERNS); scene choices (Setting/Vibe) are now text chips instead of image thumbnail tiles (removed the Tile component and /bg-thumbs previews).
+- Verified: lint clean + webpack compiled. NOTE: the render page's style/background controls are only reachable with a member's own Gemini key (BYOK, no owner fallback), so these could not be exercised live in the preview; verified by code review + compile.
+
 ## 2026-12-09 — Scan results rarity: info popover instead of inline text (web)
 - ResultView rarity badge switched from showBlurb (inline written explanation) to the explain mode: a small info button next to the pill expands to show the score (x/100 bar) + reason. Removes the written text from the page. Reuses the existing RarityBadge explain popover.
 

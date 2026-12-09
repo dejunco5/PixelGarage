@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { HexColorPicker } from "react-colorful";
 import {
-  Square, Palette, Blend, Sparkles, Camera, Grid3x3, Contrast, CreditCard,
+  Square, Palette, Blend, Sparkles, Camera, Contrast, CreditCard,
   PartyPopper, Flame, Wand2, ChevronDown, Pencil, Type, Images,
 } from "lucide-react";
 import { getRecentColors, getRecentGradients } from "@/lib/bgRecents";
@@ -39,14 +39,6 @@ const VIBES = [
   { key: "autumn", label: "Autumn" },
   { key: "cyberpunk_rain", label: "Cyberpunk rain" },
 ];
-const PATTERNS = [
-  { key: "carbon_fiber", label: "Carbon fiber", style: { background: "repeating-linear-gradient(45deg,#2f2f2f 0 6px,#151515 6px 12px)" } },
-  { key: "checkered_flag", label: "Checkered", style: { background: "repeating-conic-gradient(#111 0% 25%, #fff 0% 50%)", backgroundSize: "20px 20px" } },
-  { key: "halftone", label: "Halftone", style: { background: "radial-gradient(#e2744f 30%, transparent 32%)", backgroundColor: "#fbeed9", backgroundSize: "10px 10px" } },
-  { key: "retro_grid", label: "Retro grid", style: { background: "linear-gradient(#ff2db0 1px,transparent 1px), linear-gradient(90deg,#ff2db0 1px,transparent 1px)", backgroundColor: "#1a0b2e", backgroundSize: "12px 12px" } },
-  { key: "camo", label: "Camo", style: { background: "radial-gradient(circle at 20% 30%, #5a6b3a 20%, transparent 22%), radial-gradient(circle at 70% 60%, #3a4a25 18%, transparent 20%), radial-gradient(circle at 45% 80%, #7a8a52 16%, transparent 18%)", backgroundColor: "#8a9a62" } },
-  { key: "blueprint", label: "Blueprint", style: { background: "linear-gradient(#cfe0ff 1px,transparent 1px), linear-gradient(90deg,#cfe0ff 1px,transparent 1px)", backgroundColor: "#0a3d91", backgroundSize: "12px 12px" } },
-];
 const DUOTONES = [
   { key: "synthwave", label: "Synthwave", css: "linear-gradient(135deg,#2b0c54,#ff6ec7)" },
   { key: "blueprint", label: "Blueprint", css: "linear-gradient(135deg,#081a4a,#c8e1ff)" },
@@ -59,7 +51,6 @@ const BG_MODES = [
   { key: "default", label: "Default", Icon: Square },
   { key: "color", label: "Color", Icon: Palette },
   { key: "gradient", label: "Gradient", Icon: Blend },
-  { key: "pattern", label: "Pattern", Icon: Grid3x3 },
   { key: "scene", label: "Scenes", Icon: Sparkles },
   { key: "custom", label: "Custom", Icon: Type },
   { key: "photo", label: "From Photo", Icon: Camera },
@@ -86,24 +77,6 @@ const Chip = ({ active, onClick, children, testid }) => (
   </button>
 );
 
-const Tile = ({ active, onClick, testid, label, style, img }) => (
-  <button
-    type="button"
-    data-testid={testid}
-    onClick={onClick}
-    className={`group relative overflow-hidden rounded-xl border-2 border-b-4 transition-transform active:translate-y-0.5 active:border-b-2 ${
-      active ? "border-primary ring-2 ring-primary" : "border-border hover:-translate-y-0.5"
-    }`}
-  >
-    <div className="aspect-[4/3] w-full" style={style}>
-      {img && <img src={img} alt={label} loading="lazy" className="h-full w-full object-cover" />}
-    </div>
-    <span className="absolute inset-x-0 bottom-0 truncate bg-background/85 px-1.5 py-1 text-center font-fredoka text-[10px] font-semibold text-foreground">
-      {label}
-    </span>
-  </button>
-);
-
 export default function BackgroundPicker({ value, onChange, hasStyleRef = false }) {
   const [open, setOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -116,7 +89,6 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false 
   const [gTop, setGTop] = useState(value?.color_top || "#5823CD");
   const [gBottom, setGBottom] = useState(value?.color_bottom || "#0EA5E9");
   const [gStop, setGStop] = useState("top");
-  const [pattern, setPattern] = useState(value?.pattern || "carbon_fiber");
   const [setting, setSetting] = useState(value?.setting || null);
   const [vibe, setVibe] = useState(value?.vibe || null);
   const [prompt, setPrompt] = useState(value?.prompt || "");
@@ -147,7 +119,6 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false 
     const fin = finish === "duotone" ? { finish: "duotone", palette } : finish === "card" ? { finish: "card" } : { finish: "none" };
     if (mode === "color") return { mode: "color", color, ...fin };
     if (mode === "gradient") return { mode: "gradient", color_top: gTop, color_bottom: gBottom, ...fin };
-    if (mode === "pattern") return { mode: "pattern", pattern, ...fin };
     if (mode === "custom") return { mode: "custom", prompt, ...fin };
     if (mode === "photo") return { mode: "photo", ...fin };
     if (mode === "ref_scene") return { mode: "ref_scene", ...fin };
@@ -168,7 +139,7 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false 
     if (firstRef.current) { firstRef.current = false; return; }
     onChange(buildValue());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, color, gTop, gBottom, pattern, setting, vibe, prompt, tod, weather, finish, palette]);
+  }, [mode, color, gTop, gBottom, setting, vibe, prompt, tod, weather, finish, palette]);
 
   const surpriseMe = () => {
     setSetting(SETTINGS[Math.floor(Math.random() * SETTINGS.length)].key);
@@ -183,7 +154,6 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false 
   const triggerStyle =
     mode === "color" ? { background: color }
     : mode === "gradient" ? { background: `linear-gradient(to bottom, ${gTop}, ${gBottom})` }
-    : mode === "pattern" ? (PATTERNS.find((p) => p.key === pattern)?.style || {})
     : mode === "scene" ? { background: "linear-gradient(135deg, #1f2937, #0ea5e9 120%)" }
     : mode === "custom" ? { background: "linear-gradient(135deg, #e2744f, #5823cd 130%)" }
     : mode === "photo" ? { background: "linear-gradient(135deg, #334155, #f59e0b 130%)" }
@@ -274,15 +244,6 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false 
             </div>
           </TabsContent>
 
-          <TabsContent value="pattern" className="mt-4">
-            <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
-              {PATTERNS.map((p) => (
-                <Tile key={p.key} testid={`bg-pattern-${p.key}`} active={pattern === p.key}
-                  onClick={() => setPattern(p.key)} label={p.label} style={p.style} />
-              ))}
-            </div>
-          </TabsContent>
-
           <TabsContent value="photo" className="mt-4">
             <p className="font-nunito text-xs text-muted-foreground">
               The AI recreates the environment from your photo to match your chosen art style.
@@ -320,30 +281,25 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false 
             )}
             <div>
               <p className="mb-2 font-vt323 text-[13px] uppercase tracking-widest text-secondary">Setting</p>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="flex flex-wrap gap-2">
                 {SETTINGS.map((s) => (
-                  <Tile key={s.key} testid={`bg-setting-${s.key}`} active={setting === s.key}
-                    onClick={() => setSetting(setting === s.key ? null : s.key)} label={s.label}
-                    img={`/bg-thumbs/${s.key}.jpg`} />
+                  <Chip key={s.key} testid={`bg-setting-${s.key}`} active={setting === s.key}
+                    onClick={() => setSetting(setting === s.key ? null : s.key)}>{s.label}</Chip>
                 ))}
               </div>
             </div>
             <div>
               <p className="mb-2 font-vt323 text-[13px] uppercase tracking-widest text-secondary">Vibe</p>
-              <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+              <div className="flex flex-wrap gap-2">
                 {VIBES.map((v) => (
-                  <Tile key={v.key} testid={`bg-vibe-${v.key}`} active={vibe === v.key}
-                    onClick={() => setVibe(vibe === v.key ? null : v.key)} label={v.label} img={`/bg-thumbs/vibe-${v.key}.jpg`} />
+                  <Chip key={v.key} testid={`bg-vibe-${v.key}`} active={vibe === v.key}
+                    onClick={() => setVibe(vibe === v.key ? null : v.key)}>{v.label}</Chip>
                 ))}
                 {activeHoliday && (
                   <button type="button" data-testid="bg-vibe-holiday"
                     onClick={() => setVibe(vibe === "holiday" ? null : "holiday")}
-                    className={`relative flex flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border-2 border-b-4 ${vibe === "holiday" ? "border-primary ring-2 ring-primary" : "border-secondary/70 hover:-translate-y-0.5"}`}
-                    style={{ background: "linear-gradient(135deg,#e2744f,#f6b45a)" }}>
-                    <div className="flex aspect-[4/3] w-full flex-col items-center justify-center text-primary-foreground">
-                      <PartyPopper className="h-5 w-5" />
-                    </div>
-                    <span className="absolute inset-x-0 bottom-0 truncate bg-background/85 px-1.5 py-1 text-center font-fredoka text-[10px] font-semibold text-foreground">{activeHoliday.label}</span>
+                    className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors ${vibe === "holiday" ? "border-primary bg-primary/15 text-primary" : "border-secondary/70 bg-card text-foreground hover:bg-muted"}`}>
+                    <PartyPopper className="h-3.5 w-3.5" /> {activeHoliday.label}
                   </button>
                 )}
               </div>
