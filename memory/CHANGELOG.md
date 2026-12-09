@@ -2,6 +2,9 @@
 
 # Changelog
 
+## 2026-12-09 — Home CTA copy tweaks (web)
+- Home action cards: "Scan a ride" → "Capture a ride"; route card tag "Log it" → "Track it" and title "Track a route" → "Log a route"; event card tag "Gather up" → "Plan it".
+
 ## 2026-12-09 — Create flow: route picker page + back-button rules (web)
 - The route entry page (/routes/new) now shows an in-page picker (Record live / Draw on map / Import GPX), matching what the old modal offered, instead of defaulting straight into live recording. "Log a route" (radial/dropdown + Home CTAs) lands here.
 - Main route and event entry pages have no back button; the individual Record / Draw / GPX route pages have a Back button that returns to the route entry picker.

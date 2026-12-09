@@ -54,7 +54,7 @@ export default function HomePage() {
           testid="home-scan-card"
           Icon={ScanLine}
           tag="Spot it"
-          title="Scan a ride"
+          title="Capture a ride"
           prompt="Point, shoot, and watch our AI turn any car, plane, or machine into a crisp piece of artwork for your collection."
           cta="Start scanning"
         />
@@ -62,8 +62,8 @@ export default function HomePage() {
           to="/routes/new"
           testid="home-routes-card"
           Icon={RouteIcon}
-          tag="Log it"
-          title="Track a route"
+          tag="Track it"
+          title="Log a route"
           prompt="Record your drive live, plot it on the map, or import a GPX — then relive every mile with weather and stats baked in."
           cta="Start a route"
         />
@@ -71,7 +71,7 @@ export default function HomePage() {
           to="/events/new"
           testid="home-host-event-card"
           Icon={CalendarPlus}
-          tag="Gather up"
+          tag="Plan it"
           title="Host an event"
           prompt="Rally the community for a meetup, cruise, or show — set the place and time, and drivers nearby can join in."
           cta="Start planning"
