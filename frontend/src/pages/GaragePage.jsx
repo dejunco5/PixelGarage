@@ -76,7 +76,6 @@ export default function GaragePage() {
   const [counts, setCounts] = useState({});
   const [total, setTotal] = useState(0);
   const [grandTotal, setGrandTotal] = useState(null);
-  const [routeCount, setRouteCount] = useState(null);
   const [shareOpen, setShareOpen] = useState(false);
   const [showHint] = useState(() => {
     try {
@@ -116,14 +115,6 @@ export default function GaragePage() {
     const t = setTimeout(() => setDebouncedSearch(search.trim()), 350);
     return () => clearTimeout(t);
   }, [search]);
-
-  // Route count for the toggle bubble.
-  useEffect(() => {
-    api
-      .get("/routes/count")
-      .then(({ data }) => setRouteCount(data.count ?? 0))
-      .catch(() => setRouteCount(0));
-  }, []);
 
   const loadCounts = useCallback(
     async (searchTerm, reqId, filters = {}) => {
@@ -456,7 +447,6 @@ export default function GaragePage() {
             { id: "routes", label: "Routes", Icon: RouteIcon },
             { id: "types", label: "Types", Icon: Shapes },
           ]}
-          counts={{ vehicles: grandTotal, routes: routeCount }}
         />
         {category !== "types" && (
         <div className="w-full sm:w-64">

@@ -2,6 +2,10 @@
 
 # Changelog
 
+## 2026-12-09 — Community/Garage category toggle fit (web)
+- CategoryToggle now fills the column on mobile (flex w-full, segments flex-1) and reverts to natural inline width at sm+, fixing the Vehicles/Routes/Events bar overflowing past other elements on narrow devices. Icons set shrink-0.
+- Removed vehicle/route count bubbles from both the Community feed toggle and the Garage toggle (+ dropped the now-unused /routes/feed/count and /routes/count fetches) to free up room.
+
 ## 2026-12-09 — Home CTA copy tweaks (web)
 - Home action cards: "Scan a ride" → "Capture a ride"; route card tag "Log it" → "Track it" and title "Track a route" → "Log a route"; event card tag "Gather up" → "Plan it".
 

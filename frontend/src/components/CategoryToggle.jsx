@@ -9,7 +9,7 @@ export default function CategoryToggle({ value, onChange, counts, options, testi
   return (
     <div
       data-testid={testid}
-      className="inline-flex rounded-xl border-2 border-border bg-card p-1"
+      className="flex w-full sm:inline-flex sm:w-auto rounded-xl border-2 border-border bg-card p-1"
     >
       {opts.map((o) => {
         const active = value === o.id;
@@ -19,13 +19,13 @@ export default function CategoryToggle({ value, onChange, counts, options, testi
             key={o.id}
             data-testid={`${testid}-${o.id}`}
             onClick={() => onChange(o.id)}
-            className={`flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 font-fredoka text-sm font-semibold transition-colors duration-150 ${
+            className={`flex min-w-0 flex-1 sm:flex-initial items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-1.5 font-fredoka text-sm font-semibold transition-colors duration-150 ${
               active
                 ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <o.Icon className="h-4 w-4" />
+            <o.Icon className="h-4 w-4 shrink-0" />
             {o.label}
             {count != null && (
               <span

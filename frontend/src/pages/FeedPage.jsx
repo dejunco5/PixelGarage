@@ -159,7 +159,6 @@ export default function FeedPage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [counts, setCounts] = useState({});
   const [total, setTotal] = useState(0);
-  const [feedRouteCount, setFeedRouteCount] = useState(null);
   const [showHint] = useState(() => {
     try {
       if (sessionStorage.getItem("pg-feed-hint")) return false;
@@ -259,13 +258,6 @@ export default function FeedPage() {
     const t = setTimeout(() => setDebouncedSearch(search.trim()), 350);
     return () => clearTimeout(t);
   }, [search]);
-
-  useEffect(() => {
-    api
-      .get("/routes/feed/count")
-      .then(({ data }) => setFeedRouteCount(data.count ?? 0))
-      .catch(() => setFeedRouteCount(0));
-  }, []);
 
   const loadCounts = useCallback(async (searchTerm, filters = {}) => {
     const { type = [], trait = [], paint = [], trim = [], style = [] } = filters;
@@ -670,7 +662,6 @@ export default function FeedPage() {
               onChange={setCategory}
               testid="feed-category"
               options={CATEGORY_OPTIONS}
-              counts={{ vehicles: total, routes: feedRouteCount }}
             />
           </div>
           <div className="w-full">
