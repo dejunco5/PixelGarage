@@ -364,7 +364,6 @@ export default function ScanPage() {
           onAbandon={handleAbandon}
           onGoRender={!user?.is_guest && !needsKey ? handleGoRender : undefined}
           onCollect={() => handleCollect(false)}
-          onCollectAndScan={() => handleCollect(true)}
           notes={notes}
           setNotes={setNotes}
           traits={traits}

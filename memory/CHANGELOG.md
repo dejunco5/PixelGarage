@@ -2,7 +2,15 @@
 
 # Changelog
 
-## 2026-12-09 — Capture screen tweaks (web)
+## 2026-12-09 — Scan results page (ResultView) audit (web)
+- Rarity badge + explanation moved out of the header to just above the Traits section (shows for AI-rated records; manual/unrated records show none).
+- Follow-up actions reordered to Render art → Collect → Scan Again → Abandon; removed "Collect & Scan Another"; Abandon restyled to match the others; all four now ghost style so none looks highlighted/pre-selected.
+- Reminder note text changed to "Fine tune the details below".
+- "Edit details" moved below the detail/stat cards.
+- Cleaned up now-unused onCollectAndScan prop on ResultView (RenderStep keeps its own, unchanged).
+- Verified: testing_agent iter40 (frontend, manual-capture e2e) — 6/6 assertions pass.
+
+
 - Removed "(optional)" from the "Spot date & time" heading — a value (defaulting to "Now") is always saved.
 - "Use my location" changed from filled primary (btn-primary-cozy) to ghost (btn-ghost-cozy) so it no longer reads as pre-selected/active; now matches the sibling "Choose on map" action.
 

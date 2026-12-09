@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { RotateCcw, Car, Check, Repeat, Loader2, Key, PenLine, Tag, Pencil, Trash2, Download, Wand2 } from "lucide-react";
+import { RotateCcw, Car, Check, Loader2, Key, PenLine, Tag, Pencil, Trash2, Download, Wand2 } from "lucide-react";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import RarityBadge from "@/components/RarityBadge";
 import { mediaUrl } from "@/lib/api";
@@ -37,7 +37,6 @@ export default function ResultView({
   onScanAgain,
   onAbandon,
   onCollect,
-  onCollectAndScan,
   onGoRender,
   notes = "",
   setNotes,
@@ -126,34 +125,10 @@ export default function ResultView({
                 {result.make} <span className="text-primary">{result.model}</span>
               </h2>
               {!demo && <ScannedTag item={result} className="mt-2" testid="result-scanned-tag" />}
-              {rarity && (
-                <div className="mt-3" data-testid="result-rarity">
-                  <RarityBadge rarity={rarity} showBlurb size="md" testid="result-rarity-badge" />
-                </div>
-              )}
             </>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <button
-            data-testid="scan-again-btn"
-            onClick={onScanAgain}
-            disabled={collecting}
-            className="btn-ghost-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-50"
-          >
-            <RotateCcw className="h-4 w-4" /> Scan Again
-          </button>
-          {onAbandon && !demo && (
-            <button
-              data-testid="abandon-btn"
-              onClick={onAbandon}
-              disabled={collecting}
-              title="Discard this scan and all your choices, and start over"
-              className="flex items-center gap-2 rounded-full border-2 border-border px-5 py-3 font-fredoka text-sm font-semibold text-muted-foreground transition-colors hover:border-destructive hover:text-destructive disabled:opacity-50"
-            >
-              <Trash2 className="h-4 w-4" /> Abandon
-            </button>
-          )}
           {!unknown && (
             demo ? (
               <button
@@ -170,7 +145,7 @@ export default function ResultView({
                     data-testid="go-render-btn"
                     onClick={onGoRender}
                     disabled={collecting}
-                    className="btn-primary-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-60"
+                    className="btn-ghost-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-60"
                   >
                     <Wand2 className="h-4 w-4" /> Render art →
                   </button>
@@ -188,16 +163,27 @@ export default function ResultView({
                   )}
                   Collect
                 </button>
-                <button
-                  data-testid="collect-scan-btn"
-                  onClick={onCollectAndScan}
-                  disabled={collecting}
-                  className="btn-ghost-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-50"
-                >
-                  <Repeat className="h-4 w-4" /> Collect &amp; Scan Another
-                </button>
               </>
             )
+          )}
+          <button
+            data-testid="scan-again-btn"
+            onClick={onScanAgain}
+            disabled={collecting}
+            className="btn-ghost-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-50"
+          >
+            <RotateCcw className="h-4 w-4" /> Scan Again
+          </button>
+          {onAbandon && !demo && (
+            <button
+              data-testid="abandon-btn"
+              onClick={onAbandon}
+              disabled={collecting}
+              title="Discard this scan and all your choices, and start over"
+              className="btn-ghost-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-50"
+            >
+              <Trash2 className="h-4 w-4" /> Abandon
+            </button>
           )}
         </div>
       </div>
@@ -207,7 +193,7 @@ export default function ResultView({
           data-testid="collect-lock-note"
           className="mb-6 rounded-xl border-2 border-dashed border-border bg-muted/40 px-4 py-2.5 text-center font-nunito text-xs text-muted-foreground"
         >
-          Fine-tune the details now — <span className="font-semibold text-foreground">collecting saves it to your Garage and locks them in</span>. You can render art as a separate step.
+          Fine tune the details below
         </p>
       )}
 
@@ -352,6 +338,17 @@ export default function ResultView({
         </button>
       )}
 
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat label="Type" value={result.vehicle_type} />
+        <Stat label="Make" value={result.make} />
+        <Stat label="Model" value={result.model} />
+        {trim && <Stat label="Trim" value={trim} />}
+        <Stat label="Year" value={result.year} />
+        <Stat label="Color" value={formatColorLivery(result) || result.color} />
+        <Stat label="Body Style" value={result.body_type} />
+        <Stat label="Confidence" value={result.confidence} />
+      </div>
+
       {canEdit && (
         <div className="mt-6">
           <button
@@ -422,17 +419,6 @@ export default function ResultView({
         </div>
       )}
 
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Type" value={result.vehicle_type} />
-        <Stat label="Make" value={result.make} />
-        <Stat label="Model" value={result.model} />
-        {trim && <Stat label="Trim" value={trim} />}
-        <Stat label="Year" value={result.year} />
-        <Stat label="Color" value={formatColorLivery(result) || result.color} />
-        <Stat label="Body Style" value={result.body_type} />
-        <Stat label="Confidence" value={result.confidence} />
-      </div>
-
       {!unknown && result.vehicle_blurb && (
         <p
           data-testid="result-vehicle-blurb"
@@ -440,6 +426,12 @@ export default function ResultView({
         >
           {result.vehicle_blurb}
         </p>
+      )}
+
+      {rarity && (
+        <div className="mt-6" data-testid="result-rarity">
+          <RarityBadge rarity={rarity} showBlurb size="md" testid="result-rarity-badge" />
+        </div>
       )}
 
       {!unknown && !demo && (
