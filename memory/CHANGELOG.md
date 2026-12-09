@@ -2,7 +2,11 @@
 
 # Changelog
 
-## 2026-12-09 — Edit-profile frame picker polish (web)
+## 2026-12-09 — Header frame spacing fix (web)
+- Top-right account menu button padding bumped (p-1 → py-1.5/pl-2/pr-2.5) so the equipped frame's ring no longer touches the box edges.
+- Confirmed frames already applied on vehicle cards (FeedCard) and route cards (RouteCard); backend returns user_avatar_frame on feed/route payloads.
+
+
 - Frame legend now an even 4-col grid (was a cramped wrap row); labels wrap/center, generous row gap so glows don't collide with labels.
 - Avatar preview wrapper given `shrink-0` so it stays square (no horizontal compression on narrow screens).
 - Re-spread frame colors for separation: NIGHT PHANTOM indigo→blue (#3b82f6, away from OWNER violet); LUCKY yellow→orange (#f97316, away from GOLDEN gold).
