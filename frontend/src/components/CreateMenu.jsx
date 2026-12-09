@@ -41,6 +41,13 @@ export function CreateRadial({ label = "Create", testid = "nav-capture" }) {
 
   const choose = (id) => { setOpen(false); run(id); };
 
+  // Arc offsets (px) from the "+" center: left-low, top, right-low — a semi-circle.
+  const ARC = [
+    { dx: -66, dy: -42 },
+    { dx: 0, dy: -82 },
+    { dx: 66, dy: -42 },
+  ];
+
   return (
     <div className="relative flex flex-1 flex-col items-center">
       {open && (
@@ -49,42 +56,45 @@ export function CreateRadial({ label = "Create", testid = "nav-capture" }) {
           aria-label="Close create menu"
           data-testid="create-radial-backdrop"
           onClick={() => setOpen(false)}
-          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
+          className="fixed inset-0 z-40 bg-transparent"
         />
       )}
 
-      <div
-        className={`absolute bottom-[4.5rem] left-1/2 z-50 flex -translate-x-1/2 flex-col items-stretch gap-2.5 transition-all duration-200 ${
-          open ? "pointer-events-auto opacity-100" : "pointer-events-none translate-y-3 opacity-0"
-        }`}
-      >
+      <div className="relative z-50 -mt-6">
         {CREATE_OPTIONS.map(({ id, label: optLabel, Icon }, i) => (
           <button
             key={id}
             type="button"
             data-testid={`create-opt-${id}`}
             onClick={() => choose(id)}
-            style={{ transitionDelay: open ? `${i * 45}ms` : "0ms" }}
-            className="flex items-center gap-3 whitespace-nowrap rounded-full border-2 border-b-4 border-border bg-card px-4 py-2.5 font-fredoka text-sm font-semibold text-foreground shadow-lg transition-transform duration-150 active:translate-y-0.5 active:border-b-2"
+            aria-label={optLabel}
+            title={optLabel}
+            style={{
+              transform: open
+                ? `translate(calc(-50% + ${ARC[i].dx}px), calc(-50% + ${ARC[i].dy}px)) scale(1)`
+                : "translate(-50%, -50%) scale(0.3)",
+              opacity: open ? 1 : 0,
+              transitionDelay: open ? `${i * 45}ms` : "0ms",
+            }}
+            className={`absolute left-1/2 top-1/2 flex h-12 w-12 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-primary shadow-lg transition-all duration-200 active:translate-y-0.5 active:border-b-2 ${
+              open ? "pointer-events-auto" : "pointer-events-none"
+            }`}
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/15 text-primary">
-              <Icon className="h-4 w-4" />
-            </span>
-            {optLabel}
+            <Icon className="h-5 w-5" />
           </button>
         ))}
-      </div>
 
-      <button
-        type="button"
-        data-testid={`bottom-${testid}`}
-        aria-expanded={open}
-        aria-label="Create"
-        onClick={() => setOpen((o) => !o)}
-        className="-mt-6 flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-card bg-primary text-primary-foreground shadow-lg transition-transform duration-150 active:scale-95"
-      >
-        <Plus className={`h-7 w-7 transition-transform duration-200 ${open ? "rotate-45" : ""}`} />
-      </button>
+        <button
+          type="button"
+          data-testid={`bottom-${testid}`}
+          aria-expanded={open}
+          aria-label="Create"
+          onClick={() => setOpen((o) => !o)}
+          className="relative flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-card bg-primary text-primary-foreground shadow-lg transition-transform duration-150 active:scale-95"
+        >
+          <Plus className={`h-7 w-7 transition-transform duration-200 ${open ? "rotate-45" : ""}`} />
+        </button>
+      </div>
       <span className="pb-1.5 font-fredoka text-[11px] font-semibold text-primary">{label}</span>
     </div>
   );

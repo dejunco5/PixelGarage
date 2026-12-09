@@ -2,6 +2,9 @@
 
 # Changelog
 
+## 2026-12-09 — Mobile create radial redesign (web)
+- Replaced the stacked full-width labeled pills + dark backdrop with small circular icon-only buttons arranged in a semi-circle above the "+" create button. Removed the black/blur overlay (now an invisible tap-to-close catcher). Desktop Create dropdown unchanged.
+
 ## 2026-12-09 — Community/Garage category toggle fit (web)
 - CategoryToggle now fills the column on mobile (flex w-full, segments flex-1) and reverts to natural inline width at sm+, fixing the Vehicles/Routes/Events bar overflowing past other elements on narrow devices. Icons set shrink-0.
 - Removed vehicle/route count bubbles from both the Community feed toggle and the Garage toggle (+ dropped the now-unused /routes/feed/count and /routes/count fetches) to free up room.
