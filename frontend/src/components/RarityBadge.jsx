@@ -9,13 +9,18 @@ export default function RarityBadge({ rarity, showBlurb = false, explain = false
   if (!rarity || !rarity.tier) return null;
   const meta = rarityMeta(rarity.tier);
   const Icon = ICONS[meta.icon] || Gem;
-  const pad = size === "md" ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-[10px]";
-  const iconSz = size === "md" ? "h-3.5 w-3.5" : "h-3 w-3";
+  const pad =
+    size === "md"
+      ? "px-2.5 py-1 text-xs tracking-wide"
+      : size === "xs"
+      ? "px-1.5 py-0.5 text-[9px] tracking-normal"
+      : "px-2 py-0.5 text-[10px] tracking-wide";
+  const iconSz = size === "md" ? "h-3.5 w-3.5" : size === "xs" ? "h-2.5 w-2.5" : "h-3 w-3";
 
   const pill = (
     <span
       data-testid={testid || `rarity-${rarity.tier}`}
-      className={`flex shrink-0 items-center gap-1 rounded-full border-2 font-fredoka font-bold uppercase tracking-wide shadow-md ring-1 ring-black/10 ${pad} ${meta.cls}`}
+      className={`flex shrink-0 items-center gap-1 rounded-full border-2 font-fredoka font-bold uppercase shadow-md ring-1 ring-black/10 ${pad} ${meta.cls}`}
     >
       <Icon className={iconSz} />
       {meta.label}

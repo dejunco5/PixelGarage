@@ -2,6 +2,13 @@
 
 # Changelog
 
+## 2026-12-09 — Discover view follow-ups (web)
+- Removed the last **"Most Loved" shortcut pill**, which removes the entire `discover-section-nav` jump bar; deleted the now-dead scroll-spy effect, `scrollToSection`, and unused `sectionNavRef`/`spyLock`/`activeSection` state in `CommunityPanel.jsx`. Spotlight sections (Rarest finds, Most loved, Leaderboards) and the `?panel=` deep-link scrolling still work.
+- **Top Type** stat card count wording "spots" → "spotted" (now matches Top Color).
+- **Rarity pill overflow fix** on the small rarest-finds cards: added a compact `xs` size to `RarityBadge` (px-1.5 py-0.5 text-[9px] tracking-normal, h-2.5 icon) used only there; pill shrank ~95px→~80px inside the ~99px card so UNCOMMON/Legendary no longer overflow. Other RarityBadge usages untouched (still sm/md).
+- Verified by testing_agent iteration_31 (logged-in 390px): all pass, no console errors.
+
+
 ## 2026-12-09 — Discover view UI audit (web)
 - **Removed Weekly Community Challenge** from the Discover view (it already lives on Home); dropped `<WeeklyChallenge/>` render + import from `FeedPage.jsx`. SceneShowcase now sits directly above Community Pulse.
 - **Removed the Rarest Finds & Leaderboards shortcut pills** from the Discover `discover-section-nav` jump bar in `CommunityPanel.jsx` — only "Most Loved" remains, and the bar now only renders when top-hearts data exists (gated on `stats && topHearts.length > 0`), so no empty nav shell. The Rarest finds grid and Leaderboards SECTIONS themselves are unchanged.

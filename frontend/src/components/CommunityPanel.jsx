@@ -75,11 +75,8 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
   const lovedRef = useRef(null);
   const leaderboardRef = useRef(null);
   const seasonalRef = useRef(null);
-  const sectionNavRef = useRef(null);
   const lastPanelKey = useRef(null);
-  const spyLock = useRef(0);
   const [flash, setFlash] = useState(null);
-  const [activeSection, setActiveSection] = useState("rarest");
   const [preview, setPreview] = useState(null);
   const [previewSpotlight, setPreviewSpotlight] = useState(null);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -109,42 +106,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
     api.get("/community/style-trends").then(({ data }) => setStyleTrends(data || null)).catch(() => setStyleTrends(null));
   }, []);
 
-  // Scroll-spy: highlight the section-nav pill for whichever spotlight section
-  // is currently under the sticky header. Skips briefly after a pill click so a
-  // short page (where the target lands near the bottom) doesn't flip the
-  // highlight off the section the user just chose.
-  useEffect(() => {
-    const refs = [
-      ["rarest", rarestRef],
-      ["loved", lovedRef],
-      ["leaderboards", leaderboardRef],
-    ];
-    const onScroll = () => {
-      if (Date.now() - spyLock.current < 700) return;
-      const shown = refs.filter(([, ref]) => ref.current);
-      if (!shown.length) return;
-      // Line sits just below the sticky section-nav (which itself pins under the
-      // app header), so it tracks the live header height (incl. demo banner).
-      const navBottom = sectionNavRef.current?.getBoundingClientRect().bottom;
-      const line = (navBottom && navBottom > 0 ? navBottom : 160) + 12;
-      let current = shown[0][0];
-      for (const [id, ref] of shown) {
-        if (ref.current.getBoundingClientRect().top - line <= 0) current = id;
-      }
-      const atBottom = window.innerHeight + window.scrollY >= document.body.scrollHeight - 4;
-      if (atBottom) current = shown[shown.length - 1][0];
-      setActiveSection(current);
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [rarest, topHearts, boards]);
-
-  const scrollToSection = (id, ref) => {
-    setActiveSection(id);
-    spyLock.current = Date.now();
-    ref.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
+  // Scroll-spy for section-nav pills removed along with the shortcut pills.
 
   // Jump to a spotlight section when arriving via a spotlight pill
   // (?panel=rarest|loved). A per-click nonce (?t=) lets it re-center even when
@@ -239,7 +201,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
     { testid: "stat-trending-brand", Icon: TrendingUp, label: "Trending Brand",
       value: v(s.trending_brand?.label), sub: s.trending_brand ? `${s.trending_brand.count} this week` : null },
     { testid: "stat-top-type", Icon: Shapes, label: "Top Type",
-      value: v(s.top_style?.label), sub: s.top_style ? `${s.top_style.count} ${s.top_style.count === 1 ? "spot" : "spots"}` : null },
+      value: v(s.top_style?.label), sub: s.top_style ? `${s.top_style.count} spotted` : null },
     { testid: "stat-top-model", Icon: Trophy, label: "Most Collected",
       value: v(s.top_model?.label), sub: s.top_model ? `${s.top_model.count} collected` : null },
     { testid: "stat-total-scans", Icon: Zap, label: "Artworks", value: v(s.total_scans) },
@@ -280,36 +242,6 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
 
   return (
     <section data-testid="community-panel" className="mb-10 card-cozy p-5 sm:p-6">
-      {stats && topHearts.length > 0 && (
-        <div
-          ref={sectionNavRef}
-          data-testid="discover-section-nav"
-          className="sticky top-[var(--app-header-h)] z-30 -mx-5 mb-5 border-b-2 border-border/60 bg-card/95 px-5 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6"
-        >
-          <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {[
-              { id: "loved", label: "Most Loved", Icon: Heart, ref: lovedRef, show: topHearts.length > 0 },
-            ]
-              .filter((s) => s.show)
-              .map((s) => (
-                <button
-                  key={s.id}
-                  data-testid={`section-nav-${s.id}`}
-                  onClick={() => scrollToSection(s.id, s.ref)}
-                  className={`flex shrink-0 items-center gap-1.5 rounded-full border-2 px-3 py-1 font-fredoka text-xs font-semibold transition-all duration-200 ${
-                    activeSection === s.id
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-card text-muted-foreground hover:-translate-y-0.5 hover:border-primary/50 hover:text-primary"
-                  }`}
-                >
-                  <s.Icon className="h-3.5 w-3.5" />
-                  {s.label}
-                </button>
-              ))}
-          </div>
-        </div>
-      )}
-
       <div className="mb-4 flex items-center gap-2">
         <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/15 text-primary">
           <TrendingUp className="h-4 w-4" />
@@ -496,7 +428,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
                 <span className="line-clamp-1 w-full text-center font-fredoka text-[10px] font-semibold text-foreground">
                   {r.model}
                 </span>
-                {r.rarity && <RarityBadge rarity={r.rarity} size="sm" />}
+                {r.rarity && <RarityBadge rarity={r.rarity} size="xs" />}
               </button>
             ))}
           </div>
