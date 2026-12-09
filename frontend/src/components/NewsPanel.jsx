@@ -60,10 +60,23 @@ export default function NewsPanel() {
     return VEHICLE_TYPES.filter((t) => ids.has(t.id));
   }, [articles]);
 
+  // Sources are scoped to the selected vehicle type, so choosing a type narrows
+  // the Source list to only outlets that actually cover that type.
   const presentSources = useMemo(() => {
-    const set = new Set((articles || []).map((a) => a.source).filter(Boolean));
+    const scoped = (articles || []).filter(
+      (a) => typeFilter === "all" || a.vehicle_type === typeFilter
+    );
+    const set = new Set(scoped.map((a) => a.source).filter(Boolean));
     return [...set].sort((a, b) => a.localeCompare(b));
-  }, [articles]);
+  }, [articles, typeFilter]);
+
+  // If the chosen source isn't among the sources for the newly chosen type,
+  // drop back to "all" so the Source filter never hides every article.
+  useEffect(() => {
+    if (sourceFilter !== "all" && !presentSources.includes(sourceFilter)) {
+      setSourceFilter("all");
+    }
+  }, [presentSources, sourceFilter]);
 
   const visibleArticles = useMemo(() => {
     if (!articles) return null;

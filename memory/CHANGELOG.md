@@ -2,6 +2,11 @@
 
 # Changelog
 
+## 2026-12-09 — News: type-scoped Source filter (web)
+- In the News Filter & Sort menu, the **Source** list is now scoped to the selected **Vehicle type** — choosing a type shows only outlets that cover that type (`presentSources` derived from type-scoped articles). If the current source isn't valid for the newly chosen type, `sourceFilter` auto-resets to "all" so results never go empty.
+- Verified by testing_agent iteration_33 (390px, logged in): type=All → 35 sources, Motorcycle → 3 (All/RideApart/Visordown), Car → 12; auto-reset + preservation behavior correct; no console errors.
+
+
 ## 2026-12-09 — News tab: Filter & Sort + Search (web)
 - Replaced the News tab's inline vehicle-type pill row with the shared **Filter & Sort** menu + **Search** box, matching the Feed/Discover tabs (`NewsPanel.jsx`). Sections: Vehicle type, Source, Sort (Newest/Oldest); search matches title + source. All client-side over the full `/news` list; active-filter chips + active-count included.
 - `SearchBox` now accepts an **optional `suggestUrl`** (News passes none → no suggestion dropdown, no bogus requests); existing callers unchanged.
