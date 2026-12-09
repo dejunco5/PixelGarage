@@ -22,7 +22,7 @@ export default function SearchBox({
   // Fetch suggestions (debounced) as the user types.
   useEffect(() => {
     const term = value.trim();
-    if (suppress.current || term.length < 1) {
+    if (!suggestUrl || suppress.current || term.length < 1) {
       setSuggestions([]);
       return;
     }

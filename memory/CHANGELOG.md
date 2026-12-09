@@ -2,6 +2,12 @@
 
 # Changelog
 
+## 2026-12-09 — News tab: Filter & Sort + Search (web)
+- Replaced the News tab's inline vehicle-type pill row with the shared **Filter & Sort** menu + **Search** box, matching the Feed/Discover tabs (`NewsPanel.jsx`). Sections: Vehicle type, Source, Sort (Newest/Oldest); search matches title + source. All client-side over the full `/news` list; active-filter chips + active-count included.
+- `SearchBox` now accepts an **optional `suggestUrl`** (News passes none → no suggestion dropdown, no bogus requests); existing callers unchanged.
+- Verified by testing_agent iteration_32 (logged-in 390px): all 7 checks pass — filter by type/source, Newest/Oldest reorder, search + filtered empty state, old pill row gone, no console errors.
+
+
 ## 2026-12-09 — Discover view follow-ups (web)
 - Removed the last **"Most Loved" shortcut pill**, which removes the entire `discover-section-nav` jump bar; deleted the now-dead scroll-spy effect, `scrollToSection`, and unused `sectionNavRef`/`spyLock`/`activeSection` state in `CommunityPanel.jsx`. Spotlight sections (Rarest finds, Most loved, Leaderboards) and the `?panel=` deep-link scrolling still work.
 - **Top Type** stat card count wording "spots" → "spotted" (now matches Top Color).

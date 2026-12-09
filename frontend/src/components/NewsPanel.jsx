@@ -3,9 +3,17 @@ import api from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
 import EmptyState from "@/components/EmptyState";
 import NewsCard from "@/components/NewsCard";
+import SearchBox from "@/components/SearchBox";
+import FilterSortMenu from "@/components/FilterSortMenu";
+import ActiveFilterChips from "@/components/ActiveFilterChips";
 import { VEHICLE_TYPES } from "@/lib/vehicleTypes";
 
 const typeById = Object.fromEntries(VEHICLE_TYPES.map((t) => [t.id, t]));
+
+const NEWS_SORTS = [
+  { id: "newest", label: "Newest" },
+  { id: "oldest", label: "Oldest" },
+];
 
 // Matches NewsCard's compact thumbnail-row shape (not the shared
 // SkeletonFeedGrid, which is sized for Community's tall flip cards).
@@ -29,6 +37,9 @@ function SkeletonNewsGrid({ count = 6 }) {
 export default function NewsPanel() {
   const [articles, setArticles] = useState(null);
   const [typeFilter, setTypeFilter] = useState("all");
+  const [sourceFilter, setSourceFilter] = useState("all");
+  const [sort, setSort] = useState("newest");
+  const [search, setSearch] = useState("");
 
   const load = useCallback(async () => {
     setArticles(null);
@@ -49,50 +60,99 @@ export default function NewsPanel() {
     return VEHICLE_TYPES.filter((t) => ids.has(t.id));
   }, [articles]);
 
+  const presentSources = useMemo(() => {
+    const set = new Set((articles || []).map((a) => a.source).filter(Boolean));
+    return [...set].sort((a, b) => a.localeCompare(b));
+  }, [articles]);
+
   const visibleArticles = useMemo(() => {
     if (!articles) return null;
-    if (typeFilter === "all") return articles;
-    return articles.filter((a) => a.vehicle_type === typeFilter);
-  }, [articles, typeFilter]);
+    const q = search.trim().toLowerCase();
+    const list = articles.filter((a) => {
+      if (typeFilter !== "all" && a.vehicle_type !== typeFilter) return false;
+      if (sourceFilter !== "all" && a.source !== sourceFilter) return false;
+      if (q && !`${a.title || ""} ${a.source || ""}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    return [...list].sort((a, b) => {
+      const da = new Date(a.published_at || 0).getTime();
+      const db = new Date(b.published_at || 0).getTime();
+      return sort === "oldest" ? da - db : db - da;
+    });
+  }, [articles, typeFilter, sourceFilter, search, sort]);
+
+  const newsSections = [
+    ...(presentTypes.length > 0
+      ? [{
+          key: "type",
+          label: "Vehicle type",
+          value: typeFilter,
+          onChange: setTypeFilter,
+          defaultId: "all",
+          options: [
+            { id: "all", label: "All" },
+            ...presentTypes.map((t) => ({ id: t.id, label: t.label, Icon: t.Icon })),
+          ],
+        }]
+      : []),
+    ...(presentSources.length > 1
+      ? [{
+          key: "source",
+          label: "Source",
+          value: sourceFilter,
+          onChange: setSourceFilter,
+          defaultId: "all",
+          options: [
+            { id: "all", label: "All" },
+            ...presentSources.map((s) => ({ id: s, label: s })),
+          ],
+        }]
+      : []),
+    { key: "sort", label: "Sort", value: sort, onChange: setSort, defaultId: "newest", options: NEWS_SORTS },
+  ];
+
+  const activeCount = (typeFilter !== "all" ? 1 : 0) + (sourceFilter !== "all" ? 1 : 0);
+  const searching = search.trim().length > 0;
 
   return (
     <div data-testid="news-panel">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex items-center gap-2">
         <h2 className="font-fredoka text-xl font-bold text-foreground">Vehicle news</h2>
-        {presentTypes.length > 1 && (
-          <div data-testid="news-type-filter" className="inline-flex flex-wrap gap-1 rounded-2xl border-2 border-border bg-card p-1">
-            <button
-              data-testid="news-type-filter-all"
-              onClick={() => setTypeFilter("all")}
-              className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors duration-150 ${
-                typeFilter === "all" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
-              }`}
-            >
-              All
-            </button>
-            {presentTypes.map((t) => (
-              <button
-                key={t.id}
-                data-testid={`news-type-filter-${t.id}`}
-                onClick={() => setTypeFilter(t.id)}
-                className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors duration-150 ${
-                  typeFilter === t.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                }`}
-              >
-                <t.Icon className="h-3.5 w-3.5" /> {t.label}
-              </button>
-            ))}
-          </div>
-        )}
       </div>
+
+      <div className="mb-4 flex w-full flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <FilterSortMenu testid="news-filter-sort" activeCount={activeCount} sections={newsSections} />
+        </div>
+        <div className="w-full">
+          <SearchBox
+            value={search}
+            onValueChange={setSearch}
+            placeholder="Search headlines…"
+            inputTestid="news-search-input"
+            clearTestid="news-search-clear"
+          />
+        </div>
+      </div>
+
+      <ActiveFilterChips sections={newsSections} testid="news-active-filters" />
 
       {visibleArticles === null ? (
         <SkeletonNewsGrid count={6} />
       ) : visibleArticles.length === 0 ? (
         <EmptyState
           testid="news-empty"
-          title="No news right now"
-          description={typeFilter === "all" ? "Check back soon." : `No ${(typeById[typeFilter] || {}).label || typeFilter} news right now.`}
+          variant={searching || activeCount > 0 ? "filtered" : undefined}
+          title={searching || activeCount > 0 ? "No matching news" : "No news right now"}
+          description={
+            searching
+              ? `No headlines match “${search.trim()}”.`
+              : typeFilter !== "all"
+              ? `No ${(typeById[typeFilter] || {}).label || typeFilter} news right now.`
+              : sourceFilter !== "all"
+              ? `No news from ${sourceFilter} right now.`
+              : "Check back soon."
+          }
         />
       ) : (
         <div data-testid="news-grid" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 stagger-children">
