@@ -2,6 +2,14 @@
 
 # Changelog
 
+## 2026-12-09 — Multi-select Filter & Sort (web + backend)
+- Every Filter & Sort menu now supports **multiple simultaneous category selections** (e.g. Cars + Trucks). Sort stays single-select. Semantics: OR within a group, AND across groups; "All" clears a group; "__any__" (Any trait/livery/trim) is exclusive within its group.
+- **Shared**: `FilterSortMenu` gained a per-section `multi` flag (array `value`, in-component toggle logic); `ActiveFilterChips` renders one removable chip per selected value; `paintFilter` is array-aware (livery/color → comma lists, OR'd as one paint group).
+- **Backend**: new `core/filters.py` (`split_multi`, `type_cond`, `apply_vehicle_filters`) used by `/feed` and `/garage`; `/routes` + `/routes/feed` accept comma `source`/`tag`; `/encyclopedia` accepts comma `type`/`make`. All build `$in`/`$or` unions. Removed dead `_feed_type_cond`.
+- **Pages**: FeedPage (vehicles: type/traits/livery+colour/trim/art-style; routes: recorded-via/vibe), GaragePage (same), NewsPanel (type/source, client-side, source still type-scoped), EncyclopediaBrowser (type/make). Discover quick-links (trending vibe/trait/type/style) now seed a single-value multi selection; RoutesGrid normalises array source/tag to the query string.
+- Verified by testing_agent iteration_34: backend pytest 10 passed/2 skipped (seed variety), frontend multi-select + chips + badges + union results across Feed/News/Encyclopedia/Garage, Sort confirmed single-select, no console errors.
+
+
 ## 2026-12-09 — News: type-scoped Source filter (web)
 - In the News Filter & Sort menu, the **Source** list is now scoped to the selected **Vehicle type** — choosing a type shows only outlets that cover that type (`presentSources` derived from type-scoped articles). If the current source isn't valid for the newly chosen type, `sourceFilter` auto-resets to "all" so results never go empty.
 - Verified by testing_agent iteration_33 (390px, logged in): type=All → 35 sources, Motorcycle → 3 (All/RideApart/Visordown), Car → 12; auto-reset + preservation behavior correct; no console errors.

@@ -1,11 +1,20 @@
 // Combined "Livery / Color" filter helpers.
-// value: "all" | "__any__" (any livery) | "l:<livery>" | "c:<color>"
-export function paintParams(value) {
-  if (!value || value === "all") return { livery: "all", color: "all" };
-  if (value === "__any__") return { livery: "__any__", color: "all" };
-  if (value.startsWith("l:")) return { livery: value.slice(2), color: "all" };
-  if (value.startsWith("c:")) return { livery: "all", color: value.slice(2) };
-  return { livery: "all", color: "all" };
+// value: array of ids — "__any__" (any livery) | "l:<livery>" | "c:<color>"
+// (single-string values are still accepted for back-compat).
+export function paintParams(values) {
+  const arr = Array.isArray(values)
+    ? values
+    : values && values !== "all"
+    ? [values]
+    : [];
+  const liveries = [];
+  const colors = [];
+  for (const v of arr) {
+    if (v === "__any__") liveries.push("__any__");
+    else if (typeof v === "string" && v.startsWith("l:")) liveries.push(v.slice(2));
+    else if (typeof v === "string" && v.startsWith("c:")) colors.push(v.slice(2));
+  }
+  return { livery: liveries.join(","), color: colors.join(",") };
 }
 
 // Flat option list for the FilterSortMenu: All, [Any livery + each livery], each color.
@@ -21,6 +30,7 @@ export function paintOptions({ liveryCounts = {}, colorCounts = {}, liveryTotal 
   return opts;
 }
 
-export function paintActive(value) {
-  return value && value !== "all" ? 1 : 0;
+export function paintActive(values) {
+  if (Array.isArray(values)) return values.length;
+  return values && values !== "all" ? 1 : 0;
 }

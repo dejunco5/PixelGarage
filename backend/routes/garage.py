@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException, Depends, Query, Request
 
 from core.db import db
 from core.deps import current_user
+from core.filters import apply_vehicle_filters
 from core.ratelimit import enforce_ai_rate
 from models.schemas import CarRecord, NotesUpdate, CollectRequest, OwnedUpdate, SpriteRegenRequest, DetailsUpdate
 from services.ai import strip_data_url, generate_vehicle_blurb
@@ -195,34 +196,9 @@ async def get_garage(
     limit = max(1, min(limit, 50))
     skip = max(0, skip)
     query = {"user_id": user["user_id"], "collected": {"$ne": False}}
-    lv = (livery or "").strip()
-    if lv and lv != "all":
-        query["livery"] = {"$nin": [None, ""]} if lv == "__any__" else lv
-    cl = (color or "").strip()
-    if cl and cl != "all":
-        query["color"] = cl
-    tr = (trait or "").strip()
-    if tr and tr != "all":
-        query["traits"] = {"$exists": True, "$ne": []} if tr == "__any__" else tr
-    tm = (trim or "").strip()
-    if tm and tm != "all":
-        query["trim"] = {"$nin": [None, ""]} if tm == "__any__" else tm
-    st = (style or "").strip()
-    if st and st != "all":
-        # Style filter targets rendered artwork, so require a sprite in that style.
-        query["art_style"] = st
-        query["sprite_image"] = {"$nin": [None, ""]}
     and_conds = []
-    if type and type != "all":
-        if type == "Car":
-            # Legacy records predate vehicle_type; treat missing/null as Car.
-            and_conds.append({"$or": [
-                {"vehicle_type": "Car"},
-                {"vehicle_type": None},
-                {"vehicle_type": {"$exists": False}},
-            ]})
-        else:
-            query["vehicle_type"] = type
+    apply_vehicle_filters(query, and_conds, type=type, trait=trait, livery=livery,
+                          color=color, trim=trim, style=style)
     sf = _search_filter(q)
     if sf:
         query.update(sf)  # $text at top level (uses the record_text index)

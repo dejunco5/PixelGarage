@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, Depends
 from core.cache import cached
 from core.db import db
 from core.deps import optional_user
+from core.filters import split_multi
 
 router = APIRouter()
 
@@ -83,10 +84,12 @@ async def list_encyclopedia(
     skip = max(0, skip)
 
     match = _search_filter(q)
-    if type != "all":
-        match["vehicle_type"] = type
-    if make != "all":
-        match["make"] = make
+    types = split_multi(type)
+    if types:
+        match["vehicle_type"] = types[0] if len(types) == 1 else {"$in": types}
+    makes = split_multi(make)
+    if makes:
+        match["make"] = makes[0] if len(makes) == 1 else {"$in": makes}
 
     field, direction = _SORTS.get(sort, _SORTS["name"])
     cursor = db.vehicle_info.find(match, _LIST_PROJECTION).sort(field, direction).skip(skip).limit(limit)

@@ -14,8 +14,8 @@ const PAGE = 30;
 export default function EncyclopediaBrowser() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [filterType, setFilterType] = useState("all");
-  const [filterMake, setFilterMake] = useState("all");
+  const [filterType, setFilterType] = useState([]);
+  const [filterMake, setFilterMake] = useState([]);
   const [sortBy, setSortBy] = useState("name");
   const [items, setItems] = useState(null);
   const [typeCounts, setTypeCounts] = useState({});
@@ -35,7 +35,7 @@ export default function EncyclopediaBrowser() {
     setLoadError(false);
     try {
       const params = new URLSearchParams({
-        q: debouncedSearch, type: filterType, make: filterMake, sort: sortBy, skip: "0", limit: String(PAGE),
+        q: debouncedSearch, type: filterType.join(","), make: filterMake.join(","), sort: sortBy, skip: "0", limit: String(PAGE),
       });
       const { data } = await api.get(`/encyclopedia?${params.toString()}`);
       setItems(data);
@@ -64,7 +64,7 @@ export default function EncyclopediaBrowser() {
     setLoadingMore(true);
     try {
       const params = new URLSearchParams({
-        q: debouncedSearch, type: filterType, make: filterMake, sort: sortBy,
+        q: debouncedSearch, type: filterType.join(","), make: filterMake.join(","), sort: sortBy,
         skip: String(items.length), limit: String(PAGE),
       });
       const { data } = await api.get(`/encyclopedia?${params.toString()}`);
@@ -82,11 +82,11 @@ export default function EncyclopediaBrowser() {
 
   const sections = [
     {
-      key: "type", label: "Vehicle type", value: filterType, onChange: setFilterType, defaultId: "all",
+      key: "type", label: "Vehicle type", multi: true, value: filterType, onChange: setFilterType, defaultId: "all",
       options: [{ id: "all", label: "All", count: total }, ...typeEntries.map(([t, c]) => ({ id: t, label: t, count: c }))],
     },
     {
-      key: "make", label: "Make", value: filterMake, onChange: setFilterMake, defaultId: "all",
+      key: "make", label: "Make", multi: true, value: filterMake, onChange: setFilterMake, defaultId: "all",
       options: [{ id: "all", label: "All" }, ...makeEntries.map(([m, c]) => ({ id: m, label: m, count: c }))],
     },
     {
@@ -110,7 +110,7 @@ export default function EncyclopediaBrowser() {
         </div>
         <FilterSortMenu
           testid="encyclopedia-filter-sort"
-          activeCount={(filterType !== "all" ? 1 : 0) + (filterMake !== "all" ? 1 : 0)}
+          activeCount={filterType.length + filterMake.length}
           sections={sections}
         />
       </div>
@@ -125,7 +125,7 @@ export default function EncyclopediaBrowser() {
         <EmptyState
           testid="encyclopedia-empty"
           title="No vehicles found yet"
-          description={debouncedSearch || filterType !== "all" || filterMake !== "all"
+          description={debouncedSearch || filterType.length > 0 || filterMake.length > 0
             ? "Try a different search or filter."
             : "As drivers spot cars, their encyclopedia entries will show up here."}
         />

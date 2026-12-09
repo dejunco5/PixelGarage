@@ -69,8 +69,8 @@ export default function GaragePage() {
   const isVehicleList = category === "vehicles";
   const [routeSearch, setRouteSearch] = useState("");
   const [routeSort, setRouteSort] = useState("newest");
-  const [routeSource, setRouteSource] = useState("all");
-  const [routeTag, setRouteTag] = useState("all");
+  const [routeSource, setRouteSource] = useState([]);
+  const [routeTag, setRouteTag] = useState([]);
   const [items, setItems] = useState(null);
   const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -88,17 +88,17 @@ export default function GaragePage() {
       return true;
     }
   });
-  const [filterType, setFilterType] = useState("all");
-  const [filterPaint, setFilterPaint] = useState("all");
+  const [filterType, setFilterType] = useState([]);
+  const [filterPaint, setFilterPaint] = useState([]);
   const [liveryCounts, setLiveryCounts] = useState({});
   const [colorCounts, setColorCounts] = useState({});
-  const [filterTrait, setFilterTrait] = useState("all");
+  const [filterTrait, setFilterTrait] = useState([]);
   const [traitCounts, setTraitCounts] = useState({});
   const [traitTotal, setTraitTotal] = useState(0);
-  const [filterTrim, setFilterTrim] = useState("all");
+  const [filterTrim, setFilterTrim] = useState([]);
   const [trimCounts, setTrimCounts] = useState({});
   const [trimTotal, setTrimTotal] = useState(0);
-  const [filterStyle, setFilterStyle] = useState("all");
+  const [filterStyle, setFilterStyle] = useState([]);
   const [styleCounts, setStyleCounts] = useState({});
   const [sortBy, setSortBy] = useState("newest");
   const [search, setSearch] = useState("");
@@ -332,6 +332,7 @@ export default function GaragePage() {
     {
       key: "type",
       label: "Vehicle type",
+      multi: true,
       value: filterType,
       onChange: setFilterType,
       defaultId: "all",
@@ -344,6 +345,7 @@ export default function GaragePage() {
       ? [{
           key: "paint",
           label: "Livery / Color",
+          multi: true,
           value: filterPaint,
           onChange: setFilterPaint,
           defaultId: "all",
@@ -354,6 +356,7 @@ export default function GaragePage() {
       ? [{
           key: "trait",
           label: "Traits",
+          multi: true,
           value: filterTrait,
           onChange: setFilterTrait,
           defaultId: "all",
@@ -368,6 +371,7 @@ export default function GaragePage() {
       ? [{
           key: "trim",
           label: "Trim",
+          multi: true,
           value: filterTrim,
           onChange: setFilterTrim,
           defaultId: "all",
@@ -382,6 +386,7 @@ export default function GaragePage() {
       ? [{
           key: "style",
           label: "Art style",
+          multi: true,
           value: filterStyle,
           onChange: setFilterStyle,
           defaultId: "all",
@@ -395,8 +400,8 @@ export default function GaragePage() {
   ];
 
   const garageRouteSections = [
-    { key: "source", label: "Recorded via", value: routeSource, onChange: setRouteSource, defaultId: "all", options: ROUTE_SOURCES },
-    { key: "vibe", label: "Vibe", value: routeTag, onChange: setRouteTag, defaultId: "all", options: ROUTE_VIBES },
+    { key: "source", label: "Recorded via", multi: true, value: routeSource, onChange: setRouteSource, defaultId: "all", options: ROUTE_SOURCES },
+    { key: "vibe", label: "Vibe", multi: true, value: routeTag, onChange: setRouteTag, defaultId: "all", options: ROUTE_VIBES },
     { key: "sort", label: "Sort", value: routeSort, onChange: setRouteSort, defaultId: "newest", options: ROUTE_SORTS },
   ];
 
@@ -463,13 +468,13 @@ export default function GaragePage() {
         {isVehicleList ? (
           <FilterSortMenu
             testid="garage-filter-sort"
-            activeCount={(filterType !== "all" ? 1 : 0) + paintActive(filterPaint) + (filterTrait !== "all" ? 1 : 0) + (filterTrim !== "all" ? 1 : 0) + (filterStyle !== "all" ? 1 : 0)}
+            activeCount={filterType.length + paintActive(filterPaint) + filterTrait.length + filterTrim.length + filterStyle.length}
             sections={garageVehicleSections}
           />
         ) : category === "routes" ? (
           <FilterSortMenu
             testid="garage-routes-filter-sort"
-            activeCount={(routeSource !== "all" ? 1 : 0) + (routeTag !== "all" ? 1 : 0)}
+            activeCount={routeSource.length + routeTag.length}
             sections={garageRouteSections}
           />
         ) : null}
@@ -546,7 +551,7 @@ export default function GaragePage() {
               description={
                 searching
                   ? `No vehicles match “${debouncedSearch}”.`
-                  : `No ${filterType === "all" ? "" : `${filterType} `}vehicles yet — go spot one!`
+                  : `No ${filterType.length === 1 ? `${filterType[0]} ` : ""}vehicles yet — go spot one!`
               }
             />
           ) : (

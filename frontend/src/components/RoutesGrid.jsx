@@ -42,7 +42,9 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
 
   const geo = lat != null && lng != null ? `&lat=${lat}&lng=${lng}` : "";
   const foll = following && !mine ? "&following=true" : "";
-  const qs = `sort=${sort}&source=${source}&tag=${tag}&q=${encodeURIComponent(search.trim())}${geo}${foll}`;
+  const srcParam = Array.isArray(source) ? (source.length ? source.join(",") : "all") : source;
+  const tagParam = Array.isArray(tag) ? (tag.length ? tag.join(",") : "all") : tag;
+  const qs = `sort=${sort}&source=${srcParam}&tag=${tagParam}&q=${encodeURIComponent(search.trim())}${geo}${foll}`;
 
   useEffect(() => {
     let active = true;

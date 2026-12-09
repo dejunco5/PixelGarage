@@ -104,8 +104,11 @@ export default function FeedPage() {
   }, [searchParams]);
   const [routeSearch, setRouteSearch] = useState("");
   const [routeSort, setRouteSort] = useState("newest");
-  const [routeSource, setRouteSource] = useState("all");
-  const [routeTag, setRouteTag] = useState(searchParams.get("vibe") || "all");
+  const [routeSource, setRouteSource] = useState([]);
+  const [routeTag, setRouteTag] = useState(() => {
+    const v = searchParams.get("vibe");
+    return v ? [v] : [];
+  });
   const catchesRef = useRef(null);
   const tabScrollRef = useRef(null);
   const [tabFade, setTabFade] = useState(false);
@@ -123,25 +126,25 @@ export default function FeedPage() {
   const handleVibeClick = (tag) => {
     setView("feed");
     setCategory("routes");
-    setRouteTag(tag);
+    setRouteTag([tag]);
     setTimeout(() => catchesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
   };
   const handleTraitClick = (trait) => {
     setView("feed");
     setCategory("vehicles");
-    setFilterTrait(trait);
+    setFilterTrait([trait]);
     setTimeout(() => catchesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
   };
   const handleTypeClick = (type) => {
     setView("feed");
     setCategory("vehicles");
-    setFilterType(type);
+    setFilterType([type]);
     setTimeout(() => catchesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
   };
   const handleStyleClick = (style) => {
     setView("feed");
     setCategory("vehicles");
-    setFilterStyle(style);
+    setFilterStyle([style]);
     setTimeout(() => catchesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
   };
   const [items, setItems] = useState(null);
@@ -159,18 +162,21 @@ export default function FeedPage() {
       return true;
     }
   });
-  const [filterType, setFilterType] = useState("all");
-  const [filterTrait, setFilterTrait] = useState(searchParams.get("trait") || "all");
+  const [filterType, setFilterType] = useState([]);
+  const [filterTrait, setFilterTrait] = useState(() => {
+    const t = searchParams.get("trait");
+    return t ? [t] : [];
+  });
   const [traitCounts, setTraitCounts] = useState({});
   const [traitTotal, setTraitTotal] = useState(0);
-  const [filterPaint, setFilterPaint] = useState("all");
+  const [filterPaint, setFilterPaint] = useState([]);
   const [liveryCounts, setLiveryCounts] = useState({});
   const [colorCounts, setColorCounts] = useState({});
-  const [filterTrim, setFilterTrim] = useState("all");
+  const [filterTrim, setFilterTrim] = useState([]);
   const [trimCounts, setTrimCounts] = useState({});
   const [trimTotal, setTrimTotal] = useState(0);
   const [filterScene, setFilterScene] = useState("all");
-  const [filterStyle, setFilterStyle] = useState("all");
+  const [filterStyle, setFilterStyle] = useState([]);
   const [styleCounts, setStyleCounts] = useState({});
   const [sortBy, setSortBy] = useState("newest");
   const [hasMore, setHasMore] = useState(false);
@@ -431,6 +437,7 @@ export default function FeedPage() {
     {
       key: "type",
       label: "Vehicle type",
+      multi: true,
       value: filterType,
       onChange: setFilterType,
       defaultId: "all",
@@ -443,6 +450,7 @@ export default function FeedPage() {
       ? [{
           key: "trait",
           label: "Traits",
+          multi: true,
           value: filterTrait,
           onChange: setFilterTrait,
           defaultId: "all",
@@ -454,12 +462,13 @@ export default function FeedPage() {
         }]
       : []),
     ...(paintOpts.length > 1
-      ? [{ key: "paint", label: "Livery / Color", value: filterPaint, onChange: setFilterPaint, defaultId: "all", options: paintOpts }]
+      ? [{ key: "paint", label: "Livery / Color", multi: true, value: filterPaint, onChange: setFilterPaint, defaultId: "all", options: paintOpts }]
       : []),
     ...(trimEntries.length > 0
       ? [{
           key: "trim",
           label: "Trim",
+          multi: true,
           value: filterTrim,
           onChange: setFilterTrim,
           defaultId: "all",
@@ -474,6 +483,7 @@ export default function FeedPage() {
       ? [{
           key: "style",
           label: "Art style",
+          multi: true,
           value: filterStyle,
           onChange: setFilterStyle,
           defaultId: "all",
@@ -499,8 +509,8 @@ export default function FeedPage() {
 
   const feedRouteSections = [
     ...followingSection,
-    { key: "source", label: "Recorded via", value: routeSource, onChange: setRouteSource, defaultId: "all", options: ROUTE_SOURCES },
-    { key: "vibe", label: "Vibe", value: routeTag, onChange: setRouteTag, defaultId: "all", options: ROUTE_VIBES },
+    { key: "source", label: "Recorded via", multi: true, value: routeSource, onChange: setRouteSource, defaultId: "all", options: ROUTE_SOURCES },
+    { key: "vibe", label: "Vibe", multi: true, value: routeTag, onChange: setRouteTag, defaultId: "all", options: ROUTE_VIBES },
     { key: "sort", label: "Sort", value: routeSort, onChange: handleRouteSort, defaultId: "newest", options: ROUTE_SORTS },
   ];
 
@@ -599,7 +609,7 @@ export default function FeedPage() {
               <div className="sm:ml-auto">
               <FilterSortMenu
                 testid="feed-filter-sort"
-                activeCount={(followingOnly ? 1 : 0) + (filterType !== "all" ? 1 : 0) + (filterTrait !== "all" ? 1 : 0) + paintActive(filterPaint) + (filterTrim !== "all" ? 1 : 0) + (filterStyle !== "all" ? 1 : 0) + (filterScene !== "all" ? 1 : 0)}
+                activeCount={(followingOnly ? 1 : 0) + filterType.length + filterTrait.length + paintActive(filterPaint) + filterTrim.length + filterStyle.length + (filterScene !== "all" ? 1 : 0)}
                 sections={feedVehicleSections}
               />
               </div>
@@ -607,7 +617,7 @@ export default function FeedPage() {
               <div className="sm:ml-auto">
               <FilterSortMenu
                 testid="feed-routes-filter-sort"
-                activeCount={(followingOnly ? 1 : 0) + (routeSource !== "all" ? 1 : 0) + (routeTag !== "all" ? 1 : 0)}
+                activeCount={(followingOnly ? 1 : 0) + routeSource.length + routeTag.length}
                 sections={feedRouteSections}
               />
               </div>

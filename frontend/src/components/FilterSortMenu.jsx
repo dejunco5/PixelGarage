@@ -25,11 +25,24 @@ function useIsMobile(breakpoint = 640) {
 export default function FilterSortMenu({ sections, activeCount = 0, testid = "filter-sort" }) {
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
-  const dirty = sections.some((s) => s.defaultId != null && s.value !== s.defaultId);
+  const isDirty = (s) =>
+    s.defaultId != null && (s.multi ? (s.value?.length || 0) > 0 : s.value !== s.defaultId);
+  const dirty = sections.some(isDirty);
   const resetAll = () => {
     sections.forEach((s) => {
-      if (s.defaultId != null && s.value !== s.defaultId) s.onChange(s.defaultId);
+      if (!isDirty(s)) return;
+      s.onChange(s.multi ? [] : s.defaultId);
     });
+  };
+
+  // Multi-select toggle: "All" clears, "__any__" is exclusive (present/non-empty),
+  // any specific pick toggles in/out and drops "__any__".
+  const toggleMulti = (section, id) => {
+    const cur = Array.isArray(section.value) ? section.value : [];
+    if (id === section.defaultId) return section.onChange([]);
+    if (id === "__any__") return section.onChange(["__any__"]);
+    const next = cur.filter((x) => x !== "__any__");
+    section.onChange(next.includes(id) ? next.filter((x) => x !== id) : [...next, id]);
   };
 
   const trigger = (
@@ -69,13 +82,17 @@ export default function FilterSortMenu({ sections, activeCount = 0, testid = "fi
           </p>
           <div className="flex flex-wrap gap-2">
             {section.options.map((opt) => {
-              const active = section.value === opt.id;
+              const active = section.multi
+                ? (opt.id === section.defaultId
+                    ? (section.value?.length || 0) === 0
+                    : (section.value || []).includes(opt.id))
+                : section.value === opt.id;
               const Icon = opt.Icon;
               return (
                 <button
                   key={opt.id}
                   data-testid={`${testid}-${section.key}-${opt.id}`}
-                  onClick={() => section.onChange(opt.id)}
+                  onClick={() => (section.multi ? toggleMulti(section, opt.id) : section.onChange(opt.id))}
                   className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 font-fredoka text-sm font-medium transition-colors duration-150 ${
                     active
                       ? "border-primary bg-primary text-primary-foreground"

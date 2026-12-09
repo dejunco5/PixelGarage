@@ -7,6 +7,7 @@ import uuid
 from core.db import db
 from core.deps import current_user, optional_user
 from core.feeds import known_filter, route_filter, user_filter, distance_km
+from core.filters import apply_vehicle_filters
 from core.cache import cached
 from holidays import active_window_range, SEASONAL_METRIC
 from services.search import suggest_terms
@@ -91,19 +92,6 @@ _FEED_SORTS = {
 }
 
 
-def _feed_type_cond(type: str):
-    if not type or type == "all":
-        return None
-    if type == "Car":
-        # Legacy records predate vehicle_type; treat missing/null as Car.
-        return {"$or": [
-            {"vehicle_type": "Car"},
-            {"vehicle_type": None},
-            {"vehicle_type": {"$exists": False}},
-        ]}
-    return {"vehicle_type": type}
-
-
 @router.get("/feed")
 async def get_feed(
     limit: int = 30,
@@ -137,25 +125,11 @@ async def get_feed(
     sf = _feed_search(q)
     if sf:
         query.update(sf)  # $text at top level (uses the record_text index)
-    tc = _feed_type_cond(type)
-    if tc:
-        query["$and"] = [tc]
-    tr = (trait or "").strip()
-    if tr and tr != "all":
-        query["traits"] = {"$exists": True, "$ne": []} if tr == "__any__" else tr
-    lv = (livery or "").strip()
-    if lv and lv != "all":
-        query["livery"] = {"$nin": [None, ""]} if lv == "__any__" else lv
-    cl = (color or "").strip()
-    if cl and cl != "all":
-        query["color"] = cl
-    tm = (trim or "").strip()
-    if tm and tm != "all":
-        query["trim"] = {"$nin": [None, ""]} if tm == "__any__" else tm
-    stl = (style or "").strip()
-    if stl and stl != "all":
-        query["art_style"] = stl
-        query["sprite_image"] = {"$nin": [None, ""]}
+    and_conds = []
+    apply_vehicle_filters(query, and_conds, type=type, trait=trait, livery=livery,
+                          color=color, trim=trim, style=style)
+    if and_conds:
+        query["$and"] = and_conds
     if sort == "nearest" and lat is not None and lng is not None:
         if sf:
             # $text search can't share a pipeline with $geoNear (both must be the

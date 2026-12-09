@@ -8,8 +8,6 @@ import FilterSortMenu from "@/components/FilterSortMenu";
 import ActiveFilterChips from "@/components/ActiveFilterChips";
 import { VEHICLE_TYPES } from "@/lib/vehicleTypes";
 
-const typeById = Object.fromEntries(VEHICLE_TYPES.map((t) => [t.id, t]));
-
 const NEWS_SORTS = [
   { id: "newest", label: "Newest" },
   { id: "oldest", label: "Oldest" },
@@ -36,8 +34,8 @@ function SkeletonNewsGrid({ count = 6 }) {
 
 export default function NewsPanel() {
   const [articles, setArticles] = useState(null);
-  const [typeFilter, setTypeFilter] = useState("all");
-  const [sourceFilter, setSourceFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState([]);
+  const [sourceFilter, setSourceFilter] = useState([]);
   const [sort, setSort] = useState("newest");
   const [search, setSearch] = useState("");
 
@@ -60,30 +58,31 @@ export default function NewsPanel() {
     return VEHICLE_TYPES.filter((t) => ids.has(t.id));
   }, [articles]);
 
-  // Sources are scoped to the selected vehicle type, so choosing a type narrows
-  // the Source list to only outlets that actually cover that type.
+  // Sources are scoped to the selected vehicle type(s), so choosing types narrows
+  // the Source list to only outlets that actually cover those types.
   const presentSources = useMemo(() => {
     const scoped = (articles || []).filter(
-      (a) => typeFilter === "all" || a.vehicle_type === typeFilter
+      (a) => typeFilter.length === 0 || typeFilter.includes(a.vehicle_type)
     );
     const set = new Set(scoped.map((a) => a.source).filter(Boolean));
     return [...set].sort((a, b) => a.localeCompare(b));
   }, [articles, typeFilter]);
 
-  // If the chosen source isn't among the sources for the newly chosen type,
-  // drop back to "all" so the Source filter never hides every article.
+  // Drop any selected sources that aren't valid for the current type(s) so the
+  // Source filter never hides every article.
   useEffect(() => {
-    if (sourceFilter !== "all" && !presentSources.includes(sourceFilter)) {
-      setSourceFilter("all");
-    }
-  }, [presentSources, sourceFilter]);
+    setSourceFilter((cur) => {
+      const kept = cur.filter((s) => presentSources.includes(s));
+      return kept.length === cur.length ? cur : kept;
+    });
+  }, [presentSources]);
 
   const visibleArticles = useMemo(() => {
     if (!articles) return null;
     const q = search.trim().toLowerCase();
     const list = articles.filter((a) => {
-      if (typeFilter !== "all" && a.vehicle_type !== typeFilter) return false;
-      if (sourceFilter !== "all" && a.source !== sourceFilter) return false;
+      if (typeFilter.length > 0 && !typeFilter.includes(a.vehicle_type)) return false;
+      if (sourceFilter.length > 0 && !sourceFilter.includes(a.source)) return false;
       if (q && !`${a.title || ""} ${a.source || ""}`.toLowerCase().includes(q)) return false;
       return true;
     });
@@ -99,6 +98,7 @@ export default function NewsPanel() {
       ? [{
           key: "type",
           label: "Vehicle type",
+          multi: true,
           value: typeFilter,
           onChange: setTypeFilter,
           defaultId: "all",
@@ -112,6 +112,7 @@ export default function NewsPanel() {
       ? [{
           key: "source",
           label: "Source",
+          multi: true,
           value: sourceFilter,
           onChange: setSourceFilter,
           defaultId: "all",
@@ -124,7 +125,7 @@ export default function NewsPanel() {
     { key: "sort", label: "Sort", value: sort, onChange: setSort, defaultId: "newest", options: NEWS_SORTS },
   ];
 
-  const activeCount = (typeFilter !== "all" ? 1 : 0) + (sourceFilter !== "all" ? 1 : 0);
+  const activeCount = typeFilter.length + sourceFilter.length;
   const searching = search.trim().length > 0;
 
   return (
@@ -160,10 +161,8 @@ export default function NewsPanel() {
           description={
             searching
               ? `No headlines match “${search.trim()}”.`
-              : typeFilter !== "all"
-              ? `No ${(typeById[typeFilter] || {}).label || typeFilter} news right now.`
-              : sourceFilter !== "all"
-              ? `No news from ${sourceFilter} right now.`
+              : activeCount > 0
+              ? "No news matches these filters right now."
               : "Check back soon."
           }
         />

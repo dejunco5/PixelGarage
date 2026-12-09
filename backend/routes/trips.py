@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException, Depends
 from core.db import db
 from core.deps import current_user, optional_user
 from core.feeds import route_filter, distance_km
+from core.filters import split_multi
 from models.schemas import RouteCreate, RouteNotesUpdate, RouteVisibilityUpdate
 from services.geo import path_distance_km, fetch_weather
 from services.gamification import apply_badges, route_trigger
@@ -140,8 +141,16 @@ _ROUTE_SORTS = {
 
 
 def _route_source_cond(query: dict, source: str) -> dict:
-    if source and source != "all":
-        query["source"] = source
+    srcs = split_multi(source)
+    if srcs:
+        query["source"] = srcs[0] if len(srcs) == 1 else {"$in": srcs}
+    return query
+
+
+def _route_tag_cond(query: dict, tag: str) -> dict:
+    tags = split_multi(tag)
+    if tags:
+        query["tags"] = tags[0] if len(tags) == 1 else {"$in": tags}
     return query
 
 
@@ -182,8 +191,7 @@ async def my_routes(
     limit = max(1, min(limit, 50))
     skip = max(0, skip)
     query = _route_name_q(_route_source_cond({"user_id": user["user_id"]}, source), q)
-    if tag and tag != "all":
-        query["tags"] = tag
+    _route_tag_cond(query, tag)
     field, direction = _ROUTE_SORTS.get(sort, _ROUTE_SORTS["newest"])
     docs = await db.routes.find(
         query, {"_id": 0}
@@ -212,8 +220,7 @@ async def routes_feed(
     limit = max(1, min(limit, 50))
     skip = max(0, skip)
     query = _route_name_q(_route_source_cond(route_filter(user, {"visibility": "public"}), source), q)
-    if tag and tag != "all":
-        query["tags"] = tag
+    _route_tag_cond(query, tag)
     if following:
         ids = await db.follows.distinct("following_id", {"follower_id": user.get("user_id")})
         if not ids:
