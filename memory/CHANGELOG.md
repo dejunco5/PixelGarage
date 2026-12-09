@@ -2,6 +2,11 @@
 
 # Changelog
 
+## 2026-12-09 — Capture location picker: keep options visible + highlight selection (web)
+- "Choose on map" no longer disappears once a location mode is active (removed the !enabled guard).
+- Added a selected-method highlight: the chosen option (Use my location / Choose on map / Use photo location) shows border-primary + tint; others stay neutral. "Remove" clears the selection.
+
+
 ## 2026-12-09 — Scan results page (ResultView) audit (web)
 - Rarity badge + explanation moved out of the header to just above the Traits section (shows for AI-rated records; manual/unrated records show none).
 - Follow-up actions reordered to Render art → Collect → Scan Again → Abandon; removed "Collect & Scan Another"; Abandon restyled to match the others; all four now ghost style so none looks highlighted/pre-selected.

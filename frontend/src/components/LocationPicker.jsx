@@ -31,8 +31,14 @@ export default function LocationPicker({
   photoLocation,
 }) {
   const [status, setStatus] = useState("");
+  const [method, setMethod] = useState(null);
+
+  useEffect(() => {
+    if (!enabled) setMethod(null);
+  }, [enabled]);
 
   const useMyLocation = () => {
+    setMethod("gps");
     if (!navigator.geolocation) {
       setStatus("Geolocation not supported — tap the map to drop a pin.");
       setEnabled(true);
@@ -65,33 +71,39 @@ export default function LocationPicker({
             type="button"
             data-testid="use-my-location"
             onClick={useMyLocation}
-            className="btn-ghost-cozy flex items-center gap-2 px-3 py-2 text-sm"
+            className={`flex items-center gap-2 rounded-full border-2 px-3 py-2 font-fredoka text-sm font-semibold transition-colors ${
+              method === "gps" ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground"
+            }`}
           >
             <LocateFixed className="h-3.5 w-3.5" /> Use my location
           </button>
-          {!enabled && (
-            <button
-              type="button"
-              data-testid="choose-on-map"
-              onClick={() => {
-                setEnabled(true);
-                setStatus("Tap the map to drop a pin, or drag it to adjust.");
-              }}
-              className="btn-ghost-cozy flex items-center gap-2 px-3 py-2 text-sm"
-            >
-              <MapPin className="h-3.5 w-3.5" /> Choose on map
-            </button>
-          )}
+          <button
+            type="button"
+            data-testid="choose-on-map"
+            onClick={() => {
+              setMethod("map");
+              setEnabled(true);
+              setStatus("Tap the map to drop a pin, or drag it to adjust.");
+            }}
+            className={`flex items-center gap-2 rounded-full border-2 px-3 py-2 font-fredoka text-sm font-semibold transition-colors ${
+              method === "map" ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <MapPin className="h-3.5 w-3.5" /> Choose on map
+          </button>
           {photoLocation && (
             <button
               type="button"
               data-testid="use-photo-location"
               onClick={() => {
+                setMethod("photo");
                 setLocation({ lat: photoLocation.lat, lng: photoLocation.lng });
                 setEnabled(true);
                 setStatus("Using the photo's location — tap or drag to adjust.");
               }}
-              className="btn-ghost-cozy flex items-center gap-2 px-3 py-2 text-sm"
+              className={`flex items-center gap-2 rounded-full border-2 px-3 py-2 font-fredoka text-sm font-semibold transition-colors ${
+                method === "photo" ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground"
+              }`}
             >
               <MapPin className="h-3.5 w-3.5" /> Use photo location
             </button>
