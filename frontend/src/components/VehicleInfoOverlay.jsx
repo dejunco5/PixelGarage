@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Lock, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Lock, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import SpriteVignette from "@/components/SpriteVignette";
@@ -164,7 +164,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
       })
       .then(({ data }) => {
         if (cancelled) return;
-        cache.current[key] = data;
+        if (!data?.safety_blocked) cache.current[key] = data;
         setInfo(data);
       })
       .catch(() => {
@@ -608,6 +608,19 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
               >
                 Create free account
               </button>
+            </div>
+          )}
+          {info?.safety_blocked && (
+            <div
+              data-testid="info-safety-blocked"
+              className={`card-cozy flex items-start gap-3 border-l-4 border-primary/60 p-4 ${bodyType ? "mt-4" : ""}`}
+            >
+              <ShieldAlert className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
+              <p className="font-nunito text-sm leading-relaxed text-foreground">
+                {info.safety_unavailable
+                  ? "Our safety check is temporarily unavailable, so this encyclopedia entry wasn't saved. Please try again in a moment."
+                  : "The details written for this ride didn't pass our safety check, so they weren't saved. Try opening it again later."}
+              </p>
             </div>
           )}
           {info?.key_required && (

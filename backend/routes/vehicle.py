@@ -7,7 +7,7 @@ from core.db import db
 from core.deps import current_user
 from core.ratelimit import enforce_ai_rate
 from models.schemas import VehicleInfoRequest
-from services.ai import generate_vehicle_info
+from services.ai import MODERATION_UNAVAILABLE_MSG, generate_vehicle_info, moderate_user_text
 from services.byok import decrypt_user_key
 
 router = APIRouter()
@@ -105,6 +105,17 @@ async def vehicle_info(req: VehicleInfoRequest, request: Request, user: dict = D
         trim=trim, generation=generation, year_range=req_range,
         api_key=user_key,
     )
+    # The entry is shared with everyone (Garage info + Encyclopedia), so it must pass
+    # the safety check before it's saved. Fails closed: nothing is cached on a block.
+    text = " \n".join(
+        [str(info.get("summary") or "")]
+        + [str(f) for f in info.get("fun_facts") or []]
+        + [f"{s.get('label', '')}: {s.get('value', '')}" for s in info.get("specs") or [] if isinstance(s, dict)]
+    )
+    allowed, reason = await moderate_user_text(text, "")
+    if not allowed:
+        return {**locked, "safety_blocked": True, "safety_unavailable": reason == MODERATION_UNAVAILABLE_MSG}
+
     # Prefer the recognized (photo-based) production range for the cache bounds.
     year_range = req_range or info.get("year_range") or (req.year or "")
     ys, ye = _range_bounds(year_range, req.year)
