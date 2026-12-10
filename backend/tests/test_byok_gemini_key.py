@@ -149,9 +149,8 @@ class TestApiKeyThreading:
         assert captured["api_key"] == "user-supplied-key"
 
     def test_no_api_key_uses_shared_singleton(self, monkeypatch):
-        """Without a BYOK key AND without the Emergent universal key, generate_text
-        reuses the shared google singleton (_google()) — constructed once, not per
-        call. (When EMERGENT_LLM_KEY is set the shared path uses that instead.)"""
+        """Without a BYOK key, generate_text reuses the shared google singleton
+        (_google()) — constructed once, not per call."""
         import services.gemini_client as gc
 
         construct_count = {"n": 0}
@@ -166,9 +165,7 @@ class TestApiKeyThreading:
                 self.models = _FakeModels()
 
         monkeypatch.setattr(gc, "FAKE_AI", False)
-        # Force the google shared-singleton path: no Emergent key, and a stub
-        # GEMINI_API_KEY so _google() constructs the (faked) client.
-        monkeypatch.setattr(gc, "EMERGENT_LLM_KEY", None)
+        # Stub GEMINI_API_KEY so _google() constructs the (faked) client.
         monkeypatch.setattr(gc, "GEMINI_API_KEY", "shared-key")
         monkeypatch.setattr(gc, "_google_client", None)
         monkeypatch.setattr("google.genai.Client", _FakeClient)

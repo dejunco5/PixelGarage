@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-11 — Removed news de-duplication → zero reliance on the Emergent universal key
+The news dedup classifier was the only code using `EMERGENT_LLM_KEY`. Removed it entirely so the app no longer depends on the universal key at all.
+- `services/news.py`: `_dedup` is now a pass-through (articles keep an empty `also_covered_by` to preserve the API/frontend shape). Deleted `_classify_duplicate_groups`, `_apply_groups`, `_merge_group`, `_DEDUP_SYSTEM_PROMPT`, `MAX_DEDUP_TITLES`, `DEDUP_TIMEOUT`, and the `generate_text`/`GOOGLE_DEDUP_MODEL`/`json` imports.
+- `services/gemini_client.py`: removed the shared-key path entirely — dropped `_emergent_chat`, `_emergent_message`, the `use_shared_key` param, and the `EMERGENT_LLM_KEY`/`EMERGENT_TEXT_MODEL` imports. `generate_text`/`generate_image` are now BYOK-only.
+- `core/config.py`: removed `EMERGENT_LLM_KEY`, `EMERGENT_TEXT_MODEL`, `GOOGLE_DEDUP_MODEL`, `SHARED_AI_CONFIGURED`.
+- `routes/scan.py`: removed the dead `SHARED_AI_CONFIGURED` fallback block.
+- `services/integrations_health.py`: `_check_ai_provider` now reports the BYOK model instead of checking the universal key.
+- Tests: repaired `test_news.py` / `test_news_swr.py` (dedup tests now assert pass-through), fixed `test_byok_gemini_key.py` monkeypatch.
+- **Result: no `EMERGENT_LLM_KEY` / universal-key reference anywhere in app code.** Verified: F-lint clean, full suite collects 1168 tests / 0 errors, dedup + AI unit tests 8/8, backend boots, `GET /api/news` returns 435 articles (each with `also_covered_by: []`). The `EMERGENT_LLM_KEY` secret is now unused (it's managed, so left in place — harmless).
+
 ## 2026-12-11 — Emergent universal key is now explicit opt-in (no implicit fallback)
 Previously `generate_text`/`generate_image` fell back to the Emergent universal key for ANY keyless call (`_use_emergent()`), which *implied* member-facing AI could silently use the owner's key. In practice only news de-duplication was keyless, but the code allowed more.
 - `services/gemini_client.py`: removed `_use_emergent()`. `generate_text` now takes an explicit `use_shared_key: bool = False`; the Emergent path fires only when a caller opts in (`use_shared_key and not api_key and EMERGENT_LLM_KEY`). A keyless member call now stays on the google client and fails fast instead of silently using the shared key.

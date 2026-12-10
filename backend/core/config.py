@@ -104,16 +104,6 @@ GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY') or os.environ.get('GOOGLE_API_
 GOOGLE_VISION_MODEL = os.environ.get('GOOGLE_VISION_MODEL', 'gemini-flash-latest')
 GOOGLE_TEXT_MODEL = os.environ.get('GOOGLE_TEXT_MODEL', 'gemini-flash-latest')
 GOOGLE_IMAGE_MODEL = os.environ.get('GOOGLE_IMAGE_MODEL', 'gemini-3.1-flash-lite-image')
-# Separate, cheaper model for the news-feed dedup classifier (services/news.py)
-# — a distinct config var so tuning/swapping it never touches the scan/blurb/
-# sprite models above.
-GOOGLE_DEDUP_MODEL = os.environ.get('GOOGLE_DEDUP_MODEL', 'gemini-flash-lite-latest')
-
-# Emergent universal key: explicit opt-in shared AI path for keyless SYSTEM jobs
-# (currently only news de-duplication). Never an implicit fallback for member calls.
-EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY')
-EMERGENT_TEXT_MODEL = os.environ.get('EMERGENT_TEXT_MODEL', 'gemini-3-flash-preview')
-SHARED_AI_CONFIGURED = bool(EMERGENT_LLM_KEY or GEMINI_API_KEY)
 
 # Longest-edge target and JPEG quality tuned to the lowest settings that still
 # give consistent vehicle make/model detection while minimizing token cost.

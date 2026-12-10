@@ -119,10 +119,6 @@ async def recognize(req: RecognizeRequest, request: Request, user: dict = Depend
             "code": "own_key_required",
             "message": "Add your own Gemini API key in Settings to scan vehicles.",
         })
-    if not user_api_key:
-        from core.config import SHARED_AI_CONFIGURED
-        if not SHARED_AI_CONFIGURED:
-            raise HTTPException(status_code=500, detail="AI key not configured")
     await enforce_ai_rate(user["user_id"], request)
     if not user.get("is_guest") and (user.get("preferences") or {}).get("scan_make_sprite") != req.make_sprite:
         await db.users.update_one({"user_id": user["user_id"]}, {"$set": {"preferences.scan_make_sprite": req.make_sprite}})

@@ -63,11 +63,10 @@ async def _check_openai():
 
 
 async def _check_ai_provider():
-    if cfg.EMERGENT_LLM_KEY:
-        return {"status": "configured", "detail": "Emergent universal key set (not live-tested — vision calls are billable)"}
-    if not cfg.GEMINI_API_KEY:
-        return {"status": "not_configured", "detail": "No AI key set"}
-    return {"status": "configured", "detail": "Gemini key set (not live-tested — vision calls are billable)"}
+    # AI runs on per-member BYOK Gemini keys; there's no shared app-level AI key.
+    if cfg.GEMINI_API_KEY:
+        return {"status": "configured", "detail": "Owner Gemini key set; members otherwise use their own (BYOK)"}
+    return {"status": "ok", "detail": "AI is per-member (BYOK Gemini keys) — no shared key to test"}
 
 
 async def _check_resend():

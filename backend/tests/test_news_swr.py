@@ -14,7 +14,6 @@ the end — every test that nukes the cache either restores it or triggers
 (and awaits) a rebuild before yielding.
 """
 import asyncio
-import json
 import os
 import sys
 import time
@@ -261,54 +260,24 @@ class TestRefreshGateSingleFlight:
         _run(scenario())
 
 
-# -------------------- dedup bounding (unit) --------------------
+# -------------------- dedup removed: _dedup is now pass-through --------------------
 
 class TestDedupBounded:
-    def test_dedup_caps_titles_sent_to_classifier_and_passes_tail_through(self):
+    def test_dedup_passes_all_articles_through(self):
         articles = [
             {"id": str(i), "title": f"t{i}", "link": f"https://x/{i}", "image": None,
              "source": "S", "source_id": "s",
              "published_at": f"2026-08-01T{(i % 24):02d}:00:00+00:00",
              "vehicle_type": "Car"}
-            for i in range(news.MAX_DEDUP_TITLES + 25)
+            for i in range(5)
         ]
 
         async def scenario():
-            with patch("services.news.MAX_DEDUP_TITLES", 10):
-                captured = {}
-
-                async def fake_classify(head):
-                    captured["len"] = len(head)
-                    return []  # no merges
-
-                with patch("services.news._classify_duplicate_groups", fake_classify):
-                    merged = await news._dedup(articles)
-            assert captured["len"] == 10, "classifier must only see MAX_DEDUP_TITLES titles"
-            assert len(merged) == len(articles), "tail must pass through un-merged (no articles dropped)"
-            assert all("also_covered_by" in a for a in merged)
+            merged = await news._dedup(articles)
+            assert len(merged) == len(articles), "all articles pass through (no dedup)"
+            assert all(a["also_covered_by"] == [] for a in merged)
 
         _run(scenario())
-
-    def test_dedup_timeout_falls_back_to_no_merge(self):
-        articles = [
-            {"id": "a", "title": "A", "link": "https://x/a", "image": None,
-             "source": "S", "source_id": "s", "published_at": "2026-08-01T00:00:00+00:00",
-             "vehicle_type": "Car"},
-            {"id": "b", "title": "B", "link": "https://x/b", "image": None,
-             "source": "S", "source_id": "s", "published_at": "2026-08-01T01:00:00+00:00",
-             "vehicle_type": "Car"},
-        ]
-
-        async def scenario():
-            async def hang():
-                await asyncio.sleep(60)
-                return []
-            # Patch the timeout to something small so the test finishes quickly.
-            with patch("services.news.DEDUP_TIMEOUT", 0.2), \
-                    patch("services.news._classify_duplicate_groups", lambda _: hang()):
-                merged = await news._dedup(articles)
-            assert len(merged) == 2, "timeout must fall back to no-merge (returns all articles)"
-            assert all(a["also_covered_by"] == [] for a in merged)
 
         _run(scenario())
 

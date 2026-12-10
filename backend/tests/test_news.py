@@ -7,7 +7,6 @@ matching how other tests (e.g. test_iter111_google_gemini_scan.py) exercise
 real third-party network calls rather than mocking everything end-to-end.
 """
 import asyncio
-import json
 import os
 import sys
 from unittest.mock import AsyncMock, patch
@@ -141,8 +140,7 @@ class TestFetchAndMergeResilience:
                                  link=f"https://{src['id']}.example/1")]
 
         with patch("services.news._get_sources", AsyncMock(return_value=TEST_SOURCES)), \
-                patch("services.news._fetch_one", side_effect=fake_fetch_one), \
-                patch("services.news._classify_duplicate_groups", AsyncMock(return_value=[])):
+                patch("services.news._fetch_one", side_effect=fake_fetch_one):
             articles = _run(news._fetch_and_merge())
 
         source_ids = {a["source_id"] for a in articles}
@@ -164,8 +162,7 @@ class TestFetchAndMergeResilience:
                                  link=f"https://{src['id']}")]
 
         with patch("services.news._get_sources", AsyncMock(return_value=TEST_SOURCES)), \
-                patch("services.news._fetch_one", side_effect=fake_fetch_one), \
-                patch("services.news._classify_duplicate_groups", AsyncMock(return_value=[])):
+                patch("services.news._fetch_one", side_effect=fake_fetch_one):
             articles = _run(news._fetch_and_merge())
 
         assert [a["source_id"] for a in articles] == ["thedrive", "motor1", "caranddriver"]
@@ -198,107 +195,14 @@ class TestCapPerType:
 
 
 class TestDedup:
-    def test_merges_when_classifier_groups_indices(self):
+    def test_passthrough_adds_empty_also_covered_by(self):
         articles = [
-            _mk_article("motor1", "Motor1", "Aston Martin's Latest Special Supercar Is A V12 Villain",
-                        "2026-08-14T16:00:00+00:00"),
-            _mk_article("caranddriver", "Car and Driver", "Aston Martin Valen Is a Louder, Lighter Vanquish",
-                        "2026-08-14T12:00:00+00:00"),
+            _mk_article("motor1", "Motor1", "A story", "2026-08-14T16:00:00+00:00"),
+            _mk_article("thedrive", "The Drive", "Another story", "2026-08-14T12:00:00+00:00"),
         ]
-        with patch("services.news._classify_duplicate_groups", AsyncMock(return_value=[[0, 1]])):
-            merged = _run(news._dedup(articles))
-
-        assert len(merged) == 1
-        assert merged[0]["source_id"] == "caranddriver"  # earlier published_at wins
-        assert merged[0]["also_covered_by"] == [
-            {"source": "Motor1", "source_id": "motor1", "link": articles[0]["link"]}
-        ]
-
-    def test_no_merge_when_classifier_returns_no_groups(self):
-        articles = [
-            _mk_article("motor1", "Motor1", "Some story", "2026-08-14T16:00:00+00:00"),
-            _mk_article("thedrive", "The Drive", "Unrelated story", "2026-08-14T12:00:00+00:00"),
-        ]
-        with patch("services.news._classify_duplicate_groups", AsyncMock(return_value=[])):
-            merged = _run(news._dedup(articles))
-
+        merged = _run(news._dedup(articles))
         assert len(merged) == 2
         assert all(a["also_covered_by"] == [] for a in merged)
-
-    def test_falls_back_gracefully_when_classifier_raises(self):
-        articles = [
-            _mk_article("motor1", "Motor1", "A", "2026-08-14T16:00:00+00:00"),
-            _mk_article("thedrive", "The Drive", "B", "2026-08-14T12:00:00+00:00"),
-        ]
-        with patch("services.news._classify_duplicate_groups", AsyncMock(side_effect=RuntimeError("quota exceeded"))):
-            merged = _run(news._dedup(articles))
-
-        assert len(merged) == 2
-        assert all(a["also_covered_by"] == [] for a in merged)
-
-    def test_single_article_skips_classifier_call(self):
-        classifier = AsyncMock(return_value=[])
-        articles = [_mk_article("motor1", "Motor1", "Solo story", "2026-08-14T16:00:00+00:00")]
-
-        with patch("services.news._classify_duplicate_groups", classifier):
-            merged = _run(news._dedup(articles))
-
-        classifier.assert_not_called()
-        assert merged[0]["also_covered_by"] == []
-
-    def test_canonical_prefers_earliest_dated_article_in_group(self):
-        articles = [
-            _mk_article("motor1", "Motor1", "A", "2026-08-14T18:00:00+00:00"),
-            _mk_article("thedrive", "The Drive", "A", "2026-08-14T09:00:00+00:00"),
-            _mk_article("caranddriver", "Car and Driver", "A", "2026-08-14T12:00:00+00:00"),
-        ]
-        with patch("services.news._classify_duplicate_groups", AsyncMock(return_value=[[0, 1, 2]])):
-            merged = _run(news._dedup(articles))
-
-        assert len(merged) == 1
-        assert merged[0]["source_id"] == "thedrive"
-        assert {o["source_id"] for o in merged[0]["also_covered_by"]} == {"motor1", "caranddriver"}
-
-
-class TestClassifyDuplicateGroupsParsing:
-    """Direct tests of the classifier's response-parsing robustness, mocking
-    services.news.generate_text (not the classifier itself) so malformed/
-    adversarial model output can't corrupt the merge step downstream."""
-
-    def test_parses_valid_groups(self):
-        articles = [_mk_article("s", title=str(i)) for i in range(4)]
-        fake = AsyncMock(return_value=json.dumps({"groups": [[0, 2]]}))
-        with patch("services.news.generate_text", fake):
-            groups = _run(news._classify_duplicate_groups(articles))
-        assert groups == [[0, 2]]
-
-    def test_drops_singleton_groups(self):
-        articles = [_mk_article("s", title=str(i)) for i in range(3)]
-        fake = AsyncMock(return_value=json.dumps({"groups": [[0], [1, 2]]}))
-        with patch("services.news.generate_text", fake):
-            groups = _run(news._classify_duplicate_groups(articles))
-        assert groups == [[1, 2]]
-
-    def test_drops_out_of_range_indices(self):
-        articles = [_mk_article("s", title=str(i)) for i in range(2)]
-        fake = AsyncMock(return_value=json.dumps({"groups": [[0, 1, 5]]}))
-        with patch("services.news.generate_text", fake):
-            groups = _run(news._classify_duplicate_groups(articles))
-        assert groups == [[0, 1]]
-
-    def test_drops_indices_reused_across_groups(self):
-        articles = [_mk_article("s", title=str(i)) for i in range(3)]
-        fake = AsyncMock(return_value=json.dumps({"groups": [[0, 1], [1, 2]]}))
-        with patch("services.news.generate_text", fake):
-            groups = _run(news._classify_duplicate_groups(articles))
-        assert groups == [[0, 1]]
-
-    def test_empty_groups_response(self):
-        articles = [_mk_article("s", title=str(i)) for i in range(2)]
-        fake = AsyncMock(return_value=json.dumps({"groups": []}))
-        with patch("services.news.generate_text", fake):
-            groups = _run(news._classify_duplicate_groups(articles))
-        assert groups == []
 
 
 async def _clear_news_cache():

@@ -1,4 +1,4 @@
-"""Car news feed: fetch, parse, dedup, and cache articles from a set of RSS
+"""Car news feed: fetch, parse, and cache articles from a set of RSS
 feeds managed via the admin panel (db.news_sources).
 
 Read-only, public content — no per-user state. Results are cached as one
@@ -7,7 +7,6 @@ cache miss collapses into a single round of fetches.
 """
 import asyncio
 import hashlib
-import json
 import logging
 import re
 from datetime import datetime, timezone
@@ -16,10 +15,8 @@ import feedparser
 import httpx
 
 from core import cache as cache_mod
-from core.config import GOOGLE_DEDUP_MODEL
 from core.db import db
 from core.executors import run_io
-from services.gemini_client import generate_text
 
 logger = logging.getLogger("news")
 
@@ -30,15 +27,11 @@ REFRESH_GATE_TTL = 150  # cross-replica single-flight window for a rebuild
 FETCH_TIMEOUT = 10
 ENTRIES_PER_SOURCE = 15
 MAX_ARTICLES_PER_TYPE = 150
-MAX_DEDUP_TITLES = 200  # cap titles sent to the LLM classifier so the prompt can't run unbounded
-DEDUP_TIMEOUT = 25  # seconds; fall back to no-merge if the classifier is slow
 
 _STALE_KEY = "news:feed:stale"
 _FRESH_KEY = "news:feed"
 _REFRESH_GATE = "news:refreshing"
 _refresh_task = None  # in-process guard so one worker spawns at most one rebuild at a time
-
-_DEDUP_SYSTEM_PROMPT = "You are a precise news-deduplication classifier for a car-news aggregator."
 
 # Seed payload for db.news_sources (backend/server.py's startup upserts each
 # of these by id, so later additions here land on next restart without
@@ -285,83 +278,7 @@ def _extract_published_at(entry: dict) -> str | None:
 
 
 async def _dedup(articles: list[dict]) -> list[dict]:
-    """Group articles covering the same real-world story via an LLM classifier
-    (outlets write substantially different headlines for the same reveal —
-    e.g. "Aston Martin's Latest Special Supercar Is A V12 Villain" vs "Aston
-    Martin Valen Is a Louder, Lighter Vanquish..." — plain title-similarity
-    matching (SequenceMatcher ratio, keyword overlap) was tested against real
-    feed output and scored 0-0.44 on confirmed duplicate pairs, well below any
-    usable threshold, so it's not a viable signal here). One batched call per
-    cache refresh (not pairwise) keeps this cheap: ~$0.001-0.002/call on
-    Gemini Flash-Lite, at most every CACHE_TTL. Falls back to no merging if
-    the call fails or returns something unparseable — dedup is a nice-to-have,
-    never worth breaking the feed over."""
-    if len(articles) < 2:
-        return [{**a, "also_covered_by": []} for a in articles]
-    # Bound the LLM classifier: only dedup the most-recent slice so the prompt
-    # (and latency) can't grow unbounded; older overflow passes through un-merged.
-    ordered = sorted(articles, key=lambda a: a["published_at"] or "", reverse=True)
-    head, tail = ordered[:MAX_DEDUP_TITLES], ordered[MAX_DEDUP_TITLES:]
-    try:
-        groups_idx = await asyncio.wait_for(
-            _classify_duplicate_groups(head), timeout=DEDUP_TIMEOUT
-        )
-    except Exception as e:
-        logger.warning(f"news: dedup classification failed/slow, skipping dedup: {e}")
-        return [{**a, "also_covered_by": []} for a in articles]
-    return _apply_groups(head, groups_idx) + [{**a, "also_covered_by": []} for a in tail]
-
-
-async def _classify_duplicate_groups(articles: list[dict]) -> list[list[int]]:
-    lines = "\n".join(f"{i}: [{a['source']}] {a['title']}" for i, a in enumerate(articles))
-    prompt = (
-        "Below is a numbered list of car-news article titles from different outlets, "
-        'one per line as "INDEX: [SOURCE] TITLE". Some titles describe the SAME '
-        "real-world news story (e.g. the same car reveal, recall, or announcement) "
-        "even though the wording differs between outlets. Group together only the "
-        "indices that clearly describe the same story. Return strict JSON: "
-        '{"groups": [[idx, idx, ...], ...]}. Omit any index that has no duplicate '
-        '(no singleton groups). If nothing duplicates, return {"groups": []}.\n\n'
-        + lines
-    )
-    raw = await generate_text(
-        model_google=GOOGLE_DEDUP_MODEL,
-        system=_DEDUP_SYSTEM_PROMPT,
-        prompt=prompt,
-        temperature=0,
-        json_mode=True,
-        use_shared_key=True,
-    )
-    data = json.loads(raw)
-    n = len(articles)
-    seen: set[int] = set()
-    valid_groups = []
-    for g in data.get("groups", []):
-        idxs = [i for i in g if isinstance(i, int) and 0 <= i < n and i not in seen]
-        if len(idxs) >= 2:
-            valid_groups.append(idxs)
-            seen.update(idxs)
-    return valid_groups
-
-
-def _apply_groups(articles: list[dict], groups_idx: list[list[int]]) -> list[dict]:
-    grouped = {i for g in groups_idx for i in g}
-    merged = [_merge_group([articles[i] for i in g]) for g in groups_idx]
-    merged += [{**a, "also_covered_by": []} for i, a in enumerate(articles) if i not in grouped]
-    return merged
-
-
-def _merge_group(group: list[dict]) -> dict:
-    if len(group) == 1:
-        return {**group[0], "also_covered_by": []}
-
-    dated = [a for a in group if a["published_at"]]
-    canonical = min(dated, key=lambda a: a["published_at"]) if dated else group[0]
-    others = [a for a in group if a is not canonical]
-    return {
-        **canonical,
-        "also_covered_by": [
-            {"source": a["source"], "source_id": a["source_id"], "link": a["link"]}
-            for a in others
-        ],
-    }
+    """News articles pass through unchanged — no cross-outlet de-duplication.
+    Each article still carries an empty `also_covered_by` to preserve the
+    API/frontend shape."""
+    return [{**a, "also_covered_by": []} for a in articles]

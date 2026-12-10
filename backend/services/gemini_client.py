@@ -11,7 +11,7 @@ import logging
 from typing import List, Optional, Tuple
 
 from core.config import (
-    GEMINI_API_KEY, EMERGENT_LLM_KEY, EMERGENT_TEXT_MODEL,
+    GEMINI_API_KEY,
 )
 
 logger = logging.getLogger(__name__)
@@ -62,10 +62,6 @@ def _fake_generate_text(prompt: str, system: str, json_mode: bool) -> str:
     if "usable background for a vehicle sprite" in prompt:
         # services.ai.moderate_scene_prompt (relevance check)
         return json.dumps({"allowed": True, "reason": ""})
-    if "car-news aggregator" in system:
-        # services.news._classify_duplicate_groups — no-op in fake mode (no
-        # real titles to compare), tests exercise the merge logic directly.
-        return json.dumps({"groups": []})
     if not json_mode:
         # services.ai.generate_vehicle_blurb
         return "A tidy blue sedan with clean factory lines and a confident stance."
@@ -99,18 +95,6 @@ def _client_for(api_key: Optional[str]):
     return _google()
 
 
-def _emergent_chat(system: str, model: str):
-    import uuid
-    from emergentintegrations.llm.chat import LlmChat
-    return LlmChat(api_key=EMERGENT_LLM_KEY, session_id=uuid.uuid4().hex,
-                   system_message=system or "").with_model("gemini", model)
-
-
-def _emergent_message(prompt: str, images: Optional[List[Image]]):
-    from emergentintegrations.llm.chat import UserMessage, ImageContent
-    return UserMessage(text=prompt, file_contents=[ImageContent(b64) for b64, _ in (images or [])])
-
-
 def _google_contents(prompt: str, images: Optional[List[Image]]):
     from google.genai import types
     contents = [prompt]
@@ -122,27 +106,11 @@ def _google_contents(prompt: str, images: Optional[List[Image]]):
 async def generate_text(*, model_google: str, system: str, prompt: str,
                         images: Optional[List[Image]] = None,
                         temperature: Optional[float] = None, json_mode: bool = False,
-                        api_key: Optional[str] = None, use_shared_key: bool = False) -> str:
-    """Text (or text+image) generation. Returns the model's text output.
-
-    api_key: a caller's personal (BYOK) Gemini key. Member-facing features MUST
-    pass one — they never fall back to the shared app key.
-    use_shared_key: explicit opt-in for the few keyless SYSTEM jobs (currently
-    only news de-duplication) that may run on the Emergent universal key. This is
-    the ONLY path to the shared key — without it a keyless call stays on the
-    google client and fails fast rather than silently using the owner's key."""
+                        api_key: Optional[str] = None) -> str:
+    """Text (or text+image) generation on the caller's own (BYOK) Gemini key.
+    Returns the model's text output."""
     if FAKE_AI:
         return _fake_generate_text(prompt, system, json_mode)
-    if use_shared_key and not api_key and EMERGENT_LLM_KEY:
-        params = {}
-        if temperature is not None:
-            params["temperature"] = temperature
-        if json_mode:
-            params["response_format"] = {"type": "json_object"}
-        chat = _emergent_chat(system, EMERGENT_TEXT_MODEL)
-        if params:
-            chat.with_params(**params)
-        return (await chat.send_message(_emergent_message(prompt, images))) or ""
     from google.genai import types
     cfg = {}
     if system:
