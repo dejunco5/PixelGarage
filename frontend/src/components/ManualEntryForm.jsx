@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
-import api, { formatApiError } from "@/lib/api";
+import api, { formatApiError, moderationReject } from "@/lib/api";
 import { VEHICLE_TYPES } from "@/lib/vehicleTypes";
 import PlateBlurTool from "@/components/PlateBlurTool";
+import { FieldError } from "@/components/FieldError";
 
 const input = "w-full rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-sm outline-none focus:border-primary";
 
@@ -21,20 +22,24 @@ export default function ManualEntryForm({ image, ready, locationPayload, spotted
   const [f, setF] = useState({ vehicle_type: "Car", make: "", model: "", year: "", trim: "", color: "" });
   const [boxes, setBoxes] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
   // Marks belong to one photo; a replacement photo starts with none.
   useEffect(() => setBoxes([]), [image]);
-  const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
+  const set = (k) => (e) => { setErr(""); setF((p) => ({ ...p, [k]: e.target.value })); };
   const canSave = ready && f.make.trim() && f.model.trim() && !busy;
 
   const save = async (e) => {
     e.preventDefault();
     if (!canSave) return;
     setBusy(true);
+    setErr("");
     try {
       const { data } = await api.post("/capture/manual", { image_base64: image, ...f, blur_boxes: boxes, ...locationPayload, ...(spottedAt ? { spotted_at: spottedAt } : {}) });
       onSaved(data.record);
     } catch (err) {
-      toast.error(formatApiError(err.response?.data?.detail) || "Couldn't save this vehicle. Please try again.");
+      const m = moderationReject(err);
+      if (m) setErr(m.message);
+      else toast.error(formatApiError(err.response?.data?.detail) || "Couldn't save this vehicle. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -58,6 +63,7 @@ export default function ManualEntryForm({ image, ready, locationPayload, spotted
       <button data-testid="manual-save-btn" type="submit" disabled={!canSave} className="btn-primary-cozy flex w-full items-center justify-center gap-2 px-6 py-3.5 text-base disabled:cursor-not-allowed disabled:opacity-50">
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save details
       </button>
+      <FieldError testid="manual-details-error" message={err} className="justify-center text-center" />
       {!ready && <p className="-mt-2 text-center font-nunito text-xs text-muted-foreground">Add a photo and confirm image rights to save.</p>}
     </form>
   );

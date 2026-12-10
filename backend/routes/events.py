@@ -203,12 +203,12 @@ async def _moderate_location(loc: dict) -> None:
     )
     if not bits:
         return
-    from services.ai import moderate_user_text
+    from services.ai import moderate_user_text, moderation_error
     allowed, reason = await moderate_user_text(
         bits, "That location isn't allowed. Please choose a different place."
     )
     if not allowed:
-        raise HTTPException(status_code=400, detail=reason)
+        raise moderation_error("location", reason)
 
 
 @router.post("/events")
@@ -217,18 +217,18 @@ async def create_event(req: EventCreate, user: dict = Depends(current_user)):
     now = datetime.now(timezone.utc).isoformat()
     ev_title = req.title.strip()
     ev_desc = (req.description or "").strip() or None
-    from services.ai import moderate_user_text
+    from services.ai import moderate_user_text, moderation_error
     allowed, reason = await moderate_user_text(
         ev_title, "That event title isn't allowed. Please edit it and try again."
     )
     if not allowed:
-        raise HTTPException(status_code=400, detail=reason)
+        raise moderation_error("title", reason)
     if ev_desc:
         allowed, reason = await moderate_user_text(
             ev_desc, "Those event details aren't allowed. Please edit them and try again."
         )
         if not allowed:
-            raise HTTPException(status_code=400, detail=reason)
+            raise moderation_error("description", reason)
     until_iso = None
     if req.recurrence and req.recurrence != "none" and req.recurrence_until:
         d = _dt(req.recurrence_until)
@@ -375,13 +375,13 @@ async def update_event(event_id: str, req: EventUpdate, user: dict = Depends(cur
                 v = await _store_cover(user["user_id"], v)
             v = v.strip() if isinstance(v, str) else v
             if f in ("title", "description") and isinstance(v, str) and v:
-                from services.ai import moderate_user_text
+                from services.ai import moderate_user_text, moderation_error
                 msg = ("That event title isn't allowed. Please edit it and try again."
                        if f == "title" else
                        "Those event details aren't allowed. Please edit them and try again.")
                 allowed, reason = await moderate_user_text(v, msg)
                 if not allowed:
-                    raise HTTPException(status_code=400, detail=reason)
+                    raise moderation_error(f, reason)
             updates[f] = v
     if "start_at" in data or "end_at" in data:
         start_iso, end_iso = _validate_times(

@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { Loader2, Globe, Lock, EyeOff, Save, X } from "lucide-react";
-import api, { formatApiError } from "@/lib/api";
+import api, { formatApiError, moderationReject } from "@/lib/api";
+import { FieldError } from "@/components/FieldError";
 import { pathDistanceKm, formatDistance, formatDuration } from "@/lib/routeUtils";
 import { announceBadges, announceLevelUp } from "@/lib/badges";
 import { announceQuests } from "@/lib/quests";
@@ -51,6 +52,8 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
   });
   const [vehicles, setVehicles] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const clearErr = (f) => setFieldErrors((p) => (p[f] ? { ...p, [f]: undefined } : p));
 
   useEffect(() => {
     if (open) {
@@ -87,6 +90,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
       return;
     }
     setSaving(true);
+    setFieldErrors({});
     try {
       const payload = {
         name: name.trim(),
@@ -108,7 +112,9 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
       onOpenChange(false);
       openRoute(data.id);
     } catch (e) {
-      toast.error(formatApiError(e.response?.data?.detail));
+      const m = moderationReject(e);
+      if (m) setFieldErrors({ [m.field]: m.message });
+      else toast.error(formatApiError(e.response?.data?.detail));
     } finally {
       setSaving(false);
     }
@@ -127,10 +133,11 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
           data-testid="route-name-input"
           value={name}
           maxLength={80}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => { setName(e.target.value); clearErr("name"); }}
           placeholder="Sunday coastal cruise"
           className="w-full min-w-0"
         />
+        <FieldError testid="route-name-error" message={fieldErrors.name} />
       </div>
 
       <div className="space-y-1.5">
@@ -140,11 +147,12 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
           data-testid="route-desc-input"
           value={desc}
           maxLength={500}
-          onChange={(e) => setDesc(e.target.value)}
+          onChange={(e) => { setDesc(e.target.value); clearErr("description"); }}
           placeholder="What made this drive special? Add notes about the scenery, the stops, the company…"
           rows={3}
           className="w-full min-w-0"
         />
+        <FieldError testid="route-desc-error" message={fieldErrors.description} />
         <p className="font-nunito text-xs text-muted-foreground">
           Route notes are shown to anyone who can see this route (when shared or public).
         </p>

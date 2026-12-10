@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Camera, PartyPopper, X, Aperture } from "lucide-react";
-import api from "@/lib/api";
+import api, { moderationReject } from "@/lib/api";
 import CapturePanel from "@/components/CapturePanel";
 import ProcessingOverlay from "@/components/ProcessingOverlay";
 import ResultView from "@/components/ResultView";
@@ -35,6 +35,7 @@ export default function ScanPage() {
   const [owned, setOwned] = useState(false);
   const [notes, setNotes] = useState("");
   const [traits, setTraits] = useState([]);
+  const [collectErrors, setCollectErrors] = useState({});
   const [background, setBackground] = useState({ mode: "default" });
   const [artStyle, setArtStyle] = useState(getLastStyle);
   const [captureImage, setCaptureImage] = useState(null);
@@ -267,6 +268,7 @@ export default function ScanPage() {
       return;
     }
     setCollecting(true);
+    setCollectErrors({});
     try {
       const { data } = await api.post(`/garage/${result.id}/collect`, { owned, notes: notes.trim() || null, traits, ...detailEdits });
       playSfx("collect");
@@ -291,11 +293,12 @@ export default function ScanPage() {
         navigate("/garage");
       }
     } catch (e) {
-      const detail = e.response?.data?.detail;
-      if (detail?.code === "note_rejected") {
-        toast.error(detail.message || "That note isn't allowed. Please edit it and try again.");
+      const m = moderationReject(e);
+      if (m) {
+        setCollectErrors({ [m.field]: m.message });
       } else {
-        toast.error(typeof detail === "string" ? detail : "Couldn't collect this spot. Please try again.");
+        const detail = e.response?.data?.detail;
+        toast.error(typeof detail === "string" ? detail : detail?.message || "Couldn't collect this spot. Please try again.");
       }
     } finally {
       setCollecting(false);
@@ -364,15 +367,17 @@ export default function ScanPage() {
           onGoRender={!user?.is_guest && !needsKey ? handleGoRender : undefined}
           onCollect={() => handleCollect(false)}
           notes={notes}
-          setNotes={setNotes}
+          setNotes={(v) => { setNotes(v); setCollectErrors((p) => (p.notes ? { ...p, notes: undefined } : p)); }}
           traits={traits}
           setTraits={setTraits}
           demo={user?.is_guest}
           onSignup={goSignup}
           canUseAi={!needsKey}
+          fieldErrors={collectErrors}
           onEditDetails={(patch) => {
             setResult((r) => (r ? { ...r, ...patch } : r));
             setDetailEdits((e) => ({ ...e, ...patch }));
+            setCollectErrors((p) => (p.details ? { ...p, details: undefined } : p));
           }}
           onSpriteSaved={(_id, sprite, st = "ok") => setResult((r) => (r ? { ...r, sprite_image: sprite, sprite_status: st } : r))}
         />

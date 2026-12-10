@@ -370,6 +370,15 @@ class ModerationUnavailable(Exception):
 MODERATION_UNAVAILABLE_MSG = "Our safety check is temporarily unavailable. Please try again in a moment."
 
 
+def moderation_error(field: str, message: str, code: str = "moderation_rejected") -> HTTPException:
+    """Build a consistent 400 for a rejected user-text field. The structured detail
+    carries a `field` so the client can show the reason inline on that input."""
+    return HTTPException(
+        status_code=400,
+        detail={"code": code, "field": field, "message": message},
+    )
+
+
 async def _openai_moderation_flagged(text: str) -> tuple[bool, str]:
     """Safety check via OpenAI's free moderation endpoint (omni-moderation).
     Returns (flagged, user_reason). Raises ModerationUnavailable on any provider

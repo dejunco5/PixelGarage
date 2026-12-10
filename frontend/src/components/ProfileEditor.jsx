@@ -13,7 +13,8 @@ import {
   Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription,
 } from "@/components/ui/drawer";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import api, { API, mediaUrl } from "@/lib/api";
+import api, { API, mediaUrl, moderationReject } from "@/lib/api";
+import { FieldError } from "@/components/FieldError";
 import { placeLabelFromAddress } from "@/lib/mapUtils";
 import { FRAME_CLASS, earnedFrames } from "@/lib/frames";
 import { useAuth } from "@/context/AuthContext";
@@ -72,6 +73,8 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
   );
   const [home, setHome] = useState(user.home_location || null);
   const [saving, setSaving] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const clearErr = (f) => setFieldErrors((p) => (p[f] ? { ...p, [f]: undefined } : p));
   const fileRef = useRef(null);
 
   const [showVehicles, setShowVehicles] = useState(false);
@@ -169,6 +172,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
       return;
     }
     setSaving(true);
+    setFieldErrors({});
     try {
       const payload = {
         name: name.trim(),
@@ -194,8 +198,13 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
       onSaved && onSaved();
       onOpenChange(false);
     } catch (e) {
-      const d = e.response?.data?.detail;
-      toast.error(typeof d === "string" ? d : "Couldn't save profile. Please try again.");
+      const m = moderationReject(e);
+      if (m) {
+        setFieldErrors({ [m.field]: m.message });
+      } else {
+        const d = e.response?.data?.detail;
+        toast.error(typeof d === "string" ? d : "Couldn't save profile. Please try again.");
+      }
     } finally {
       setSaving(false);
     }
@@ -377,9 +386,10 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
               className="input-cozy"
               value={name}
               maxLength={60}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => { setName(e.target.value); clearErr("name"); }}
               placeholder="Your driver name"
             />
+            <FieldError testid="edit-name-error" message={fieldErrors.name} />
           </div>
 
           {/* Email */}
@@ -421,9 +431,10 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
               className="input-cozy min-h-[80px] resize-none"
               value={bio}
               maxLength={250}
-              onChange={(e) => setBio(e.target.value)}
+              onChange={(e) => { setBio(e.target.value); clearErr("bio"); }}
               placeholder="A short line about you and your rides…"
             />
+            <FieldError testid="edit-bio-error" message={fieldErrors.bio} />
           </div>
 
           {/* Dream ride */}
@@ -434,9 +445,10 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
               className="input-cozy"
               value={dcRide}
               maxLength={60}
-              onChange={(e) => setDcRide(e.target.value)}
+              onChange={(e) => { setDcRide(e.target.value); clearErr("dream_ride"); clearErr("dream_car"); }}
               placeholder="e.g. 1967 Shelby GT500, or a flying DeLorean"
             />
+            <FieldError testid="dream-ride-error" message={fieldErrors.dream_ride || fieldErrors.dream_car} />
           </div>
 
           {/* Home location */}
@@ -499,6 +511,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
                 </p>
               </div>
             )}
+            <FieldError testid="home-location-error" message={fieldErrors.home_location} />
           </div>
         </div>
   );

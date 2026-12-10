@@ -73,18 +73,18 @@ async def create_route(req: RouteCreate, user: dict = Depends(current_user)):
     # Moderate user-authored free text before persisting.
     route_name = req.name.strip()
     route_desc = (req.description or "").strip() or None
-    from services.ai import moderate_user_text
+    from services.ai import moderate_user_text, moderation_error
     allowed, reason = await moderate_user_text(
         route_name, "That route name isn't allowed. Please edit it and try again."
     )
     if not allowed:
-        raise HTTPException(status_code=400, detail=reason)
+        raise moderation_error("name", reason)
     if route_desc:
         allowed, reason = await moderate_user_text(
             route_desc, "Those route notes aren't allowed. Please edit them and try again."
         )
         if not allowed:
-            raise HTTPException(status_code=400, detail=reason)
+            raise moderation_error("description", reason)
 
     # Optional vehicle attachment (must be the user's own collected vehicle).
     vehicle = None
@@ -435,12 +435,12 @@ async def update_route_visibility(
 async def update_route_notes(route_id: str, req: RouteNotesUpdate, user: dict = Depends(current_user)):
     notes = (req.notes or "").strip() or None
     if notes:
-        from services.ai import moderate_user_text
+        from services.ai import moderate_user_text, moderation_error
         allowed, reason = await moderate_user_text(
             notes, "Those route notes aren't allowed. Please edit them and try again."
         )
         if not allowed:
-            raise HTTPException(status_code=400, detail=reason)
+            raise moderation_error("description", reason)
     update = {"description": notes}
     if req.tags is not None:
         update["tags"] = _clean_tags(req.tags)

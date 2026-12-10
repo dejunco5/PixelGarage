@@ -195,12 +195,12 @@ async def update_profile(req: ProfileUpdate, user: dict = Depends(current_user))
         name = req.name.strip()
         if not name:
             raise HTTPException(status_code=400, detail="Driver name cannot be empty.")
-        from services.ai import moderate_user_text
+        from services.ai import moderate_user_text, moderation_error
         allowed, reason = await moderate_user_text(
             name, "That display name isn't allowed. Please choose another."
         )
         if not allowed:
-            raise HTTPException(status_code=400, detail=reason)
+            raise moderation_error("name", reason)
         updates["name"] = name
     if req.picture is not None:
         # Custom avatar uploads arrive as base64 data URLs; validate + push them to
@@ -220,41 +220,41 @@ async def update_profile(req: ProfileUpdate, user: dict = Depends(current_user))
     if req.bio is not None:
         bio = req.bio.strip()
         if bio:
-            from services.ai import moderate_user_text
+            from services.ai import moderate_user_text, moderation_error
             allowed, reason = await moderate_user_text(
                 bio, "That bio isn't allowed. Please edit it and try again."
             )
             if not allowed:
-                raise HTTPException(status_code=400, detail=reason)
+                raise moderation_error("bio", reason)
         updates["bio"] = bio
     if req.dream_car is not None:
         dc = req.dream_car.model_dump()
         dc_text = " / ".join(str(dc[k]).strip() for k in ("make", "model") if (dc.get(k) or "").strip())
         if dc_text:
-            from services.ai import moderate_user_text
+            from services.ai import moderate_user_text, moderation_error
             allowed, reason = await moderate_user_text(
                 dc_text, "That dream car isn't allowed. Please edit it and try again."
             )
             if not allowed:
-                raise HTTPException(status_code=400, detail=reason)
+                raise moderation_error("dream_car", reason)
         updates["dream_car"] = dc
     if req.dream_ride is not None:
         ride = req.dream_ride.strip()
         if ride:
-            from services.ai import moderate_profile_text
+            from services.ai import moderate_profile_text, moderation_error
             allowed, reason = await moderate_profile_text(ride)
             if not allowed:
-                raise HTTPException(status_code=400, detail=reason)
+                raise moderation_error("dream_ride", reason)
         updates["dream_ride"] = ride or None
     if req.home_location is not None:
         home = req.home_location.model_dump()
         if (home.get("name") or "").strip():
-            from services.ai import moderate_user_text
+            from services.ai import moderate_user_text, moderation_error
             allowed, reason = await moderate_user_text(
                 home["name"].strip(), "That home area name isn't allowed. Please edit it and try again."
             )
             if not allowed:
-                raise HTTPException(status_code=400, detail=reason)
+                raise moderation_error("home_location", reason)
         updates["home_location"] = home
 
     if req.avatar_frame is not None:

@@ -133,7 +133,7 @@ async def recognize(req: RecognizeRequest, request: Request, user: dict = Depend
     # Validate the chosen background and, for AI scenes with custom text, audit it
     # for obscenity/relevance BEFORE reserving quota or dispatching the paid work.
     from services.backgrounds import validate_background
-    from services.ai import moderate_scene_prompt
+    from services.ai import moderate_scene_prompt, moderation_error
     try:
         background = validate_background(req.background)
     except ValueError as e:
@@ -141,7 +141,7 @@ async def recognize(req: RecognizeRequest, request: Request, user: dict = Depend
     if background.get("prompt") and background.get("mode") in ("scene", "custom"):
         allowed, reason = await moderate_scene_prompt(background["prompt"], api_key=user_api_key)
         if not allowed:
-            raise HTTPException(status_code=400, detail=reason)
+            raise moderation_error("background", reason)
 
     # Clean up any previous uncollected scans for this user so they never accumulate.
     await db.car_records.delete_many({"user_id": user["user_id"], "collected": False})

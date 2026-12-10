@@ -17,6 +17,7 @@ import KeyProblemNotice from "@/components/KeyProblemNotice";
 import SpriteControls from "@/components/SpriteControls";
 import ScannedTag from "@/components/ScannedTag";
 import { BeforeAfterSlider } from "@/components/BeforeAfterSlider";
+import { FieldError } from "@/components/FieldError";
 
 const Stat = ({ label, value }) => (
   <div className="card-cozy p-3">
@@ -47,6 +48,7 @@ export default function ResultView({
   onSpriteSaved,
   onEditDetails,
   canUseAi = true,
+  fieldErrors = {},
 }) {
   const vt = (result.vehicle_type || "").toLowerCase();
   const unknown = !vt || ["none", "unknown", "n/a"].includes(vt);
@@ -400,6 +402,7 @@ export default function ResultView({
               </label>
             </div>
           )}
+          <FieldError testid="result-details-error" message={fieldErrors.details} className="mt-2" />
         </div>
       )}
 
@@ -448,6 +451,7 @@ export default function ResultView({
             placeholder="Where you spotted it, a memory, mods, why it caught your eye…"
             className="w-full resize-y rounded-xl border-2 border-border bg-card p-3 font-nunito text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
           />
+          <FieldError testid="scan-notes-error" message={fieldErrors.notes} />
         </div>
       )}
 

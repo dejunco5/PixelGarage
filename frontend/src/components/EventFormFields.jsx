@@ -1,12 +1,13 @@
 import { useState, useRef } from "react";
 import { toast } from "sonner";
 import { Loader2, MapPin, X, Search, MapPinned, Crosshair } from "lucide-react";
-import api, { formatApiError } from "@/lib/api";
+import api, { formatApiError, moderationReject } from "@/lib/api";
 import { placeLabelFromAddress } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
 import EventLocationPicker from "@/components/EventLocationPicker";
 import PrecisionToggle from "@/components/PrecisionToggle";
+import { FieldError } from "@/components/FieldError";
 import { EVENT_TYPES, RECURRENCE_OPTIONS, isoToLocalInput } from "@/lib/eventUtils";
 
 const inputCls =
@@ -38,10 +39,13 @@ export default function EventFormFields({ event, onSaved }) {
   const [url, setUrl] = useState(event?.url || "");
   const [description, setDescription] = useState(event?.description || "");
   const [saving, setSaving] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const clearErr = (f) => setFieldErrors((p) => (p[f] ? { ...p, [f]: undefined } : p));
   const debounce = useRef(null);
 
   const runSearch = (q) => {
     setLocQuery(q);
+    clearErr("location");
     clearTimeout(debounce.current);
     if (q.trim().length < 3) { setResults([]); return; }
     debounce.current = setTimeout(async () => {
@@ -97,6 +101,7 @@ export default function EventFormFields({ event, onSaved }) {
     if (!loc || loc.lat == null || loc.lng == null) return toast.error("Please set a location on the map.");
     if (!startAt) return toast.error("Please set a start date & time.");
     setSaving(true);
+    setFieldErrors({});
 
     const location = {
       name: loc.name || locQuery || "Event location",
@@ -124,7 +129,9 @@ export default function EventFormFields({ event, onSaved }) {
       toast.success(editing ? "Event updated!" : "Event published!");
       onSaved?.(data);
     } catch (err) {
-      toast.error(formatApiError(err.response?.data?.detail ?? "Couldn't save the event."));
+      const m = moderationReject(err);
+      if (m) setFieldErrors({ [m.field]: m.message });
+      else toast.error(formatApiError(err.response?.data?.detail ?? "Couldn't save the event."));
     } finally {
       setSaving(false);
     }
@@ -135,7 +142,8 @@ export default function EventFormFields({ event, onSaved }) {
       <div className="flex flex-col gap-1.5">
         <span className={labelCls}>Title</span>
         <input data-testid="event-title-input" className={inputCls} value={title} maxLength={100}
-          onChange={(e) => setTitle(e.target.value)} placeholder="Saturday Cars & Coffee" />
+          onChange={(e) => { setTitle(e.target.value); clearErr("title"); }} placeholder="Saturday Cars & Coffee" />
+        <FieldError testid="event-title-error" message={fieldErrors.title} />
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -174,6 +182,7 @@ export default function EventFormFields({ event, onSaved }) {
             </div>
           )}
         </div>
+        <FieldError testid="event-location-error" message={fieldErrors.location} />
 
         {!showMap && !loc && (
           <button type="button" data-testid="event-open-map" onClick={openMap}
@@ -258,7 +267,8 @@ export default function EventFormFields({ event, onSaved }) {
       <div className="flex flex-col gap-1.5">
         <span className={labelCls}>Details (optional)</span>
         <textarea data-testid="event-description-input" className={`${inputCls} min-h-[80px] resize-y`} value={description} maxLength={1500}
-          onChange={(e) => setDescription(e.target.value)} placeholder="What should drivers know?" />
+          onChange={(e) => { setDescription(e.target.value); clearErr("description"); }} placeholder="What should drivers know?" />
+        <FieldError testid="event-description-error" message={fieldErrors.description} />
       </div>
 
       <button data-testid="event-submit" onClick={submit} disabled={saving}

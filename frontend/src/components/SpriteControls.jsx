@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Wand2, Trash2, Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import api from "@/lib/api";
+import api, { moderationReject } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import BackgroundPicker from "@/components/BackgroundPicker";
 import StylePicker from "@/components/StylePicker";
 import RenderProgressOverlay from "@/components/RenderProgressOverlay";
+import { FieldError } from "@/components/FieldError";
 import { getLastBackground, setLastBackground, setLastStyle } from "@/lib/bgRecents";
 import {
   Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter,
@@ -38,11 +39,14 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
   const [strength, setStrength] = useState(60);
   const [paletteSource, setPaletteSource] = useState("original");
   const [hint, setHint] = useState("");
+  const [err, setErr] = useState("");
   const [stage, setStage] = useState("preparing");
   const [cancelling, setCancelling] = useState(false);
   const timer = useRef(null);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; clearTimeout(timer.current); }, []);
+  // Clear a prior rejection once the member edits any of the redraw inputs.
+  useEffect(() => { setErr(""); }, [style, stylePrompt, hint]);
 
   const hasRef = !!styleRef;
   const promptMissing = style === "custom" && !hasRef && !stylePrompt.trim();
@@ -93,6 +97,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
     setOpen(false);
     setStage("preparing");
     setBusy(true);
+    setErr("");
     setLastBackground(bg);
     if (style !== "custom") setLastStyle(style);
     try {
@@ -109,6 +114,8 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
       poll();
     } catch (err) {
       setBusy(false);
+      const m = moderationReject(err);
+      if (m) { setErr(m.message); setOpen(true); return; }
       const d = err.response?.data?.detail;
       if (d?.code === "own_key_required") {
         toast.error(d.message, {
@@ -156,7 +163,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
         <button
           type="button"
           data-testid="regenerate-sprite-btn"
-          onClick={() => setOpen(true)}
+          onClick={() => { setErr(""); setOpen(true); }}
           disabled={disabled}
           className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-60"
         >
@@ -210,6 +217,11 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
               </p>
             </div>
           </div>
+          {err && (
+            <div className="px-4 pb-1">
+              <FieldError testid="regenerate-error" message={err} />
+            </div>
+          )}
           <DrawerFooter className="flex-row gap-3 px-4">
             <button
               type="button"

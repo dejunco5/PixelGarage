@@ -13,7 +13,7 @@ from core.ratelimit import enforce_ai_rate
 from models.schemas import CarRecord, normalize_spotted_at
 from services.ai import (
     ModerationUnavailable, blur_plate_regions, downscale_for_llm, fuzz_coord,
-    moderate_user_text, openai_moderate_image_flagged, recognize_car,
+    moderate_user_text, moderation_error, openai_moderate_image_flagged, recognize_car,
 )
 from services.byok import decrypt_user_key
 from services.gemini_client import UserKeyProblem
@@ -73,7 +73,7 @@ async def capture_manual(req: ManualCaptureRequest, request: Request, user: dict
     allowed, reason = await moderate_user_text(
         " / ".join(v for v in fields.values() if v), "Those details aren't allowed. Please edit them and try again.")
     if not allowed:
-        raise HTTPException(status_code=400, detail=reason)
+        raise moderation_error("details", reason)
     await _require_safe_photo(clean_b64)
     # Match what the browser showed (EXIF rotation) and drop hidden metadata such as GPS before blurring.
     clean_b64 = await asyncio.to_thread(_upright_without_metadata, clean_b64)

@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Wand2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import api from "@/lib/api";
+import api, { moderationReject } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import RenderProgressOverlay from "@/components/RenderProgressOverlay";
+import { FieldError } from "@/components/FieldError";
 
 const POLL_MS = 3000;
 const MAX_POLLS = 50;
@@ -20,6 +21,7 @@ export default function MakeSpriteButton({
   const [busy, setBusy] = useState(item.sprite_status === "generating");
   const [stage, setStage] = useState(item.sprite_stage || "preparing");
   const [cancelling, setCancelling] = useState(false);
+  const [err, setErr] = useState("");
   const timer = useRef(null);
   const alive = useRef(true);
 
@@ -40,6 +42,9 @@ export default function MakeSpriteButton({
   useEffect(() => () => { alive.current = false; clearTimeout(timer.current); }, []);
 
   useEffect(() => { onBusyChange?.(busy); }, [busy]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Clear a prior rejection once the member edits the style directive.
+  useEffect(() => { setErr(""); }, [style, stylePrompt]);
 
   const poll = (n = 0) => {
     timer.current = setTimeout(async () => {
@@ -89,6 +94,7 @@ export default function MakeSpriteButton({
   const start = async () => {
     setStage("preparing");
     setBusy(true);
+    setErr("");
     try {
       const body = {};
       if (styleRef) body.style_ref = styleRef;
@@ -104,6 +110,8 @@ export default function MakeSpriteButton({
       poll();
     } catch (err) {
       setBusy(false);
+      const m = moderationReject(err);
+      if (m) { setErr(m.message); return; }
       const d = err.response?.data?.detail;
       toast.error(typeof d === "string" ? d : d?.message || "Couldn't start the art. Please try again.");
     }
@@ -133,15 +141,18 @@ export default function MakeSpriteButton({
   }
 
   return (
-    <button
-      data-testid={testid || "info-make-sprite-btn"}
-      onClick={start}
-      disabled={busy || promptMissing}
-      title={promptMissing ? "Name an artist or movement in the box first" : undefined}
-      className={className || "flex items-center gap-1.5 rounded-full border-2 border-b-4 border-primary/60 bg-primary px-4 py-1.5 font-fredoka text-xs font-semibold text-primary-foreground transition-transform duration-150 hover:brightness-105 active:translate-y-1 active:border-b-2 disabled:opacity-70"}
-    >
-      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
-      {busy ? (busyLabel || "Rendering your artwork…") : (label || "Render artwork")}
-    </button>
+    <>
+      <button
+        data-testid={testid || "info-make-sprite-btn"}
+        onClick={start}
+        disabled={busy || promptMissing}
+        title={promptMissing ? "Name an artist or movement in the box first" : undefined}
+        className={className || "flex items-center gap-1.5 rounded-full border-2 border-b-4 border-primary/60 bg-primary px-4 py-1.5 font-fredoka text-xs font-semibold text-primary-foreground transition-transform duration-150 hover:brightness-105 active:translate-y-1 active:border-b-2 disabled:opacity-70"}
+      >
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
+        {busy ? (busyLabel || "Rendering your artwork…") : (label || "Render artwork")}
+      </button>
+      <FieldError testid="make-sprite-error" message={err} />
+    </>
   );
 }

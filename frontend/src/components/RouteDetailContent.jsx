@@ -5,7 +5,7 @@ import {
   Route as RouteIcon, Loader2, Trash2, Flame, CalendarDays,
   Globe, Lock, EyeOff, User, Radio, MousePointerClick, Upload, Navigation, Download, MapPinned, PenLine, Flag,
 } from "lucide-react";
-import api, { mediaUrl } from "@/lib/api";
+import api, { mediaUrl, moderationReject } from "@/lib/api";
 import { FRAME_CLASS } from "@/lib/frames";
 import { SkeletonCard } from "@/components/Skeleton";
 import { useAuth } from "@/context/AuthContext";
@@ -17,6 +17,7 @@ import SignUpNudge from "@/components/SignUpNudge";
 import ShareMenu from "@/components/ShareMenu";
 import ReportDialog from "@/components/ReportDialog";
 import RelativeDate from "@/components/RelativeDate";
+import { FieldError } from "@/components/FieldError";
 
 // Owner cycles Private → Unlisted → Public → Private.
 const VIS_META = {
@@ -48,6 +49,7 @@ export default function RouteDetailContent({ id, variant = "page", onClose, onDe
   const [noteText, setNoteText] = useState("");
   const [tagsSel, setTagsSel] = useState([]);
   const [savingNote, setSavingNote] = useState(false);
+  const [noteErr, setNoteErr] = useState("");
   const [togglingVis, setTogglingVis] = useState(false);
   const [showReport, setShowReport] = useState(false);
 
@@ -124,13 +126,16 @@ export default function RouteDetailContent({ id, variant = "page", onClose, onDe
 
   const saveNote = async () => {
     setSavingNote(true);
+    setNoteErr("");
     try {
       const { data } = await api.put(`/routes/${id}/notes`, { notes: noteText, tags: tagsSel });
       setRoute((r) => ({ ...r, description: data.notes, tags: data.tags || [] }));
       setTagsSel(data.tags || []);
       toast.success("Notes saved");
-    } catch {
-      toast.error("Couldn't save your notes. Please try again.");
+    } catch (e) {
+      const m = moderationReject(e);
+      if (m) setNoteErr(m.message);
+      else toast.error("Couldn't save your notes. Please try again.");
     } finally {
       setSavingNote(false);
     }
@@ -391,12 +396,13 @@ ${trkpts}
           <textarea
             data-testid="route-notes-input"
             value={noteText}
-            onChange={(e) => setNoteText(e.target.value)}
+            onChange={(e) => { setNoteText(e.target.value); setNoteErr(""); }}
             maxLength={500}
             rows={3}
             placeholder="What made this drive special? Add notes about the scenery, the stops, the company…"
             className="w-full resize-y rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
           />
+          <FieldError testid="route-notes-error" message={noteErr} />
           <div className="mt-3">
             <p className="mb-2 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">Vibe tags</p>
             <RouteTagSelector value={tagsSel} onChange={setTagsSel} />

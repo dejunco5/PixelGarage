@@ -62,8 +62,20 @@ export function formatApiError(detail) {
       .map((e) => (e && typeof e.msg === "string" ? e.msg : JSON.stringify(e)))
       .filter(Boolean)
       .join(" ");
+  if (detail && typeof detail.message === "string") return detail.message;
   if (detail && typeof detail.msg === "string") return detail.msg;
   return String(detail);
+}
+
+// A rejected user-text field returns a structured 400 (see backend
+// services.ai.moderation_error): { code, field, message }. Pull it out so a
+// form can show the reason inline on the offending field instead of a toast.
+export function moderationReject(err) {
+  const d = err?.response?.data?.detail;
+  if (err?.response?.status === 400 && d && typeof d === "object" && d.field && d.message) {
+    return { field: String(d.field), message: String(d.message) };
+  }
+  return null;
 }
 
 export { API };

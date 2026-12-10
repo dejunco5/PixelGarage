@@ -67,12 +67,12 @@ async def collect_record(
         raise HTTPException(status_code=404, detail="Record not found")
 
     if req and (req.notes or "").strip():
-        from services.ai import moderate_user_text
+        from services.ai import moderate_user_text, moderation_error
         allowed, reason = await moderate_user_text(
             req.notes.strip(), "That note isn't allowed. Please edit it and try again."
         )
         if not allowed:
-            raise HTTPException(status_code=400, detail={"code": "note_rejected", "message": reason})
+            raise moderation_error("notes", reason, code="note_rejected")
 
     owned = bool(req.owned) if req else False
     was_collected = bool(doc.get("collected"))
@@ -129,12 +129,12 @@ async def collect_record(
                 str(edits[k]) for k in ("make", "model", "color", "trim") if edits.get(k)
             )
             if text_bits:
-                from services.ai import moderate_user_text
+                from services.ai import moderate_user_text, moderation_error
                 allowed, reason = await moderate_user_text(
                     text_bits, "Those details aren't allowed. Please edit them and try again."
                 )
                 if not allowed:
-                    raise HTTPException(status_code=400, detail={"code": "details_rejected", "message": reason})
+                    raise moderation_error("details", reason, code="details_rejected")
             await db.car_records.update_one(
                 {"id": record_id, "user_id": user["user_id"]}, {"$set": edits}
             )
@@ -539,7 +539,7 @@ async def make_sprite_later(record_id: str, request: Request, regenerate: bool =
     if opts:
         if opts.background is not None:
             from services.backgrounds import validate_background
-            from services.ai import moderate_scene_prompt
+            from services.ai import moderate_scene_prompt, moderation_error
             try:
                 background = validate_background(opts.background)
             except ValueError as e:
@@ -547,7 +547,7 @@ async def make_sprite_later(record_id: str, request: Request, regenerate: bool =
             if background.get("prompt") and background.get("mode") in ("scene", "custom"):
                 allowed, reason = await moderate_scene_prompt(background["prompt"], api_key=api_key)
                 if not allowed:
-                    raise HTTPException(status_code=400, detail=reason)
+                    raise moderation_error("background", reason)
         # One-off style reference image (a data URL / base64). Never stored; only
         # its artistic look is transferred, tagged as the "custom" style.
         if (opts.style_ref or "").strip():
@@ -561,21 +561,21 @@ async def make_sprite_later(record_id: str, request: Request, regenerate: bool =
         # style directive. Free text, so moderate it (safety + relevance) BEFORE
         # dispatching the draw.
         if (opts.style_prompt or "").strip():
-            from services.ai import moderate_style_prompt
+            from services.ai import moderate_style_prompt, moderation_error
             allowed, reason = await moderate_style_prompt(
                 opts.style_prompt.strip()[:120], api_key=api_key,
             )
             if not allowed:
-                raise HTTPException(status_code=400, detail=reason)
+                raise moderation_error("style_prompt", reason)
             style_prompt = opts.style_prompt.strip()[:120]
             style = "custom"
         if (opts.hint or "").strip():
-            from services.ai import moderate_user_text
+            from services.ai import moderate_user_text, moderation_error
             allowed, reason = await moderate_user_text(
                 opts.hint.strip(), "That suggestion isn't allowed. Please edit it and try again."
             )
             if not allowed:
-                raise HTTPException(status_code=400, detail=reason)
+                raise moderation_error("hint", reason)
             user_hint = opts.hint.strip()
         if (opts.render_mode or "").strip().lower() == "painted":
             render_mode = "painted"

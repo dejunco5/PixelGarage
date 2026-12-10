@@ -211,12 +211,12 @@ async def register(req: RegisterRequest, request: Request, response: Response):
     # Moderate the display name for everyone up-front. This is independent of
     # whether the email exists, so it never leaks account existence.
     if reg_name:
-        from services.ai import moderate_user_text
+        from services.ai import moderate_user_text, moderation_error
         allowed, reason = await moderate_user_text(
             reg_name, "That display name isn't allowed. Please choose another."
         )
         if not allowed:
-            raise HTTPException(status_code=400, detail=reason)
+            raise moderation_error("name", reason)
 
     # Server-authoritative weak-password gate (the frontend meter is UX only).
     enforce_password_strength(req.password, email=email, display_name=reg_name)

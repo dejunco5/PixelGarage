@@ -2,6 +2,12 @@
 
 # Changelog
 
+## 2026-12-10 — Inline rejection messages for moderated text (web + backend)
+Replaced the transient toast with a persistent, inline reason shown on the offending field (or by the Save button) when user text is rejected — across all text forms.
+- Backend: all moderation 400s now return a structured `detail: {code, field, message}` via new `services.ai.moderation_error`. Collect keeps its `details_rejected`/`note_rejected` codes (now also with field+message); every other moderated field (profile name/bio/dream_car/home_location, event title/description/location, route name/notes, manual-entry details, render style_prompt/background/hint, register name) carries `field`+`message`.
+- Frontend: new `FieldError` component + `moderationReject()` helper (`lib/api.js`); `formatApiError` now unpacks `{message}`. Wired into ProfileEditor, RouteSaveDialog, EventFormFields, ManualEntryForm, ResultView (+ ScanPage collect), MakeSpriteButton, SpriteControls, RouteDetailContent. Messages persist (no auto-dismiss), clear when the field is edited, and non-moderation errors still fall back to a toast.
+- Verified by testing agent: backend contract 14 passed, iter46 regression 18/18, frontend E2E (inline error persistent + clears on edit).
+
 ## 2026-12-10 — Content-moderation gap closure (backend)
 Audited all user-entered text for moderation + sense-checking; closed the public-facing gaps (approved A, B, C, D, F; private vehicle-notes edit E intentionally skipped):
 - **A** `POST /garage/{id}/collect` — result-screen quick corrections (make/model/color/trim) now run through `moderate_user_text` (was unmoderated; manual-entry path already was). Rejects with `details_rejected`.
