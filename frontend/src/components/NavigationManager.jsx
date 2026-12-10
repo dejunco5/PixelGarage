@@ -4,7 +4,7 @@ import { consumeScrollTop } from "@/lib/scrollIntent";
 
 // Routes that are legitimate deep/public links — never yank these to /home
 // on a fresh session (shared routes, public profiles, privacy, login).
-const DEEP_LINK_PREFIXES = ["/s/", "/gs/", "/u/", "/privacy", "/login", "/verify-email", "/reset-password"];
+const DEEP_LINK_PREFIXES = ["/s/", "/gs/", "/u/", "/privacy", "/terms", "/support", "/login", "/verify-email", "/confirm-email-change", "/reset-password"];
 
 // Path routes with a real target id (e.g. /routes/abc — but not /routes/new)
 // are always genuine deep links, matching notify_reaction/notify_trending_route
