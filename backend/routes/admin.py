@@ -220,7 +220,7 @@ async def integrations_health(_: dict = Depends(require_admin)):
 LAUNCH_CHECKLIST = [
     {"id": "env_secret_key", "group": "Config & env", "label": "SECRET_KEY set (strong, stable)"},
     {"id": "env_cors", "group": "Config & env", "label": "CORS_ORIGINS set to the real domain(s), no localhost"},
-    {"id": "env_app_url", "group": "Config & env", "label": "APP_URL set to https://pixelgarage.net"},
+    {"id": "env_app_url", "group": "Config & env", "label": "APP_URL set to https://artgarage.app"},
     {"id": "env_redis", "group": "Config & env", "label": "REDIS_URL set (shared cache, AI limiter, rate limiting)"},
     {"id": "env_vapid", "group": "Config & env", "label": "VAPID keys set and kept stable (changing invalidates push subs)"},
     {"id": "env_bootstrap_admin", "group": "Config & env", "label": "BOOTSTRAP_ADMIN_EMAIL set so you retain Owner/admin access"},

@@ -298,7 +298,7 @@ def _render_polaroid(sprite_bytes: bytes, make, model, year, vtype) -> bytes:
     end_x = ox + cw - m_side
     bx = end_x - block_w
     uf = _pixel_font(36)
-    url = "pixelgarage.net"
+    url = "artgarage.app"
     url_w = d.textlength(url, font=uf)
     url_y = oy + ch - m_side - 2           # sit close to the card bottom
     brand_top = url_y - 2 - logo_sz        # tuck wordmark line right above URL

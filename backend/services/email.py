@@ -76,7 +76,7 @@ def _shell(title: str, body_html: str, footer_html: str = "", unsub_url: str = N
         f' &nbsp;&middot;&nbsp; '
         f'<a href="{unsub_url or (APP_URL + "/settings")}" style="color:#8a8a8a;text-decoration:underline;">Unsubscribe</a>'
         f' &nbsp;&middot;&nbsp; '
-        f'<a href="{APP_URL}" style="color:{BRAND};text-decoration:none;">pixelgarage.net</a>'
+        f'<a href="{APP_URL}" style="color:{BRAND};text-decoration:none;">{APP_URL.split("://", 1)[-1]}</a>'
         f'</div>'
     )
     intro = footer_html or "You are receiving this because you have a Art Garage account."

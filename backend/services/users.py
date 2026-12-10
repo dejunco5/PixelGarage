@@ -84,7 +84,7 @@ def public_user(user: dict) -> dict:
     is_guest = bool(user.get("is_guest"))
     return {
         "user_id": user.get("user_id"),
-        "email": "demo@demo.pixelgarage.net" if is_guest else user.get("email"),
+        "email": "demo@demo.artgarage.app" if is_guest else user.get("email"),
         "name": user.get("name"),
         "picture": user.get("picture"),
         "avatar_frame": user.get("avatar_frame"),

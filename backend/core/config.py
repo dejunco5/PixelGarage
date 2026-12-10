@@ -28,7 +28,7 @@ ADMIN_INBOX = os.environ.get('ADMIN_INBOX', 'info@artgarage.app')
 # Default Reply-To for outbound transactional emails (matches the website).
 REPLY_TO = os.environ.get('REPLY_TO', 'info@artgarage.app')
 # Public site URL used to build links in outbound emails (verify, manage prefs).
-APP_URL = (os.environ.get('APP_URL') or 'https://pixelgarage.net').rstrip('/')
+APP_URL = (os.environ.get('APP_URL') or 'https://artgarage.app').rstrip('/')
 EMAIL_VERIFY_HOURS = int(os.environ.get('EMAIL_VERIFY_HOURS', '24'))
 
 # Local/preview builds serve over plain HTTP, where a browser will never store

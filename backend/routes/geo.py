@@ -15,7 +15,7 @@ router = APIRouter(prefix="/geo", tags=["geo"])
 
 NOMINATIM = "https://nominatim.openstreetmap.org"
 HEADERS = {
-    "User-Agent": "ArtGarage/1.0 (https://pixelgarage.net)",
+    "User-Agent": "ArtGarage/1.0 (https://artgarage.app)",
     "Accept": "application/json",
     "Accept-Language": "en",
 }
