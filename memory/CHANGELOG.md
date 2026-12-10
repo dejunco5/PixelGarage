@@ -2,6 +2,14 @@
 
 # Changelog
 
+## 2026-12-10 — Content-moderation gap closure (backend)
+Audited all user-entered text for moderation + sense-checking; closed the public-facing gaps (approved A, B, C, D, F; private vehicle-notes edit E intentionally skipped):
+- **A** `POST /garage/{id}/collect` — result-screen quick corrections (make/model/color/trim) now run through `moderate_user_text` (was unmoderated; manual-entry path already was). Rejects with `details_rejected`.
+- **B+C** `PUT /profile` — `dream_car` (make+model) and `home_location.name` now moderated (dream_ride already was).
+- **D** `POST /events` + `PUT /events/{id}` — event `location.name`/`address` now moderated via new `_moderate_location` helper (title/description already were).
+- **F** `POST /garage/{id}/sprite` — artist/movement `style_prompt` now uses new `services.ai.moderate_style_prompt` (OpenAI safety + Gemini RELEVANCE sense-check), matching the background scene prompt. Rejects gibberish/instruction/off-topic; allows real artists, movements, and style descriptions.
+- Safety layer (OpenAI omni-moderation) is server-side and fails CLOSED; relevance layer (Gemini, member key) fails open. Verified by testing agent: 18/18 backend tests pass (iteration_46.json).
+
 ## 2026-12-10 — Paste-to-upload for image boxes (web)
 - Reference artwork box (StylePicker): members can now paste a clipboard image (Ctrl/Cmd+V) directly into the box; a document-level paste listener is active only while the box is visible (the box can't hold focus since clicking opens the file picker). Copy: "Drop, paste, or click".
 - Vehicle photo uploader (CapturePanel): same paste support added while the upload dropzone is shown (not demo). Copy: "Drop, paste, or click" (iOS copy unchanged).

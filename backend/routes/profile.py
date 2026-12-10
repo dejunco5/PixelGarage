@@ -228,7 +228,16 @@ async def update_profile(req: ProfileUpdate, user: dict = Depends(current_user))
                 raise HTTPException(status_code=400, detail=reason)
         updates["bio"] = bio
     if req.dream_car is not None:
-        updates["dream_car"] = req.dream_car.model_dump()
+        dc = req.dream_car.model_dump()
+        dc_text = " / ".join(str(dc[k]).strip() for k in ("make", "model") if (dc.get(k) or "").strip())
+        if dc_text:
+            from services.ai import moderate_user_text
+            allowed, reason = await moderate_user_text(
+                dc_text, "That dream car isn't allowed. Please edit it and try again."
+            )
+            if not allowed:
+                raise HTTPException(status_code=400, detail=reason)
+        updates["dream_car"] = dc
     if req.dream_ride is not None:
         ride = req.dream_ride.strip()
         if ride:
@@ -238,7 +247,15 @@ async def update_profile(req: ProfileUpdate, user: dict = Depends(current_user))
                 raise HTTPException(status_code=400, detail=reason)
         updates["dream_ride"] = ride or None
     if req.home_location is not None:
-        updates["home_location"] = req.home_location.model_dump()
+        home = req.home_location.model_dump()
+        if (home.get("name") or "").strip():
+            from services.ai import moderate_user_text
+            allowed, reason = await moderate_user_text(
+                home["name"].strip(), "That home area name isn't allowed. Please edit it and try again."
+            )
+            if not allowed:
+                raise HTTPException(status_code=400, detail=reason)
+        updates["home_location"] = home
 
     if req.avatar_frame is not None:
         frame = (req.avatar_frame or "").strip()

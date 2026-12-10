@@ -196,6 +196,21 @@ def _apply_precision(loc: dict) -> dict:
             "address": loc.get("address"), "precision": "exact"}
 
 
+async def _moderate_location(loc: dict) -> None:
+    """Safety-moderate a user-entered event location name + address (shown publicly)."""
+    bits = " / ".join(
+        str(loc[k]).strip() for k in ("name", "address") if (loc.get(k) or "").strip()
+    )
+    if not bits:
+        return
+    from services.ai import moderate_user_text
+    allowed, reason = await moderate_user_text(
+        bits, "That location isn't allowed. Please choose a different place."
+    )
+    if not allowed:
+        raise HTTPException(status_code=400, detail=reason)
+
+
 @router.post("/events")
 async def create_event(req: EventCreate, user: dict = Depends(current_user)):
     start_iso, end_iso = _validate_times(req.start_at, req.end_at)
@@ -218,6 +233,7 @@ async def create_event(req: EventCreate, user: dict = Depends(current_user)):
     if req.recurrence and req.recurrence != "none" and req.recurrence_until:
         d = _dt(req.recurrence_until)
         until_iso = d.isoformat() if d else None
+    await _moderate_location(req.location.model_dump())
     doc = {
         "id": f"evt_{uuid.uuid4().hex[:12]}",
         "creator_id": user["user_id"],
@@ -349,6 +365,7 @@ async def update_event(event_id: str, req: EventUpdate, user: dict = Depends(cur
     updates = {}
     data = req.model_dump(exclude_unset=True)
     if "location" in data and data["location"] is not None:
+        await _moderate_location(req.location.model_dump())
         updates["location"] = _apply_precision(req.location.model_dump())
         updates["event_tz"] = _event_tz(req.location.lat, req.location.lng)
     for f in ("title", "description", "type", "url", "cover_image"):

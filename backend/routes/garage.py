@@ -125,6 +125,16 @@ async def collect_record(
         if req.trim is not None:
             edits["trim"] = req.trim.strip()[:60] or None
         if edits:
+            text_bits = " / ".join(
+                str(edits[k]) for k in ("make", "model", "color", "trim") if edits.get(k)
+            )
+            if text_bits:
+                from services.ai import moderate_user_text
+                allowed, reason = await moderate_user_text(
+                    text_bits, "Those details aren't allowed. Please edit them and try again."
+                )
+                if not allowed:
+                    raise HTTPException(status_code=400, detail={"code": "details_rejected", "message": reason})
             await db.car_records.update_one(
                 {"id": record_id, "user_id": user["user_id"]}, {"$set": edits}
             )
@@ -548,12 +558,12 @@ async def make_sprite_later(record_id: str, request: Request, regenerate: bool =
             from services.styles import normalize_style_id
             style = normalize_style_id(opts.style)
         # Typed artist / art-movement name — an alternative (or additional) custom
-        # style directive. Free text, so moderate it BEFORE dispatching the draw.
+        # style directive. Free text, so moderate it (safety + relevance) BEFORE
+        # dispatching the draw.
         if (opts.style_prompt or "").strip():
-            from services.ai import moderate_user_text
-            allowed, reason = await moderate_user_text(
-                opts.style_prompt.strip()[:120],
-                "That artist or movement name isn't allowed. Please edit it and try again.",
+            from services.ai import moderate_style_prompt
+            allowed, reason = await moderate_style_prompt(
+                opts.style_prompt.strip()[:120], api_key=api_key,
             )
             if not allowed:
                 raise HTTPException(status_code=400, detail=reason)
