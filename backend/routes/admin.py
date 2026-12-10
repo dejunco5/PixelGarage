@@ -688,9 +688,10 @@ async def delete_user(req: AdminEmailRequest, admin: dict = Depends(require_admi
         for coll in ("event_checkins", "event_interest", "event_reports"):
             if coll in existing:
                 await db[coll].delete_many({"event_id": {"$in": event_ids}})
-    # Reports this user filed on others' content.
-    if "content_reports" in existing:
-        await db.content_reports.delete_many({"reporter_id": uid})
+    from services.account_erasure import erase_account_traces, purge_event_reminders
+    await purge_event_reminders(event_ids)
+    # Reports this user filed, logs, appeals, devices, pending email changes.
+    await erase_account_traces(uid)
 
     await db.users.delete_one({"user_id": uid})
     return {"deleted": True, "email": email, "vehicles": len(car_ids), "routes": len(route_ids), "events": len(event_ids)}

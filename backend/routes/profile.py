@@ -451,6 +451,8 @@ async def _reset_data(uid: str) -> dict:
         await db.event_interest.delete_many({"event_id": {"$in": event_ids}})
         await db.event_checkins.delete_many({"event_id": {"$in": event_ids}})
         await db.event_reports.delete_many({"event_id": {"$in": event_ids}})
+        from services.account_erasure import purge_event_reminders
+        await purge_event_reminders(event_ids)
     target_ids = vehicle_ids + route_ids + event_ids
     if target_ids:
         await db.reactions.delete_many({"target_id": {"$in": target_ids}})
@@ -534,6 +536,8 @@ async def delete_account(request: Request, response: Response, user: dict = Depe
     await db.alert_tokens.delete_many({"user_id": uid})
     if email:
         await db.login_attempts.delete_many({"identifier": {"$regex": f":{re.escape(email)}$"}})
+    from services.account_erasure import erase_account_traces
+    await erase_account_traces(uid)
     await db.users.delete_one({"user_id": uid})
     auth_mod.clear_session_cookie(response, request)
     return {"deleted": True}
