@@ -296,6 +296,8 @@ export default function ScanPage() {
       const m = moderationReject(e);
       if (m) {
         setCollectErrors({ [m.field]: m.message });
+        // Inline errors live on the details view — return there so the message is visible.
+        setResultStep("identify");
       } else {
         const detail = e.response?.data?.detail;
         toast.error(typeof detail === "string" ? detail : detail?.message || "Couldn't collect this spot. Please try again.");

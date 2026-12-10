@@ -77,7 +77,7 @@ async def collect_record(
     # Moderate result-screen corrections BEFORE publishing (collected=true).
     if req:
         await _moderate_detail_edits({
-            k: getattr(req, k).strip() for k in ("make", "model", "color", "trim")
+            k: getattr(req, k).strip() for k in ("make", "model", "year", "color", "trim")
             if getattr(req, k, None) and getattr(req, k).strip()
         })
 
@@ -580,9 +580,8 @@ async def make_sprite_later(record_id: str, request: Request, regenerate: bool =
             style_strength = max(0, min(100, int(opts.style_strength)))
         if str(opts.palette_source or "").lower() == "reference":
             palette_source = "reference"
-        # 'Scene from reference' recreates the reference image's SETTING, so the
-        # reference image's CONTENT is reproduced — moderate it (fail-closed).
-        if style_ref_b64 and (background or {}).get("mode") == "ref_scene":
+        # Any uploaded reference image is moderated (fail-closed) before rendering.
+        if style_ref_b64:
             from services.ai import moderate_image_or_raise
             await moderate_image_or_raise(style_ref_b64, "reference image")
 
@@ -664,7 +663,7 @@ async def update_details(record_id: str, req: DetailsUpdate, user: dict = Depend
 
 
 async def _moderate_detail_edits(edits: dict):
-    text_bits = " / ".join(str(edits[k]) for k in ("make", "model", "color", "trim") if edits.get(k))
+    text_bits = " / ".join(str(edits[k]) for k in ("make", "model", "year", "color", "trim") if edits.get(k))
     if text_bits:
         from services.ai import moderate_user_text, moderation_error
         allowed, reason = await moderate_user_text(

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — Stricter moderation (fail closed on unclear answers)
+- `services/ai.py`: text + image moderation now raise ModerationUnavailable (block, "safety check unavailable") when OPENAI_API_KEY is missing, results are empty, or `flagged` is not a boolean (`_moderation_decision`).
+- Uploaded style-reference images are moderated for every render (was only "scene from reference").
+- Detail corrections now include `year` in moderation.
+- Scan page: a refused Collect on the artwork step returns to the details view so the inline message is visible.
+
 ## 2026-12-11 — New web-only Full Stack job: setup + 3 fixes
 - Installed missing backend/frontend deps; preview boots (R2 storage initialized, Redis ping OK, 34 news sources seeded).
 - Deleted leftover `/app/mobile` (only a stray yarn.lock) so the platform no longer detects a mobile app.
