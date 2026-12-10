@@ -370,7 +370,9 @@ async def _mfa_challenge_or_none(user: dict, request: Request, response: Respons
     caller should proceed to a normal session.
     """
     from services.mfa import mfa as _mfa
-    if not (user.get("is_admin") and user.get("mfa_enabled") and _mfa):
+    # Any account with MFA enabled must pass it (incl. the bootstrap owner, whose admin
+    # role comes from the verified owner email rather than the stored is_admin flag).
+    if not (user.get("mfa_enabled") and _mfa):
         return None
     email = (user.get("email") or "").lower().strip()
     # A correct password/OAuth proof alone must not grant a fresh 5-guess budget

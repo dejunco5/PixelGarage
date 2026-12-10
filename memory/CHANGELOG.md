@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-11 — Review follow-ups (iteration 17)
+- MFA login gate now applies to ANY account with MFA enabled (fixes bootstrap owner, whose admin role comes from the verified owner email, skipping MFA).
+- Production boot guard also requires MFA_RECOVERY_PEPPER (otherwise MFA silently disabled).
+- admin_forward returns 503 to the visitor if the message couldn't be queued or sent (no false "received").
+- Editing a news source only re-validates the feed when the URL actually changed.
+
+## 2026-12-11 — Code-review fixes + earlier items 1-5 + tighter news check
+- core/cache.py: single-flight locks are released after use (`_fill` helper) — no unbounded `_locks` growth from user-varied search keys.
+- routes/media.py: in-process image cache entries expire after 60s (deleted photos stop being served by every replica within a minute; 304s re-verify existence after that); browser Cache-Control max-age 86400 -> 3600.
+- services/email.py: Resend sends carry an idempotency key (`outbox-<id>`) so a retried timed-out send can't email twice; `admin_forward` (async) replaces fire_admin_forward — support/bug/DMCA/report forwards are durably queued before the API responds.
+- News: new `storage.pinned_get_sync` (public IP pinned, TLS verified, no auto-redirects, size-capped); feeds fetched via `_feed_get_sync` re-validating each redirect hop (max 3). Admin create/edit of a news source validates the URL is a reachable public feed with entries BEFORE saving (400 otherwise; edit toast shows reason). Old tests using fake `.example` feed URLs now fail by design.
+- KeyGenerator: old set hidden and button disabled while generating.
+- Account deletion: hosted events (+check-ins, interest, event reports) were already deleted; now content reports on the user's vehicles/routes/events are deleted too.
+
 ## 2026-12-11 — Security audit hardening (SEC-001/002/P3) + launch guards
 - news.py: feeds fetched only from public hosts; redirects disabled and each hop (max 3) re-validated (`_get_public`). storage `_ip_is_public` now also requires `ip.is_global` (blocks 100.64/10 etc.).
 - server.py: `/api/support/contact|bug|dmca` added to `_CSRF_FOR_SIGNED_IN` (guests still allowed).

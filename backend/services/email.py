@@ -420,7 +420,9 @@ async def admin_forward(kind: str, pairs, reply_to: str = None):
     """Queue a support/bug/DMCA/report forward to the admin inbox (durable once this returns)."""
     title = f"New {kind}"
     body = f"<p style='font-size:14px;color:#555;'>A new {_esc(kind)} was submitted on Art Garage:</p>{_rows(pairs)}"
-    await enqueue_email(ADMIN_INBOX, f"[Art Garage] {title}", _shell(title, body), reply_to=reply_to)
+    if not await enqueue_email(ADMIN_INBOX, f"[Art Garage] {title}", _shell(title, body), reply_to=reply_to):
+        from fastapi import HTTPException
+        raise HTTPException(status_code=503, detail="We couldn't send your message right now. Please try again in a moment.")
 
 
 # --- notification digest -------------------------------------------------------

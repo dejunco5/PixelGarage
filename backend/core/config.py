@@ -149,6 +149,9 @@ def _production_guard():
             Fernet(val.encode())
         except Exception:
             raise RuntimeError(f"Production misconfigured: {name} is not a valid key (44-character Fernet key).")
+    if not os.environ.get('MFA_RECOVERY_PEPPER'):
+        # Without it MFA would be switched off at startup and admins could log in password-only.
+        raise RuntimeError("Production misconfigured: MFA_RECOVERY_PEPPER must be set.")
     if VAPID_PUBLIC_KEY or VAPID_PRIVATE_KEY:
         try:
             import base64

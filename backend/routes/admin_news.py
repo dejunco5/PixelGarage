@@ -75,7 +75,9 @@ async def update_news_source(source_id: str, body: NewsSourceUpdate, _: dict = D
     if not updates:
         raise HTTPException(status_code=400, detail="No fields to update.")
     if updates.get("url"):
-        await _require_feed(updates["url"])
+        current = await db.news_sources.find_one({"id": source_id}, {"_id": 0, "url": 1}) or {}
+        if updates["url"] != current.get("url"):
+            await _require_feed(updates["url"])
     result = await db.news_sources.find_one_and_update(
         {"id": source_id}, {"$set": updates}, return_document=ReturnDocument.AFTER
     )
