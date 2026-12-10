@@ -10,7 +10,7 @@ import bcrypt
 from fastapi import HTTPException, Request
 
 from core.config import SIGNING_SECRET as _SIGNING_SECRET
-from core.config import COOKIE_SECURE
+from core.config import COOKIE_SECURE, CSRF_COOKIE_DOMAIN
 
 SESSION_DAYS = 7
 COOKIE_NAME = "session_token"
@@ -175,7 +175,16 @@ def set_session_cookie(response, token: str):
     )
 
 
-def set_csrf_cookie(response, token: str):
+def _csrf_domain_for(request) -> "str | None":
+    """Share the CSRF cookie across artgarage.app + www only when served from that domain
+    (the default .emergent.host address keeps a host-only cookie)."""
+    if not CSRF_COOKIE_DOMAIN or request is None:
+        return None
+    host = (request.headers.get("host") or "").split(":", 1)[0].lower()
+    return CSRF_COOKIE_DOMAIN if host == CSRF_COOKIE_DOMAIN or host.endswith("." + CSRF_COOKIE_DOMAIN) else None
+
+
+def set_csrf_cookie(response, token: str, request=None):
     # Readable by JS (NOT httponly) so the SPA can echo it back in the header.
     response.set_cookie(
         key=CSRF_COOKIE_NAME,
@@ -185,12 +194,16 @@ def set_csrf_cookie(response, token: str):
         samesite="lax",
         max_age=SESSION_DAYS * 24 * 3600,
         path="/",
+        domain=_csrf_domain_for(request),
     )
 
 
-def clear_session_cookie(response):
+def clear_session_cookie(response, request=None):
     response.delete_cookie(COOKIE_NAME, path="/")
     response.delete_cookie(CSRF_COOKIE_NAME, path="/")
+    domain = _csrf_domain_for(request)
+    if domain:
+        response.delete_cookie(CSRF_COOKIE_NAME, path="/", domain=domain)
 
 
 def _token_from_request(request: Request):

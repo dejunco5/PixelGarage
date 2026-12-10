@@ -42,6 +42,10 @@ IS_LOCAL_DEV = (
     or ".preview.emergentagent.com" in APP_URL
 )
 COOKIE_SECURE = not IS_LOCAL_DEV
+# Production: the readable CSRF cookie is shared with subdomains (artgarage.app + www) so
+# the SPA on either host can echo it. Preview stays host-only.
+CSRF_COOKIE_DOMAIN = None if IS_LOCAL_DEV else (
+    APP_URL.split("://", 1)[-1].split("/", 1)[0].split(":", 1)[0].removeprefix("www.") or None)
 
 # HMAC signing secret for stateless tokens (device-recognition cookie, one-time
 # "that wasn't me" action tokens, unsubscribe tokens). Prefer a dedicated
@@ -135,6 +139,28 @@ def _production_guard():
             "Production misconfigured: CORS_ORIGINS still contains a localhost/dev "
             "default (%r). Set it to your real domain(s)." % CORS_ORIGINS
         )
+    # Keys pasted by hand: a malformed value must stop the deploy, not degrade silently.
+    from cryptography.fernet import Fernet
+    for name in ('BYOK_FERNET_KEY', 'MFA_FERNET_KEY', 'BACKUP_ENCRYPTION_KEY'):
+        val = os.environ.get(name)
+        if not val:
+            raise RuntimeError(f"Production misconfigured: {name} must be set.")
+        try:
+            Fernet(val.encode())
+        except Exception:
+            raise RuntimeError(f"Production misconfigured: {name} is not a valid key (44-character Fernet key).")
+    if VAPID_PUBLIC_KEY or VAPID_PRIVATE_KEY:
+        try:
+            import base64
+            from py_vapid import Vapid02
+            from cryptography.hazmat.primitives import serialization
+            pub = Vapid02.from_raw(VAPID_PRIVATE_KEY.encode()).public_key.public_bytes(
+                serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+            ok = base64.urlsafe_b64encode(pub).decode().rstrip('=') == VAPID_PUBLIC_KEY.rstrip('=')
+        except Exception:
+            ok = False
+        if not ok:
+            raise RuntimeError("Production misconfigured: VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are not a matching pair.")
     if any(o.strip() == '*' for o in CORS_ORIGINS):
         # The platform may set '*'; CSRF tokens + SameSite cookies still protect writes.
         logging.getLogger(__name__).warning("CORS_ORIGINS is '*' in production; relying on CSRF protection.")

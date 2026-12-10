@@ -534,7 +534,7 @@ async def delete_account(request: Request, response: Response, user: dict = Depe
     if email:
         await db.login_attempts.delete_many({"identifier": {"$regex": f":{re.escape(email)}$"}})
     await db.users.delete_one({"user_id": uid})
-    auth_mod.clear_session_cookie(response)
+    auth_mod.clear_session_cookie(response, request)
     return {"deleted": True}
 
 
@@ -597,7 +597,7 @@ async def change_password(req: ChangePasswordRequest, request: Request, response
     await log_security_event("password_changed", request, user_id=user["user_id"])
     token = await auth_mod.create_session(db, user["user_id"])
     auth_mod.set_session_cookie(response, token)
-    auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token())
+    auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token(), request)
     return {"ok": True}
 
 

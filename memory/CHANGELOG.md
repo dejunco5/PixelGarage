@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-11 — Security audit hardening (SEC-001/002/P3) + launch guards
+- news.py: feeds fetched only from public hosts; redirects disabled and each hop (max 3) re-validated (`_get_public`). storage `_ip_is_public` now also requires `ip.is_global` (blocks 100.64/10 etc.).
+- server.py: `/api/support/contact|bug|dmca` added to `_CSRF_FOR_SIGNED_IN` (guests still allowed).
+- RegisterRequest.name max_length=60 (+ signup input maxLength).
+- www support: production CSRF cookie gets `Domain=artgarage.app` when the request host is artgarage.app or a subdomain (`auth._csrf_domain_for`); `.emergent.host` and preview stay host-only.
+- Production boot guard: refuses to start if BYOK_FERNET_KEY / MFA_FERNET_KEY / BACKUP_ENCRYPTION_KEY are missing or not valid Fernet keys, or if the VAPID pair doesn't match.
+- Account purge deletes only the current environment's R2 folder (preview no longer touches legacy `pixelgarage/`).
+
 ## 2026-12-11 — Live security keys rotated
 - User saved fresh live values (generated via Admin -> System -> Key generator) for SECRET_KEY, MFA_RECOVERY_PEPPER, BYOK_FERNET_KEY, MFA_FERNET_KEY, BACKUP_ENCRYPTION_KEY, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY. Preview values untouched (preview .env not modified; preview login + Fernet keys verified). Do NOT rotate these again once production has members.
 

@@ -163,7 +163,7 @@ async def demo_login(response: Response, request: Request):
     await apply_badges(doc)
     token = await auth_mod.create_session(db, guest_id)
     auth_mod.set_session_cookie(response, token)
-    auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token())
+    auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token(), request)
     fresh = await db.users.find_one({"user_id": guest_id}, {"_id": 0, "password_hash": 0})
     return public_user(fresh)
 
@@ -410,7 +410,7 @@ async def _issue_login_session(response: Response, request: Request, user: dict)
     alert. Used by both a normal login and a completed MFA challenge."""
     token = await auth_mod.create_session(db, user["user_id"])
     auth_mod.set_session_cookie(response, token)
-    auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token())
+    auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token(), request)
     await maybe_alert_new_device(request, response, user)
     return public_user(user)
 
@@ -638,7 +638,7 @@ async def verify_email(req: VerifyEmailRequest, request: Request, response: Resp
     # Verified — log them in and send a friendly welcome/first-scan email.
     token = await auth_mod.create_session(db, user["user_id"])
     auth_mod.set_session_cookie(response, token)
-    auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token())
+    auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token(), request)
     await maybe_alert_new_device(request, response, user)
     asyncio.create_task(send_welcome_email(user.get("email"), user.get("name") or ""))
     return public_user(user)
@@ -804,7 +804,7 @@ async def logout(request: Request, response: Response):
     token = request.cookies.get(auth_mod.COOKIE_NAME)
     if token:
         await db.user_sessions.delete_one({"session_token": auth_mod.hash_token(token)})
-    auth_mod.clear_session_cookie(response)
+    auth_mod.clear_session_cookie(response, request)
     return {"ok": True}
 
 

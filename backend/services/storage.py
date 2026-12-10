@@ -153,7 +153,8 @@ def delete_user_media_sync(user_id):
     """Remove every object filed under a user's per-user prefixes."""
     keys = []
     paginator = _get_client().get_paginator("list_objects_v2")
-    for root in APP_PREFIXES:
+    # Own folder only: in preview the legacy folder may hold production files for a copied user id.
+    for root in (APP_NAME,):
         for cat in USER_MEDIA_CATS:
             for page in paginator.paginate(Bucket=STORAGE_BUCKET, Prefix=f"{root}/{cat}/{user_id}/"):
                 keys += [o["Key"] for o in page.get("Contents", []) or []]
@@ -383,8 +384,8 @@ def _ip_is_public(ip_str: str) -> bool:
     # Unwrap IPv4-mapped IPv6 (e.g. ::ffff:169.254.169.254) before classifying.
     if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
         ip = ip.ipv4_mapped
-    return not (ip.is_private or ip.is_loopback or ip.is_link_local
-                or ip.is_reserved or ip.is_multicast or ip.is_unspecified)
+    return ip.is_global and not (ip.is_private or ip.is_loopback or ip.is_link_local
+                                 or ip.is_reserved or ip.is_multicast or ip.is_unspecified)
 
 
 def _resolve_public_ip(host: str):
