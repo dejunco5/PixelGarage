@@ -10,7 +10,7 @@ import DiscordIcon from "@/components/DiscordIcon";
 import PageHeader from "@/components/PageHeader";
 import { DISCORD_URL } from "@/lib/discord";
 
-const SUPPORT_EMAIL = "info@pixelgarage.net";
+const SUPPORT_EMAIL = "info@artgarage.app";
 
 const CATEGORIES = [
   { value: "feature", label: "Feature request" },
@@ -306,7 +306,7 @@ export default function SupportPage() {
         open={openModal === "bug"}
         onOpenChange={(v) => setOpenModal(v ? "bug" : null)}
         title="Report a bug"
-        description="Goes straight to our team at info@pixelgarage.net."
+        description="Goes straight to our team at info@artgarage.app."
         testid="bug-modal"
       >
         {bugRef ? (

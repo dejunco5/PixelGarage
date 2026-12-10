@@ -1,4 +1,4 @@
-const CONTACT_EMAIL = "info@pixelgarage.net";
+const CONTACT_EMAIL = "info@artgarage.app";
 
 function Section({ id, title, children }) {
   return (

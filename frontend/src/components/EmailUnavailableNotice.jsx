@@ -12,8 +12,8 @@ export default function EmailUnavailableNotice() {
         <span className="font-bold">Email is temporarily unavailable.</span>{" "}
         We can't send confirmation or password-reset links right now, so new sign-ups and resets
         won't work yet. Please try again later or contact{" "}
-        <a href="mailto:info@pixelgarage.net" className="font-semibold text-primary underline-offset-2 hover:underline">
-          info@pixelgarage.net
+        <a href="mailto:info@artgarage.app" className="font-semibold text-primary underline-offset-2 hover:underline">
+          info@artgarage.app
         </a>.
       </p>
     </div>

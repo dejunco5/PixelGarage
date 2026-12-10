@@ -19,14 +19,14 @@ BOOTSTRAP_ADMIN_EMAIL = (os.environ.get('BOOTSTRAP_ADMIN_EMAIL') or '').lower().
 # Web Push (VAPID) — self-hosted, no external account required.
 VAPID_PUBLIC_KEY = os.environ.get('VAPID_PUBLIC_KEY', '')
 VAPID_PRIVATE_KEY = os.environ.get('VAPID_PRIVATE_KEY', '')
-VAPID_SUBJECT = os.environ.get('VAPID_SUBJECT', 'mailto:info@pixelgarage.net')
+VAPID_SUBJECT = os.environ.get('VAPID_SUBJECT', 'mailto:info@artgarage.app')
 
 # Resend transactional email
 RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '')
-RESEND_FROM = os.environ.get('RESEND_FROM', 'Art Garage <noreply@notifications.pixelgarage.net>')
-ADMIN_INBOX = os.environ.get('ADMIN_INBOX', 'info@pixelgarage.net')
+RESEND_FROM = os.environ.get('RESEND_FROM', 'Art Garage <noreply@notifications.artgarage.app>')
+ADMIN_INBOX = os.environ.get('ADMIN_INBOX', 'info@artgarage.app')
 # Default Reply-To for outbound transactional emails (matches the website).
-REPLY_TO = os.environ.get('REPLY_TO', 'info@pixelgarage.net')
+REPLY_TO = os.environ.get('REPLY_TO', 'info@artgarage.app')
 # Public site URL used to build links in outbound emails (verify, manage prefs).
 APP_URL = (os.environ.get('APP_URL') or 'https://pixelgarage.net').rstrip('/')
 EMAIL_VERIFY_HOURS = int(os.environ.get('EMAIL_VERIFY_HOURS', '24'))

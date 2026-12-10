@@ -27,7 +27,7 @@ router = APIRouter()
 
 EMAIL_UNAVAILABLE_MSG = (
     "We can't send emails right now, so sign-up confirmation and password reset "
-    "links can't go out. Please try again later or contact info@pixelgarage.net."
+    "links can't go out. Please try again later or contact info@artgarage.app."
 )
 
 
@@ -340,7 +340,7 @@ async def login(req: LoginRequest, request: Request, response: Response):
             raise HTTPException(status_code=403, detail={
                 "code": "email_unavailable",
                 "message": "Your email isn't verified yet, and we can't send a new link right now. "
-                           "Please try again later or contact info@pixelgarage.net.",
+                           "Please try again later or contact info@artgarage.app.",
             })
         await _send_verification(user["user_id"], email, user.get("name") or "", APP_URL)
         raise HTTPException(
@@ -787,7 +787,7 @@ async def not_me_confirm(token: str, request: Request):
         return _security_page(
             "Devices signed out, reset email not sent",
             "We've signed out every device, but we couldn't send a password-reset email right now. "
-            "Please use Forgot password on the sign-in page in a little while, or contact info@pixelgarage.net for help.",
+            "Please use Forgot password on the sign-in page in a little while, or contact info@artgarage.app for help.",
             reset_btn,
         )
     return _security_page(

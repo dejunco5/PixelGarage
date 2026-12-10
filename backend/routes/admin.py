@@ -228,7 +228,7 @@ LAUNCH_CHECKLIST = [
     {"id": "sec_media_cdn", "group": "Security & infra", "label": "/api/media confirmed edge-cached in production (immutable headers honored)"},
     {"id": "sec_resend_domain", "group": "Security & infra", "label": "Resend sending domain verified (SPF/DKIM) — emails land in inbox"},
     {"id": "storage_quota", "group": "Security & infra", "label": "Cloudflare R2 connected (gauge set to the 10 GB free tier); ask support@emergent.sh for the production database limit and set DB_QUOTA_MB"},
-    {"id": "ops_webhook_monitor", "group": "Ops & legal", "label": "Monitoring in place: email-failure and integration-down alerts reach info@pixelgarage.net"},
+    {"id": "ops_webhook_monitor", "group": "Ops & legal", "label": "Monitoring in place: email-failure and integration-down alerts reach info@artgarage.app"},
     {"id": "legal_terms", "group": "Ops & legal", "label": "Terms & Privacy reviewed (individual operator, 18+, Pennsylvania law, $25 cap, Emergent listed)"},
     {"id": "smoke_test", "group": "Ops & legal", "label": "Post-deploy smoke test passed (register → verify → add Gemini key → scan → sprite or photo card)"},
 ]
