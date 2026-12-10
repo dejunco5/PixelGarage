@@ -424,25 +424,40 @@ class ArtworkRejected(Exception):
 
 ARTWORK_BLOCKED_MSG = "This artwork didn't pass our safety check, so it wasn't saved. Try a different style or background."
 RECOGNITION_BLOCKED_MSG = "We couldn't use the details identified in this photo. Please try a different photo."
-_RECOGNITION_TEXT_FIELDS = ("make", "model", "trim", "color", "livery", "body_type", "description",
-                            "year_range", "generation", "rarity_reason", "hint")
+_RECOGNITION_TEXT_FIELDS = ("make", "model", "trim", "year", "color", "livery", "body_type", "confidence",
+                            "description", "photo_description", "year_range", "generation",
+                            "rarity_reason", "hint")
 
 
 async def require_safe_artwork(sprite_value: str) -> None:
     """Fail-closed image check on a finished AI artwork before it's saved."""
     b64 = strip_data_url(sprite_value)
     try:
-        flagged = await openai_moderate_image_flagged(await asyncio.to_thread(downscale_for_llm, b64))
+        flagged = await openai_moderate_image_flagged(await asyncio.to_thread(_full_res_jpeg, b64))
     except ModerationUnavailable:
         raise ArtworkRejected(MODERATION_UNAVAILABLE_MSG)
     if flagged:
         raise ArtworkRejected(ARTWORK_BLOCKED_MSG)
 
 
+def _full_res_jpeg(b64: str) -> str:
+    """Same pixels as the published artwork (no downscale), as high-quality JPEG for the image check."""
+    img = Image.open(io.BytesIO(base64.b64decode(b64))).convert("RGB")
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=92)
+    return base64.b64encode(buf.getvalue()).decode("utf-8")
+
+
 async def moderate_recognition(car: dict) -> tuple[bool, str]:
-    """Safety check on the AI's public recognition text (details + rarity reason)."""
+    """Safety check on the AI's public recognition text. AI output never uses the appeal whitelist."""
     text = " \n".join(str(car.get(k)).strip() for k in _RECOGNITION_TEXT_FIELDS if car.get(k) not in (None, ""))
-    return await moderate_user_text(text, RECOGNITION_BLOCKED_MSG)
+    if not text.strip():
+        return True, ""
+    try:
+        flagged, _ = await _openai_moderation_flagged(text)
+    except ModerationUnavailable:
+        return False, MODERATION_UNAVAILABLE_MSG
+    return (False, RECOGNITION_BLOCKED_MSG) if flagged else (True, "")
 
 
 def _moderation_decision(payload) -> dict:

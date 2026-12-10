@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-11 — Artwork + recognition safety checks
+- `generate_sprite` now runs fail-closed OpenAI image moderation on the finished artwork at full resolution (`require_safe_artwork`); blocked/unavailable -> `ArtworkRejected`, render ends `failed` with `sprite_error`, nothing saved (scan + render/regenerate paths). Render toasts show the reason.
+- `moderate_recognition`: AI recognition text (make, model, trim, year, colour, livery, body style, confidence, description, photo description, generation, year range, rarity reason, hint) checked fail-closed (no appeal whitelist) before a scan job saves or a saved-photo re-scan updates; blocked -> scan error / 400, outage -> 503.
+
 ## 2026-12-11 — Encyclopedia safety check
 - `POST /api/vehicle-info`: newly AI-written entries (summary, fun facts, specs, generation, year range) pass `moderate_user_text` BEFORE being saved to `vehicle_info` (shared by the Garage info panel + Encyclopedia). Blocked/unavailable -> nothing saved, response `safety_blocked` (+`safety_unavailable`). Empty AI results are no longer saved.
 - VehicleInfoOverlay shows `info-safety-blocked` notice; blocked responses aren't session-cached.

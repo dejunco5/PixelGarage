@@ -877,3 +877,4 @@ Only remaining item: PUSH NOTIFICATIONS — requires Firebase google-services.js
 - Open (from testing iteration_8 review): artwork regeneration deletes old art before the new one is ready; moderation treats a missing key / empty response as approval; logout ignores server failure; registration UI says check inbox even if Resend rejects.
 - 2026-12-11: Moderation fails closed on missing key / unclear response; reference images always moderated.
 - 2026-12-11: Encyclopedia/vehicle-info AI entries moderated before save. Open: AI recognition text fields + rendered artwork images not moderated.
+- 2026-12-11: Finished artwork images + AI recognition text moderated (fail closed) before saving.
