@@ -870,3 +870,8 @@ Phase 3 shipped & tested: Share Cards (polaroid for a car + collage for the gara
 Phase 4 shipped & tested: quest reroll, Leaderboards (6 boards), Followers/Following lists + follow toggle, first-run Onboarding, Save-share-to-Photos (camera roll), and the full Admin dashboard (Overview, Users, Inbox, Security, News, System). Mobile now has near-complete parity with the web app.
 
 Only remaining item: PUSH NOTIFICATIONS — requires Firebase google-services.json + a native build (Publish); cannot run in Expo Go / web preview. See CHANGELOG.md "2026-12 (fork)" for full detail.
+
+## Web-only Full Stack job setup (2026-12-11)
+- Preview running in the new job; mobile folder removed; all integration secrets provisioned (R2, Redis, OpenAI moderation, Resend).
+- Fixed: moderation now runs before Collect publishes and before Render saves detail edits; preview APP_URL set.
+- Open (from testing iteration_8 review): artwork regeneration deletes old art before the new one is ready; moderation treats a missing key / empty response as approval; logout ignores server failure; registration UI says check inbox even if Resend rejects.

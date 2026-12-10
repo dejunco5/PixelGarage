@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-11 — New web-only Full Stack job: setup + 3 fixes
+- Installed missing backend/frontend deps; preview boots (R2 storage initialized, Redis ping OK, 34 news sources seeded).
+- Deleted leftover `/app/mobile` (only a stray yarn.lock) so the platform no longer detects a mobile app.
+- Provisioned secrets: STORAGE_* (R2), REDIS_URL, OPENAI_API_KEY, RESEND_API_KEY.
+- Preview `APP_URL` set in backend/.env (git-ignored) so verify/reset links point at the preview; production still defaults to https://pixelgarage.net.
+- Fix: `POST /garage/{id}/collect` now moderates make/model/color/trim edits BEFORE setting collected=true (rejected edits no longer publish).
+- Fix: `PATCH /garage/{id}/details` (Render path) now moderates edits before saving (shared `_moderate_detail_edits`).
+- Test accounts re-seeded on preview (see test_credentials.md). Testing agent iteration_8 run; remaining review findings left open (pre-existing code).
+
 ## 2026-12-11 — Removed news de-duplication → zero reliance on the Emergent universal key
 The news dedup classifier was the only code using `EMERGENT_LLM_KEY`. Removed it entirely so the app no longer depends on the universal key at all.
 - `services/news.py`: `_dedup` is now a pass-through (articles keep an empty `also_covered_by` to preserve the API/frontend shape). Deleted `_classify_duplicate_groups`, `_apply_groups`, `_merge_group`, `_DEDUP_SYSTEM_PROMPT`, `MAX_DEDUP_TITLES`, `DEDUP_TIMEOUT`, and the `generate_text`/`GOOGLE_DEDUP_MODEL`/`json` imports.

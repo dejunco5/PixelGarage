@@ -74,6 +74,13 @@ async def collect_record(
         if not allowed:
             raise moderation_error("notes", reason, code="note_rejected")
 
+    # Moderate result-screen corrections BEFORE publishing (collected=true).
+    if req:
+        await _moderate_detail_edits({
+            k: getattr(req, k).strip() for k in ("make", "model", "color", "trim")
+            if getattr(req, k, None) and getattr(req, k).strip()
+        })
+
     owned = bool(req.owned) if req else False
     was_collected = bool(doc.get("collected"))
     if not doc.get("collected"):
@@ -125,16 +132,6 @@ async def collect_record(
         if req.trim is not None:
             edits["trim"] = req.trim.strip()[:60] or None
         if edits:
-            text_bits = " / ".join(
-                str(edits[k]) for k in ("make", "model", "color", "trim") if edits.get(k)
-            )
-            if text_bits:
-                from services.ai import moderate_user_text, moderation_error
-                allowed, reason = await moderate_user_text(
-                    text_bits, "Those details aren't allowed. Please edit them and try again."
-                )
-                if not allowed:
-                    raise moderation_error("details", reason, code="details_rejected")
             await db.car_records.update_one(
                 {"id": record_id, "user_id": user["user_id"]}, {"$set": edits}
             )
@@ -658,11 +655,23 @@ async def update_details(record_id: str, req: DetailsUpdate, user: dict = Depend
         edits["color"] = req.color.strip()[:40] or None
     if req.trim is not None:
         edits["trim"] = req.trim.strip()[:60] or None
+    await _moderate_detail_edits(edits)
     if edits:
         await db.car_records.update_one(
             {"id": record_id, "user_id": user["user_id"]}, {"$set": edits}
         )
     return {"status": "ok", **edits}
+
+
+async def _moderate_detail_edits(edits: dict):
+    text_bits = " / ".join(str(edits[k]) for k in ("make", "model", "color", "trim") if edits.get(k))
+    if text_bits:
+        from services.ai import moderate_user_text, moderation_error
+        allowed, reason = await moderate_user_text(
+            text_bits, "Those details aren't allowed. Please edit them and try again."
+        )
+        if not allowed:
+            raise moderation_error("details", reason, code="details_rejected")
 
 
 @router.delete("/garage/{record_id}/sprite")
