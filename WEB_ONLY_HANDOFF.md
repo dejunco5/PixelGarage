@@ -28,7 +28,7 @@
 3. **Member-triggered AI uses the member's own Gemini key (BYOK) — NO owner-key fallback.** Manual / photo-only capture must work **without** a Gemini key.
 4. **Emergent Universal Key reliance was fully removed** from app code (news dedup feature deleted). Do not reintroduce it.
 5. Preserve private **Cloudflare R2** storage, **Upstash Redis**, and existing `litellm`/`emergentintegrations` deps unless explicitly authorized to change.
-6. Email moved to `artgarage.app` (2026-12-11: sender `noreply@notifications.artgarage.app`, contact `info@artgarage.app`). Keep remaining `pixelgarage.net` WEBSITE references (APP_URL, CORS, share/OG) until the user authorizes the website-domain switch.
+6. Email moved to `artgarage.app` (2026-12-11: sender `noreply@notifications.artgarage.app`, contact `info@artgarage.app`). Website moved to `https://artgarage.app` for production (2026-12-11, APP_URL live slot); preview keeps its Emergent URL. pixelgarage.net retired.
 7. **Never expose** credentials, connection strings, or signed private-media URLs in chat, logs, or docs.
 8. **Bug protocol:** first ask "Are you seeing this issue on the preview or on the production?" Reproduce before fixing.
 9. **Testing is mandatory:** after any fix/feature, call the `testing_agent` to verify — do not declare fixed/verified from your own inspection or curl alone.

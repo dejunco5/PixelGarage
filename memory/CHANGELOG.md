@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — Website domain moved to artgarage.app (production only)
+- APP_URL is now a secret with separate slots: preview = Emergent preview URL, live = https://artgarage.app. Code default APP_URL -> https://artgarage.app.
+- Replaced pixelgarage.net in: admin launch checklist, geo User-Agent, guest placeholder email, key-guide illustration; email footer link label + share Polaroid footer now show the APP_URL host (preview shows preview host).
+- CORS_ORIGINS is platform-managed: it follows the custom domains linked on the deployment. User links artgarage.app (+www) and removes pixelgarage.net there to retire the old domain.
+- Internal legacy identifiers (PixelGarage, sprite_*, demo.pixelgarage.app guest ids, DB name) intentionally kept.
+
 ## 2026-12-11 — Email moved to artgarage.app (user-authorized)
 - Resend domain now `notifications.artgarage.app` (verified). Secrets updated by user (test+live): RESEND_FROM=`Art Garage <noreply@notifications.artgarage.app>`, ADMIN_INBOX + REPLY_TO=`info@artgarage.app`, VAPID_SUBJECT=`mailto:info@artgarage.app`.
 - Replaced every `info@pixelgarage.net` / `noreply@notifications.pixelgarage.net` in code (config defaults, auth messages, admin checklist, Support/Privacy/Terms pages, EmailUnavailableNotice).
