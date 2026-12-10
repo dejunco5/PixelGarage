@@ -1,6 +1,12 @@
 # Changelog
 
-# Changelog
+## 2026-12-11 — Pre-publish review + security audit + admin key-redaction hardening (backend)
+- **Read-only pre-publish review** delivered (no code/config changes from the review itself). Verdict: web + backend are in good shape to publish. The readiness scanner's two "blockers" (non-wildcard `CORS_ORIGINS` allowlist + git-ignored `.env`) are intentional production-safety protections and were **kept as-is** per the user.
+- **Security audit** (read-only): confirmed strong posture — bcrypt + hashed session tokens, CSRF double-submit, dual IP/account login lockout + register/forgot-pw/resend rate limits, all 45 `/admin` handlers gated by `require_admin`, SSRF guard on storage fetch, Fernet-encrypted BYOK keys never returned to clients, public profiles strip coordinates (home area name-only + opt-in). No critical/high findings.
+- **Hardening applied (user-approved #1):** `GET /api/admin/scan-usage` now reduces each user's `gemini_api_key_enc` ciphertext to a presence flag (`"set"`/`None`) immediately after fetch, so raw key material never lingers in memory or risks leaking. `has_gemini_key`/`scan_limit_for` behavior unchanged.
+- Verified by testing agent (iteration_50): backend 5/5 — admin 200 + full response shape, `limit ∈ {None,0}` parity vs BYOK presence (Owner→`null`, member→`0`), no `gemini_api_key_enc`/Fernet `gAAAAA` leak in response, `require_admin` still returns 403 for member + unauthenticated.
+- **Marker cleanup (#4):** scanned — the earlier "87 markers" were JSX `placeholder=` attributes (real UI) + test-file references. No production stubs/dead mocks found. `FAKE_AI` fake-mode is env-gated CI scaffolding (off in prod); 2 `holidays.py` TODOs are legitimate yearly-table refresh notes (coverage through 2030). Nothing removed.
+- **Redis (#2):** `core/cache.py` reads `REDIS_URL` (managed secret, no `.env` line — expected); user confirmed it's in place, so cache + rate limits are shared across pods.
 
 ## 2026-12-10 — Restore-from-appeal + appeal outcome notice (web + backend)
 - **Approve & allow:** admin can approve an appeal from the Inbox → the exact rejected text is added to a `moderation_whitelist` (normalized trim/case/whitespace, hashed) that is checked at the top of `moderate_user_text`/`moderate_scene_prompt`/`moderate_style_prompt`, so the member (and anyone) can resubmit that exact text. Per-exact-text scope — other unsafe text stays blocked. **Dismiss** resolves without whitelisting.

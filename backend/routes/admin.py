@@ -514,6 +514,11 @@ async def scan_usage(_: dict = Depends(require_admin)):
         {"_id": 0, "user_id": 1, "email": 1, "name": 1, "is_admin": 1,
          "gemini_api_key_enc": 1},
     ).to_list(len(ids)) if ids else []
+    # Never keep the encrypted key material around — reduce it to a presence flag
+    # (has_gemini_key only checks truthiness) so the ciphertext never sits in memory
+    # or risks leaking into a response.
+    for u in users:
+        u["gemini_api_key_enc"] = "set" if u.get("gemini_api_key_enc") else None
     umap = {u["user_id"]: u for u in users}
 
     near = 0
