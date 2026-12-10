@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — Complete account erasure
+- New services/account_erasure.py: `erase_account_traces(uid, email)` (notification_log, moderation_appeals, ai_rate_events, email_changes, known_devices, alert_tokens, mfa_challenges, event_interest/checkins, notifications, push_subscriptions, event_reports, email_verifications, password_resets by user_id; content_reports by reporter_id; outbox mail to the member deleted and admin forwards naming their id blanked) and `purge_event_reminders(event_ids)` (removes every member's notifications linking to /events/<id>, relative or absolute).
+- Used by member self-delete, admin delete-user, _reset_data, and single event deletion.
+- Support/bug/DMCA submissions intentionally retained (support/legal records).
+- Open (review it.18): concurrency races during deletion; TOTP adjacent-window replay + concurrent recovery-code reuse (MFA hardening).
+
 ## 2026-12-11 — Review follow-ups (iteration 17)
 - MFA login gate now applies to ANY account with MFA enabled (fixes bootstrap owner, whose admin role comes from the verified owner email, skipping MFA).
 - Production boot guard also requires MFA_RECOVERY_PEPPER (otherwise MFA silently disabled).

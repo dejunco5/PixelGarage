@@ -691,7 +691,7 @@ async def delete_user(req: AdminEmailRequest, admin: dict = Depends(require_admi
     from services.account_erasure import erase_account_traces, purge_event_reminders
     await purge_event_reminders(event_ids)
     # Reports this user filed, logs, appeals, devices, pending email changes.
-    await erase_account_traces(uid)
+    await erase_account_traces(uid, email)
 
     await db.users.delete_one({"user_id": uid})
     return {"deleted": True, "email": email, "vehicles": len(car_ids), "routes": len(route_ids), "events": len(event_ids)}

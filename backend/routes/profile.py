@@ -537,7 +537,7 @@ async def delete_account(request: Request, response: Response, user: dict = Depe
     if email:
         await db.login_attempts.delete_many({"identifier": {"$regex": f":{re.escape(email)}$"}})
     from services.account_erasure import erase_account_traces
-    await erase_account_traces(uid)
+    await erase_account_traces(uid, email)
     await db.users.delete_one({"user_id": uid})
     auth_mod.clear_session_cookie(response, request)
     return {"deleted": True}
