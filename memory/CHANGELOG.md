@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-11 — Dropped mobile app → web-only (backend cleanup)
+Decision: maintain Art Garage as a **web app only**; the Expo/React Native client is retired.
+- **Removed:** `/app/mobile` (entire Expo client, ~959 MB) and its `mobile` supervisor service (`supervisord_mono_mobile.conf`, port 3001).
+- **Backend mobile-only code stripped:**
+  - Deleted `services/emergent_push.py` (native SuprSend push relay).
+  - `services/push.py`: dropped the `fire_native_push` relay call — **web push (pywebpush/VAPID) is unchanged** and still fires.
+  - `routes/push.py`: removed the native `/api/register-push` endpoint + `MobilePushRegistration` model; web push endpoints (`/api/push/*`) unchanged.
+  - `routes/auth.py`: removed `_mobile_is` / `_mobile_token_payload` / `_mobile_token_payload_mfa` — login/register/MFA responses **no longer leak `session_token`/`mfa_pending` in the body**; auth is HttpOnly-cookie only. Removed the `X-MFA-Pending` header fallback.
+  - `auth.py` `_token_from_request` + `server.py` CSRF middleware: removed the `Authorization: Bearer` alternate session path — auth is now **HttpOnly-cookie + CSRF double-submit only**.
+- **Kept (intentional, web-used or production-inert):** the CORS `allow_origin_regex` for `*.preview.emergentagent.com` (shared web preview + browser-testing allowance; `None` in production) — only de-mobiled the comment. `mobiletester@`/`mobileadmin@` accounts + `seed_mobile_*` scripts (web test fixtures). `EMERGENT_PUSH_KEY` env key left untouched (unused, harmless).
+- Verified by testing agent (iteration_51): **backend 20/20 PASS** + web UI login smoke — cookie auth works end-to-end, no `session_token` in body, CSRF enforced, Bearer path dead (401), `/api/register-push` gone (404), web push + notifications intact.
+
 ## 2026-12-11 — Pre-publish review + security audit + admin key-redaction hardening (backend)
 - **Read-only pre-publish review** delivered (no code/config changes from the review itself). Verdict: web + backend are in good shape to publish. The readiness scanner's two "blockers" (non-wildcard `CORS_ORIGINS` allowlist + git-ignored `.env`) are intentional production-safety protections and were **kept as-is** per the user.
 - **Security audit** (read-only): confirmed strong posture — bcrypt + hashed session tokens, CSRF double-submit, dual IP/account login lockout + register/forgot-pw/resend rate limits, all 45 `/admin` handlers gated by `require_admin`, SSRF guard on storage fetch, Fernet-encrypted BYOK keys never returned to clients, public profiles strip coordinates (home area name-only + opt-in). No critical/high findings.

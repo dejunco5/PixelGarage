@@ -8,7 +8,6 @@ from core.db import db
 from core.deps import current_user
 from core.config import VAPID_PUBLIC_KEY
 from services.push import send_push_to_user
-from services.emergent_push import register_device
 
 logger = logging.getLogger(__name__)
 
@@ -74,23 +73,3 @@ async def test_push(user: dict = Depends(current_user)):
         link="/scan", tag="push-test",
     )
     return {"ok": True}
-
-
-class MobilePushRegistration(BaseModel):
-    platform: str          # "ios" | "android"
-    device_token: str      # native APNs/FCM token from getDevicePushTokenAsync()
-    user_id: str | None = None
-
-
-@router.post("/register-push", status_code=201)
-async def register_push(
-    body: MobilePushRegistration, user: dict = Depends(current_user)
-):
-    """Register a native device token for the signed-in user. The push key is a
-    placeholder in preview, so delivery only works on a published build; we never
-    hard-fail here so the mobile app flow is unaffected."""
-    try:
-        await register_device(user["user_id"], body.platform, body.device_token)
-    except Exception as ex:  # noqa: BLE001
-        logger.warning("push registration deferred: %s", ex)
-    return {"status": "registered"}

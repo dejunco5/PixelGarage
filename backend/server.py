@@ -79,10 +79,9 @@ app.add_middleware(
     # The app itself is same-origin, so it's unaffected either way.
     allow_credentials="*" not in [o.strip() for o in CORS_ORIGINS],
     allow_origins=CORS_ORIGINS,
-    # In PREVIEW only, also allow the Emergent preview subdomains (web preview +
-    # Expo web preview) so the mobile app and browser testing can reach the API
-    # cross-origin. Native mobile builds aren't subject to CORS. Production stays
-    # locked to the explicit CORS_ORIGINS (regex is None there).
+    # In PREVIEW only, also allow the Emergent preview subdomains so browser
+    # testing can reach the API cross-origin. Production stays locked to the
+    # explicit CORS_ORIGINS (regex is None there).
     allow_origin_regex=r"https://[a-z0-9.\-]+\.preview\.emergentagent\.com" if IS_LOCAL_DEV else None,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -124,12 +123,7 @@ async def demo_readonly(request, call_next):
         and request.url.path.startswith("/api/")
         and request.url.path not in _GUEST_WRITE_ALLOW
     ):
-        via_cookie = request.cookies.get(auth_mod.COOKIE_NAME)
-        token = via_cookie
-        if not token:
-            ah = request.headers.get("Authorization", "")
-            if ah.startswith("Bearer "):
-                token = ah[7:]
+        token = request.cookies.get(auth_mod.COOKIE_NAME)
         # Default-deny: a write is only allowed for a valid, non-guest session.
         # Anonymous (no token) and guest sessions are hard-blocked here, so a
         # missed optional_user conversion can never open an anonymous write hole.
@@ -150,10 +144,8 @@ async def demo_readonly(request, call_next):
                     "code": "demo_readonly",
                 },
             )
-        # CSRF double-submit check for browser (cookie) auth only. Requests
-        # authenticated via an Authorization: Bearer header carry no ambient
-        # credentials and are not a CSRF vector, so they're exempt.
-        if via_cookie and not _csrf_ok(request):
+        # CSRF double-submit check for browser (cookie) auth.
+        if token and not _csrf_ok(request):
             return _CSRF_FAILED()
     elif (
         request.url.path in _CSRF_FOR_SIGNED_IN

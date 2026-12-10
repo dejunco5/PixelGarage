@@ -144,25 +144,6 @@ async def _cleanup_guests():
     await db.scan_events.delete_many(q)
 
 
-def _mobile_is(request: Request) -> bool:
-    return (request.headers.get("X-Client-Platform") or "").lower() == "mobile"
-
-
-def _mobile_token_payload(request: Request, token: str) -> dict:
-    """Native mobile clients can't read the HttpOnly session cookie, so when a
-    request identifies as the mobile app (X-Client-Platform: mobile) we also
-    return the raw session token in the body for them to store in the device
-    keychain and send back as `Authorization: Bearer <token>`. Web clients never
-    send this header, so their token stays HttpOnly-only."""
-    return {"session_token": token} if _mobile_is(request) else {}
-
-
-def _mobile_token_payload_mfa(request: Request, challenge_id: str) -> dict:
-    """Mobile equivalent of the HttpOnly mfa_pending cookie — hand the native
-    app the challenge id so it can echo it back as X-MFA-Pending on verify."""
-    return {"mfa_pending": challenge_id} if _mobile_is(request) else {}
-
-
 @router.post("/auth/demo")
 async def demo_login(response: Response, request: Request):
     await _cleanup_guests()
@@ -184,7 +165,7 @@ async def demo_login(response: Response, request: Request):
     auth_mod.set_session_cookie(response, token)
     auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token())
     fresh = await db.users.find_one({"user_id": guest_id}, {"_id": 0, "password_hash": 0})
-    return {**public_user(fresh), **_mobile_token_payload(request, token)}
+    return public_user(fresh)
 
 
 @router.post("/auth/register")
@@ -421,7 +402,7 @@ async def _mfa_challenge_or_none(user: dict, request: Request, response: Respons
         samesite="lax", max_age=300, path="/api/auth/mfa",
     )
     await log_security_event("login_mfa_required", request, email=email)
-    return {"mfa_required": True, **_mobile_token_payload_mfa(request, challenge_id)}
+    return {"mfa_required": True}
 
 
 async def _issue_login_session(response: Response, request: Request, user: dict):
@@ -431,7 +412,7 @@ async def _issue_login_session(response: Response, request: Request, user: dict)
     auth_mod.set_session_cookie(response, token)
     auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token())
     await maybe_alert_new_device(request, response, user)
-    return {**public_user(user), **_mobile_token_payload(request, token)}
+    return public_user(user)
 
 
 # --- Admin MFA (TOTP) --------------------------------------------------------
@@ -530,7 +511,7 @@ async def mfa_verify(req: MfaCodeReq, request: Request, response: Response):
     session (there is none yet). Verifies a TOTP (single-use per time-step) or a
     one-time recovery code, then issues the real session."""
     _mfa = _mfa_or_503()
-    challenge_id = request.cookies.get("mfa_pending") or request.headers.get("X-MFA-Pending")
+    challenge_id = request.cookies.get("mfa_pending")
     if not challenge_id:
         raise HTTPException(status_code=401, detail="No pending sign-in. Please log in again.")
     ch = await db.mfa_challenges.find_one({"_id": challenge_id, "kind": "login"})
@@ -660,7 +641,7 @@ async def verify_email(req: VerifyEmailRequest, request: Request, response: Resp
     auth_mod.set_csrf_cookie(response, auth_mod.new_csrf_token())
     await maybe_alert_new_device(request, response, user)
     asyncio.create_task(send_welcome_email(user.get("email"), user.get("name") or ""))
-    return {**public_user(user), **_mobile_token_payload(request, token)}
+    return public_user(user)
 
 
 @router.post("/auth/forgot-password")

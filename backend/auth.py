@@ -194,12 +194,7 @@ def clear_session_cookie(response):
 
 
 def _token_from_request(request: Request):
-    token = request.cookies.get(COOKIE_NAME)
-    if not token:
-        auth = request.headers.get("Authorization", "")
-        if auth.startswith("Bearer "):
-            token = auth[7:]
-    return token
+    return request.cookies.get(COOKIE_NAME)
 
 
 async def get_current_user(request: Request, db) -> dict:
