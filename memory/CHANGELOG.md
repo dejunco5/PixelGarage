@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-11 — Emergent universal key is now explicit opt-in (no implicit fallback)
+Previously `generate_text`/`generate_image` fell back to the Emergent universal key for ANY keyless call (`_use_emergent()`), which *implied* member-facing AI could silently use the owner's key. In practice only news de-duplication was keyless, but the code allowed more.
+- `services/gemini_client.py`: removed `_use_emergent()`. `generate_text` now takes an explicit `use_shared_key: bool = False`; the Emergent path fires only when a caller opts in (`use_shared_key and not api_key and EMERGENT_LLM_KEY`). A keyless member call now stays on the google client and fails fast instead of silently using the shared key.
+- `generate_image`: removed the shared-key branch entirely — image generation is always BYOK.
+- `services/news.py`: `_classify_duplicate_groups` (the only legitimate shared-key user) now passes `use_shared_key=True`.
+- `core/config.py`: removed the now-unused `EMERGENT_IMAGE_MODEL` constant; updated the `EMERGENT_LLM_KEY` comment to reflect it's an explicit opt-in for system jobs, not an implicit fallback.
+- Net effect: the ONLY code path that can reach the Emergent universal key is news de-duplication. All member-facing AI (recognize, sprite, surprise background, vehicle info/blurb, reference descriptions, scene/style relevance) is BYOK-only, matching the standing "no owner-key fallback for member AI" rule — now enforced in code, not just by convention.
+- Verified: F-lint clean, backend imports + boots clean, AI unit tests 6/6 (BYOK fresh-client + shared-singleton seams). Behavior is logic-equivalent for all real flows (member calls always passed a key; news dedup now opts in explicitly).
+
 ## 2026-12-11 — Repaired 3 stale test files (post-refactor drift)
 Three test files had hard import errors (symbols removed in earlier refactors) so they couldn't even collect. Repaired — not deleted — since each held valuable, still-valid coverage:
 - `test_diecast_vehicle_type.py`: `compute_rarity` → `rarity_from_ai` (rarity is now AI-score-based, not community-count-based; diecast short-circuit intact). Updated the 3 rarity assertions.

@@ -11,7 +11,7 @@ import logging
 from typing import List, Optional, Tuple
 
 from core.config import (
-    GEMINI_API_KEY, EMERGENT_LLM_KEY, EMERGENT_TEXT_MODEL, EMERGENT_IMAGE_MODEL,
+    GEMINI_API_KEY, EMERGENT_LLM_KEY, EMERGENT_TEXT_MODEL,
 )
 
 logger = logging.getLogger(__name__)
@@ -99,11 +99,6 @@ def _client_for(api_key: Optional[str]):
     return _google()
 
 
-def _use_emergent(api_key: Optional[str]) -> bool:
-    """Shared (non-BYOK) calls go through the Emergent universal key."""
-    return not api_key and bool(EMERGENT_LLM_KEY)
-
-
 def _emergent_chat(system: str, model: str):
     import uuid
     from emergentintegrations.llm.chat import LlmChat
@@ -127,14 +122,18 @@ def _google_contents(prompt: str, images: Optional[List[Image]]):
 async def generate_text(*, model_google: str, system: str, prompt: str,
                         images: Optional[List[Image]] = None,
                         temperature: Optional[float] = None, json_mode: bool = False,
-                        api_key: Optional[str] = None) -> str:
+                        api_key: Optional[str] = None, use_shared_key: bool = False) -> str:
     """Text (or text+image) generation. Returns the model's text output.
 
-    api_key: a caller's personal (BYOK) Gemini key, if any — otherwise the
-    shared app key is used."""
+    api_key: a caller's personal (BYOK) Gemini key. Member-facing features MUST
+    pass one — they never fall back to the shared app key.
+    use_shared_key: explicit opt-in for the few keyless SYSTEM jobs (currently
+    only news de-duplication) that may run on the Emergent universal key. This is
+    the ONLY path to the shared key — without it a keyless call stays on the
+    google client and fails fast rather than silently using the owner's key."""
     if FAKE_AI:
         return _fake_generate_text(prompt, system, json_mode)
-    if _use_emergent(api_key):
+    if use_shared_key and not api_key and EMERGENT_LLM_KEY:
         params = {}
         if temperature is not None:
             params["temperature"] = temperature
@@ -201,14 +200,10 @@ async def generate_image(*, model_google: str, system: str, prompt: str,
                          api_key: Optional[str] = None) -> List[bytes]:
     """Image generation/editing. Returns a list of raw image byte blobs.
 
-    api_key: a caller's personal (BYOK) Gemini key, if any — otherwise the
-    shared app key is used."""
+    api_key: the caller's personal (BYOK) Gemini key. Image generation is always
+    BYOK — it never uses the shared app key."""
     if FAKE_AI:
         return _fake_generate_image()
-    if _use_emergent(api_key):
-        chat = _emergent_chat(system, EMERGENT_IMAGE_MODEL).with_params(modalities=["image", "text"])
-        _, imgs = await chat.send_message_multimodal_response(_emergent_message(prompt, images))
-        return [base64.b64decode(i["data"]) for i in (imgs or [])]
     from google.genai import types
     # Image models are finicky about system_instruction; fold it into the prompt.
     full_prompt = f"{system}\n\n{prompt}" if system else prompt

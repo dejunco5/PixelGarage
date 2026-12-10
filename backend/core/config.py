@@ -109,10 +109,10 @@ GOOGLE_IMAGE_MODEL = os.environ.get('GOOGLE_IMAGE_MODEL', 'gemini-3.1-flash-lite
 # sprite models above.
 GOOGLE_DEDUP_MODEL = os.environ.get('GOOGLE_DEDUP_MODEL', 'gemini-flash-lite-latest')
 
-# Emergent universal key: default shared AI path when no BYOK key is supplied.
+# Emergent universal key: explicit opt-in shared AI path for keyless SYSTEM jobs
+# (currently only news de-duplication). Never an implicit fallback for member calls.
 EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY')
 EMERGENT_TEXT_MODEL = os.environ.get('EMERGENT_TEXT_MODEL', 'gemini-3-flash-preview')
-EMERGENT_IMAGE_MODEL = os.environ.get('EMERGENT_IMAGE_MODEL', 'gemini-3.1-flash-lite-image')
 SHARED_AI_CONFIGURED = bool(EMERGENT_LLM_KEY or GEMINI_API_KEY)
 
 # Longest-edge target and JPEG quality tuned to the lowest settings that still

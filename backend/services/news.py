@@ -330,6 +330,7 @@ async def _classify_duplicate_groups(articles: list[dict]) -> list[list[int]]:
         prompt=prompt,
         temperature=0,
         json_mode=True,
+        use_shared_key=True,
     )
     data = json.loads(raw)
     n = len(articles)
