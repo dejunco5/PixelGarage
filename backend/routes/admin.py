@@ -700,7 +700,7 @@ _CLEANUP_USER_ID_COLLECTIONS = [
     "notifications", "car_records", "user_sessions", "reactions",
     "scan_jobs", "payment_transactions", "routes", "scan_events",
     "push_subscriptions", "event_checkins", "event_interest",
-    "event_reports", "support_requests", "bug_reports",
+    "event_reports", "support_requests", "bug_reports", "moderation_appeals",
 ]
 
 
@@ -777,6 +777,7 @@ _COLLECTIONS = {
     "dmca": lambda: db.dmca_requests,
     "contact": lambda: db.support_requests,
     "bug": lambda: db.bug_reports,
+    "appeal": lambda: db.moderation_appeals,
 }
 
 
@@ -786,6 +787,7 @@ async def admin_counts(_: dict = Depends(require_admin)):
     dmca = await db.dmca_requests.count_documents(unread)
     contact = await db.support_requests.count_documents(unread)
     bug = await db.bug_reports.count_documents(unread)
+    appeal = await db.moderation_appeals.count_documents(unread)
     # Content reports: count distinct flagged items still open (grouped by content).
     open_targets = await db.content_reports.aggregate([
         {"$match": {"archived": {"$ne": True}}},
@@ -794,8 +796,8 @@ async def admin_counts(_: dict = Depends(require_admin)):
     ]).to_list(1)
     reports = open_targets[0]["n"] if open_targets else 0
     return {
-        "dmca": dmca, "contact": contact, "bug": bug, "reports": reports,
-        "total": dmca + contact + bug + reports,
+        "dmca": dmca, "contact": contact, "bug": bug, "appeal": appeal, "reports": reports,
+        "total": dmca + contact + bug + appeal + reports,
     }
 
 
@@ -911,6 +913,24 @@ async def update_bug(req: ItemUpdate, _: dict = Depends(require_admin)):
 @router.post("/admin/bug/read-all")
 async def read_all_bug(_: dict = Depends(require_admin)):
     r = await db.bug_reports.update_many({"read": False, "archived": {"$ne": True}}, {"$set": {"read": True}})
+    return {"updated": r.modified_count}
+
+
+@router.get("/admin/appeal")
+async def list_appeal(archived: bool = False, _: dict = Depends(require_admin)):
+    q = {"archived": True} if archived else {"archived": {"$ne": True}}
+    docs = await db.moderation_appeals.find(q, {"_id": 0}).sort("created_at", -1).limit(200).to_list(200)
+    return {"messages": docs}
+
+
+@router.post("/admin/appeal/update")
+async def update_appeal(req: ItemUpdate, _: dict = Depends(require_admin)):
+    return await _update_item("appeal", req)
+
+
+@router.post("/admin/appeal/read-all")
+async def read_all_appeal(_: dict = Depends(require_admin)):
+    r = await db.moderation_appeals.update_many({"read": False, "archived": {"$ne": True}}, {"$set": {"read": True}})
     return {"updated": r.modified_count}
 
 

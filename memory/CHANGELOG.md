@@ -2,6 +2,13 @@
 
 # Changelog
 
+## 2026-12-10 — Appeal path for rejected text (web + backend)
+Members can now flag a wrongly-rejected entry for owner review (one-tap; reviewed in the admin Inbox only — no email, no member note).
+- Frontend: `FieldError` gains an optional `appeal` prop — when a rejection shows, a "Think this is a mistake? Request a review" button appears, posts the rejected text + reason + field, and swaps to a "Thanks — sent for review." acknowledgement. Wired into every moderated form (profile, route save, event, manual entry, scan result + corrections, render button, regenerate drawer, route notes).
+- Backend: `POST /api/moderation/appeal` (auth + rate-limited) stores to `moderation_appeals`. Admin `GET/POST /admin/appeal` (list/update/read-all) mirror the bug/message endpoints; `/admin/counts` includes `appeal` in the total; guest-purge cleans the collection.
+- Admin Inbox: new "Appeals" category + card (field, rejected text, reason, read/archive), and the Inbox tab badge includes appeals.
+- Verified by testing agent: backend 13/13, frontend E2E (appeal button → sent state; admin inbox card + badge). Render-flow appeal grep-verified (same pipeline; needs a member Gemini key to exercise live).
+
 ## 2026-12-10 — Auto-scroll to rejected field (web)
 - `FieldError` now scrolls itself (and the field above it) into view with `scrollIntoView({behavior:'smooth', block:'center'})` whenever a message appears. Centralized in the shared component, so every moderated form (profile, route, event, manual entry, scan result, render, regenerate) inherits it with no per-form code. Verified live: an obscene bio submit centers the bio field + its inline error in the modal.
 

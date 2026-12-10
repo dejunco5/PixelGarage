@@ -389,7 +389,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
               onChange={(e) => { setName(e.target.value); clearErr("name"); }}
               placeholder="Your driver name"
             />
-            <FieldError testid="edit-name-error" message={fieldErrors.name} />
+            <FieldError testid="edit-name-error" message={fieldErrors.name} appeal={{ field: "name", text: name, context: "Display name" }} />
           </div>
 
           {/* Email */}
@@ -434,7 +434,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
               onChange={(e) => { setBio(e.target.value); clearErr("bio"); }}
               placeholder="A short line about you and your rides…"
             />
-            <FieldError testid="edit-bio-error" message={fieldErrors.bio} />
+            <FieldError testid="edit-bio-error" message={fieldErrors.bio} appeal={{ field: "bio", text: bio, context: "Profile bio" }} />
           </div>
 
           {/* Dream ride */}
@@ -448,7 +448,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
               onChange={(e) => { setDcRide(e.target.value); clearErr("dream_ride"); clearErr("dream_car"); }}
               placeholder="e.g. 1967 Shelby GT500, or a flying DeLorean"
             />
-            <FieldError testid="dream-ride-error" message={fieldErrors.dream_ride || fieldErrors.dream_car} />
+            <FieldError testid="dream-ride-error" message={fieldErrors.dream_ride || fieldErrors.dream_car} appeal={{ field: "dream_ride", text: dcRide, context: "Dream ride" }} />
           </div>
 
           {/* Home location */}
@@ -511,7 +511,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
                 </p>
               </div>
             )}
-            <FieldError testid="home-location-error" message={fieldErrors.home_location} />
+            <FieldError testid="home-location-error" message={fieldErrors.home_location} appeal={{ field: "home_location", text: home?.name, context: "Home area" }} />
           </div>
         </div>
   );

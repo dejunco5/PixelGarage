@@ -143,7 +143,7 @@ export default function EventFormFields({ event, onSaved }) {
         <span className={labelCls}>Title</span>
         <input data-testid="event-title-input" className={inputCls} value={title} maxLength={100}
           onChange={(e) => { setTitle(e.target.value); clearErr("title"); }} placeholder="Saturday Cars & Coffee" />
-        <FieldError testid="event-title-error" message={fieldErrors.title} />
+        <FieldError testid="event-title-error" message={fieldErrors.title} appeal={{ field: "title", text: title, context: "Event title" }} />
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -182,7 +182,7 @@ export default function EventFormFields({ event, onSaved }) {
             </div>
           )}
         </div>
-        <FieldError testid="event-location-error" message={fieldErrors.location} />
+        <FieldError testid="event-location-error" message={fieldErrors.location} appeal={{ field: "location", text: loc?.name || locQuery, context: "Event location" }} />
 
         {!showMap && !loc && (
           <button type="button" data-testid="event-open-map" onClick={openMap}
@@ -268,7 +268,7 @@ export default function EventFormFields({ event, onSaved }) {
         <span className={labelCls}>Details (optional)</span>
         <textarea data-testid="event-description-input" className={`${inputCls} min-h-[80px] resize-y`} value={description} maxLength={1500}
           onChange={(e) => { setDescription(e.target.value); clearErr("description"); }} placeholder="What should drivers know?" />
-        <FieldError testid="event-description-error" message={fieldErrors.description} />
+        <FieldError testid="event-description-error" message={fieldErrors.description} appeal={{ field: "description", text: description, context: "Event details" }} />
       </div>
 
       <button data-testid="event-submit" onClick={submit} disabled={saving}

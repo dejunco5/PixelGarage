@@ -39,14 +39,14 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
   const [strength, setStrength] = useState(60);
   const [paletteSource, setPaletteSource] = useState("original");
   const [hint, setHint] = useState("");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useState(null);
   const [stage, setStage] = useState("preparing");
   const [cancelling, setCancelling] = useState(false);
   const timer = useRef(null);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; clearTimeout(timer.current); }, []);
   // Clear a prior rejection once the member edits any of the redraw inputs.
-  useEffect(() => { setErr(""); }, [style, stylePrompt, hint]);
+  useEffect(() => { setErr(null); }, [style, stylePrompt, hint]);
 
   const hasRef = !!styleRef;
   const promptMissing = style === "custom" && !hasRef && !stylePrompt.trim();
@@ -97,7 +97,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
     setOpen(false);
     setStage("preparing");
     setBusy(true);
-    setErr("");
+    setErr(null);
     setLastBackground(bg);
     if (style !== "custom") setLastStyle(style);
     try {
@@ -115,7 +115,15 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
     } catch (err) {
       setBusy(false);
       const m = moderationReject(err);
-      if (m) { setErr(m.message); setOpen(true); return; }
+      if (m) {
+        const text = m.field === "style_prompt" ? (stylePrompt || "")
+          : m.field === "hint" ? (hint || "")
+          : m.field === "background" ? (bg?.prompt || "")
+          : "";
+        setErr({ message: m.message, field: m.field, text });
+        setOpen(true);
+        return;
+      }
       const d = err.response?.data?.detail;
       if (d?.code === "own_key_required") {
         toast.error(d.message, {
@@ -163,7 +171,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
         <button
           type="button"
           data-testid="regenerate-sprite-btn"
-          onClick={() => { setErr(""); setOpen(true); }}
+          onClick={() => { setErr(null); setOpen(true); }}
           disabled={disabled}
           className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-60"
         >
@@ -219,7 +227,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
           </div>
           {err && (
             <div className="px-4 pb-1">
-              <FieldError testid="regenerate-error" message={err} />
+              <FieldError testid="regenerate-error" message={err.message} appeal={{ field: err.field, text: err.text, context: "Artwork style" }} />
             </div>
           )}
           <DrawerFooter className="flex-row gap-3 px-4">

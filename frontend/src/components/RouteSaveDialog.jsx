@@ -137,7 +137,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
           placeholder="Sunday coastal cruise"
           className="w-full min-w-0"
         />
-        <FieldError testid="route-name-error" message={fieldErrors.name} />
+        <FieldError testid="route-name-error" message={fieldErrors.name} appeal={{ field: "name", text: name, context: "Route name" }} />
       </div>
 
       <div className="space-y-1.5">
@@ -152,7 +152,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
           rows={3}
           className="w-full min-w-0"
         />
-        <FieldError testid="route-desc-error" message={fieldErrors.description} />
+        <FieldError testid="route-desc-error" message={fieldErrors.description} appeal={{ field: "description", text: desc, context: "Route notes" }} />
         <p className="font-nunito text-xs text-muted-foreground">
           Route notes are shown to anyone who can see this route (when shared or public).
         </p>

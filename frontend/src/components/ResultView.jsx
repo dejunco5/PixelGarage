@@ -402,7 +402,7 @@ export default function ResultView({
               </label>
             </div>
           )}
-          <FieldError testid="result-details-error" message={fieldErrors.details} className="mt-2" />
+          <FieldError testid="result-details-error" message={fieldErrors.details} className="mt-2" appeal={{ field: "details", text: [result?.make, result?.model, result?.color, result?.trim].filter(Boolean).join(" / "), context: "Vehicle details" }} />
         </div>
       )}
 
@@ -451,7 +451,7 @@ export default function ResultView({
             placeholder="Where you spotted it, a memory, mods, why it caught your eye…"
             className="w-full resize-y rounded-xl border-2 border-border bg-card p-3 font-nunito text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
           />
-          <FieldError testid="scan-notes-error" message={fieldErrors.notes} />
+          <FieldError testid="scan-notes-error" message={fieldErrors.notes} appeal={{ field: "notes", text: notes, context: "Spot notes" }} />
         </div>
       )}
 

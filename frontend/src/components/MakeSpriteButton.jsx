@@ -21,7 +21,7 @@ export default function MakeSpriteButton({
   const [busy, setBusy] = useState(item.sprite_status === "generating");
   const [stage, setStage] = useState(item.sprite_stage || "preparing");
   const [cancelling, setCancelling] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useState(null);
   const timer = useRef(null);
   const alive = useRef(true);
 
@@ -44,7 +44,7 @@ export default function MakeSpriteButton({
   useEffect(() => { onBusyChange?.(busy); }, [busy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Clear a prior rejection once the member edits the style directive.
-  useEffect(() => { setErr(""); }, [style, stylePrompt]);
+  useEffect(() => { setErr(null); }, [style, stylePrompt]);
 
   const poll = (n = 0) => {
     timer.current = setTimeout(async () => {
@@ -94,7 +94,7 @@ export default function MakeSpriteButton({
   const start = async () => {
     setStage("preparing");
     setBusy(true);
-    setErr("");
+    setErr(null);
     try {
       const body = {};
       if (styleRef) body.style_ref = styleRef;
@@ -111,7 +111,13 @@ export default function MakeSpriteButton({
     } catch (err) {
       setBusy(false);
       const m = moderationReject(err);
-      if (m) { setErr(m.message); return; }
+      if (m) {
+        const text = m.field === "style_prompt" ? (stylePrompt || "")
+          : m.field === "background" ? (background?.prompt || "")
+          : "";
+        setErr({ message: m.message, field: m.field, text });
+        return;
+      }
       const d = err.response?.data?.detail;
       toast.error(typeof d === "string" ? d : d?.message || "Couldn't start the art. Please try again.");
     }
@@ -152,7 +158,7 @@ export default function MakeSpriteButton({
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
         {busy ? (busyLabel || "Rendering your artwork…") : (label || "Render artwork")}
       </button>
-      <FieldError testid="make-sprite-error" message={err} />
+      <FieldError testid="make-sprite-error" message={err?.message} appeal={err ? { field: err.field, text: err.text, context: "Artwork style" } : undefined} />
     </>
   );
 }

@@ -402,7 +402,7 @@ ${trkpts}
             placeholder="What made this drive special? Add notes about the scenery, the stops, the company…"
             className="w-full resize-y rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
           />
-          <FieldError testid="route-notes-error" message={noteErr} />
+          <FieldError testid="route-notes-error" message={noteErr} appeal={{ field: "description", text: noteText, context: "Route notes" }} />
           <div className="mt-3">
             <p className="mb-2 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">Vibe tags</p>
             <RouteTagSelector value={tagsSel} onChange={setTagsSel} />

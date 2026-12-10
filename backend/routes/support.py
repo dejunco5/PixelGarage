@@ -2,10 +2,11 @@ import uuid
 from datetime import datetime, timezone
 from typing import Optional, Dict
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Depends
 from pydantic import BaseModel, EmailStr, Field
 
 from core.db import db
+from core.deps import current_user
 from core.ratelimit import enforce_support_rate
 from services.email import fire_admin_forward
 
@@ -139,4 +140,34 @@ async def submit_contact(req: ContactRequest, request: Request):
         ("Subject", record["subject"]),
         ("Message", record["message"]),
     ], reply_to=record["email"])
+    return {"status": "received", "reference_id": record["id"]}
+
+
+class AppealRequest(BaseModel):
+    field: str = Field(min_length=1, max_length=60)
+    text: str = Field(min_length=1, max_length=2000)
+    reason: str = Field(default="", max_length=500)
+    context: str = Field(default="", max_length=80)
+
+
+@router.post("/moderation/appeal")
+async def submit_appeal(req: AppealRequest, request: Request, user: dict = Depends(current_user)):
+    """A member flags a wrongly-rejected text entry for owner review. One-tap:
+    we store the rejected text, the moderation reason, and which field it came
+    from. Surfaces in the admin Inbox alongside messages/bug reports."""
+    await enforce_support_rate(request)
+    record = {
+        "id": str(uuid.uuid4()),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "user_id": user.get("user_id"),
+        "user_name": user.get("name"),
+        "user_email": user.get("email"),
+        "field": req.field.strip()[:60],
+        "text": req.text.strip()[:2000],
+        "reason": req.reason.strip()[:500],
+        "context": req.context.strip()[:80],
+        "read": False,
+        "archived": False,
+    }
+    await db.moderation_appeals.insert_one(dict(record))
     return {"status": "received", "reference_id": record["id"]}

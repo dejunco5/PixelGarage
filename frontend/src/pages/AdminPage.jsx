@@ -81,7 +81,7 @@ export default function AdminPage() {
   const ActiveTab = TAB_COMPONENTS[tab];
   // Merged DMCA/Messages/Bug badge — /admin/counts still returns the three
   // original keys, just summed here for the combined Inbox tab.
-  const badgeCounts = { ...counts, inbox: (counts.dmca || 0) + (counts.contact || 0) + (counts.bug || 0) };
+  const badgeCounts = { ...counts, inbox: (counts.dmca || 0) + (counts.contact || 0) + (counts.bug || 0) + (counts.appeal || 0) };
 
   return (
     <div data-testid="admin-page">

@@ -63,7 +63,7 @@ export default function ManualEntryForm({ image, ready, locationPayload, spotted
       <button data-testid="manual-save-btn" type="submit" disabled={!canSave} className="btn-primary-cozy flex w-full items-center justify-center gap-2 px-6 py-3.5 text-base disabled:cursor-not-allowed disabled:opacity-50">
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save details
       </button>
-      <FieldError testid="manual-details-error" message={err} className="justify-center text-center" />
+      <FieldError testid="manual-details-error" message={err} className="text-center" appeal={{ field: "details", text: [f.make, f.model, f.color, f.trim].filter(Boolean).join(" / "), context: "Vehicle details" }} />
       {!ready && <p className="-mt-2 text-center font-nunito text-xs text-muted-foreground">Add a photo and confirm image rights to save.</p>}
     </form>
   );

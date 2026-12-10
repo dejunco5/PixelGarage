@@ -37,7 +37,7 @@ export const TAB_GROUPS = [
 // Old bookmarks/links using the pre-merge tab id should still land somewhere sane.
 export const LEGACY_TAB_MAP = { dmca: "inbox", contact: "inbox", bug: "inbox" };
 
-export const INBOX_KIND_LABELS = { dmca: "DMCA", contact: "Message", bug: "Bug report" };
+export const INBOX_KIND_LABELS = { dmca: "DMCA", contact: "Message", bug: "Bug report", appeal: "Appeal" };
 
 // Human-friendly labels + tone for each security-event type.
 export const SECURITY_EVENTS = {
