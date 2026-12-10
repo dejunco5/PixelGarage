@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — Removed Emergent leftovers + integration health check
+- Removed the Emergent PostHog analytics/session-recording script from `frontend/public/index.html` (matches the cookie banner's no-trackers promise).
+- Uninstalled unused `emergentintegrations` (user-authorized); `litellm` kept. requirements.txt refrozen.
+- `EMERGENT_LLM_KEY` / `EMERGENT_PUSH_KEY` are platform-managed secrets: unused by code, can't be deleted from the app side.
+- Health check (all OK): MongoDB, Redis, R2, OpenAI moderation, Resend (domain notifications.pixelgarage.net verified), VAPID keys set, Gemini API reachable, OSM tiles + Nominatim, Open-Meteo, OSV.dev, news feeds (435 articles). Queued emails are only to the fake test address.
+
 ## 2026-12-11 — Artwork + recognition safety checks
 - `generate_sprite` now runs fail-closed OpenAI image moderation on the finished artwork at full resolution (`require_safe_artwork`); blocked/unavailable -> `ArtworkRejected`, render ends `failed` with `sprite_error`, nothing saved (scan + render/regenerate paths). Render toasts show the reason.
 - `moderate_recognition`: AI recognition text (make, model, trim, year, colour, livery, body style, confidence, description, photo description, generation, year range, rarity reason, hint) checked fail-closed (no appeal whitelist) before a scan job saves or a saved-photo re-scan updates; blocked -> scan error / 400, outage -> 503.
