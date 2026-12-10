@@ -8,7 +8,7 @@ import {
   Gift, Target, Crosshair, GitBranch, Dna, Forklift, Mountain,
   CalendarPlus, CalendarHeart, MapPinCheck, MapPinned,
   Flower, PartyPopper, Beer, Ghost, Clover, Sun, Gem, Wrench, ToyBrick,
-  Grid3x3, Droplet, Brush, Pencil, Scissors, Triangle, LayoutGrid, Wand2,
+  Grid3x3, Droplet, Brush, Pencil, Scissors, Triangle, LayoutGrid, Wand2, Ruler,
 } from "lucide-react";
 import { tierColor } from "@/lib/badges";
 
@@ -22,7 +22,7 @@ const ICONS = {
   Target, Crosshair, GitBranch, Dna, Forklift, Mountain,
   CalendarPlus, CalendarHeart, MapPinCheck, MapPinned,
   Flower, PartyPopper, Beer, Ghost, Clover, Sun, Gem, Wrench, ToyBrick,
-  Grid3x3, Droplet, Brush, Pencil, Scissors, Triangle, LayoutGrid, Wand2,
+  Grid3x3, Droplet, Brush, Pencil, Scissors, Triangle, LayoutGrid, Wand2, Ruler,
 };
 
 export function badgeIcon(name) {

@@ -1,8 +1,8 @@
 """Tests for the new art-style badges (iteration 25).
 
 Covers:
-- GET /api/badges returns 181 badges and includes the 14 new art-style ids
-- GET /api/profile badges_total == len(badges) == 181
+- GET /api/badges returns 182 badges and includes the new art-style ids
+- GET /api/profile badges_total == len(badges) == 182
 - A collected record with sprite_status='ok' + art_style='oil_painting' earns
   'first_art' and 'style_oil_painting' after a badge recompute (trigger via
   POST /api/garage/{id}/collect on a freshly-seeded uncollected spot).
@@ -27,14 +27,14 @@ MEMBER_PASS = "Mobile1234!"
 
 ART_STYLE_IDS = [
     "pixel_art", "watercolour", "comic_ink", "oil_painting", "synthwave",
-    "pencil_sketch", "papercraft", "low_poly", "pop_art", "custom",
+    "pencil_sketch", "papercraft", "low_poly", "pop_art", "blueprint", "custom",
 ]
 NEW_BADGE_IDS = (
     ["first_art"]
     + [f"style_{s}" for s in ART_STYLE_IDS]
     + ["styles_3", "styles_5", "styles_all"]
 )
-EXPECTED_BADGE_TOTAL = 181
+EXPECTED_BADGE_TOTAL = 182
 
 
 @pytest.fixture(scope="module")
@@ -146,6 +146,7 @@ def test_badges_catalogue_includes_14_new_art_style_badges(member_client):
     assert icons["style_papercraft"] == "Scissors"
     assert icons["style_low_poly"] == "Triangle"
     assert icons["style_pop_art"] == "LayoutGrid"
+    assert icons["style_blueprint"] == "Ruler"
     assert icons["style_custom"] == "Wand2"
 
 
@@ -204,19 +205,19 @@ def test_variety_milestone_5_styles(member_client):
     assert s5["progress"]["current"] >= 5
 
     s_all = _badge(prof, "styles_all")
-    assert s_all["progress"]["target"] == 10
-    if s_all["progress"]["current"] < 10:
+    assert s_all["progress"]["target"] == 11
+    if s_all["progress"]["current"] < 11:
         assert s_all["earned"] is False
 
 
-def test_variety_milestone_all_10_styles_including_custom(member_client):
-    # Add the remaining styles (pixel_art, papercraft, low_poly, pop_art, custom) to hit 10 distinct.
-    _earn_distinct_styles(member_client, ["pixel_art", "papercraft", "low_poly", "pop_art", "custom"])
+def test_variety_milestone_all_11_styles_including_custom(member_client):
+    # Add the remaining styles (pixel_art, papercraft, low_poly, pop_art, blueprint, custom) to hit 11 distinct.
+    _earn_distinct_styles(member_client, ["pixel_art", "papercraft", "low_poly", "pop_art", "blueprint", "custom"])
     prof = _profile(member_client)
     s_all = _badge(prof, "styles_all")
-    assert s_all["progress"]["target"] == 10
-    assert s_all["progress"]["current"] == 10, f"expected 10 distinct styles, got {s_all['progress']['current']}"
-    assert s_all["earned"] is True, "styles_all should be earned once all 10 styles are present"
+    assert s_all["progress"]["target"] == 11
+    assert s_all["progress"]["current"] == 11, f"expected 11 distinct styles, got {s_all['progress']['current']}"
+    assert s_all["earned"] is True, "styles_all should be earned once all 11 styles are present"
     # custom counts
     assert _badge(prof, "style_custom")["earned"] is True
 

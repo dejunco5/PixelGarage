@@ -140,6 +140,23 @@ STYLES = {
             "illustrated, NOT photographic — while keeping the vehicle's proportions and form clearly readable."
         ),
     },
+    "blueprint": {
+        "id": "blueprint",
+        "label": "Blueprint",
+        "noun": "technical blueprint illustration",
+        "short": "cyanotype blueprint art",
+        "persona": "a professional technical illustrator and draughtsman",
+        "bg_style": "cyanotype blueprint",
+        "style_clause": (
+            "Detailed cyanotype blueprint / engineering-draft style: crisp white and light-cyan line work on a "
+            "deep blueprint-blue drafting ground, fine construction lines, dimension arrows with measurement "
+            "callouts, leader-line annotations, a subtle drafting grid and a small corner title block. Draw the "
+            "vehicle as a precise technical schematic — a main 3/4 line drawing with, where they fit in the "
+            "margins, small secondary orthographic inset views (front / top) and exploded construction guides. "
+            "Flat, consistent line art, NOT photographic and with no realistic shading, while keeping the "
+            "vehicle's real proportions and form clearly readable."
+        ),
+    },
     "custom": {
         "id": "custom",
         "label": "Custom",

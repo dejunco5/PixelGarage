@@ -2,6 +2,11 @@
 
 # Changelog
 
+## 2026-12-10 — New art style: Blueprint (web + backend)
+- Added a 10th preset art style "Blueprint" (detailed cyanotype blueprint illustration: blue ground, white/cyan linework, dimension callouts, annotations, drafting grid, title block, multi-view) integrated like every other style: StylePicker tile, backend STYLES registry entry (styles.py) consumed generically by services/ai.py, and a badge.
+- Badges: added style_blueprint ("Draughtsman", Ruler icon, bronze); bumped Master of All Styles (styles_all) to "all 11 art styles" (target 11); catalogue 181→182. BadgeCard imports Ruler. Updated tests/test_iter25_art_style_badges.py constants.
+- Verified by testing agent (iteration_44): 8/8 backend tests pass, /api/badges=182 with style_blueprint, picker shows the Blueprint tile and it's selectable. Note: actual AI render output needs a member's own Gemini key (BYOK) — not run in tests.
+
 ## 2026-12-09 — Garage: Events tab + Types drawer (web)
 - Added an Events category to the Garage toggle (Vehicles / Routes / Events), showing the signed-in user's own hosted events via EventsPanel (scope="mine") with a search box and a faceted Type Filter & Sort — mirroring Vehicles/Routes. EventsPanel gained a `backTo` prop so the Garage event detail returns to /garage?tab=events.
 - Moved "Types" out of the toggle into a "Types" button on the Vehicles tab (next to Filter & Sort) that opens a bottom drawer containing TypeExplorer. "View all … in garage" closes the drawer, switches to Vehicles, and applies the type filter.

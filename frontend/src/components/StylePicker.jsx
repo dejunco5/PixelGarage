@@ -14,6 +14,7 @@ export const ART_STYLES = [
   { id: "papercraft", label: "Papercraft" },
   { id: "low_poly", label: "Low-Poly 3D" },
   { id: "pop_art", label: "Pop Art" },
+  { id: "blueprint", label: "Blueprint" },
   { id: "custom", label: "Custom", custom: true },
 ];
 
