@@ -64,6 +64,21 @@ const FINISHES = [
 const MAX_PROMPT = 200;
 const MODE_LABEL = Object.fromEntries(BG_MODES.map((m) => [m.key, m.label]));
 
+// Per-style default backdrop swatch + label. MUST mirror services/styles.py _DEFAULT_BG.
+// Styles absent here (e.g. custom) use the neutral studio grey.
+const STYLE_DEFAULT_BG = {
+  pixel_art: { swatch: "#78C3E8", label: "Sky blue" },
+  watercolour: { swatch: "#F5F1EA", label: "Cold-press paper" },
+  comic_ink: { swatch: "#F7F3E8", label: "Halftone white" },
+  oil_painting: { swatch: "#D7D0C4", label: "Canvas taupe" },
+  synthwave: { swatch: "#2B0C54", label: "Synth night" },
+  pencil_sketch: { swatch: "#F3F1EC", label: "Sketch paper" },
+  papercraft: { swatch: "#EFE7D6", label: "Cut-paper cream" },
+  low_poly: { swatch: "#DBE3EC", label: "Faceted mist" },
+  pop_art: { swatch: "#FFD400", label: "Pop yellow" },
+  blueprint: { swatch: "#0D2A6B", label: "Blueprint blue" },
+};
+
 const Chip = ({ active, onClick, children, testid }) => (
   <button
     type="button"
@@ -77,7 +92,7 @@ const Chip = ({ active, onClick, children, testid }) => (
   </button>
 );
 
-export default function BackgroundPicker({ value, onChange, hasStyleRef = false }) {
+export default function BackgroundPicker({ value, onChange, hasStyleRef = false, styleId = null }) {
   const [open, setOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(
@@ -149,8 +164,11 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false 
   const vibeLabel = (k) => VIBES.find((v) => v.key === k)?.label;
   const presetLabel = (p) => [settingLabel(p.setting), vibeLabel(p.vibe)].filter(Boolean).join(" · ");
 
+  const styleDefault = STYLE_DEFAULT_BG[styleId] || null;
+
   const summary =
-    MODE_LABEL[mode] + (finish === "duotone" ? " · Duotone" : finish === "card" ? " · Card" : "");
+    (mode === "default" && styleDefault ? `Default · ${styleDefault.label}` : MODE_LABEL[mode]) +
+    (finish === "duotone" ? " · Duotone" : finish === "card" ? " · Card" : "");
   const triggerStyle =
     mode === "color" ? { background: color }
     : mode === "gradient" ? { background: `linear-gradient(to bottom, ${gTop}, ${gBottom})` }
@@ -158,6 +176,7 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false 
     : mode === "custom" ? { background: "linear-gradient(135deg, #e2744f, #5823cd 130%)" }
     : mode === "photo" ? { background: "linear-gradient(135deg, #334155, #f59e0b 130%)" }
     : mode === "ref_scene" ? { background: "linear-gradient(135deg, #0f766e, #e2744f 130%)" }
+    : mode === "default" && styleDefault ? { background: styleDefault.swatch }
     : { background: "linear-gradient(180deg, #e9e9ee, #d7d7de)" };
 
   const body = (
@@ -180,7 +199,16 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false 
           </TabsList>
 
           <TabsContent value="default" className="mt-4">
-            <p className="font-nunito text-xs text-muted-foreground">The classic neutral studio background.</p>
+            {styleDefault ? (
+              <div className="flex items-center gap-3">
+                <span className="h-8 w-8 shrink-0 rounded-lg border-2 border-border" style={{ background: styleDefault.swatch }} />
+                <p className="font-nunito text-xs text-muted-foreground">
+                  The default <span className="font-semibold text-foreground">{styleDefault.label}</span> background for this art style — a clean, style-matched backdrop.
+                </p>
+              </div>
+            ) : (
+              <p className="font-nunito text-xs text-muted-foreground">The classic neutral studio background.</p>
+            )}
           </TabsContent>
 
           <TabsContent value="color" className="mt-4">

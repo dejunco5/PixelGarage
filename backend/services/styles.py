@@ -170,6 +170,36 @@ STYLES = {
     },
 }
 
+# Per-style DEFAULT background. When the member leaves the background on "Default",
+# the render uses this style-appropriate flat backdrop instead of neutral grey.
+# `swatch` is the representative colour (mirrored on the frontend in BackgroundPicker);
+# `clause` is a flat, even, NON-scene fill described in the style's own idiom.
+# Styles without an entry (e.g. custom) keep the neutral studio grey.
+_DEFAULT_BG = {
+    "pixel_art": {"swatch": "#78C3E8", "label": "Sky blue",
+                  "clause": "a flat solid sky-blue field (around #78C3E8)"},
+    "watercolour": {"swatch": "#F5F1EA", "label": "Cold-press paper",
+                    "clause": "a soft off-white cold-press watercolour-paper wash with barely-there paper texture"},
+    "comic_ink": {"swatch": "#F7F3E8", "label": "Halftone white",
+                  "clause": "a clean off-white comic-page backdrop with a faint, even halftone dot pattern"},
+    "oil_painting": {"swatch": "#D7D0C4", "label": "Canvas taupe",
+                     "clause": "a warm neutral primed-canvas tone (taupe, around #D7D0C4) with subtle canvas texture"},
+    "synthwave": {"swatch": "#2B0C54", "label": "Synth night",
+                  "clause": "a deep purple synthwave night (around #2B0C54) with a faint neon perspective grid"},
+    "pencil_sketch": {"swatch": "#F3F1EC", "label": "Sketch paper",
+                      "clause": "plain off-white sketch paper with a faint tooth"},
+    "papercraft": {"swatch": "#EFE7D6", "label": "Cut-paper cream",
+                   "clause": "a flat cut-paper backdrop in warm construction-paper cream (around #EFE7D6)"},
+    "low_poly": {"swatch": "#DBE3EC", "label": "Faceted mist",
+                 "clause": "a soft single-tone pale backdrop (around #DBE3EC) broken into faint low-poly facets"},
+    "pop_art": {"swatch": "#FFD400", "label": "Pop yellow",
+                "clause": "a bold flat pop-art yellow field (#FFD400) with a subtle, even halftone dot pattern"},
+    "blueprint": {"swatch": "#0D2A6B", "label": "Blueprint blue",
+                  "clause": "a flat blueprint-blue field (around #0D2A6B) overlaid with a faint, even white/cyan drafting grid"},
+}
+for _sid, _dbg in _DEFAULT_BG.items():
+    STYLES[_sid]["default_bg"] = _dbg
+
 STYLE_IDS = tuple(STYLES.keys())
 
 

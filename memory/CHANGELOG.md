@@ -2,6 +2,13 @@
 
 # Changelog
 
+## 2026-12-10 — Per-style default backgrounds (web + backend)
+- The "Default" artwork background is now style-specific instead of always neutral grey. Each of the 10 preset art styles has a themed flat (non-scene) default backdrop in its own idiom; Custom keeps neutral grey.
+  - pixel_art sky blue, watercolour cold-press paper, comic_ink halftone white, oil_painting canvas taupe, synthwave synth night, pencil_sketch sketch paper, papercraft cut-paper cream, low_poly faceted mist, pop_art pop yellow, blueprint blueprint-blue + faint drafting grid.
+- Backend: services/styles.py `_DEFAULT_BG` attaches `default_bg` (swatch/label/clause) per style; backgrounds.build_background_clause takes an optional 4th arg `default_bg` and uses it in the `default` branch (else neutral grey); ai.py passes `st.get('default_bg')`. Computed at render time — existing artworks unaffected; only future default renders change.
+- Frontend: BackgroundPicker gained a `styleId` prop + STYLE_DEFAULT_BG map (mirrors backend); the Default tab, trigger swatch and summary ("Default · <label>") now reflect the selected style. Threaded styleId from RenderStep, SpriteControls and VehicleInfoOverlay.
+- Verified by testing agent (iteration_45): 50/50 backend tests pass; picker summary live-updates per style. Actual rendered output needs a member Gemini key (BYOK), not run in tests.
+
 ## 2026-12-10 — New art style: Blueprint (web + backend)
 - Added a 10th preset art style "Blueprint" (detailed cyanotype blueprint illustration: blue ground, white/cyan linework, dimension callouts, annotations, drafting grid, title block, multi-view) integrated like every other style: StylePicker tile, backend STYLES registry entry (styles.py) consumed generically by services/ai.py, and a badge.
 - Badges: added style_blueprint ("Draughtsman", Ruler icon, bronze); bumped Master of All Styles (styles_all) to "all 11 art styles" (target 11); catalogue 181→182. BadgeCard imports Ruler. Updated tests/test_iter25_art_style_badges.py constants.

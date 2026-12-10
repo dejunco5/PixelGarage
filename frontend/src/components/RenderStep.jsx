@@ -84,7 +84,7 @@ export default function RenderStep({
                     paletteSource={paletteSource}
                     onPaletteSourceChange={setPaletteSource}
                   />
-                  <BackgroundPicker value={background} onChange={setBackground} hasStyleRef={!!styleRef} />
+                  <BackgroundPicker value={background} onChange={setBackground} hasStyleRef={!!styleRef} styleId={artStyle} />
                 </>
               )}
               <MakeSpriteButton

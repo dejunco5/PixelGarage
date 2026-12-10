@@ -237,9 +237,11 @@ def validate_background(bg):
     return result
 
 
-def build_background_clause(vt: str, bg: dict, style_bg: str = "cel-shaded pixel-art") -> tuple[str, str]:
+def build_background_clause(vt: str, bg: dict, style_bg: str = "cel-shaded pixel-art", default_bg: dict | None = None) -> tuple[str, str]:
     """Return (framing_clause, background_clause) for the sprite prompt given a
-    validated background config. `vt` is the lowercase vehicle type word."""
+    validated background config. `vt` is the lowercase vehicle type word.
+    `default_bg` is the style's optional per-style default backdrop (see
+    services/styles.py); when present it replaces the neutral-grey default."""
     mode = (bg or {}).get("mode", "default")
 
     default_framing = (
@@ -337,6 +339,13 @@ def build_background_clause(vt: str, bg: dict, style_bg: str = "cel-shaded pixel
         return framing, clause
 
     # default
+    if default_bg and default_bg.get("clause"):
+        clause = (
+            f"Fill the entire background, edge to edge, with {default_bg['clause']} — a clean, even, "
+            f"stylised backdrop (NOT a real-world scene, location, horizon or ground line). Add a subtle "
+            f"soft drop shadow beneath the {vt} and a gentle vignette so the subject stays clearly distinguishable."
+        )
+        return default_framing, clause
     clause = (
         f"Place the {vt} on a COMPLETELY FLAT, UNIFORM, SOLID plain studio background in a single "
         f"even neutral light-grey colour — no gradient, texture, pattern, scenery, ground line, "

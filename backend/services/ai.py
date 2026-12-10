@@ -660,7 +660,7 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
     vtype = car.get("vehicle_type", "") or "vehicle"
     vt = vtype.lower()
     descriptor = f"{car.get('year','')} {car.get('color','')} {car.get('make','')} {car.get('model','')}".strip()
-    framing_clause, background_clause = build_background_clause(vt, background or {"mode": "default"}, st["bg_style"])
+    framing_clause, background_clause = build_background_clause(vt, background or {"mode": "default"}, st["bg_style"], st.get("default_bg"))
 
     # 'Scene from reference' background: recreate the reference image's SETTING
     # (described in words) and redraw it in the art style — mirrors "From Photo".

@@ -188,7 +188,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
           <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-2">
             <StylePicker value={style} onChange={setStyle} idPrefix="regen-style" styleRef={styleRef} onStyleRefChange={setStyleRef} stylePrompt={stylePrompt} onStylePromptChange={setStylePrompt} renderMode={renderMode} onRenderModeChange={setRenderMode} strength={strength} onStrengthChange={setStrength} paletteSource={paletteSource} onPaletteSourceChange={setPaletteSource} />
             <div className="mt-6">
-              <BackgroundPicker value={bg} onChange={setBg} hasStyleRef={!!styleRef} />
+              <BackgroundPicker value={bg} onChange={setBg} hasStyleRef={!!styleRef} styleId={style} />
             </div>
             <div className="mt-6">
               <label htmlFor="sprite-hint" className="mb-2 flex items-center gap-2 font-fredoka text-sm font-semibold text-foreground">
