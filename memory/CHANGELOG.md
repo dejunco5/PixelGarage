@@ -2,6 +2,14 @@
 
 # Changelog
 
+## 2026-12-10 — Background picker revamp (web + backend)
+- Gradient mode: added a live preview bar to the right of the colour picker.
+- Removed the Finish section entirely (none/duotone/card no longer offered or sent).
+- Scenes: removed the Popular preset-pair section (kept Surprise me); removed the More options (time-of-day/weather) section.
+- Per-art-style scene presets: Setting and Vibe chips are now a curated subset per style (STYLE_SCENE map in BackgroundPicker). Surprise me picks from the style's curated set. Custom shows the full list.
+- Blueprint: backgrounds are disabled — the picker shows a locked explanatory note instead of the Customize trigger, and ai.py forces Blueprint renders to its own default backdrop regardless of any background value submitted.
+- All scene keys remain valid server-side; omitted finish/tod/weather simply default off. Verified via DOM assertions (gradient preview present; finish/popular/more-options/tod counts 0; 5 curated settings) and a backend prompt-assembly check (blueprint ignores scene input; pixel_art still honours scenes).
+
 ## 2026-12-10 — Per-style default backgrounds (web + backend)
 - The "Default" artwork background is now style-specific instead of always neutral grey. Each of the 10 preset art styles has a themed flat (non-scene) default backdrop in its own idiom; Custom keeps neutral grey.
   - pixel_art sky blue, watercolour cold-press paper, comic_ink halftone white, oil_painting canvas taupe, synthwave synth night, pencil_sketch sketch paper, papercraft cut-paper cream, low_poly faceted mist, pop_art pop yellow, blueprint blueprint-blue + faint drafting grid.
