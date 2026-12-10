@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-11 — Live security keys rotated
+- User saved fresh live values (generated via Admin -> System -> Key generator) for SECRET_KEY, MFA_RECOVERY_PEPPER, BYOK_FERNET_KEY, MFA_FERNET_KEY, BACKUP_ENCRYPTION_KEY, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY. Preview values untouched (preview .env not modified; preview login + Fernet keys verified). Do NOT rotate these again once production has members.
+
+## 2026-12-11 — Preview files in their own R2 folder + browser key generator
+- services/storage.py: preview writes under `pixelgarage-preview/`, production stays `pixelgarage/` (same shared bucket). `APP_PREFIXES` / `app_prefix_of()` let preview still read/delete legacy `pixelgarage/` objects (media route, delete filter, account purge, avatar replacement).
+- Admin -> System: new "Key generator" card (pages/admin/KeyGenerator.jsx) creates SECRET_KEY, MFA_RECOVERY_PEPPER, BYOK/MFA/BACKUP Fernet keys and a VAPID pair entirely in the browser (WebCrypto); copy buttons with select-to-copy fallback. Verified formats (Fernet round-trip, VAPID pair via py_vapid).
+- Next: user pastes these into the LIVE slots only (preview values unchanged), before production has data.
+
 ## 2026-12-11 — Deep links + production-DB readiness
 - NavigationManager: /support, /terms and /confirm-email-change open directly on a fresh browser session (no forced /home redirect).
 - Redis (shared by preview + production) is now namespaced per environment: every cache/rate-gate/semaphore key is prefixed with `<APP_URL host>|<DB_NAME>:` (core/cache.py `_ns`), so preview data can't leak into production caches.

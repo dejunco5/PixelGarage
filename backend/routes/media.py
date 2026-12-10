@@ -3,7 +3,7 @@ from collections import OrderedDict
 
 from fastapi import APIRouter, HTTPException, Header, Response
 
-from services.storage import _get, APP_NAME
+from services.storage import _get, app_prefix_of
 from core.executors import run_io
 
 router = APIRouter()
@@ -55,10 +55,11 @@ async def media(path: str, if_none_match: str = Header(None)):
     """PUBLIC image proxy. Paths are content-immutable, so responses get an ETag
     and a one-day cache; revalidation (304) still confirms the object exists, so
     deleted photos stop being served. Only serves objects under this app's prefix."""
-    if not path.startswith(APP_NAME + "/") or ".." in path:
+    prefix = app_prefix_of(path)
+    if not prefix or ".." in path:
         raise HTTPException(status_code=404, detail="Not found")
     # Public images only; private files (e.g. data exports) are never served here.
-    if path[len(APP_NAME) + 1:].split("/", 1)[0] not in _PUBLIC_CATS:
+    if path[len(prefix) + 1:].split("/", 1)[0] not in _PUBLIC_CATS:
         raise HTTPException(status_code=404, detail="Not found")
 
     etag = '"' + hashlib.sha1(path.encode(), usedforsecurity=False).hexdigest() + '"'

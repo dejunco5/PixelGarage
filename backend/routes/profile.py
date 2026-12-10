@@ -290,9 +290,10 @@ async def update_profile(req: ProfileUpdate, user: dict = Depends(current_user))
         # Remove the replaced avatar file — only if it was this user's own upload.
         old_pic = user.get("picture")
         if "picture" in updates and old_pic and old_pic != updates["picture"]:
-            from services.storage import path_from_value, delete_values
+            from services.storage import path_from_value, delete_values, app_prefix_of
             old_path = path_from_value(old_pic) or ""
-            if old_path.startswith(f"pixelgarage/avatars/{user['user_id']}/"):
+            prefix = app_prefix_of(old_path)
+            if prefix and old_path.startswith(f"{prefix}/avatars/{user['user_id']}/"):
                 await delete_values([old_pic])
 
     fresh = await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0, "password_hash": 0})

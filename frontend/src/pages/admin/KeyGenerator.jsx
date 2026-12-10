@@ -28,8 +28,14 @@ export default function KeyGenerator() {
   const [keys, setKeys] = useState(null);
   const make = async () => setKeys(await generateKeys());
   const copy = async (name, value) => {
-    await navigator.clipboard.writeText(value);
-    toast.success(`${name} copied`);
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success(`${name} copied`);
+    } catch {
+      const el = document.querySelector(`[data-testid="admin-key-${name}"]`);
+      if (el) window.getSelection()?.selectAllChildren(el);
+      toast.error("Couldn't copy automatically — the key is selected, copy it by hand");
+    }
   };
   return (
     <div data-testid="admin-key-generator" className="rounded-xl border-2 border-border bg-card p-4">
@@ -49,7 +55,7 @@ export default function KeyGenerator() {
           {keys.map(([name, value]) => (
             <li key={name} className="flex items-center gap-2">
               <span className="w-48 shrink-0 font-mono text-[11px] font-semibold text-foreground">{name}</span>
-              <code data-testid={`admin-key-${name}`} className="min-w-0 flex-1 truncate rounded bg-muted px-2 py-1 font-mono text-[11px]">{value}</code>
+              <code data-testid={`admin-key-${name}`} className="min-w-0 flex-1 select-all break-all rounded bg-muted px-2 py-1 font-mono text-[11px]">{value}</code>
               <button data-testid={`admin-key-copy-${name}`} onClick={() => copy(name, value)} className="btn-ghost-cozy p-1.5" aria-label={`Copy ${name}`}>
                 <Copy className="h-3.5 w-3.5" />
               </button>

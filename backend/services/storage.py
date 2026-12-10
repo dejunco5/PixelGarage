@@ -46,6 +46,13 @@ STORAGE_REGION = os.environ.get("STORAGE_REGION", "auto")
 from core.config import IS_LOCAL_DEV
 # Preview shares the production R2 bucket, so its files live in their own top-level folder.
 APP_NAME = "pixelgarage-preview" if IS_LOCAL_DEV else "pixelgarage"
+# Folders this environment may read/delete: its own, plus the legacy shared one in preview.
+APP_PREFIXES = tuple(dict.fromkeys((APP_NAME, "pixelgarage")))
+
+
+def app_prefix_of(path: str):
+    """The app folder a stored path lives in, or None if it isn't one of ours."""
+    return next((p for p in APP_PREFIXES if path.startswith(p + "/")), None)
 MEDIA_ROUTE = "/api/media/"
 
 _MIME_EXT = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
@@ -116,7 +123,7 @@ def _get(path):
 
 def _delete_keys(keys):
     """Delete keys; returns the keys R2 failed to delete (empty list = all gone)."""
-    keys = [k for k in dict.fromkeys(keys) if k and k.startswith(APP_NAME + "/")]
+    keys = [k for k in dict.fromkeys(keys) if k and app_prefix_of(k)]
     from routes.media import evict
     failed = []
     for i in range(0, len(keys), 1000):
@@ -146,9 +153,10 @@ def delete_user_media_sync(user_id):
     """Remove every object filed under a user's per-user prefixes."""
     keys = []
     paginator = _get_client().get_paginator("list_objects_v2")
-    for cat in USER_MEDIA_CATS:
-        for page in paginator.paginate(Bucket=STORAGE_BUCKET, Prefix=f"{APP_NAME}/{cat}/{user_id}/"):
-            keys += [o["Key"] for o in page.get("Contents", []) or []]
+    for root in APP_PREFIXES:
+        for cat in USER_MEDIA_CATS:
+            for page in paginator.paginate(Bucket=STORAGE_BUCKET, Prefix=f"{root}/{cat}/{user_id}/"):
+                keys += [o["Key"] for o in page.get("Contents", []) or []]
     return _delete_keys(keys)
 
 
@@ -281,7 +289,7 @@ def path_from_value(value):
         return None
     if value.startswith(MEDIA_ROUTE):
         return value[len(MEDIA_ROUTE):]
-    if value.startswith(APP_NAME + "/"):
+    if app_prefix_of(value):
         return value
     return None
 
@@ -300,7 +308,7 @@ def store_value_sync(prefix, value):
     if not value or not isinstance(value, str):
         return value
     if value.startswith("data:") or not (
-        value.startswith("http") or value.startswith(MEDIA_ROUTE) or value.startswith(APP_NAME + "/")
+        value.startswith("http") or value.startswith(MEDIA_ROUTE) or app_prefix_of(value)
     ):
         data, mime = _parse_data_url(value)
         # SEC-002: trust the bytes, not the client's declared MIME label.
