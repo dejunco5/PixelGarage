@@ -2,6 +2,13 @@
 
 # Changelog
 
+## 2026-12-10 — Restore-from-appeal + appeal outcome notice (web + backend)
+- **Approve & allow:** admin can approve an appeal from the Inbox → the exact rejected text is added to a `moderation_whitelist` (normalized trim/case/whitespace, hashed) that is checked at the top of `moderate_user_text`/`moderate_scene_prompt`/`moderate_style_prompt`, so the member (and anyone) can resubmit that exact text. Per-exact-text scope — other unsafe text stays blocked. **Dismiss** resolves without whitelisting.
+- **Outcome notice:** approving or dismissing creates a `moderation` notification for the member ("Appeal approved — you can resubmit it now" / "Appeal reviewed — stays blocked, please edit").
+- Admin Inbox appeal cards gain "Approve & allow" / "Dismiss" buttons and an Approved/Dismissed outcome badge; resolving refreshes the Inbox badge.
+- Backend: `POST /admin/appeal/approve` + `/dismiss` (`_resolve_appeal`), `services.ai.is_whitelisted/add_to_whitelist`.
+- Verified by testing agent: backend 12/12 (incl. per-exact-text scoping + normalization + notifications), frontend E2E (approve resolves card, badge drops, outcome badge in archived view).
+
 ## 2026-12-10 — Appeal path for rejected text (web + backend)
 Members can now flag a wrongly-rejected entry for owner review (one-tap; reviewed in the admin Inbox only — no email, no member note).
 - Frontend: `FieldError` gains an optional `appeal` prop — when a rejection shows, a "Think this is a mistake? Request a review" button appears, posts the rejected text + reason + field, and swaps to a "Thanks — sent for review." acknowledgement. Wired into every moderated form (profile, route save, event, manual entry, scan result + corrections, render button, regenerate drawer, route notes).

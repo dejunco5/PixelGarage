@@ -934,6 +934,39 @@ async def read_all_appeal(_: dict = Depends(require_admin)):
     return {"updated": r.modified_count}
 
 
+async def _resolve_appeal(appeal_id: str, outcome: str, admin: dict):
+    from datetime import datetime, timezone
+    doc = await db.moderation_appeals.find_one({"id": appeal_id}, {"_id": 0})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Appeal not found.")
+    now_iso = datetime.now(timezone.utc).isoformat()
+    if outcome == "approved":
+        from services.ai import add_to_whitelist
+        await add_to_whitelist(doc.get("text", ""), doc.get("field", ""), admin.get("user_id"))
+    await db.moderation_appeals.update_one(
+        {"id": appeal_id},
+        {"$set": {"outcome": outcome, "reviewed_at": now_iso, "read": True, "archived": True}},
+    )
+    from services.notifications import notify
+    where = doc.get("context") or "entry"
+    if outcome == "approved":
+        title, body, icon = ("Appeal approved", f"Your {where} was reviewed and approved — you can resubmit it now.", "Sparkles")
+    else:
+        title, body, icon = ("Appeal reviewed", f"We reviewed your {where}. It stays blocked for now — please edit and try again.", "Bell")
+    await notify(doc.get("user_id"), "moderation", title, body, icon, dedupe_key=f"appeal_{appeal_id}")
+    return await db.moderation_appeals.find_one({"id": appeal_id}, {"_id": 0})
+
+
+@router.post("/admin/appeal/approve")
+async def approve_appeal(req: ItemUpdate, admin: dict = Depends(require_admin)):
+    return await _resolve_appeal(req.id, "approved", admin)
+
+
+@router.post("/admin/appeal/dismiss")
+async def dismiss_appeal(req: ItemUpdate, admin: dict = Depends(require_admin)):
+    return await _resolve_appeal(req.id, "dismissed", admin)
+
+
 @router.get("/admin/dmca")
 async def list_dmca(archived: bool = False, _: dict = Depends(require_admin)):
     q = {"archived": True} if archived else {"archived": {"$ne": True}}

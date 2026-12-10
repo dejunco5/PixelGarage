@@ -379,6 +379,45 @@ def moderation_error(field: str, message: str, code: str = "moderation_rejected"
     )
 
 
+def _wl_hash(text: str) -> str:
+    """Normalise (trim, collapse whitespace, lowercase) then hash — so a whitelist
+    entry matches the exact approved text regardless of incidental spacing/case."""
+    import hashlib
+    norm = re.sub(r"\s+", " ", (text or "").strip().lower())
+    return hashlib.sha256(norm.encode("utf-8")).hexdigest()
+
+
+async def is_whitelisted(text: str) -> bool:
+    """Has an admin approved this exact text via an appeal? If so, skip moderation."""
+    text = (text or "").strip()
+    if not text:
+        return False
+    try:
+        from core.db import db
+        doc = await db.moderation_whitelist.find_one({"hash": _wl_hash(text)}, {"_id": 1})
+        return doc is not None
+    except Exception as e:
+        logger.error(f"Whitelist lookup failed (treating as not whitelisted): {e}")
+        return False
+
+
+async def add_to_whitelist(text: str, field: str = "", approved_by: str = None) -> None:
+    """Approve an exact piece of text (from an appeal) so it passes moderation."""
+    text = (text or "").strip()
+    if not text:
+        return
+    from core.db import db
+    from datetime import datetime, timezone
+    await db.moderation_whitelist.update_one(
+        {"hash": _wl_hash(text)},
+        {"$setOnInsert": {
+            "hash": _wl_hash(text), "text": text[:2000], "field": (field or "")[:60],
+            "approved_by": approved_by, "created_at": datetime.now(timezone.utc).isoformat(),
+        }},
+        upsert=True,
+    )
+
+
 async def _openai_moderation_flagged(text: str) -> tuple[bool, str]:
     """Safety check via OpenAI's free moderation endpoint (omni-moderation).
     Returns (flagged, user_reason). Raises ModerationUnavailable on any provider
@@ -488,6 +527,8 @@ async def moderate_user_text(text: str, reject_message: str) -> tuple[bool, str]
     text = (text or "").strip()
     if not text:
         return True, ""
+    if await is_whitelisted(text):
+        return True, ""
     try:
         flagged, _ = await _openai_moderation_flagged(text)
     except ModerationUnavailable:
@@ -511,6 +552,8 @@ async def moderate_scene_prompt(text: str, api_key: Optional[str] = None) -> tup
     it can't run; the RELEVANCE layer (not a safety gate) fails open on error."""
     text = (text or "").strip()
     if not text:
+        return True, ""
+    if await is_whitelisted(text):
         return True, ""
     try:
         flagged, reason = await _openai_moderation_flagged(text)
@@ -558,6 +601,8 @@ async def moderate_style_prompt(text: str, api_key: Optional[str] = None) -> tup
     SAFETY layer FAILS CLOSED; the RELEVANCE layer (not a safety gate) fails open."""
     text = (text or "").strip()
     if not text:
+        return True, ""
+    if await is_whitelisted(text):
         return True, ""
     try:
         flagged, reason = await _openai_moderation_flagged(text)

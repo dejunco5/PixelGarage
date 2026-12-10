@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { toast } from "sonner";
+import api from "@/lib/api";
 import { InboxToolbar, ItemActions, useInbox, Badge, CATEGORY_LABELS, INBOX_KIND_LABELS } from "./shared";
 
 const TYPE_FILTERS = [
@@ -97,6 +99,20 @@ function BugCard({ b, onChanged }) {
 }
 
 function AppealCard({ a, onChanged }) {
+  const [busy, setBusy] = useState(false);
+  const resolve = async (action) => {
+    setBusy(true);
+    try {
+      const { data } = await api.post(`/admin/appeal/${action}`, { id: a.id });
+      onChanged(data);
+      window.dispatchEvent(new Event("admin:refresh-counts"));
+      toast.success(action === "approve" ? "Approved — this text can now be resubmitted" : "Appeal dismissed");
+    } catch {
+      toast.error("Couldn't update the appeal.");
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <div
       key={a.id}
@@ -107,6 +123,8 @@ function AppealCard({ a, onChanged }) {
         {!a.read && <Badge tone="primary">New</Badge>}
         <Badge tone="muted">{INBOX_KIND_LABELS.appeal}</Badge>
         {a.context && <Badge tone="secondary">{a.context}</Badge>}
+        {a.outcome === "approved" && <Badge tone="primary">Approved</Badge>}
+        {a.outcome === "dismissed" && <Badge tone="muted">Dismissed</Badge>}
         <span className="font-nunito text-xs text-muted-foreground">{a.created_at ? new Date(a.created_at).toLocaleString() : ""}</span>
       </div>
       <p className="font-nunito text-xs text-muted-foreground">
@@ -117,7 +135,29 @@ function AppealCard({ a, onChanged }) {
         <p className="whitespace-pre-line break-words font-nunito text-sm text-foreground">{a.text}</p>
       </div>
       {a.reason && <p className="mt-2 font-nunito text-sm text-muted-foreground"><strong>Reason shown:</strong> {a.reason}</p>}
-      <div className="mt-3 border-t-2 border-dashed border-border pt-3">
+      <div className="mt-3 flex flex-wrap items-center gap-2 border-t-2 border-dashed border-border pt-3">
+        {!a.outcome && (
+          <>
+            <button
+              type="button"
+              data-testid={`admin-appeal-approve-${a.id}`}
+              disabled={busy}
+              onClick={() => resolve("approve")}
+              className="rounded-lg border-2 border-b-4 border-primary/60 bg-primary px-3 py-1.5 font-fredoka text-xs font-semibold text-primary-foreground transition-transform active:translate-y-0.5 active:border-b-2 disabled:opacity-60"
+            >
+              Approve &amp; allow
+            </button>
+            <button
+              type="button"
+              data-testid={`admin-appeal-dismiss-${a.id}`}
+              disabled={busy}
+              onClick={() => resolve("dismiss")}
+              className="rounded-lg border-2 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted disabled:opacity-60"
+            >
+              Dismiss
+            </button>
+          </>
+        )}
         <ItemActions item={a} kind="appeal" onChanged={onChanged} />
       </div>
     </div>
