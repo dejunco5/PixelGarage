@@ -45,6 +45,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
   useEffect(() => () => { alive.current = false; clearTimeout(timer.current); }, []);
 
   const hasRef = !!styleRef;
+  const promptMissing = style === "custom" && !hasRef && !stylePrompt.trim();
   const refScene = hasRef && bg?.mode === "ref_scene";
   const steps = ["preparing", hasRef && "reading_style", refScene && "reading_scene", "painting", "finishing"].filter(Boolean);
 
@@ -222,7 +223,9 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
               type="button"
               data-testid="regenerate-confirm-btn"
               onClick={regenerate}
-              className="btn-primary-cozy flex flex-1 items-center justify-center gap-2 px-4 py-3 text-sm"
+              disabled={promptMissing}
+              title={promptMissing ? "Name an artist or movement in the box first" : undefined}
+              className="btn-primary-cozy flex flex-1 items-center justify-center gap-2 px-4 py-3 text-sm disabled:opacity-60"
             >
               <Wand2 className="h-4 w-4" /> Regenerate
             </button>

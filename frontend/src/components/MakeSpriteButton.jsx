@@ -27,6 +27,7 @@ export default function MakeSpriteButton({
   // the reference-reading steps only exist when a style reference / reference
   // scene are actually used.
   const hasRef = !!styleRef;
+  const promptMissing = style === "custom" && !hasRef && !(stylePrompt && stylePrompt.trim());
   const refScene = hasRef && background?.mode === "ref_scene";
   const steps = [
     "preparing",
@@ -135,7 +136,8 @@ export default function MakeSpriteButton({
     <button
       data-testid={testid || "info-make-sprite-btn"}
       onClick={start}
-      disabled={busy}
+      disabled={busy || promptMissing}
+      title={promptMissing ? "Name an artist or movement in the box first" : undefined}
       className={className || "flex items-center gap-1.5 rounded-full border-2 border-b-4 border-primary/60 bg-primary px-4 py-1.5 font-fredoka text-xs font-semibold text-primary-foreground transition-transform duration-150 hover:brightness-105 active:translate-y-1 active:border-b-2 disabled:opacity-70"}
     >
       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}

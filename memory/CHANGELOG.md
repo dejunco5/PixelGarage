@@ -2,6 +2,10 @@
 
 # Changelog
 
+## 2026-12-10 — Render/background validation sense-checks (web)
+- Render button is now disabled when the art style is "Name an artist or movement" (custom, no reference) but the prompt box is empty — applied to MakeSpriteButton (capture RenderStep + vehicle overlay) and SpriteControls' Regenerate confirm button. Enables once text is entered.
+- Closing the background window with Custom selected but no text entered now falls back to the style's Default (handleOpenChange in BackgroundPicker).
+
 ## 2026-12-10 — Background picker: previews + AI Surprise (web + backend)
 - Color tab: added a live swatch preview beside the colour picker (same-row layout as gradient).
 - Scenes tab: removed the random "Surprise me" button.

@@ -184,6 +184,12 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false,
     }
   };
 
+  const handleOpenChange = (o) => {
+    // Closing on an empty Custom prompt is meaningless — revert to Default.
+    if (!o && mode === "custom" && !prompt.trim()) setMode("default");
+    setOpen(o);
+  };
+
   const summary =
     (mode === "default" && styleDefault ? `Default · ${styleDefault.label}` : MODE_LABEL[mode]);
   const triggerStyle =
@@ -406,7 +412,7 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false,
     <div data-testid="background-picker">
       {trigger}
       {isDesktop ? (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={handleOpenChange}>
           <DialogContent className="flex max-h-[85vh] max-w-2xl flex-col gap-0 overflow-hidden p-0" data-testid="background-overlay">
             <DialogHeader className="px-6 pb-4 pt-6">
               <DialogTitle className="font-fredoka">Artwork background</DialogTitle>
@@ -416,7 +422,7 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false,
           </DialogContent>
         </Dialog>
       ) : (
-        <Drawer open={open} onOpenChange={setOpen}>
+        <Drawer open={open} onOpenChange={handleOpenChange}>
           <DrawerContent className="max-h-[92vh]" data-testid="background-overlay">
             <DrawerHeader><DrawerTitle className="font-fredoka">Artwork background</DrawerTitle>
               <DrawerDescription className="sr-only">Choose the background for your generated artwork.</DrawerDescription>
