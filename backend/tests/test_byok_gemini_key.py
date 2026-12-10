@@ -15,14 +15,10 @@ documented degrade-safely behavior.
 """
 import os
 import uuid
-import base64
-import io
-from datetime import datetime, timezone
 
 import pytest
 import requests
 from pymongo import MongoClient
-from PIL import Image
 
 from conftest import register_and_verify, login_session, _run, _cleanup_user
 from services.byok import ByokService, validate_gemini_key
@@ -47,25 +43,6 @@ def fresh_user():
     s = login_session(email)
     yield s, s.user_id, email
     _run(_cleanup_user(email))
-
-
-def tiny_png_b64() -> str:
-    img = Image.new("RGB", (8, 8), (90, 140, 200))
-    buf = io.BytesIO()
-    img.save(buf, format="JPEG", quality=60)
-    return base64.b64encode(buf.getvalue()).decode()
-
-
-def _seed_scan_events(mongo, user_id: str, count: int):
-    now = datetime.now(timezone.utc)
-    docs = [{
-        "user_id": user_id,
-        "created_at": now.isoformat(),
-        "ts": now,
-        "job_id": f"seed_{user_id}_{i}",
-    } for i in range(count)]
-    if docs:
-        mongo.scan_events.insert_many(docs)
 
 
 # --------- Fernet round-trip (self-contained, no env dependency) ---------
