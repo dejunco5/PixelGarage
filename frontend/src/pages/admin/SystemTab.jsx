@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { Server, Database, Mail, Activity, AlertTriangle, RefreshCw, Loader2, ShieldAlert, Gauge, Boxes, CheckCircle2, XCircle, AlertCircle, CircleDashed, CircleDot, HardDrive } from "lucide-react";
 import api from "@/lib/api";
 import { Badge } from "./shared";
+import KeyGenerator from "./KeyGenerator";
 
 const CAT_DOT = ["bg-primary", "bg-sky-500", "bg-emerald-500", "bg-amber-500", "bg-violet-500", "bg-rose-500", "bg-teal-500", "bg-orange-500"];
 
@@ -111,6 +112,7 @@ export default function SystemTab() {
 
   return (
         <div data-testid="admin-system-panel" className="space-y-6">
+          <KeyGenerator />
           {!health ? (
             <div className="flex h-40 items-center justify-center">
               <Loader2 className="h-6 w-6 animate-spin text-primary" />

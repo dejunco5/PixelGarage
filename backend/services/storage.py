@@ -43,7 +43,9 @@ STORAGE_ACCESS_KEY_ID = os.environ.get("STORAGE_ACCESS_KEY_ID")
 STORAGE_SECRET_ACCESS_KEY = os.environ.get("STORAGE_SECRET_ACCESS_KEY")
 STORAGE_REGION = os.environ.get("STORAGE_REGION", "auto")
 
-APP_NAME = "pixelgarage"
+from core.config import IS_LOCAL_DEV
+# Preview shares the production R2 bucket, so its files live in their own top-level folder.
+APP_NAME = "pixelgarage-preview" if IS_LOCAL_DEV else "pixelgarage"
 MEDIA_ROUTE = "/api/media/"
 
 _MIME_EXT = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
