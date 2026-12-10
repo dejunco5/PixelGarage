@@ -443,7 +443,7 @@ async def _make_sprite_later(doc: dict, user: dict, api_key: Optional[str],
                              palette_source: str = "original", style_prompt: Optional[str] = None,
                              gen_id: Optional[str] = None):
     from datetime import datetime, timezone
-    from services.ai import generate_sprite, RenderCancelled
+    from services.ai import generate_sprite, RenderCancelled, ArtworkRejected
     from services.gemini_client import ImageBillingRequired, UserKeyProblem
     from services.storage import load_bytes_mime_sync
     rid, uid = doc["id"], user["user_id"]
@@ -477,6 +477,8 @@ async def _make_sprite_later(doc: dict, user: dict, api_key: Optional[str],
                 status = "ok"
     except RenderCancelled:
         return  # user cancelled — the cancel endpoint already restored the record
+    except ArtworkRejected as ar:
+        status, sprite_error = "failed", str(ar)
     except UserKeyProblem as kp:
         status, sprite_error = "key_problem", str(kp)
     except ImageBillingRequired:

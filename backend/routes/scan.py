@@ -13,7 +13,7 @@ from core.ratelimit import enforce_ai_rate
 from core.config import SCAN_JOB_TIMEOUT_SEC
 from models.schemas import RecognizeRequest, CarRecord, normalize_spotted_at
 from services.gemini_client import ImageBillingRequired, UserKeyProblem
-from services.ai import downscale_for_llm, downscale_for_sprite, recognize_car, generate_sprite, fuzz_coord, blur_plate_regions, openai_moderate_image_flagged, moderate_user_text
+from services.ai import ArtworkRejected, downscale_for_llm, downscale_for_sprite, recognize_car, generate_sprite, fuzz_coord, blur_plate_regions, openai_moderate_image_flagged, moderate_user_text
 from services.styles import normalize_style_id
 from services.rarity import coerce_score
 from services.images import validate_image
@@ -306,6 +306,15 @@ async def _process_scan(job_id: str, user: dict, req_data: dict, api_key: Option
             return
         await _set_scan_stage(job_id, "identifying")
         car = await recognize_car(llm_b64, api_key=api_key)
+        from services.ai import moderate_recognition
+        text_ok, text_reason = await moderate_recognition(car)
+        if not text_ok:
+            await db.scan_events.delete_one({"job_id": job_id})
+            await db.scan_jobs.update_one(
+                {"id": job_id, "status": "processing"},
+                {"$set": {"status": "error", "error": text_reason}},
+            )
+            return
         # Privacy: blur any detected license plates on the STORED/DISPLAYED photo.
         # Boxes come from the same recognition call (no extra AI call). We ALSO
         # generate the sprite from this plate-blurred photo so the model never
@@ -351,6 +360,8 @@ async def _process_scan(job_id: str, user: dict, req_data: dict, api_key: Option
                 sprite_status = "ok" if sprite else "failed"
                 if sprite and api_key and user.get("sprites_billing_off"):
                     await db.users.update_one({"user_id": user["user_id"]}, {"$unset": {"sprites_billing_off": "", "sprites_checked_at": ""}})
+            except ArtworkRejected as ar:
+                sprite, sprite_status, sprite_error = None, "failed", str(ar)
             except UserKeyProblem as kp:
                 # Identification worked; keep the photo and say why the sprite didn't happen.
                 sprite_status = "key_problem"

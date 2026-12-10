@@ -418,6 +418,33 @@ async def add_to_whitelist(text: str, field: str = "", approved_by: str = None) 
     )
 
 
+class ArtworkRejected(Exception):
+    """Raised by generate_sprite when the finished artwork fails (or can't get) a safety verdict."""
+
+
+ARTWORK_BLOCKED_MSG = "This artwork didn't pass our safety check, so it wasn't saved. Try a different style or background."
+RECOGNITION_BLOCKED_MSG = "We couldn't use the details identified in this photo. Please try a different photo."
+_RECOGNITION_TEXT_FIELDS = ("make", "model", "trim", "color", "livery", "body_type", "description",
+                            "year_range", "generation", "rarity_reason", "hint")
+
+
+async def require_safe_artwork(sprite_value: str) -> None:
+    """Fail-closed image check on a finished AI artwork before it's saved."""
+    b64 = strip_data_url(sprite_value)
+    try:
+        flagged = await openai_moderate_image_flagged(await asyncio.to_thread(downscale_for_llm, b64))
+    except ModerationUnavailable:
+        raise ArtworkRejected(MODERATION_UNAVAILABLE_MSG)
+    if flagged:
+        raise ArtworkRejected(ARTWORK_BLOCKED_MSG)
+
+
+async def moderate_recognition(car: dict) -> tuple[bool, str]:
+    """Safety check on the AI's public recognition text (details + rarity reason)."""
+    text = " \n".join(str(car.get(k)).strip() for k in _RECOGNITION_TEXT_FIELDS if car.get(k) not in (None, ""))
+    return await moderate_user_text(text, RECOGNITION_BLOCKED_MSG)
+
+
 def _moderation_decision(payload) -> dict:
     """First moderation result; raises ModerationUnavailable unless it carries a clear boolean verdict."""
     results = payload.get("results") if isinstance(payload, dict) else None
@@ -1053,7 +1080,10 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
     if images:
         raw = images[0]
         await _stage("finishing")
-        return await asyncio.to_thread(finalize_sprite, raw, background=background or {"mode": "default"}, card_meta=card_meta)
+        result = await asyncio.to_thread(finalize_sprite, raw, background=background or {"mode": "default"}, card_meta=card_meta)
+        if result and result.get("sprite"):
+            await require_safe_artwork(result["sprite"])
+        return result
     logger.error("Sprite gen returned no image.")
     return None
 

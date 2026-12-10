@@ -127,6 +127,10 @@ async def scan_saved_photo(record_id: str, request: Request, user: dict = Depend
         car = await recognize_car(await asyncio.to_thread(downscale_for_llm, b64), api_key=api_key)
     except UserKeyProblem as e:
         raise HTTPException(status_code=400, detail={"code": "own_key", "message": str(e)})
+    from services.ai import MODERATION_UNAVAILABLE_MSG, moderate_recognition
+    text_ok, text_reason = await moderate_recognition(car)
+    if not text_ok:
+        raise HTTPException(status_code=503 if text_reason == MODERATION_UNAVAILABLE_MSG else 400, detail=text_reason)
     vtype = str(car.get("vehicle_type") or "").strip()
     if vtype.lower() in ("", "none", "unknown", "n/a", "null"):
         raise HTTPException(status_code=422, detail="The AI couldn't find a vehicle in this photo, so your details were kept.")

@@ -75,7 +75,7 @@ export default function MakeSpriteButton({
         }
         if (data.sprite_status === "failed") {
           setBusy(false);
-          toast.error("Couldn't draw this artwork. Please try again in a moment.");
+          toast.error(data.sprite_error || "Couldn't draw this artwork. Please try again in a moment.");
           return;
         }
       } catch {

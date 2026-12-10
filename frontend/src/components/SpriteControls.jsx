@@ -83,7 +83,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
         }
         if (data.sprite_status === "failed") {
           setBusy(false);
-          toast.error("Couldn't redraw this artwork. Please try again in a moment.");
+          toast.error(data.sprite_error || "Couldn't redraw this artwork. Please try again in a moment.");
           onSpriteSaved?.(item.id, null, "skipped");
           return;
         }
