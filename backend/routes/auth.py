@@ -559,13 +559,12 @@ async def mfa_verify(req: MfaCodeReq, request: Request, response: Response):
     code = (req.code or "").strip()
     ok, step = await _claim_mfa_code(user, secret, code, _mfa)
     if not ok:
+        # A correct-but-already-used code isn't a guess: don't count it toward lockout.
+        if step is not None:
+            raise HTTPException(status_code=401, detail="That code was just used — wait for your authenticator to show the next one.")
         await db.mfa_challenges.update_one({"_id": challenge_id}, {"$inc": {"attempts": 1}})
         await _record_failure(mfa_identifier)
         await log_security_event("login_mfa_failed", request, email=user.get("email"))
-        # Distinguish a genuinely-wrong code from a valid code whose 30s step was
-        # already consumed (e.g. logging in twice within the same window).
-        if step is not None:
-            raise HTTPException(status_code=401, detail="That code was just used — wait for your authenticator to show the next one.")
         raise HTTPException(status_code=401, detail="Invalid code. Please try again.")
 
     await db.mfa_challenges.delete_one({"_id": challenge_id})
@@ -581,7 +580,10 @@ async def mfa_disable(req: MfaDisableReq, request: Request, user: dict = Depends
     full = await db.users.find_one({"user_id": user["user_id"]})
     email = (full or user).get("email", "")
     acct_identifier = f"acct:{email}"
-    if await _is_locked(acct_identifier, ACCOUNT_MAX_FAILED, ACCOUNT_LOCKOUT_MIN):
+    # Wrong codes go on the MFA counter, which a correct password sign-in never resets.
+    mfa_identifier = f"mfa:{email}"
+    if (await _is_locked(acct_identifier, ACCOUNT_MAX_FAILED, ACCOUNT_LOCKOUT_MIN)
+            or await _is_locked(mfa_identifier, ACCOUNT_MAX_FAILED, ACCOUNT_LOCKOUT_MIN)):
         raise HTTPException(status_code=429, detail="Too many failed attempts. Try again in 15 minutes.")
     if not full or not await auth_mod.verify_password(req.password, full.get("password_hash") or ""):
         await _record_failure(acct_identifier)
@@ -596,9 +598,9 @@ async def mfa_disable(req: MfaDisableReq, request: Request, user: dict = Depends
     if not ok:
         if step is not None:
             raise HTTPException(status_code=401, detail="That code was just used — wait for your authenticator to show the next one.")
-        await _record_failure(acct_identifier)
+        await _record_failure(mfa_identifier)
         raise HTTPException(status_code=401, detail="That code didn't match.")
-    await _clear_failures([acct_identifier])
+    await _clear_failures([acct_identifier, mfa_identifier])
     await db.users.update_one({"user_id": user["user_id"]}, {
         "$set": {"mfa_enabled": False},
         "$unset": {"mfa_secret_enc": "", "mfa_last_step": "", "mfa_recovery_hashes": ""},
@@ -708,7 +710,11 @@ async def reset_password(req: ResetPasswordRequest):
     )
     # Security-critical: invalidate ALL existing sessions and clear any lockout.
     await db.user_sessions.delete_many({"user_id": user["user_id"]})
-    await db.login_attempts.delete_many({"identifier": {"$regex": ":" + re.escape(user["email"]) + "$"}})
+    # Cancel two-factor sign-ins already in progress with the old password.
+    await db.mfa_challenges.delete_many({"user_id": user["user_id"], "kind": "login"})
+    # Clear password/IP lockouts, but keep the two-factor counter (a reset doesn't prove the second factor).
+    await db.login_attempts.delete_many({
+        "identifier": {"$regex": ":" + re.escape(user["email"]) + "$", "$not": {"$regex": "^mfa:"}}})
     await db.password_resets.delete_many({"user_id": user["user_id"]})
     return {"ok": True}
 
