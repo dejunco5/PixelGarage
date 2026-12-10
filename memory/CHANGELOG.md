@@ -2,6 +2,11 @@
 
 # Changelog
 
+## 2026-12-10 — Paste-to-upload for image boxes (web)
+- Reference artwork box (StylePicker): members can now paste a clipboard image (Ctrl/Cmd+V) directly into the box; a document-level paste listener is active only while the box is visible (the box can't hold focus since clicking opens the file picker). Copy: "Drop, paste, or click".
+- Vehicle photo uploader (CapturePanel): same paste support added while the upload dropzone is shown (not demo). Copy: "Drop, paste, or click" (iOS copy unchanged).
+- Verified live: synthetic paste event loads the image into the capture preview and the reference preview on both surfaces; compiles clean.
+
 ## 2026-12-10 — Reference artwork tile: inline helper + upload box (web)
 - StylePicker: renamed the "Upload Reference" / "Change reference" tile to **Reference artwork** and removed its inline info (ⓘ) button.
 - Selecting the tile now reveals (a) the former info helper text and (b) a dashed drag-and-drop/click upload box mirroring the original vehicle-photo uploader (`*-ref-panel` / `*-ref-dropzone`), instead of immediately opening the OS file dialog. Dropping or choosing an image shows the existing reference preview; toggling the tile off clears the reference.

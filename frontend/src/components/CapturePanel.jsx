@@ -180,6 +180,21 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
     readFile(e.dataTransfer.files?.[0]);
   };
 
+  // Let the member paste an image (Ctrl/Cmd+V) while the upload dropzone is shown.
+  const pasteReady = mode === "upload" && !preview && !processing && !demo;
+  useEffect(() => {
+    if (!pasteReady) return;
+    const onPaste = (e) => {
+      const item = [...(e.clipboardData?.items || [])].find((it) => it.type.startsWith("image/"));
+      if (!item) return;
+      e.preventDefault();
+      readFile(item.getAsFile());
+    };
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pasteReady]);
+
   return (
     <section data-testid="capture-panel">
       {IS_ANDROID && (
@@ -319,7 +334,7 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
               <ImageUp className="h-8 w-8" />
             </span>
             <p className="font-fredoka text-xl font-semibold text-foreground">
-              {IS_IOS ? "Tap to take or choose a photo" : "Drop a photo or click"}
+              {IS_IOS ? "Tap to take or choose a photo" : "Drop, paste, or click"}
             </p>
             <p className="font-vt323 text-[14px] uppercase tracking-widest text-muted-foreground">
               {IS_IOS ? "Camera · Photo Library" : "JPG · PNG · WEBP"}

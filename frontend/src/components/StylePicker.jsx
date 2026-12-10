@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, X, ImagePlus, ImageUp, Type } from "lucide-react";
 
 // Art styles the member can render a vehicle in. IDs MUST match the backend
@@ -98,6 +98,24 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
     loadRefFile(e.dataTransfer.files?.[0]);
   };
 
+  const onPasteRef = (e) => {
+    const item = [...(e.clipboardData?.items || [])].find((it) => it.type.startsWith("image/"));
+    if (!item) return;
+    e.preventDefault();
+    loadRefFile(item.getAsFile());
+  };
+
+  // While the reference upload box is visible, let the member paste an image
+  // (Ctrl/Cmd+V) from anywhere — the box can't hold focus because clicking it
+  // opens the OS file picker.
+  const refBoxOpen = allowCustom && customRef && !styleRef;
+  useEffect(() => {
+    if (!refBoxOpen) return;
+    document.addEventListener("paste", onPasteRef);
+    return () => document.removeEventListener("paste", onPasteRef);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refBoxOpen]);
+
   const clearRef = () => {
     onStyleRefChange(null);
     setErr("");
@@ -192,13 +210,14 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
             onClick={() => fileRef.current?.click()}
             onDrop={onDropRef}
             onDragOver={(e) => e.preventDefault()}
+            onPaste={onPasteRef}
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileRef.current?.click(); } }}
-            className="flex min-h-[140px] cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-4 border-dashed border-border bg-muted/50 p-6 text-center transition-transform duration-200 hover:-translate-y-0.5 hover:bg-muted"
+            className="flex min-h-[140px] cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-4 border-dashed border-border bg-muted/50 p-6 text-center transition-transform duration-200 hover:-translate-y-0.5 hover:bg-muted focus:border-primary focus:outline-none"
           >
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/15 text-primary">
               <ImageUp className="h-6 w-6" />
             </span>
-            <p className="font-fredoka text-sm font-semibold text-foreground">Drop an image or click</p>
+            <p className="font-fredoka text-sm font-semibold text-foreground">Drop, paste, or click</p>
             <p className="font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">JPG · PNG · WEBP</p>
           </div>
         </div>
