@@ -23,6 +23,14 @@ async def _unique_source_id(name: str) -> str:
     return candidate
 
 
+async def _require_feed(url: str):
+    from services.news import check_feed_url
+    try:
+        await check_feed_url(url)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=f"That feed can't be used: {e}.")
+
+
 @router.get("/admin/news-sources")
 async def list_news_sources(_: dict = Depends(require_admin)):
     sources = await db.news_sources.find({}).sort("sort_order", 1).to_list(200)
@@ -33,6 +41,7 @@ async def list_news_sources(_: dict = Depends(require_admin)):
 
 @router.post("/admin/news-sources")
 async def create_news_source(body: NewsSourceCreate, _: dict = Depends(require_admin)):
+    await _require_feed(body.url)
     source_id = await _unique_source_id(body.name)
     last = await db.news_sources.find_one({}, sort=[("sort_order", -1)])
     next_order = (last["sort_order"] + 1) if last else 0
@@ -65,6 +74,8 @@ async def update_news_source(source_id: str, body: NewsSourceUpdate, _: dict = D
     updates = {k: v for k, v in body.model_dump().items() if v is not None}
     if not updates:
         raise HTTPException(status_code=400, detail="No fields to update.")
+    if updates.get("url"):
+        await _require_feed(updates["url"])
     result = await db.news_sources.find_one_and_update(
         {"id": source_id}, {"$set": updates}, return_document=ReturnDocument.AFTER
     )

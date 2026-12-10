@@ -454,6 +454,7 @@ async def _reset_data(uid: str) -> dict:
     target_ids = vehicle_ids + route_ids + event_ids
     if target_ids:
         await db.reactions.delete_many({"target_id": {"$in": target_ids}})
+        await db.content_reports.delete_many({"target_id": {"$in": target_ids}})
     return {"vehicles": res_v.deleted_count, "routes": res_r.deleted_count, "events": res_e.deleted_count}
 
 

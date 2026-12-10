@@ -1,4 +1,5 @@
 import hashlib
+import time
 from collections import OrderedDict
 
 from fastapi import APIRouter, HTTPException, Header, Response
@@ -15,26 +16,34 @@ _CACHE: "OrderedDict[str, tuple]" = OrderedDict()
 _CACHE_MAX_ITEMS = 256
 _CACHE_MAX_BYTES = 96 * 1024 * 1024
 _cache_bytes = 0
+# Each server re-checks storage at least this often, so a deleted photo stops being
+# served by every replica (not just the one that deleted it) within a minute.
+_CACHE_TTL_SEC = 60
 
 
 def _cache_get(path):
     hit = _CACHE.get(path)
-    if hit is not None:
-        _CACHE.move_to_end(path)
-    return hit
+    if hit is None:
+        return None
+    if time.monotonic() - hit[2] > _CACHE_TTL_SEC:
+        evict([path])
+        return None
+    _CACHE.move_to_end(path)
+    return hit[0], hit[1]
 
 
 def _cache_put(path, content_type, data):
     global _cache_bytes
     if len(data) > _CACHE_MAX_BYTES // 4:
         return  # don't let one huge object dominate the cache
-    _CACHE[path] = (content_type, data)
+    old = _CACHE.pop(path, None)
+    _CACHE[path] = (content_type, data, time.monotonic())
     _CACHE.move_to_end(path)
     # Recompute the byte total from cache contents so the counter can never
     # drift under concurrent misses for the same path (cache is tiny, ≤256).
     _cache_bytes = sum(len(v[1]) for v in _CACHE.values())
     while _CACHE and (_cache_bytes > _CACHE_MAX_BYTES or len(_CACHE) > _CACHE_MAX_ITEMS):
-        _, (_, old) = _CACHE.popitem(last=False)
+        _, (_, old, _ts) = _CACHE.popitem(last=False)
         _cache_bytes -= len(old)
 
 
@@ -53,7 +62,7 @@ _PUBLIC_CATS = {"originals", "sprites", "avatars", "events", "shares"}
 @router.get("/media/{path:path}")
 async def media(path: str, if_none_match: str = Header(None)):
     """PUBLIC image proxy. Paths are content-immutable, so responses get an ETag
-    and a one-day cache; revalidation (304) still confirms the object exists, so
+    and a one-hour cache; revalidation (304) still confirms the object exists, so
     deleted photos stop being served. Only serves objects under this app's prefix."""
     prefix = app_prefix_of(path)
     if not prefix or ".." in path:
@@ -64,7 +73,7 @@ async def media(path: str, if_none_match: str = Header(None)):
 
     etag = '"' + hashlib.sha1(path.encode(), usedforsecurity=False).hexdigest() + '"'
     cache_headers = {
-        "Cache-Control": "public, max-age=86400",
+        "Cache-Control": "public, max-age=3600",
         "ETag": etag,
     }
     cached = _cache_get(path)

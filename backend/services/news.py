@@ -222,23 +222,36 @@ def _cap_per_type(articles: list[dict]) -> list[dict]:
 _MAX_FEED_REDIRECTS = 3
 
 
-async def _get_public(client: httpx.AsyncClient, url: str) -> httpx.Response:
-    """GET a feed only from public hosts, re-checking every redirect hop (SSRF guard)."""
-    from services.storage import _is_safe_remote_url
+def _feed_get_sync(url: str) -> bytes:
+    """Fetch a feed only from public hosts; every redirect hop is re-validated and the
+    connection pinned to the vetted IP (no DNS rebinding)."""
+    from urllib.parse import urljoin
+    from services.storage import pinned_get_sync
     for _ in range(_MAX_FEED_REDIRECTS + 1):
-        if not await run_io(_is_safe_remote_url, url):
-            raise ValueError("feed URL is not a public http(s) address")
-        resp = await client.get(url)
-        if not resp.is_redirect:
-            return resp
-        url = str(resp.next_request.url) if resp.next_request else ""
+        res = pinned_get_sync(url, timeout=FETCH_TIMEOUT, headers=_REQUEST_HEADERS, max_bytes=5 * 1024 * 1024)
+        if res is None:
+            raise ValueError("feed URL is not a reachable public http(s) address")
+        status, headers, body = res
+        if status in (301, 302, 303, 307, 308) and headers.get("Location"):
+            url = urljoin(url, headers["Location"])
+            continue
+        if status != 200:
+            raise ValueError(f"feed returned HTTP {status}")
+        return body
     raise ValueError("too many feed redirects")
 
 
+async def check_feed_url(url: str) -> None:
+    """Raise ValueError unless the URL is a reachable public feed (used when saving a source)."""
+    body = await run_io(_feed_get_sync, url)
+    parsed = await run_io(feedparser.parse, body)
+    if not parsed.entries:
+        raise ValueError("no feed entries found at this address")
+
+
 async def _fetch_one(client: httpx.AsyncClient, src: dict) -> list[dict]:
-    resp = await _get_public(client, src["url"])
-    resp.raise_for_status()
-    parsed = await run_io(feedparser.parse, resp.content)
+    body = await run_io(_feed_get_sync, src["url"])
+    parsed = await run_io(feedparser.parse, body)
     return [_normalize(entry, src) for entry in parsed.entries[:ENTRIES_PER_SOURCE]]
 
 

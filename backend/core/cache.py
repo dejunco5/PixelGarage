@@ -82,30 +82,39 @@ async def cached(key: str, ttl: float, factory):
             return local
 
     lock = _locks.setdefault(key, asyncio.Lock())
-    async with lock:
-        # Re-check after acquiring the lock (another coroutine may have filled it).
-        if r is not None:
-            try:
-                hit = await r.get(_ns(key))
-                if hit is not None:
-                    return json.loads(hit)
-            except Exception:
-                pass
-        else:
-            local = _local_get(key)
-            if local is not None:
-                return local
+    try:
+        async with lock:
+            return await _fill(key, ttl, factory, r)
+    finally:
+        # Drop the single-flight lock once nobody is waiting, so user-varied keys can't pile up.
+        if not lock.locked() and not getattr(lock, "_waiters", None) and _locks.get(key) is lock:
+            _locks.pop(key, None)
 
-        value = await factory()
 
-        if r is not None:
-            try:
-                await r.set(_ns(key), json.dumps(value), ex=int(ttl))
-                return value
-            except Exception as e:
-                logger.warning(f"Redis set failed ({key}), caching locally: {e}")
-        _local_set(key, ttl, value)
-        return value
+async def _fill(key, ttl, factory, r):
+    # Re-check after acquiring the lock (another coroutine may have filled it).
+    if r is not None:
+        try:
+            hit = await r.get(_ns(key))
+            if hit is not None:
+                return json.loads(hit)
+        except Exception:
+            pass
+    else:
+        local = _local_get(key)
+        if local is not None:
+            return local
+
+    value = await factory()
+
+    if r is not None:
+        try:
+            await r.set(_ns(key), json.dumps(value), ex=int(ttl))
+            return value
+        except Exception as e:
+            logger.warning(f"Redis set failed ({key}), caching locally: {e}")
+    _local_set(key, ttl, value)
+    return value
 
 
 def invalidate(prefix: str = ""):

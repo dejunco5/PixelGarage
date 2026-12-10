@@ -64,8 +64,8 @@ async def create_report(req: ReportCreate, user: dict = Depends(current_user)):
         )
     except DuplicateKeyError:
         pass
-    from services.email import fire_admin_forward
-    fire_admin_forward("content report", [
+    from services.email import admin_forward
+    await admin_forward("content report", [
         ("Type", req.target_type),
         ("Target ID", req.target_id),
         ("Reason", (req.reason or "").strip() or "(none given)"),

@@ -26,7 +26,17 @@ async function generateKeys() {
 
 export default function KeyGenerator() {
   const [keys, setKeys] = useState(null);
-  const make = async () => setKeys(await generateKeys());
+  const [busy, setBusy] = useState(false);
+  // Hide the old set while generating so keys from two different sets can't be mixed.
+  const make = async () => {
+    setBusy(true);
+    setKeys(null);
+    try {
+      setKeys(await generateKeys());
+    } finally {
+      setBusy(false);
+    }
+  };
   const copy = async (name, value) => {
     try {
       await navigator.clipboard.writeText(value);
@@ -47,7 +57,7 @@ export default function KeyGenerator() {
         Creates fresh security keys in this browser only — they are never sent anywhere. Copy each one into the
         matching key's <strong>live</strong> value in Emergent's Secrets screen. Nothing is saved here.
       </p>
-      <button data-testid="admin-key-generator-btn" onClick={make} className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-xs">
+      <button data-testid="admin-key-generator-btn" onClick={make} disabled={busy} className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-xs disabled:opacity-60">
         <RefreshCw className="h-3.5 w-3.5" /> {keys ? "Generate new set" : "Generate keys"}
       </button>
       {keys && (

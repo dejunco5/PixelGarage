@@ -8,7 +8,7 @@ from pydantic import BaseModel, EmailStr, Field
 from core.db import db
 from core.deps import current_user
 from core.ratelimit import enforce_support_rate
-from services.email import fire_admin_forward
+from services.email import admin_forward
 
 router = APIRouter()
 
@@ -73,7 +73,7 @@ async def submit_bug(req: BugRequest, request: Request):
         "read": False,
     }
     await db.bug_reports.insert_one(dict(record))
-    fire_admin_forward("bug report", [
+    await admin_forward("bug report", [
         ("Reference", record["id"]),
         ("From", record["name"]),
         ("Email", record["email"]),
@@ -105,7 +105,7 @@ async def submit_dmca(req: DMCARequest, request: Request):
         "read": False,
     }
     await db.dmca_requests.insert_one(dict(record))
-    fire_admin_forward("DMCA request", [
+    await admin_forward("DMCA request", [
         ("Reference", record["id"]),
         ("From", record["name"]),
         ("Email", record["email"]),
@@ -132,7 +132,7 @@ async def submit_contact(req: ContactRequest, request: Request):
         "read": False,
     }
     await db.support_requests.insert_one(dict(record))
-    fire_admin_forward("contact message", [
+    await admin_forward("contact message", [
         ("Reference", record["id"]),
         ("From", record["name"]),
         ("Email", record["email"]),

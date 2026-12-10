@@ -422,15 +422,9 @@ def _is_safe_remote_url(url: str) -> bool:
     return _resolve_public_ip(p.hostname) is not None
 
 
-def fetch_remote_image_sync(url: str, timeout: int = 30):
-    """SSRF-hardened remote image GET. Guarantees the server can only fetch
-    public hosts an attacker cannot redirect or rebind into an internal target:
-      • only http(s) hosts that resolve exclusively to PUBLIC IPs;
-      • the connection is PINNED to the vetted resolved IP (no second DNS
-        lookup → DNS rebinding can't swap in 169.254.169.254 / 127.0.0.1 / etc.);
-      • redirects are DISABLED (can't be bounced to an internal host);
-      • TLS cert + hostname are still verified (SNI/assert_hostname).
-    Returns (bytes, content_type) or None."""
+def pinned_get_sync(url: str, timeout: int = 30, headers: dict = None, max_bytes: int = 20 * 1024 * 1024):
+    """One SSRF-safe GET: public hosts only, connection pinned to the vetted IP (no DNS
+    rebinding), no redirects followed, TLS verified. Returns (status, headers, body) or None."""
     try:
         p = urlparse(url)
     except Exception:
@@ -441,9 +435,7 @@ def fetch_remote_image_sync(url: str, timeout: int = 30):
     if not ip:
         return None
     port = p.port or (443 if p.scheme == "https" else 80)
-    target = p.path or "/"
-    if p.query:
-        target += "?" + p.query
+    target = (p.path or "/") + ("?" + p.query if p.query else "")
     pool = None
     try:
         if p.scheme == "https":
@@ -454,15 +446,26 @@ def fetch_remote_image_sync(url: str, timeout: int = 30):
             )
         else:
             pool = urllib3.HTTPConnectionPool(ip, port=port, timeout=timeout, retries=False, maxsize=1)
-        r = pool.urlopen("GET", target, headers={"Host": p.hostname}, redirect=False, preload_content=True)
-        if r.status != 200:
+        r = pool.urlopen("GET", target, headers={**(headers or {}), "Host": p.hostname},
+                         redirect=False, preload_content=False)
+        body = r.read(max_bytes + 1, decode_content=True)
+        r.release_conn()
+        if len(body) > max_bytes:
             return None
-        return r.data, r.headers.get("Content-Type", "image/png")
+        return r.status, r.headers, body
     except Exception:
         return None
     finally:
         if pool is not None:
             pool.close()
+
+
+def fetch_remote_image_sync(url: str, timeout: int = 30):
+    """SSRF-hardened remote image GET (see pinned_get_sync). Returns (bytes, content_type) or None."""
+    res = pinned_get_sync(url, timeout=timeout)
+    if not res or res[0] != 200:
+        return None
+    return res[2], res[1].get("Content-Type", "image/png")
 
 
 async def fetch_remote_image(url: str, timeout: int = 30):

@@ -69,8 +69,8 @@ export default function NewsSourcesTab() {
       setSources((prev) => prev.map((s) => (s.id === id ? data : s)));
       setEditingId(null);
       toast.success("Source updated.");
-    } catch {
-      toast.error("Couldn't update that source.");
+    } catch (e2) {
+      toast.error(typeof e2?.response?.data?.detail === "string" ? e2.response.data.detail : "Couldn't update that source.");
     } finally {
       setBusyId(null);
     }

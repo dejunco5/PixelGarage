@@ -114,7 +114,7 @@ def _btn(href: str, label: str) -> str:
 
 
 async def send_email(to, subject: str, html: str, text: str = None,
-                     reply_to: str = None, headers: dict = None) -> bool:
+                     reply_to: str = None, headers: dict = None, idempotency_key: str = None) -> bool:
     """Best-effort send. Returns True on success, False otherwise (never raises).
     Reply-To defaults to the support inbox so replies to our no-reply address land somewhere real."""
     if not RESEND_API_KEY:
@@ -134,7 +134,9 @@ async def send_email(to, subject: str, html: str, text: str = None,
     try:
         # Hard timeout so a stalled (half-open) connection can't block the
         # sequential outbox worker indefinitely — it fails here and re-queues.
-        res = await asyncio.wait_for(asyncio.to_thread(resend.Emails.send, params), timeout=20)
+        # Idempotency key: a retry after a timed-out-but-delivered send can't email twice.
+        options = {"idempotency_key": idempotency_key} if idempotency_key else None
+        res = await asyncio.wait_for(asyncio.to_thread(resend.Emails.send, params, options), timeout=20)
         return bool(res and res.get("id"))
     except Exception as e:
         logger.warning("Resend send failed to=%s subject=%r: %s", to, subject, e)
@@ -190,7 +192,7 @@ async def _deliver_outbox_doc(doc):
             return
     ok = await send_email(doc["to"], doc["subject"], doc["html"],
                           text=doc.get("text"), reply_to=doc.get("reply_to"),
-                          headers=doc.get("headers"))
+                          headers=doc.get("headers"), idempotency_key=f"outbox-{doc['_id']}")
     if ok:
         await db.email_outbox.update_one(
             {"_id": doc["_id"]},
@@ -414,11 +416,11 @@ def _rows(pairs) -> str:
     return "<table role='presentation' cellpadding='0' cellspacing='0' style='width:100%;font-size:14px;'>" + "".join(out) + "</table>"
 
 
-def fire_admin_forward(kind: str, pairs, reply_to: str = None):
-    """Forward a support/bug/DMCA/report submission to the admin inbox."""
+async def admin_forward(kind: str, pairs, reply_to: str = None):
+    """Queue a support/bug/DMCA/report forward to the admin inbox (durable once this returns)."""
     title = f"New {kind}"
     body = f"<p style='font-size:14px;color:#555;'>A new {_esc(kind)} was submitted on Art Garage:</p>{_rows(pairs)}"
-    fire_email(ADMIN_INBOX, f"[Art Garage] {title}", _shell(title, body), reply_to=reply_to)
+    await enqueue_email(ADMIN_INBOX, f"[Art Garage] {title}", _shell(title, body), reply_to=reply_to)
 
 
 # --- notification digest -------------------------------------------------------
