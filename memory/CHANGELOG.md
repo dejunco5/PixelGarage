@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-11 — Encyclopedia safety check
+- `POST /api/vehicle-info`: newly AI-written entries (summary, fun facts, specs, generation, year range) pass `moderate_user_text` BEFORE being saved to `vehicle_info` (shared by the Garage info panel + Encyclopedia). Blocked/unavailable -> nothing saved, response `safety_blocked` (+`safety_unavailable`). Empty AI results are no longer saved.
+- VehicleInfoOverlay shows `info-safety-blocked` notice; blocked responses aren't session-cached.
+- Open: entries saved before this change are not re-checked (fresh production DB has none).
+
 ## 2026-12-11 — Stricter moderation (fail closed on unclear answers)
 - `services/ai.py`: text + image moderation now raise ModerationUnavailable (block, "safety check unavailable") when OPENAI_API_KEY is missing, results are empty, or `flagged` is not a boolean (`_moderation_decision`).
 - Uploaded style-reference images are moderated for every render (was only "scene from reference").
