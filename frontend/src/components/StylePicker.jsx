@@ -69,6 +69,8 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
   const [err, setErr] = useState("");
   const [showRefInfo, setShowRefInfo] = useState(false);
   const [showPrompt, setShowPrompt] = useState(promptSet);
+  const customRef = active === "custom" && !!styleRef;
+  const customPrompt = active === "custom" && !styleRef;
 
   const pickFile = async (e) => {
     const file = e.target.files?.[0];
@@ -80,6 +82,7 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
       const dataUrl = await fileToStyleRef(file);
       onStyleRefChange(dataUrl);
       onChange("custom");
+      setShowPrompt(false);
     } catch {
       setErr("Couldn't read that image. Try another.");
     }
@@ -102,7 +105,7 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
               type="button"
               data-testid={`${idPrefix}-${s.id}`}
               aria-pressed={on}
-              onClick={() => { onChange(s.id); onStyleRefChange?.(null); onStylePromptChange?.(""); }}
+              onClick={() => { onChange(s.id); onStyleRefChange?.(null); onStylePromptChange?.(""); setShowPrompt(false); }}
               className={`flex items-center gap-1.5 rounded-xl border-2 border-b-4 px-3 py-2 font-fredoka text-xs font-semibold transition-transform active:translate-y-0.5 active:border-b-2 ${
                 on ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"
               }`}
@@ -117,15 +120,15 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
           <button
             type="button"
             data-testid={`${idPrefix}-custom`}
-            aria-pressed={active === "custom"}
+            aria-pressed={customRef}
             onClick={() => fileRef.current?.click()}
             className={`flex items-center gap-1.5 rounded-xl border-2 border-b-4 px-3 py-2 font-fredoka text-xs font-semibold transition-transform active:translate-y-0.5 active:border-b-2 ${
-              active === "custom" ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"
+              customRef ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"
             }`}
           >
             <ImagePlus className="h-3.5 w-3.5" />
             {styleRef ? "Change reference" : "Upload Reference"}
-            {active === "custom" && <Check className="h-3.5 w-3.5 text-primary" />}
+            {customRef && <Check className="h-3.5 w-3.5 text-primary" />}
             <span
               role="button"
               tabIndex={0}
@@ -145,14 +148,25 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
           <button
             type="button"
             data-testid={`${idPrefix}-prompt-toggle`}
-            aria-pressed={showPrompt}
-            onClick={() => setShowPrompt((v) => !v)}
+            aria-pressed={customPrompt}
+            onClick={() => {
+              if (customPrompt) {
+                setShowPrompt(false);
+                onStylePromptChange("");
+                onChange("pixel_art");
+              } else {
+                onStyleRefChange?.(null);
+                onStylePromptChange("");
+                setShowPrompt(true);
+                onChange("custom");
+              }
+            }}
             className={`flex items-center gap-1.5 rounded-xl border-2 border-b-4 px-3 py-2 font-fredoka text-xs font-semibold transition-transform active:translate-y-0.5 active:border-b-2 ${
-              showPrompt ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"
+              customPrompt ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"
             }`}
           >
             <Type className="h-3.5 w-3.5" /> Name an artist or movement
-            {showPrompt && <Check className="h-3.5 w-3.5 text-primary" />}
+            {customPrompt && <Check className="h-3.5 w-3.5 text-primary" />}
           </button>
         )}
       </div>
@@ -226,10 +240,8 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
             placeholder="e.g. Van Gogh, Art Deco"
             data-testid={`${idPrefix}-prompt-input`}
             onChange={(e) => {
-              const v = e.target.value;
-              onStylePromptChange(v);
-              if (v.trim()) onChange("custom");
-              else if (active === "custom" && !styleRef) onChange("pixel_art");
+              onStylePromptChange(e.target.value);
+              onChange("custom");
             }}
             className="w-full rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-sm text-foreground placeholder:text-muted-foreground/70 focus:border-primary focus:outline-none"
           />

@@ -2,6 +2,11 @@
 
 # Changelog
 
+## 2026-12-10 — Style/background picker tweaks (web)
+- "Name an artist or movement" is now a standalone, mutually-exclusive style selection (StylePicker): choosing it deselects the preset tiles (and clears any upload reference); choosing a preset or Upload Reference clears it. Upload Reference highlights only when a reference image is set; artist/movement highlights when a text prompt mode is active (both map to the custom backend style).
+- Scenes background tab: added helper text "Or describe a custom scene using Custom".
+- Gradient background tab: preview bar now sits on the same row as the colour picker (was wrapping below on mobile).
+
 ## 2026-12-10 — Background picker revamp (web + backend)
 - Gradient mode: added a live preview bar to the right of the colour picker.
 - Removed the Finish section entirely (none/duotone/card no longer offered or sent).

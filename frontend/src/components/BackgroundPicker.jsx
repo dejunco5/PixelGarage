@@ -239,11 +239,21 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false,
           </TabsContent>
 
           <TabsContent value="gradient" className="mt-4">
-            <div className="flex flex-col items-start gap-3 sm:flex-row">
+            <div className="flex items-start gap-3">
               <div className="pg-colorwheel">
                 <HexColorPicker color={gStop === "top" ? gTop : gBottom} onChange={(c) => (gStop === "top" ? setGTop(c) : setGBottom(c))} />
               </div>
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col items-center gap-1.5">
+                <span className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">Preview</span>
+                <div
+                  data-testid="bg-gradient-preview"
+                  className="h-[180px] w-16 rounded-xl border-2 border-border shadow-inner"
+                  style={{ background: `linear-gradient(to bottom, ${gTop}, ${gBottom})` }}
+                />
+              </div>
+            </div>
+            <div className="mt-3 flex flex-col gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button type="button" data-testid="bg-gradient-top" onClick={() => setGStop("top")}
                   className={`flex items-center gap-2 rounded-lg border-2 px-3 py-1.5 font-fredoka text-xs font-semibold ${gStop === "top" ? "border-primary" : "border-border"}`}>
                   <span className="h-4 w-4 rounded border border-border" style={{ background: gTop }} /> Top {gTop}
@@ -252,28 +262,20 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false,
                   className={`flex items-center gap-2 rounded-lg border-2 px-3 py-1.5 font-fredoka text-xs font-semibold ${gStop === "bottom" ? "border-primary" : "border-border"}`}>
                   <span className="h-4 w-4 rounded border border-border" style={{ background: gBottom }} /> Bottom {gBottom}
                 </button>
-                {recentGrads.length > 0 && (
-                  <div data-testid="bg-recent-gradients" className="mt-1">
-                    <p className="mb-1.5 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">Recent</p>
-                    <div className="flex flex-wrap gap-2">
-                      {recentGrads.map((g, i) => (
-                        <button key={`${g.top}-${g.bottom}-${i}`} type="button" data-testid={`bg-recent-gradient-${i}`}
-                          onClick={() => { setGTop(g.top); setGBottom(g.bottom); }} title={`${g.top} → ${g.bottom}`}
-                          className="h-7 w-7 rounded-lg border-2 border-border transition-transform hover:scale-110"
-                          style={{ background: `linear-gradient(to bottom, ${g.top}, ${g.bottom})` }} />
-                      ))}
-                    </div>
+              </div>
+              {recentGrads.length > 0 && (
+                <div data-testid="bg-recent-gradients" className="mt-1">
+                  <p className="mb-1.5 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">Recent</p>
+                  <div className="flex flex-wrap gap-2">
+                    {recentGrads.map((g, i) => (
+                      <button key={`${g.top}-${g.bottom}-${i}`} type="button" data-testid={`bg-recent-gradient-${i}`}
+                        onClick={() => { setGTop(g.top); setGBottom(g.bottom); }} title={`${g.top} → ${g.bottom}`}
+                        className="h-7 w-7 rounded-lg border-2 border-border transition-transform hover:scale-110"
+                        style={{ background: `linear-gradient(to bottom, ${g.top}, ${g.bottom})` }} />
+                    ))}
                   </div>
-                )}
-              </div>
-              <div className="flex flex-col items-center gap-1.5 sm:ml-auto">
-                <span className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">Preview</span>
-                <div
-                  data-testid="bg-gradient-preview"
-                  className="h-44 w-16 rounded-xl border-2 border-border shadow-inner"
-                  style={{ background: `linear-gradient(to bottom, ${gTop}, ${gBottom})` }}
-                />
-              </div>
+                </div>
+              )}
             </div>
           </TabsContent>
 
@@ -321,6 +323,9 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false,
                 )}
               </div>
             </div>
+            <p data-testid="bg-scene-custom-hint" className="font-nunito text-xs text-muted-foreground">
+              Or describe a custom scene using <span className="font-semibold text-foreground">Custom</span>.
+            </p>
           </TabsContent>
 
           <TabsContent value="custom" className="mt-4">
