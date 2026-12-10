@@ -418,14 +418,22 @@ async def add_to_whitelist(text: str, field: str = "", approved_by: str = None) 
     )
 
 
+def _moderation_decision(payload) -> dict:
+    """First moderation result; raises ModerationUnavailable unless it carries a clear boolean verdict."""
+    results = payload.get("results") if isinstance(payload, dict) else None
+    result = results[0] if isinstance(results, list) and results else None
+    if not isinstance(result, dict) or not isinstance(result.get("flagged"), bool):
+        raise ModerationUnavailable("moderation response had no clear decision")
+    return result
+
+
 async def _openai_moderation_flagged(text: str) -> tuple[bool, str]:
     """Safety check via OpenAI's free moderation endpoint (omni-moderation).
     Returns (flagged, user_reason). Raises ModerationUnavailable on any provider
-    error so callers FAIL CLOSED. Returns (False, "") only when moderation is
-    intentionally disabled (no API key configured)."""
-    if not OPENAI_API_KEY:
-        return False, ""
+    error, missing key or unclear response so callers FAIL CLOSED."""
     try:
+        if not OPENAI_API_KEY:
+            raise ModerationUnavailable("OPENAI_API_KEY not configured")
         import httpx
         async with httpx.AsyncClient(timeout=10) as client:
             resp = await client.post(
@@ -434,7 +442,7 @@ async def _openai_moderation_flagged(text: str) -> tuple[bool, str]:
                 json={"model": "omni-moderation-latest", "input": text},
             )
             resp.raise_for_status()
-            result = (resp.json().get("results") or [{}])[0]
+            result = _moderation_decision(resp.json())
             if result.get("flagged"):
                 logger.info(
                     "Scene prompt rejected by OpenAI moderation: %s",
@@ -459,11 +467,11 @@ async def _openai_moderation_flagged(text: str) -> tuple[bool, str]:
 async def openai_moderate_image_flagged(image_b64: str) -> bool:
     """Safety check for a SUBMITTED PHOTO via OpenAI omni-moderation (image input).
     Returns True if the image is flagged (nsfw/gore/etc.). Raises
-    ModerationUnavailable on any provider error so the caller FAILS CLOSED. Returns
-    False only when moderation is intentionally disabled (no API key configured)."""
-    if not OPENAI_API_KEY:
-        return False
+    ModerationUnavailable on any provider error, missing key or unclear response so
+    the caller FAILS CLOSED."""
     try:
+        if not OPENAI_API_KEY:
+            raise ModerationUnavailable("OPENAI_API_KEY not configured")
         import httpx
         async with httpx.AsyncClient(timeout=15) as client:
             resp = await client.post(
@@ -476,7 +484,7 @@ async def openai_moderate_image_flagged(image_b64: str) -> bool:
                 },
             )
             resp.raise_for_status()
-            result = (resp.json().get("results") or [{}])[0]
+            result = _moderation_decision(resp.json())
             if result.get("flagged"):
                 logger.info(
                     "Submitted photo rejected by OpenAI moderation: %s",
