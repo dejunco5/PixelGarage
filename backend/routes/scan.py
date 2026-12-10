@@ -5,6 +5,7 @@ from typing import Optional
 from datetime import datetime, timezone, timedelta
 
 from fastapi import APIRouter, HTTPException, Depends, Request
+from pydantic import BaseModel
 
 from core.db import db
 from core.deps import current_user, optional_user
@@ -72,6 +73,38 @@ async def popular_scenes():
             seen.add(key)
             presets.append(p)
     return {"presets": presets[:5]}
+
+
+class SurpriseBgRequest(BaseModel):
+    style: Optional[str] = None
+
+
+@router.post("/backgrounds/surprise")
+async def surprise_background(req: SurpriseBgRequest, request: Request, user: dict = Depends(current_user)):
+    """Use the member's own Gemini key to craft a one-off, art-style-grounded
+    background scene description to pre-fill the Custom background box."""
+    api_key = decrypt_user_key(user)
+    if not api_key:
+        raise HTTPException(status_code=403, detail={
+            "code": "own_key_required",
+            "message": "Add your own Gemini API key in Settings to use Surprise me.",
+        })
+    sid = normalize_style_id(req.style or "")
+    if sid == "blueprint":
+        raise HTTPException(status_code=400, detail="Backgrounds aren't available for the Blueprint style.")
+    await enforce_ai_rate(user["user_id"], request)
+    from services.ai import generate_background_prompt
+    from services.styles import resolve_style
+    try:
+        text = await generate_background_prompt(resolve_style(sid)["label"], api_key)
+    except (ImageBillingRequired, UserKeyProblem) as e:
+        raise HTTPException(status_code=403, detail={"code": "own_key_required", "message": str(e)})
+    except Exception as e:
+        logger.error(f"Surprise background generation failed: {e}")
+        raise HTTPException(status_code=502, detail="Couldn't dream up a scene. Please try again.")
+    if not text:
+        raise HTTPException(status_code=502, detail="Couldn't dream up a scene. Please try again.")
+    return {"prompt": text}
 
 
 @router.post("/recognize")

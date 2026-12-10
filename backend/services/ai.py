@@ -1098,3 +1098,32 @@ async def generate_vehicle_blurb(clean_b64: str, car: dict, api_key: Optional[st
         return ""
     text = (resp if isinstance(resp, str) else str(resp)).strip()
     return text.strip('"').strip()
+
+
+async def generate_background_prompt(style_label: str, api_key: Optional[str] = None) -> str:
+    """Invent a fresh, vivid BACKGROUND scene description grounded in the chosen
+    art style, to pre-fill the Custom background box. Describes only the setting,
+    never the vehicle. Uses the member's own Gemini key (no owner-key fallback)."""
+    generic = not style_label or style_label.lower() in ("custom", "")
+    anchor = "the chosen art style" if generic else f"the '{style_label}' art style"
+    system_message = (
+        "You invent concise, vivid BACKGROUND scene descriptions for AI vehicle artwork. "
+        "You describe ONLY the setting, scene and mood behind the subject — never the vehicle itself."
+    )
+    prompt = (
+        f"Invent ONE fresh, imaginative background scene for a piece of vehicle artwork rendered in {anchor}. "
+        "Ground the scene's setting, colour palette and mood in that art style's aesthetic. "
+        "Describe ONLY the background/environment — never the vehicle. Keep it to a single vivid phrase or "
+        "sentence UNDER 160 characters, suitable to type into a 'describe your background' box. Keep it "
+        "safe-for-work and free of real brands, logos, readable text, or identifiable people. "
+        "Return ONLY the plain description — no quotes, labels or markdown."
+    )
+    resp = await generate_text(
+        model_google=GOOGLE_TEXT_MODEL,
+        system=system_message,
+        prompt=prompt,
+        temperature=1.0,
+        api_key=api_key,
+    )
+    text = (resp if isinstance(resp, str) else str(resp)).strip().strip('"').strip()
+    return text[:200]

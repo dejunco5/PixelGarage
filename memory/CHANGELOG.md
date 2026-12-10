@@ -2,6 +2,13 @@
 
 # Changelog
 
+## 2026-12-10 — Background picker: previews + AI Surprise (web + backend)
+- Color tab: added a live swatch preview beside the colour picker (same-row layout as gradient).
+- Scenes tab: removed the random "Surprise me" button.
+- Custom tab: added an AI "Surprise me" that calls POST /api/backgrounds/surprise with the current art style and fills the box with a one-off, style-grounded background scene description.
+  - Backend services/ai.generate_background_prompt() uses the member's OWN Gemini key (GOOGLE_TEXT_MODEL via generate_text) — NO owner-key fallback. The route gates on decrypt_user_key (403 own_key_required when absent), rate-limits via enforce_ai_rate, blocks the Blueprint style (400), and returns {prompt} (≤200 chars, describes only the background, SFW). Output still passes the existing render-time safety audit.
+- Verified e2e: color preview same-row; scene surprise gone; custom AI surprise round-trips and shows the key-required message for a keyless account (BYOK gate). Success path requires a member Gemini key, not runnable in tests.
+
 ## 2026-12-10 — Style/background picker tweaks (web)
 - "Name an artist or movement" is now a standalone, mutually-exclusive style selection (StylePicker): choosing it deselects the preset tiles (and clears any upload reference); choosing a preset or Upload Reference clears it. Upload Reference highlights only when a reference image is set; artist/movement highlights when a text prompt mode is active (both map to the custom backend style).
 - Scenes background tab: added helper text "Or describe a custom scene using Custom".

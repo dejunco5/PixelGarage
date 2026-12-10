@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { HexColorPicker } from "react-colorful";
 import {
-  Square, Palette, Blend, Sparkles, Camera, PartyPopper, Wand2, Pencil, Type, Images, Lock,
+  Square, Palette, Blend, Sparkles, Camera, PartyPopper, Wand2, Pencil, Type, Images, Lock, Loader2,
 } from "lucide-react";
 import { getRecentColors, getRecentGradients } from "@/lib/bgRecents";
 import api from "@/lib/api";
@@ -109,6 +109,8 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false,
   const [recentColors] = useState(getRecentColors);
   const [recentGrads] = useState(getRecentGradients);
   const [activeHoliday, setActiveHoliday] = useState(null);
+  const [surprising, setSurprising] = useState(false);
+  const [surpriseErr, setSurpriseErr] = useState("");
 
   const disabled = styleId === "blueprint";
   const styleDefault = STYLE_DEFAULT_BG[styleId] || null;
@@ -161,9 +163,25 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, color, gTop, gBottom, setting, vibe, prompt]);
 
-  const surpriseMe = () => {
-    setSetting(settingList[Math.floor(Math.random() * settingList.length)].key);
-    setVibe(vibeList[Math.floor(Math.random() * vibeList.length)].key);
+  const surpriseScene = async () => {
+    setSurprising(true);
+    setSurpriseErr("");
+    try {
+      const { data } = await api.post("/backgrounds/surprise", { style: styleId });
+      if (data?.prompt) {
+        setPrompt(data.prompt.slice(0, MAX_PROMPT));
+        onChange("custom");
+      }
+    } catch (e) {
+      const code = e?.response?.data?.detail?.code;
+      setSurpriseErr(
+        code === "own_key_required"
+          ? "Add your Gemini key in Settings to use Surprise me."
+          : "Couldn't dream up a scene — try again."
+      );
+    } finally {
+      setSurprising(false);
+    }
   };
 
   const summary =
@@ -209,32 +227,36 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false,
           </TabsContent>
 
           <TabsContent value="color" className="mt-4">
-            <div className="flex flex-col items-start gap-3 sm:flex-row">
+            <div className="flex items-start gap-3">
               <div className="pg-colorwheel"><HexColorPicker color={color} onChange={setColor} /></div>
-              <div className="flex flex-col gap-3">
-                <label className="flex items-center gap-2 font-fredoka text-xs font-semibold text-muted-foreground">
-                  HEX
-                  <input
-                    data-testid="bg-color-hex"
-                    value={color}
-                    onChange={(e) => setColor(e.target.value)}
-                    maxLength={7}
-                    className="w-28 rounded-lg border-2 border-border bg-card px-2 py-1 font-mono text-sm uppercase text-foreground outline-none focus:border-primary"
-                  />
-                </label>
-                {recentColors.length > 0 && (
-                  <div data-testid="bg-recent-colors">
-                    <p className="mb-1.5 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">Recent</p>
-                    <div className="flex flex-wrap gap-2">
-                      {recentColors.map((c) => (
-                        <button key={c} type="button" data-testid={`bg-recent-color-${c.replace("#", "")}`}
-                          onClick={() => setColor(c)} title={c}
-                          className="h-7 w-7 rounded-lg border-2 border-border transition-transform hover:scale-110" style={{ background: c }} />
-                      ))}
-                    </div>
-                  </div>
-                )}
+              <div className="flex flex-col items-center gap-1.5">
+                <span className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">Preview</span>
+                <div data-testid="bg-color-preview" className="h-[180px] w-16 rounded-xl border-2 border-border shadow-inner" style={{ background: color }} />
               </div>
+            </div>
+            <div className="mt-3 flex flex-col gap-3">
+              <label className="flex items-center gap-2 font-fredoka text-xs font-semibold text-muted-foreground">
+                HEX
+                <input
+                  data-testid="bg-color-hex"
+                  value={color}
+                  onChange={(e) => setColor(e.target.value)}
+                  maxLength={7}
+                  className="w-28 rounded-lg border-2 border-border bg-card px-2 py-1 font-mono text-sm uppercase text-foreground outline-none focus:border-primary"
+                />
+              </label>
+              {recentColors.length > 0 && (
+                <div data-testid="bg-recent-colors">
+                  <p className="mb-1.5 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">Recent</p>
+                  <div className="flex flex-wrap gap-2">
+                    {recentColors.map((c) => (
+                      <button key={c} type="button" data-testid={`bg-recent-color-${c.replace("#", "")}`}
+                        onClick={() => setColor(c)} title={c}
+                        className="h-7 w-7 rounded-lg border-2 border-border transition-transform hover:scale-110" style={{ background: c }} />
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </TabsContent>
 
@@ -293,13 +315,7 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false,
 
           <TabsContent value="scene" className="mt-4 space-y-4">
             <div>
-              <div className="mb-2 flex items-center justify-between">
-                <p className="font-vt323 text-[13px] uppercase tracking-widest text-secondary">Setting</p>
-                <button type="button" data-testid="bg-surprise-me" onClick={surpriseMe}
-                  className="flex items-center gap-1.5 rounded-full border-2 border-b-4 border-secondary bg-secondary px-3 py-1.5 font-fredoka text-xs font-bold text-secondary-foreground transition-transform active:translate-y-0.5 active:border-b-2">
-                  <Wand2 className="h-3.5 w-3.5" /> Surprise me
-                </button>
-              </div>
+              <p className="mb-2 font-vt323 text-[13px] uppercase tracking-widest text-secondary">Setting</p>
               <div className="flex flex-wrap gap-2">
                 {settingList.map((s) => (
                   <Chip key={s.key} testid={`bg-setting-${s.key}`} active={setting === s.key}
@@ -329,14 +345,21 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false,
           </TabsContent>
 
           <TabsContent value="custom" className="mt-4">
-            <label htmlFor="bg-custom-prompt" className="mb-2 block font-vt323 text-[13px] uppercase tracking-widest text-secondary">Describe your background</label>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <label htmlFor="bg-custom-prompt" className="font-vt323 text-[13px] uppercase tracking-widest text-secondary">Describe your background</label>
+              <button type="button" data-testid="bg-custom-surprise" onClick={surpriseScene} disabled={surprising}
+                className="flex items-center gap-1.5 rounded-full border-2 border-b-4 border-secondary bg-secondary px-3 py-1.5 font-fredoka text-xs font-bold text-secondary-foreground transition-transform active:translate-y-0.5 active:border-b-2 disabled:opacity-60">
+                {surprising ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />} Surprise me
+              </button>
+            </div>
             <textarea id="bg-custom-prompt" data-testid="bg-scene-prompt" value={prompt}
               onChange={(e) => setPrompt(e.target.value.slice(0, MAX_PROMPT))} rows={3} maxLength={MAX_PROMPT}
               placeholder="e.g. a neon-lit diner in the rain, a peach-to-lavender sunset gradient, or a bold tartan pattern"
               className="w-full resize-y rounded-xl border-2 border-border bg-card p-3 font-nunito text-sm text-foreground outline-none focus:border-primary" />
             <p className="mt-1.5 font-nunito text-xs text-muted-foreground">
-              Describe any background — a scene, colour, gradient, or pattern not covered by the other tabs.
+              Describe any background — a scene, colour, gradient, or pattern not covered by the other tabs. Or tap <span className="font-semibold text-foreground">Surprise me</span> to have the AI craft one grounded in your chosen art style.
             </p>
+            {surpriseErr && <p data-testid="bg-custom-surprise-err" className="mt-1 font-nunito text-xs text-destructive">{surpriseErr}</p>}
             <p className="mt-1 text-right font-nunito text-[11px] text-muted-foreground">{prompt.length}/{MAX_PROMPT} · checked for safety before generating</p>
           </TabsContent>
         </Tabs>
