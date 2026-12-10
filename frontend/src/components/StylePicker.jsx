@@ -165,7 +165,7 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
               customPrompt ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"
             }`}
           >
-            <Type className="h-3.5 w-3.5" /> Name an artist or movement
+            <Type className="h-3.5 w-3.5" /> Custom
             {customPrompt && <Check className="h-3.5 w-3.5 text-primary" />}
           </button>
         )}
@@ -237,7 +237,7 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
             type="text"
             maxLength={120}
             value={stylePrompt || ""}
-            placeholder="e.g. Van Gogh, Art Deco"
+            placeholder="e.g. Van Gogh, Art Deco, dreamy pastel"
             data-testid={`${idPrefix}-prompt-input`}
             onChange={(e) => {
               onStylePromptChange(e.target.value);
@@ -246,7 +246,7 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
             className="w-full rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-sm text-foreground placeholder:text-muted-foreground/70 focus:border-primary focus:outline-none"
           />
           <p className="mt-1 font-nunito text-[11px] leading-snug text-muted-foreground">
-            Renders your vehicle in that artist or art movement's style — their look only, never their actual artwork.
+            Name an artist or movement, or describe an artistic style — the AI renders your vehicle in that look only, never its actual artwork.
           </p>
         </div>
       )}
