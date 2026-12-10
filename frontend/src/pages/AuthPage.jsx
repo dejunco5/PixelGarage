@@ -203,7 +203,8 @@ export default function AuthPage() {
               <input
                 data-testid="mfa-code-input"
                 type="text"
-                inputMode="numeric"
+                inputMode="text"
+                autoCapitalize="none"
                 autoComplete="one-time-code"
                 // Appears in direct response to submitting login credentials
                 // (not on initial page load, which is the rule's real

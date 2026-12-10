@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-11 — Two-factor hardening
+- services/mfa.py `matched_step()`: finds the code's own time-step (±1 window, constant-time compare).
+- routes/auth.py `_claim_mfa_code()`: atomic one-time consumption of a TOTP (claims the code's step via compare-and-set on mfa_last_step) or a recovery code (atomic $pull). Used by /auth/mfa/verify AND /auth/mfa/disable.
+- /auth/mfa/activate stores the enrollment code's step, so it can't be replayed to log in.
+- /auth/verify-email no longer creates a session for MFA-enabled accounts (returns {verified, login_required}; frontend sends them to /login).
+- MFA code input uses a text keyboard so letter-containing recovery codes can be typed on phones.
+- Open (review it.19): password reset doesn't revoke pending MFA challenges; password login clears the MFA-disable failure counter; replayed codes count toward lockout.
+
 ## 2026-12-11 — Complete account erasure
 - New services/account_erasure.py: `erase_account_traces(uid, email)` (notification_log, moderation_appeals, ai_rate_events, email_changes, known_devices, alert_tokens, mfa_challenges, event_interest/checkins, notifications, push_subscriptions, event_reports, email_verifications, password_resets by user_id; content_reports by reporter_id; outbox mail to the member deleted and admin forwards naming their id blanked) and `purge_event_reminders(event_ids)` (removes every member's notifications linking to /events/<id>, relative or absolute).
 - Used by member self-delete, admin delete-user, _reset_data, and single event deletion.

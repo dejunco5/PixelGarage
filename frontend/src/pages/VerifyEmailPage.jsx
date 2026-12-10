@@ -25,9 +25,9 @@ export default function VerifyEmailPage() {
       return;
     }
     verifyEmail(token)
-      .then(() => {
+      .then((data) => {
         setStatus("success");
-        setTimeout(() => navigate("/home", { replace: true }), 1400);
+        setTimeout(() => navigate(data?.login_required ? "/login" : "/home", { replace: true }), 1400);
       })
       .catch((err) => {
         setStatus("error");

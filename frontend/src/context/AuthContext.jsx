@@ -83,6 +83,7 @@ export function AuthProvider({ children }) {
 
   const verifyEmail = async (token) => {
     const { data } = await api.post("/auth/verify-email", { token });
+    if (data?.login_required) return data;
     setUser(data);
     checkAuth();
     return data;

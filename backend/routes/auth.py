@@ -508,6 +508,24 @@ async def mfa_activate(req: MfaCodeReq, request: Request, user: dict = Depends(r
     return {"ok": True, "enabled": True}
 
 
+async def _claim_mfa_code(user: dict, secret: str, code: str, _mfa):
+    """Consume a TOTP (by its own time-step) or a recovery code atomically.
+    Returns (ok, step) — step is set when the code is a valid but already-used TOTP."""
+    step = _mfa.matched_step(secret, code)
+    if step is not None:
+        claimed = await db.users.find_one_and_update(
+            {"user_id": user["user_id"], "$or": [{"mfa_last_step": {"$lt": step}}, {"mfa_last_step": {"$exists": False}}]},
+            {"$set": {"mfa_last_step": step}},
+        )
+        return claimed is not None, step
+    h = _mfa.recovery_hash(code)
+    claimed = await db.users.find_one_and_update(
+        {"user_id": user["user_id"], "mfa_recovery_hashes": h},
+        {"$pull": {"mfa_recovery_hashes": h}},
+    )
+    return claimed is not None, None
+
+
 @router.post("/auth/mfa/verify")
 async def mfa_verify(req: MfaCodeReq, request: Request, response: Response):
     """Second login step: authenticated by the HttpOnly mfa_pending cookie, not a
@@ -539,25 +557,7 @@ async def mfa_verify(req: MfaCodeReq, request: Request, response: Response):
 
     secret = _mfa.decrypt_secret(user["mfa_secret_enc"])
     code = (req.code or "").strip()
-    step = _mfa.matched_step(secret, code)
-    ok = False
-    if step is not None:
-        # Atomically claim the code's OWN time-step (not the server's current one):
-        # each code — and every older one — works once, even across adjacent windows
-        # and concurrent requests (compare-and-set).
-        claimed = await db.users.find_one_and_update(
-            {"user_id": user["user_id"], "$or": [{"mfa_last_step": {"$lt": step}}, {"mfa_last_step": {"$exists": False}}]},
-            {"$set": {"mfa_last_step": step}},
-        )
-        ok = claimed is not None
-    else:
-        # Recovery-code fallback: atomically remove the hash so only one request can use it.
-        h = _mfa.recovery_hash(code)
-        claimed = await db.users.find_one_and_update(
-            {"user_id": user["user_id"], "mfa_recovery_hashes": h},
-            {"$pull": {"mfa_recovery_hashes": h}},
-        )
-        ok = claimed is not None
+    ok, step = await _claim_mfa_code(user, secret, code, _mfa)
     if not ok:
         await db.mfa_challenges.update_one({"_id": challenge_id}, {"$inc": {"attempts": 1}})
         await _record_failure(mfa_identifier)
@@ -592,8 +592,10 @@ async def mfa_disable(req: MfaDisableReq, request: Request, user: dict = Depends
         return {"ok": True, "enabled": False}
     secret = _mfa.decrypt_secret(full["mfa_secret_enc"])
     code = (req.code or "").strip()
-    ok = _mfa.verify_totp(secret, code) or _mfa.recovery_hash(code) in (full.get("mfa_recovery_hashes") or [])
+    ok, step = await _claim_mfa_code(full, secret, code, _mfa)
     if not ok:
+        if step is not None:
+            raise HTTPException(status_code=401, detail="That code was just used — wait for your authenticator to show the next one.")
         await _record_failure(acct_identifier)
         raise HTTPException(status_code=401, detail="That code didn't match.")
     await _clear_failures([acct_identifier])
@@ -640,6 +642,9 @@ async def verify_email(req: VerifyEmailRequest, request: Request, response: Resp
     user = await db.users.find_one({"user_id": rec["user_id"]}, {"_id": 0, "password_hash": 0})
     if not user or user.get("is_locked"):
         raise HTTPException(status_code=403, detail="This account is unavailable.")
+    if user.get("mfa_enabled"):
+        # A verification link must never bypass two-factor: confirm, then send them to sign in.
+        return {"verified": True, "login_required": True}
     # Verified — log them in and send a friendly welcome/first-scan email.
     token = await auth_mod.create_session(db, user["user_id"])
     auth_mod.set_session_cookie(response, token)
