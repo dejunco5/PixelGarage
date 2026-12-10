@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — Email moved to artgarage.app (user-authorized)
+- Resend domain now `notifications.artgarage.app` (verified). Secrets updated by user (test+live): RESEND_FROM=`Art Garage <noreply@notifications.artgarage.app>`, ADMIN_INBOX + REPLY_TO=`info@artgarage.app`, VAPID_SUBJECT=`mailto:info@artgarage.app`.
+- Replaced every `info@pixelgarage.net` / `noreply@notifications.pixelgarage.net` in code (config defaults, auth messages, admin checklist, Support/Privacy/Terms pages, EmailUnavailableNotice).
+- Website domain (APP_URL, CORS_ORIGINS, share/OG links, pixelgarage.net labels) NOT changed yet - still pending user authorization.
+- Test email sent from the new domain to info@artgarage.app (accepted by Resend).
+
 ## 2026-12-11 — Removed Emergent leftovers + integration health check
 - Removed the Emergent PostHog analytics/session-recording script from `frontend/public/index.html` (matches the cookie banner's no-trackers promise).
 - Uninstalled unused `emergentintegrations` (user-authorized); `litellm` kept. requirements.txt refrozen.
