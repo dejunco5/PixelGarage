@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-11 — Repaired 3 stale test files (post-refactor drift)
+Three test files had hard import errors (symbols removed in earlier refactors) so they couldn't even collect. Repaired — not deleted — since each held valuable, still-valid coverage:
+- `test_diecast_vehicle_type.py`: `compute_rarity` → `rarity_from_ai` (rarity is now AI-score-based, not community-count-based; diecast short-circuit intact). Updated the 3 rarity assertions.
+- `test_byok_gemini_key.py` + `test_iter95_security_hardening.py`: removed the obsolete `FREE_SCAN_LIMIT` free-tier-ceiling concept (scan model is now pure BYOK: has key → `scan_limit=None`/unlimited, no key → `0`). Replaced the old 429 monthly-ceiling tests with the current **403 `own_key_required`** gate tests (`routes/scan.py`). Rewrote `TestApiKeyThreading` to mock the real seams (sync `client.models.generate_content`; google shared-singleton path vs Emergent-universal-key path) — the old async/`.aio` mock had started leaking a real AI call.
+- Removed now-unused imports (`asyncio`, `datetime`, `pytest`) from iter95.
+- Verified: full suite collects **1178 tests, 0 collection errors** (was 3 errors). Repaired logic passes (47 passed in the diecast+iter95 run; BYOK unit classes 8/8). Remaining failures when running many integration tests at once are the known registration IP rate-limit (429 sign-up throttle), not test defects. Test-only changes — no application code touched.
+
 ## 2026-12-11 — Dropped mobile app → web-only (backend cleanup)
 Decision: maintain Art Garage as a **web app only**; the Expo/React Native client is retired.
 - **Removed:** `/app/mobile` (entire Expo client, ~959 MB) and its `mobile` supervisor service (`supervisord_mono_mobile.conf`, port 3001).

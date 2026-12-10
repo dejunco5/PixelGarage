@@ -25,7 +25,6 @@ from pymongo import MongoClient
 from PIL import Image
 
 from conftest import register_and_verify, login_session, _run, _cleanup_user
-from core.config import FREE_SCAN_LIMIT
 from services.byok import ByokService, validate_gemini_key
 
 BASE_URL = os.environ['REACT_APP_BACKEND_URL'].rstrip('/')
@@ -154,15 +153,16 @@ class TestApiKeyThreading:
         captured = {}
 
         class _FakeModels:
-            async def generate_content(self, **kwargs):
+            def generate_content(self, **kwargs):
                 return type("Resp", (), {"text": "byok-response"})()
 
         class _FakeClient:
             def __init__(self, api_key=None):
                 captured["api_key"] = api_key
-                self.aio = type("Aio", (), {"models": _FakeModels()})()
+                self.models = _FakeModels()
 
         monkeypatch.setattr(gc, "FAKE_AI", False)
+        # A BYOK key always takes the google path (never the Emergent key).
         monkeypatch.setattr("google.genai.Client", _FakeClient)
 
         result = _run(gc.generate_text(
@@ -172,22 +172,27 @@ class TestApiKeyThreading:
         assert captured["api_key"] == "user-supplied-key"
 
     def test_no_api_key_uses_shared_singleton(self, monkeypatch):
-        """Without a BYOK key, generate_text must NOT construct a fresh client
-        per call — it reuses the shared singleton (_google())."""
+        """Without a BYOK key AND without the Emergent universal key, generate_text
+        reuses the shared google singleton (_google()) — constructed once, not per
+        call. (When EMERGENT_LLM_KEY is set the shared path uses that instead.)"""
         import services.gemini_client as gc
 
         construct_count = {"n": 0}
 
         class _FakeModels:
-            async def generate_content(self, **kwargs):
+            def generate_content(self, **kwargs):
                 return type("Resp", (), {"text": "shared-response"})()
 
         class _FakeClient:
             def __init__(self, api_key=None):
                 construct_count["n"] += 1
-                self.aio = type("Aio", (), {"models": _FakeModels()})()
+                self.models = _FakeModels()
 
         monkeypatch.setattr(gc, "FAKE_AI", False)
+        # Force the google shared-singleton path: no Emergent key, and a stub
+        # GEMINI_API_KEY so _google() constructs the (faked) client.
+        monkeypatch.setattr(gc, "EMERGENT_LLM_KEY", None)
+        monkeypatch.setattr(gc, "GEMINI_API_KEY", "shared-key")
         monkeypatch.setattr(gc, "_google_client", None)
         monkeypatch.setattr("google.genai.Client", _FakeClient)
 
@@ -222,7 +227,7 @@ class TestGeminiKeyEndpoints:
         assert dr.status_code == 200
         me2 = session.get(f"{BASE_URL}/api/auth/me").json()
         assert me2["has_gemini_key"] is False
-        assert me2["scan_limit"] == FREE_SCAN_LIMIT
+        assert me2["scan_limit"] == 0
 
     def test_guest_cannot_save_key(self):
         """The app-wide demo_readonly middleware blocks every state-changing
@@ -239,21 +244,20 @@ class TestGeminiKeyEndpoints:
         assert gr.json().get("code") == "demo_readonly"
 
 
-# --------- Stored key actually exempts the monthly scan ceiling ---------
+# --------- BYOK key sets an unlimited scan_limit; no key = can't scan ---------
 class TestByokScanExemption:
-    def test_gemini_key_exempts_from_free_ceiling(self, fresh_user, mongo):
+    def test_gemini_key_sets_unlimited_scan_limit(self, fresh_user, mongo):
         session, user_id, email = fresh_user
+        # No key: scanning is gated (scan_limit 0 — can't scan).
+        me0 = session.get(f"{BASE_URL}/api/auth/me").json()
+        assert me0["has_gemini_key"] is False
+        assert me0["scan_limit"] == 0
+        # With a key: scan_limit is None (unlimited) — everyone brings their own
+        # key, Owner included; only background jobs use the shared app key.
         mongo.users.update_one({"user_id": user_id}, {"$set": {"gemini_api_key_enc": "seeded-not-real"}})
-        _seed_scan_events(mongo, user_id, FREE_SCAN_LIMIT + 5)
         try:
-            me = session.get(f"{BASE_URL}/api/auth/me").json()
-            assert me["has_gemini_key"] is True
-            assert me["scan_limit"] is None
-            assert me["scans_used"] > FREE_SCAN_LIMIT
-
-            r = session.post(f"{BASE_URL}/api/recognize", json={"image_base64": tiny_png_b64()})
-            assert r.status_code != 429, f"BYOK user was wrongly gated by the free ceiling: {r.status_code} {r.text}"
+            me1 = session.get(f"{BASE_URL}/api/auth/me").json()
+            assert me1["has_gemini_key"] is True
+            assert me1["scan_limit"] is None
         finally:
             mongo.users.update_one({"user_id": user_id}, {"$unset": {"gemini_api_key_enc": ""}})
-            mongo.scan_events.delete_many({"user_id": user_id})
-            mongo.car_records.delete_many({"user_id": user_id, "collected": False})

@@ -3,7 +3,7 @@
 Pure-unit coverage (no live server needed), mirroring test_vehicle_types.py's
 direct-import pattern:
 - services/vehicle_types.py normalize_vehicle_type synonym coverage
-- services/rarity.py compute_rarity short-circuits to None for Diecast
+- services/rarity.py rarity_from_ai short-circuits to None for Diecast
 - badges.py evaluate_badges: Diecast gets its own type-badge track but is
   excluded from make-diversity / model-diversity / marque-club badges
 - services/leveling.py compute_xp: per-unique-make XP bonus excludes diecast
@@ -24,7 +24,7 @@ import pytest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from services.vehicle_types import normalize_vehicle_type, CANONICAL_TYPES
-from services.rarity import compute_rarity
+from services.rarity import rarity_from_ai
 from services.leveling import compute_xp
 from badges import evaluate_badges, BADGES
 from conftest import register_and_verify, login_session, seed_car_record, _run, _cleanup_user
@@ -51,16 +51,16 @@ class TestNormalizeDiecast:
 
 class TestComputeRarityDiecast:
     def test_diecast_returns_none(self):
-        assert compute_rarity(1, "Ferrari", "Diecast", "") is None
+        assert rarity_from_ai(90, "rare exotic", "Diecast") is None
 
     def test_diecast_case_insensitive(self):
-        assert compute_rarity(1, "Ferrari", "diecast") is None
+        assert rarity_from_ai(90, vehicle_type="diecast") is None
 
     def test_non_diecast_returns_normal_tier(self):
-        r = compute_rarity(1, "Ferrari", "Car", "")
+        r = rarity_from_ai(90, "genuinely rare", "Car")
         assert r is not None
         assert r["tier"] == "legendary"
-        assert r["count"] == 1
+        assert r["score"] == 90
 
 
 class TestEvaluateBadgesDiecastTrack:

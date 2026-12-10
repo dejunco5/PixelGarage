@@ -12,19 +12,16 @@ import io
 import time
 import base64
 import uuid
-import asyncio
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone
 from pathlib import Path
 
-import pytest
 import requests
 from PIL import Image
 from pymongo import MongoClient
 from dotenv import load_dotenv
 
 from conftest import register_and_verify, login_session, _run, _cleanup_user
-from core.config import FREE_SCAN_LIMIT, TRUSTED_PROXY_HOPS
+from core.config import TRUSTED_PROXY_HOPS
 
 # --- config ------------------------------------------------------------------
 BACKEND_ENV = Path(__file__).resolve().parent.parent.parent / "frontend" / ".env"
@@ -132,19 +129,19 @@ class TestSEC003ImageValidation:
 
 
 # --- SEC-002: monthly scan ceiling -------------------------------------------
-class TestSEC002MonthlyCeiling:
-    """Scanning is a real tiered benefit now (services/users.py scan_limit_for);
-    a fresh throwaway user here is Free tier, so FREE_SCAN_LIMIT is the ceiling
-    under test. Once a user is AT their ceiling, /recognize must reject with
-    429 BEFORE image validation or AI dispatch, so this test costs zero real
-    AI calls — the ceiling check (routes/scan.py) runs before validate_image()."""
+class TestSEC002ScanGate:
+    """Scanning now requires the user's own Gemini key (services/users.py
+    scan_limit_for): a fresh no-key user has scan_limit 0 and /recognize must
+    reject with 403 own_key_required BEFORE image validation or AI dispatch, so
+    this costs zero real AI calls — the own-key gate (routes/scan.py) runs
+    before validate_image()."""
 
     @classmethod
     def setup_class(cls):
         cls.sess, cls.email = _new_session()
         me = cls.sess.get(f"{API}/auth/me", timeout=10).json()
         cls.uid = me["user_id"]
-        assert me.get("scan_limit") == FREE_SCAN_LIMIT
+        assert me.get("scan_limit") == 0
 
     @classmethod
     def teardown_class(cls):
@@ -153,33 +150,18 @@ class TestSEC002MonthlyCeiling:
         mdb.car_records.delete_many({"user_id": cls.uid})
         _run(_cleanup_user(cls.email))
 
-    def setup_method(self):
-        # Prime scan_events to exactly the ceiling for this month, fresh per test.
-        mdb.scan_events.delete_many({"user_id": self.uid})
-        now = datetime.now(timezone.utc)
-        docs = [{"user_id": self.uid, "created_at": now.isoformat(), "ts": now}
-                for _ in range(FREE_SCAN_LIMIT)]
-        mdb.scan_events.insert_many(docs)
-        assert mdb.scan_events.count_documents({"user_id": self.uid}) == FREE_SCAN_LIMIT
-
-    def test_at_ceiling_rejected_before_ai_dispatch(self):
-        # Garbage payload on purpose: if the ceiling gate is ever reordered
-        # after image validation, this would 400 instead of 429 and the test
-        # would fail loudly rather than silently spending an AI call.
+    def test_no_key_rejected_before_ai_dispatch(self):
+        # Garbage payload on purpose: the own-key gate must run before image
+        # validation, so this 403s (own_key_required) rather than 400/AI work.
         r = self.sess.post(f"{API}/recognize", json={"image_base64": "not-a-real-image"}, timeout=15)
-        assert r.status_code == 429, f"expected 429 at ceiling, got {r.status_code} {r.text}"
+        assert r.status_code == 403, f"expected 403 own-key gate, got {r.status_code} {r.text}"
+        assert (r.json().get("detail") or {}).get("code") == "own_key_required", r.text
+        assert mdb.scan_events.count_documents({"user_id": self.uid}) == 0, \
+            "a gated request must not reserve a scan_event"
 
-        events_count = mdb.scan_events.count_documents({"user_id": self.uid})
-        assert events_count == FREE_SCAN_LIMIT, (
-            f"a rejected-at-ceiling request must not reserve a scan_event, "
-            f"got {events_count} (expected {FREE_SCAN_LIMIT})"
-        )
-
-    def test_concurrent_burst_at_ceiling_all_rejected(self):
-        # No per-request reservation exists below the ceiling anymore, so the
-        # only concurrency property left to verify is that a burst AT the
-        # ceiling is uniformly rejected (no request slips through), still
-        # without spending any real AI calls (garbage image, same as above).
+    def test_concurrent_burst_all_rejected(self):
+        # A burst from a no-key user must be uniformly rejected (no request slips
+        # through the gate), still without spending any real AI calls.
         csrf = self.sess.headers.get("X-CSRF-Token", "")
 
         def fire(i):
@@ -192,7 +174,7 @@ class TestSEC002MonthlyCeiling:
                     timeout=20,
                 )
                 return (i, r.status_code)
-            except Exception as e:
+            except Exception:
                 return (i, "ERR")
 
         results = []
@@ -202,7 +184,7 @@ class TestSEC002MonthlyCeiling:
                 results.append(f.result())
 
         codes = [r[1] for r in results]
-        assert all(c == 429 for c in codes), f"expected all 429 at ceiling, got {codes}"
+        assert all(c == 403 for c in codes), f"expected all 403 (no-key gate), got {codes}"
 
 
 # --- Admin regex escaping (P3) ----------------------------------------------
