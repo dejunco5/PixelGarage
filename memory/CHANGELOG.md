@@ -2,6 +2,12 @@
 
 # Changelog
 
+## 2026-12-10 — Reference artwork tile: inline helper + upload box (web)
+- StylePicker: renamed the "Upload Reference" / "Change reference" tile to **Reference artwork** and removed its inline info (ⓘ) button.
+- Selecting the tile now reveals (a) the former info helper text and (b) a dashed drag-and-drop/click upload box mirroring the original vehicle-photo uploader (`*-ref-panel` / `*-ref-dropzone`), instead of immediately opening the OS file dialog. Dropping or choosing an image shows the existing reference preview; toggling the tile off clears the reference.
+- Unchanged: backend `custom` style, palette controls, test ids `*-custom` / `style-ref-info`.
+- Verified live in preview (vehicle overlay): tile label, helper text, and upload box all render; compiles clean.
+
 ## 2026-12-10 — Rename artist/movement style tile to "Custom" (web)
 - StylePicker: the "Name an artist or movement" tile is now labelled "Custom" (Type icon unchanged, same `custom` backend style + test ids `*-prompt-toggle`/`*-prompt-input`).
 - Helper text below the input now reads: "Name an artist or movement, or describe an artistic style — the AI renders your vehicle in that look only, never its actual artwork." (reuses the prior reminder wording).

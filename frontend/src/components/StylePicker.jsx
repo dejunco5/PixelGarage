@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Check, X, ImagePlus, Info, Type } from "lucide-react";
+import { Check, X, ImagePlus, ImageUp, Type } from "lucide-react";
 
 // Art styles the member can render a vehicle in. IDs MUST match the backend
 // registry in services/styles.py. Pixel Art is the default/original style.
@@ -67,14 +67,12 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
   const promptSet = !!(stylePrompt && stylePrompt.trim());
   const fileRef = useRef(null);
   const [err, setErr] = useState("");
-  const [showRefInfo, setShowRefInfo] = useState(false);
   const [showPrompt, setShowPrompt] = useState(promptSet);
-  const customRef = active === "custom" && !!styleRef;
-  const customPrompt = active === "custom" && !styleRef;
+  const [showRef, setShowRef] = useState(!!styleRef);
+  const customRef = active === "custom" && (showRef || !!styleRef);
+  const customPrompt = active === "custom" && showPrompt && !styleRef;
 
-  const pickFile = async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
+  const loadRefFile = async (file) => {
     if (!file) return;
     if (!file.type.startsWith("image/")) { setErr("Please choose an image file."); return; }
     setErr("");
@@ -83,14 +81,26 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
       onStyleRefChange(dataUrl);
       onChange("custom");
       setShowPrompt(false);
+      setShowRef(true);
     } catch {
       setErr("Couldn't read that image. Try another.");
     }
   };
 
+  const pickFile = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    loadRefFile(file);
+  };
+
+  const onDropRef = (e) => {
+    e.preventDefault();
+    loadRefFile(e.dataTransfer.files?.[0]);
+  };
+
   const clearRef = () => {
     onStyleRefChange(null);
-    if (active === "custom" && !promptSet) onChange("pixel_art");
+    setErr("");
   };
 
   return (
@@ -105,7 +115,7 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
               type="button"
               data-testid={`${idPrefix}-${s.id}`}
               aria-pressed={on}
-              onClick={() => { onChange(s.id); onStyleRefChange?.(null); onStylePromptChange?.(""); setShowPrompt(false); }}
+              onClick={() => { onChange(s.id); onStyleRefChange?.(null); onStylePromptChange?.(""); setShowPrompt(false); setShowRef(false); }}
               className={`flex items-center gap-1.5 rounded-xl border-2 border-b-4 px-3 py-2 font-fredoka text-xs font-semibold transition-transform active:translate-y-0.5 active:border-b-2 ${
                 on ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"
               }`}
@@ -121,26 +131,24 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
             type="button"
             data-testid={`${idPrefix}-custom`}
             aria-pressed={customRef}
-            onClick={() => fileRef.current?.click()}
+            onClick={() => {
+              if (customRef) {
+                setShowRef(false);
+                onStyleRefChange(null);
+                onChange("pixel_art");
+              } else {
+                onStylePromptChange?.("");
+                setShowPrompt(false);
+                setShowRef(true);
+                onChange("custom");
+              }
+            }}
             className={`flex items-center gap-1.5 rounded-xl border-2 border-b-4 px-3 py-2 font-fredoka text-xs font-semibold transition-transform active:translate-y-0.5 active:border-b-2 ${
               customRef ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"
             }`}
           >
-            <ImagePlus className="h-3.5 w-3.5" />
-            {styleRef ? "Change reference" : "Upload Reference"}
+            <ImagePlus className="h-3.5 w-3.5" /> Reference artwork
             {customRef && <Check className="h-3.5 w-3.5 text-primary" />}
-            <span
-              role="button"
-              tabIndex={0}
-              data-testid="style-ref-info-btn"
-              aria-label="About Upload Reference"
-              aria-expanded={showRefInfo}
-              onClick={(e) => { e.stopPropagation(); setShowRefInfo((v) => !v); }}
-              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); setShowRefInfo((v) => !v); } }}
-              className="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full text-current opacity-70 transition-opacity hover:opacity-100"
-            >
-              <Info className="h-3.5 w-3.5" />
-            </span>
           </button>
         )}
 
@@ -157,6 +165,7 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
               } else {
                 onStyleRefChange?.(null);
                 onStylePromptChange("");
+                setShowRef(false);
                 setShowPrompt(true);
                 onChange("custom");
               }
@@ -171,10 +180,28 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
         )}
       </div>
 
-      {showRefInfo && allowCustom && (
-        <p data-testid="style-ref-info" className="mt-2 rounded-xl border-2 border-border bg-muted/40 px-3 py-2 font-nunito text-xs leading-snug text-muted-foreground">
-          <span className="font-semibold text-foreground">Upload Reference:</span> upload any image and the AI copies only its artistic style — never its actual subjects or content — when rendering your vehicle.
-        </p>
+      {allowCustom && customRef && !styleRef && (
+        <div className="mt-3 space-y-2" data-testid={`${idPrefix}-ref-panel`}>
+          <p data-testid="style-ref-info" className="rounded-xl border-2 border-border bg-muted/40 px-3 py-2 font-nunito text-xs leading-snug text-muted-foreground">
+            <span className="font-semibold text-foreground">Reference artwork:</span> upload any image and the AI copies only its artistic style — never its actual subjects or content — when rendering your vehicle.
+          </p>
+          <div
+            data-testid={`${idPrefix}-ref-dropzone`}
+            role="button"
+            tabIndex={0}
+            onClick={() => fileRef.current?.click()}
+            onDrop={onDropRef}
+            onDragOver={(e) => e.preventDefault()}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileRef.current?.click(); } }}
+            className="flex min-h-[140px] cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-4 border-dashed border-border bg-muted/50 p-6 text-center transition-transform duration-200 hover:-translate-y-0.5 hover:bg-muted"
+          >
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+              <ImageUp className="h-6 w-6" />
+            </span>
+            <p className="font-fredoka text-sm font-semibold text-foreground">Drop an image or click</p>
+            <p className="font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">JPG · PNG · WEBP</p>
+          </div>
+        </div>
       )}
 
       {allowCustom && styleRef && (
