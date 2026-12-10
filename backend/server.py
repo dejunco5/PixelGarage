@@ -373,6 +373,8 @@ async def _run_startup():
     # land on restart without clobbering existing admin edits — $setOnInsert
     # only applies to docs that don't exist yet.
     from services.news import DEFAULT_SOURCES, RETIRED_SOURCE_IDS
+    # Unique index BEFORE seeding so two instances booting on an empty DB can't insert duplicates.
+    await db.news_sources.create_index("id", unique=True, name="news_sources_id")
     for _src in DEFAULT_SOURCES:
         await db.news_sources.update_one(
             {"id": _src["id"]}, {"$setOnInsert": {**_src, "enabled": True}}, upsert=True,
@@ -387,7 +389,6 @@ async def _run_startup():
     await db.news_sources.update_many(
         {"vehicle_type": {"$exists": False}}, {"$set": {"vehicle_type": "Car"}}
     )
-    await db.news_sources.create_index("id", unique=True, name="news_sources_id")
     await db.news_sources.create_index("sort_order", name="news_sources_order")
     # Keep the news feed warm in the background so GET /api/news never triggers a
     # cold in-request build (34 RSS feeds + LLM dedup) that could exceed the edge

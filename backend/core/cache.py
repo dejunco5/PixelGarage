@@ -16,6 +16,13 @@ import logging
 logger = logging.getLogger("cache")
 
 _REDIS_URL = os.environ.get("REDIS_URL")
+# Preview and production share one Redis, so every key is namespaced per environment.
+_NS = "{}|{}:".format(
+    (os.environ.get("APP_URL") or "").split("://", 1)[-1].rstrip("/"), os.environ.get("DB_NAME", ""))
+
+
+def _ns(key: str) -> str:
+    return _NS + key
 
 _store: dict = {}
 _locks: dict = {}
@@ -64,7 +71,7 @@ async def cached(key: str, ttl: float, factory):
     r = _get_redis()
     if r is not None:
         try:
-            hit = await r.get(key)
+            hit = await r.get(_ns(key))
             if hit is not None:
                 return json.loads(hit)
         except Exception as e:
@@ -79,7 +86,7 @@ async def cached(key: str, ttl: float, factory):
         # Re-check after acquiring the lock (another coroutine may have filled it).
         if r is not None:
             try:
-                hit = await r.get(key)
+                hit = await r.get(_ns(key))
                 if hit is not None:
                     return json.loads(hit)
             except Exception:
@@ -93,7 +100,7 @@ async def cached(key: str, ttl: float, factory):
 
         if r is not None:
             try:
-                await r.set(key, json.dumps(value), ex=int(ttl))
+                await r.set(_ns(key), json.dumps(value), ex=int(ttl))
                 return value
             except Exception as e:
                 logger.warning(f"Redis set failed ({key}), caching locally: {e}")
@@ -112,7 +119,7 @@ async def cache_get(key: str):
     r = _get_redis()
     if r is not None:
         try:
-            hit = await r.get(key)
+            hit = await r.get(_ns(key))
             return json.loads(hit) if hit is not None else None
         except Exception as e:
             logger.warning(f"cache_get redis failed ({key}): {e}")
@@ -125,7 +132,7 @@ async def cache_set(key: str, ttl: float, value):
     r = _get_redis()
     if r is not None:
         try:
-            await r.set(key, json.dumps(value), ex=int(ttl))
+            await r.set(_ns(key), json.dumps(value), ex=int(ttl))
             return
         except Exception as e:
             logger.warning(f"cache_set redis failed ({key}): {e}")
@@ -137,7 +144,7 @@ async def cache_del(key: str):
     r = _get_redis()
     if r is not None:
         try:
-            await r.delete(key)
+            await r.delete(_ns(key))
         except Exception as e:
             logger.warning(f"cache_del redis failed ({key}): {e}")
     _store.pop(key, None)
@@ -149,7 +156,7 @@ async def rate_gate(key: str, ttl: float) -> bool:
     r = _get_redis()
     if r is not None:
         try:
-            ok = await r.set(key, "1", ex=int(ttl), nx=True)
+            ok = await r.set(_ns(key), "1", ex=int(ttl), nx=True)
             return bool(ok)
         except Exception as e:
             logger.warning(f"rate_gate redis failed ({key}): {e}")
@@ -187,7 +194,7 @@ class DistSem:
     """
 
     def __init__(self, name: str, limit: int, lease: float = 120.0, poll: float = 0.1):
-        self.key = f"sem:{name}"
+        self.key = _ns(f"sem:{name}")
         self.limit = max(1, limit)
         self.lease = lease
         self.poll = poll
