@@ -79,6 +79,8 @@ export function AuthProvider({ children }) {
 
   const resetPassword = async (token, newPassword) => {
     await api.post("/auth/reset-password", { token, new_password: newPassword });
+    // The reset signs out every session, including this one.
+    setUser(ANON_USER);
   };
 
   const verifyEmail = async (token) => {

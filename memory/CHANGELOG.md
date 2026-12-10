@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-11 — Reset cancels sign-ins + separate MFA lockout counter
+- Password reset deletes pending MFA login challenges and outstanding sign-up verification links; keeps the mfa:<email> lockout counter.
+- MFA challenges carry `pw_stamp` (user.password_changed_at at creation); /auth/mfa/verify rejects a challenge whose stamp no longer matches and re-checks right before issuing the session (closes in-flight races with a reset).
+- /auth/mfa/disable records wrong codes on mfa:<email> and checks both counters; correct password logins don't clear it. Already-used valid codes no longer count as wrong guesses.
+- Frontend: resetPassword signs the client out locally (sessions are revoked server-side).
+- Open (review it.20): MFA counter keyed by email (changes with email); lock check vs record not atomic; stale user snapshot if MFA is enabled during an in-flight login; old verification link race for non-MFA accounts already closed by reset deleting links.
+
 ## 2026-12-11 — Two-factor hardening
 - services/mfa.py `matched_step()`: finds the code's own time-step (±1 window, constant-time compare).
 - routes/auth.py `_claim_mfa_code()`: atomic one-time consumption of a TOTP (claims the code's step via compare-and-set on mfa_last_step) or a recovery code (atomic $pull). Used by /auth/mfa/verify AND /auth/mfa/disable.

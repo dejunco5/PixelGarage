@@ -386,8 +386,10 @@ async def _mfa_challenge_or_none(user: dict, request: Request, response: Respons
         await log_security_event("login_mfa_lockout", request, email=email)
         raise HTTPException(status_code=429, detail="Too many failed authenticator attempts. Try again in 15 minutes.")
 
+    # Stamp the challenge with the password version it was earned with; a later reset changes it.
+    pw_stamp = user.get("password_changed_at")
     existing = await db.mfa_challenges.find_one({"user_id": user["user_id"], "kind": "login"})
-    if existing and not _expired(existing["expires_at"]):
+    if existing and not _expired(existing["expires_at"]) and existing.get("pw_stamp") == pw_stamp:
         challenge_id = existing["_id"]
     else:
         challenge_id = secrets.token_urlsafe(32)
@@ -397,6 +399,7 @@ async def _mfa_challenge_or_none(user: dict, request: Request, response: Respons
             "user_id": user["user_id"],
             "kind": "login",
             "attempts": 0,
+            "pw_stamp": pw_stamp,
             "expires_at": datetime.now(timezone.utc) + timedelta(minutes=5),
         })
     response.set_cookie(
@@ -546,6 +549,11 @@ async def mfa_verify(req: MfaCodeReq, request: Request, response: Response):
     user = await db.users.find_one({"user_id": ch["user_id"]})
     if not user or not user.get("mfa_enabled") or not user.get("mfa_secret_enc"):
         raise HTTPException(status_code=401, detail="MFA is not active. Please log in again.")
+    if ch.get("pw_stamp") != user.get("password_changed_at"):
+        # Password was reset after this sign-in started: the old password no longer counts.
+        await db.mfa_challenges.delete_one({"_id": challenge_id})
+        response.delete_cookie("mfa_pending", path="/api/auth/mfa")
+        raise HTTPException(status_code=401, detail="Your sign-in timed out. Please log in again.")
 
     # Account-level counter across ALL challenges (see login()) — bounds total
     # guesses even across many separately-issued/expired challenges.
@@ -567,8 +575,12 @@ async def mfa_verify(req: MfaCodeReq, request: Request, response: Response):
         await log_security_event("login_mfa_failed", request, email=user.get("email"))
         raise HTTPException(status_code=401, detail="Invalid code. Please try again.")
 
-    await db.mfa_challenges.delete_one({"_id": challenge_id})
+    # Final check right before issuing: consume the challenge and confirm no reset landed meanwhile.
+    gone = await db.mfa_challenges.delete_one({"_id": challenge_id})
     response.delete_cookie("mfa_pending", path="/api/auth/mfa")
+    fresh = await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0, "password_changed_at": 1})
+    if not gone.deleted_count or (fresh or {}).get("password_changed_at") != ch.get("pw_stamp"):
+        raise HTTPException(status_code=401, detail="Your sign-in timed out. Please log in again.")
     await _clear_failures([mfa_identifier])
     await log_security_event("login_mfa_success", request, email=user.get("email"))
     return await _issue_login_session(response, request, user)
@@ -710,8 +722,10 @@ async def reset_password(req: ResetPasswordRequest):
     )
     # Security-critical: invalidate ALL existing sessions and clear any lockout.
     await db.user_sessions.delete_many({"user_id": user["user_id"]})
-    # Cancel two-factor sign-ins already in progress with the old password.
+    # Cancel two-factor sign-ins already in progress with the old password, and any
+    # outstanding sign-up verification links (they would otherwise sign someone in).
     await db.mfa_challenges.delete_many({"user_id": user["user_id"], "kind": "login"})
+    await db.email_verifications.delete_many({"user_id": user["user_id"]})
     # Clear password/IP lockouts, but keep the two-factor counter (a reset doesn't prove the second factor).
     await db.login_attempts.delete_many({
         "identifier": {"$regex": ":" + re.escape(user["email"]) + "$", "$not": {"$regex": "^mfa:"}}})
