@@ -49,7 +49,19 @@ class MFAService:
         return int(time.time() // TOTP_INTERVAL)
 
     def verify_totp(self, secret: str, code: str) -> bool:
-        return pyotp.TOTP(secret).verify((code or "").strip(), valid_window=VALID_WINDOW)
+        return self.matched_step(secret, code) is not None
+
+    def matched_step(self, secret: str, code: str):
+        """The time-step this code belongs to (within the drift window), or None.
+        Callers claim THIS step so a code can't be replayed in an adjacent window."""
+        code = (code or "").strip()
+        if not code:
+            return None
+        totp, now = pyotp.TOTP(secret), self.current_step()
+        for step in range(now - VALID_WINDOW, now + VALID_WINDOW + 1):
+            if secrets.compare_digest(totp.at(step * TOTP_INTERVAL), code):
+                return step
+        return None
 
     def recovery_hash(self, code: str) -> str:
         return hashlib.sha256(f"{self._pepper}:{(code or '').strip()}".encode()).hexdigest()

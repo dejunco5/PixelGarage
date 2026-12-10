@@ -494,13 +494,14 @@ async def mfa_activate(req: MfaCodeReq, request: Request, user: dict = Depends(r
     if not ch or _expired(ch["expires_at"]):
         raise HTTPException(status_code=400, detail="Setup expired — please start again.")
     secret = _mfa.decrypt_secret(ch["secret_enc"])
-    if not _mfa.verify_totp(secret, req.code):
+    enrolled_step = _mfa.matched_step(secret, req.code)
+    if enrolled_step is None:
         raise HTTPException(status_code=401, detail="That code didn't match. Check your authenticator and try again.")
     await db.users.update_one({"user_id": user["user_id"]}, {"$set": {
         "mfa_enabled": True,
         "mfa_secret_enc": ch["secret_enc"],
         "mfa_recovery_hashes": ch["recovery_hashes"],
-        "mfa_last_step": -1,  # replay guard applies to LOGIN codes only, not enrollment
+        "mfa_last_step": enrolled_step,  # the enrollment code can't be replayed to log in
     }})
     await db.mfa_challenges.delete_many({"user_id": user["user_id"], "kind": "setup"})
     await log_security_event("mfa_enabled", request, email=user.get("email"))
@@ -537,31 +538,33 @@ async def mfa_verify(req: MfaCodeReq, request: Request, response: Response):
         raise HTTPException(status_code=429, detail="Too many failed authenticator attempts. Please log in again later.")
 
     secret = _mfa.decrypt_secret(user["mfa_secret_enc"])
-    now_step = _mfa.current_step()
     code = (req.code or "").strip()
+    step = _mfa.matched_step(secret, code)
     ok = False
-    if now_step > user.get("mfa_last_step", -1) and _mfa.verify_totp(secret, code):
-        # Atomically claim this time-step: only the first of two concurrent
-        # requests bearing the same still-valid code can win the compare-and-set,
-        # closing a check-then-update replay race on the code.
+    if step is not None:
+        # Atomically claim the code's OWN time-step (not the server's current one):
+        # each code — and every older one — works once, even across adjacent windows
+        # and concurrent requests (compare-and-set).
         claimed = await db.users.find_one_and_update(
-            {"user_id": user["user_id"], "mfa_last_step": {"$lt": now_step}},
-            {"$set": {"mfa_last_step": now_step}},
+            {"user_id": user["user_id"], "$or": [{"mfa_last_step": {"$lt": step}}, {"mfa_last_step": {"$exists": False}}]},
+            {"$set": {"mfa_last_step": step}},
         )
         ok = claimed is not None
     else:
-        # Recovery-code fallback (one-time use).
+        # Recovery-code fallback: atomically remove the hash so only one request can use it.
         h = _mfa.recovery_hash(code)
-        if h in (user.get("mfa_recovery_hashes") or []):
-            await db.users.update_one({"user_id": user["user_id"]}, {"$pull": {"mfa_recovery_hashes": h}})
-            ok = True
+        claimed = await db.users.find_one_and_update(
+            {"user_id": user["user_id"], "mfa_recovery_hashes": h},
+            {"$pull": {"mfa_recovery_hashes": h}},
+        )
+        ok = claimed is not None
     if not ok:
         await db.mfa_challenges.update_one({"_id": challenge_id}, {"$inc": {"attempts": 1}})
         await _record_failure(mfa_identifier)
         await log_security_event("login_mfa_failed", request, email=user.get("email"))
         # Distinguish a genuinely-wrong code from a valid code whose 30s step was
         # already consumed (e.g. logging in twice within the same window).
-        if now_step <= user.get("mfa_last_step", -1) and _mfa.verify_totp(secret, code):
+        if step is not None:
             raise HTTPException(status_code=401, detail="That code was just used — wait for your authenticator to show the next one.")
         raise HTTPException(status_code=401, detail="Invalid code. Please try again.")
 
