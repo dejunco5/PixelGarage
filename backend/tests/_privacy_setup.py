@@ -8,7 +8,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 import auth as auth_mod
 import requests
 
-BASE = os.environ.get("REACT_APP_BACKEND_URL", "https://ios-garage-shell--7voybms7.preview.emergentagent.com").rstrip("/")
+BASE = os.environ.get("REACT_APP_BACKEND_URL", "https://web-review-36--8740drk2.preview.emergentagent.com").rstrip("/")
 PW = "TestPass9!"
 
 async def make(email):
