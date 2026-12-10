@@ -184,7 +184,7 @@ async def _get_sources() -> list[dict]:
 async def _fetch_and_merge() -> list[dict]:
     sources = await _get_sources()
     async with httpx.AsyncClient(
-        timeout=FETCH_TIMEOUT, follow_redirects=True, headers=_REQUEST_HEADERS
+        timeout=FETCH_TIMEOUT, follow_redirects=False, headers=_REQUEST_HEADERS
     ) as client:
         results = await asyncio.gather(
             *[_fetch_one(client, src) for src in sources],
@@ -219,8 +219,24 @@ def _cap_per_type(articles: list[dict]) -> list[dict]:
     return capped
 
 
+_MAX_FEED_REDIRECTS = 3
+
+
+async def _get_public(client: httpx.AsyncClient, url: str) -> httpx.Response:
+    """GET a feed only from public hosts, re-checking every redirect hop (SSRF guard)."""
+    from services.storage import _is_safe_remote_url
+    for _ in range(_MAX_FEED_REDIRECTS + 1):
+        if not await run_io(_is_safe_remote_url, url):
+            raise ValueError("feed URL is not a public http(s) address")
+        resp = await client.get(url)
+        if not resp.is_redirect:
+            return resp
+        url = str(resp.next_request.url) if resp.next_request else ""
+    raise ValueError("too many feed redirects")
+
+
 async def _fetch_one(client: httpx.AsyncClient, src: dict) -> list[dict]:
-    resp = await client.get(src["url"])
+    resp = await _get_public(client, src["url"])
     resp.raise_for_status()
     parsed = await run_io(feedparser.parse, resp.content)
     return [_normalize(entry, src) for entry in parsed.entries[:ENTRIES_PER_SOURCE]]

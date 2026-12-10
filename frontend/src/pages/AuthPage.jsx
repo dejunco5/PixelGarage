@@ -421,6 +421,7 @@ export default function AuthPage() {
               placeholder="Driver name"
               value={name}
               onChange={(e) => setName(e.target.value)}
+              maxLength={60}
               required
             />
           )}

@@ -112,8 +112,8 @@ _GUEST_WRITE_ALLOW = {
 }
 
 
-# Guest-allowed writes that can trigger paid work: still CSRF-checked for cookie sessions.
-_CSRF_FOR_SIGNED_IN = {"/api/vehicle-info"}
+# Guest-allowed writes that are still CSRF-checked when a browser session cookie is present.
+_CSRF_FOR_SIGNED_IN = {"/api/vehicle-info", "/api/support/contact", "/api/support/bug", "/api/support/dmca"}
 
 
 @app.middleware("http")
