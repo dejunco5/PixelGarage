@@ -676,7 +676,8 @@ async def delete_user(req: AdminEmailRequest, admin: dict = Depends(require_admi
     if "follows" in existing:
         await db.follows.delete_many({"$or": [{"follower_id": uid}, {"following_id": uid}]})
     if "login_attempts" in existing and email:
-        await db.login_attempts.delete_many({"identifier": {"$regex": f":{re.escape(email)}$"}})
+        await db.login_attempts.delete_many({"$or": [{"email": email}, {"identifier": {"$regex": f"^[^:]*:{re.escape(email)}$"}}]})
+        await db.login_attempts.delete_many({"identifier": f"mfa:{uid}"})
 
     # Everything pointing at the user's now-deleted content.
     if content_ids:
@@ -688,12 +689,13 @@ async def delete_user(req: AdminEmailRequest, admin: dict = Depends(require_admi
         for coll in ("event_checkins", "event_interest", "event_reports"):
             if coll in existing:
                 await db[coll].delete_many({"event_id": {"$in": event_ids}})
-    from services.account_erasure import erase_account_traces, purge_event_reminders
+    from services.account_erasure import erase_account_traces, purge_event_reminders, schedule_late_sweep
     await purge_event_reminders(event_ids)
     # Reports this user filed, logs, appeals, devices, pending email changes.
     await erase_account_traces(uid, email)
 
     await db.users.delete_one({"user_id": uid})
+    schedule_late_sweep(uid, email)
     return {"deleted": True, "email": email, "vehicles": len(car_ids), "routes": len(route_ids), "events": len(event_ids)}
 
 

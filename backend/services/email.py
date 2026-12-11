@@ -190,6 +190,10 @@ async def _deliver_outbox_doc(doc):
                 {"$set": {"status": "expired", "expired_at": now, "purge_at": now + timedelta(days=3)}},
             )
             return
+    # Re-read right before sending: an account erasure may have blanked this message meanwhile.
+    live = await db.email_outbox.find_one({"_id": doc["_id"]}, {"status": 1, "html": 1})
+    if not live or live.get("status") == "erased" or not live.get("html"):
+        return
     ok = await send_email(doc["to"], doc["subject"], doc["html"],
                           text=doc.get("text"), reply_to=doc.get("reply_to"),
                           headers=doc.get("headers"), idempotency_key=f"outbox-{doc['_id']}")

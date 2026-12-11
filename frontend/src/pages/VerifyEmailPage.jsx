@@ -14,6 +14,7 @@ export default function VerifyEmailPage() {
   const [status, setStatus] = useState("verifying"); // verifying | success | error
   const [error, setError] = useState("");
   const ran = useRef(false);
+  const timer = useRef(null);
 
   useEffect(() => {
     if (ran.current) return;
@@ -27,13 +28,16 @@ export default function VerifyEmailPage() {
     verifyEmail(token)
       .then((data) => {
         setStatus("success");
-        setTimeout(() => navigate(data?.login_required ? "/login" : "/home", { replace: true }), 1400);
+        timer.current = setTimeout(() => navigate(data?.login_required ? "/login" : "/home", { replace: true }), 1400);
       })
       .catch((err) => {
         setStatus("error");
         setError(formatApiError(err.response?.data?.detail) || "This verification link is invalid or has expired.");
       });
   }, [params, verifyEmail, navigate]);
+
+  // Leaving the page cancels the pending redirect.
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   return (
     <div className="relative flex min-h-screen items-center justify-center px-4 py-10">

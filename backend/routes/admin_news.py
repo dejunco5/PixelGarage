@@ -23,6 +23,19 @@ async def _unique_source_id(name: str) -> str:
     return candidate
 
 
+def _norm_url(url: str) -> str:
+    from urllib.parse import urlparse
+    p = urlparse((url or "").strip())
+    return f"{p.scheme.lower()}://{(p.netloc or '').lower()}{p.path.rstrip('/')}{'?' + p.query if p.query else ''}"
+
+
+async def _reject_duplicate(url: str, exclude_id: str = None):
+    target = _norm_url(url)
+    async for src in db.news_sources.find({}, {"_id": 0, "id": 1, "url": 1, "name": 1}):
+        if src.get("id") != exclude_id and _norm_url(src.get("url")) == target:
+            raise HTTPException(status_code=409, detail=f"That feed is already added as \"{src.get('name')}\".")
+
+
 async def _require_feed(url: str):
     from services.news import check_feed_url
     try:
@@ -41,6 +54,7 @@ async def list_news_sources(_: dict = Depends(require_admin)):
 
 @router.post("/admin/news-sources")
 async def create_news_source(body: NewsSourceCreate, _: dict = Depends(require_admin)):
+    await _reject_duplicate(body.url)
     await _require_feed(body.url)
     source_id = await _unique_source_id(body.name)
     last = await db.news_sources.find_one({}, sort=[("sort_order", -1)])
@@ -77,6 +91,7 @@ async def update_news_source(source_id: str, body: NewsSourceUpdate, _: dict = D
     if updates.get("url"):
         current = await db.news_sources.find_one({"id": source_id}, {"_id": 0, "url": 1}) or {}
         if updates["url"] != current.get("url"):
+            await _reject_duplicate(updates["url"], exclude_id=source_id)
             await _require_feed(updates["url"])
     result = await db.news_sources.find_one_and_update(
         {"id": source_id}, {"$set": updates}, return_document=ReturnDocument.AFTER

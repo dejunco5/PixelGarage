@@ -76,6 +76,11 @@ function ActionCard({ Icon, title, desc, onClick, testid }) {
   );
 }
 
+// One key per filled-in form: a retry after a lost response is recognised, not filed twice.
+const _retryKeys = {};
+const retryKey = (form) => (_retryKeys[form] ||= (crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`));
+const clearRetryKey = (form) => { delete _retryKeys[form]; };
+
 export default function SupportPage() {
   const [openModal, setOpenModal] = useState(null); // 'contact' | 'bug' | 'dmca' | null
 
@@ -104,9 +109,10 @@ export default function SupportPage() {
     if (!contactValid || contactBusy) return;
     setContactBusy(true);
     try {
-      const { data } = await api.post("/support/contact", contact);
+      const { data } = await api.post("/support/contact", { ...contact, request_id: retryKey("contact") });
       setContactRef(data.reference_id);
       setContact(EMPTY_CONTACT);
+      clearRetryKey("contact");
     } catch (err) {
       const detail = err.response?.data?.detail;
       toast.error(typeof detail === "string" ? detail : "Couldn't send your message. Please try again.");
@@ -122,9 +128,10 @@ export default function SupportPage() {
     if (!bugValid || bugBusy) return;
     setBugBusy(true);
     try {
-      const { data } = await api.post("/support/bug", { ...bug, context: collectBugContext() });
+      const { data } = await api.post("/support/bug", { ...bug, context: collectBugContext(), request_id: retryKey("bug") });
       setBugRef(data.reference_id);
       setBug(EMPTY_BUG);
+      clearRetryKey("bug");
     } catch (err) {
       const detail = err.response?.data?.detail;
       toast.error(typeof detail === "string" ? detail : "Couldn't submit your bug report. Please try again.");
@@ -142,9 +149,10 @@ export default function SupportPage() {
     if (!dmcaValid || dmcaBusy) return;
     setDmcaBusy(true);
     try {
-      const { data } = await api.post("/support/dmca", dmca);
+      const { data } = await api.post("/support/dmca", { ...dmca, request_id: retryKey("dmca") });
       setDmcaRef(data.reference_id);
       setDmca(EMPTY_DMCA);
+      clearRetryKey("dmca");
     } catch (err) {
       const detail = err.response?.data?.detail;
       toast.error(typeof detail === "string" ? detail : "Couldn't submit your request. Please try again.");

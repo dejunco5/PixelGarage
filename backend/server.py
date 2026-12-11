@@ -235,6 +235,13 @@ async def _run_startup():
         name="record_text",
     )
     await db.login_attempts.create_index("identifier")
+    # Indexed lookups for resets and account erasure.
+    await db.login_attempts.create_index("email", sparse=True)
+    await db.moderation_appeals.create_index("user_id")
+    await db.event_interest.create_index("user_id")
+    await db.scan_jobs.create_index("user_id")
+    await db.notifications.create_index("link", sparse=True)
+    await db.email_outbox.create_index("to")
     # MFA login/setup challenges are short-lived tokens; auto-expire via TTL like
     # every other single-use token collection (email_verifications, password_resets, ...).
     await db.mfa_challenges.create_index("user_id", name="mfa_challenges_user")

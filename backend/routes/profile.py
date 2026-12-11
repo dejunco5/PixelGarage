@@ -535,10 +535,12 @@ async def delete_account(request: Request, response: Response, user: dict = Depe
     await db.known_devices.delete_many({"user_id": uid})
     await db.alert_tokens.delete_many({"user_id": uid})
     if email:
-        await db.login_attempts.delete_many({"identifier": {"$regex": f":{re.escape(email)}$"}})
-    from services.account_erasure import erase_account_traces
+        await db.login_attempts.delete_many({"$or": [{"email": email}, {"identifier": {"$regex": f"^[^:]*:{re.escape(email)}$"}}]})
+        await db.login_attempts.delete_many({"identifier": f"mfa:{uid}"})
+    from services.account_erasure import erase_account_traces, schedule_late_sweep
     await erase_account_traces(uid, email)
     await db.users.delete_one({"user_id": uid})
+    schedule_late_sweep(uid, email)
     auth_mod.clear_session_cookie(response, request)
     return {"deleted": True}
 

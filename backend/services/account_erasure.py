@@ -11,22 +11,50 @@ _USER_ID_TRACES = (
 
 
 async def purge_event_reminders(event_ids):
-    """Remove every member's notifications that link to these (deleted) events."""
+    """Remove every member's notifications that link to these (deleted) events (indexed exact match)."""
     if not event_ids:
         return
-    pattern = r"^(?:https?://[^/]+)?/events/(" + "|".join(re.escape(e) for e in event_ids) + r")(?:[/?#]|$)"
-    await db.notifications.delete_many({"link": {"$regex": pattern}})
+    from core.config import APP_URL
+    links = [f"{base}/events/{e}" for e in event_ids for base in ("", APP_URL)]
+    await db.notifications.delete_many({"link": {"$in": links}})
+
+
+async def _member_addresses(uid: str, email: str) -> set:
+    """Every address the member used: current, pending, and old/new from email changes."""
+    addrs = {email} if email else set()
+    u = await db.users.find_one({"user_id": uid}, {"_id": 0, "email": 1, "pending_email": 1}) or {}
+    addrs |= {u.get("email"), u.get("pending_email")}
+    async for c in db.email_changes.find({"user_id": uid}, {"_id": 0}):
+        addrs |= {c.get(k) for k in ("old_email", "new_email", "email")}
+    return {a.lower() for a in addrs if a}
 
 
 async def erase_account_traces(uid: str, email: str = ""):
     """Delete records that still identify a removed member (reports they filed, logs, appeals)."""
+    from core.config import ADMIN_INBOX
+    addrs = await _member_addresses(uid, email)
     for coll in _USER_ID_TRACES:
         await db[coll].delete_many({"user_id": uid})
     await db.content_reports.delete_many({"reporter_id": uid})
-    # Queued/sent mail: drop mail addressed to them and blank admin forwards that name their id.
-    if email:
-        await db.email_outbox.delete_many({"to": email})
+    # Queued/sent mail: drop mail to any of their addresses; blank admin forwards naming them.
+    if addrs:
+        await db.email_outbox.delete_many({"to": {"$in": list(addrs)}})
     await db.email_outbox.update_many(
-        {"$or": [{"html": {"$regex": re.escape(uid)}}, {"text": {"$regex": re.escape(uid)}}]},
+        {"to": ADMIN_INBOX, "$or": [{"html": {"$regex": re.escape(uid)}}, {"text": {"$regex": re.escape(uid)}}]},
         {"$unset": {"html": "", "text": ""}, "$set": {"purged": True, "status": "erased"}},
     )
+
+
+def schedule_late_sweep(uid: str, email: str = "", delay: float = 15.0):
+    """Re-run the erasure shortly after deletion to catch writes that were already in flight."""
+    import asyncio
+
+    async def _later():
+        await asyncio.sleep(delay)
+        try:
+            await erase_account_traces(uid, email)
+            for coll in ("events", "car_records", "routes"):
+                await db[coll].delete_many({"$or": [{"user_id": uid}, {"creator_id": uid}]})
+        except Exception:
+            pass
+    asyncio.create_task(_later())

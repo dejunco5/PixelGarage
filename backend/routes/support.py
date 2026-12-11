@@ -14,6 +14,7 @@ router = APIRouter()
 
 
 class DMCARequest(BaseModel):
+    request_id: Optional[str] = Field(default=None, max_length=64)  # client retry key
     name: str = Field(min_length=1, max_length=200)
     email: EmailStr
     copyrighted_work: str = Field(min_length=1, max_length=3000)
@@ -28,6 +29,7 @@ CONTACT_CATEGORIES = {"bug", "feature", "question", "other"}
 
 
 class ContactRequest(BaseModel):
+    request_id: Optional[str] = Field(default=None, max_length=64)  # client retry key
     name: str = Field(min_length=1, max_length=200)
     email: EmailStr
     category: str = Field(default="question")
@@ -36,6 +38,7 @@ class ContactRequest(BaseModel):
 
 
 class BugRequest(BaseModel):
+    request_id: Optional[str] = Field(default=None, max_length=64)  # client retry key
     name: str = Field(min_length=1, max_length=200)
     email: EmailStr
     summary: str = Field(min_length=1, max_length=200)
@@ -57,11 +60,33 @@ def _clean_context(ctx):
     return out
 
 
+def _record_id(prefix: str, req) -> str:
+    """Stable id for a client retry (same request_id -> same record), else random."""
+    if req.request_id:
+        import hashlib
+        return f"{prefix}_{hashlib.sha256(req.request_id.encode()).hexdigest()[:12]}"
+    return f"{prefix}_{uuid.uuid4().hex[:12]}"
+
+
+async def _save_and_forward(coll, record: dict, kind: str, pairs, reply_to: str):
+    """Insert once per retry key and forward to the admin inbox; roll back if forwarding fails
+    so a retry starts clean instead of duplicating."""
+    if await coll.find_one({"id": record["id"]}, {"_id": 1}):
+        return {"status": "received", "reference_id": record["id"]}
+    await coll.insert_one(dict(record))
+    try:
+        await admin_forward(kind, pairs, reply_to=reply_to)
+    except Exception:
+        await coll.delete_one({"id": record["id"]})
+        raise
+    return {"status": "received", "reference_id": record["id"]}
+
+
 @router.post("/support/bug")
 async def submit_bug(req: BugRequest, request: Request):
     await enforce_support_rate(request)
     record = {
-        "id": f"bug_{uuid.uuid4().hex[:12]}",
+        "id": _record_id("bug", req),
         "created_at": datetime.now(timezone.utc).isoformat(),
         "name": req.name.strip(),
         "email": str(req.email),
@@ -72,8 +97,7 @@ async def submit_bug(req: BugRequest, request: Request):
         "context": _clean_context(req.context),
         "read": False,
     }
-    await db.bug_reports.insert_one(dict(record))
-    await admin_forward("bug report", [
+    return await _save_and_forward(db.bug_reports, record, "bug report", [
         ("Reference", record["id"]),
         ("From", record["name"]),
         ("Email", record["email"]),
@@ -81,8 +105,7 @@ async def submit_bug(req: BugRequest, request: Request):
         ("Steps", record["steps"]),
         ("Where", record["where"]),
         ("Environment", record["environment"]),
-    ], reply_to=record["email"])
-    return {"status": "received", "reference_id": record["id"]}
+    ], record["email"])
 
 
 @router.post("/support/dmca")
@@ -92,7 +115,7 @@ async def submit_dmca(req: DMCARequest, request: Request):
         raise HTTPException(status_code=400, detail="You must agree to both statements to submit a request.")
 
     record = {
-        "id": f"dmca_{uuid.uuid4().hex[:12]}",
+        "id": _record_id("dmca", req),
         "created_at": datetime.now(timezone.utc).isoformat(),
         "name": req.name.strip(),
         "email": str(req.email),
@@ -104,8 +127,7 @@ async def submit_dmca(req: DMCARequest, request: Request):
         "signature": req.signature.strip(),
         "read": False,
     }
-    await db.dmca_requests.insert_one(dict(record))
-    await admin_forward("DMCA request", [
+    return await _save_and_forward(db.dmca_requests, record, "DMCA request", [
         ("Reference", record["id"]),
         ("From", record["name"]),
         ("Email", record["email"]),
@@ -113,8 +135,7 @@ async def submit_dmca(req: DMCARequest, request: Request):
         ("Infringing URL", record["infringing_url"]),
         ("Description", record["description"]),
         ("Signature", record["signature"]),
-    ], reply_to=record["email"])
-    return {"status": "received", "reference_id": record["id"]}
+    ], record["email"])
 
 
 @router.post("/support/contact")
@@ -122,7 +143,7 @@ async def submit_contact(req: ContactRequest, request: Request):
     await enforce_support_rate(request)
     category = req.category if req.category in CONTACT_CATEGORIES else "question"
     record = {
-        "id": f"msg_{uuid.uuid4().hex[:12]}",
+        "id": _record_id("msg", req),
         "created_at": datetime.now(timezone.utc).isoformat(),
         "name": req.name.strip(),
         "email": str(req.email),
@@ -131,16 +152,14 @@ async def submit_contact(req: ContactRequest, request: Request):
         "message": req.message.strip(),
         "read": False,
     }
-    await db.support_requests.insert_one(dict(record))
-    await admin_forward("contact message", [
+    return await _save_and_forward(db.support_requests, record, "contact message", [
         ("Reference", record["id"]),
         ("From", record["name"]),
         ("Email", record["email"]),
         ("Category", record["category"]),
         ("Subject", record["subject"]),
         ("Message", record["message"]),
-    ], reply_to=record["email"])
-    return {"status": "received", "reference_id": record["id"]}
+    ], record["email"])
 
 
 class AppealRequest(BaseModel):

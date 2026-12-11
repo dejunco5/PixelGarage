@@ -62,7 +62,7 @@ _PUBLIC_CATS = {"originals", "sprites", "avatars", "events", "shares"}
 @router.get("/media/{path:path}")
 async def media(path: str, if_none_match: str = Header(None)):
     """PUBLIC image proxy. Paths are content-immutable, so responses get an ETag
-    and a one-hour cache; revalidation (304) still confirms the object exists, so
+    and a five-minute cache; revalidation (304) still confirms the object exists, so
     deleted photos stop being served. Only serves objects under this app's prefix."""
     prefix = app_prefix_of(path)
     if not prefix or ".." in path:
@@ -73,7 +73,7 @@ async def media(path: str, if_none_match: str = Header(None)):
 
     etag = '"' + hashlib.sha1(path.encode(), usedforsecurity=False).hexdigest() + '"'
     cache_headers = {
-        "Cache-Control": "public, max-age=3600",
+        "Cache-Control": "public, max-age=300",
         "ETag": etag,
     }
     cached = _cache_get(path)

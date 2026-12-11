@@ -245,8 +245,9 @@ async def check_feed_url(url: str) -> None:
     """Raise ValueError unless the URL is a reachable public feed (used when saving a source)."""
     body = await run_io(_feed_get_sync, url)
     parsed = await run_io(feedparser.parse, body)
-    if not parsed.entries:
-        raise ValueError("no feed entries found at this address")
+    # A real RSS/Atom feed with no posts yet is fine; HTML pages and junk aren't.
+    if not parsed.entries and not (parsed.get("version") or (parsed.get("feed") or {}).get("title")):
+        raise ValueError("this address isn't an RSS or Atom feed")
 
 
 async def _fetch_one(client: httpx.AsyncClient, src: dict) -> list[dict]:

@@ -401,13 +401,27 @@ def _resolve_public_ip(host: str):
         return None
     if not infos:
         return None
-    chosen = None
+    ips = _resolve_public_ips_from(infos)
+    return ips[0] if ips else None
+
+
+def _resolve_public_ips_from(infos):
+    ips = []
     for info in infos:
         ip = info[4][0]
         if not _ip_is_public(ip):
-            return None  # any private/reserved address → refuse the whole host
-        chosen = chosen or ip
-    return chosen
+            return []  # any private/reserved address → refuse the whole host
+        if ip not in ips:
+            ips.append(ip)
+    return ips
+
+
+def _resolve_public_ips(host: str):
+    """All vetted public IPs for host ([] if any is non-public or it doesn't resolve)."""
+    try:
+        return _resolve_public_ips_from(socket.getaddrinfo(host, None)) if host else []
+    except Exception:
+        return []
 
 
 def _is_safe_remote_url(url: str) -> bool:
@@ -431,11 +445,21 @@ def pinned_get_sync(url: str, timeout: int = 30, headers: dict = None, max_bytes
         return None
     if p.scheme not in ("http", "https") or not p.hostname:
         return None
-    ip = _resolve_public_ip(p.hostname)
-    if not ip:
+    ips = _resolve_public_ips(p.hostname)
+    if not ips:
         return None
     port = p.port or (443 if p.scheme == "https" else 80)
+    default_port = port == (443 if p.scheme == "https" else 80)
+    host_header = p.hostname if default_port else f"{p.hostname}:{port}"
     target = (p.path or "/") + ("?" + p.query if p.query else "")
+    for ip in ips:  # fall back to the host's other public addresses if one is down
+        res = _pinned_get_ip(p, ip, port, host_header, target, timeout, headers, max_bytes)
+        if res is not None:
+            return res
+    return None
+
+
+def _pinned_get_ip(p, ip, port, host_header, target, timeout, headers, max_bytes):
     pool = None
     try:
         if p.scheme == "https":
@@ -446,7 +470,7 @@ def pinned_get_sync(url: str, timeout: int = 30, headers: dict = None, max_bytes
             )
         else:
             pool = urllib3.HTTPConnectionPool(ip, port=port, timeout=timeout, retries=False, maxsize=1)
-        r = pool.urlopen("GET", target, headers={**(headers or {}), "Host": p.hostname},
+        r = pool.urlopen("GET", target, headers={**(headers or {}), "Host": host_header},
                          redirect=False, preload_content=False)
         body = r.read(max_bytes + 1, decode_content=True)
         r.release_conn()
