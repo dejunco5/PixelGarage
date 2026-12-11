@@ -156,6 +156,11 @@ STYLES = {
             "Flat, consistent line art, NOT photographic and with no realistic shading, while keeping the "
             "vehicle's real proportions and form clearly readable."
         ),
+        "text_rule": (
+            "no added text EXCEPT the drafting annotations described in the art style — short measurement "
+            "figures, brief correctly spelled part labels and a small corner title block — no captions, "
+            "paragraphs or invented brand text"
+        ),
     },
     "technical_cutaway": {
         "id": "technical_cutaway",

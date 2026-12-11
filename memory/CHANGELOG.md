@@ -5,6 +5,7 @@
 - Badge style_technical_cutaway "Under the Hood" (Cog); styles_all now "all 12 art styles", target = len(_ART_STYLE_IDS).
 - Frontend: StylePicker ART_STYLES, BackgroundPicker default swatch + STYLE_SCENE presets. Filters/tags pick it up via ART_STYLES.
 - Not verified with a real Gemini render (needs member's own key).
+- Blueprint also given a text_rule (measurements, short part labels, corner title block only).
 
 ## 2026-12-11 — Preview-only CSRF fix (notifications reappearing, inbox stuck)
 - Cause: Emergent opens preview on a different *.preview.emergentagent.com host (cross-site; public suffix). Proxy rewrites HttpOnly cookies to SameSite=None;Partitioned but not the readable csrf_token (SameSite=Lax) -> browser dropped it -> every write 403 csrf_failed.
