@@ -180,12 +180,24 @@ async def generate_image(*, model_google: str, system: str, prompt: str,
     # retry crash in google-genai that intermittently broke BYOK sprite calls.
     client = _client_for(api_key)
     contents = _google_contents(full_prompt, images)
-    config = types.GenerateContentConfig(response_modalities=["TEXT", "IMAGE"])
+    # Artwork frames are square: ask for a 1:1 canvas so tall compositions don't come back portrait.
+    config = types.GenerateContentConfig(
+        response_modalities=["TEXT", "IMAGE"], image_config=types.ImageConfig(aspect_ratio="1:1"),
+    )
     try:
-        resp = await asyncio.to_thread(
-            client.models.generate_content,
-            model=model_google, contents=contents, config=config,
-        )
+        try:
+            resp = await asyncio.to_thread(
+                client.models.generate_content,
+                model=model_google, contents=contents, config=config,
+            )
+        except genai_errors.ClientError as e:
+            # A model that rejects image_config: retry once without it (sprites.py still pads to square).
+            if getattr(e, "code", None) != 400 or "image_config" not in str(e).lower() and "aspect" not in str(e).lower():
+                raise
+            resp = await asyncio.to_thread(
+                client.models.generate_content, model=model_google, contents=contents,
+                config=types.GenerateContentConfig(response_modalities=["TEXT", "IMAGE"]),
+            )
     except genai_errors.APIError as e:
         if api_key and _is_billing_error(e):
             raise ImageBillingRequired(str(e)) from e

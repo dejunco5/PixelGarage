@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-11 — Square artwork + full-bleed technical backgrounds + dashboard orientation
+- gemini_client.generate_image now requests image_config aspect_ratio 1:1 (retries once without it on a 400 mentioning image_config/aspect). sprites._pad_to_square still backs it up.
+- Cutaway/Exploded default bg clauses reworded to full-bleed (removed "poster field", which made the model draw an inset poster on a light canvas).
+- exploded_view: dashboard-at-front rule + "fit the stack inside the square frame".
+
 ## 2026-12-11 — Cutaway/Exploded labels -> Aurebesh glyphs; exploded orientation; Blueprint line-art fix
 - Blueprint annotations (measurements, labels, title block) also switched to Aurebesh-style glyphs.
 - Both technical styles: 2-3 labels written in Aurebesh-style unreadable sci-fi glyphs (no Latin text); text_rule updated.

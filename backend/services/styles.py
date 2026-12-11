@@ -228,7 +228,11 @@ STYLES = {
             "shell, facing the SAME direction, and place each one DIRECTLY beneath the spot it fits into — seats "
             "face the front of the vehicle, the steering wheel sits on the correct side, each wheel sits under its "
             "own wheel arch with its outer face on the same side as the body's visible side, and the front axle is "
-            "under the front of the body. Nothing is rotated, turned sideways or shown from a different angle. "
+            "under the front of the body. The dashboard stays across the FRONT of the interior assembly, directly "
+            "in front of the front seats, with its gauges and steering wheel facing the seats exactly as when "
+            "installed. Nothing is rotated, turned sideways or shown from a different angle. "
+            "Fit the whole stack inside the SQUARE frame — scale the assemblies down rather than making the "
+            "image tall. "
             "(b) EACH PART ONCE — every component appears exactly once in its correct quantity (e.g. four wheels "
             "for a car, two for a motorbike; the real number of seats). Never duplicate, mirror or flip a part. "
             "Add thin dashed guide lines between the assemblies showing how they fit back together. Show only "
@@ -287,9 +291,9 @@ _DEFAULT_BG = {
     "blueprint": {"swatch": "#0D2A6B", "label": "Blueprint blue",
                   "clause": "a flat blueprint-blue field (around #0D2A6B) overlaid with a faint, even white/cyan drafting grid"},
     "technical_cutaway": {"swatch": "#FFFFFF", "label": "Studio white",
-                          "clause": "a flat, solid clean-white field (#FFFFFF) with no texture, shadow gradient or scenery"},
+                          "clause": "a flat, solid clean-white (#FFFFFF) background that fills the ENTIRE square image edge to edge (full-bleed: no border, frame, card, margin or inset panel), with no texture, gradient or scenery"},
     "exploded_view": {"swatch": "#0B0B0D", "label": "Poster black",
-                      "clause": "a flat, solid deep-black poster field (around #0B0B0D) with no texture or scenery"},
+                      "clause": "a flat, solid deep-black (around #0B0B0D) background that fills the ENTIRE square image edge to edge (full-bleed: no border, frame, card, margin or inset panel), with no texture or scenery"},
 }
 for _sid, _dbg in _DEFAULT_BG.items():
     STYLES[_sid]["default_bg"] = _dbg
