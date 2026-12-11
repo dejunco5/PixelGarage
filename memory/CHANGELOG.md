@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-11 — Production verified (artgarage.app)
+- Live: API up; production DB = user's own Atlas (DB_NAME ArtGarage, fresh); boot guard passed; no Redis/R2/Resend/OpenAI errors (deployer check).
+- www.artgarage.app 308-redirects to artgarage.app; CORS allows apex + www, rejects pixelgarage.net and unknown origins; no CORS errors in a real browser.
+- Source maps no longer served; Bearer rejected; admin 401 unauthenticated; news (410 articles) + leaderboards OK.
+- A temporary CORS_ORIGINS normalisation edit to core/config.py was reverted at the user's request.
+- Next for owner: register with BOOTSTRAP_ADMIN_EMAIL on artgarage.app to claim admin, then set up two-factor.
+
 ## 2026-12-11 — Post-deploy security audit (artgarage.app)
 - Code audit: PASS (no material issues; P3: CSRF cookie shared across subdomains, verify TRUSTED_PROXY_HOPS for prod edge).
 - Live checks: HTTPS/HSTS, CSP, X-Frame-Options, nosniff OK; Bearer rejected; admin 401 unauthenticated; media traversal/export paths not served; /docs is SPA fallback (no API docs exposed).
