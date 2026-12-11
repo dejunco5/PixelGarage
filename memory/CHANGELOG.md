@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — Test iteration_23 fixes
+- BUG-404: garage redraw no longer deletes the old artwork up front. Claim stores sprite_prev/art_style_prev; failure restores sprite_image + previous art_style (status stays failed so the message shows); cancel restores too; old file deleted only after a successful new render.
+- BUG-405: users.technical_looks_used ($addToSet via gamification.note_technical_look, called from garage + scan render success) feeds _art_style_badges(technical_used) so Technical Virtuoso counts looks ever used, not just current art.
+- BUG-403: light-panel trim skip threshold 249->253, cut ring+3 (catches white poster on ~250 surround).
+- Open (not fixed): BUG-407 garage has no re-render control for vehicles that already have artwork (redraw only in scan ResultView) — pre-existing. Others = smaller suggestions.
+
 ## 2026-12-11 — "Technical" umbrella art style (5 looks)
 - Looks (separate style ids, "group": "technical", all locked_bg + glyph tags + real badges kept): blueprint, technical_cutaway, exploded_view (rebuilt as 2-layer body lift, per-vehicle {LAYERS}), xray_view (new; black, keeps true paint), patent_drawing (new; line_art, cream #EFE6D2 paper, glyph title). styles.TECHNICAL_IDS.
 - Badges: removed style_blueprint / style_technical_cutaway / style_exploded_view (owner choice; recomputed so existing holders lose them). New style_technical "Technical Virtuoso" (gold, all five looks). Style variety counts Technical as ONE (_style_group); Master of All Styles = 11.

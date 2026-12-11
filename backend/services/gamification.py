@@ -32,7 +32,7 @@ async def apply_badges(user: dict, trigger: dict = None):
     user_id = user["user_id"]
     fresh = await db.users.find_one(
         {"user_id": user_id},
-        {"_id": 0, "earned_badges": 1, "badge_earned_at": 1, "badge_source": 1, "total_quests_completed": 1, "xp": 1, "secret_progress": 1, "hunts_completed": 1, "spotlight_hits": 1, "quest_streak_best": 1, "rare_quests_completed": 1, "timezone": 1},
+        {"_id": 0, "earned_badges": 1, "badge_earned_at": 1, "badge_source": 1, "total_quests_completed": 1, "xp": 1, "secret_progress": 1, "hunts_completed": 1, "spotlight_hits": 1, "quest_streak_best": 1, "rare_quests_completed": 1, "timezone": 1, "technical_looks_used": 1},
     ) or {}
     records = await db.car_records.find(
         {"user_id": user_id, "collected": {"$ne": False}}, _REC_FIELDS
@@ -55,7 +55,7 @@ async def apply_badges(user: dict, trigger: dict = None):
         records, routes, quests_completed, events_created, checkins, rarities,
         secret_progress=fresh.get("secret_progress"), hunts_completed=hunts_completed,
         spotlight_hits=spotlight_hits, quest_streak_best=quest_streak_best,
-        tz=fresh.get("timezone"),
+        tz=fresh.get("timezone"), technical_used=fresh.get("technical_looks_used"),
     )
     previous = set(fresh.get("earned_badges", []))
     # Rarity badges switched from community-count to AI real-world scoring. A
@@ -131,3 +131,10 @@ def event_trigger(doc):
 async def _record_rarities(records):
     """Each record's AI real-world rarity (stored at recognition). None if unrated/diecast."""
     return [rarity_from_record(r) for r in records]
+
+
+async def note_technical_look(user_id, style):
+    """Remember each Technical look a member has rendered (re-renders replace art, the badge shouldn't forget)."""
+    from services.styles import TECHNICAL_IDS
+    if style in TECHNICAL_IDS:
+        await db.users.update_one({"user_id": user_id}, {"$addToSet": {"technical_looks_used": style}})

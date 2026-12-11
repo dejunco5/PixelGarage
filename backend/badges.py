@@ -639,12 +639,12 @@ def _generation_badges(known):
     return earned
 
 
-def _art_style_badges(records):
+def _art_style_badges(records, technical_used=None):
     """Badges for the art styles a user has rendered their vehicles in. Counts
     any collected record that has finished artwork (a sprite image)."""
     earned = set()
     styles = set()
-    technical = set()
+    technical = set(technical_used or [])
     has_art = False
     for r in records:
         if not (r.get("sprite_status") == "ok" or r.get("sprite_image")):
@@ -670,7 +670,7 @@ def _art_style_badges(records):
     return earned
 
 
-def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, checkins=0, rarities=None, secret_progress=None, hunts_completed=0, spotlight_hits=0, quest_streak_best=0, tz=None):
+def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, checkins=0, rarities=None, secret_progress=None, hunts_completed=0, spotlight_hits=0, quest_streak_best=0, tz=None, technical_used=None):
     """records + routes (list of dicts) + quests_completed -> set of earned badge ids.
     tz = user's saved IANA timezone so time-based badges use local, not UTC, time."""
     routes = routes or []
@@ -705,7 +705,7 @@ def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, 
     earned |= _event_badges(events_created, checkins)
     earned |= _rarity_badges(rarities)
     earned |= _secret_badges(makes, distinct_types, wcats)
-    earned |= _art_style_badges(records)
+    earned |= _art_style_badges(records, technical_used)
     if (secret_progress or {}).get("garage_warmed"):
         earned.add("garage_whisperer")
     if int(hunts_completed or 0) >= 1:

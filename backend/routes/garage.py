@@ -489,16 +489,27 @@ async def _make_sprite_later(doc: dict, user: dict, api_key: Optional[str],
         import logging
         logging.getLogger("garage").error("Sprite-later failed for %s: %s", rid, e)
     update = {"sprite_status": status, "sprite_error": sprite_error}
+    prev_sprite = doc.get("sprite_image")
     if sprite_url:
         update["sprite_image"] = sprite_url
+    elif prev_sprite:
+        # Failed/rejected redraw: put the previous artwork (and its style) back instead of losing it.
+        update["sprite_image"] = prev_sprite
+        update["art_style"] = doc.get("art_style") or "pixel_art"
         await db.users.update_one({"user_id": uid}, {"$unset": {"sprites_billing_off": "", "sprites_checked_at": ""}})
     # Only write the result if this render still owns the token (not cancelled/superseded).
     res = await db.car_records.update_one(
         {"id": rid, "user_id": uid, "sprite_gen_id": gen_id},
-        {"$set": update, "$unset": {"sprite_started_at": "", "sprite_stage": "", "sprite_gen_id": ""}})
+        {"$set": update, "$unset": {"sprite_started_at": "", "sprite_stage": "", "sprite_gen_id": "",
+                                    "sprite_prev": "", "art_style_prev": ""}})
     # Recompute badges so art-style badges unlock as soon as the artwork lands
     # (only when this render still owned the token and actually produced art).
+    if status == "ok" and sprite_url and res.modified_count == 1 and prev_sprite and prev_sprite != sprite_url:
+        from services.storage import delete_values
+        await delete_values([prev_sprite])
     if status == "ok" and sprite_url and res.modified_count == 1:
+        from services.gamification import note_technical_look
+        await note_technical_look(uid, art_style)
         try:
             await apply_badges(user, trigger=vehicle_trigger({**doc, "sprite_image": sprite_url, "art_style": art_style}))
         except Exception as e:  # noqa: BLE001 — badge recompute must never break the render
@@ -597,15 +608,16 @@ async def make_sprite_later(record_id: str, request: Request, regenerate: bool =
     # Redraw: clear the current sprite so pollers wait for the fresh one, not the old.
     if regenerate:
         update["$unset"] = {"sprite_image": "", "sprite_error": ""}
+        if doc.get("sprite_image"):
+            update["$set"]["sprite_prev"] = doc["sprite_image"]
+            update["$set"]["art_style_prev"] = doc.get("art_style") or "pixel_art"
     claimed = await db.car_records.update_one(
         {"id": record_id, "user_id": user["user_id"], "$or": [
             {"sprite_status": {"$ne": "generating"}}, {"sprite_started_at": {"$lt": stale}}]},
         update,
     )
     if claimed.modified_count == 1:
-        if regenerate and doc.get("sprite_image"):
-            from services.storage import delete_values
-            await delete_values([doc.get("sprite_image")])
+        # The previous artwork is kept until the redraw succeeds (restored if it fails).
         task = asyncio.create_task(_make_sprite_later(doc, dict(user), api_key, background=background, user_hint=user_hint, style=style, style_ref_b64=style_ref_b64, render_mode=render_mode, style_strength=style_strength, palette_source=palette_source, style_prompt=style_prompt, gen_id=gen_id))
         _SPRITE_TASKS.add(task)
         task.add_done_callback(_SPRITE_TASKS.discard)
@@ -618,13 +630,19 @@ async def cancel_sprite(record_id: str, user: dict = Depends(current_user)):
     task discards its result (and skips the costly image gen if not started yet),
     and returns the vehicle to its pre-render state (photo-only)."""
     doc = await db.car_records.find_one(
-        {"id": record_id, "user_id": user["user_id"]}, {"_id": 0, "sprite_status": 1, "sprite_image": 1})
+        {"id": record_id, "user_id": user["user_id"]},
+        {"_id": 0, "sprite_status": 1, "sprite_image": 1, "sprite_prev": 1, "art_style_prev": 1})
     if not doc:
         raise HTTPException(status_code=404, detail="Record not found")
     if doc.get("sprite_status") != "generating":
         return {"status": "not_generating"}
     set_fields = {"sprite_status": "ok"} if doc.get("sprite_image") else {}
-    unset_fields = {"sprite_gen_id": "", "sprite_stage": "", "sprite_started_at": ""}
+    if not doc.get("sprite_image") and doc.get("sprite_prev"):
+        # Cancelled redraw: restore the previous artwork and its style.
+        set_fields = {"sprite_status": "ok", "sprite_image": doc["sprite_prev"],
+                      "art_style": doc.get("art_style_prev") or "pixel_art"}
+    unset_fields = {"sprite_gen_id": "", "sprite_stage": "", "sprite_started_at": "",
+                    "sprite_prev": "", "art_style_prev": ""}
     if not set_fields:
         unset_fields["sprite_status"] = ""
     op = {"$unset": unset_fields}

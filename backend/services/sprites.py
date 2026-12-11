@@ -184,9 +184,9 @@ def _unbox_panel(img: Image.Image, tone: str) -> Image.Image:
     else:
         # White panel: the canvas may be only slightly off-white (e.g. ~240), so compare against the ring.
         ring_med = ring_px[len(ring_px) // 2]
-        if ring_med >= 249:
+        if ring_med >= 253:
             return img  # already white edge to edge
-        cut = max(ring_med + 5, 200)
+        cut = max(ring_med + 3, 200)
         in_panel = lambda v: v >= cut
     # Outer 4px ring must NOT be panel-coloured (it's an inset panel, not already full-bleed).
     if sum(1 for v in ring_px if not in_panel(v)) < 0.9 * len(ring_px):

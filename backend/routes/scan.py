@@ -359,6 +359,9 @@ async def _process_scan(job_id: str, user: dict, req_data: dict, api_key: Option
                                                render_mode=("painted" if str(req_data.get("render_mode") or "").lower() == "painted" else "faithful"),
                                                style_strength=req_data.get("style_strength"))
                 sprite_status = "ok" if sprite else "failed"
+                if sprite:
+                    from services.gamification import note_technical_look
+                    await note_technical_look(user["user_id"], normalize_style_id(req_data.get("style") or ""))
                 if sprite and api_key and user.get("sprites_billing_off"):
                     await db.users.update_one({"user_id": user["user_id"]}, {"$unset": {"sprites_billing_off": "", "sprites_checked_at": ""}})
             except ArtworkRejected as ar:
