@@ -1,9 +1,10 @@
 import "@/App.css";
 import { useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { themeMode } from "@/lib/themes";
 import { Toaster } from "sonner";
 import { AuthProvider } from "@/context/AuthContext";
-import { ThemeProvider } from "@/context/ThemeContext";
+import { ThemeProvider, useTheme } from "@/context/ThemeContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import Layout from "@/components/Layout";
 import AuthPage from "@/pages/AuthPage";
@@ -85,6 +86,30 @@ function AppRouter() {
   );
 }
 
+// Inside ThemeProvider so the toast palette follows the app's light/dark mode.
+function ThemedToaster() {
+  const { appliedTheme } = useTheme();
+  return (
+    <Toaster
+      theme={themeMode(appliedTheme)}
+        position="top-right"
+        offset={{ top: "calc(var(--app-header-h, 64px) + 12px)", right: "16px" }}
+        mobileOffset={{ top: "calc(var(--app-header-h, 64px) + 8px)", right: "12px", left: "12px" }}
+        toastOptions={{
+          style: {
+            background: "hsl(var(--card))",
+            border: "2px solid hsl(var(--border))",
+            borderBottomWidth: "4px",
+            borderRadius: "0.75rem",
+            boxShadow: "0 4px 0 0 hsl(var(--border) / 0.4)",
+            fontFamily: "Nunito, sans-serif",
+            color: "hsl(var(--card-foreground))",
+          },
+        }}
+    />
+  );
+}
+
 function App() {
   // Gentle parallax drift on the fixed vehicle-sprite background.
   useEffect(() => {
@@ -107,24 +132,9 @@ function App() {
 
   return (
     <div className="App">
-      <Toaster
-        position="top-right"
-        offset={{ top: "calc(var(--app-header-h, 64px) + 12px)", right: "16px" }}
-        mobileOffset={{ top: "calc(var(--app-header-h, 64px) + 8px)", right: "12px", left: "12px" }}
-        toastOptions={{
-          style: {
-            background: "hsl(var(--card))",
-            border: "2px solid hsl(var(--border))",
-            borderBottomWidth: "4px",
-            borderRadius: "0.75rem",
-            boxShadow: "0 4px 0 0 hsl(var(--border) / 0.4)",
-            fontFamily: "Nunito, sans-serif",
-            color: "hsl(var(--card-foreground))",
-          },
-        }}
-      />
       <BrowserRouter>
         <ThemeProvider>
+          <ThemedToaster />
           <AuthProvider>
             <SettingsProvider>
               <ConfirmProvider>
