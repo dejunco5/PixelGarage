@@ -216,8 +216,8 @@ STYLES = {
         ),
         "bg_style": "clean technical-illustration",
         "style_clause": (
-            "Precise technical EXPLODED-VIEW illustration, like a premium automotive assembly poster or t-shirt "
-            "graphic: crisp clean linework and smooth, controlled illustrative shading in a 3/4 view, NOT "
+            "Precise technical EXPLODED-VIEW illustration in the manner of a manufacturer's assembly diagram: "
+            "crisp clean linework and smooth, controlled illustrative shading in a 3/4 view, NOT "
             "photographic. Follow these rules strictly: "
             "(a) SEPARATE, DON'T CUT — nothing is sliced open; instead the vehicle is taken apart into 3 to 5 major "
             "assemblies stacked along ONE straight vertical axis with even gaps: the body shell on top, then the "
@@ -233,7 +233,11 @@ STYLES = {
             "installed. Nothing is rotated, turned sideways or shown from a different angle. "
             "Fit the whole stack inside the SQUARE frame — scale the assemblies down rather than making the "
             "image tall. "
-            "(b) EACH PART ONCE — every component appears exactly once in its correct quantity (e.g. four wheels "
+            "(b) EACH PART IN ONE LAYER ONLY — when a component is pulled out into its own layer it is REMOVED "
+            "from every other layer: the body shell layer is just the empty painted shell (no seats, no "
+            "dashboard, no engine, no wheels or tyres, empty wheel arches), the interior layer holds only the "
+            "seats and dashboard, the chassis/frame layer holds the engine and drivetrain but no seats and no "
+            "wheels, and only the bottom layer has wheels and suspension. Every component appears exactly once in its correct quantity (e.g. four wheels "
             "for a car, two for a motorbike; the real number of seats). Never duplicate, mirror or flip a part. "
             "Add thin dashed guide lines between the assemblies showing how they fit back together. Show only "
             "components this specific vehicle genuinely has; do NOT invent extras such as a roll cage, wing or "

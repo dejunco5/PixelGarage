@@ -1109,7 +1109,11 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
     if images:
         raw = images[0]
         await _stage("finishing")
-        result = await asyncio.to_thread(finalize_sprite, raw, background=background or {"mode": "default"}, card_meta=card_meta)
+        from services.styles import resolve_style as _rs
+        swatch = (_rs(style).get("default_bg") or {}).get("swatch", "#FFFFFF").lstrip("#")
+        dark_default = sum(int(swatch[i:i + 2], 16) for i in (0, 2, 4)) / 3 < 60
+        result = await asyncio.to_thread(finalize_sprite, raw, background=background or {"mode": "default"},
+                                         card_meta=card_meta, dark_default=dark_default)
         if result and result.get("sprite"):
             await require_safe_artwork(result["sprite"])
         return result

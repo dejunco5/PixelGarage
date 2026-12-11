@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-11 — Exploded View: edge-to-edge black + one layer per part
+- Owner render was 1024x1024 but model painted a white canvas with an inset black panel (+ drop shadow). New sprites._unbox_dark_panel (only for dark-default styles with bg mode default; ai.generate_sprite computes dark_default from style swatch): requires light outer ring, finds dark (<60) panel bbox >=40% area with dark edges, crops and extends with panel colour to a full square. Verified on the owner's render; white and already full-bleed images untouched.
+- Removed "poster or t-shirt graphic" wording from exploded_view; new "EACH PART IN ONE LAYER ONLY" rule (shell empty, interior = seats+dash, chassis = engine/drivetrain, bottom = wheels/suspension).
+
 ## 2026-12-11 — Square artwork + full-bleed technical backgrounds + dashboard orientation
 - gemini_client.generate_image now requests image_config aspect_ratio 1:1 (retries once without it on a 400 mentioning image_config/aspect). sprites._pad_to_square still backs it up.
 - Cutaway/Exploded default bg clauses reworded to full-bleed (removed "poster field", which made the model draw an inset poster on a light canvas).
