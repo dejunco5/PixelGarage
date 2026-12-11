@@ -90,8 +90,9 @@ async def surprise_background(req: SurpriseBgRequest, request: Request, user: di
             "message": "Add your own Gemini API key in Settings to use Surprise me.",
         })
     sid = normalize_style_id(req.style or "")
-    if sid == "blueprint":
-        raise HTTPException(status_code=400, detail="Backgrounds aren't available for the Blueprint style.")
+    from services.styles import resolve_style as _resolve
+    if _resolve(sid).get("locked_bg"):
+        raise HTTPException(status_code=400, detail=f"Backgrounds aren't available for the {_resolve(sid)['label']} style.")
     await enforce_ai_rate(user["user_id"], request)
     from services.ai import generate_background_prompt
     from services.styles import resolve_style

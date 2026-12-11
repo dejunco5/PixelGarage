@@ -142,6 +142,7 @@ STYLES = {
     },
     "blueprint": {
         "id": "blueprint",
+        "locked_bg": True,  # backgrounds disabled: always renders on its own default backdrop
         "label": "Blueprint",
         "noun": "technical blueprint illustration",
         "short": "cyanotype blueprint art",
@@ -172,6 +173,7 @@ STYLES = {
     },
     "technical_cutaway": {
         "id": "technical_cutaway",
+        "locked_bg": True,  # backgrounds disabled: always renders on its own default backdrop
         "label": "Technical Cutaway",
         "noun": "technical cutaway illustration",
         "short": "technical cutaway illustration",
@@ -206,6 +208,7 @@ STYLES = {
     },
     "exploded_view": {
         "id": "exploded_view",
+        "locked_bg": True,  # backgrounds disabled: always renders on its own default backdrop
         "label": "Exploded View",
         "noun": "technical exploded-view illustration",
         "short": "exploded-view technical illustration",

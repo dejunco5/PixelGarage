@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-11 — Lock backgrounds for Technical Cutaway + Exploded View
+- New style flag `locked_bg` (blueprint, technical_cutaway, exploded_view). build_sprite_prompt + generate_sprite force {"mode":"default"} (so finalize/unbox also uses default); /backgrounds/surprise rejects locked styles; BackgroundPicker LOCKED_BG_STYLES map shows the lock note per style with its swatch.
+
 ## 2026-12-11 — Remove roll-cage priming; interior layer "lifted shell" rule
 - Both technical styles mentioned "do NOT invent ... roll cage, wing or racing parts" — negative mention primed the image model to add a roll cage. Replaced with positive "only the stock components of this exact model ... nothing extra" (no named extras). Lesson: never name unwanted objects in image prompts.
 - exploded_view dashboard: replaced facing-direction rule with "interior layer = exactly what you'd see if the shell were lifted straight up" (dash front under windscreen, seats behind, seat backs to the rear).

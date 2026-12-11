@@ -810,9 +810,8 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
     vtype = car.get("vehicle_type", "") or "vehicle"
     vt = vtype.lower()
     descriptor = f"{car.get('year','')} {car.get('color','')} {car.get('make','')} {car.get('model','')}".strip()
-    # Blueprint fills the whole frame with its own cyanotype backdrop — backgrounds
-    # are disabled for it, so always use its per-style default regardless of input.
-    bg_input = {"mode": "default"} if st["id"] == "blueprint" else (background or {"mode": "default"})
+    # Locked-background styles (Blueprint, Technical Cutaway, Exploded View) always use their own default.
+    bg_input = {"mode": "default"} if st.get("locked_bg") else (background or {"mode": "default"})
     framing_clause, background_clause = build_background_clause(vt, bg_input, st["bg_style"], st.get("default_bg"))
 
     # 'Scene from reference' background: recreate the reference image's SETTING
@@ -1061,6 +1060,9 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
         style = DEFAULT_STYLE
     painted = render_mode == "painted"
     has_plate = bool(sanitize_plate_boxes(car.get("plate_boxes")))
+    from services.styles import resolve_style as _resolve
+    if _resolve(style).get("locked_bg"):
+        background = {"mode": "default"}
     bg = background or {"mode": "default"}
 
     # Describe the reference's artistic style in words first — the image model

@@ -66,6 +66,13 @@ const STYLE_DEFAULT_BG = {
   exploded_view: { swatch: "#0B0B0D", label: "Poster black" },
 };
 
+// Styles whose own backdrop is part of the look, so the background picker is locked.
+const LOCKED_BG_STYLES = {
+  blueprint: { label: "Blueprint", note: "its blueprint backdrop fills the whole frame" },
+  technical_cutaway: { label: "Technical Cutaway", note: "it always renders on its clean white backdrop" },
+  exploded_view: { label: "Exploded View", note: "it always renders on its black backdrop" },
+};
+
 // Per-art-style curated scene presets — which settings and vibes to surface for
 // each style (keys reference the global SETTINGS/VIBES above). Styles not listed
 // (e.g. custom) show the full list.
@@ -116,7 +123,8 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false,
   const [surprising, setSurprising] = useState(false);
   const [surpriseErr, setSurpriseErr] = useState("");
 
-  const disabled = styleId === "blueprint";
+  const locked = LOCKED_BG_STYLES[styleId];
+  const disabled = !!locked;
   const styleDefault = STYLE_DEFAULT_BG[styleId] || null;
   const scenePreset = styleId ? STYLE_SCENE[styleId] : null;
   const settingList = SETTINGS.filter((s) => !scenePreset || scenePreset.settings.includes(s.key));
@@ -384,13 +392,13 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false,
           data-testid="background-disabled-note"
           className="mt-6 flex w-full items-center gap-3 rounded-2xl border-2 border-dashed border-border bg-muted/40 p-4 text-left opacity-80"
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-border" style={{ background: "#0D2A6B" }}>
-            <Lock className="h-4 w-4 text-white" />
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-border" style={{ background: styleDefault?.swatch || "#0D2A6B" }}>
+            <Lock className={`h-4 w-4 ${styleId === "technical_cutaway" ? "text-neutral-700" : "text-white"}`} />
           </span>
           <div>
             <p className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">Artwork background</p>
             <p className="font-nunito text-xs text-muted-foreground">
-              Backgrounds aren't available for the <span className="font-semibold text-foreground">Blueprint</span> style — its blueprint backdrop fills the whole frame.
+              Backgrounds aren't available for the <span className="font-semibold text-foreground">{locked?.label}</span> style — {locked?.note}.
             </p>
           </div>
         </div>
