@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-11 — "Technical" umbrella art style (5 looks)
+- Looks (separate style ids, "group": "technical", all locked_bg + glyph tags + real badges kept): blueprint, technical_cutaway, exploded_view (rebuilt as 2-layer body lift, per-vehicle {LAYERS}), xray_view (new; black, keeps true paint), patent_drawing (new; line_art, cream #EFE6D2 paper, glyph title). styles.TECHNICAL_IDS.
+- Badges: removed style_blueprint / style_technical_cutaway / style_exploded_view (owner choice; recomputed so existing holders lose them). New style_technical "Technical Virtuoso" (gold, all five looks). Style variety counts Technical as ONE (_style_group); Master of All Styles = 11.
+- Filters: one "technical" filter value, expanded server-side in core/filters.py. Frontend FILTER_STYLES + styleCount (Feed/Garage), CommunityPanel style trends folded into one Technical row. ArtStyleTag still shows the specific look.
+- StylePicker: one Technical tile -> "Technical look" sub-row (testids `${idPrefix}-technical`, `${idPrefix}-technical-looks`, `${idPrefix}-<lookId>`); defaults to Blueprint.
+- BackgroundPicker: lock notes + swatches for xray_view (Ghost black) and patent_drawing (Patent paper).
+
 ## 2026-12-11 — White-poster trim handles off-white canvases
 - _unbox_panel "light": threshold now relative to the outer ring (ring median >=249 => already full-bleed, skip; else panel = >= ring_med+5). Catches white posters on light-grey/off-white/beige canvases (240-244) that the fixed >235 cut-off missed. Verified on synthetic cases + owner's full-bleed boat (untouched) + dark exploded case.
 

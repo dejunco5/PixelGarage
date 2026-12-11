@@ -14,7 +14,7 @@ import { ROUTE_TAG_MAP } from "@/lib/routeTags";
 import { traitLabel } from "@/lib/vehicleTraits";
 import { RANK_STYLE } from "@/lib/tier";
 import { VEHICLE_TYPES } from "@/lib/vehicleTypes";
-import { ART_STYLES } from "@/components/StylePicker";
+import { FILTER_STYLES, isTechnical } from "@/components/StylePicker";
 import RarityBadge from "@/components/RarityBadge";
 import { useAuth } from "@/context/AuthContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
@@ -29,7 +29,17 @@ const LB_TABS = [
   { id: "badges", label: "Badges", Icon: Award, unit: "badges" },
 ];
 
-const STYLE_MAP = Object.fromEntries(ART_STYLES.map((s) => [s.id, s]));
+const STYLE_MAP = Object.fromEntries(FILTER_STYLES.map((s) => [s.id, s]));
+
+// Style trends: fold the Technical looks into one "technical" row (matches the feed filter).
+const groupTrends = (styles) => {
+  const merged = {};
+  styles.forEach((st) => {
+    const id = isTechnical(st.id) ? "technical" : st.id;
+    merged[id] = (merged[id] || 0) + st.count;
+  });
+  return Object.entries(merged).map(([id, count]) => ({ id, count })).sort((a, b) => b.count - a.count);
+};
 
 function StatCard({ Icon, label, value, sub, testid }) {
   return (
@@ -361,9 +371,9 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
             </span>
           </div>
           <div className="flex flex-col gap-2">
-            {styleTrends.styles.map((st, i) => {
+            {groupTrends(styleTrends.styles).map((st, i, rows) => {
               const meta = STYLE_MAP[st.id] || { label: st.id };
-              const top = styleTrends.styles[0]?.count || 1;
+              const top = rows[0]?.count || 1;
               const pct = Math.max(Math.round((st.count / top) * 100), 8);
               return (
                 <button

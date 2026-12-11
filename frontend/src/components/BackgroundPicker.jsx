@@ -64,6 +64,8 @@ const STYLE_DEFAULT_BG = {
   blueprint: { swatch: "#0D2A6B", label: "Blueprint blue" },
   technical_cutaway: { swatch: "#FFFFFF", label: "Studio white" },
   exploded_view: { swatch: "#0B0B0D", label: "Poster black" },
+  xray_view: { swatch: "#0B0B0D", label: "Ghost black" },
+  patent_drawing: { swatch: "#EFE6D2", label: "Patent paper" },
 };
 
 // Styles whose own backdrop is part of the look, so the background picker is locked.
@@ -71,6 +73,8 @@ const LOCKED_BG_STYLES = {
   blueprint: { label: "Blueprint", note: "its blueprint backdrop fills the whole frame" },
   technical_cutaway: { label: "Technical Cutaway", note: "it always renders on its clean white backdrop" },
   exploded_view: { label: "Exploded View", note: "it always renders on its black backdrop" },
+  xray_view: { label: "X-Ray View", note: "it always renders on its black backdrop" },
+  patent_drawing: { label: "Patent Drawing", note: "it always renders on aged patent paper" },
 };
 
 // Per-art-style curated scene presets — which settings and vibes to surface for
@@ -393,7 +397,7 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false,
           className="mt-6 flex w-full items-center gap-3 rounded-2xl border-2 border-dashed border-border bg-muted/40 p-4 text-left opacity-80"
         >
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-border" style={{ background: styleDefault?.swatch || "#0D2A6B" }}>
-            <Lock className={`h-4 w-4 ${styleId === "technical_cutaway" ? "text-neutral-700" : "text-white"}`} />
+            <Lock className={`h-4 w-4 ${["technical_cutaway", "patent_drawing"].includes(styleId) ? "text-neutral-700" : "text-white"}`} />
           </span>
           <div>
             <p className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">Artwork background</p>

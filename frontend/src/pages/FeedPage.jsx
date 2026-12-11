@@ -10,7 +10,7 @@ import {
 import api from "@/lib/api";
 import SearchBox from "@/components/SearchBox";
 import FilterSortMenu from "@/components/FilterSortMenu";
-import { ART_STYLES } from "@/components/StylePicker";
+import { FILTER_STYLES, styleCount } from "@/components/StylePicker";
 import ActiveFilterChips from "@/components/ActiveFilterChips";
 import CategoryToggle from "@/components/CategoryToggle";
 import PageHeader from "@/components/PageHeader";
@@ -500,7 +500,7 @@ export default function FeedPage() {
           ],
         }]
       : []),
-    ...(ART_STYLES.some((s) => (styleCounts[s.id] || 0) > 0)
+    ...(FILTER_STYLES.some((s) => styleCount(styleCounts, s.id) > 0)
       ? [{
           key: "style",
           label: "Art style",
@@ -510,7 +510,7 @@ export default function FeedPage() {
           defaultId: "all",
           options: [
             { id: "all", label: "All" },
-            ...ART_STYLES.filter((s) => (styleCounts[s.id] || 0) > 0).map((s) => ({ id: s.id, label: s.label, count: styleCounts[s.id], Icon: Palette })),
+            ...FILTER_STYLES.filter((s) => styleCount(styleCounts, s.id) > 0).map((s) => ({ id: s.id, label: s.label, count: styleCount(styleCounts, s.id), Icon: Palette })),
           ],
         }]
       : []),

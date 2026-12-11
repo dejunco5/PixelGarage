@@ -143,6 +143,7 @@ STYLES = {
     "blueprint": {
         "id": "blueprint",
         "locked_bg": True,  # backgrounds disabled: always renders on its own default backdrop
+        "group": "technical",
         "label": "Blueprint",
         "noun": "technical blueprint illustration",
         "short": "cyanotype blueprint art",
@@ -175,6 +176,7 @@ STYLES = {
     "technical_cutaway": {
         "id": "technical_cutaway",
         "locked_bg": True,  # backgrounds disabled: always renders on its own default backdrop
+        "group": "technical",
         "label": "Technical Cutaway",
         "noun": "technical cutaway illustration",
         "short": "technical cutaway illustration",
@@ -212,32 +214,28 @@ STYLES = {
     "exploded_view": {
         "id": "exploded_view",
         "locked_bg": True,  # backgrounds disabled: always renders on its own default backdrop
+        "group": "technical",
         "label": "Exploded View",
         "noun": "technical exploded-view illustration",
         "short": "exploded-view technical illustration",
         "persona": (
-            "a professional technical illustrator who creates precise exploded-view assembly posters for "
-            "automotive manufacturers"
+            "a professional technical illustrator who creates precise body-off exploded-view diagrams for "
+            "vehicle manufacturers and restorers"
         ),
         "bg_style": "clean technical-illustration",
         "style_clause": (
-            "Precise technical EXPLODED-VIEW illustration in the manner of a manufacturer's assembly diagram: "
-            "crisp clean linework and smooth, controlled illustrative shading in a 3/4 view, NOT "
-            "photographic. Follow these rules strictly: "
-            "(a) SEPARATE, DON'T CUT — nothing is sliced open; instead the vehicle is taken apart into 3 to 5 "
-            "major layers stacked along ONE straight vertical axis with even gaps. {LAYERS} "
-            "ORIENTATION IS CRITICAL: draw EVERY layer from the SAME camera angle and perspective as the top "
-            "layer, facing the SAME direction, each placed DIRECTLY beneath the spot it fits into, so the stack "
-            "reads as the vehicle pulled straight apart. Nothing is rotated, turned sideways or shown from a "
-            "different angle. Fit the whole stack inside the SQUARE frame — scale it down rather than making the "
-            "image tall. "
-            "(b) EACH PART IN ONE LAYER ONLY — every component is drawn exactly ONCE, in the one layer named for "
-            "it above, in its true quantity; never duplicate, mirror or flip a part, and never draw two layers "
-            "that look like the same part. Small parts (mirrors, lights, handles, rails, flags, antennas) stay on "
-            "the top layer and never float on their own. Add thin dashed guide lines between the layers showing "
-            "how they fit back together. Show only the stock components of this exact vehicle as it is actually "
-            "built and as seen in the reference — nothing extra. "
-            "(c) CALLOUT TAGS — 2 or 3 thin straight leader lines, each starting with a small dot ON a different "
+            "Precise technical EXPLODED-VIEW illustration in the manner of a body-off restoration diagram: crisp "
+            "clean linework and smooth, controlled illustrative shading in a 3/4 view, NOT photographic. Nothing "
+            "is sliced open. The vehicle is separated into EXACTLY TWO layers on ONE straight vertical axis with a "
+            "clear gap between them: {LAYERS} "
+            "Both layers are drawn from the SAME camera angle and perspective, facing the SAME direction, the "
+            "lower one DIRECTLY beneath the upper, so it reads as the top simply lifted straight up — nothing "
+            "rotated, turned sideways or shown from a different angle. Every component appears exactly ONCE, in "
+            "its true quantity, in only one of the two layers; never duplicate, mirror or flip a part, and small "
+            "parts never float on their own. Thin dashed guide lines run between the two layers showing how they "
+            "fit together. Show only the stock components of this exact vehicle as it is actually built and as "
+            "seen in the reference — nothing extra. Fit both layers inside the SQUARE frame. "
+            "CALLOUT TAGS — 2 or 3 thin straight leader lines, each starting with a small dot ON a different "
             "large, obvious component and running outward, without crossing other lines or the vehicle, to open "
             "margin space, where it ends in ONE small tag: a single row of 4 to 8 decorative sci-fi glyphs in the "
             "style of the Star Wars Aurebesh script (angular, geometric shapes built from straight strokes, bars "
@@ -250,6 +248,68 @@ STYLES = {
             "no added readable text: apart from the vehicle's own real badges, name and livery lettering, the ONLY "
             "lettering is the 2-3 decorative glyph tags described in the art style — no English words, part "
             "names, captions, titles or numbers anywhere else"
+        ),
+    },
+    "xray_view": {
+        "id": "xray_view",
+        "locked_bg": True,
+        "group": "technical",
+        "label": "X-Ray View",
+        "noun": "X-ray ghost-view technical illustration",
+        "short": "X-ray ghost-view illustration",
+        "persona": "a professional automotive illustrator who creates manufacturer 'phantom' ghost-view press renders",
+        "bg_style": "clean technical-illustration",
+        "style_clause": (
+            "Automotive X-RAY / GHOST VIEW illustration, like a car-maker's phantom press render, NOT "
+            "photographic: the vehicle stays complete, assembled and correctly proportioned — nothing removed, "
+            "detached or cut. Its body panels, doors and glass are drawn as clean translucent glass-like shells "
+            "with crisp fine outline edges, tinted in the vehicle's TRUE paint colour (a white vehicle's shell "
+            "reads white, never silver or grey), so the internals are visible through them in their REAL "
+            "positions for this specific make and model — engine or motor, drivetrain, suspension, brakes and "
+            "seats — drawn solid with soft glowing cool-cyan and warm-orange accent lighting. Show only the stock "
+            "components of this exact vehicle as it is actually built and as seen in the reference — nothing extra. "
+            "CALLOUT TAGS — 2 or 3 thin straight leader lines, each starting with a small dot ON a different "
+            "large, obvious component and running outward, without crossing other lines or the vehicle, to open "
+            "margin space, where it ends in ONE small tag: a single row of 4 to 8 decorative sci-fi glyphs in the "
+            "style of the Star Wars Aurebesh script (angular, geometric shapes built from straight strokes, bars "
+            "and small hooks). The tags are purely decorative: they do NOT spell, name or translate the part, and "
+            "there are NO words, Latin letters or numbers on, under or beside them — only that one row of glyphs. "
+            "Glyphs light-coloured on a dark background and dark on a light one. "
+            "Keep the vehicle's real colours, livery and proportions clearly recognisable."
+        ),
+        "text_rule": (
+            "no added readable text: apart from the vehicle's own real badges, name and livery lettering, the ONLY "
+            "lettering is the 2-3 decorative glyph tags described in the art style — no English words, part "
+            "names, captions, titles or numbers anywhere else"
+        ),
+    },
+    "patent_drawing": {
+        "id": "patent_drawing",
+        "locked_bg": True,
+        "group": "technical",
+        "line_art": True,
+        "label": "Patent Drawing",
+        "noun": "vintage patent-office drawing",
+        "short": "vintage patent drawing",
+        "persona": "a professional patent draughtsman who produces classic ink patent-office drawings",
+        "bg_style": "vintage patent-drawing",
+        "style_clause": (
+            "Vintage PATENT-OFFICE DRAWING, like a classic patent filing: precise fine black ink line work with "
+            "neat parallel hatching and stippling for shading, inside a thin ruled border, on aged cream paper. "
+            "The vehicle is ONE clean 3/4 line drawing as the main figure — pure ink line art with NO paint colour, "
+            "NO colour fills and NO photographic shading. "
+            "Add 2 or 3 thin straight leader lines, each starting ON a different large, obvious component and "
+            "ending in ONE small tag: a single row of 4 to 8 decorative sci-fi glyphs in the style of the Star "
+            "Wars Aurebesh script (angular, geometric shapes from straight strokes, bars and small hooks), plus ONE "
+            "short row of the same glyphs centred at the bottom as the figure title. The glyphs are purely "
+            "decorative: they do NOT spell, name or translate anything, and there are NO words, Latin letters or "
+            "numbers (no 'Fig.', no patent numbers, no dates) on, under or beside them. Glyphs in the same black ink. "
+            "Keep the vehicle's real proportions and form clearly readable."
+        ),
+        "text_rule": (
+            "no added readable text: apart from the vehicle's own real badges and name, the ONLY lettering is the "
+            "decorative glyph tags and glyph title described in the art style — no English words, 'Fig.', patent "
+            "numbers, dates or captions"
         ),
     },
     "custom": {
@@ -268,35 +328,31 @@ STYLES = {
 # Exploded View layer plans per vehicle type, top to bottom ({LAYERS} in its style_clause).
 _EXPLODED_LAYERS = {
     "road": (
-        "Layers, top to bottom: (1) the painted body shell with its glass, mirrors, lights and the dashboard "
-        "still fitted inside behind the windscreen (no seats, engine or wheels; empty wheel arches); (2) ONLY the "
-        "seats, in their installed positions, seat backs towards the rear; (3) the chassis/frame with the engine, "
-        "gearbox and driveshafts — the ONLY place they appear; (4) ONLY the wheels with their brakes, springs, "
-        "shock absorbers and suspension arms, each wheel directly under its own wheel arch."
+        "(1) ON TOP, the painted body shell lifted straight up — with its glass, lights, mirrors, bumpers, "
+        "dashboard and seats still fitted inside, and empty wheel arches; (2) BELOW, the complete rolling chassis — "
+        "floor pan or frame with the engine, gearbox, driveshafts and exhaust, and ALL the wheels with their brakes "
+        "and suspension, each wheel directly beneath its own wheel arch."
     ),
     "two_wheel": (
-        "Layers, top to bottom: (1) the bodywork, fairings, fuel tank and seat; (2) the frame with the engine or "
-        "motor and the drive chain/belt (a bicycle has no engine: just the frame, cranks and chain); (3) ONLY the "
-        "two wheels with the front fork and rear swingarm, front wheel under the front."
+        "(1) ON TOP, the bodywork, fairings, fuel tank and seat lifted straight up; (2) BELOW, the frame with the "
+        "engine or motor (a bicycle has none) and both wheels with the fork and swingarm."
     ),
     "boat": (
-        "Layers, top to bottom: (1) the superstructure — cabin, wheelhouse, upper deck, windows, railings and "
-        "fittings exactly as on the reference; (2) the engine(s) and drive line, in the vessel's true number; "
-        "(3) the single hull with its main deck, drawn ONCE, with the propeller(s) and rudder(s) in their true "
-        "number attached beneath the stern. There is only ONE hull — never draw a second hull, deck tray or "
-        "frame that repeats its shape."
+        "(1) ON TOP, the superstructure — cabin, wheelhouse, upper decks, windows, railings and fittings exactly as "
+        "on the reference — lifted straight up; (2) BELOW, the single hull with its main deck, engines visible "
+        "inside it and the propeller(s) and rudder(s) beneath the stern in their true number. There is only ONE hull."
     ),
     "air": (
-        "Layers, top to bottom: (1) the rotor or upper wings and canopy; (2) the fuselage shell with its windows; "
-        "(3) the engine(s) and internal systems in their true number; (4) the landing gear."
+        "(1) ON TOP, the upper fuselage shell with its canopy or cabin windows (and the rotor, for a helicopter) "
+        "lifted straight up; (2) BELOW, the lower airframe with the wings, engines and landing gear."
     ),
     "rail": (
-        "Layers, top to bottom: (1) the body shell with windows and roof equipment; (2) the interior or engine "
-        "compartment; (3) the underframe; (4) the bogies with their wheelsets."
+        "(1) ON TOP, the body shell with its windows and roof equipment lifted straight up; (2) BELOW, the "
+        "underframe with its bogies and wheelsets."
     ),
     "generic": (
-        "Choose 3 to 5 layers that genuinely suit THIS type of vehicle, top to bottom from the outer shell or "
-        "bodywork inwards to the base, wheels, tracks or hull."
+        "(1) ON TOP, the outer shell or bodywork lifted straight up; (2) BELOW, everything it sits on — the frame, "
+        "machinery and the wheels, tracks or hull."
     ),
 }
 _LAYER_GROUP = {
@@ -304,6 +360,9 @@ _LAYER_GROUP = {
     "recreation": "road", "diecast": "road", "motorcycle": "two_wheel", "scooter": "two_wheel",
     "bicycle": "two_wheel", "boat": "boat", "airplane": "air", "helicopter": "air", "train": "rail",
 }
+
+
+TECHNICAL_IDS = tuple(sid for sid, st in STYLES.items() if st.get("group") == "technical")
 
 
 def exploded_layers(vehicle_type):
@@ -339,6 +398,10 @@ _DEFAULT_BG = {
                   "clause": "a flat blueprint-blue field (around #0D2A6B) overlaid with a faint, even white/cyan drafting grid"},
     "technical_cutaway": {"swatch": "#FFFFFF", "label": "Studio white",
                           "clause": "a flat, solid clean-white (#FFFFFF) background that fills the ENTIRE square image edge to edge (full-bleed: no border, frame, card, margin or inset panel), with no texture, gradient or scenery"},
+    "xray_view": {"swatch": "#0B0B0D", "label": "Ghost black",
+                  "clause": "a flat, solid deep-black (around #0B0B0D) background that fills the ENTIRE square image edge to edge (full-bleed: no border, frame, card, margin or inset panel), with no texture or scenery"},
+    "patent_drawing": {"swatch": "#EFE6D2", "label": "Patent paper",
+                       "clause": "aged cream patent paper (around #EFE6D2) with a faint even paper grain that fills the ENTIRE square image edge to edge, with only a thin ruled border line drawn just inside the edges"},
     "exploded_view": {"swatch": "#0B0B0D", "label": "Poster black",
                       "clause": "a flat, solid deep-black (around #0B0B0D) background that fills the ENTIRE square image edge to edge (full-bleed: no border, frame, card, margin or inset panel), with no texture or scenery"},
 }

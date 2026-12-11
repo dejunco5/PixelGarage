@@ -14,14 +14,32 @@ export const ART_STYLES = [
   { id: "papercraft", label: "Papercraft" },
   { id: "low_poly", label: "Low-Poly 3D" },
   { id: "pop_art", label: "Pop Art" },
-  { id: "blueprint", label: "Blueprint" },
-  { id: "technical_cutaway", label: "Technical Cutaway" },
-  { id: "exploded_view", label: "Exploded View" },
+  { id: "blueprint", label: "Blueprint", group: "technical" },
+  { id: "technical_cutaway", label: "Technical Cutaway", group: "technical" },
+  { id: "exploded_view", label: "Exploded View", group: "technical" },
+  { id: "xray_view", label: "X-Ray View", group: "technical" },
+  { id: "patent_drawing", label: "Patent Drawing", group: "technical" },
   { id: "custom", label: "Custom", custom: true },
 ];
 
-// Preset tiles shown in the picker grid (everything except the custom uploader).
-export const PRESET_STYLES = ART_STYLES.filter((s) => !s.custom);
+// The Technical umbrella: one picker tile / one filter covering these looks.
+export const TECHNICAL_STYLES = ART_STYLES.filter((s) => s.group === "technical");
+export const TECHNICAL_IDS = TECHNICAL_STYLES.map((s) => s.id);
+export const isTechnical = (id) => TECHNICAL_IDS.includes(id);
+
+// Preset tiles shown in the picker grid (Technical looks sit behind their own tile).
+export const PRESET_STYLES = ART_STYLES.filter((s) => !s.custom && !s.group);
+
+// Options for garage / feed style filters: Technical is a single entry.
+export const FILTER_STYLES = [
+  ...ART_STYLES.filter((s) => !s.custom && !s.group),
+  { id: "technical", label: "Technical" },
+  ...ART_STYLES.filter((s) => s.custom),
+];
+
+// Artwork count for a filter option (Technical sums its looks).
+export const styleCount = (counts, id) =>
+  id === "technical" ? TECHNICAL_IDS.reduce((n, t) => n + (counts?.[t] || 0), 0) : counts?.[id] || 0;
 
 const MAX_REF_PX = 768;
 
@@ -146,6 +164,22 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
           );
         })}
 
+        <button
+          type="button"
+          data-testid={`${idPrefix}-technical`}
+          aria-pressed={isTechnical(active)}
+          onClick={() => {
+            if (isTechnical(active)) return;
+            onChange(TECHNICAL_IDS[0]); onStyleRefChange?.(null); onStylePromptChange?.(""); setShowPrompt(false); setShowRef(false);
+          }}
+          className={`flex items-center gap-1.5 rounded-xl border-2 border-b-4 px-3 py-2 font-fredoka text-xs font-semibold transition-transform active:translate-y-0.5 active:border-b-2 ${
+            isTechnical(active) ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"
+          }`}
+        >
+          Technical
+          {isTechnical(active) && <Check className="h-3.5 w-3.5 text-primary" />}
+        </button>
+
         {allowCustom && (
           <button
             type="button"
@@ -199,6 +233,30 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
           </button>
         )}
       </div>
+
+      {isTechnical(active) && (
+        <div data-testid={`${idPrefix}-technical-looks`} className="mt-2 flex flex-wrap gap-1.5 rounded-xl border-2 border-dashed border-border bg-muted/30 p-2">
+          <span className="w-full font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">Technical look</span>
+          {TECHNICAL_STYLES.map((s) => {
+            const on = active === s.id;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                data-testid={`${idPrefix}-${s.id}`}
+                aria-pressed={on}
+                onClick={() => onChange(s.id)}
+                className={`flex items-center gap-1 rounded-full border-2 px-3 py-1 font-fredoka text-xs font-semibold transition-colors ${
+                  on ? "border-primary bg-primary/15 text-primary" : "border-border bg-card text-muted-foreground hover:bg-muted"
+                }`}
+              >
+                {s.label}
+                {on && <Check className="h-3 w-3" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {allowCustom && customRef && !styleRef && (
         <div className="mt-3 space-y-2" data-testid={`${idPrefix}-ref-panel`}>

@@ -12,7 +12,7 @@ import Gallery from "@/components/Gallery";
 import TypeExplorer from "@/components/TypeExplorer";
 import SearchBox from "@/components/SearchBox";
 import FilterSortMenu from "@/components/FilterSortMenu";
-import { ART_STYLES } from "@/components/StylePicker";
+import { FILTER_STYLES, styleCount } from "@/components/StylePicker";
 import ActiveFilterChips from "@/components/ActiveFilterChips";
 import CategoryToggle from "@/components/CategoryToggle";
 import PageHeader from "@/components/PageHeader";
@@ -341,7 +341,7 @@ export default function GaragePage() {
   const paintOpts = paintOptions({ liveryCounts, colorCounts, liveryTotal });
   const traitEntries = Object.entries(traitCounts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const trimEntries = Object.entries(trimCounts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  const styleEntries = ART_STYLES.map((s) => [s.id, s.label, styleCounts[s.id] || 0]).filter(([, , c]) => c > 0);
+  const styleEntries = FILTER_STYLES.map((s) => [s.id, s.label, styleCount(styleCounts, s.id)]).filter(([, , c]) => c > 0);
   const searching = debouncedSearch.length > 0;
 
   const garageVehicleSections = [

@@ -168,17 +168,21 @@ _ART_STYLE_BADGES = [
     ("papercraft", "Paper Cutter", "Render artwork in the Papercraft style.", "Scissors"),
     ("low_poly", "Polygon Pusher", "Render artwork in the Low Poly style.", "Triangle"),
     ("pop_art", "Pop Artist", "Render artwork in the Pop Art style.", "LayoutGrid"),
-    ("blueprint", "Draughtsman", "Render artwork in the Blueprint style.", "Ruler"),
-    ("technical_cutaway", "Under the Hood", "Render artwork in the Technical Cutaway style.", "Cog"),
-    ("exploded_view", "Some Assembly Required", "Render artwork in the Exploded View style.", "Puzzle"),
     ("custom", "Through Your Lens", "Render artwork from your own reference image.", "Wand2"),
 ]
-_ART_STYLE_IDS = [s[0] for s in _ART_STYLE_BADGES]
+from services.styles import TECHNICAL_IDS as _TECHNICAL_IDS
 for _sid, _sname, _sdesc, _sicon in _ART_STYLE_BADGES:
     _add(f"style_{_sid}", _sname, _sdesc, _sicon, "bronze")
+_add("style_technical", "Technical Virtuoso", "Render artwork in all five Technical looks.", "Ruler", "gold")
+# Style variety counts the Technical looks as ONE style ("technical").
+_ART_STYLE_IDS = [s[0] for s in _ART_STYLE_BADGES] + ["technical"]
+
+
+def _style_group(sid):
+    return "technical" if sid in _TECHNICAL_IDS else sid
 _add("styles_3", "Mixed Media", "Render artwork in 3 different art styles.", "Shapes", "bronze")
 _add("styles_5", "Style Explorer", "Render artwork in 5 different art styles.", "Boxes", "silver")
-_add("styles_all", "Master of All Styles", "Render artwork in all 13 art styles.", "Crown", "diamond")
+_add("styles_all", "Master of All Styles", "Render artwork in all 11 art styles.", "Crown", "diamond")
 
 # Ownership
 _add("owner_1", "It's Mine!", "Mark a vehicle as owned.", "KeyRound", "bronze")
@@ -640,18 +644,23 @@ def _art_style_badges(records):
     any collected record that has finished artwork (a sprite image)."""
     earned = set()
     styles = set()
+    technical = set()
     has_art = False
     for r in records:
         if not (r.get("sprite_status") == "ok" or r.get("sprite_image")):
             continue
         has_art = True
         sid = _norm(r.get("art_style")) or "pixel_art"
-        if sid in _ART_STYLE_IDS:
-            styles.add(sid)
+        if sid in _TECHNICAL_IDS:
+            technical.add(sid)
+        if _style_group(sid) in _ART_STYLE_IDS:
+            styles.add(_style_group(sid))
     if has_art:
         earned.add("first_art")
-    for sid in styles:
+    for sid in styles - {"technical"}:
         earned.add(f"style_{sid}")
+    if len(technical) >= len(_TECHNICAL_IDS):
+        earned.add("style_technical")
     if len(styles) >= 3:
         earned.add("styles_3")
     if len(styles) >= 5:
@@ -772,9 +781,9 @@ def _badge_metrics(records, routes, quests_completed, events_created, checkins, 
         "liveries_distinct": len(set(liveries)),
         "traits": len(all_traits),
         "art_styles": len({
-            (_norm(r.get("art_style")) or "pixel_art") for r in known
+            _style_group(_norm(r.get("art_style")) or "pixel_art") for r in known
             if (r.get("sprite_status") == "ok" or r.get("sprite_image"))
-            and (_norm(r.get("art_style")) or "pixel_art") in _ART_STYLE_IDS
+            and _style_group(_norm(r.get("art_style")) or "pixel_art") in _ART_STYLE_IDS
         }),
         "owned": sum(1 for r in known if r.get("owned")),
         "streak": _longest_streak([d.date() for d in dts]) if dts else 0,

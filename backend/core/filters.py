@@ -71,6 +71,9 @@ def apply_vehicle_filters(query, and_conds, *, skip=None, type="", trait="", liv
 
     if skip != "style":
         styles = split_multi(style)
+        if "technical" in styles:  # one Technical filter covers all its looks
+            from services.styles import TECHNICAL_IDS
+            styles = [x for x in styles if x != "technical"] + list(TECHNICAL_IDS)
         if styles:
             query["art_style"] = {"$in": styles}
             query["sprite_image"] = {"$nin": [None, ""]}
