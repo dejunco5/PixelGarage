@@ -153,9 +153,13 @@ STYLES = {
             "callouts, leader-line annotations, a subtle drafting grid and a small corner title block. Draw the "
             "vehicle as a precise technical schematic — a main 3/4 line drawing with, where they fit in the "
             "margins, small secondary orthographic inset views (front / top) and exploded construction guides. "
-            "Flat, consistent line art, NOT photographic and with no realistic shading, while keeping the "
-            "vehicle's real proportions and form clearly readable."
+            "The MAIN vehicle drawing must itself be pure line art: white and light-cyan outlines on the blue "
+            "ground, with the body panels left transparent so the blue drafting ground and grid show through — NO "
+            "solid white or coloured fills, NO paint colour and NO realistic shading anywhere on the vehicle. "
+            "Flat, consistent line art, NOT photographic, while keeping the vehicle's real proportions and form "
+            "clearly readable."
         ),
+        "line_art": True,
         "text_rule": (
             "no added text EXCEPT the drafting annotations described in the art style — short measurement "
             "figures, brief correctly spelled part labels and a small corner title block — no captions, "
@@ -183,17 +187,18 @@ STYLES = {
             "positions for this specific make and model — its true engine/motor location and layout, drivetrain, "
             "suspension and seats. Show only components this vehicle genuinely has; do NOT invent extras such as a "
             "roll cage, wing or racing parts unless they are visible in the reference. "
-            "(c) LABELS — exactly 2 or 3 callouts, each naming a DIFFERENT large, obvious component that is clearly "
-            "drawn (e.g. ENGINE, WHEEL, DOOR, SEAT); never repeat a label and never label small or hidden parts. "
-            "Each thin straight leader line starts EXACTLY on the named part with a small dot and runs outward to "
-            "open margin space, without crossing other lines or the vehicle, ending in a short, correctly spelled "
-            "uppercase sans-serif label. Labels light-coloured on a dark background and dark on a light one. "
+            "(c) LABELS — exactly 2 or 3 callouts on DIFFERENT large, obvious components (e.g. the engine, a wheel, "
+            "a door). Each thin straight leader line starts EXACTLY on its part with a small dot and runs outward to "
+            "open margin space, without crossing other lines or the vehicle. The label text is NOT English: write "
+            "every label in an Aurebesh-style sci-fi alphabet — short words of angular, geometric, unreadable "
+            "glyphs built from straight strokes, bars and small hooks, like the Star Wars Aurebesh script — never "
+            "Latin letters or numbers. Glyphs light-coloured on a dark background and dark on a light one. "
             "Keep the vehicle's real colours, livery and proportions clearly recognisable."
         ),
         # Overrides the "no added text" housekeeping rule: only the part labels are allowed.
         "text_rule": (
-            "no added text EXCEPT the 2-3 short part-name callout labels described in the art style, each used "
-            "once — no captions, titles, paragraphs or invented brand text"
+            "no readable text: the ONLY lettering allowed is the 2-3 short Aurebesh-style glyph labels described in "
+            "the art style — no English words, captions, titles, numbers or brand text"
         ),
     },
     "exploded_view": {
@@ -215,21 +220,27 @@ STYLES = {
             "interior (seats) and frame/chassis, then the wheels with their suspension at the bottom. Each "
             "assembly keeps the SAME orientation and alignment it has when the vehicle is built, so the stack "
             "reads as the vehicle pulled straight apart. "
+            "ORIENTATION IS CRITICAL: draw EVERY assembly from the SAME camera angle and perspective as the body "
+            "shell, facing the SAME direction, and place each one DIRECTLY beneath the spot it fits into — seats "
+            "face the front of the vehicle, the steering wheel sits on the correct side, each wheel sits under its "
+            "own wheel arch with its outer face on the same side as the body's visible side, and the front axle is "
+            "under the front of the body. Nothing is rotated, turned sideways or shown from a different angle. "
             "(b) EACH PART ONCE — every component appears exactly once in its correct quantity (e.g. four wheels "
             "for a car, two for a motorbike; the real number of seats). Never duplicate, mirror or flip a part. "
             "Add thin dashed guide lines between the assemblies showing how they fit back together. Show only "
             "components this specific vehicle genuinely has; do NOT invent extras such as a roll cage, wing or "
             "racing parts unless they are visible in the reference. "
-            "(c) LABELS — exactly 2 or 3 callouts, each naming a DIFFERENT large, obvious component that is clearly "
-            "drawn (e.g. ENGINE, WHEEL, DOOR, SEAT); never repeat a label and never label small or hidden parts. "
-            "Each thin straight leader line starts EXACTLY on the named part with a small dot and runs outward to "
-            "open margin space, without crossing other lines or the vehicle, ending in a short, correctly spelled "
-            "uppercase sans-serif label. Labels light-coloured on a dark background and dark on a light one. "
+            "(c) LABELS — exactly 2 or 3 callouts on DIFFERENT large, obvious components (e.g. the engine, a wheel, "
+            "a door). Each thin straight leader line starts EXACTLY on its part with a small dot and runs outward to "
+            "open margin space, without crossing other lines or the vehicle. The label text is NOT English: write "
+            "every label in an Aurebesh-style sci-fi alphabet — short words of angular, geometric, unreadable "
+            "glyphs built from straight strokes, bars and small hooks, like the Star Wars Aurebesh script — never "
+            "Latin letters or numbers. Glyphs light-coloured on a dark background and dark on a light one. "
             "Keep the vehicle's real colours, livery and proportions clearly recognisable."
         ),
         "text_rule": (
-            "no added text EXCEPT the 2-3 short part-name callout labels described in the art style, each used "
-            "once — no captions, titles, paragraphs or invented brand text"
+            "no readable text: the ONLY lettering allowed is the 2-3 short Aurebesh-style glyph labels described in "
+            "the art style — no English words, captions, titles, numbers or brand text"
         ),
     },
     "custom": {

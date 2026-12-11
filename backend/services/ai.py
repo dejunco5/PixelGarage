@@ -837,10 +837,17 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
                 f"neutral light-grey colour so the subject stands out cleanly."
             )
 
+    # Line-art styles (Blueprint) draw outlines only, so paint colour / glass rules must not override them.
+    line_art = bool(st.get("line_art"))
+    paint_ref = ("its panel and shut lines (as outline line work only — do NOT reproduce the paint colour or "
+                 "fill the body)," if line_art else "its paint colour (including any two-tone),")
+    keep_paint = ("draw it purely as outline line work with no paint colour" if line_art
+                  else "keep its true paint colour")
+
     # 1. EXACT VEHICLE / FIDELITY
     fidelity_clause = (
         f"Reproduce the SPECIFIC {vt} shown in the reference photo — NOT a generic {vt}: match its exact body "
-        f"shape, proportions and stance, its paint colour (including any two-tone), and its distinctive details "
+        f"shape, proportions and stance, {paint_ref} and its distinctive details "
         f"such as wheel/rim design, spoiler or body kit, roof type (e.g. coupe vs convertible), grille and "
         f"headlight/taillight shapes. Faithfully render its real badges, decals, sponsor markings and livery "
         f"lettering. Do NOT add features it doesn't have or omit ones it clearly does. Render its surface in the "
@@ -940,6 +947,11 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
         f"showing through so it reads as real see-through glass, NOT flat opaque panels. Render the side mirrors "
         f"as solid body-coloured housings (at most a small reflective mirror face), NOT as tinted window glass."
     )
+    if line_art:
+        glass_mirror_clause = (
+            "Draw the glass, mirrors and EVERY body panel as OUTLINE LINE WORK only — transparent to the drafting "
+            "ground behind, with no solid fill, tint, paint colour or reflections."
+        )
 
     # Rules ordered by priority (lower number = higher priority).
     if render_mode == "painted":
@@ -957,7 +969,7 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
             f"and NOT a filtered photo: {style_clause} Render every surface with visible, expressive strokes, "
             f"marks and texture; NO photographic detail and NO glossy photo-real reflections.\n"
             f"KEEP IT RECOGNISABLE as a {descriptor} — correct body type, proportions, grille, head/tail-light "
-            f"shapes, wheels and stance, and keep its true paint colour; do NOT morph it into a different model.\n"
+            f"shapes, wheels and stance, and {keep_paint}; do NOT morph it into a different model.\n"
             f"BACKGROUND: {background_clause}\n"
             f"{plate_line}HOUSEKEEPING: a single {vt} only, no watermark, {text_rule}, square 1:1 "
             f"composition filling the frame edge to edge.\n\n"
@@ -974,7 +986,7 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
             f"1. ART STYLE (most important): {style_clause}\n"
             f"2. RECOGNISABLE VEHICLE: keep it clearly recognisable as this {descriptor} — its body type, overall "
             f"shape, proportions and stance, its key identifying features (grille, head/tail-light shapes, "
-            f"wheels, roof type) AND its true paint colour. Do NOT morph it into a different vehicle. But do NOT "
+            f"wheels, roof type) AND {keep_paint}. Do NOT morph it into a different vehicle. But do NOT "
             f"chase photographic accuracy of fine detail — let the art style reinterpret its surfaces and "
             f"textures with visible strokes and marks.\n"
             f"3. ANGLE & FACING: {angle_clause}\n"
