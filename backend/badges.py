@@ -173,7 +173,17 @@ _ART_STYLE_BADGES = [
 from services.styles import TECHNICAL_IDS as _TECHNICAL_IDS
 for _sid, _sname, _sdesc, _sicon in _ART_STYLE_BADGES:
     _add(f"style_{_sid}", _sname, _sdesc, _sicon, "bronze")
-_add("style_technical", "Technical Virtuoso", "Render artwork in all five Technical looks.", "Ruler", "gold")
+# Per-look Technical badges: earned once a look has ever been rendered.
+_TECHNICAL_LOOK_BADGES = [
+    ("blueprint", "Draughtsman", "Render artwork in the Technical Blueprint look.", "Ruler"),
+    ("technical_cutaway", "Under the Hood", "Render artwork in the Technical Cutaway look.", "Cog"),
+    ("exploded_view", "Some Assembly Required", "Render artwork in the Technical Exploded View look.", "Puzzle"),
+    ("xray_view", "X-Ray Vision", "Render artwork in the Technical X-Ray View look.", "Eye"),
+    ("patent_drawing", "Patent Pending", "Render artwork in the Technical Patent Drawing look.", "Stamp"),
+]
+for _sid, _sname, _sdesc, _sicon in _TECHNICAL_LOOK_BADGES:
+    _add(f"style_{_sid}", _sname, _sdesc, _sicon, "bronze")
+_add("style_technical", "Technical Virtuoso", "Render artwork in all five Technical looks.", "Gem", "gold")
 # Style variety counts the Technical looks as ONE style ("technical").
 _ART_STYLE_IDS = [s[0] for s in _ART_STYLE_BADGES] + ["technical"]
 
@@ -658,6 +668,8 @@ def _art_style_badges(records, technical_used=None):
     if has_art:
         earned.add("first_art")
     for sid in styles - {"technical"}:
+        earned.add(f"style_{sid}")
+    for sid in technical:
         earned.add(f"style_{sid}")
     if len(technical) >= len(_TECHNICAL_IDS):
         earned.add("style_technical")

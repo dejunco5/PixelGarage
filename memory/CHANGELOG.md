@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-11 — Per-look Technical badges + filters restored
+- badges._TECHNICAL_LOOK_BADGES: Draughtsman (blueprint), Under the Hood (cutaway), Some Assembly Required (exploded), X-Ray Vision (xray, Eye), Patent Pending (patent, Stamp) — bronze, earned if the look was ever rendered (current art ∪ users.technical_looks_used). Technical Virtuoso icon -> Gem. Master of All Styles unchanged (Technical = 1, total 11).
+- FILTER_STYLES: "Technical" (all looks) followed by each look. Community trends still folded into one Technical row.
+
 ## 2026-12-11 — Test iteration_23 fixes
 - BUG-404: garage redraw no longer deletes the old artwork up front. Claim stores sprite_prev/art_style_prev; failure restores sprite_image + previous art_style (status stays failed so the message shows); cancel restores too; old file deleted only after a successful new render.
 - BUG-405: users.technical_looks_used ($addToSet via gamification.note_technical_look, called from garage + scan render success) feeds _art_style_badges(technical_used) so Technical Virtuoso counts looks ever used, not just current art.

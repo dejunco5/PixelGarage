@@ -7,7 +7,7 @@ import {
   CloudSun, MapPin, Map, CalendarCheck, Moon, Sunrise, KeyRound, CalendarDays,
   Gift, Target, Crosshair, GitBranch, Dna, Forklift, Mountain,
   CalendarPlus, CalendarHeart, MapPinCheck, MapPinned,
-  Flower, PartyPopper, Beer, Ghost, Clover, Sun, Gem, Wrench, Puzzle, ToyBrick,
+  Flower, PartyPopper, Beer, Ghost, Clover, Sun, Gem, Wrench, Puzzle, Eye, Stamp, ToyBrick,
   Grid3x3, Droplet, Brush, Pencil, Scissors, Triangle, LayoutGrid, Wand2, Ruler,
 } from "lucide-react";
 import { tierColor } from "@/lib/badges";
@@ -21,7 +21,7 @@ const ICONS = {
   MapPin, Map, CalendarCheck, Moon, Sunrise, KeyRound, CalendarDays, Gift,
   Target, Crosshair, GitBranch, Dna, Forklift, Mountain,
   CalendarPlus, CalendarHeart, MapPinCheck, MapPinned,
-  Flower, PartyPopper, Beer, Ghost, Clover, Sun, Gem, Wrench, Puzzle, ToyBrick,
+  Flower, PartyPopper, Beer, Ghost, Clover, Sun, Gem, Wrench, Puzzle, Eye, Stamp, ToyBrick,
   Grid3x3, Droplet, Brush, Pencil, Scissors, Triangle, LayoutGrid, Wand2, Ruler,
 };
 

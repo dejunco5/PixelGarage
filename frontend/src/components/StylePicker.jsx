@@ -30,10 +30,11 @@ export const isTechnical = (id) => TECHNICAL_IDS.includes(id);
 // Preset tiles shown in the picker grid (Technical looks sit behind their own tile).
 export const PRESET_STYLES = ART_STYLES.filter((s) => !s.custom && !s.group);
 
-// Options for garage / feed style filters: Technical is a single entry.
+// Options for garage / feed style filters: "Technical" (all looks) followed by each look.
 export const FILTER_STYLES = [
   ...ART_STYLES.filter((s) => !s.custom && !s.group),
   { id: "technical", label: "Technical" },
+  ...TECHNICAL_STYLES,
   ...ART_STYLES.filter((s) => s.custom),
 ];
 
