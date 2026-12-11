@@ -11,7 +11,10 @@ DB_NAME = os.environ['DB_NAME']
 
 OPENAI_API_KEY = os.environ.get('OPENAI_API_KEY')
 
-CORS_ORIGINS = os.environ.get('CORS_ORIGINS', 'http://localhost:3000').split(',')
+# Tolerate pasted spaces, quotes and trailing slashes: browsers send origins without them.
+CORS_ORIGINS = [o.strip().strip('"\'').rstrip('/') for o in
+                os.environ.get('CORS_ORIGINS', 'http://localhost:3000').replace(';', ',').split(',')
+                if o.strip().strip('"\'').rstrip('/')]
 
 # Bootstrap admin — always treated as admin; can grant admin to others.
 BOOTSTRAP_ADMIN_EMAIL = (os.environ.get('BOOTSTRAP_ADMIN_EMAIL') or '').lower().strip()
@@ -42,6 +45,12 @@ IS_LOCAL_DEV = (
     or ".preview.emergentagent.com" in APP_URL
 )
 COOKIE_SECURE = not IS_LOCAL_DEV
+if not IS_LOCAL_DEV:
+    # The site's own address (and its www twin) must always be able to call the API.
+    _host = APP_URL.split("://", 1)[-1].split("/", 1)[0].removeprefix("www.")
+    for _o in (f"https://{_host}", f"https://www.{_host}"):
+        if _host and _o not in CORS_ORIGINS:
+            CORS_ORIGINS.append(_o)
 # Production: the readable CSRF cookie is shared with subdomains (artgarage.app + www) so
 # the SPA on either host can echo it. Preview stays host-only.
 CSRF_COOKIE_DOMAIN = None if IS_LOCAL_DEV else (
