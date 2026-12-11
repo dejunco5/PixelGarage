@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-11 — White-poster trim handles off-white canvases
+- _unbox_panel "light": threshold now relative to the outer ring (ring median >=249 => already full-bleed, skip; else panel = >= ring_med+5). Catches white posters on light-grey/off-white/beige canvases (240-244) that the fixed >235 cut-off missed. Verified on synthetic cases + owner's full-bleed boat (untouched) + dark exploded case.
+
 ## 2026-12-11 — Glyph labels -> decorative "callout tags"
 - English kept appearing in/under labels: prompt framed them as labels that NAME parts. All three technical styles now describe decorative Aurebesh-style glyph tags that do NOT spell/name/translate anything, with no words/letters/numbers on, under or beside them.
 - text_rule for all three now explicitly allows the vehicle's own real badges/name/livery (owner choice: keep real names) — removed conflicting "no brand text".

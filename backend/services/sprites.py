@@ -177,10 +177,18 @@ def _unbox_panel(img: Image.Image, tone: str) -> Image.Image:
     img = img.convert("RGB")
     w, h = img.size
     gray = img.convert("L")
-    in_panel = (lambda v: v < 60) if tone == "dark" else (lambda v: v > 235)
-    # Outer 4px ring must NOT be panel-coloured (it's an inset panel, not already full-bleed).
     ring = [gray.crop((0, 0, w, 4)), gray.crop((0, h - 4, w, h)), gray.crop((0, 0, 4, h)), gray.crop((w - 4, 0, w, h))]
-    ring_px = [v for r in ring for v in r.tobytes()]
+    ring_px = sorted(v for r in ring for v in r.tobytes())
+    if tone == "dark":
+        in_panel = lambda v: v < 60
+    else:
+        # White panel: the canvas may be only slightly off-white (e.g. ~240), so compare against the ring.
+        ring_med = ring_px[len(ring_px) // 2]
+        if ring_med >= 249:
+            return img  # already white edge to edge
+        cut = max(ring_med + 5, 200)
+        in_panel = lambda v: v >= cut
+    # Outer 4px ring must NOT be panel-coloured (it's an inset panel, not already full-bleed).
     if sum(1 for v in ring_px if not in_panel(v)) < 0.9 * len(ring_px):
         return img
     box = gray.point(lambda v: 255 if in_panel(v) else 0).getbbox()  # panel only; ignores soft drop shadows
