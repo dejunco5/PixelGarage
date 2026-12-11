@@ -165,39 +165,70 @@ STYLES = {
     "technical_cutaway": {
         "id": "technical_cutaway",
         "label": "Technical Cutaway",
-        "noun": "technical cutaway and exploded-view illustration",
+        "noun": "technical cutaway illustration",
         "short": "technical cutaway illustration",
         "persona": (
-            "a professional technical illustrator who creates precise, anatomically accurate cutaway and "
-            "exploded-view posters for automotive and aerospace manufacturers"
+            "a professional technical illustrator who creates precise, anatomically accurate cutaway posters "
+            "for automotive and aerospace manufacturers"
         ),
         "bg_style": "clean technical-illustration",
         "style_clause": (
-            "Precise technical cutaway / exploded-view illustration, like a premium manufacturer's technical poster: "
-            "crisp clean linework and smooth, controlled illustrative shading, NOT photographic. Follow these "
-            "construction rules strictly: "
-            "(a) CUTAWAY — keep the vehicle whole and correctly proportioned, and cut away one or two body areas "
-            "(e.g. part of the bonnet/hood and one side) to reveal the internals in their REAL positions for this "
-            "specific make and model — its true engine/motor location and layout, drivetrain, suspension and seats. "
-            "Show only components this vehicle genuinely has; do NOT invent extras such as a roll cage, wing or "
-            "racing parts unless they are visible in the reference. "
-            "(b) EXPLODED PARTS — pull out at most TWO or THREE major components (e.g. one door, one wheel with its "
-            "brake). Each moves straight out along its natural removal direction, keeps the SAME orientation it has "
-            "when installed (a door still faces outward, a wheel stays upright facing the same way), is drawn ONCE "
-            "only, and leaves its mounting spot visibly empty. Never duplicate a part: the vehicle plus exploded "
-            "pieces together still have the correct number of wheels, doors and seats. Add a thin dashed guide line "
-            "from each exploded part back to where it mounts. "
-            "(c) LABELS — 4 to 6 callouts, each naming a DIFFERENT component that is clearly drawn and visible; "
-            "never repeat a label. Each thin straight leader line must start EXACTLY on the named part (with a small "
-            "dot) and run outward to the margin, without crossing other leader lines or the vehicle body, ending in "
-            "a short, correctly spelled uppercase sans-serif label (e.g. ENGINE, FRONT SUSPENSION, BRAKE DISC, "
-            "DOOR). Only label what the line actually touches. Labels light-coloured on a dark background and dark "
-            "on a light one. "
+            "Precise technical CUTAWAY illustration, like a classic manufacturer's or aerospace cutaway poster: crisp "
+            "clean linework and smooth, controlled illustrative shading, NOT photographic. Follow these rules "
+            "strictly: "
+            "(a) WHOLE VEHICLE — the vehicle stays complete, assembled and correctly proportioned, with every wheel, "
+            "door and panel in place. Do NOT remove, detach or float ANY parts — this is NOT an exploded view. "
+            "(b) CUT OPEN — slice away one or two body areas (e.g. part of the bonnet/hood and a section of one "
+            "side) with clean, crisp cut edges that show the panel thickness, revealing the internals in their REAL "
+            "positions for this specific make and model — its true engine/motor location and layout, drivetrain, "
+            "suspension and seats. Show only components this vehicle genuinely has; do NOT invent extras such as a "
+            "roll cage, wing or racing parts unless they are visible in the reference. "
+            "(c) LABELS — exactly 2 or 3 callouts, each naming a DIFFERENT large, obvious component that is clearly "
+            "drawn (e.g. ENGINE, WHEEL, DOOR, SEAT); never repeat a label and never label small or hidden parts. "
+            "Each thin straight leader line starts EXACTLY on the named part with a small dot and runs outward to "
+            "open margin space, without crossing other lines or the vehicle, ending in a short, correctly spelled "
+            "uppercase sans-serif label. Labels light-coloured on a dark background and dark on a light one. "
             "Keep the vehicle's real colours, livery and proportions clearly recognisable."
         ),
         # Overrides the "no added text" housekeeping rule: only the part labels are allowed.
         "text_rule": (
-            "no added text EXCEPT the 4-6 short part-name callout labels described in the art style, each used "
+            "no added text EXCEPT the 2-3 short part-name callout labels described in the art style, each used "
+            "once — no captions, titles, paragraphs or invented brand text"
+        ),
+    },
+    "exploded_view": {
+        "id": "exploded_view",
+        "label": "Exploded View",
+        "noun": "technical exploded-view illustration",
+        "short": "exploded-view technical illustration",
+        "persona": (
+            "a professional technical illustrator who creates precise exploded-view assembly posters for "
+            "automotive manufacturers"
+        ),
+        "bg_style": "clean technical-illustration",
+        "style_clause": (
+            "Precise technical EXPLODED-VIEW illustration, like a premium automotive assembly poster or t-shirt "
+            "graphic: crisp clean linework and smooth, controlled illustrative shading in a 3/4 view, NOT "
+            "photographic. Follow these rules strictly: "
+            "(a) SEPARATE, DON'T CUT — nothing is sliced open; instead the vehicle is taken apart into 3 to 5 major "
+            "assemblies stacked along ONE straight vertical axis with even gaps: the body shell on top, then the "
+            "interior (seats) and frame/chassis, then the wheels with their suspension at the bottom. Each "
+            "assembly keeps the SAME orientation and alignment it has when the vehicle is built, so the stack "
+            "reads as the vehicle pulled straight apart. "
+            "(b) EACH PART ONCE — every component appears exactly once in its correct quantity (e.g. four wheels "
+            "for a car, two for a motorbike; the real number of seats). Never duplicate, mirror or flip a part. "
+            "Add thin dashed guide lines between the assemblies showing how they fit back together. Show only "
+            "components this specific vehicle genuinely has; do NOT invent extras such as a roll cage, wing or "
+            "racing parts unless they are visible in the reference. "
+            "(c) LABELS — exactly 2 or 3 callouts, each naming a DIFFERENT large, obvious component that is clearly "
+            "drawn (e.g. ENGINE, WHEEL, DOOR, SEAT); never repeat a label and never label small or hidden parts. "
+            "Each thin straight leader line starts EXACTLY on the named part with a small dot and runs outward to "
+            "open margin space, without crossing other lines or the vehicle, ending in a short, correctly spelled "
+            "uppercase sans-serif label. Labels light-coloured on a dark background and dark on a light one. "
+            "Keep the vehicle's real colours, livery and proportions clearly recognisable."
+        ),
+        "text_rule": (
+            "no added text EXCEPT the 2-3 short part-name callout labels described in the art style, each used "
             "once — no captions, titles, paragraphs or invented brand text"
         ),
     },
@@ -240,8 +271,10 @@ _DEFAULT_BG = {
                 "clause": "a bold flat pop-art yellow field (#FFD400) with a subtle, even halftone dot pattern"},
     "blueprint": {"swatch": "#0D2A6B", "label": "Blueprint blue",
                   "clause": "a flat blueprint-blue field (around #0D2A6B) overlaid with a faint, even white/cyan drafting grid"},
-    "technical_cutaway": {"swatch": "#0B0B0D", "label": "Poster black",
-                          "clause": "a flat, solid deep-black poster field (around #0B0B0D) with no texture or scenery"},
+    "technical_cutaway": {"swatch": "#FFFFFF", "label": "Studio white",
+                          "clause": "a flat, solid clean-white field (#FFFFFF) with no texture, shadow gradient or scenery"},
+    "exploded_view": {"swatch": "#0B0B0D", "label": "Poster black",
+                      "clause": "a flat, solid deep-black poster field (around #0B0B0D) with no texture or scenery"},
 }
 for _sid, _dbg in _DEFAULT_BG.items():
     STYLES[_sid]["default_bg"] = _dbg

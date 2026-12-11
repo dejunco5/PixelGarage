@@ -16,6 +16,7 @@ export const ART_STYLES = [
   { id: "pop_art", label: "Pop Art" },
   { id: "blueprint", label: "Blueprint" },
   { id: "technical_cutaway", label: "Technical Cutaway" },
+  { id: "exploded_view", label: "Exploded View" },
   { id: "custom", label: "Custom", custom: true },
 ];
 

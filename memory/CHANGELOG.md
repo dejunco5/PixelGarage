@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-11 — Split Cutaway into Technical Cutaway + Exploded View
+- technical_cutaway: whole vehicle, cut-open panels, NO detached parts; default bg Studio white #FFFFFF.
+- exploded_view (new): 3-5 assemblies stacked on one vertical axis, nothing cut, each part once, dashed guides; default bg Poster black #0B0B0D.
+- Both: exactly 2-3 labels on large obvious parts; text_rule allows only those.
+- Badge style_exploded_view "Some Assembly Required" (Puzzle icon added to BadgeCard). styles_all = 13.
+- StylePicker + BackgroundPicker (swatches, STYLE_SCENE) updated.
+
 ## 2026-12-11 — New art style: Technical Cutaway
 - services/styles.py `technical_cutaway` (blend of cutaway + exploded view, leader-line part-name labels, default bg "Poster black" #0B0B0D). New optional style key `text_rule` overrides the prompt's "no added text" housekeeping (used in all 3 prompt modes in ai.build_sprite_prompt).
 - Badge style_technical_cutaway "Under the Hood" (Cog); styles_all now "all 12 art styles", target = len(_ART_STYLE_IDS).

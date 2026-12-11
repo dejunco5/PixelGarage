@@ -170,6 +170,7 @@ _ART_STYLE_BADGES = [
     ("pop_art", "Pop Artist", "Render artwork in the Pop Art style.", "LayoutGrid"),
     ("blueprint", "Draughtsman", "Render artwork in the Blueprint style.", "Ruler"),
     ("technical_cutaway", "Under the Hood", "Render artwork in the Technical Cutaway style.", "Cog"),
+    ("exploded_view", "Some Assembly Required", "Render artwork in the Exploded View style.", "Puzzle"),
     ("custom", "Through Your Lens", "Render artwork from your own reference image.", "Wand2"),
 ]
 _ART_STYLE_IDS = [s[0] for s in _ART_STYLE_BADGES]
@@ -177,7 +178,7 @@ for _sid, _sname, _sdesc, _sicon in _ART_STYLE_BADGES:
     _add(f"style_{_sid}", _sname, _sdesc, _sicon, "bronze")
 _add("styles_3", "Mixed Media", "Render artwork in 3 different art styles.", "Shapes", "bronze")
 _add("styles_5", "Style Explorer", "Render artwork in 5 different art styles.", "Boxes", "silver")
-_add("styles_all", "Master of All Styles", "Render artwork in all 12 art styles.", "Crown", "diamond")
+_add("styles_all", "Master of All Styles", "Render artwork in all 13 art styles.", "Crown", "diamond")
 
 # Ownership
 _add("owner_1", "It's Mine!", "Mark a vehicle as owned.", "KeyRound", "bronze")
