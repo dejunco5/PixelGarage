@@ -218,18 +218,18 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
           <div className="flex flex-col gap-3">
             <span className={label}>Avatar</span>
             <div className="flex items-center gap-4">
-              <div className="shrink-0 rounded-xl border-2 border-border bg-background p-1">
+              <div className="shrink-0 rounded-full border-2 border-border bg-background p-1">
                 {picture ? (
                   <img
                     data-testid="avatar-preview"
                     src={picture.startsWith("data:") ? picture : mediaUrl(picture)}
                     alt="Your avatar"
-                    className={`h-20 w-20 rounded-lg object-cover ${frame ? FRAME_CLASS[frame] || "" : ""}`}
+                    className={`h-20 w-20 rounded-full object-cover ${frame ? FRAME_CLASS[frame] || "" : ""}`}
                   />
                 ) : (
                   <div
                     data-testid="avatar-preview"
-                    className={`flex h-20 w-20 items-center justify-center rounded-lg bg-primary/15 ${frame ? FRAME_CLASS[frame] || "" : ""}`}
+                    className={`flex h-20 w-20 items-center justify-center rounded-full bg-primary/15 ${frame ? FRAME_CLASS[frame] || "" : ""}`}
                   >
                     <Car className="h-9 w-9 text-primary" />
                   </div>

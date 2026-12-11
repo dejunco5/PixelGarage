@@ -128,7 +128,7 @@ export default function LicenseCard({
               ART GARAGE
             </p>
             <p className="font-vt323 text-[11px] uppercase tracking-[0.28em] opacity-90">
-              State Driver License
+              Driver’s License
             </p>
           </div>
         </div>
@@ -153,18 +153,18 @@ export default function LicenseCard({
       <div className="relative grid gap-5 p-5 sm:grid-cols-[auto_1fr]">
         {/* Photo */}
         <div className="flex flex-col items-center gap-2">
-          <div className="rounded-xl border-[3px] border-foreground/15 bg-background p-1.5">
+          <div className="rounded-full border-[3px] border-foreground/15 bg-background p-1.5">
             {picture ? (
               <img
                 data-testid={`${testidPrefix}-avatar`}
                 src={mediaUrl(picture)}
                 alt="Profile avatar"
-                className={`h-28 w-28 rounded-lg object-cover ${glow}`}
+                className={`h-28 w-28 rounded-full object-cover ${glow}`}
               />
             ) : (
               <div
                 data-testid={`${testidPrefix}-avatar`}
-                className={`flex h-28 w-28 items-center justify-center rounded-lg bg-primary/15 ${glow}`}
+                className={`flex h-28 w-28 items-center justify-center rounded-full bg-primary/15 ${glow}`}
               >
                 <Car className="h-12 w-12 text-primary" />
               </div>
