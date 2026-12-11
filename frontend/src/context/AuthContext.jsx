@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import api from "@/lib/api";
 import { disablePush } from "@/lib/push";
 
@@ -38,10 +38,20 @@ export function AuthProvider({ children }) {
       } else {
         setUser(ANON_USER);
       }
-    } catch {
-      setUser(ANON_USER);
+    } catch (err) {
+      const status = err?.response?.status;
+      if (status && status < 500) {
+        setUser(ANON_USER);
+        return;
+      }
+      // Server/network outage: keep whoever is signed in and quietly retry, instead of
+      // showing a signed-out app until a manual reload.
+      // (A first load stays in its loading state rather than pretending to be a guest.)
+      setTimeout(() => checkAuthRef.current?.(), 5000);
     }
   }, []);
+  const checkAuthRef = useRef(null);
+  checkAuthRef.current = checkAuth;
 
   useEffect(() => {
     checkAuth();

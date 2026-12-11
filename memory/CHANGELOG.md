@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-11 — Review it.21 follow-ups
+- MFA verify/disable guess limit uses MAX_FAILED (5), not the 15-attempt password-account threshold.
+- Support/bug/DMCA: retry dedupe only trusts rows marked `forwarded: True`; unfinished rows are retried (upsert) and rolled back on failure. Frontend retry key is tied to the exact form content (edits = new submission).
+- AuthContext: a 5xx/network failure on /auth/session no longer shows members as guests; it keeps the current state (or loading on first load) and retries every 5s until the server answers.
+- Open (it.21): remaining narrow races (MFA state changes or reset landing between final check and session creation, late-sweep reliability/media for in-flight events, reminders built from stale event data), legacy email-keyed MFA counters not migrated (fresh production DB has none).
+
+## 2026-12-11 — Smaller-suggestions sweep
+- Lockouts: MFA counter keyed `mfa:<user_id>` (email changes can't reset it); `_record_failure` restarts an expired counter and returns the count; MFA verify/disable atomically reserve a guess before checking (`_reserve_attempt`), refund for replayed/used codes. Used recovery codes tracked in `mfa_used_recovery_hashes` (retry -> "already used", not a wrong guess). `_mfa_challenge_or_none` re-reads mfa_enabled fresh.
+- login_attempts rows carry `email`; reset/delete cleanup uses the indexed field (no suffix-regex scans).
+- Erasure: removes outbox mail to every address the member used (current, pending, email-change history); blanks admin forwards naming them (scoped to ADMIN_INBOX); outbox worker re-reads the row right before sending; `schedule_late_sweep` re-runs erasure 15s after deletion to catch in-flight writes. Event reminders purged by exact link ($in, indexed).
+- News: pinned fetch tries every public IP of the host, keeps non-default ports in the Host header; valid empty RSS/Atom feeds accepted; duplicate feed URLs (normalized) rejected with 409.
+- Support/bug/DMCA: client `request_id` retry key -> same record/reference on retry; record rolled back if forwarding fails.
+- Indexes: login_attempts.email, moderation_appeals.user_id, event_interest.user_id, scan_jobs.user_id, notifications.link, email_outbox.to.
+- UI: verify-email redirect timer cancelled on leave; media Cache-Control max-age 300.
+
 ## 2026-12-11 — Reset cancels sign-ins + separate MFA lockout counter
 - Password reset deletes pending MFA login challenges and outstanding sign-up verification links; keeps the mfa:<email> lockout counter.
 - MFA challenges carry `pw_stamp` (user.password_changed_at at creation); /auth/mfa/verify rejects a challenge whose stamp no longer matches and re-checks right before issuing the session (closes in-flight races with a reset).

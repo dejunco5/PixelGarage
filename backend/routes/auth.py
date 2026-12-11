@@ -402,7 +402,7 @@ async def _mfa_challenge_or_none(user: dict, request: Request, response: Respons
     # replaced, so repeatedly calling the login endpoint can't reset the
     # per-challenge attempt cap either.
     mfa_identifier = f"mfa:{user['user_id']}"  # per account, not per (changeable) email
-    if await _is_locked(mfa_identifier, ACCOUNT_MAX_FAILED, ACCOUNT_LOCKOUT_MIN):
+    if await _is_locked(mfa_identifier, MAX_FAILED, ACCOUNT_LOCKOUT_MIN):
         await log_security_event("login_mfa_lockout", request, email=email)
         raise HTTPException(status_code=429, detail="Too many failed authenticator attempts. Try again in 15 minutes.")
 
@@ -581,7 +581,7 @@ async def mfa_verify(req: MfaCodeReq, request: Request, response: Response):
     # Account-level counter across ALL challenges (see login()) — bounds total
     # guesses even across many separately-issued/expired challenges.
     mfa_identifier = f"mfa:{user['user_id']}"
-    if not await _reserve_attempt(mfa_identifier, ACCOUNT_MAX_FAILED):
+    if not await _reserve_attempt(mfa_identifier, MAX_FAILED):
         await db.mfa_challenges.delete_one({"_id": challenge_id})
         response.delete_cookie("mfa_pending", path="/api/auth/mfa")
         raise HTTPException(status_code=429, detail="Too many failed authenticator attempts. Please log in again later.")
@@ -620,7 +620,7 @@ async def mfa_disable(req: MfaDisableReq, request: Request, user: dict = Depends
     # Wrong codes go on the MFA counter, which a correct password sign-in never resets.
     mfa_identifier = f"mfa:{user['user_id']}"
     if (await _is_locked(acct_identifier, ACCOUNT_MAX_FAILED, ACCOUNT_LOCKOUT_MIN)
-            or await _is_locked(mfa_identifier, ACCOUNT_MAX_FAILED, ACCOUNT_LOCKOUT_MIN)):
+            or await _is_locked(mfa_identifier, MAX_FAILED, ACCOUNT_LOCKOUT_MIN)):
         raise HTTPException(status_code=429, detail="Too many failed attempts. Try again in 15 minutes.")
     if not full or not await auth_mod.verify_password(req.password, full.get("password_hash") or ""):
         await _record_failure(acct_identifier, email)
@@ -631,7 +631,7 @@ async def mfa_disable(req: MfaDisableReq, request: Request, user: dict = Depends
         return {"ok": True, "enabled": False}
     secret = _mfa.decrypt_secret(full["mfa_secret_enc"])
     code = (req.code or "").strip()
-    if not await _reserve_attempt(mfa_identifier, ACCOUNT_MAX_FAILED):
+    if not await _reserve_attempt(mfa_identifier, MAX_FAILED):
         raise HTTPException(status_code=429, detail="Too many failed attempts. Try again in 15 minutes.")
     ok, step = await _claim_mfa_code(full, secret, code, _mfa)
     if not ok:

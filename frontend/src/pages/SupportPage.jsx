@@ -77,8 +77,14 @@ function ActionCard({ Icon, title, desc, onClick, testid }) {
 }
 
 // One key per filled-in form: a retry after a lost response is recognised, not filed twice.
+// Keyed by the exact content: editing the form makes it a new submission.
 const _retryKeys = {};
-const retryKey = (form) => (_retryKeys[form] ||= (crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`));
+const _newKey = () => crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+const retryKey = (form, payload) => {
+  const sig = JSON.stringify(payload);
+  if (_retryKeys[form]?.sig !== sig) _retryKeys[form] = { sig, key: _newKey() };
+  return _retryKeys[form].key;
+};
 const clearRetryKey = (form) => { delete _retryKeys[form]; };
 
 export default function SupportPage() {
@@ -109,7 +115,7 @@ export default function SupportPage() {
     if (!contactValid || contactBusy) return;
     setContactBusy(true);
     try {
-      const { data } = await api.post("/support/contact", { ...contact, request_id: retryKey("contact") });
+      const { data } = await api.post("/support/contact", { ...contact, request_id: retryKey("contact", contact) });
       setContactRef(data.reference_id);
       setContact(EMPTY_CONTACT);
       clearRetryKey("contact");
@@ -128,7 +134,7 @@ export default function SupportPage() {
     if (!bugValid || bugBusy) return;
     setBugBusy(true);
     try {
-      const { data } = await api.post("/support/bug", { ...bug, context: collectBugContext(), request_id: retryKey("bug") });
+      const { data } = await api.post("/support/bug", { ...bug, context: collectBugContext(), request_id: retryKey("bug", bug) });
       setBugRef(data.reference_id);
       setBug(EMPTY_BUG);
       clearRetryKey("bug");
@@ -149,7 +155,7 @@ export default function SupportPage() {
     if (!dmcaValid || dmcaBusy) return;
     setDmcaBusy(true);
     try {
-      const { data } = await api.post("/support/dmca", { ...dmca, request_id: retryKey("dmca") });
+      const { data } = await api.post("/support/dmca", { ...dmca, request_id: retryKey("dmca", dmca) });
       setDmcaRef(data.reference_id);
       setDmca(EMPTY_DMCA);
       clearRetryKey("dmca");

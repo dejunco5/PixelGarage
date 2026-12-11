@@ -71,14 +71,16 @@ def _record_id(prefix: str, req) -> str:
 async def _save_and_forward(coll, record: dict, kind: str, pairs, reply_to: str):
     """Insert once per retry key and forward to the admin inbox; roll back if forwarding fails
     so a retry starts clean instead of duplicating."""
-    if await coll.find_one({"id": record["id"]}, {"_id": 1}):
+    # Only a row whose forward completed counts as "already received"; a half-finished one is retried.
+    if await coll.find_one({"id": record["id"], "forwarded": True}, {"_id": 1}):
         return {"status": "received", "reference_id": record["id"]}
-    await coll.insert_one(dict(record))
+    await coll.update_one({"id": record["id"]}, {"$setOnInsert": dict(record)}, upsert=True)
     try:
         await admin_forward(kind, pairs, reply_to=reply_to)
     except Exception:
-        await coll.delete_one({"id": record["id"]})
+        await coll.delete_one({"id": record["id"], "forwarded": {"$ne": True}})
         raise
+    await coll.update_one({"id": record["id"]}, {"$set": {"forwarded": True}})
     return {"status": "received", "reference_id": record["id"]}
 
 
