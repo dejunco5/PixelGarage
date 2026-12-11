@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-11 — Label cap lifted; patent title removed
+- Cutaway/Exploded/X-Ray/Patent: callouts now "as many as the image has clear room for (typically 4 to 8)" on any clearly visible component; text_rules no longer say 2-3. Kept: no crossing lines, ONE tag per line, decorative glyph-only tags. Patent: glyph title row removed ("NO title, heading or caption line").
+
 ## 2026-12-11 — Per-look Technical badges + filters restored
 - badges._TECHNICAL_LOOK_BADGES: Draughtsman (blueprint), Under the Hood (cutaway), Some Assembly Required (exploded), X-Ray Vision (xray, Eye), Patent Pending (patent, Stamp) — bronze, earned if the look was ever rendered (current art ∪ users.technical_looks_used). Technical Virtuoso icon -> Gem. Master of All Styles unchanged (Technical = 1, total 11).
 - FILTER_STYLES: "Technical" (all looks) followed by each look. Community trends still folded into one Technical row.

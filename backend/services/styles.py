@@ -195,8 +195,8 @@ STYLES = {
             "side) with clean, crisp cut edges that show the panel thickness, revealing the internals in their REAL "
             "positions for this specific make and model — its true engine/motor location and layout, drivetrain, "
             "suspension and seats. Show only the stock components of this exact model as it is actually built and as seen in the reference — nothing extra. "
-            "(c) CALLOUT TAGS — 2 or 3 thin straight leader lines, each starting with a small dot ON a different "
-            "large, obvious component and running outward, without crossing other lines or the vehicle, to open "
+            "(c) CALLOUT TAGS — as many thin straight leader lines as the image has clear room for (typically 4 to 8), "
+            "each starting with a small dot ON a different clearly visible component and running outward, without crossing other lines or the vehicle, to open "
             "margin space, where it ends in ONE small tag: a single row of 4 to 8 decorative sci-fi glyphs in the "
             "style of the Star Wars Aurebesh script (angular, geometric shapes built from straight strokes, bars "
             "and small hooks). The tags are purely decorative: they do NOT spell, name or translate the part, and "
@@ -207,7 +207,7 @@ STYLES = {
         # Overrides the "no added text" housekeeping rule: only the part labels are allowed.
         "text_rule": (
             "no added readable text: apart from the vehicle's own real badges, name and livery lettering, the ONLY "
-            "lettering is the 2-3 decorative glyph tags described in the art style — no English words, part "
+            "lettering is the decorative glyph tags described in the art style — no English words, part "
             "names, captions, titles or numbers anywhere else"
         ),
     },
@@ -235,8 +235,8 @@ STYLES = {
             "parts never float on their own. Thin dashed guide lines run between the two layers showing how they "
             "fit together. Show only the stock components of this exact vehicle as it is actually built and as "
             "seen in the reference — nothing extra. Fit both layers inside the SQUARE frame. "
-            "CALLOUT TAGS — 2 or 3 thin straight leader lines, each starting with a small dot ON a different "
-            "large, obvious component and running outward, without crossing other lines or the vehicle, to open "
+            "CALLOUT TAGS — as many thin straight leader lines as the image has clear room for (typically 4 to 8), "
+            "each starting with a small dot ON a different clearly visible component and running outward, without crossing other lines or the vehicle, to open "
             "margin space, where it ends in ONE small tag: a single row of 4 to 8 decorative sci-fi glyphs in the "
             "style of the Star Wars Aurebesh script (angular, geometric shapes built from straight strokes, bars "
             "and small hooks). The tags are purely decorative: they do NOT spell, name or translate the part, and "
@@ -246,7 +246,7 @@ STYLES = {
         ),
         "text_rule": (
             "no added readable text: apart from the vehicle's own real badges, name and livery lettering, the ONLY "
-            "lettering is the 2-3 decorative glyph tags described in the art style — no English words, part "
+            "lettering is the decorative glyph tags described in the art style — no English words, part "
             "names, captions, titles or numbers anywhere else"
         ),
     },
@@ -268,8 +268,8 @@ STYLES = {
             "positions for this specific make and model — engine or motor, drivetrain, suspension, brakes and "
             "seats — drawn solid with soft glowing cool-cyan and warm-orange accent lighting. Show only the stock "
             "components of this exact vehicle as it is actually built and as seen in the reference — nothing extra. "
-            "CALLOUT TAGS — 2 or 3 thin straight leader lines, each starting with a small dot ON a different "
-            "large, obvious component and running outward, without crossing other lines or the vehicle, to open "
+            "CALLOUT TAGS — as many thin straight leader lines as the image has clear room for (typically 4 to 8), "
+            "each starting with a small dot ON a different clearly visible component and running outward, without crossing other lines or the vehicle, to open "
             "margin space, where it ends in ONE small tag: a single row of 4 to 8 decorative sci-fi glyphs in the "
             "style of the Star Wars Aurebesh script (angular, geometric shapes built from straight strokes, bars "
             "and small hooks). The tags are purely decorative: they do NOT spell, name or translate the part, and "
@@ -279,7 +279,7 @@ STYLES = {
         ),
         "text_rule": (
             "no added readable text: apart from the vehicle's own real badges, name and livery lettering, the ONLY "
-            "lettering is the 2-3 decorative glyph tags described in the art style — no English words, part "
+            "lettering is the decorative glyph tags described in the art style — no English words, part "
             "names, captions, titles or numbers anywhere else"
         ),
     },
@@ -298,17 +298,18 @@ STYLES = {
             "neat parallel hatching and stippling for shading, inside a thin ruled border, on aged cream paper. "
             "The vehicle is ONE clean 3/4 line drawing as the main figure — pure ink line art with NO paint colour, "
             "NO colour fills and NO photographic shading. "
-            "Add 2 or 3 thin straight leader lines, each starting ON a different large, obvious component and "
-            "ending in ONE small tag: a single row of 4 to 8 decorative sci-fi glyphs in the style of the Star "
-            "Wars Aurebesh script (angular, geometric shapes from straight strokes, bars and small hooks), plus ONE "
-            "short row of the same glyphs centred at the bottom as the figure title. The glyphs are purely "
+            "Add as many thin straight leader lines as the drawing has clear room for (typically 4 to 8), each "
+            "starting ON a different clearly visible component, never crossing one another, and ending in ONE "
+            "small tag: a single row of 4 to 8 decorative sci-fi glyphs in the style of the Star Wars Aurebesh "
+            "script (angular, geometric shapes from straight strokes, bars and small hooks). There is NO title, "
+            "heading or caption line anywhere. The glyphs are purely "
             "decorative: they do NOT spell, name or translate anything, and there are NO words, Latin letters or "
             "numbers (no 'Fig.', no patent numbers, no dates) on, under or beside them. Glyphs in the same black ink. "
             "Keep the vehicle's real proportions and form clearly readable."
         ),
         "text_rule": (
             "no added readable text: apart from the vehicle's own real badges and name, the ONLY lettering is the "
-            "decorative glyph tags and glyph title described in the art style — no English words, 'Fig.', patent "
+            "decorative glyph tags described in the art style — no title line, English words, 'Fig.', patent "
             "numbers, dates or captions"
         ),
     },
