@@ -15,6 +15,16 @@ Keys MUST stay in sync with the frontend ART_STYLES in components/StylePicker.js
 
 DEFAULT_STYLE = "pixel_art"
 
+# Our own invented glyph script for Technical labels (no real or fictional alphabet is referenced by name).
+GARAGE_SCRIPT = (
+    "glyphs of our own invented 'Garage Script': ORIGINAL decorative symbols, each fitting a small square cell "
+    "the way an East Asian character does, built from 2 to 5 crisp strokes — short horizontal and vertical bars, "
+    "one angled cut or hook, and at most one small dot or square notch — with a clean, slightly angular "
+    "engineering feel. Every glyph is an invented shape: it must NOT reproduce or closely resemble any real "
+    "character — no Chinese hanzi, Japanese kanji, hiragana or katakana, Korean hangul, Latin letters or "
+    "numerals — nor the letters of any existing fictional alphabet"
+)
+
 STYLES = {
     "pixel_art": {
         "id": "pixel_art",
@@ -159,8 +169,7 @@ STYLES = {
             "ground, with the body panels left transparent so the blue drafting ground and grid show through — NO "
             "solid white or coloured fills, NO paint colour and NO realistic shading anywhere on the vehicle. "
             "ALL annotation marks — measurement figures, leader-line tags and the title block — are purely "
-            "decorative rows of Aurebesh-style sci-fi glyphs (short, angular, geometric shapes built from "
-            "straight strokes, bars and small hooks, like the Star Wars Aurebesh script). They do NOT spell, name "
+            "decorative rows of " + GARAGE_SCRIPT + ". They do NOT spell, name "
             "or translate anything, and there are NO English words, Latin letters or Arabic numerals on, under or "
             "beside them. Glyphs in the same white / light-cyan as the line work. "
             "Flat, consistent line art, NOT photographic, while keeping the vehicle's real proportions and form "
@@ -169,7 +178,7 @@ STYLES = {
         "line_art": True,
         "text_rule": (
             "no added readable text: apart from the vehicle's own real badges, name and livery lettering, the "
-            "ONLY lettering is the decorative Aurebesh-style glyph annotations described in the art style "
+            "ONLY lettering is the decorative Garage Script glyph annotations described in the art style "
             "(measurements, tags and title block) — no English words, part names, captions or numbers anywhere else"
         ),
     },
@@ -197,9 +206,8 @@ STYLES = {
             "suspension and seats. Show only the stock components of this exact model as it is actually built and as seen in the reference — nothing extra. "
             "(c) CALLOUT TAGS — as many thin straight leader lines as the image has clear room for (typically 4 to 8), "
             "each starting with a small dot ON a different clearly visible component and running outward, without crossing other lines or the vehicle, to open "
-            "margin space, where it ends in ONE small tag: a single row of 4 to 8 decorative sci-fi glyphs in the "
-            "style of the Star Wars Aurebesh script (angular, geometric shapes built from straight strokes, bars "
-            "and small hooks). The tags are purely decorative: they do NOT spell, name or translate the part, and "
+            "margin space, where it ends in ONE small tag: a single row of 4 to 8 " + GARAGE_SCRIPT + ". "
+            "The tags are purely decorative: they do NOT spell, name or translate the part, and "
             "there are NO words, Latin letters or numbers on, under or beside them — only that one row of glyphs. "
             "Glyphs light-coloured on a dark background and dark on a light one. "
             "Keep the vehicle's real colours, livery and proportions clearly recognisable."
@@ -237,9 +245,8 @@ STYLES = {
             "seen in the reference — nothing extra. Fit both layers inside the SQUARE frame. "
             "CALLOUT TAGS — as many thin straight leader lines as the image has clear room for (typically 4 to 8), "
             "each starting with a small dot ON a different clearly visible component and running outward, without crossing other lines or the vehicle, to open "
-            "margin space, where it ends in ONE small tag: a single row of 4 to 8 decorative sci-fi glyphs in the "
-            "style of the Star Wars Aurebesh script (angular, geometric shapes built from straight strokes, bars "
-            "and small hooks). The tags are purely decorative: they do NOT spell, name or translate the part, and "
+            "margin space, where it ends in ONE small tag: a single row of 4 to 8 " + GARAGE_SCRIPT + ". "
+            "The tags are purely decorative: they do NOT spell, name or translate the part, and "
             "there are NO words, Latin letters or numbers on, under or beside them — only that one row of glyphs. "
             "Glyphs light-coloured on a dark background and dark on a light one. "
             "Keep the vehicle's real colours, livery and proportions clearly recognisable."
@@ -270,9 +277,8 @@ STYLES = {
             "components of this exact vehicle as it is actually built and as seen in the reference — nothing extra. "
             "CALLOUT TAGS — as many thin straight leader lines as the image has clear room for (typically 4 to 8), "
             "each starting with a small dot ON a different clearly visible component and running outward, without crossing other lines or the vehicle, to open "
-            "margin space, where it ends in ONE small tag: a single row of 4 to 8 decorative sci-fi glyphs in the "
-            "style of the Star Wars Aurebesh script (angular, geometric shapes built from straight strokes, bars "
-            "and small hooks). The tags are purely decorative: they do NOT spell, name or translate the part, and "
+            "margin space, where it ends in ONE small tag: a single row of 4 to 8 " + GARAGE_SCRIPT + ". "
+            "The tags are purely decorative: they do NOT spell, name or translate the part, and "
             "there are NO words, Latin letters or numbers on, under or beside them — only that one row of glyphs. "
             "Glyphs light-coloured on a dark background and dark on a light one. "
             "Keep the vehicle's real colours, livery and proportions clearly recognisable."
@@ -300,8 +306,7 @@ STYLES = {
             "NO colour fills and NO photographic shading. "
             "Add as many thin straight leader lines as the drawing has clear room for (typically 4 to 8), each "
             "starting ON a different clearly visible component, never crossing one another, and ending in ONE "
-            "small tag: a single row of 4 to 8 decorative sci-fi glyphs in the style of the Star Wars Aurebesh "
-            "script (angular, geometric shapes from straight strokes, bars and small hooks). There is NO title, "
+            "small tag: a single row of 4 to 8 " + GARAGE_SCRIPT + ". There is NO title, "
             "heading or caption line anywhere. The glyphs are purely "
             "decorative: they do NOT spell, name or translate anything, and there are NO words, Latin letters or "
             "numbers (no 'Fig.', no patent numbers, no dates) on, under or beside them. Glyphs in the same black ink. "

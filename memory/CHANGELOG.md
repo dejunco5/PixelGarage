@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-11 — "Garage Script" replaces Aurebesh wording (option 1, words only)
+- styles.GARAGE_SCRIPT: original square-cell glyphs (2-5 strokes: bars, one angled cut/hook, <=1 dot/notch), must NOT reproduce or closely resemble real hanzi/kanji/kana/hangul, Latin letters/numerals, or any existing fictional alphabet. Used by all five Technical looks; every "Aurebesh"/"Star Wars" mention removed. No reference image (owner declined the extra AI cost).
+
 ## 2026-12-11 — Label cap lifted; patent title removed
 - Cutaway/Exploded/X-Ray/Patent: callouts now "as many as the image has clear room for (typically 4 to 8)" on any clearly visible component; text_rules no longer say 2-3. Kept: no crossing lines, ONE tag per line, decorative glyph-only tags. Patent: glyph title row removed ("NO title, heading or caption line").
 
