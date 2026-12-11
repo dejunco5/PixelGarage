@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — New art style: Technical Cutaway
+- services/styles.py `technical_cutaway` (blend of cutaway + exploded view, leader-line part-name labels, default bg "Poster black" #0B0B0D). New optional style key `text_rule` overrides the prompt's "no added text" housekeeping (used in all 3 prompt modes in ai.build_sprite_prompt).
+- Badge style_technical_cutaway "Under the Hood" (Cog); styles_all now "all 12 art styles", target = len(_ART_STYLE_IDS).
+- Frontend: StylePicker ART_STYLES, BackgroundPicker default swatch + STYLE_SCENE presets. Filters/tags pick it up via ART_STYLES.
+- Not verified with a real Gemini render (needs member's own key).
+
 ## 2026-12-11 — Preview-only CSRF fix (notifications reappearing, inbox stuck)
 - Cause: Emergent opens preview on a different *.preview.emergentagent.com host (cross-site; public suffix). Proxy rewrites HttpOnly cookies to SameSite=None;Partitioned but not the readable csrf_token (SameSite=Lax) -> browser dropped it -> every write 403 csrf_failed.
 - Fix: core/config.CSRF_CROSS_SITE (HTTPS preview only) -> csrf cookie written as Secure; SameSite=None; Partitioned (manual header; Starlette partitioned needs Py3.14). Token also returned in X-CSRF-Token response header (login/session/me, CORS expose_headers); api.js falls back to it.

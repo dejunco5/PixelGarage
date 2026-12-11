@@ -169,6 +169,7 @@ _ART_STYLE_BADGES = [
     ("low_poly", "Polygon Pusher", "Render artwork in the Low Poly style.", "Triangle"),
     ("pop_art", "Pop Artist", "Render artwork in the Pop Art style.", "LayoutGrid"),
     ("blueprint", "Draughtsman", "Render artwork in the Blueprint style.", "Ruler"),
+    ("technical_cutaway", "Under the Hood", "Render artwork in the Technical Cutaway style.", "Cog"),
     ("custom", "Through Your Lens", "Render artwork from your own reference image.", "Wand2"),
 ]
 _ART_STYLE_IDS = [s[0] for s in _ART_STYLE_BADGES]
@@ -176,7 +177,7 @@ for _sid, _sname, _sdesc, _sicon in _ART_STYLE_BADGES:
     _add(f"style_{_sid}", _sname, _sdesc, _sicon, "bronze")
 _add("styles_3", "Mixed Media", "Render artwork in 3 different art styles.", "Shapes", "bronze")
 _add("styles_5", "Style Explorer", "Render artwork in 5 different art styles.", "Boxes", "silver")
-_add("styles_all", "Master of All Styles", "Render artwork in all 11 art styles.", "Crown", "diamond")
+_add("styles_all", "Master of All Styles", "Render artwork in all 12 art styles.", "Crown", "diamond")
 
 # Ownership
 _add("owner_1", "It's Mine!", "Mark a vehicle as owned.", "KeyRound", "bronze")
@@ -724,7 +725,7 @@ _PROGRESS_SPECS = {
     "livery_1": ("liveries", 1), "livery_5": ("liveries", 5), "livery_10": ("liveries", 10),
     "livery_distinct_5": ("liveries_distinct", 5),
     "trait_variety_5": ("traits", 5), "trait_variety_10": ("traits", 10), "trait_variety_15": ("traits", 15),
-    "styles_3": ("art_styles", 3), "styles_5": ("art_styles", 5), "styles_all": ("art_styles", 11),
+    "styles_3": ("art_styles", 3), "styles_5": ("art_styles", 5), "styles_all": ("art_styles", len(_ART_STYLE_IDS)),
     "owner_1": ("owned", 1), "fleet_5": ("owned", 5), "fleet_10": ("owned", 10),
     "streak_3": ("streak", 3), "streak_7": ("streak", 7), "streak_30": ("streak", 30),
     "first_route": ("routes", 1), "routes_5": ("routes", 5), "routes_10": ("routes", 10), "routes_25": ("routes", 25),

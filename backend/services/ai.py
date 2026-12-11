@@ -898,6 +898,8 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
     # Dial the overall strength of the art effect (applies to presets AND custom).
     style_clause = f"{style_clause} {_style_strength_clause(style_strength)}"
 
+    text_rule = st.get("text_rule", "no added text or captions")
+
     # 3. ANGLE & FACING
     angle_clause = _sprite_angle_clause(vt).strip()
 
@@ -957,7 +959,7 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
             f"KEEP IT RECOGNISABLE as a {descriptor} — correct body type, proportions, grille, head/tail-light "
             f"shapes, wheels and stance, and keep its true paint colour; do NOT morph it into a different model.\n"
             f"BACKGROUND: {background_clause}\n"
-            f"{plate_line}HOUSEKEEPING: a single {vt} only, no watermark, no added text or captions, square 1:1 "
+            f"{plate_line}HOUSEKEEPING: a single {vt} only, no watermark, {text_rule}, square 1:1 "
             f"composition filling the frame edge to edge.\n\n"
             f"ABOVE ALL: it must read as a hand-made {st['noun']} of this {descriptor}, clearly painted/drawn — "
             f"never a photograph."
@@ -982,7 +984,7 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
             f"7. NO PEOPLE: no people or humans anywhere — no drivers, passengers, pedestrians or bystanders; "
             f"leave the seats empty. Do NOT add or invent any animals that are not in the reference photo.\n"
             f"8. GLASS & MIRRORS: {glass_mirror_clause}\n"
-            f"9. HOUSEKEEPING: a single vehicle only, no watermark, no added text or captions, framed as a SQUARE "
+            f"9. HOUSEKEEPING: a single vehicle only, no watermark, {text_rule}, framed as a SQUARE "
             f"1:1 composition filling the frame edge to edge with no letterbox bars.\n\n"
             f"ABOVE ALL: it must read as a hand-made artwork of this {descriptor} in the described style, facing "
             f"the SAME direction as the reference photo — prioritise the artistic style over photographic accuracy."
@@ -1002,7 +1004,7 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
             f"the seats empty. Do NOT add or invent any animals that are not in the reference photo; only keep an "
             f"animal if one genuinely appears in the photo.\n"
             f"8. GLASS & MIRRORS: {glass_mirror_clause}\n"
-            f"9. HOUSEKEEPING: a single vehicle only, no watermark, no added text or captions, framed as a SQUARE "
+            f"9. HOUSEKEEPING: a single vehicle only, no watermark, {text_rule}, framed as a SQUARE "
             f"1:1 composition filling the frame edge to edge with no letterbox bars.\n\n"
             f"ABOVE ALL: it must be THIS exact {descriptor}, rendered as {st['short']}, facing the "
             f"SAME direction as the reference photo."

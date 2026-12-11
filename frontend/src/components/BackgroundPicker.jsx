@@ -62,6 +62,7 @@ const STYLE_DEFAULT_BG = {
   low_poly: { swatch: "#DBE3EC", label: "Faceted mist" },
   pop_art: { swatch: "#FFD400", label: "Pop yellow" },
   blueprint: { swatch: "#0D2A6B", label: "Blueprint blue" },
+  technical_cutaway: { swatch: "#0B0B0D", label: "Poster black" },
 };
 
 // Per-art-style curated scene presets — which settings and vibes to surface for
@@ -77,6 +78,7 @@ const STYLE_SCENE = {
   papercraft: { settings: ["countryside", "coastal_road", "alpine_village", "forest_road", "showroom"], vibes: ["studio", "golden_hour", "snowy", "autumn", "foggy"] },
   low_poly: { settings: ["mountain_pass", "desert_highway", "coastal_road", "racetrack", "showroom"], vibes: ["studio", "golden_hour", "blue_hour", "snowy", "neon"] },
   pop_art: { settings: ["city_night", "racetrack", "gas_station", "showroom", "coastal_road"], vibes: ["neon", "studio", "golden_hour", "vintage_film", "rainy"] },
+  technical_cutaway: { settings: ["showroom", "industrial", "parking_garage", "racetrack", "city_night"], vibes: ["studio", "moody", "neon", "blue_hour", "vintage_film"] },
 };
 
 const Chip = ({ active, onClick, children, testid }) => (
