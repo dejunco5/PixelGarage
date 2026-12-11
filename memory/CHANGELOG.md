@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-11 — Remove roll-cage priming; interior layer "lifted shell" rule
+- Both technical styles mentioned "do NOT invent ... roll cage, wing or racing parts" — negative mention primed the image model to add a roll cage. Replaced with positive "only the stock components of this exact model ... nothing extra" (no named extras). Lesson: never name unwanted objects in image prompts.
+- exploded_view dashboard: replaced facing-direction rule with "interior layer = exactly what you'd see if the shell were lifted straight up" (dash front under windscreen, seats behind, seat backs to the rear).
+
 ## 2026-12-11 — Exploded View: edge-to-edge black + one layer per part
 - Owner render was 1024x1024 but model painted a white canvas with an inset black panel (+ drop shadow). New sprites._unbox_dark_panel (only for dark-default styles with bg mode default; ai.generate_sprite computes dark_default from style swatch): requires light outer ring, finds dark (<60) panel bbox >=40% area with dark edges, crops and extends with panel colour to a full square. Verified on the owner's render; white and already full-bleed images untouched.
 - Removed "poster or t-shirt graphic" wording from exploded_view; new "EACH PART IN ONE LAYER ONLY" rule (shell empty, interior = seats+dash, chassis = engine/drivetrain, bottom = wheels/suspension).
