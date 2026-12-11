@@ -855,6 +855,9 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
 
     # 2. ART STYLE (from the selected style; pixel art is the default)
     style_clause = st["style_clause"]
+    if "{LAYERS}" in style_clause:
+        from services.styles import exploded_layers
+        style_clause = style_clause.replace("{LAYERS}", exploded_layers(vt))
     typed_style = (style_prompt or "").strip()
     has_custom_desc = has_style_ref and bool((style_ref_desc or "").strip())
     use_ref_palette = (has_style_ref or bool(typed_style)) and str(palette_source).lower() == "reference"
@@ -1112,10 +1115,13 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
         raw = images[0]
         await _stage("finishing")
         from services.styles import resolve_style as _rs
-        swatch = (_rs(style).get("default_bg") or {}).get("swatch", "#FFFFFF").lstrip("#")
-        dark_default = sum(int(swatch[i:i + 2], 16) for i in (0, 2, 4)) / 3 < 60
+        _st = _rs(style)
+        swatch = (_st.get("default_bg") or {}).get("swatch", "#FFFFFF").lstrip("#")
+        lum = sum(int(swatch[i:i + 2], 16) for i in (0, 2, 4)) / 3
+        # Trim an inset "poster" panel: dark-default styles, and the white locked-background style.
+        panel_tone = "dark" if lum < 60 else ("light" if _st.get("locked_bg") and lum > 235 else None)
         result = await asyncio.to_thread(finalize_sprite, raw, background=background or {"mode": "default"},
-                                         card_meta=card_meta, dark_default=dark_default)
+                                         card_meta=card_meta, panel_tone=panel_tone)
         if result and result.get("sprite"):
             await require_safe_artwork(result["sprite"])
         return result

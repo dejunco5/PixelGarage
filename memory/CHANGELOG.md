@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-11 — Boat fixes: per-vehicle exploded layers + white-poster trim
+- exploded_view style_clause now has a {LAYERS} token filled in build_sprite_prompt by styles.exploded_layers(vt) (road / two_wheel / boat / air / rail / generic plans). Boat: superstructure, engines, ONE hull with props/rudders.
+- sprites._unbox_panel(img, tone) generalises the trim: "dark" (dark-default styles) and "light" (white locked style = Technical Cutaway) inset posters. ai.generate_sprite passes panel_tone.
+- Open question to owner: "MAID OF THE MIST" English text = real livery lettering kept by fidelity rule 1 (badges/decals/livery).
+
 ## 2026-12-11 — Exploded View v5
 - Dashboard no longer separated (kept fitted in body shell behind windscreen; model kept rotating it). Interior layer = seats only.
 - Drivetrain (engine/gearbox/driveshafts) only in chassis layer; bottom layer only wheels/brakes/springs/shocks/arms; mirrors/lights/handles stay on shell.

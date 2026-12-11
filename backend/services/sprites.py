@@ -170,32 +170,32 @@ def _render_card(sprite_sq: Image.Image, meta: dict) -> Image.Image:
     return card
 
 
-def _unbox_dark_panel(img: Image.Image) -> Image.Image:
-    """Dark-default styles: the model sometimes paints a dark panel inset on a light canvas.
-    If the image is a dark rectangle surrounded only by light margins, crop to the panel and
-    extend it with its own dark edge colour so the background runs edge to edge."""
+def _unbox_panel(img: Image.Image, tone: str) -> Image.Image:
+    """The model sometimes paints the style's backdrop as an inset "poster" panel on a contrasting
+    canvas (dark panel on white, or white panel on grey/dark). If so, crop to the panel and extend it
+    with its own edge colour so the background runs edge to edge. tone: "dark" | "light"."""
     img = img.convert("RGB")
     w, h = img.size
     gray = img.convert("L")
-    # Outer 4px ring must be light (it's an inset panel, not an already full-bleed render).
+    in_panel = (lambda v: v < 60) if tone == "dark" else (lambda v: v > 235)
+    # Outer 4px ring must NOT be panel-coloured (it's an inset panel, not already full-bleed).
     ring = [gray.crop((0, 0, w, 4)), gray.crop((0, h - 4, w, h)), gray.crop((0, 0, 4, h)), gray.crop((w - 4, 0, w, h))]
     ring_px = [v for r in ring for v in r.tobytes()]
-    if sum(1 for v in ring_px if v > 200) < 0.9 * len(ring_px):
+    if sum(1 for v in ring_px if not in_panel(v)) < 0.9 * len(ring_px):
         return img
-    box = gray.point(lambda v: 255 if v < 60 else 0).getbbox()  # dark panel only; ignores grey drop shadows
+    box = gray.point(lambda v: 255 if in_panel(v) else 0).getbbox()  # panel only; ignores soft drop shadows
     if not box:
         return img
     x0, y0, x1, y1 = box
-    if (x1 - x0) * (y1 - y0) < 0.4 * w * h:
+    if (x1 - x0) * (y1 - y0) < 0.25 * w * h:
         return img
-    # The panel's own edges must be (almost entirely) dark, i.e. a real inset box.
+    # The panel's own edges must be (almost entirely) panel-coloured, i.e. a real inset box.
     inner = gray.crop((x0 + 3, y0 + 3, x1 - 3, y1 - 3))
     iw, ih = inner.size
     edges = [inner.crop((0, 0, iw, 2)), inner.crop((0, ih - 2, iw, ih)),
              inner.crop((0, 0, 2, ih)), inner.crop((iw - 2, 0, iw, ih))]
     edge_px = [v for e in edges for v in e.tobytes()]
-    dark_ratio = sum(1 for v in edge_px if v < 60) / max(1, len(edge_px))
-    if dark_ratio < 0.9:
+    if sum(1 for v in edge_px if in_panel(v)) / max(1, len(edge_px)) < 0.9:
         return img
     panel = img.crop((x0 + 3, y0 + 3, x1 - 3, y1 - 3))
     px = panel.load()
@@ -209,7 +209,7 @@ def _unbox_dark_panel(img: Image.Image) -> Image.Image:
 
 
 def finalize_sprite(render_src, vtype: str | None = None, background: dict | None = None,
-                    card_meta: dict | None = None, dark_default: bool = False):
+                    card_meta: dict | None = None, panel_tone: str | None = None):
     """AI render (bytes / data-url / stored media ref) -> dict with the sprite as
     a PNG data URL. Returns None on failure. The render is centered onto a square
     canvas; for duotone/card modes the corresponding post-effect is then applied."""
@@ -222,8 +222,8 @@ def finalize_sprite(render_src, vtype: str | None = None, background: dict | Non
             if raw is None:
                 raise ValueError("cannot decode sprite source")
             img = Image.open(io.BytesIO(raw))
-        if dark_default and (background or {}).get("mode", "default") == "default":
-            img = _unbox_dark_panel(img)
+        if panel_tone and (background or {}).get("mode", "default") == "default":
+            img = _unbox_panel(img, panel_tone)
         sq = _pad_to_square(img, background)
         finish = (background or {}).get("finish")
         if finish == "duotone":

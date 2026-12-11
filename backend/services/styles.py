@@ -223,30 +223,19 @@ STYLES = {
             "Precise technical EXPLODED-VIEW illustration in the manner of a manufacturer's assembly diagram: "
             "crisp clean linework and smooth, controlled illustrative shading in a 3/4 view, NOT "
             "photographic. Follow these rules strictly: "
-            "(a) SEPARATE, DON'T CUT — nothing is sliced open; instead the vehicle is taken apart into 3 to 5 major "
-            "assemblies stacked along ONE straight vertical axis with even gaps: the body shell on top, then the "
-            "seats, then the frame/chassis, then the wheels with their suspension at the bottom. Each "
-            "assembly keeps the SAME orientation and alignment it has when the vehicle is built, so the stack "
-            "reads as the vehicle pulled straight apart. "
-            "ORIENTATION IS CRITICAL: draw EVERY assembly from the SAME camera angle and perspective as the body "
-            "shell, facing the SAME direction, and place each one DIRECTLY beneath the spot it fits into — seats "
-            "face the front of the vehicle, the steering wheel sits on the correct side, each wheel sits under its "
-            "own wheel arch with its outer face on the same side as the body's visible side, and the front axle is "
-            "under the front of the body. "
-            "The seats layer is EXACTLY what you would see if the body shell were lifted straight up off the "
-            "car: just the seats, in their installed positions — front seats first, rear seats behind them, all "
-            "seat backs towards the rear. Nothing is rotated, turned sideways or shown from a different angle. "
-            "Fit the whole stack inside the SQUARE frame — scale the assemblies down rather than making the "
+            "(a) SEPARATE, DON'T CUT — nothing is sliced open; instead the vehicle is taken apart into 3 to 5 "
+            "major layers stacked along ONE straight vertical axis with even gaps. {LAYERS} "
+            "ORIENTATION IS CRITICAL: draw EVERY layer from the SAME camera angle and perspective as the top "
+            "layer, facing the SAME direction, each placed DIRECTLY beneath the spot it fits into, so the stack "
+            "reads as the vehicle pulled straight apart. Nothing is rotated, turned sideways or shown from a "
+            "different angle. Fit the whole stack inside the SQUARE frame — scale it down rather than making the "
             "image tall. "
-            "(b) EACH PART IN ONE LAYER ONLY — when a component is pulled out into its own layer it is REMOVED "
-            "from every other layer: the body shell layer is the painted shell with its glass, mirrors, lights and "
-            "the dashboard still fitted inside behind the windscreen (no seats, no engine, no wheels or tyres, "
-            "empty wheel arches); the seats layer holds ONLY the seats; the chassis/frame layer holds the engine, "
-            "gearbox and driveshafts — the ONLY place they appear; and the bottom layer holds ONLY the wheels with "
-            "their brakes, springs, shock absorbers and suspension arms (no gearbox, engine or driveshafts). "
-            "Small parts such as mirrors, lights and handles stay on the body shell and never float on their own. Every component appears exactly once in its correct quantity (e.g. four wheels "
-            "for a car, two for a motorbike; the real number of seats). Never duplicate, mirror or flip a part. "
-            "Add thin dashed guide lines between the assemblies showing how they fit back together. Show only the stock components of this exact model as it is actually built and as seen in the reference — nothing extra. "
+            "(b) EACH PART IN ONE LAYER ONLY — every component is drawn exactly ONCE, in the one layer named for "
+            "it above, in its true quantity; never duplicate, mirror or flip a part, and never draw two layers "
+            "that look like the same part. Small parts (mirrors, lights, handles, rails, flags, antennas) stay on "
+            "the top layer and never float on their own. Add thin dashed guide lines between the layers showing "
+            "how they fit back together. Show only the stock components of this exact vehicle as it is actually "
+            "built and as seen in the reference — nothing extra. "
             "(c) LABELS — exactly 2 or 3 callouts on DIFFERENT large, obvious components (e.g. the engine, a wheel, "
             "a door). Each thin straight leader line starts EXACTLY on its part with a small dot and runs outward to "
             "open margin space, without crossing other lines or the vehicle. The label text is NOT English: write "
@@ -274,6 +263,52 @@ STYLES = {
         ),
     },
 }
+
+# Exploded View layer plans per vehicle type, top to bottom ({LAYERS} in its style_clause).
+_EXPLODED_LAYERS = {
+    "road": (
+        "Layers, top to bottom: (1) the painted body shell with its glass, mirrors, lights and the dashboard "
+        "still fitted inside behind the windscreen (no seats, engine or wheels; empty wheel arches); (2) ONLY the "
+        "seats, in their installed positions, seat backs towards the rear; (3) the chassis/frame with the engine, "
+        "gearbox and driveshafts — the ONLY place they appear; (4) ONLY the wheels with their brakes, springs, "
+        "shock absorbers and suspension arms, each wheel directly under its own wheel arch."
+    ),
+    "two_wheel": (
+        "Layers, top to bottom: (1) the bodywork, fairings, fuel tank and seat; (2) the frame with the engine or "
+        "motor and the drive chain/belt (a bicycle has no engine: just the frame, cranks and chain); (3) ONLY the "
+        "two wheels with the front fork and rear swingarm, front wheel under the front."
+    ),
+    "boat": (
+        "Layers, top to bottom: (1) the superstructure — cabin, wheelhouse, upper deck, windows, railings and "
+        "fittings exactly as on the reference; (2) the engine(s) and drive line, in the vessel's true number; "
+        "(3) the single hull with its main deck, drawn ONCE, with the propeller(s) and rudder(s) in their true "
+        "number attached beneath the stern. There is only ONE hull — never draw a second hull, deck tray or "
+        "frame that repeats its shape."
+    ),
+    "air": (
+        "Layers, top to bottom: (1) the rotor or upper wings and canopy; (2) the fuselage shell with its windows; "
+        "(3) the engine(s) and internal systems in their true number; (4) the landing gear."
+    ),
+    "rail": (
+        "Layers, top to bottom: (1) the body shell with windows and roof equipment; (2) the interior or engine "
+        "compartment; (3) the underframe; (4) the bogies with their wheelsets."
+    ),
+    "generic": (
+        "Choose 3 to 5 layers that genuinely suit THIS type of vehicle, top to bottom from the outer shell or "
+        "bodywork inwards to the base, wheels, tracks or hull."
+    ),
+}
+_LAYER_GROUP = {
+    "car": "road", "truck": "road", "van": "road", "bus": "road", "utility": "road", "tractor": "road",
+    "recreation": "road", "diecast": "road", "motorcycle": "two_wheel", "scooter": "two_wheel",
+    "bicycle": "two_wheel", "boat": "boat", "airplane": "air", "helicopter": "air", "train": "rail",
+}
+
+
+def exploded_layers(vehicle_type):
+    """The Exploded View layer plan for a vehicle type."""
+    return _EXPLODED_LAYERS[_LAYER_GROUP.get(str(vehicle_type or "").lower(), "generic")]
+
 
 # Per-style DEFAULT background. When the member leaves the background on "Default",
 # the render uses this style-appropriate flat backdrop instead of neutral grey.
