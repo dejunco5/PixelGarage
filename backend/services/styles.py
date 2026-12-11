@@ -167,25 +167,38 @@ STYLES = {
         "label": "Technical Cutaway",
         "noun": "technical cutaway and exploded-view illustration",
         "short": "technical cutaway illustration",
-        "persona": "a professional technical illustrator who creates cutaway and exploded-view posters",
+        "persona": (
+            "a professional technical illustrator who creates precise, anatomically accurate cutaway and "
+            "exploded-view posters for automotive and aerospace manufacturers"
+        ),
         "bg_style": "clean technical-illustration",
         "style_clause": (
-            "Detailed technical cutaway / exploded-view illustration, like a premium automotive or aerospace "
-            "technical poster: draw the vehicle in a precise 3/4 view with crisp clean linework and smooth, "
-            "controlled illustrative shading. Cut away sections of the bodywork to reveal believable internals for "
-            "this type of vehicle (engine or motor, drivetrain, suspension, seats, frame or roll structure, fuel "
-            "tank or battery, wiring), and pull a few major components — e.g. a body panel or door, a seat, a "
-            "wheel with its suspension — slightly apart along straight alignment axes into a tidy exploded "
-            "arrangement, while the vehicle as a whole stays clearly recognisable. Add thin straight leader lines "
-            "from 4 to 8 key components out to the margins, each ending in a SHORT, correctly spelled part-name "
-            "label in small clean uppercase sans-serif type (e.g. ENGINE, SUSPENSION, ROLL CAGE, FUEL TANK), "
-            "light-coloured on a dark background and dark on a light one. Illustrated, NOT photographic, while "
-            "keeping the vehicle's real colours, livery and proportions."
+            "Precise technical cutaway / exploded-view illustration, like a premium manufacturer's technical poster: "
+            "crisp clean linework and smooth, controlled illustrative shading, NOT photographic. Follow these "
+            "construction rules strictly: "
+            "(a) CUTAWAY — keep the vehicle whole and correctly proportioned, and cut away one or two body areas "
+            "(e.g. part of the bonnet/hood and one side) to reveal the internals in their REAL positions for this "
+            "specific make and model — its true engine/motor location and layout, drivetrain, suspension and seats. "
+            "Show only components this vehicle genuinely has; do NOT invent extras such as a roll cage, wing or "
+            "racing parts unless they are visible in the reference. "
+            "(b) EXPLODED PARTS — pull out at most TWO or THREE major components (e.g. one door, one wheel with its "
+            "brake). Each moves straight out along its natural removal direction, keeps the SAME orientation it has "
+            "when installed (a door still faces outward, a wheel stays upright facing the same way), is drawn ONCE "
+            "only, and leaves its mounting spot visibly empty. Never duplicate a part: the vehicle plus exploded "
+            "pieces together still have the correct number of wheels, doors and seats. Add a thin dashed guide line "
+            "from each exploded part back to where it mounts. "
+            "(c) LABELS — 4 to 6 callouts, each naming a DIFFERENT component that is clearly drawn and visible; "
+            "never repeat a label. Each thin straight leader line must start EXACTLY on the named part (with a small "
+            "dot) and run outward to the margin, without crossing other leader lines or the vehicle body, ending in "
+            "a short, correctly spelled uppercase sans-serif label (e.g. ENGINE, FRONT SUSPENSION, BRAKE DISC, "
+            "DOOR). Only label what the line actually touches. Labels light-coloured on a dark background and dark "
+            "on a light one. "
+            "Keep the vehicle's real colours, livery and proportions clearly recognisable."
         ),
         # Overrides the "no added text" housekeeping rule: only the part labels are allowed.
         "text_rule": (
-            "no added text EXCEPT the short part-name callout labels described in the art style — no captions, "
-            "titles, paragraphs or invented brand text"
+            "no added text EXCEPT the 4-6 short part-name callout labels described in the art style, each used "
+            "once — no captions, titles, paragraphs or invented brand text"
         ),
     },
     "custom": {

@@ -5,6 +5,7 @@
 - Badge style_technical_cutaway "Under the Hood" (Cog); styles_all now "all 12 art styles", target = len(_ART_STYLE_IDS).
 - Frontend: StylePicker ART_STYLES, BackgroundPicker default swatch + STYLE_SCENE presets. Filters/tags pick it up via ART_STYLES.
 - Not verified with a real Gemini render (needs member's own key).
+- Cutaway prompt v2 (after owner test render: wrong/duplicate labels, extra wheel, flipped parts): strict rules for cutaway (real layout, no invented roll cage), exploded parts (max 2-3, same orientation, drawn once, empty mount, dashed guides), labels (4-6 unique, line starts on part, no crossing).
 - Blueprint also given a text_rule (measurements, short part labels, corner title block only).
 
 ## 2026-12-11 — Preview-only CSRF fix (notifications reappearing, inbox stuck)
