@@ -878,3 +878,6 @@ Only remaining item: PUSH NOTIFICATIONS — requires Firebase google-services.js
 - 2026-12-11: Moderation fails closed on missing key / unclear response; reference images always moderated.
 - 2026-12-11: Encyclopedia/vehicle-info AI entries moderated before save. Open: AI recognition text fields + rendered artwork images not moderated.
 - 2026-12-11: Finished artwork images + AI recognition text moderated (fail closed) before saving.
+
+## Edge-case policy (user preference, 2026-12)
+- Do NOT fix rare edge cases / races / hardening proactively. Mention them briefly as recommendations only; the owner addresses them if they show up in normal use.
