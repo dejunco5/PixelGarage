@@ -156,14 +156,18 @@ STYLES = {
             "The MAIN vehicle drawing must itself be pure line art: white and light-cyan outlines on the blue "
             "ground, with the body panels left transparent so the blue drafting ground and grid show through — NO "
             "solid white or coloured fills, NO paint colour and NO realistic shading anywhere on the vehicle. "
+            "ALL annotation text — measurement figures, leader-line labels and the title block — is NOT English: "
+            "write it in an Aurebesh-style sci-fi alphabet of short, angular, geometric, unreadable glyphs built "
+            "from straight strokes, bars and small hooks, like the Star Wars Aurebesh script — never Latin "
+            "letters or Arabic numerals. Glyphs in the same white / light-cyan as the line work. "
             "Flat, consistent line art, NOT photographic, while keeping the vehicle's real proportions and form "
             "clearly readable."
         ),
         "line_art": True,
         "text_rule": (
-            "no added text EXCEPT the drafting annotations described in the art style — short measurement "
-            "figures, brief correctly spelled part labels and a small corner title block — no captions, "
-            "paragraphs or invented brand text"
+            "no readable text: the ONLY lettering allowed is the Aurebesh-style glyph annotations described in "
+            "the art style (measurements, labels and title block) — no English words, numbers, captions or "
+            "brand text"
         ),
     },
     "technical_cutaway": {

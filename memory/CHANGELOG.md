@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-11 — Cutaway/Exploded labels -> Aurebesh glyphs; exploded orientation; Blueprint line-art fix
+- Blueprint annotations (measurements, labels, title block) also switched to Aurebesh-style glyphs.
 - Both technical styles: 2-3 labels written in Aurebesh-style unreadable sci-fi glyphs (no Latin text); text_rule updated.
 - exploded_view: "ORIENTATION IS CRITICAL" block (same camera angle as body, each part directly under its spot).
 - Blueprint regression (white Evo rendered as solid white car): fidelity rule 1 "match paint colour" + glass rule overrode line art. New style flag `line_art` (blueprint) swaps paint/glass wording in build_sprite_prompt (paint_ref/keep_paint, outline-only glass) + stronger "main drawing pure line art, transparent panels" in style_clause.
