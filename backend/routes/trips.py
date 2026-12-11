@@ -9,6 +9,7 @@ from core.deps import current_user, optional_user
 from core.feeds import route_filter, distance_km
 from core.filters import split_multi
 from models.schemas import RouteCreate, RouteNotesUpdate, RouteVisibilityUpdate
+from services.frames import attach_live_frames
 from services.geo import path_distance_km, fetch_weather
 from services.gamification import apply_badges, route_trigger
 from services.quests import evaluate_quests
@@ -245,6 +246,7 @@ async def routes_feed(
         ).sort(field, direction).skip(skip).limit(limit).to_list(limit)
         docs = [_with_path(d) for d in docs]
     await attach("route", docs, user.get("user_id"))
+    await attach_live_frames(docs)
     return docs
 
 
@@ -340,6 +342,7 @@ async def trending_route(user: dict = Depends(optional_user)):
             "reactions": row["c"],
             "this_week": this_week,
         })
+    await attach_live_frames(out)
 
     return {"routes": out, "route": out[0]}
 
@@ -373,6 +376,7 @@ async def map_routes(user: dict = Depends(optional_user)):
             "lng": pts[0]["lng"],
             "path": _downsample(pts),
         })
+    await attach_live_frames(out)
     return out
 
 
@@ -401,6 +405,7 @@ async def get_route(route_id: str, user: dict = Depends(optional_user)):
                 doc["trending_rank"] = i + 1
                 doc["trending_this_week"] = this_week
                 break
+    await attach_live_frames([doc])
     return doc
 
 

@@ -18,6 +18,7 @@ import { useSettings } from "@/context/SettingsContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
 import { useEventDrawer } from "@/context/EventDrawerContext";
 import { RANK_STYLE } from "@/lib/tier";
+import { FRAME_CLASS } from "@/lib/frames";
 
 function RoutePopup({ r }) {
   const navigate = useNavigate();
@@ -71,9 +72,9 @@ function RoutePopup({ r }) {
           className="flex min-w-0 items-center gap-1.5 text-left disabled:cursor-default"
         >
           {r.user_picture ? (
-            <img src={mediaUrl(r.user_picture)} alt="driver" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+            <img src={mediaUrl(r.user_picture)} alt="driver" className={`h-7 w-7 shrink-0 rounded-full object-cover ${FRAME_CLASS[r.user_avatar_frame] || ""}`} />
           ) : (
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary ${FRAME_CLASS[r.user_avatar_frame] || ""}`}>
               <User className="h-3.5 w-3.5" />
             </span>
           )}
@@ -135,10 +136,10 @@ function ScanPopup({ point, detail }) {
             <img
               src={mediaUrl(point.user_picture)}
               alt="driver"
-              className="h-7 w-7 shrink-0 rounded-full object-cover"
+              className={`h-7 w-7 shrink-0 rounded-full object-cover ${FRAME_CLASS[point.user_avatar_frame] || ""}`}
             />
           ) : (
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary ${FRAME_CLASS[point.user_avatar_frame] || ""}`}>
               <User className="h-3.5 w-3.5" />
             </span>
           )}

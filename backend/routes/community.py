@@ -13,6 +13,7 @@ from holidays import active_window_range, SEASONAL_METRIC
 from services.search import suggest_terms
 from services.reactions import REACTIONS, TARGET_TYPES, toggle, attach
 from services.rarity import rarity_from_record
+from services.frames import attach_live_frames
 from models.schemas import ReportCreate
 from services.notifications import (
     notify_reaction, notify_most_loved_top, notify_rarest_find,
@@ -190,7 +191,7 @@ async def get_feed(
         d.setdefault("lng", None)
         d.setdefault("location_precision", None)
     await attach("vehicle", docs, user.get("user_id"))
-    await _attach_live_frames(docs)
+    await attach_live_frames(docs)
     return docs
 
 
@@ -383,19 +384,8 @@ async def map_points(user: dict = Depends(optional_user)):
     ).sort("created_at", -1).limit(1000).to_list(1000)
     for d in docs:
         d.setdefault("vehicle_type", "Car")  # legacy records predate vehicle_type
+    await attach_live_frames(docs)
     return docs
-
-
-async def _attach_live_frames(docs):
-    """Owners' current avatar frame (older records may predate the copied field)."""
-    ids = list({d.get("user_id") for d in docs if d.get("user_id")})
-    if not ids:
-        return
-    frames = {u["user_id"]: u.get("avatar_frame")
-              async for u in db.users.find({"user_id": {"$in": ids}}, {"_id": 0, "user_id": 1, "avatar_frame": 1})}
-    for d in docs:
-        if d.get("user_id") in frames:
-            d["user_avatar_frame"] = frames[d["user_id"]]
 
 
 @router.get("/public/scan/{record_id}")
@@ -411,7 +401,7 @@ async def public_scan(record_id: str, user: dict = Depends(optional_user)):
     # `notes` is owner-private; only the owner sees it on their shared scan.
     if not is_owner:
         doc.pop("notes", None)
-    await _attach_live_frames([doc])
+    await attach_live_frames([doc])
     return doc
 
 
@@ -920,7 +910,7 @@ async def scene_of_week(user: dict = Depends(optional_user)):
         chosen.extend(fill)
 
     await attach("vehicle", chosen, user.get("user_id"))
-    await _attach_live_frames(chosen)
+    await attach_live_frames(chosen)
     if chosen:
         await _maybe_notify_scene_winner(chosen[0])
     return {"scenes": chosen, "total": total}

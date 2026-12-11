@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-11 — Frames everywhere + access-control review
+- services/frames.attach_live_frames (shared): applied to /map/points, /map/routes, /routes/feed, trending routes, /routes/{id}, feed, /public/scan, scene of week.
+- MapPage scan + route popups now framed (RouteCard/RouteDetail/EventDetail already were).
+- Access-control check: tests/test_access_control_xuser.py (preview only) — second member blocked (403/404) on all 15 garage/route/event edit/delete endpoints + admin endpoints; owner data intact; owner edits still work. Notifications/push scoped to user_id. Admins may edit/delete any event/route by design (moderation).
+
 ## 2026-12-11 — Avatar frames in pop-out viewer + themed toasts
 - MediaPopout, SceneGallery, SceneShowcase avatars now apply FRAME_CLASS[user_avatar_frame] (like FeedCard).
 - community.py `_attach_live_frames`: feed, /public/scan/{id} and scene-of-week fill each owner's CURRENT avatar_frame from users (older records lacking the copied field now show frames).
