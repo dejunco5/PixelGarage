@@ -21,7 +21,9 @@ const api = axios.create({
 });
 
 // CSRF double-submit: echo the non-HttpOnly csrf_token cookie back in a header
-// on state-changing requests. Same-origin, so document.cookie can read it.
+// on state-changing requests. When the SPA runs on another host (preview) the
+// cookie is unreadable, so fall back to the token the API returns in a header.
+let _csrfFromApi = null;
 function readCookie(name) {
   const m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
   return m ? decodeURIComponent(m[1]) : null;
@@ -29,7 +31,7 @@ function readCookie(name) {
 api.interceptors.request.use((config) => {
   const method = (config.method || "get").toLowerCase();
   if (["post", "put", "patch", "delete"].includes(method)) {
-    const csrf = readCookie("csrf_token");
+    const csrf = readCookie("csrf_token") || _csrfFromApi;
     if (csrf) {
       config.headers = config.headers || {};
       config.headers["X-CSRF-Token"] = csrf;
@@ -41,7 +43,11 @@ api.interceptors.request.use((config) => {
 // Nudge demo/guest users toward signing up when they attempt a write (throttled).
 let _lastDemoToast = 0;
 api.interceptors.response.use(
-  (r) => r,
+  (r) => {
+    const t = r.headers?.["x-csrf-token"];
+    if (t) _csrfFromApi = t;
+    return r;
+  },
   (err) => {
     if (err.response?.status === 403 && err.response?.data?.code === "demo_readonly") {
       const now = Date.now();

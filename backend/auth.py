@@ -10,7 +10,7 @@ import bcrypt
 from fastapi import HTTPException, Request
 
 from core.config import SIGNING_SECRET as _SIGNING_SECRET
-from core.config import COOKIE_SECURE, CSRF_COOKIE_DOMAIN
+from core.config import COOKIE_SECURE, CSRF_COOKIE_DOMAIN, CSRF_CROSS_SITE
 
 SESSION_DAYS = 7
 COOKIE_NAME = "session_token"
@@ -184,23 +184,39 @@ def _csrf_domain_for(request) -> "str | None":
     return CSRF_COOKIE_DOMAIN if host == CSRF_COOKIE_DOMAIN or host.endswith("." + CSRF_COOKIE_DOMAIN) else None
 
 
+def _append_cross_site_csrf(response, token: str, max_age: int):
+    # Preview only: matches the proxy's session cookie (Secure; SameSite=None; Partitioned).
+    response.headers.append(
+        "set-cookie",
+        f"{CSRF_COOKIE_NAME}={token}; Max-Age={max_age}; Path=/; Secure; SameSite=None; Partitioned",
+    )
+
+
 def set_csrf_cookie(response, token: str, request=None):
     # Readable by JS (NOT httponly) so the SPA can echo it back in the header.
-    response.set_cookie(
-        key=CSRF_COOKIE_NAME,
-        value=token,
-        httponly=False,
-        secure=COOKIE_SECURE,
-        samesite="lax",
-        max_age=SESSION_DAYS * 24 * 3600,
-        path="/",
-        domain=_csrf_domain_for(request),
-    )
+    if CSRF_CROSS_SITE:
+        _append_cross_site_csrf(response, token, SESSION_DAYS * 24 * 3600)
+    else:
+        response.set_cookie(
+            key=CSRF_COOKIE_NAME,
+            value=token,
+            httponly=False,
+            secure=COOKIE_SECURE,
+            samesite="lax",
+            max_age=SESSION_DAYS * 24 * 3600,
+            path="/",
+            domain=_csrf_domain_for(request),
+        )
+    # Also hand it over in a header for a SPA on another (CORS-allowed) host that can't read the cookie.
+    response.headers[CSRF_HEADER_NAME] = token
 
 
 def clear_session_cookie(response, request=None):
     response.delete_cookie(COOKIE_NAME, path="/")
-    response.delete_cookie(CSRF_COOKIE_NAME, path="/")
+    if CSRF_CROSS_SITE:
+        _append_cross_site_csrf(response, "", 0)
+    else:
+        response.delete_cookie(CSRF_COOKIE_NAME, path="/")
     domain = _csrf_domain_for(request)
     if domain:
         response.delete_cookie(CSRF_COOKIE_NAME, path="/", domain=domain)

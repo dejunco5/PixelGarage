@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — Preview-only CSRF fix (notifications reappearing, inbox stuck)
+- Cause: Emergent opens preview on a different *.preview.emergentagent.com host (cross-site; public suffix). Proxy rewrites HttpOnly cookies to SameSite=None;Partitioned but not the readable csrf_token (SameSite=Lax) -> browser dropped it -> every write 403 csrf_failed.
+- Fix: core/config.CSRF_CROSS_SITE (HTTPS preview only) -> csrf cookie written as Secure; SameSite=None; Partitioned (manual header; Starlette partitioned needs Py3.14). Token also returned in X-CSRF-Token response header (login/session/me, CORS expose_headers); api.js falls back to it.
+- Production unchanged (same-origin artgarage.app, SameSite=Lax).
+- License + ProfileEditor avatar now circular; "State Driver License" -> "Driver's License".
+
 ## 2026-12-11 — Frames everywhere + access-control review
 - services/frames.attach_live_frames (shared): applied to /map/points, /map/routes, /routes/feed, trending routes, /routes/{id}, feed, /public/scan, scene of week.
 - MapPage scan + route popups now framed (RouteCard/RouteDetail/EventDetail already were).

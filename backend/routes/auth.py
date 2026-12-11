@@ -872,18 +872,26 @@ async def mark_onboarded(user: dict = Depends(current_user)):
 
 
 @router.get("/auth/me")
-async def me(user: dict = Depends(current_user)):
+async def me(request: Request, response: Response, user: dict = Depends(current_user)):
+    _echo_csrf(request, response)
     data = public_user(user)
     data["scans_used"] = await scans_this_month(user["user_id"])
     return data
 
 
+def _echo_csrf(request: Request, response: Response):
+    csrf = request.cookies.get(auth_mod.CSRF_COOKIE_NAME)
+    if csrf:
+        response.headers[auth_mod.CSRF_HEADER_NAME] = csrf
+
+
 @router.get("/auth/session")
-async def session(user: dict = Depends(optional_user)):
+async def session(request: Request, response: Response, user: dict = Depends(optional_user)):
     """Anon-safe session probe: always 200. Lets the no-login-wall homepage
     detect logged-out visitors without emitting a noisy 401 from /auth/me."""
     if user.get("is_anonymous"):
         return {"authenticated": False, "user": None}
+    _echo_csrf(request, response)
     data = public_user(user)
     data["scans_used"] = await scans_this_month(user["user_id"])
     return {"authenticated": True, "user": data}

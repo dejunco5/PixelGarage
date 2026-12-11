@@ -42,6 +42,9 @@ IS_LOCAL_DEV = (
     or ".preview.emergentagent.com" in APP_URL
 )
 COOKIE_SECURE = not IS_LOCAL_DEV
+# HTTPS preview: the SPA host and API host are different sites, and the preview proxy
+# only rewrites HttpOnly cookies to SameSite=None, so the readable CSRF cookie must do it itself.
+CSRF_CROSS_SITE = IS_LOCAL_DEV and APP_URL.startswith("https://") and ".preview.emergentagent.com" in APP_URL
 # Production: the readable CSRF cookie is shared with subdomains (artgarage.app + www) so
 # the SPA on either host can echo it. Preview stays host-only.
 CSRF_COOKIE_DOMAIN = None if IS_LOCAL_DEV else (

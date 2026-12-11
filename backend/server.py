@@ -84,6 +84,7 @@ app.add_middleware(
     # explicit CORS_ORIGINS (regex is None there).
     allow_origin_regex=r"https://[a-z0-9.\-]+\.preview\.emergentagent\.com" if IS_LOCAL_DEV else None,
     allow_methods=["*"],
+    expose_headers=["X-CSRF-Token"],
     allow_headers=["*"],
 )
 
