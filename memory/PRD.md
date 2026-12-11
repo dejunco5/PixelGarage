@@ -880,4 +880,4 @@ Only remaining item: PUSH NOTIFICATIONS — requires Firebase google-services.js
 - 2026-12-11: Finished artwork images + AI recognition text moderated (fail closed) before saving.
 
 ## Edge-case policy (user preference, 2026-12)
-- Do NOT fix rare edge cases / races / hardening proactively. Mention them briefly as recommendations only; the owner addresses them if they show up in normal use.
+- Do NOT suggest or fix rare edge cases / races / hardening at all (not even as brief mentions). Only exception: a true security risk (e.g. data exposure, account takeover, unauthorized access) - raise those. The owner handles other edge cases if they show up in normal use.
