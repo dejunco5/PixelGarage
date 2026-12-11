@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-11 — Exploded View v5
+- Dashboard no longer separated (kept fitted in body shell behind windscreen; model kept rotating it). Interior layer = seats only.
+- Drivetrain (engine/gearbox/driveshafts) only in chassis layer; bottom layer only wheels/brakes/springs/shocks/arms; mirrors/lights/handles stay on shell.
+- Labels (cutaway + exploded): single line of glyphs only — no English subtitle, part numbers or model codes.
+
 ## 2026-12-11 — Lock backgrounds for Technical Cutaway + Exploded View
 - New style flag `locked_bg` (blueprint, technical_cutaway, exploded_view). build_sprite_prompt + generate_sprite force {"mode":"default"} (so finalize/unbox also uses default); /backgrounds/surprise rejects locked styles; BackgroundPicker LOCKED_BG_STYLES map shows the lock note per style with its swatch.
 
