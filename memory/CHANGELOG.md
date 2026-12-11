@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — Avatar frames in pop-out viewer + themed toasts
+- MediaPopout, SceneGallery, SceneShowcase avatars now apply FRAME_CLASS[user_avatar_frame] (like FeedCard).
+- community.py `_attach_live_frames`: feed, /public/scan/{id} and scene-of-week fill each owner's CURRENT avatar_frame from users (older records lacking the copied field now show frames).
+- Toaster moved inside ThemeProvider as ThemedToaster with theme={themeMode(appliedTheme)} so toast text is light in dark mode.
+- DB_QUOTA_MB secret added (live = Atlas plan size) for the Admin database gauge.
+
 ## 2026-12-11 — Production verified (artgarage.app)
 - Live: API up; production DB = user's own Atlas (DB_NAME ArtGarage, fresh); boot guard passed; no Redis/R2/Resend/OpenAI errors (deployer check).
 - www.artgarage.app 308-redirects to artgarage.app; CORS allows apex + www, rejects pixelgarage.net and unknown origins; no CORS errors in a real browser.
