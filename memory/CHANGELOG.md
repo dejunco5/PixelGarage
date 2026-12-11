@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-11 — Glyph labels -> decorative "callout tags"
+- English kept appearing in/under labels: prompt framed them as labels that NAME parts. All three technical styles now describe decorative Aurebesh-style glyph tags that do NOT spell/name/translate anything, with no words/letters/numbers on, under or beside them.
+- text_rule for all three now explicitly allows the vehicle's own real badges/name/livery (owner choice: keep real names) — removed conflicting "no brand text".
+
 ## 2026-12-11 — Boat fixes: per-vehicle exploded layers + white-poster trim
 - exploded_view style_clause now has a {LAYERS} token filled in build_sprite_prompt by styles.exploded_layers(vt) (road / two_wheel / boat / air / rail / generic plans). Boat: superstructure, engines, ONE hull with props/rudders.
 - sprites._unbox_panel(img, tone) generalises the trim: "dark" (dark-default styles) and "light" (white locked style = Technical Cutaway) inset posters. ai.generate_sprite passes panel_tone.

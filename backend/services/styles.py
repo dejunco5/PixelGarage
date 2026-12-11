@@ -157,18 +157,19 @@ STYLES = {
             "The MAIN vehicle drawing must itself be pure line art: white and light-cyan outlines on the blue "
             "ground, with the body panels left transparent so the blue drafting ground and grid show through — NO "
             "solid white or coloured fills, NO paint colour and NO realistic shading anywhere on the vehicle. "
-            "ALL annotation text — measurement figures, leader-line labels and the title block — is NOT English: "
-            "write it in an Aurebesh-style sci-fi alphabet of short, angular, geometric, unreadable glyphs built "
-            "from straight strokes, bars and small hooks, like the Star Wars Aurebesh script — never Latin "
-            "letters or Arabic numerals. Glyphs in the same white / light-cyan as the line work. "
+            "ALL annotation marks — measurement figures, leader-line tags and the title block — are purely "
+            "decorative rows of Aurebesh-style sci-fi glyphs (short, angular, geometric shapes built from "
+            "straight strokes, bars and small hooks, like the Star Wars Aurebesh script). They do NOT spell, name "
+            "or translate anything, and there are NO English words, Latin letters or Arabic numerals on, under or "
+            "beside them. Glyphs in the same white / light-cyan as the line work. "
             "Flat, consistent line art, NOT photographic, while keeping the vehicle's real proportions and form "
             "clearly readable."
         ),
         "line_art": True,
         "text_rule": (
-            "no readable text: the ONLY lettering allowed is the Aurebesh-style glyph annotations described in "
-            "the art style (measurements, labels and title block) — no English words, numbers, captions or "
-            "brand text"
+            "no added readable text: apart from the vehicle's own real badges, name and livery lettering, the "
+            "ONLY lettering is the decorative Aurebesh-style glyph annotations described in the art style "
+            "(measurements, tags and title block) — no English words, part names, captions or numbers anywhere else"
         ),
     },
     "technical_cutaway": {
@@ -192,20 +193,20 @@ STYLES = {
             "side) with clean, crisp cut edges that show the panel thickness, revealing the internals in their REAL "
             "positions for this specific make and model — its true engine/motor location and layout, drivetrain, "
             "suspension and seats. Show only the stock components of this exact model as it is actually built and as seen in the reference — nothing extra. "
-            "(c) LABELS — exactly 2 or 3 callouts on DIFFERENT large, obvious components (e.g. the engine, a wheel, "
-            "a door). Each thin straight leader line starts EXACTLY on its part with a small dot and runs outward to "
-            "open margin space, without crossing other lines or the vehicle. The label text is NOT English: write "
-            "every label in an Aurebesh-style sci-fi alphabet — short words of angular, geometric, unreadable "
-            "glyphs built from straight strokes, bars and small hooks, like the Star Wars Aurebesh script — never "
-            "Latin letters or numbers. Each label is ONE single line of glyphs and nothing else — no second "
-            "line, no English translation or subtitle, no part numbers or model codes. Glyphs light-coloured on a "
-            "dark background and dark on a light one. "
+            "(c) CALLOUT TAGS — 2 or 3 thin straight leader lines, each starting with a small dot ON a different "
+            "large, obvious component and running outward, without crossing other lines or the vehicle, to open "
+            "margin space, where it ends in ONE small tag: a single row of 4 to 8 decorative sci-fi glyphs in the "
+            "style of the Star Wars Aurebesh script (angular, geometric shapes built from straight strokes, bars "
+            "and small hooks). The tags are purely decorative: they do NOT spell, name or translate the part, and "
+            "there are NO words, Latin letters or numbers on, under or beside them — only that one row of glyphs. "
+            "Glyphs light-coloured on a dark background and dark on a light one. "
             "Keep the vehicle's real colours, livery and proportions clearly recognisable."
         ),
         # Overrides the "no added text" housekeeping rule: only the part labels are allowed.
         "text_rule": (
-            "no readable text: the ONLY lettering allowed is the 2-3 short Aurebesh-style glyph labels described in "
-            "the art style — no English words, captions, titles, numbers or brand text"
+            "no added readable text: apart from the vehicle's own real badges, name and livery lettering, the ONLY "
+            "lettering is the 2-3 decorative glyph tags described in the art style — no English words, part "
+            "names, captions, titles or numbers anywhere else"
         ),
     },
     "exploded_view": {
@@ -236,19 +237,19 @@ STYLES = {
             "the top layer and never float on their own. Add thin dashed guide lines between the layers showing "
             "how they fit back together. Show only the stock components of this exact vehicle as it is actually "
             "built and as seen in the reference — nothing extra. "
-            "(c) LABELS — exactly 2 or 3 callouts on DIFFERENT large, obvious components (e.g. the engine, a wheel, "
-            "a door). Each thin straight leader line starts EXACTLY on its part with a small dot and runs outward to "
-            "open margin space, without crossing other lines or the vehicle. The label text is NOT English: write "
-            "every label in an Aurebesh-style sci-fi alphabet — short words of angular, geometric, unreadable "
-            "glyphs built from straight strokes, bars and small hooks, like the Star Wars Aurebesh script — never "
-            "Latin letters or numbers. Each label is ONE single line of glyphs and nothing else — no second "
-            "line, no English translation or subtitle, no part numbers or model codes. Glyphs light-coloured on a "
-            "dark background and dark on a light one. "
+            "(c) CALLOUT TAGS — 2 or 3 thin straight leader lines, each starting with a small dot ON a different "
+            "large, obvious component and running outward, without crossing other lines or the vehicle, to open "
+            "margin space, where it ends in ONE small tag: a single row of 4 to 8 decorative sci-fi glyphs in the "
+            "style of the Star Wars Aurebesh script (angular, geometric shapes built from straight strokes, bars "
+            "and small hooks). The tags are purely decorative: they do NOT spell, name or translate the part, and "
+            "there are NO words, Latin letters or numbers on, under or beside them — only that one row of glyphs. "
+            "Glyphs light-coloured on a dark background and dark on a light one. "
             "Keep the vehicle's real colours, livery and proportions clearly recognisable."
         ),
         "text_rule": (
-            "no readable text: the ONLY lettering allowed is the 2-3 short Aurebesh-style glyph labels described in "
-            "the art style — no English words, captions, titles, numbers or brand text"
+            "no added readable text: apart from the vehicle's own real badges, name and livery lettering, the ONLY "
+            "lettering is the 2-3 decorative glyph tags described in the art style — no English words, part "
+            "names, captions, titles or numbers anywhere else"
         ),
     },
     "custom": {
