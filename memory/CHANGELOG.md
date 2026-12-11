@@ -4,6 +4,7 @@
 - Cause: Emergent opens preview on a different *.preview.emergentagent.com host (cross-site; public suffix). Proxy rewrites HttpOnly cookies to SameSite=None;Partitioned but not the readable csrf_token (SameSite=Lax) -> browser dropped it -> every write 403 csrf_failed.
 - Fix: core/config.CSRF_CROSS_SITE (HTTPS preview only) -> csrf cookie written as Secure; SameSite=None; Partitioned (manual header; Starlette partitioned needs Py3.14). Token also returned in X-CSRF-Token response header (login/session/me, CORS expose_headers); api.js falls back to it.
 - Production unchanged (same-origin artgarage.app, SameSite=Lax).
+- Preview CORS tightened: removed *.preview.emergentagent.com regex; preview now allows only CORS_ORIGINS + runtime APP_URL (the Emergent preview host). Other preview hosts get no CORS headers.
 - License + ProfileEditor avatar now circular; "State Driver License" -> "Driver's License".
 
 ## 2026-12-11 — Frames everywhere + access-control review
