@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — Post-deploy security audit (artgarage.app)
+- Code audit: PASS (no material issues; P3: CSRF cookie shared across subdomains, verify TRUSTED_PROXY_HOPS for prod edge).
+- Live checks: HTTPS/HSTS, CSP, X-Frame-Options, nosniff OK; Bearer rejected; admin 401 unauthenticated; media traversal/export paths not served; /docs is SPA fallback (no API docs exposed).
+- Found: production CORS_ORIGINS still allows https://pixelgarage.net and NOT https://www.artgarage.app (www serves the app but its API calls to https://artgarage.app are blocked) -> user must update CORS_ORIGINS system key (or redirect www -> apex) and redeploy.
+- Found: frontend source maps public -> added GENERATE_SOURCEMAP=false to frontend/.env (takes effect next deploy).
+
 ## 2026-12-11 — Review it.21 follow-ups
 - MFA verify/disable guess limit uses MAX_FAILED (5), not the 15-attempt password-account threshold.
 - Support/bug/DMCA: retry dedupe only trusts rows marked `forwarded: True`; unfinished rows are retried (upsert) and rolled back on failure. Frontend retry key is tied to the exact form content (edits = new submission).
