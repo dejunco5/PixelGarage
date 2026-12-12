@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { X, Loader2, BookOpen, PenLine, Lock, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert } from "lucide-react";
+import { X, Loader2, BookOpen, PenLine, Lock, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import SpriteVignette from "@/components/SpriteVignette";
@@ -11,16 +11,11 @@ import SignUpNudge from "@/components/SignUpNudge";
 import api, { mediaUrl } from "@/lib/api";
 import { vehicleFilename } from "@/lib/download";
 import ShareImageButton from "@/components/ShareImageButton";
-import MakeSpriteButton from "@/components/MakeSpriteButton";
 import ScanPhotoButton from "@/components/ScanPhotoButton";
 import ScannedTag from "@/components/ScannedTag";
 import RelativeDate from "@/components/RelativeDate";
-import SpriteBillingNotice from "@/components/SpriteBillingNotice";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import { VehicleTraitChips, VehicleTraitSelector } from "@/components/VehicleTraits";
-import StylePicker from "@/components/StylePicker";
-import BackgroundPicker from "@/components/BackgroundPicker";
-import { getLastStyle, setLastStyle } from "@/lib/bgRecents";
 import { formatDistance, formatDuration } from "@/lib/routeUtils";
 import { formatColorLivery, formatTrim, placeLabelFromAddress } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
@@ -28,6 +23,7 @@ import { useConfirm } from "@/context/ConfirmContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
 import { useSettings } from "@/context/SettingsContext";
 import useOverlayMotion from "@/hooks/useOverlayMotion";
+import RenderSheet from "@/components/RenderSheet";
 
 function Spec({ label, value, testid, Icon, accent }) {
   return (
@@ -109,14 +105,8 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
   const effectiveSprite = item?.sprite_image;
   const hasSprite = Boolean(effectiveSprite);
   const [mode, setMode] = useState(hasSprite ? "sprite" : "photo");
-  const [billingHint, setBillingHint] = useState(false);
-  const [renderStyle, setRenderStyle] = useState(item?.art_style || getLastStyle());
-  const [renderStyleRef, setRenderStyleRef] = useState(null);
-  const [renderStylePrompt, setRenderStylePrompt] = useState("");
-  const [renderMode, setRenderMode] = useState("faithful");
-  const [renderStrength, setRenderStrength] = useState(60);
-  const [renderPalette, setRenderPalette] = useState("original");
-  const [renderBg, setRenderBg] = useState({ mode: "default" });
+  const [renderOpen, setRenderOpen] = useState(false);
+  const canRender = !hasSprite && !isGuest && Boolean(onSpriteSaved) && Boolean(item?.original_image) && item?.vehicle_type !== "None";
   const [info, setInfo] = useState(null); // null = loading
   const [blurb, setBlurb] = useState(null); // null = loading, "" = none, text = show
   const blurbCache = useRef({});
@@ -131,9 +121,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
   // Reset image mode + notes draft when the vehicle changes.
   useEffect(() => {
     setMode(item?.sprite_image ? "sprite" : "photo");
-    setBillingHint(false);
-    setRenderStyle(item?.art_style || getLastStyle());
-    setRenderBg({ mode: "default" });
+    setRenderOpen(false);
     setNoteText(item?.notes || "");
     setTraitDraft(item?.traits || []);
   }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -344,32 +332,18 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
           <div className="mt-3"><ScanPhotoButton key={item.id} item={item} onScanned={onRecordScanned} /></div>
         )}
 
-        {!hasSprite && !isGuest && onSpriteSaved && item.original_image && item.vehicle_type !== "None" && (
-          <div className="mt-3 space-y-4" data-testid="info-render-controls">
-            <StylePicker value={renderStyle} onChange={(s) => { setRenderStyle(s); if (s !== "custom") setLastStyle(s); }} idPrefix="info-style" styleRef={renderStyleRef} onStyleRefChange={setRenderStyleRef} stylePrompt={renderStylePrompt} onStylePromptChange={setRenderStylePrompt} renderMode={renderMode} onRenderModeChange={setRenderMode} strength={renderStrength} onStrengthChange={setRenderStrength} paletteSource={renderPalette} onPaletteSourceChange={setRenderPalette} />
-            <BackgroundPicker value={renderBg} onChange={setRenderBg} hasStyleRef={!!renderStyleRef} styleId={renderStyle} />
-            <MakeSpriteButton
-              key={item.id}
-              item={item}
-              style={renderStyle}
-              background={renderBg}
-              styleRef={renderStyleRef}
-              stylePrompt={renderStylePrompt}
-              renderMode={renderMode}
-              strength={renderStrength}
-              paletteSource={renderPalette}
-              label="Render artwork"
-              busyLabel="Rendering your artwork…"
-              className="btn-primary-cozy flex w-full items-center justify-center gap-2 px-6 py-3 text-base disabled:opacity-60"
-              onSpriteSaved={(id, sprite) => { onSpriteSaved(id, sprite); setMode("sprite"); }}
-              onNeedsBilling={() => setBillingHint(true)}
-            />
-            {billingHint && <SpriteBillingNotice testid="info-sprite-billing" />}
-          </div>
-        )}
-
         {!isGuest && (item.original_image || hasSprite) && (
           <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="info-save-row">
+            {canRender && (
+              <button
+                type="button"
+                data-testid="info-render-open-btn"
+                onClick={() => setRenderOpen(true)}
+                className="btn-pill-cozy gap-1.5 border-primary bg-primary px-3 py-1.5 text-xs text-primary-foreground hover:bg-primary/90"
+              >
+                <Wand2 className="h-3.5 w-3.5" /> Render artwork
+              </button>
+            )}
             {hasSprite && !isGuest && (
               <ShareSpriteButton
                 recordId={item.id}
@@ -790,6 +764,13 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
       </div>
     </div>
 
+    {renderOpen && (
+      <RenderSheet
+        item={item}
+        onClose={() => setRenderOpen(false)}
+        onSpriteSaved={(id, sprite) => { onSpriteSaved(id, sprite); setMode("sprite"); }}
+      />
+    )}
     </>,
     document.body
   );
