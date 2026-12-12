@@ -327,11 +327,9 @@ everything else, see:
 - [PRD.md](PRD.md) — product decisions, feature history, architecture
   rationale (the "why").
 - [CHANGELOG.md](CHANGELOG.md) — dated history of fixes/audits/features.
-- [ACTION_ITEMS.md](ACTION_ITEMS.md) — outstanding work / running TODO.
 - [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md) — mandatory security gate
   for security-relevant changes.
-- [REDIS_SETUP.md](REDIS_SETUP.md), [POST_DEPLOY_SMOKE_TEST.md](POST_DEPLOY_SMOKE_TEST.md) —
-  operational runbooks.
+- [REDIS_SETUP.md](REDIS_SETUP.md) — Redis operational runbook.
 - `README.md` (repo root) — local dev setup.
 
 ## 7. Maintenance note

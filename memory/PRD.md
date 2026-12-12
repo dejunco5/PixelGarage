@@ -881,3 +881,9 @@ Only remaining item: PUSH NOTIFICATIONS — requires Firebase google-services.js
 
 ## Edge-case policy (user preference, 2026-12)
 - Do NOT suggest or fix rare edge cases / races / hardening at all (not even as brief mentions). Only exception: a true security risk (e.g. data exposure, account takeover, unauthorized access) - raise those. The owner handles other edge cases if they show up in normal use.
+
+## Standing rules carried over from retired docs (2026-12-12)
+- WEB-ONLY app (Art Garage, artgarage.app). Do NOT reintroduce any mobile/Expo code or a /mobile folder (it broke Emergent deploys; was why this job was created).
+- Git: substantive changes go branch -> PR -> CI checks (.github/workflows) -> merge, not direct pushes to main. In Emergent, "Save to GitHub" is the push mechanism.
+- Open production check: confirm TRUSTED_PROXY_HOPS (=3) is right — after a couple of failed logins from a known public IP, Admin -> Security Events should log that real IP (not an internal/Cloudflare IP); adjust and redeploy if not.
+- Retired/deleted docs: WEB_ONLY_HANDOFF.md, CLAUDE.md, memory/ACTION_ITEMS.md (Paddle go-live items obsolete: Paddle removed from code), memory/VERIFY_CHECKLIST.md, memory/POST_DEPLOY_SMOKE_TEST.md, cross_platform_blueprint.md.
