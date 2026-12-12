@@ -54,15 +54,15 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
       data-testid={`gallery-card-${item.id}`}
       role="button"
       tabIndex={0}
-      onClick={() => {
+      onClick={(e) => {
         setTilt(false);
-        if (onOpen) onOpen(item);
+        if (onOpen) onOpen(item, e.currentTarget.getBoundingClientRect());
       }}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
           setTilt(false);
-          if (onOpen) onOpen(item);
+          if (onOpen) onOpen(item, e.currentTarget.getBoundingClientRect());
         }
       }}
       className={`card-cozy group relative cursor-pointer overflow-hidden p-0 transition-transform duration-200 hover:-translate-y-1 ${

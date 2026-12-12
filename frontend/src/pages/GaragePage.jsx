@@ -111,6 +111,7 @@ export default function GaragePage() {
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [openId, setOpenId] = useState(null);
+  const [openRect, setOpenRect] = useState(null);
   const [spotlight, setSpotlight] = useState({});
   const fetchedFlagsRef = useRef(new Set());
   const reqRef = useRef(0);
@@ -607,7 +608,10 @@ export default function GaragePage() {
               <Gallery
                 items={items}
                 onDelete={handleDelete}
-                onOpen={(item) => setOpenId(item.id)}
+                onOpen={(item, rect) => {
+                  setOpenRect(rect || null);
+                  setOpenId(item.id);
+                }}
                 hintFirst={showHint}
                 spotlight={spotlight}
               />
@@ -634,6 +638,7 @@ export default function GaragePage() {
         <VehicleInfoOverlay
           records={items}
           startId={openId}
+          originRect={openRect}
           spotlight={spotlight}
           onClose={() => setOpenId(null)}
           onDelete={handleDelete}

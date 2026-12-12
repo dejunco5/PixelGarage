@@ -162,6 +162,7 @@ App (guests get a read-only demo session): `/home`, `/capture` (`/scan`), `/gara
 | Avatar frames | `lib/frames.js` + FeedCard, MediaPopout, SceneGallery, SceneShowcase, RouteCard, MapPage popups, LicenseCard, ProfileEditor |
 | Toasts (theme-aware) | `App.js` `ThemedToaster` |
 | Badges UI | `components/BadgeCard.jsx` (icon map) |
+| Garage vehicle info screen (single vehicle, no prev/next) | `components/VehicleInfoOverlay.jsx` + `hooks/useOverlayMotion.js` (zoom from tapped card, swipe down to close) |
 
 ### 3.4 Testing
 

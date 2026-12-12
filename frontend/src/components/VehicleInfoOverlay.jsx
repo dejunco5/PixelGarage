@@ -27,6 +27,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
 import { useSettings } from "@/context/SettingsContext";
+import useOverlayMotion from "@/hooks/useOverlayMotion";
 
 function Spec({ label, value, testid, Icon, accent }) {
   return (
@@ -41,7 +42,7 @@ function Spec({ label, value, testid, Icon, accent }) {
   );
 }
 
-export default function VehicleInfoOverlay({ records, startId, spotlight = {}, onClose, onNotesSaved, onOwnedSaved, onTraitsSaved, onSpriteSaved, onRecordScanned, onDelete }) {
+export default function VehicleInfoOverlay({ records, startId, originRect = null, spotlight = {}, onClose: closeNow, onNotesSaved, onOwnedSaved, onTraitsSaved, onSpriteSaved, onRecordScanned, onDelete }) {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { fireThemeEvent } = useSettings();
@@ -50,6 +51,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
   const isGuest = user?.is_guest;
   const startIdx = Math.max(0, records.findIndex((r) => r.id === startId));
   const [index] = useState(startIdx);
+  const { ref: motionRef, close: onClose } = useOverlayMotion(originRect, closeNow);
 
   // Reading a vehicle's info/specs is a signal toward the "Blueprint" secret theme.
   useEffect(() => {
@@ -302,7 +304,9 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
   return createPortal(
     <>
     <div
+      ref={motionRef}
       data-testid="vehicle-info-overlay"
+      data-no-ptr
       className="fixed inset-0 z-[2000] touch-pan-y overflow-y-auto overflow-x-hidden overscroll-x-none bg-background/95 backdrop-blur-sm animate-in fade-in duration-200"
     >
       {/* Close */}
@@ -466,7 +470,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
               <RarityBadge rarity={flags.rarity} explain size="md" testid="info-rarity-badge" />
             )}
             {flags && (flags.rarest || flags.top_liked) && (
-              <SpotlightPills rarest={flags.rarest} topLiked={flags.top_liked} rarestRank={flags.rarest_rank} lovedRank={flags.loved_rank} vehicleId={item.id} testidPrefix="info" onNavigate={onClose} />
+              <SpotlightPills rarest={flags.rarest} topLiked={flags.top_liked} rarestRank={flags.rarest_rank} lovedRank={flags.loved_rank} vehicleId={item.id} testidPrefix="info" onNavigate={closeNow} />
             )}
           </div>
         )}
@@ -491,7 +495,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
             <button
               data-testid="info-view-map"
               onClick={() => {
-                onClose();
+                closeNow();
                 navigate(`/map?lat=${item.lat}&lng=${item.lng}&id=${item.id}`);
               }}
               className="btn-pill-cozy gap-2 px-4 py-2 text-sm"
@@ -510,7 +514,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
                 });
                 if (ok) {
                   onDelete(item.id);
-                  onClose();
+                  closeNow();
                 }
               }}
               title="Remove from garage"
@@ -701,7 +705,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
                   key={r.id}
                   data-testid={`vehicle-route-${r.id}`}
                   onClick={() => {
-                    onClose();
+                    closeNow();
                     openRoute(r.id, { from: "/garage?tab=routes" });
                   }}
                   className="flex items-center justify-between gap-3 rounded-xl border-2 border-border bg-card px-4 py-3 text-left transition-transform hover:-translate-y-0.5"
