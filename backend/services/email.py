@@ -156,10 +156,25 @@ def fire_email(*args, **kwargs):
 # worker with retries + exponential backoff, so a worker restart never drops a
 # verification/reset/welcome/alert email. Each doc is claimed atomically, so
 # delivery is safe (no double-send) across multiple workers/replicas.
+# Reserved domains (RFC 2606/6761) can never receive mail; test accounts use them.
+_RESERVED_DOMAINS = ("example.com", "example.org", "example.net")
+_RESERVED_TLDS = (".test", ".example", ".invalid", ".localhost")
+
+
+def _undeliverable(addr) -> bool:
+    domain = str(addr or "").rsplit("@", 1)[-1].strip().lower().rstrip(">")
+    return domain in _RESERVED_DOMAINS or domain.endswith(_RESERVED_TLDS) or domain == "localhost"
+
+
 async def enqueue_email(to, subject: str, html: str, text: str = None,
                         reply_to: str = None, headers: dict = None,
                         max_attempts: int = 6, expires_in_sec: int = None) -> bool:
     from core.db import db
+    recipients = to if isinstance(to, (list, tuple)) else [to]
+    if recipients and all(_undeliverable(r) for r in recipients):
+        # Skip test-account mail: Resend rejects it, which would read as a provider failure.
+        logger.info("skipping email to reserved test domain: %s", subject)
+        return True
     now = datetime.now(timezone.utc)
     try:
         await db.email_outbox.insert_one({

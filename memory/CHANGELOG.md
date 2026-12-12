@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-11 — Stop false "Resend degraded" alerts on preview
+- Cause: test accounts (@example.com) get "New sign-in" emails; Resend rejects reserved domains -> failed outbox rows -> heartbeat marked Resend degraded -> OPS alert emails.
+- services/email.enqueue_email skips recipients on reserved domains (example.com/.org/.net, *.test, *.example, *.invalid, *.localhost) — returns True, nothing queued.
+- integrations_health._check_resend ignores failed rows addressed to those domains. Preview Resend now "ok".
+
 ## 2026-12-11 — Dependency security: mongodb (dev) 7.5.0 -> 7.10.0
 - OSV report: only vulnerable package was frontend devDependency `mongodb` (used only by e2e/helpers/db.js): GHSA-qmhq-mh7j-xr7c (critical, fixed 7.8.0), GHSA-77w5-j825-v4qm (high, 7.8.0), GHSA-c5cf-gf4q-92vj (moderate, 7.9.0). Upgraded via yarn to ^7.10.0. Report now 0 vulnerable (Python 154, Node 82). Outdated-but-not-vulnerable packages intentionally left.
 

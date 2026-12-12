@@ -7,6 +7,7 @@ alert the moment any provider goes down/degraded — so an outage pages you inst
 of only surfacing when a user hits it.
 """
 import asyncio
+import re
 import time as _time
 import logging
 from datetime import datetime, timezone, timedelta
@@ -77,7 +78,10 @@ async def _check_resend():
     # historical failures don't keep the provider perpetually "degraded".
     recent = datetime.now(timezone.utc) - timedelta(hours=6)
     sent_total = await db.email_outbox.count_documents({"status": "sent"})
-    failed_recent = await db.email_outbox.count_documents({"status": "failed", "created_at": {"$gte": recent}})
+    # Ignore failures to reserved test domains (e.g. @example.com test accounts) — not a provider problem.
+    real_to = {"$not": re.compile(r"@(example\.(com|org|net)|localhost|[^@]*\.(test|example|invalid|localhost))>?$", re.I)}
+    failed_recent = await db.email_outbox.count_documents(
+        {"status": "failed", "created_at": {"$gte": recent}, "to": real_to})
     sent_recent = await db.email_outbox.count_documents({"status": "sent", "created_at": {"$gte": recent}})
     queued = await db.email_outbox.count_documents({"status": {"$in": ["queued", "sending"]}})
     detail = f"from {cfg.RESEND_FROM} · {sent_recent} sent/6h · {failed_recent} failed/6h · {queued} pending"
