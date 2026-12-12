@@ -634,8 +634,8 @@ export default function FeedPage() {
         data-testid="feed-sticky-controls"
         className="sticky top-[var(--app-header-h)] z-30 -mx-4 mb-6 border-b-2 border-border/60 bg-background/95 px-4 py-3 backdrop-blur-md sm:-mx-8 sm:px-8"
       >
-        <div className="flex w-full flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-col gap-2 lg:flex-row lg:items-center">
+          <div className="contents">
             <CategoryToggle
               value={category}
               onChange={setCategory}
@@ -643,7 +643,8 @@ export default function FeedPage() {
               options={CATEGORY_OPTIONS}
             />
           </div>
-          <div className="w-full">
+          <div data-testid="feed-search-filter-row" className="flex w-full flex-col gap-2 sm:flex-row sm:items-center lg:w-auto lg:flex-1">
+          <div className="w-full min-w-0 sm:flex-1 lg:max-w-xs">
             {category === "vehicles" ? (
               <SearchBox
                 value={search}
@@ -692,6 +693,7 @@ export default function FeedPage() {
                 sections={feedEventSections}
               />
             )}
+          </div>
           </div>
         </div>
       </div>
