@@ -188,7 +188,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling, dr
               data-testid="draft-cancel-btn"
               onClick={onDraftCancel}
               disabled={disabled}
-              className="flex items-center gap-2 rounded-full border-2 border-border px-4 py-2 font-fredoka text-sm font-semibold text-muted-foreground transition-colors hover:border-destructive hover:text-destructive disabled:opacity-60"
+              className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-60"
             >
               <X className="h-4 w-4" /> Cancel
             </button>
@@ -197,7 +197,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling, dr
               data-testid="draft-save-btn"
               onClick={onDraftSave}
               disabled={disabled}
-              className="btn-primary-cozy flex items-center gap-2 px-5 py-2 text-sm disabled:opacity-60"
+              className="btn-primary-cozy flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-60"
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Save
             </button>
