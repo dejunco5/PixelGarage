@@ -72,7 +72,7 @@ Endpoint counts from a 2026-12-12 grep (scale only).
 
 | File | Endpoints | Area |
 |---|---|---|
-| `admin.py` | 45 | System health, storage/DB gauges, dependency report, integrations, launch checklist, users/moderation, inbox, IP blocks, ops events |
+| `admin.py` | 42 | System health, storage/DB gauges, dependency report, integrations, users/moderation, inbox, IP blocks, ops events |
 | `admin_news.py` | 5 | News source management |
 | `auth.py` | 21 | Register/login/logout, guest session, email verify, password reset, MFA, CSRF token echo (`/auth/session`, `/auth/me`) |
 | `avatars.py` | 2 | Unlocked avatar sync |
@@ -148,7 +148,7 @@ App (guests get a read-only demo session): `/home`, `/capture` (`/scan`), `/gara
 
 | Folder | Contents |
 |---|---|
-| `pages/` | One file per route; `pages/admin/` tabs (Overview, Users, Reports, Inbox, Security, System + KeyGenerator, Dependencies, Launch, News sources, Holidays, Style prompts) |
+| `pages/` | One file per route; `pages/admin/` tabs (Overview, Users, Reports, Inbox, Holidays, News sources, What's New, Security, System + KeyGenerator, Dependencies) |
 | `components/` | ~118 feature components (flat) + `ui/` (46 shadcn primitives, treat as vendored) + `legal/` |
 | `context/` | Auth, Theme (`appliedTheme`), Settings, Confirm, Route/Event drawers, Reactions, SignupPrompt |
 | `lib/` | Domain helpers: `api`, `frames` (`FRAME_CLASS`), `themes`, `social` (social links, currently empty), `share`, `rarity`, `badges`, `vehicleTypes`, `routeUtils`, `mapUtils`, … |
@@ -188,7 +188,7 @@ Indexes are declared in `server.py` startup. Collections in use (2026-12-12):
 `security_settings`, `blocked_ips`, `ai_rate_events`, `geo_rate_events`,
 `support_rate_events`, `forgot_pw_rate_events`, `resend_verify_rate_events`,
 `ops_events`, `integration_health_state`, `dep_vuln_seen`, `dep_report_state`,
-`launch_checklist`, `spotlight_state`, `whats_new`.
+`launch_checklist` (unused since 2026-12-12), `spotlight_state`, `whats_new`.
 
 Notable fields: `car_records.spot_sort_at` (spotted_at else created_at; set by CarRecord validator, backfilled at startup; drives the Newest/Oldest spotted sorts), `car_records.art_style`, `sprite_image`, `sprite_prev`/`art_style_prev`
 (during a redraw), 2dsphere `geo` + text index; `users.avatar_frame`,

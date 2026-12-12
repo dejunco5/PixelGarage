@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  Users, UserPlus, Inbox, Flag, ShieldAlert, Package, Rocket, Server,
+  Users, UserPlus, Inbox, Flag, ShieldAlert, Package, Server,
   AlertTriangle, Info, CheckCircle2, ArrowRight, Loader2,
 } from "lucide-react";
 import api from "@/lib/api";
@@ -31,7 +31,6 @@ export default function OverviewTab({ onNavigate = () => {} }) {
         ["security", api.get("/admin/security-events?limit=1")],
         ["blockedIps", api.get("/admin/security/blocked-ips")],
         ["deps", api.get("/admin/dependencies")],
-        ["launch", api.get("/admin/launch-checklist")],
       ];
       const results = await Promise.allSettled(specs.map(([, p]) => p));
       if (!alive) return;
@@ -45,14 +44,12 @@ export default function OverviewTab({ onNavigate = () => {} }) {
 
   if (loading) return <div className="flex h-40 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
 
-  const { counts, userStats, health, security, blockedIps: blockedIpsResp, deps, launch } = data;
+  const { counts, userStats, health, security, blockedIps: blockedIpsResp, deps } = data;
   const blockedIps = blockedIpsResp?.blocked || [];
 
   const inboxUnread = counts ? counts.dmca + counts.contact + counts.bug : null;
   const openReports = counts ? counts.reports : null;
   const totalVulns = deps ? deps.summary.python.vulnerable + deps.summary.node.vulnerable : null;
-  const launchRemaining = launch ? launch.total - launch.done : null;
-  const launchPct = launch && launch.total ? Math.round((launch.done / launch.total) * 100) : null;
   const lockouts = security?.summary?.login_lockout || 0;
 
   const criticalEvents = health ? health.ops_events.filter((e) => e.severity === "critical") : [];
@@ -75,7 +72,6 @@ export default function OverviewTab({ onNavigate = () => {} }) {
   if (lockouts > 0) alerts.push({ id: "lockouts", tone: "warning", tab: "security", text: `${lockouts} account lockout${lockouts > 1 ? "s" : ""} recorded` });
   if (inboxUnread > 0) alerts.push({ id: "inbox", tone: "muted", tab: "inbox", text: `${inboxUnread} unread inbox item${inboxUnread > 1 ? "s" : ""}` });
   if (openReports > 0) alerts.push({ id: "reports", tone: "muted", tab: "reports", text: `${openReports} open content report${openReports > 1 ? "s" : ""}` });
-  if (launchRemaining > 0) alerts.push({ id: "launch", tone: "muted", tab: "launch", text: `${launchRemaining} launch checklist item${launchRemaining > 1 ? "s" : ""} remaining` });
 
   return (
     <div data-testid="admin-overview-panel">
@@ -86,7 +82,6 @@ export default function OverviewTab({ onNavigate = () => {} }) {
         <StatCard testid="admin-overview-reports" Icon={Flag} label="Open reports" value={openReports} onClick={() => onNavigate("reports")} />
         <StatCard testid="admin-overview-security" Icon={ShieldAlert} label="Security alerts" value={lockouts + blockedIps.length} onClick={() => onNavigate("security")} />
         <StatCard testid="admin-overview-deps" Icon={Package} label="Dependency vulns" value={totalVulns} onClick={() => onNavigate("deps")} />
-        <StatCard testid="admin-overview-launch" Icon={Rocket} label="Launch progress" value={launchPct != null ? `${launchPct}%` : undefined} onClick={() => onNavigate("launch")} />
         <StatCard testid="admin-overview-system" Icon={Server} label="System status" value={systemStatusLabel} onClick={() => onNavigate("system")} />
       </div>
 

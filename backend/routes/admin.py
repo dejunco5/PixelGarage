@@ -14,31 +14,6 @@ from holidays import holiday_calendar, coverage_status, active_holiday
 router = APIRouter()
 
 
-@router.get("/admin/style-prompt-preview")
-async def style_prompt_preview(style: str = "pixel_art", bg_mode: str = "default",
-                               has_plate: bool = True, _: dict = Depends(require_admin)):
-    """Owner/admin tool: return the EXACT per-style artwork prompt that would be
-    sent to the image model (for a sample vehicle). No image is generated and no
-    Gemini credits are spent — this just assembles and returns the prompt text."""
-    from services.ai import build_sprite_prompt
-    from services.styles import STYLES, resolve_style, normalize_style_id
-    sid = normalize_style_id(style)
-    sample = {"vehicle_type": "Car", "year": "1994", "color": "classic red", "make": "Mazda", "model": "MX-5 Miata"}
-    bg = {"mode": "photo"} if bg_mode == "photo" else {"mode": "default"}
-    prompt, system = build_sprite_prompt(
-        sample, bg, style=sid, has_plate=has_plate,
-        has_logo_image=(has_plate and sid == "pixel_art"),
-    )
-    _ = resolve_style(sid)
-    return {
-        "style": sid,
-        "styles": [{"id": s["id"], "label": s["label"]} for s in STYLES.values()],
-        "system": system,
-        "prompt": prompt,
-        "sample_vehicle": f"{sample['year']} {sample['make']} {sample['model']}",
-    }
-
-
 @router.get("/admin/system-health")
 async def system_health(_: dict = Depends(require_admin)):
     """Operational snapshot for the admin System panel: Redis, DB pool/ping,
@@ -211,66 +186,6 @@ async def integrations_health(_: dict = Depends(require_admin)):
     from services.integrations_health import check_all
     results = await check_all()
     return {"integrations": results, "checked_at": datetime.now(timezone.utc).isoformat()}
-
-
-# --- Launch readiness checklist (admin System panel) -------------------------
-# Canonical, server-owned go-live steps. Done-state is persisted per item in
-# `launch_checklist`; the item list itself lives here so it can't be tampered
-# with from the client.
-LAUNCH_CHECKLIST = [
-    {"id": "env_secret_key", "group": "Config & env", "label": "SECRET_KEY set (strong, stable)"},
-    {"id": "env_cors", "group": "Config & env", "label": "CORS_ORIGINS set to the real domain(s), no localhost"},
-    {"id": "env_app_url", "group": "Config & env", "label": "APP_URL set to https://artgarage.app"},
-    {"id": "env_redis", "group": "Config & env", "label": "REDIS_URL set (shared cache, AI limiter, rate limiting)"},
-    {"id": "env_vapid", "group": "Config & env", "label": "VAPID keys set and kept stable (changing invalidates push subs)"},
-    {"id": "env_bootstrap_admin", "group": "Config & env", "label": "BOOTSTRAP_ADMIN_EMAIL set so you retain Owner/admin access"},
-    {"id": "sec_proxy_hops", "group": "Security & infra", "label": "TRUSTED_PROXY_HOPS validated post-deploy (Security panel shows real client IP)"},
-    {"id": "sec_media_cdn", "group": "Security & infra", "label": "/api/media confirmed edge-cached in production (immutable headers honored)"},
-    {"id": "sec_resend_domain", "group": "Security & infra", "label": "Resend sending domain verified (SPF/DKIM) — emails land in inbox"},
-    {"id": "storage_quota", "group": "Security & infra", "label": "Cloudflare R2 connected (gauge set to the 10 GB free tier); ask support@emergent.sh for the production database limit and set DB_QUOTA_MB"},
-    {"id": "ops_webhook_monitor", "group": "Ops & legal", "label": "Monitoring in place: email-failure and integration-down alerts reach info@artgarage.app"},
-    {"id": "legal_terms", "group": "Ops & legal", "label": "Terms & Privacy reviewed (individual operator, 18+, Pennsylvania law, $25 cap, Emergent listed)"},
-    {"id": "smoke_test", "group": "Ops & legal", "label": "Post-deploy smoke test passed (register → verify → add Gemini key → scan → sprite or photo card)"},
-]
-
-_LAUNCH_IDS = {it["id"] for it in LAUNCH_CHECKLIST}
-
-
-class LaunchToggle(BaseModel):
-    item_id: str
-    done: bool
-
-
-@router.get("/admin/launch-checklist")
-async def get_launch_checklist(_: dict = Depends(require_admin)):
-    state = {}
-    async for r in db.launch_checklist.find({}):
-        state[r.get("item_id")] = r
-    items = []
-    for it in LAUNCH_CHECKLIST:
-        s = state.get(it["id"]) or {}
-        items.append({
-            **it,
-            "done": bool(s.get("done", False)),
-            "updated_at": s["updated_at"].isoformat() if hasattr(s.get("updated_at"), "isoformat") else None,
-            "updated_by": s.get("updated_by"),
-        })
-    done_count = sum(1 for i in items if i["done"])
-    return {"items": items, "total": len(items), "done": done_count}
-
-
-@router.post("/admin/launch-checklist/toggle")
-async def toggle_launch_checklist(body: LaunchToggle, admin: dict = Depends(require_admin)):
-    if body.item_id not in _LAUNCH_IDS:
-        raise HTTPException(status_code=400, detail="Unknown checklist item.")
-    from datetime import datetime, timezone
-    await db.launch_checklist.update_one(
-        {"item_id": body.item_id},
-        {"$set": {"done": body.done, "updated_at": datetime.now(timezone.utc),
-                  "updated_by": admin.get("email")}},
-        upsert=True,
-    )
-    return {"ok": True}
 
 
 def _outbox_row(d: dict) -> dict:

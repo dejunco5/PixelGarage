@@ -14,8 +14,6 @@ import NewsSourcesTab from "./admin/NewsSourcesTab";
 import SecurityTab from "./admin/SecurityTab";
 import SystemTab from "./admin/SystemTab";
 import DependenciesTab from "./admin/DependenciesTab";
-import LaunchTab from "./admin/LaunchTab";
-import StylePromptTab from "./admin/StylePromptTab";
 import WhatsNewTab from "./admin/WhatsNewTab";
 
 const TAB_COMPONENTS = {
@@ -28,8 +26,6 @@ const TAB_COMPONENTS = {
   security: SecurityTab,
   system: SystemTab,
   deps: DependenciesTab,
-  launch: LaunchTab,
-  "art-styles": StylePromptTab,
   "whats-new": WhatsNewTab,
 };
 
