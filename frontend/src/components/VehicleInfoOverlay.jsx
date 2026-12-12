@@ -441,7 +441,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
         {(flags?.rarity || (flags && (flags.rarest || flags.top_liked))) && (
           <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="info-rarity">
             {flags?.rarity && (
-              <RarityBadge rarity={flags.rarity} explain size="md" testid="info-rarity-badge" />
+              <RarityBadge rarity={flags.rarity} size="md" testid="info-rarity-badge" />
             )}
             {flags && (flags.rarest || flags.top_liked) && (
               <SpotlightPills rarest={flags.rarest} topLiked={flags.top_liked} rarestRank={flags.rarest_rank} lovedRank={flags.loved_rank} vehicleId={item.id} testidPrefix="info" onNavigate={closeNow} />

@@ -20,7 +20,7 @@ export default function RarestFindCard({ vehicle, className = "", testid = "rare
           {name || "Mystery ride"}
         </p>
         <div className="mt-1.5">
-          <RarityBadge rarity={vehicle.rarity} explain size="sm" testid={`${testid}-badge`} />
+          <RarityBadge rarity={vehicle.rarity} size="sm" testid={`${testid}-badge`} />
         </div>
         {vehicle.rarity.reason && (
           <p className="mt-1.5 font-nunito text-xs leading-snug text-muted-foreground">{vehicle.rarity.reason}</p>
