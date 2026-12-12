@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-11 — Dependency security: mongodb (dev) 7.5.0 -> 7.10.0
+- OSV report: only vulnerable package was frontend devDependency `mongodb` (used only by e2e/helpers/db.js): GHSA-qmhq-mh7j-xr7c (critical, fixed 7.8.0), GHSA-77w5-j825-v4qm (high, 7.8.0), GHSA-c5cf-gf4q-92vj (moderate, 7.9.0). Upgraded via yarn to ^7.10.0. Report now 0 vulnerable (Python 154, Node 82). Outdated-but-not-vulnerable packages intentionally left.
+
 ## 2026-12-11 — "Garage Script" replaces Aurebesh wording (option 1, words only)
 - styles.GARAGE_SCRIPT: original square-cell glyphs (2-5 strokes: bars, one angled cut/hook, <=1 dot/notch), must NOT reproduce or closely resemble real hanzi/kanji/kana/hangul, Latin letters/numerals, or any existing fictional alphabet. Used by all five Technical looks; every "Aurebesh"/"Star Wars" mention removed. No reference image (owner declined the extra AI cost).
 
