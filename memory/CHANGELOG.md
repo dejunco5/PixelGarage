@@ -178,7 +178,7 @@
 - NavigationManager: /support, /terms and /confirm-email-change open directly on a fresh browser session (no forced /home redirect).
 - Redis (shared by preview + production) is now namespaced per environment: every cache/rate-gate/semaphore key is prefixed with `<APP_URL host>|<DB_NAME>:` (core/cache.py `_ns`), so preview data can't leak into production caches.
 - server.py: `news_sources_id` unique index is created BEFORE seeding default sources, so two instances booting on an empty Atlas DB can't create duplicates.
-- Production DB: user sets MONGO_URL + DB_NAME in Manage -> Secrets -> System keys (Pro plan, Atlas allowlist Emergent egress IPs), then redeploys.
+- Production DB: user sets MONGO_URL + DB_NAME in Manage -> Secrets -> System keys (no Pro plan needed — owner connected Atlas without one; Atlas allowlist Emergent egress IPs), then redeploys.
 
 ## 2026-12-11 — Website domain moved to artgarage.app (production only)
 - APP_URL is now a secret with separate slots: preview = Emergent preview URL, live = https://artgarage.app. Code default APP_URL -> https://artgarage.app.
