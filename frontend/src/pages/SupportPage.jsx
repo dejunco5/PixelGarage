@@ -1,13 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
-  LifeBuoy, ShieldAlert, MessageSquare, Bug, Sparkles, CheckCircle2, Loader2, ChevronRight, Megaphone,
+  LifeBuoy, ShieldAlert, MessageSquare, Bug, Sparkles, CheckCircle2, Loader2, ChevronRight, Megaphone, Gem,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import api from "@/lib/api";
 import { ResponsiveModal } from "@/components/ResponsiveModal";
 import { collectBugContext } from "@/lib/bugContext";
 import PageHeader from "@/components/PageHeader";
+import RarityLadder from "@/components/RarityLadder";
 
 const SUPPORT_EMAIL = "info@artgarage.app";
 
@@ -89,6 +90,10 @@ const clearRetryKey = (form) => { delete _retryKeys[form]; };
 export default function SupportPage() {
   const [openModal, setOpenModal] = useState(null); // 'contact' | 'bug' | 'dmca' | null
   const navigate = useNavigate();
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [hash]);
 
   const [contact, setContact] = useState(EMPTY_CONTACT);
   const [contactBusy, setContactBusy] = useState(false);
@@ -220,6 +225,34 @@ export default function SupportPage() {
           onClick={() => setOpenModal("dmca")}
         />
       </div>
+
+      {/* Rarity guide */}
+      <section
+        id="rarity"
+        data-testid="support-rarity-guide"
+        className="mb-4 scroll-mt-24 rounded-2xl border-2 border-b-4 border-border bg-card p-5"
+      >
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+            <Gem className="h-5 w-5" />
+          </span>
+          <div>
+            <h2 className="font-fredoka text-lg font-semibold text-foreground">How rarity works</h2>
+            <p className="mt-1 font-nunito text-sm leading-relaxed text-muted-foreground">
+              When a vehicle is identified, AI scores how rare and collectible it is in the real world, from 0 to
+              100 — weighing how many were made, limited editions, enthusiast appeal and collector value. It's
+              about the vehicle itself, not how often it's spotted in Art Garage. Tap any rarity pill to see a
+              vehicle's score and the reason behind it.
+            </p>
+          </div>
+        </div>
+        <div className="mt-4">
+          <RarityLadder testid="support-rarity-ladder" />
+        </div>
+        <p className="mt-3 font-nunito text-xs leading-relaxed text-muted-foreground">
+          Bonus XP is added for each vehicle in your garage. Diecast models don't get a rarity level.
+        </p>
+      </section>
 
       {/* Fan-art positioning */}
       <div
