@@ -81,7 +81,7 @@ Endpoint counts from a 2026-12-12 grep (scale only).
 | `encyclopedia.py` | 5 | Vehicle encyclopedia entries |
 | `events.py` | 10 | Meetups CRUD, map, ICS, check-ins |
 | `garage.py` | 19 | Own collection, notes/details, artwork render/redraw/cancel (keeps previous art until success); `parse_render_opts` shared option validation/moderation |
-| `whats_new.py` | 7 | What's New patch notes: public list; admin drafts (AI with admin's own Gemini key, reads memory/CHANGELOG.md since last release), edit, publish → app_update notifications |
+| `whats_new.py` | 9 | What's New patch notes: public list; admin drafts (AI with admin's own Gemini key, reads memory/CHANGELOG.md since last release), edit, publish (auto version: New → minor, else patch) → app_update notifications; unseen/seen for the one-time `components/WhatsNewPopup.jsx` |
 | `sprite_drafts.py` | 5 | Private draft renders for the garage render screen: start/poll/cancel/save/discard (`sprite_draft`, `draft_*` fields, hidden from feed/map/public scan) |
 | `geo.py` | 2 | Reverse geocode + place search |
 | `hunts.py`, `spotlights.py`, `vehicle.py`, `media.py`, `news.py` | 1 each | Seasonal hunt, spotlight, vehicle info, media serving, news feed |

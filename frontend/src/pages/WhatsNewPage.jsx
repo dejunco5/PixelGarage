@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Sparkles, Wrench, Rocket, Loader2 } from "lucide-react";
 import api from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
+import { useAuth } from "@/context/AuthContext";
 
 export const KIND_META = {
   new: { label: "New", Icon: Rocket, cls: "bg-primary/15 text-primary border-primary/40" },
@@ -13,7 +14,9 @@ const fmt = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { year: 
 
 export const NoteCard = ({ note, testid }) => (
   <article data-testid={testid} className="card-cozy p-6">
-    <p className="font-vt323 text-sm uppercase tracking-widest text-muted-foreground">{fmt(note.published_at) || "Draft"}</p>
+    <p className="font-vt323 text-sm uppercase tracking-widest text-muted-foreground">
+      {note.version ? `Version ${note.version} · ` : ""}{fmt(note.published_at) || "Draft"}
+    </p>
     <h2 className="mt-1 font-fredoka text-xl font-bold text-foreground">{note.title}</h2>
     {note.summary && <p className="mt-2 font-nunito text-sm text-muted-foreground">{note.summary}</p>}
     {note.items?.length > 0 && (
@@ -35,10 +38,12 @@ export const NoteCard = ({ note, testid }) => (
 );
 
 export default function WhatsNewPage() {
+  const { user } = useAuth();
   const [notes, setNotes] = useState(null);
   useEffect(() => {
     api.get("/whats-new").then(({ data }) => setNotes(data)).catch(() => setNotes([]));
-  }, []);
+    if (user?.user_id && !user.is_guest) api.post("/whats-new/seen").catch(() => {});
+  }, [user?.user_id, user?.is_guest]);
   return (
     <div data-testid="whats-new-page" className="mx-auto max-w-2xl">
       <PageHeader icon={Sparkles} title="What's New" subtitle="The latest updates and improvements to Art Garage." testid="whats-new-header" />

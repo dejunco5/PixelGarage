@@ -31,6 +31,7 @@ import SharePage from "@/pages/SharePage";
 import GarageSharePage from "@/pages/GarageSharePage";
 import SupportPage from "@/pages/SupportPage";
 import WhatsNewPage from "@/pages/WhatsNewPage";
+import WhatsNewPopup from "@/components/WhatsNewPopup";
 import NotFoundPage from "@/pages/NotFoundPage";
 import AdminPage from "@/pages/AdminPage";
 import ConsentBanner from "@/components/ConsentBanner";
@@ -148,6 +149,7 @@ function App() {
                       <NavigationManager />
                       <AppRouter />
                       <ConsentBanner />
+                      <WhatsNewPopup />
                       </EventDrawerProvider>
                     </RouteDrawerProvider>
                   </ReactionsProvider>

@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 
 from core.config import GOOGLE_TEXT_MODEL
 from core.db import db
-from core.deps import require_admin
+from core.deps import current_user, require_admin
 from services.byok import decrypt_user_key
 from services.gemini_client import generate_text
 from services.notifications import notify
@@ -45,7 +45,18 @@ class DraftRequest(BaseModel):
 
 def _public(doc: dict) -> dict:
     return {k: doc.get(k) for k in ("id", "title", "summary", "items", "status", "created_at",
-                                    "updated_at", "published_at")}
+                                    "updated_at", "published_at", "version")}
+
+
+def _next_version(last: Optional[str], items: list) -> str:
+    """1.0.0 first; any 'new' item bumps minor, otherwise patch."""
+    try:
+        major, minor, patch = (int(x) for x in (last or "").split("."))
+    except ValueError:
+        return "1.0.0"
+    if any(i.get("kind") == "new" for i in items or []):
+        return f"{major}.{minor + 1}.0"
+    return f"{major}.{minor}.{patch + 1}"
 
 
 async def _since_date() -> str:
@@ -76,6 +87,27 @@ def _changelog_since(since: str) -> str:
 async def list_published():
     docs = await db.whats_new.find({"status": "published"}, {"_id": 0}).sort("published_at", -1).to_list(100)
     return [_public(d) for d in docs]
+
+
+@router.get("/whats-new/unseen")
+async def latest_unseen(user: dict = Depends(current_user)):
+    """Newest release this member hasn't seen (only releases after they joined)."""
+    if user.get("is_guest"):
+        return {"note": None}
+    seen = user.get("whats_new_seen_at") or user.get("created_at") or ""
+    doc = await db.whats_new.find_one({"status": "published", "published_at": {"$gt": seen}}, {"_id": 0},
+                                      sort=[("published_at", -1)])
+    return {"note": _public(doc) if doc else None}
+
+
+@router.post("/whats-new/seen")
+async def mark_seen(user: dict = Depends(current_user)):
+    if user.get("is_guest"):
+        return {"status": "ok"}
+    last = await db.whats_new.find_one({"status": "published"}, {"published_at": 1}, sort=[("published_at", -1)])
+    if last:
+        await db.users.update_one({"user_id": user["user_id"]}, {"$max": {"whats_new_seen_at": last["published_at"]}})
+    return {"status": "ok"}
 
 
 @router.get("/admin/whats-new")
@@ -113,7 +145,7 @@ async def _notify_everyone(note: dict):
     body = note.get("summary") or "See what's changed in Art Garage."
     async for u in db.users.find({"is_guest": {"$ne": True}, "deleted": {"$ne": True}}, {"user_id": 1}):
         try:
-            await notify(u["user_id"], "app_update", f"What's new: {note['title']}", body[:180], "Sparkles",
+            await notify(u["user_id"], "app_update", f"What's new in {note.get('version', '')}: {note['title']}".replace(" in :", ":"), body[:180], "Sparkles",
                          link="/whats-new", dedupe_key=f"whatsnew:{note['id']}")
         except Exception as e:  # noqa: BLE001 — one failed user must not stop the rest
             log.warning("whats-new notify failed for %s: %s", u.get("user_id"), e)
@@ -122,8 +154,15 @@ async def _notify_everyone(note: dict):
 @router.post("/admin/whats-new/{note_id}/publish")
 async def publish_note(note_id: str, _: dict = Depends(require_admin)):
     now = datetime.now(timezone.utc).isoformat()
+    draft = await db.whats_new.find_one({"id": note_id, "status": "draft"}, {"items": 1})
+    if not draft:
+        raise HTTPException(status_code=409, detail="This note is already published or doesn't exist.")
+    last = await db.whats_new.find_one({"status": "published", "version": {"$exists": True}}, {"version": 1},
+                                       sort=[("published_at", -1)])
+    version = _next_version((last or {}).get("version"), draft.get("items"))
     res = await db.whats_new.update_one({"id": note_id, "status": "draft"},
-                                        {"$set": {"status": "published", "published_at": now, "updated_at": now}})
+                                        {"$set": {"status": "published", "published_at": now, "updated_at": now,
+                                                  "version": version}})
     if not res.modified_count:
         raise HTTPException(status_code=409, detail="This note is already published or doesn't exist.")
     note = await db.whats_new.find_one({"id": note_id}, {"_id": 0})

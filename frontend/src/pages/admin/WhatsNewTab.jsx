@@ -140,7 +140,7 @@ export default function WhatsNewTab() {
           <div key={n.id} className="flex items-center justify-between gap-3 rounded-xl border-2 border-border bg-card px-4 py-3">
             <div className="min-w-0">
               <p className="truncate font-fredoka text-sm font-semibold text-foreground">{n.title}</p>
-              <p className="font-vt323 text-xs uppercase tracking-widest text-muted-foreground">{n.status === "published" ? `Published ${n.published_at?.slice(0, 10)}` : "Draft"}</p>
+              <p className="font-vt323 text-xs uppercase tracking-widest text-muted-foreground">{n.status === "published" ? `v${n.version || "—"} · Published ${n.published_at?.slice(0, 10)}` : "Draft — version is set automatically on publish"}</p>
             </div>
             {n.status === "draft" && (
               <div className="flex shrink-0 gap-2">
