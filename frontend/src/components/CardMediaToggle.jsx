@@ -1,32 +1,27 @@
 import { Image as ImageIcon, Boxes } from "lucide-react";
 
-// Compact per-card segmented toggle between the original photo and the sprite.
+// Compact round flip button between the artwork and the original photo.
+// Shows the icon of the view you'd switch TO.
 export default function CardMediaToggle({ mode, setMode, testid }) {
-  const opt = (val, Icon, label) => (
+  const showingArt = mode === "sprite";
+  const next = showingArt ? "photo" : "sprite";
+  const label = showingArt ? "Show photo" : "Show artwork";
+  const Icon = showingArt ? ImageIcon : Boxes;
+  return (
     <button
-      data-testid={`${testid}-${val}`}
+      type="button"
+      data-testid={testid}
+      data-mode={mode}
+      aria-label={label}
+      title={label}
       onClick={(e) => {
         e.stopPropagation();
-        setMode(val);
+        setMode(next);
       }}
-      title={label}
-      className={`flex h-7 items-center gap-1 rounded-full px-2.5 font-fredoka text-xs font-semibold transition-colors duration-150 ${
-        mode === val
-          ? "bg-primary text-primary-foreground"
-          : "text-foreground hover:bg-muted"
-      }`}
+      onKeyDown={(e) => e.stopPropagation()}
+      className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-border bg-card/90 text-foreground shadow-sm backdrop-blur-sm transition-transform duration-150 hover:scale-105 hover:bg-muted active:scale-95"
     >
-      <Icon className="h-3.5 w-3.5" /> {label}
+      <Icon className="h-4 w-4" />
     </button>
-  );
-
-  return (
-    <div
-      data-testid={testid}
-      className="flex items-center gap-0.5 rounded-full border-2 border-border bg-card/90 p-0.5 backdrop-blur-sm"
-    >
-      {opt("sprite", Boxes, "Artwork")}
-      {opt("photo", ImageIcon, "Photo")}
-    </div>
   );
 }
