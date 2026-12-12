@@ -1423,3 +1423,17 @@ input[type="date"]::-webkit-datetime-edit {
   width: 18px;
   height: 18px;
 }
+
+/* Artwork <-> photo flip (CardMediaToggle). Applied only after the member toggles. */
+@keyframes media-flip {
+    0% { transform: perspective(900px) rotateY(-90deg); opacity: 0.35; }
+    100% { transform: perspective(900px) rotateY(0deg); opacity: 1; }
+}
+.media-flip {
+    animation: media-flip 340ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    backface-visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+    .media-flip { animation: fade-in-flip 200ms ease-out both; }
+    @keyframes fade-in-flip { from { opacity: 0; } to { opacity: 1; } }
+}

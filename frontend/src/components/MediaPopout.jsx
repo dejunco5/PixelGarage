@@ -1,4 +1,5 @@
 import { FRAME_CLASS } from "@/lib/frames";
+import useFlipClass from "@/lib/useFlipClass";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { User } from "lucide-react";
@@ -22,6 +23,7 @@ export default function MediaPopout({ item, open, onClose, mode: modeProp, setMo
 
   const name = item ? `${item.make || ""} ${item.model || ""}`.trim() || "Vehicle" : "";
   const img = mediaUrl(mode === "sprite" && hasSprite ? item?.sprite_image : item?.original_image);
+  const flipCls = useFlipClass(mode);
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
@@ -40,10 +42,11 @@ export default function MediaPopout({ item, open, onClose, mode: modeProp, setMo
             <div className="relative overflow-hidden rounded-xl border-2 border-border bg-muted">
               {img && (
                 <img
+                  key={mode}
                   src={img}
                   alt={name}
                   data-testid="media-popout-image"
-                  className="max-h-[72vh] w-full object-contain"
+                  className={`max-h-[72vh] w-full object-contain ${flipCls}`}
                 />
               )}
               {mode === "sprite" && hasSprite && <SpriteVignette />}

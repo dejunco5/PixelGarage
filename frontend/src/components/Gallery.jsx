@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Trash2, MapPin, Key } from "lucide-react";
 import CardMediaToggle from "@/components/CardMediaToggle";
+import useFlipClass from "@/lib/useFlipClass";
 import SpriteVignette from "@/components/SpriteVignette";
 import SpotlightPills from "@/components/SpotlightPills";
 import RarityBadge from "@/components/RarityBadge";
@@ -23,6 +24,7 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
   );
   const [tilt, setTilt] = useState(hint);
   const src = mediaUrl(mode === "sprite" && hasSprite ? item.sprite_image : item.original_image);
+  const flipCls = useFlipClass(mode);
   const hasLoc = item.lat != null && item.lng != null;
   const colorLivery = formatColorLivery(item);
   const trimText = formatTrim(item);
@@ -74,7 +76,7 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
           key={mode}
           src={src}
           alt={`${item.make} ${item.model}`}
-          className="h-full w-full object-cover animate-in fade-in duration-300"
+          className={`h-full w-full object-cover ${flipCls}`}
         />
         {mode === "sprite" && hasSprite && <SpriteVignette testid={`gallery-vignette-${item.id}`} />}
         <ScannedTag item={item} className="absolute bottom-2 left-2" testid={`gallery-scanned-${item.id}`} />

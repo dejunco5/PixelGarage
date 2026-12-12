@@ -9,6 +9,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
 import ReportDialog from "@/components/ReportDialog";
 import CardMediaToggle from "@/components/CardMediaToggle";
+import useFlipClass from "@/lib/useFlipClass";
 import SpriteVignette from "@/components/SpriteVignette";
 import ReactionBar from "@/components/ReactionBar";
 import SpotlightPills from "@/components/SpotlightPills";
@@ -83,6 +84,7 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
     setFlipped((f) => !f);
   };
   const img = mediaUrl(mode === "sprite" && hasSprite ? item.sprite_image : item.original_image);
+  const flipCls = useFlipClass(mode);
 
   const hasLoc = item.lat != null && item.lng != null;
   const obscured = item.location_precision === "obscured";
@@ -175,7 +177,7 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
                 key={mode}
                 src={img}
                 alt={`${item.make} ${item.model}`}
-                className="h-full w-full object-cover animate-in fade-in duration-300"
+                className={`h-full w-full object-cover ${flipCls}`}
               />
             </button>
             {mode === "sprite" && hasSprite && <SpriteVignette testid={`feed-vignette-${item.id}`} />}

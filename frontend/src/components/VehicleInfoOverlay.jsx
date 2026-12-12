@@ -24,6 +24,7 @@ import { useRouteDrawer } from "@/context/RouteDrawerContext";
 import { useSettings } from "@/context/SettingsContext";
 import useOverlayMotion from "@/hooks/useOverlayMotion";
 import RenderSheet from "@/components/RenderSheet";
+import useFlipClass from "@/lib/useFlipClass";
 import { openDialog } from "@/lib/openDialog";
 
 function Spec({ label, value, testid, Icon, accent }) {
@@ -107,6 +108,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
   const hasSprite = Boolean(effectiveSprite);
   const [mode, setMode] = useState(hasSprite ? "sprite" : "photo");
   const [renderOpen, setRenderOpen] = useState(false);
+  const flipCls = useFlipClass(mode);
   const canRender = !hasSprite && !isGuest && Boolean(onSpriteSaved) && Boolean(item?.original_image) && item?.vehicle_type !== "None";
   const [info, setInfo] = useState(null); // null = loading
   const [blurb, setBlurb] = useState(null); // null = loading, "" = none, text = show
@@ -316,7 +318,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
             src={src}
             alt={`${item.make} ${item.model}`}
             data-testid="info-image"
-            className="max-h-[62vh] w-auto max-w-full rounded-xl object-contain animate-in fade-in duration-300"
+            className={`max-h-[62vh] w-auto max-w-full rounded-xl object-contain ${flipCls}`}
           />
           {mode === "sprite" && hasSprite && <SpriteVignette className="rounded-2xl" testid="info-vignette" />}
           {hasSprite && (
