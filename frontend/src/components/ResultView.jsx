@@ -30,6 +30,10 @@ const Stat = ({ label, value }) => (
   </div>
 );
 
+// Scans already celebrated this session, so returning to the details step doesn't re-fire.
+const celebratedScans = new Set();
+
+
 export default function ResultView({
   result,
   collecting,
@@ -69,7 +73,9 @@ export default function ResultView({
       reason: result.rarity_reason || null,
     };
     setRarity(r);
-    if (r.tier === "epic" || r.tier === "legendary") {
+    const key = result.id || `${result.make}|${result.model}|${result.rarity_score}`;
+    if ((r.tier === "epic" || r.tier === "legendary") && !celebratedScans.has(key)) {
+      celebratedScans.add(key);
       celebrate();
       toast.success(
         r.tier === "legendary" ? "Legendary find!" : "Epic find!",
@@ -81,7 +87,7 @@ export default function ResultView({
         }
       );
     }
-  }, [unknown, result.make, result.model, result.rarity_score, result.rarity_reason]);
+  }, [unknown, result.id, result.make, result.model, result.rarity_score, result.rarity_reason]);
   const spriteSrc = mediaUrl(result.sprite_image);
 
   return (
