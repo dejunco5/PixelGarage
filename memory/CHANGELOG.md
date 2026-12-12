@@ -3495,4 +3495,3 @@ Mirrored the scan progress screen for the render flow, with steps that show/hide
 - 2026-12-12: Garage vehicle info overlay: removed left/right swipe navigation; overlay locked to vertical scrolling (touch-pan-y, overflow-x hidden). Arrow buttons still navigate.
 - 2026-12-12: Garage vehicle info overlay is single-vehicle only: removed desktop + mobile prev/next arrows and ArrowLeft/ArrowRight keys (Escape still closes).
 - 2026-12-12: Garage info screen zooms open from the tapped card (clip-path) and shrinks back on X/Escape; swipe down from top closes it on touch devices (snaps back under 110px, flick >50px closes; ignores inputs/sliders; reduced-motion = fade). hooks/useOverlayMotion.js.
-- 2026-12-12: Garage info screen: X close button replaced by a top grab handle (swipe down on touch; tap/click closes on any device; Escape still closes).
