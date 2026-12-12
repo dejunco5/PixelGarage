@@ -461,7 +461,7 @@ export default function GaragePage() {
         data-testid="garage-sticky-controls"
         className="sticky top-[var(--app-header-h)] z-30 -mx-4 mb-6 border-b-2 border-border/60 bg-background/95 px-4 py-3 backdrop-blur-md sm:-mx-8 sm:px-8"
       >
-        <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="flex w-full flex-col gap-2 lg:flex-row lg:items-center">
         <CategoryToggle
           value={category}
           onChange={setCategory}
@@ -472,7 +472,8 @@ export default function GaragePage() {
             { id: "events", label: "Events", Icon: CalendarDays },
           ]}
         />
-        <div className="w-full sm:w-64">
+        <div data-testid="garage-search-filter-row" className="flex w-full flex-col gap-2 sm:flex-row sm:items-center lg:w-auto lg:flex-1">
+        <div className="w-full min-w-0 sm:flex-1 lg:max-w-xs">
           {isVehicleList ? (
             <SearchBox
               value={search}
@@ -512,7 +513,7 @@ export default function GaragePage() {
               type="button"
               data-testid="garage-types-btn"
               onClick={() => setTypesOpen(true)}
-              className="flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+              className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
             >
               <Shapes className="h-4 w-4 text-primary" /> Types
             </button>
@@ -530,6 +531,7 @@ export default function GaragePage() {
             sections={garageEventSections}
           />
         )}
+        </div>
         </div>
       </div>
 

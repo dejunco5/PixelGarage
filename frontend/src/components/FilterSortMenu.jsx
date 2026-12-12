@@ -48,7 +48,7 @@ export default function FilterSortMenu({ sections, activeCount = 0, testid = "fi
   const trigger = (
     <button
       data-testid={`${testid}-trigger`}
-      className="relative flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+      className="relative flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
     >
       <SlidersHorizontal className="h-4 w-4 text-primary" />
       Filter &amp; Sort

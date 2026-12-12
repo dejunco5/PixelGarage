@@ -3490,3 +3490,4 @@ Mirrored the scan progress screen for the render flow, with steps that show/hide
 
 ## 2026-12-12 — Docs refresh
 - Rewrote README (Art Garage overview, setup, Handoff & operations: read order, all env vars, encryption-key warning, tests, hosting needs, first-admin steps) and rebuilt CODE_ATLAS from the current tree. PRD: git rule corrected (owner saves direct to main) + standing docs-upkeep rule.
+- 2026-12-12: Garage toolbar layout fix for wide phones/tablets (tabs own row, search + Filter & Sort + Types row below until lg; button labels no-wrap).
