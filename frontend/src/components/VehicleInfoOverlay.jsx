@@ -125,7 +125,6 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
   const [traitDraft, setTraitDraft] = useState(item?.traits || []);
   const [savingTraits, setSavingTraits] = useState(false);
   const cache = useRef({});
-  const touchX = useRef(null);
 
   const prev = useCallback(() => setIndex((i) => (i - 1 + n) % n), [n]);
   const next = useCallback(() => setIndex((i) => (i + 1) % n), [n]);
@@ -263,15 +262,6 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
     (s) => !["body style", "body type", "bodystyle"].includes(String(s?.label || "").trim().toLowerCase())
   );
 
-  const onTouchStart = (e) => (touchX.current = e.touches[0].clientX);
-  const onTouchEnd = (e) => {
-    if (touchX.current == null) return;
-    const dx = e.changedTouches[0].clientX - touchX.current;
-    if (dx > 60) prev();
-    else if (dx < -60) next();
-    touchX.current = null;
-  };
-
   const noteDirty = noteText.trim() !== (item.notes || "").trim();
   const saveNote = async () => {
     setSavingNote(true);
@@ -319,9 +309,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
     <>
     <div
       data-testid="vehicle-info-overlay"
-      className="fixed inset-0 z-[2000] overflow-y-auto bg-background/95 backdrop-blur-sm animate-in fade-in duration-200"
-      onTouchStart={onTouchStart}
-      onTouchEnd={onTouchEnd}
+      className="fixed inset-0 z-[2000] touch-pan-y overflow-y-auto overflow-x-hidden overscroll-x-none bg-background/95 backdrop-blur-sm animate-in fade-in duration-200"
     >
       {/* Close */}
       <button

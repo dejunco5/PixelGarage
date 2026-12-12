@@ -3492,3 +3492,4 @@ Mirrored the scan progress screen for the render flow, with steps that show/hide
 - Rewrote README (Art Garage overview, setup, Handoff & operations: read order, all env vars, encryption-key warning, tests, hosting needs, first-admin steps) and rebuilt CODE_ATLAS from the current tree. PRD: git rule corrected (owner saves direct to main) + standing docs-upkeep rule.
 - 2026-12-12: Garage toolbar layout fix for wide phones/tablets (tabs own row, search + Filter & Sort + Types row below until lg; button labels no-wrap).
 - 2026-12-12: Community feed toolbar now matches Garage layout (tabs row, search + Filter & Sort row on sm–lg; single row on lg+).
+- 2026-12-12: Garage vehicle info overlay: removed left/right swipe navigation; overlay locked to vertical scrolling (touch-pan-y, overflow-x hidden). Arrow buttons still navigate.
