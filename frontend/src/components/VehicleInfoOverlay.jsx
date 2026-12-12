@@ -24,6 +24,7 @@ import { useRouteDrawer } from "@/context/RouteDrawerContext";
 import { useSettings } from "@/context/SettingsContext";
 import useOverlayMotion from "@/hooks/useOverlayMotion";
 import RenderSheet from "@/components/RenderSheet";
+import { openDialog } from "@/lib/openDialog";
 
 function Spec({ label, value, testid, Icon, accent }) {
   return (
@@ -217,7 +218,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && !openDialog()) onClose();
     };
     window.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";

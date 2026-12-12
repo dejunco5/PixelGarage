@@ -210,6 +210,7 @@ Notable fields: `car_records.art_style`, `sprite_image`, `sprite_prev`/`art_styl
 
 ## 6. Cross-cutting rules worth knowing before editing
 
+- Layer order (z-index): info overlay 2000, render screen 2300, shadcn dialogs/drawers 2600, popovers/menus/selects 2700, confirm dialog 3000. New full-screen layers must sit below 2600 or pop-ups opened from them hide behind. Escape handlers on custom overlays must check `lib/openDialog.js` first.
 - Guest writes are blocked in `demo_readonly` middleware; only `_GUEST_WRITE_ALLOW` bypasses it.
 - CSRF double-submit applies to cookie-authenticated requests.
 - Ownership: garage/route/event writes filter by `user_id`/`creator_id` (admins may moderate events/routes).

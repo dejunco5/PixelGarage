@@ -54,7 +54,7 @@ export default function RarityBadge({ rarity, showBlurb = false, size = "sm", te
         data-testid={`${id}-popover`}
         align="start"
         onClick={(e) => e.stopPropagation()}
-        className="z-[2500] w-60 rounded-xl border-2 border-border bg-card p-3 text-left shadow-xl"
+        className="z-[2700] w-60 rounded-xl border-2 border-border bg-card p-3 text-left shadow-xl"
       >
         {rarity.score != null && (
           <>

@@ -5,6 +5,7 @@ import api from "@/lib/api";
 import RenderStep from "@/components/RenderStep";
 import { getLastStyle } from "@/lib/bgRecents";
 import { spriteUrls } from "@/lib/spriteUrls";
+import { openDialog } from "@/lib/openDialog";
 
 // Full-screen render screen opened from the garage info overlay. Renders are a
 // private draft until Save; Cancel / Back / Escape discard it.
@@ -44,7 +45,7 @@ export default function RenderSheet({ item, onClose, onSpriteSaved }) {
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || openDialog()) return;
       e.stopImmediatePropagation();
       discard();
     };
