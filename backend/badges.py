@@ -589,27 +589,38 @@ def _event_badges(events_created, checkins):
 
 
 # Rarity-based badges — driven by each vehicle's AI real-world rarity rating.
-_add("rarity_legendary_1", "First Legend", "Collect a Legendary-rarity vehicle.", "Crown", "gold")
-_add("rarity_legendary_3", "Rarity Royalty", "Collect 3 Legendary-rarity vehicles.", "Crown", "diamond")
+_add("rarity_legendary_1", "First Legend", "Collect a Legendary-or-rarer vehicle.", "Crown", "gold")
+_add("rarity_legendary_3", "Rarity Royalty", "Collect 3 Legendary-or-rarer vehicles.", "Crown", "diamond")
 _add("rarity_epic_5", "Epic Collector", "Collect 5 Epic-or-rarer vehicles.", "Sparkles", "diamond")
-_add("rarity_only_one", "Treasure Hunter", "Collect an ultra-rare real-world vehicle (rated among the rarest).", "Gem", "gold")
+_add("rarity_only_one", "Treasure Hunter", "Collect a Mythic-rarity vehicle.", "Gem", "gold")
+_add("rarity_mythic_3", "Mythic Collector", "Collect 3 Mythic-rarity vehicles.", "Flame", "diamond")
+
+_MYTHIC = ("mythic",)
+_LEGENDARY_PLUS = ("legendary", "mythic")
+_EPIC_PLUS = ("epic", "legendary", "mythic")
+
+
+def _tier_count(rarities, tiers):
+    return sum(1 for r in (rarities or []) if r and r.get("tier") in tiers)
 
 
 def _rarity_badges(rarities):
     earned = set()
     if not rarities:
         return earned
-    legendary = sum(1 for r in rarities if r and r.get("tier") == "legendary")
-    epic_plus = sum(1 for r in rarities if r and r.get("tier") in ("epic", "legendary"))
-    ultra = any(r and (r.get("score") or 0) >= 95 for r in rarities)
+    legendary = _tier_count(rarities, _LEGENDARY_PLUS)
+    epic_plus = _tier_count(rarities, _EPIC_PLUS)
+    mythic = _tier_count(rarities, _MYTHIC)
     if legendary >= 1:
         earned.add("rarity_legendary_1")
     if legendary >= 3:
         earned.add("rarity_legendary_3")
     if epic_plus >= 5:
         earned.add("rarity_epic_5")
-    if ultra:
+    if mythic >= 1:
         earned.add("rarity_only_one")
+    if mythic >= 3:
+        earned.add("rarity_mythic_3")
     return earned
 
 
@@ -759,7 +770,7 @@ _PROGRESS_SPECS = {
     "host_1": ("events", 1), "host_5": ("events", 5), "host_10": ("events", 10),
     "checkin_1": ("checkins", 1), "checkin_5": ("checkins", 5), "checkin_15": ("checkins", 15),
     "rarity_legendary_1": ("legendary", 1), "rarity_legendary_3": ("legendary", 3),
-    "rarity_epic_5": ("epic_plus", 5),
+    "rarity_epic_5": ("epic_plus", 5), "rarity_mythic_3": ("mythic", 3),
 }
 
 
@@ -805,8 +816,9 @@ def _badge_metrics(records, routes, quests_completed, events_created, checkins, 
         "quest_streak": int(quest_streak_best or 0),
         "events": int(events_created or 0),
         "checkins": int(checkins or 0),
-        "legendary": sum(1 for rr in (rarities or []) if rr and rr.get("tier") == "legendary"),
-        "epic_plus": sum(1 for rr in (rarities or []) if rr and rr.get("tier") in ("epic", "legendary")),
+        "legendary": _tier_count(rarities, _LEGENDARY_PLUS),
+        "epic_plus": _tier_count(rarities, _EPIC_PLUS),
+        "mythic": _tier_count(rarities, _MYTHIC),
     }
 
 

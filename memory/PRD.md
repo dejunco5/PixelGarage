@@ -891,3 +891,4 @@ Only remaining item: PUSH NOTIFICATIONS — requires Firebase google-services.js
 
 - Open production check: confirm TRUSTED_PROXY_HOPS (=3) is right — after a couple of failed logins from a known public IP, Admin -> Security Events should log that real IP (not an internal/Cloudflare IP); adjust and redeploy if not.
 - Retired/deleted docs: WEB_ONLY_HANDOFF.md, CLAUDE.md, memory/ACTION_ITEMS.md (Paddle go-live items obsolete: Paddle removed from code), memory/VERIFY_CHECKLIST.md, memory/POST_DEPLOY_SMOKE_TEST.md, cross_platform_blueprint.md.
+- 2026-12-12: Mythic rarity tier added (95–100). See CHANGELOG.

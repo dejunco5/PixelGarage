@@ -2,7 +2,7 @@
 vehicle is, as assessed by AI at recognition time and stored on the record. It is
 NOT based on community counts. Diecast toys and never-rated vehicles have no tier."""
 
-_LEGENDARY, _EPIC, _RARE, _UNCOMMON = 82, 62, 42, 24
+_MYTHIC, _LEGENDARY, _EPIC, _RARE, _UNCOMMON = 95, 82, 62, 42, 24
 
 
 def coerce_score(v):
@@ -17,6 +17,8 @@ def coerce_score(v):
 
 def tier_from_score(score):
     s = coerce_score(score) or 0
+    if s >= _MYTHIC:
+        return "mythic"
     if s >= _LEGENDARY:
         return "legendary"
     if s >= _EPIC:

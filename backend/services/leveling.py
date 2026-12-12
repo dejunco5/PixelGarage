@@ -3,7 +3,7 @@ stored state (collected vehicles, makes, rarity, routes, quests, events, badges)
 so it's idempotent and abuse-proof — matching the badge recompute pattern."""
 
 TIER_XP = {"bronze": 40, "silver": 70, "gold": 110, "platinum": 130, "diamond": 160}
-RARITY_XP = {"rare": 10, "epic": 25, "legendary": 50}
+RARITY_XP = {"rare": 10, "epic": 25, "legendary": 50, "mythic": 75}
 
 # (min_level, title) — highest matching wins.
 TITLES = ((30, "Legend"), (20, "Ace"), (15, "Veteran"), (10, "Collector"), (5, "Enthusiast"), (1, "Rookie"))

@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Circle, Gem, Sparkles, Crown } from "lucide-react";
+import { Circle, Gem, Sparkles, Crown, Flame } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { rarityMeta, rarityBlurb } from "@/lib/rarity";
 
-const ICONS = { Circle, Gem, Sparkles, Crown };
+const ICONS = { Circle, Gem, Sparkles, Crown, Flame };
 
 // Rarity pill. When a score or reason is known, the pill itself opens the details.
 export default function RarityBadge({ rarity, showBlurb = false, size = "sm", testid }) {

@@ -91,7 +91,7 @@ def test_profile_returns_rarest_vehicle_highest_score(member_session, seeded_ids
     # rarity sub-object shape
     rarity = rv["rarity"]
     assert rarity["score"] == 96
-    assert rarity["tier"] == "legendary"  # >=82 per rarity.py
+    assert rarity["tier"] == "mythic"  # >=95 per rarity.py
     assert rarity["reason"] == "TEST legendary rarity reason"
 
 

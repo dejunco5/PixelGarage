@@ -164,6 +164,7 @@ App (guests get a read-only demo session): `/home`, `/capture` (`/scan`), `/gara
 | Avatar frames | `lib/frames.js` + FeedCard, MediaPopout, SceneGallery, SceneShowcase, RouteCard, MapPage popups, LicenseCard, ProfileEditor |
 | Toasts (theme-aware) | `App.js` `ThemedToaster` |
 | Badges UI | `components/BadgeCard.jsx` (icon map) |
+| Rarity tiers (AI score 0–100: Common 0–23, Uncommon 24–41, Rare 42–61, Epic 62–81, Legendary 82–94, Mythic 95–100) | `services/rarity.py` + `lib/rarity.js` (must match); XP `services/leveling.py` RARITY_XP; badges `badges.py` `_rarity_badges` (Mythic counts as Legendary); scan confetti in pill colour `ResultView.jsx` + `lib/badges.js` `celebrate(colors)` |
 | Rarity pill + details popover | `components/RarityBadge.jsx` (whole pill is the tap target; used by ResultView, VehicleInfoOverlay, Gallery, RarestFindCard, CommunityPanel) |
 | Garage vehicle info screen (single vehicle, no prev/next) | `components/VehicleInfoOverlay.jsx` + `hooks/useOverlayMotion.js` (zoom from tapped card, swipe down to close); compact "Render artwork" button opens `components/RenderSheet.jsx` (wraps the post-scan `RenderStep` in draft mode: Regenerate / Cancel / Save; Back/Escape discard; endpoints in `lib/spriteUrls.js`) |
 

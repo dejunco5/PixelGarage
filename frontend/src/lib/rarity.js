@@ -21,11 +21,19 @@ export const RARITY_TIERS = {
     label: "Epic",
     icon: "Sparkles",
     cls: "border-white/25 bg-violet-600 text-white",
+    confetti: ["#7c3aed", "#a78bfa", "#5b21b6", "#ffffff"],
   },
   legendary: {
     label: "Legendary",
     icon: "Crown",
     cls: "border-white/30 bg-amber-500 text-white",
+    confetti: ["#f59e0b", "#fcd34d", "#b45309", "#ffffff"],
+  },
+  mythic: {
+    label: "Mythic",
+    icon: "Flame",
+    cls: "border-white/30 bg-rose-600 text-white",
+    confetti: ["#e11d48", "#fb7185", "#9f1239", "#ffffff"],
   },
 };
 
@@ -36,6 +44,7 @@ export function rarityMeta(tier) {
 // Derive the rarity tier from the AI real-world score (mirrors backend rarity.py).
 export function tierFromScore(score) {
   const s = Math.max(0, Math.min(100, Number(score) || 0));
+  if (s >= 95) return "mythic";
   if (s >= 82) return "legendary";
   if (s >= 62) return "epic";
   if (s >= 42) return "rare";

@@ -4,7 +4,7 @@ import ShareSpriteButton from "@/components/ShareSpriteButton";
 import RarityBadge from "@/components/RarityBadge";
 import { mediaUrl } from "@/lib/api";
 import { vehicleFilename } from "@/lib/download";
-import { tierFromScore } from "@/lib/rarity";
+import { tierFromScore, rarityMeta } from "@/lib/rarity";
 import ShareImageButton from "@/components/ShareImageButton";
 import { celebrate } from "@/lib/badges";
 import { toast } from "sonner";
@@ -32,6 +32,7 @@ const Stat = ({ label, value }) => (
 
 // Scans already celebrated this session, so returning to the details step doesn't re-fire.
 const celebratedScans = new Set();
+const CELEBRATED_TIERS = { epic: "an", legendary: "a", mythic: "a" };
 
 
 export default function ResultView({
@@ -74,15 +75,14 @@ export default function ResultView({
     };
     setRarity(r);
     const key = result.id || `${result.make}|${result.model}|${result.rarity_score}`;
-    if ((r.tier === "epic" || r.tier === "legendary") && !celebratedScans.has(key)) {
+    if (CELEBRATED_TIERS[r.tier] && !celebratedScans.has(key)) {
       celebratedScans.add(key);
-      celebrate();
+      const meta = rarityMeta(r.tier);
+      celebrate(meta.confetti);
       toast.success(
-        r.tier === "legendary" ? "Legendary find!" : "Epic find!",
+        `${meta.label} find!`,
         {
-          description: `Your ${result.make} ${result.model} is ${
-            r.tier === "legendary" ? "a Legendary" : "an Epic"
-          } real-world rarity.`,
+          description: `Your ${result.make} ${result.model} is ${CELEBRATED_TIERS[r.tier]} ${meta.label} real-world rarity.`,
           duration: 5000,
         }
       );

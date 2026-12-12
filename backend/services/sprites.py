@@ -20,6 +20,7 @@ _CARD_CREAM = (251, 239, 217)
 _CARD_TERRA = (226, 116, 79)
 _CARD_INK = (77, 57, 57)
 _TIER_COLORS = {
+    "mythic": (225, 29, 72),
     "legendary": (230, 179, 60),
     "epic": (155, 108, 220),
     "rare": (74, 144, 226),

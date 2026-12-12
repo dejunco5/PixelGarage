@@ -46,9 +46,9 @@ export function clearNewBadgeIds() {
 }
 
 // A cheerful two-sided confetti burst, respecting the reduced-motion preference.
-export function celebrate() {
+export function celebrate(colors) {
   if (document.documentElement.classList.contains("reduce-motion")) return;
-  const opts = { spread: 70, startVelocity: 45, ticks: 200, zIndex: 9999 };
+  const opts = { spread: 70, startVelocity: 45, ticks: 200, zIndex: 9999, ...(colors ? { colors } : {}) };
   confetti({ ...opts, particleCount: 80, origin: { x: 0.2, y: 0.7 }, angle: 60 });
   confetti({ ...opts, particleCount: 80, origin: { x: 0.8, y: 0.7 }, angle: 120 });
 }
