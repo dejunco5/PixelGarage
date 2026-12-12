@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import {
-  LifeBuoy, ShieldAlert, MessageSquare, Bug, Sparkles, CheckCircle2, Loader2, ChevronRight,
+  LifeBuoy, ShieldAlert, MessageSquare, Bug, Sparkles, CheckCircle2, Loader2, ChevronRight, Megaphone,
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import api from "@/lib/api";
 import { ResponsiveModal } from "@/components/ResponsiveModal";
 import { collectBugContext } from "@/lib/bugContext";
@@ -87,6 +88,7 @@ const clearRetryKey = (form) => { delete _retryKeys[form]; };
 
 export default function SupportPage() {
   const [openModal, setOpenModal] = useState(null); // 'contact' | 'bug' | 'dmca' | null
+  const navigate = useNavigate();
 
   const [contact, setContact] = useState(EMPTY_CONTACT);
   const [contactBusy, setContactBusy] = useState(false);
@@ -189,6 +191,13 @@ export default function SupportPage() {
 
       {/* Action buttons */}
       <div className="mb-10 grid gap-3">
+        <ActionCard
+          testid="open-whats-new-btn"
+          Icon={Megaphone}
+          title="What's New"
+          desc="See the latest features, improvements and fixes."
+          onClick={() => navigate("/whats-new")}
+        />
         <ActionCard
           testid="open-contact-btn"
           Icon={MessageSquare}

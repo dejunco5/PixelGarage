@@ -30,6 +30,7 @@ import TermsPage from "@/pages/TermsPage";
 import SharePage from "@/pages/SharePage";
 import GarageSharePage from "@/pages/GarageSharePage";
 import SupportPage from "@/pages/SupportPage";
+import WhatsNewPage from "@/pages/WhatsNewPage";
 import NotFoundPage from "@/pages/NotFoundPage";
 import AdminPage from "@/pages/AdminPage";
 import ConsentBanner from "@/components/ConsentBanner";
@@ -78,6 +79,7 @@ function AppRouter() {
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/u/:userId" element={<PublicProfilePage />} />
         <Route path="/support" element={<SupportPage />} />
+        <Route path="/whats-new" element={<WhatsNewPage />} />
         <Route path="/admin" element={<AdminPage />} />
       </Route>
       <Route path="/" element={<Navigate to="/home" replace />} />

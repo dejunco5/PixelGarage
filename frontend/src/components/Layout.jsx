@@ -402,6 +402,10 @@ export default function Layout() {
             Support &amp; copyright
           </Link>
           {" · "}
+          <Link to="/whats-new" onClick={markScrollTop} className="font-semibold text-primary hover:underline" data-testid="footer-whats-new-link">
+            What&apos;s New
+          </Link>
+          {" · "}
           <Link to="/privacy" onClick={markScrollTop} className="font-semibold text-primary hover:underline" data-testid="footer-privacy-link">
             Privacy Policy
           </Link>

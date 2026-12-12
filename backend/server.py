@@ -13,6 +13,7 @@ from routes.auth import router as auth_router
 from routes.scan import router as scan_router
 from routes.garage import router as garage_router
 from routes.sprite_drafts import router as sprite_drafts_router
+from routes.whats_new import router as whats_new_router
 from routes.profile import router as profile_router
 from routes.vehicle import router as vehicle_router
 from routes.community import router as community_router
@@ -64,7 +65,7 @@ async def root():
     return {"message": "Art Garage API"}
 
 
-for r in (auth_router, scan_router, garage_router, sprite_drafts_router, profile_router,
+for r in (auth_router, scan_router, garage_router, sprite_drafts_router, whats_new_router, profile_router,
           vehicle_router, community_router, trips_router,
           share_router, support_router, admin_router, quests_router,
           notifications_router, geo_router, themes_router, avatars_router, events_router,

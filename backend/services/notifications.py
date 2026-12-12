@@ -23,6 +23,7 @@ PREF_KEY = {
     "leaderboard": "leaderboard",
     "digest": "digest",
     "follow": "follows",
+    "app_update": "appUpdates",
 }
 
 

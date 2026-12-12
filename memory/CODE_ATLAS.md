@@ -81,6 +81,7 @@ Endpoint counts from a 2026-12-12 grep (scale only).
 | `encyclopedia.py` | 5 | Vehicle encyclopedia entries |
 | `events.py` | 10 | Meetups CRUD, map, ICS, check-ins |
 | `garage.py` | 19 | Own collection, notes/details, artwork render/redraw/cancel (keeps previous art until success); `parse_render_opts` shared option validation/moderation |
+| `whats_new.py` | 7 | What's New patch notes: public list; admin drafts (AI with admin's own Gemini key, reads memory/CHANGELOG.md since last release), edit, publish → app_update notifications |
 | `sprite_drafts.py` | 5 | Private draft renders for the garage render screen: start/poll/cancel/save/discard (`sprite_draft`, `draft_*` fields, hidden from feed/map/public scan) |
 | `geo.py` | 2 | Reverse geocode + place search |
 | `hunts.py`, `spotlights.py`, `vehicle.py`, `media.py`, `news.py` | 1 each | Seasonal hunt, spotlight, vehicle info, media serving, news feed |
@@ -141,7 +142,7 @@ Public: `/login` (`/register`, `/signup`), `/verify-email`, `/confirm-email-chan
 App (guests get a read-only demo session): `/home`, `/capture` (`/scan`), `/garage`,
 `/feed`, `/map`, `/routes`, `/routes/new`, `/routes/:id`, `/encyclopedia/:key`,
 `/events/new`, `/events/:id`, `/settings`, `/guide/gemini-key`, `/profile`,
-`/u/:userId`, `/support`, `/admin`.
+`/u/:userId`, `/support`, `/whats-new`, `/admin`.
 
 ### 3.2 Folders
 
@@ -187,7 +188,7 @@ Indexes are declared in `server.py` startup. Collections in use (2026-12-12):
 `security_settings`, `blocked_ips`, `ai_rate_events`, `geo_rate_events`,
 `support_rate_events`, `forgot_pw_rate_events`, `resend_verify_rate_events`,
 `ops_events`, `integration_health_state`, `dep_vuln_seen`, `dep_report_state`,
-`launch_checklist`, `spotlight_state`.
+`launch_checklist`, `spotlight_state`, `whats_new`.
 
 Notable fields: `car_records.spot_sort_at` (spotted_at else created_at; set by CarRecord validator, backfilled at startup; drives the Newest/Oldest spotted sorts), `car_records.art_style`, `sprite_image`, `sprite_prev`/`art_style_prev`
 (during a redraw), 2dsphere `geo` + text index; `users.avatar_frame`,

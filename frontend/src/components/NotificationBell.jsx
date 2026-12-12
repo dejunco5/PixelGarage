@@ -38,6 +38,7 @@ const FILTERS = [
   { key: "badge", label: "Badges", type: "badge" },
   { key: "quest", label: "Quests", type: "quest" },
   { key: "streak", label: "Streaks", type: "streak,streak_risk" },
+  { key: "app_update", label: "App updates", type: "app_update" },
   { key: "digest", label: "Recap", type: "digest" },
   { key: "supporter", label: "Supporter", type: "supporter" },
 ];

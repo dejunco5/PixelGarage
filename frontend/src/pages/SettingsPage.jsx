@@ -75,6 +75,7 @@ const NOTIF_CATEGORIES = [
   { key: "quests", Icon: Target, title: "Daily quests", desc: "When you complete a daily quest." },
   { key: "streaks", Icon: Flame, title: "Streaks", desc: "Streak milestones and end-of-day reminders." },
   { key: "digest", Icon: Sparkles, title: "Weekly recap", desc: "A short summary of your week in Art Garage." },
+  { key: "appUpdates", Icon: Sparkles, title: "App updates", desc: "When What's New has fresh features and fixes." },
 ];
 
 export default function SettingsPage() {
