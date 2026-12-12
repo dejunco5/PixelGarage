@@ -4,7 +4,7 @@ import {
   Rss, Loader2, Users, Compass, LocateFixed, Award, Route as RouteIcon,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
   Zap, Forklift, Mountain, CalendarDays, ToyBrick,
-  Radio, MousePointerClick, Upload, ExternalLink, Sparkles, Newspaper, BookOpen, Palette,
+  Radio, MousePointerClick, Upload, Sparkles, Newspaper, BookOpen, Palette,
   CalendarClock, History, User,
 } from "lucide-react";
 import api from "@/lib/api";
@@ -34,8 +34,6 @@ import { useSignupPrompt } from "@/context/SignupPromptContext";
 import { useSettings } from "@/context/SettingsContext";
 import { useReactionStore } from "@/context/ReactionsContext";
 import { toast } from "sonner";
-import DiscordIcon from "@/components/DiscordIcon";
-import { DISCORD_URL } from "@/lib/discord";
 
 const PAGE = 24;
 
@@ -581,25 +579,6 @@ export default function FeedPage() {
         subtitle="Fresh artworks, routes, meetups and leaderboards from drivers everywhere."
         testid="community-header"
       />
-
-      <a
-        href={DISCORD_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        data-testid="discord-cta-feed"
-        className="group mb-6 flex items-center gap-3 rounded-2xl border-2 border-b-4 border-border bg-card p-4 transition-all hover:-translate-y-0.5 hover:border-primary"
-      >
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#5865F2]/15 text-[#5865F2]">
-          <DiscordIcon className="h-6 w-6" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="font-fredoka text-base font-bold text-foreground">Join the Discord</p>
-          <p className="font-nunito text-sm text-muted-foreground">
-            Chat with other collectors, show off rare finds, and get help — the community lives here.
-          </p>
-        </div>
-        <ExternalLink className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-      </a>
 
       <div className="relative mb-8 inline-block max-w-full">
         <div

@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-12 — Discord removed
+- Removed Discord CTA cards (Feed, Support), welcome-tour button, SOCIAL_LINKS entry (frontend lib/social.js now empty -> SocialLinks renders nothing), email footer social link (footer "Follow along" line only renders if SOCIAL_LINKS non-empty). Deleted lib/discord.js + components/DiscordIcon.jsx. Support subtitle no longer mentions Discord.
+
 ## 2026-12-11 — Stop false "Resend degraded" alerts on preview
 - Cause: test accounts (@example.com) get "New sign-in" emails; Resend rejects reserved domains -> failed outbox rows -> heartbeat marked Resend degraded -> OPS alert emails.
 - services/email.enqueue_email skips recipients on reserved domains (example.com/.org/.net, *.test, *.example, *.invalid, *.localhost) — returns True, nothing queued.

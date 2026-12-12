@@ -25,12 +25,11 @@ LOGO_URL = f"{APP_URL}/logo-header.png"
 
 # App social accounts (text links in email footers — icons don't render
 # reliably across email clients).
-SOCIAL_LINKS = [
-    ("Discord", "https://discord.gg/7sQ56npZ8Z"),
-]
+SOCIAL_LINKS = []
 _SOCIAL_HTML = " &nbsp;&middot;&nbsp; ".join(
     f'<a href="{url}" style="color:{BRAND};text-decoration:none;">{name}</a>' for name, url in SOCIAL_LINKS
 )
+_SOCIAL_FOOTER = f'<div style="margin-top:10px;">Follow along: {_SOCIAL_HTML}</div>' if SOCIAL_LINKS else ""
 
 
 def _unsub_token(email: str) -> str:
@@ -96,7 +95,7 @@ def _shell(title: str, body_html: str, footer_html: str = "", unsub_url: str = N
 </td></tr>
 <tr><td style="padding:16px 28px;border-top:1px solid #eee;font-size:12px;color:#8a8a8a;line-height:1.5;">
   {intro}
-  <div style="margin-top:10px;">Follow along: {_SOCIAL_HTML}</div>
+  {_SOCIAL_FOOTER}
   {links}
 </td></tr>
 </table>
