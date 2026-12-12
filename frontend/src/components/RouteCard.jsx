@@ -171,6 +171,7 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
               targetId={r.id}
               counts={r.reactions}
               myReaction={r.my_reaction}
+              ownerId={r.user_id}
               testidPrefix={`route-${r.id}`}
             />
           </div>

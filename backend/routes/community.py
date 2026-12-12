@@ -758,13 +758,15 @@ async def react(req: ReactRequest, user: dict = Depends(current_user)):
         raise HTTPException(status_code=403, detail="Sign in to react.")
     # Confirm the target exists and is public.
     if req.target_type == "vehicle":
-        exists = await db.car_records.find_one({**known_filter(user), "id": req.target_id}, {"_id": 1})
+        exists = await db.car_records.find_one({**known_filter(user), "id": req.target_id}, {"_id": 1, "user_id": 1})
     else:
         exists = await db.routes.find_one(
-            {**route_filter(user, {"visibility": "public"}), "id": req.target_id}, {"_id": 1}
+            {**route_filter(user, {"visibility": "public"}), "id": req.target_id}, {"_id": 1, "user_id": 1}
         )
     if not exists:
         raise HTTPException(status_code=404, detail="Not found.")
+    if exists.get("user_id") == user.get("user_id"):
+        raise HTTPException(status_code=403, detail="You can't react to your own posts.")
     result = await toggle(req.target_type, req.target_id, user.get("user_id"), req.reaction)
     # Notify the owner only when a reaction is added/changed (not on removal).
     if result.get("my_reaction"):

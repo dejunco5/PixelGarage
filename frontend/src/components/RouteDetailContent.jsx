@@ -221,6 +221,7 @@ ${trkpts}
             targetId={route.id}
             counts={route.reactions}
             myReaction={route.my_reaction}
+            ownerId={route.user_id}
             testidPrefix="route-drawer"
           />
         </div>

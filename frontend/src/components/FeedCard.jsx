@@ -244,6 +244,7 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
                 targetId={item.id}
                 counts={item.reactions}
                 myReaction={item.my_reaction}
+                ownerId={item.user_id}
                 testidPrefix={`feed-${item.id}`}
               />
             </div>

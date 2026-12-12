@@ -87,6 +87,7 @@ export default function MediaPopout({ item, open, onClose, mode: modeProp, setMo
                 targetId={item.id}
                 counts={item.reactions}
                 myReaction={item.my_reaction}
+                ownerId={item.user_id}
                 testidPrefix={`media-popout-${item.id}`}
               />
             </div>

@@ -15,9 +15,11 @@ import { useReactionStore, reactionKey } from "@/context/ReactionsContext";
 // so every on-screen copy of the same record (feed, Recent Scenes, Scene of
 // the Week, popouts) stays in sync after a react. Falls back to the initial
 // props until a store entry exists. `onChange` still fires for local consumers.
-export default function ReactionBar({ targetType, targetId, counts, myReaction, testidPrefix, onChange }) {
+// ownerId: the post owner — owners see counts read-only (no self-reactions).
+export default function ReactionBar({ targetType, targetId, counts, myReaction, testidPrefix, onChange, ownerId }) {
   const { user } = useAuth();
   const isGuest = user?.is_guest;
+  const isOwn = Boolean(ownerId && user?.user_id && ownerId === user.user_id && !isGuest);
   const { promptSignup } = useSignupPrompt();
   const store = useReactionStore();
   const [busy, setBusy] = useState(false);
@@ -30,6 +32,7 @@ export default function ReactionBar({ targetType, targetId, counts, myReaction, 
 
   const react = async (e, rkey) => {
     e.stopPropagation();
+    if (isOwn) return;
     if (isGuest) {
       promptSignup("Create a free account to react to community posts.");
       return;
@@ -49,8 +52,9 @@ export default function ReactionBar({ targetType, targetId, counts, myReaction, 
         playSfx("react");
         setTimeout(() => setPop(null), 420);
       }
-    } catch {
-      toast.error("Couldn't save your reaction. Please try again.");
+    } catch (err) {
+      const d = err.response?.data?.detail;
+      toast.error(typeof d === "string" ? d : "Couldn't save your reaction. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -76,10 +80,10 @@ export default function ReactionBar({ targetType, targetId, counts, myReaction, 
             key={r.key}
             data-testid={`${testidPrefix}-react-${r.key}`}
             onClick={(e) => react(e, r.key)}
-            disabled={busy}
+            disabled={busy || isOwn}
             aria-pressed={active}
-            title={isGuest ? "Sign in to react" : r.label}
-            className={`flex items-center gap-1 rounded-full border-2 px-2.5 py-1.5 font-fredoka text-xs transition-transform hover:-translate-y-0.5 active:scale-95 disabled:opacity-60 ${
+            title={isOwn ? `${r.label} — reactions from others appear here` : isGuest ? "Sign in to react" : r.label}
+            className={`flex items-center gap-1 rounded-full border-2 px-2.5 py-1.5 font-fredoka text-xs transition-transform ${isOwn ? "cursor-default" : "hover:-translate-y-0.5 active:scale-95 disabled:opacity-60"} ${
               active
                 ? "border-primary bg-primary/15 text-primary"
                 : "border-border bg-card text-muted-foreground hover:text-foreground"
