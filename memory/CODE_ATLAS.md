@@ -1,340 +1,224 @@
-# PixelGarage — Code Atlas
+# Art Garage — Code Atlas
 
-A structural map of the codebase: where things live and what they do. This is a
-**living document** — update it whenever you add/remove/rename a route file,
-service, top-level frontend directory, or DB collection. It describes *shape*,
-not history or decisions; for those see the sibling docs linked at the bottom.
+A structural map of the codebase: where things live and what they do. It describes
+*shape*, not history or decisions (see §7 for the sibling docs).
 
-Last verified against the tree: 2026-08-10.
+**Keep this current:** update it in the same change whenever you add/remove/rename a
+route file, service, page, context, top-level folder, DB collection, art style, or a
+preview-vs-production behaviour. Tables, not prose.
+
+Last verified against the tree: 2026-12-12.
 
 ---
 
 ## 1. Top-level layout
 
 ```
-PixelGarage/
-├── backend/          FastAPI + Motor (async MongoDB) API server
-├── frontend/          Create React App (via craco) + shadcn/Radix + Tailwind
-├── memory/            Living project docs (this file + PRD/CHANGELOG/etc — see §6)
-├── scripts/           One-off/maintenance scripts
-├── tests/             (top-level; see also backend/tests for the real suite)
-├── test_reports/       Historical test run output
-├── backups/           Local backup artifacts (git-ignored)
+/app
+├── backend/                 FastAPI + Motor (async MongoDB) API server
+├── frontend/                Create React App (craco) + shadcn/Radix + Tailwind
+├── memory/                  Living project docs (this file, PRD, CHANGELOG, …)
+├── scripts/                 One-off maintenance scripts (paddle_go_live.py is obsolete: Paddle removed)
+├── tests/, test_reports/    Test output / older test notes (real suite: backend/tests)
+├── backups/                 Local backup artifacts (git-ignored)
 ├── design_guidelines.json   Design-system tokens/reference
-├── auth_testing.md, image_testing.md, test_result.md   Ad hoc test notes
-└── README.md          Setup instructions (local dev, env vars)
+├── .github/workflows/       CI: backend-tests, frontend-checks, frontend-e2e
+├── auth_testing.md, image_testing.md, test_result.md   Testing-agent notes
+└── README.md                Overview + local setup
 ```
 
-Backend and frontend are independently runnable; `frontend/package.json`
-proxies `/api` calls to `REACT_APP_BACKEND_URL`. See [README.md](../README.md)
-for local setup.
+Web-only app. There is no mobile/Expo code and none should be added.
 
 ---
 
 ## 2. Backend (`backend/`)
 
-FastAPI app, entrypoint `backend/server.py`. MongoDB via Motor
-(`core/db.py`), all collections accessed as `db.<collection_name>` with no
-ORM. Config/env loaded once in `core/config.py` (fails loud in production if
-required secrets are missing — see that file for the full env var list).
+Entrypoint `server.py`. MongoDB via Motor (`core/db.py`), collections accessed as
+`db.<name>` (no ORM). Env loaded once in `core/config.py` (production boot guards
+fail loud on missing/weak secrets).
 
 ### 2.1 Request flow
 
 ```
 server.py
-  → CORS middleware
-  → demo_readonly middleware   (blocks state-changing requests for guest sessions; CSRF double-submit check)
-  → security_headers middleware (HSTS/CSP/nosniff/etc, applied to every response)
-  → api_router (prefix "/api")
-      → routes/*.py  (one router per feature area, listed in §2.3)
-          → services/*.py  (business logic, shared across routes)
-          → core/*.py      (cross-cutting infra: db, cache, auth deps, rate limiting…)
+  → CORS (prod: CORS_ORIGINS only; preview: + runtime APP_URL)
+  → demo_readonly middleware (guest sessions read-only; CSRF double-submit check)
+  → security_headers middleware (HSTS/CSP/nosniff…)
+  → api_router (prefix "/api") → routes/*.py → services/*.py → core/*.py
 ```
 
-`server.py`'s `_run_startup()` is also the single source of truth for **every
-MongoDB index** (compound indexes, TTL indexes, text index, 2dsphere geo
-index) — check there before assuming a query is indexed. It also starts every
-background scheduler/worker (backups, engagement emails, email outbox,
-scan-job reaper, integrations heartbeat, dependency-vuln monitor).
+`server.py` startup is the single source of truth for **every Mongo index** and
+starts every background loop: email outbox worker, news warmer, scan-job reaper,
+integrations heartbeat (5 min), dependency-vuln monitor (12 h), weekly dependency
+report (Mon 09:00 UTC), digests, backups.
 
 ### 2.2 `core/` — cross-cutting infrastructure
 
 | File | Purpose |
 |---|---|
-| `config.py` | Env var loading + validation; Paddle/Mongo/CORS/prod boot-time guards |
-| `db.py` | Motor client + `db` handle (pool size tunable via env) |
-| `deps.py` | FastAPI dependencies (current user, optional user, admin gate) |
-| `cache.py` | Shared caching helpers |
-| `ratelimit.py` | Rate-limit primitives used across routes (AI calls, support forms, forgot-password, etc.) |
-| `ip_blocklist.py` | Admin-managed IP blocklist (TTL-backed) |
-| `paddle_ips.py` | Paddle webhook source-IP allowlist fetch/cache |
-| `passwords.py` | Password hashing/strength checks |
-| `security_log.py` | Security audit-trail writer (`security_events` collection) |
-| `backup.py` | Nightly MongoDB snapshot scheduler (`mongodump`) |
-| `digest.py` | Engagement email scheduler (Pro expiry, weekly recap, leaderboard) |
-| `render_pool.py` | Worker pool for image rendering (sprite/polaroid/collage) |
-| `executors.py` | Shared IO thread executor lifecycle |
-| `feeds.py` | Shared feed/query-shape helpers used by community + trips |
+| `config.py` | Env vars, prod guards, `APP_URL`, `IS_LOCAL_DEV` (preview/localhost), `CSRF_CROSS_SITE` (HTTPS preview only) |
+| `db.py` | Motor client + `db` handle (pool size via `MONGO_MAX_POOL_SIZE`) |
+| `deps.py` | FastAPI deps: current/optional user, admin gate |
+| `cache.py` | Redis cache, rate gates, distributed semaphore; keys namespaced per environment |
+| `filters.py` | Shared garage/feed filters (incl. `style=technical` → all Technical looks) |
+| `feeds.py` | Shared feed/query helpers (`known_filter`) |
+| `ratelimit.py`, `ip_blocklist.py`, `security_log.py`, `passwords.py` | Abuse limits, IP blocks, security events, password hashing |
+| `backup.py`, `digest.py` | Snapshot scheduler; engagement email scheduler |
+| `render_pool.py`, `executors.py` | Image render process pool; shared IO executor |
 
-### 2.3 `routes/` — one FastAPI router per feature area
+### 2.3 `routes/` — one router per feature (all under `/api`)
 
-All mounted under `/api` in `server.py`. Endpoint count is from a 2026-08-10
-grep of `@router.(get|post|put|delete|patch)` — reflects *scale*, not intended
-to be an exact API reference (read the file for the real signatures).
+Endpoint counts from a 2026-12-12 grep (scale only).
 
 | File | Endpoints | Area |
 |---|---|---|
-| `admin.py` | 39 | Admin-only: system health, storage, dependency report, integrations health, launch checklist, user/content moderation, IP blocklist, ops events |
-| `auth.py` | 18 | Register/login/logout, guest/demo session, email verify, password reset, MFA (TOTP) setup/verify, Google OAuth session, security "not me" alerts |
+| `admin.py` | 45 | System health, storage/DB gauges, dependency report, integrations, launch checklist, users/moderation, inbox, IP blocks, ops events |
+| `admin_news.py` | 5 | News source management |
+| `auth.py` | 21 | Register/login/logout, guest session, email verify, password reset, MFA, CSRF token echo (`/auth/session`, `/auth/me`) |
 | `avatars.py` | 2 | Unlocked avatar sync |
-| `community.py` | 21 | Public feed, search/suggest, trait/type/livery counts, content reports |
-| `events.py` | 10 | Meetup events CRUD, map, ICS export, check-ins |
-| `garage.py` | 14 | User's own vehicle collection: collect/notes/owned flags, type/livery counts |
-| `geo.py` | 2 | Reverse geocode + location search (prefix `/geo`) |
-| `hunts.py` | 1 | Active seasonal "hunt" state |
-| `media.py` | 1 | Generic media proxy/serving by path |
-| `notifications.py` | 8 | In-app notification list/read/unread/delete |
-| `payments.py` | 8 | Paddle checkout, portal, plan change, webhook, membership renewal |
-| `profile.py` | 16 | Own profile, public profile, badges, settings, timezone |
-| `push.py` | 5 | Web push subscribe/unsubscribe/status/test (VAPID) |
-| `quests.py` | 3 | Daily quests + reroll + leaderboard |
-| `scan.py` | 6 | Vehicle recognition pipeline (recognize, job status, usage quota, holiday backgrounds) |
-| `share.py` | 9 | Public share links + rendered PNGs (sprite/polaroid/collage) |
-| `social.py` | 4 | Follow/unfollow/followers/following |
-| `spotlights.py` | 1 | Active community spotlight |
-| `support.py` | 3 | Bug report / DMCA / contact forms |
-| `themes.py` | 3 | Holiday themes, unlocked themes, event themes |
-| `trips.py` | 15 | Route recording: weather, routes CRUD, feed, suggest |
-| `vehicle.py` | 1 | Vehicle-info lookup (make/model/trim enrichment) |
+| `capture.py` | 2 | Photo capture/upload step of a scan |
+| `community.py` | 23 | Public feed, search/suggest, counts, style trends, public scan view, reports |
+| `encyclopedia.py` | 5 | Vehicle encyclopedia entries |
+| `events.py` | 10 | Meetups CRUD, map, ICS, check-ins |
+| `garage.py` | 19 | Own collection, notes/details, artwork render/redraw/cancel (keeps previous art until success) |
+| `geo.py` | 2 | Reverse geocode + place search |
+| `hunts.py`, `spotlights.py`, `vehicle.py`, `media.py`, `news.py` | 1 each | Seasonal hunt, spotlight, vehicle info, media serving, news feed |
+| `notifications.py` | 8 | In-app notifications |
+| `profile.py` | 22 | Own/public profile, badges, settings, frames, account deletion |
+| `push.py` | 5 | Web push (VAPID) |
+| `quests.py` | 3 | Daily quests |
+| `scan.py` | 7 | Recognition pipeline, job status, Surprise-me backgrounds |
+| `share.py` | 9 | Public share links + rendered PNGs |
+| `social.py` | 4 | Follows |
+| `support.py` | 4 | Bug / DMCA / contact forms (forwarded to admin inbox) |
+| `themes.py` | 3 | Themes |
+| `trips.py` | 15 | Routes: recording, CRUD, feed, map lines, weather |
 
-### 2.4 `services/` — business logic (called by routes, not exposed directly)
+### 2.4 `services/` — business logic
 
 | File | Purpose |
 |---|---|
-| `ai.py` | AI provider dispatch for vehicle recognition (Google Gemini primary; see `AI_PROVIDER` env var) |
-| `gemini_client.py` | Low-level Gemini API client |
-| `images.py` | Image decode/validate/resize helpers |
-| `sprites.py` | Pixel-art sprite generation |
-| `backgrounds.py` | Background image/removal handling (`rembg`, neural segmentation) |
-| `search.py` | Community/garage search + suggest logic |
-| `geo.py` | Geocoding provider integration |
-| `hunts.py` | Seasonal hunt logic |
-| `quests.py` | Daily quest generation/tracking |
-| `gamification.py` | XP/leveling/badge triggers |
-| `leveling.py` | XP → level curve |
-| `rarity.py` | Vehicle rarity scoring |
-| `reactions.py` | Reaction (heart/rock/eyes) toggle + aggregation |
-| `spotlights.py` | Spotlight selection logic |
-| `challenge.py` | Weekly challenge logic |
-| `vehicle_types.py` | Vehicle type/category taxonomy |
-| `users.py` | User lookup/update helpers shared across routes |
-| `mfa.py` | TOTP MFA challenge/verify |
-| `payments.py` | Paddle API integration (checkout, webhook verification, plan changes) |
-| `email.py` | Durable outbox-based email sending (Resend); worker start/stop |
-| `notifications.py` | In-app notification creation |
-| `push.py` | Web push send (pywebpush/VAPID) |
-| `storage.py` | Object storage (S3-compatible / Cloudflare R2) client |
-| `security_alerts.py` | New-device / security-event email alerts |
-| `ops_alerts.py` | Ops/admin alert dispatch (webhook failures, refunds, IP fail-open) |
-| `integrations_health.py` | Periodic heartbeat probe of external integrations + alerting |
-| `dependency_report.py` | pip-audit/OSV dependency vulnerability monitor + weekly admin report |
+| `ai.py` | Recognition, moderation (fail-closed), artwork prompt builder `build_sprite_prompt` + `generate_sprite` |
+| `gemini_client.py` | Gemini calls (members' own keys; square 1:1 image requests) |
+| `byok.py` | Encrypted storage of members' Gemini keys |
+| `styles.py` | **Art style registry**: `STYLES`, flags (`group: technical`, `locked_bg`, `line_art`, `text_rule`), default backgrounds, `GARAGE_SCRIPT` glyph rules, `exploded_layers()`, `TECHNICAL_IDS` |
+| `backgrounds.py` | Background clauses (preset/colour/photo/surprise) |
+| `sprites.py` | Artwork finishing: pad to square, inset-poster trim (`_unbox_panel`), card meta |
+| `images.py` | Image decode/validate/resize |
+| `storage.py` | Cloudflare R2 (S3) client; prefix `pixelgarage/` (prod) vs `pixelgarage-preview/` |
+| `frames.py` | `attach_live_frames` — owner's current avatar frame on feed/map/routes |
+| `account_erasure.py` | Shared deletion of a member's data (member + admin deletion) |
+| `data_export.py` | Member data export |
+| `email.py` | Durable Resend outbox + templates; skips reserved test domains (example.com, .test…) |
+| `email_change.py`, `mfa.py`, `security_alerts.py` | Email change flow, TOTP MFA, new-device alerts |
+| `notifications.py`, `push.py` | In-app notifications (dedupe ledger), web push |
+| `gamification.py`, `leveling.py`, `quests.py`, `challenge.py`, `rarity.py`, `reactions.py`, `spotlights.py`, `hunts.py` | XP/badges, levels, quests, weekly challenge, rarity, reactions, spotlights, hunts |
+| `news.py` | RSS/Atom fetch (public-address-only, DNS-pinned) |
+| `search.py`, `geo.py`, `vehicle_types.py`, `users.py` | Search/suggest, geocoding, vehicle taxonomy, user helpers |
+| `integrations_health.py`, `ops_alerts.py`, `dependency_report.py` | Heartbeat + alerts to admin inbox, OSV dependency monitor + weekly report |
 
-### 2.5 `models/schemas.py`
+### 2.5 Other backend files
 
-All Pydantic request/response models in one file (28 classes as of
-2026-08-10): `CarRecord`, `RegisterRequest`, `LoginRequest`,
-`VehicleInfoRequest`, `RouteCreate`, `EventCreate`, `ReportCreate`, settings
-and profile update payloads, etc. Grep this file first when you need a
-request/response shape.
-
-### 2.6 Other backend files
-
-- `auth.py` (top-level, not `routes/auth.py`) — session/cookie/token
-  primitives (`COOKIE_NAME`, `hash_token`, `constant_time_equals`, CSRF
-  cookie/header names) used by `server.py` middleware and `routes/auth.py`.
-- `badges.py`, `holidays.py`, `hunts.py`, `spotlights.py` (top-level) — static
-  data/definitions backing the corresponding services.
-- `demo_assets.py` — seed data for guest/demo sessions.
-- `_sub_ui.py` — internal helper (check usages before assuming relevance).
-- `dev_stubs/emergentintegrations/` — local stub replacing the (removed)
-  Emergent LLM integration for dev/test; see `AI_PROVIDER` in
-  [PRD.md](PRD.md).
-
-### 2.7 `backend/tests/`
-
-~65 pytest files, mostly named `test_iterNNN_<feature>.py` (iteration/feature
-tag from when the work landed) plus feature-named files
-(`test_admin_users_and_stats.py`, `test_privacy.py`, `test_ssrf_remote_image_fetch.py`,
-etc). `conftest.py` + `_privacy_setup.py` hold shared fixtures. Run via
-`pytest.ini` config at `backend/`.
+- `models/schemas.py` — all Pydantic request/response models (33 classes).
+- `auth.py` (top-level) — session/cookie/CSRF primitives used by middleware and `routes/auth.py`.
+- `badges.py` — badge catalog + evaluation (art-style badges, Technical look badges, Technical Virtuoso; Technical counts as one style for variety badges).
+- `holidays.py`, `hunts.py`, `spotlights.py`, `demo_assets.py`, `_sub_ui.py` — static data / demo seed / helper.
+- `tests/` — ~100 pytest files (`test_iterNNN_*` + feature-named); `tests/test_access_control_xuser.py` checks members can't change each other's data (preview only).
 
 ---
 
 ## 3. Frontend (`frontend/src/`)
 
-React 19 + React Router 7 + Tailwind + shadcn/Radix UI components +
-TanStack Query. Path alias `@/` → `frontend/src/`.
+React 19 + React Router 7 + Tailwind + shadcn/Radix + TanStack Query. Alias `@/` → `src/`.
+All API calls go through `lib/api.js` (axios; CSRF header from cookie or the
+`X-CSRF-Token` response header on preview).
 
-### 3.1 Layout
+### 3.1 Routes (`App.js`)
 
-```
-frontend/src/
-├── App.js            Route table (see §3.2) + top-level providers
-├── pages/             One component per route, thin — compose components/ + lib/
-├── components/        Feature components (~90 files, flat) + components/ui (shadcn primitives) + components/legal
-├── context/            React context providers (auth, theme, settings, drawers, reactions…)
-├── hooks/              Small reusable hooks (use-toast, useIsMobile, useIsTouch)
-├── lib/                 Client-side logic/utilities (~30 files) — API client, domain helpers
-├── config/              Static config (tiers.js)
-├── constants/           testIds/ for e2e selectors
-└── assets/              Static bundled assets
-```
+Public: `/login` (`/register`, `/signup`), `/verify-email`, `/confirm-email-change`,
+`/reset-password`, `/privacy`, `/terms`, `/s/:shareId`, `/gs/:shareId`.
+App (guests get a read-only demo session): `/home`, `/capture` (`/scan`), `/garage`,
+`/feed`, `/map`, `/routes`, `/routes/new`, `/routes/:id`, `/encyclopedia/:key`,
+`/events/new`, `/events/:id`, `/settings`, `/guide/gemini-key`, `/profile`,
+`/u/:userId`, `/support`, `/admin`.
 
-### 3.2 Routing (`App.js`)
+### 3.2 Folders
 
-Public routes: `/login`, `/verify-email`, `/reset-password`, `/privacy`,
-`/terms`, `/refund`, `/s/:shareId` (public share), `/gs/:shareId` (public
-garage share).
-
-Protected routes (wrapped in `ProtectedRoute` + `Layout`): `/home`, `/scan`,
-`/garage`, `/feed`, `/map`, `/routes/new`, `/routes/:id`, `/events/:id`,
-`/subscribe`, `/welcome`, `/settings`, `/profile`, `/u/:userId` (public
-profile), `/support`, `/admin`. `/routes` and `/pro` are redirects.
-
-Note: despite "Protected", guests get a demo/guest session (see
-`demo_readonly` middleware in §2.1) — most of these pages are still
-browsable read-only without a real account.
-
-### 3.3 `context/` — app-wide state
-
-| File | Purpose |
+| Folder | Contents |
 |---|---|
-| `AuthContext.jsx` | Current user/session, login/logout, guest state |
-| `ThemeContext.jsx` | Holiday/seasonal theme + light/dark |
-| `SettingsContext.jsx` | User settings (privacy, units, etc.) |
-| `ConfirmContext.jsx` | Global confirm-dialog primitive |
-| `RouteDrawerContext.jsx` / `EventDrawerContext.jsx` | Shared drawer/modal state for route & event detail |
-| `SignupPromptContext.jsx` | Guest → signup nudge prompts |
-| `ReactionsContext.jsx` | Reaction (heart/rock/eyes) state shared across feed cards |
+| `pages/` | One file per route; `pages/admin/` tabs (Overview, Users, Reports, Inbox, Security, System + KeyGenerator, Dependencies, Launch, News sources, Holidays, Style prompts) |
+| `components/` | ~118 feature components (flat) + `ui/` (46 shadcn primitives, treat as vendored) + `legal/` |
+| `context/` | Auth, Theme (`appliedTheme`), Settings, Confirm, Route/Event drawers, Reactions, SignupPrompt |
+| `lib/` | Domain helpers: `api`, `frames` (`FRAME_CLASS`), `themes`, `social` (social links, currently empty), `share`, `rarity`, `badges`, `vehicleTypes`, `routeUtils`, `mapUtils`, … |
+| `hooks/`, `constants/`, `assets/` | Small hooks, e2e test ids, static assets |
 
-### 3.4 `lib/` — non-visual logic (grep here before writing new utils)
+### 3.3 Where key features live
 
-Key files: `api.js` (axios client — all backend calls go through this),
-`appEnv.js` (env/build info), `carData.js` (vehicle taxonomy), `mapUtils.js`,
-`routeUtils.js`, `routeTags.js`, `eventUtils.js`, `rarity.js`, `tier.js`,
-`quests.js`, `badges.js`, `notifications.js`, `push.js`, `paddle.js`
-(checkout integration), `share.js`/`socialShare.js`/`social.js`,
-`themes.js`, `vehicleTraits.js`, `vehicleTypes.js`, `paintFilter.js`,
-`avatars.js`, `bgRecents.js`, `homeBanner.js`, `discord.js`, `sfx.js`,
-`nav.js`, `scrollIntent.js`, `bugContext.js`, `useNoReferrer.js`, `utils.js`
-(generic shadcn `cn()` etc).
+| Feature | Files |
+|---|---|
+| Art style picker (Technical tile + looks row) | `components/StylePicker.jsx` (`ART_STYLES`, `TECHNICAL_STYLES`, `FILTER_STYLES`, `styleCount`) |
+| Background picker + locked-style notes | `components/BackgroundPicker.jsx` (`LOCKED_BG_STYLES`, per-style swatches/scenes) |
+| Style filters / trends | `pages/FeedPage.jsx`, `pages/GaragePage.jsx`, `components/CommunityPanel.jsx` (`groupTrends`) |
+| Avatar frames | `lib/frames.js` + FeedCard, MediaPopout, SceneGallery, SceneShowcase, RouteCard, MapPage popups, LicenseCard, ProfileEditor |
+| Toasts (theme-aware) | `App.js` `ThemedToaster` |
+| Badges UI | `components/BadgeCard.jsx` (icon map) |
 
-### 3.5 `components/` (feature components, ~90 files, flat directory)
+### 3.4 Testing
 
-Grouped by the feature they serve (not physically subdirectoried — grep by
-name prefix):
-
-- **Scan/capture**: `CapturePanel`, `ResultView`, `ProcessingOverlay`,
-  `BeforeAfterSlider`, `VehicleInfoOverlay`, `VehicleTraits`
-- **Garage/feed**: `FeedCard`, `RoutesGrid`, `RouteCard`, `Gallery`,
-  `CardMediaToggle`, `BadgeCard`, `BadgeVault`, `RarityBadge`, `TierPills`
-- **Routes/map**: `RouteMap`, `RoutePreview`, `RouteDetailContent`,
-  `RouteSaveDialog`, `RouteTags`, `NewRouteButton`, `LocationPicker`,
-  `EventLocationPicker`
-- **Events**: `EventCard`, `EventDetail`, `EventForm`, `EventsPanel`
-- **Community/social**: `CommunityPanel`, `ReactionBar`, `SpotlightCard`,
-  `SpotlightPills`, `SocialLinks`, `NotificationBell`, `SearchBox`,
-  `ActiveFilterChips`, `FilterSortMenu`, `CategoryToggle`
-- **Profile/settings**: `ProfileEditor`, `ProfileStandings`,
-  `ManageMembership`, `PasswordStrength`, `PushToggle`, `ThemePicker`,
-  `BackgroundPicker`, `PrecisionToggle`
-- **Onboarding/growth**: `WelcomeTour`, `DemoTour`, `DemoBanner`,
-  `SignUpNudge`, `ProNudge`, `StreakRiskBanner`, `DailyQuests`,
-  `DailyWeeklySection`, `WeeklyChallenge`, `LevelProgress`
-- **Sharing**: `ShareMenu`, `ShareOptions`, `ShareGarageDialog`,
-  `ShareSpriteButton`
-- **Seasonal**: `HolidayBanner`, `HolidayEffects`, `HolidayHunt`,
-  `HolidayTableReminder`, `SeasonalSection`
-- **Chrome/layout**: `Layout`, `BottomTabBar`, `PageHeader`,
-  `NavigationManager`, `ProtectedRoute`, `BackToTop`, `PullToRefresh`,
-  `ResponsiveModal`, `ConsentBanner`, `LegalModal`, `EmptyState`, `Skeleton`,
-  `RetroLoader`
-- **Legal**: `components/legal/PrivacyContent.jsx`, `TermsContent.jsx`
-- **UI primitives**: `components/ui/*.jsx` — 46 shadcn/Radix-wrapped
-  components (button, dialog, dropdown-menu, form, table, tabs, toast,
-  etc). Treat these as vendored — prefer composing over editing.
-
-### 3.6 `pages/`
-
-One file per route (see §3.2), plus `pages/admin/` for admin sub-views. Pages
-are thin: they wire up data fetching (via `lib/api.js` + React Query) and
-compose `components/`.
-
-### 3.7 Testing
-
-- `frontend/e2e/*.spec.js` — Playwright end-to-end tests
-  (`auth.spec.js`, `guest-browsing.spec.js`, `routes.spec.js`,
-  `scan-and-garage.spec.js`, `subscribe.spec.js`), config in
-  `playwright.config.js`, shared helpers in `e2e/helpers/`.
-- ESLint config: `eslint.config.js` (flat config). Gotcha: CRA's build step
-  ignores this file entirely — CI runs `eslint` as a separate check, not as
-  part of `yarn build`.
+- `frontend/e2e/*.spec.js` — Playwright (admin-news-sources, auth, encyclopedia, guest-browsing, news, routes, scan-and-garage, subscribe); helpers in `e2e/helpers/` (uses the `mongodb` dev dependency).
+- ESLint flat config `eslint.config.js` (run separately in CI; the CRA build ignores it).
 
 ---
 
-## 4. Data model (MongoDB, no ORM)
+## 4. Data model (MongoDB)
 
-Collections are created implicitly; indexes are all declared in
-`server.py::_run_startup()` (§2.1). Known collections as of 2026-08-10 (from
-index declarations): `users`, `user_sessions`, `car_records`, `login_attempts`,
-`mfa_challenges`, `register_attempts`, `routes`, `scan_events`, `scan_jobs`,
-`notifications`, `push_subscriptions`, `follows`, `events`, `event_interest`,
-`content_reports`, `payment_transactions`, `event_checkins`, `ai_rate_events`,
+Indexes are declared in `server.py` startup. Collections in use (2026-12-12):
+`users`, `user_sessions`, `car_records`, `routes`, `events`, `event_checkins`,
+`event_interest`, `event_reports`, `follows`, `reactions`, `notifications`,
+`notification_log`, `push_subscriptions`, `vehicle_info`, `news_sources`,
+`scan_jobs`, `scan_events`, `render_cache`, `media_deletions`, `data_exports`,
+`content_reports`, `moderation_appeals`, `moderation_whitelist`, `bug_reports`,
+`dmca_requests`, `support_requests`, `email_outbox`, `email_verifications`,
+`email_changes`, `password_resets`, `mfa_challenges`, `known_devices`,
+`alert_tokens`, `login_attempts`, `register_attempts`, `security_events`,
+`security_settings`, `blocked_ips`, `ai_rate_events`, `geo_rate_events`,
 `support_rate_events`, `forgot_pw_rate_events`, `resend_verify_rate_events`,
-`known_devices`, `alert_tokens`, `security_events`, `blocked_ips`,
-`email_verifications`, `password_resets`, `email_outbox`, `render_cache`,
-`ops_events`, `reactions`.
+`ops_events`, `integration_health_state`, `dep_vuln_seen`, `dep_report_state`,
+`launch_checklist`, `spotlight_state`.
 
-`car_records` has a 2dsphere `geo` index (GeoJSON, backfilled from lat/lng)
-for `$geoNear` feed sorting, plus a text index across
-make/model/color/body_type/user_name for search.
-
----
-
-## 5. Key cross-cutting behaviors worth knowing before editing
-
-- **Guest/demo read-only enforcement** lives in `server.py`'s
-  `demo_readonly` middleware, not in individual routes — a small allowlist
-  (`_GUEST_WRITE_ALLOW`) is the only way a POST/PUT/DELETE/PATCH bypasses the
-  guest block. New state-changing endpoints are guest-blocked by default;
-  add to the allowlist only for genuinely session-less/token-authenticated
-  actions (documented inline per entry).
-- **CSRF** is double-submit-cookie, checked only for cookie-authenticated
-  requests (Bearer-token requests are exempt — no ambient credentials).
-- **Security headers** (CSP, HSTS, X-Frame-Options, etc.) are set globally
-  in `server.py`, not per-route.
-- **All backend security posture** is governed by the standing checklist in
-  [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md) — re-check it before
-  merging anything touching auth, payments, uploads, or admin routes.
+Notable fields: `car_records.art_style`, `sprite_image`, `sprite_prev`/`art_style_prev`
+(during a redraw), 2dsphere `geo` + text index; `users.avatar_frame`,
+`users.technical_looks_used`.
 
 ---
 
-## 6. Related living docs (do not duplicate here)
+## 5. Preview vs production
 
-This atlas covers **structure** (where code lives, what it's for). For
-everything else, see:
+| Area | Preview | Production |
+|---|---|---|
+| Address | Emergent preview host (`APP_URL` runtime env) | https://artgarage.app (www → apex) |
+| Database | Emergent preview MongoDB | Owner's Atlas, `DB_NAME=ArtGarage` |
+| R2 prefix | `pixelgarage-preview/` | `pixelgarage/` |
+| Redis | same Upstash, keys namespaced per environment | same |
+| CSRF cookie | Secure; SameSite=None; Partitioned + header echo | SameSite=Lax, same-site |
+| CORS | `CORS_ORIGINS` + runtime `APP_URL` only | `CORS_ORIGINS` (apex + www) |
 
-- [PRD.md](PRD.md) — product decisions, feature history, architecture
-  rationale (the "why").
-- [CHANGELOG.md](CHANGELOG.md) — dated history of fixes/audits/features.
-- [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md) — mandatory security gate
-  for security-relevant changes.
-- [REDIS_SETUP.md](REDIS_SETUP.md) — Redis operational runbook.
-- `README.md` (repo root) — local dev setup.
+---
 
-## 7. Maintenance note
+## 6. Cross-cutting rules worth knowing before editing
 
-When you add a new route file, service, top-level frontend directory, or DB
-collection, update the relevant table above in the same change. This doc is
-meant to stay cheap to update (tables, not prose) — resist turning it into a
-second changelog.
+- Guest writes are blocked in `demo_readonly` middleware; only `_GUEST_WRITE_ALLOW` bypasses it.
+- CSRF double-submit applies to cookie-authenticated requests.
+- Ownership: garage/route/event writes filter by `user_id`/`creator_id` (admins may moderate events/routes).
+- Image prompts: never name unwanted objects ("no roll cage" primes one); Technical looks use `GARAGE_SCRIPT` glyph tags, never real or fictional alphabets.
+- Security posture: [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md) for anything touching auth, uploads or admin.
+
+---
+
+## 7. Related living docs
+
+- [PRD.md](PRD.md) — product requirements, decisions, owner preferences (the "why").
+- [CHANGELOG.md](CHANGELOG.md) — dated history of changes and causes.
+- [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md) — mandatory security gate.
+- [REDIS_SETUP.md](REDIS_SETUP.md) — Redis runbook.
+- `README.md` (repo root) — overview + local setup.

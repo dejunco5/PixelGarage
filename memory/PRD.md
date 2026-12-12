@@ -884,6 +884,7 @@ Only remaining item: PUSH NOTIFICATIONS — requires Firebase google-services.js
 
 ## Standing rules carried over from retired docs (2026-12-12)
 - WEB-ONLY app (Art Garage, artgarage.app). Do NOT reintroduce any mobile/Expo code or a /mobile folder (it broke Emergent deploys; was why this job was created).
-- Git: substantive changes go branch -> PR -> CI checks (.github/workflows) -> merge, not direct pushes to main. In Emergent, "Save to GitHub" is the push mechanism.
+- Git: the owner saves directly to the GitHub repo from Emergent ("Save to GitHub"); there is no branch/PR requirement. CI workflows in .github/workflows run on pushes.
+- DOCS UPKEEP (standing rule): keep memory/CODE_ATLAS.md and README.md current — update them in the same change whenever a route file, service, page, context, folder, DB collection, art style, integration or preview-vs-production behaviour is added, removed or renamed.
 - Open production check: confirm TRUSTED_PROXY_HOPS (=3) is right — after a couple of failed logins from a known public IP, Admin -> Security Events should log that real IP (not an internal/Cloudflare IP); adjust and redeploy if not.
 - Retired/deleted docs: WEB_ONLY_HANDOFF.md, CLAUDE.md, memory/ACTION_ITEMS.md (Paddle go-live items obsolete: Paddle removed from code), memory/VERIFY_CHECKLIST.md, memory/POST_DEPLOY_SMOKE_TEST.md, cross_platform_blueprint.md.
