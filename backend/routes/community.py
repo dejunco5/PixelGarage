@@ -92,6 +92,8 @@ def _feed_search(q: str):
 _FEED_SORTS = {
     "newest": ("created_at", -1),
     "oldest": ("created_at", 1),
+    "spotted_newest": ("spot_sort_at", -1),
+    "spotted_oldest": ("spot_sort_at", 1),
     "make": ("make", 1),
 }
 
@@ -183,6 +185,8 @@ async def get_feed(
                 cursor = cursor.collation({"locale": "en", "strength": 2})  # case-insensitive A–Z
             if sort == "newest":
                 cursor = cursor.sort([("created_at", -1), ("id", -1)])
+            elif sort.startswith("spotted_"):
+                cursor = cursor.sort([(field, direction), ("id", direction)])
             else:
                 cursor = cursor.sort(field, direction)
             docs = await cursor.skip(skip).limit(limit).to_list(limit)

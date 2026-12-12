@@ -3,7 +3,7 @@ import re
 from datetime import datetime, timezone
 from typing import List, Optional, Literal, Dict
 
-from pydantic import BaseModel, Field, EmailStr, field_validator
+from pydantic import BaseModel, Field, EmailStr, field_validator, model_validator
 
 from services.vehicle_types import CANONICAL_TYPES
 
@@ -98,8 +98,16 @@ class CarRecord(BaseModel):
     notes: Optional[str] = None  # optional personal notes added by the owner
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
     # User-chosen "spotted" date/time (from photo metadata or manual entry). Used
-    # only for display; feed/map ordering stays on created_at. None = use created_at.
+    # for display and the "spotted" sorts. None = use created_at.
     spotted_at: Optional[str] = None
+    # Sort key for "Recently spotted": spotted_at, else created_at (always set).
+    spot_sort_at: Optional[str] = None
+
+    @model_validator(mode="after")
+    def _fill_spot_sort(self):
+        if not self.spot_sort_at:
+            self.spot_sort_at = self.spotted_at or self.created_at
+        return self
 
 
 class RegisterRequest(BaseModel):

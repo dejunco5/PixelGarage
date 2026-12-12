@@ -41,6 +41,8 @@ def _clean_traits(traits):
 _SORTS = {
     "newest": ("created_at", -1),
     "oldest": ("created_at", 1),
+    "spotted_newest": ("spot_sort_at", -1),
+    "spotted_oldest": ("spot_sort_at", 1),
     "make": ("make", 1),
     "type": ("vehicle_type", 1),
 }
@@ -215,7 +217,8 @@ async def get_garage(
     cursor = db.car_records.find(query, {"_id": 0})
     if sort in ("make", "type"):
         cursor = cursor.collation({"locale": "en", "strength": 2})  # case-insensitive A–Z
-    docs = await cursor.sort(field, direction).skip(skip).limit(limit).to_list(limit)
+    order = [(field, direction), ("id", direction)] if sort.startswith("spotted_") else [(field, direction)]
+    docs = await cursor.sort(order).skip(skip).limit(limit).to_list(limit)
     return docs
 
 

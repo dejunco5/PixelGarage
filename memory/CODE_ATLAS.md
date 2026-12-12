@@ -189,7 +189,7 @@ Indexes are declared in `server.py` startup. Collections in use (2026-12-12):
 `ops_events`, `integration_health_state`, `dep_vuln_seen`, `dep_report_state`,
 `launch_checklist`, `spotlight_state`.
 
-Notable fields: `car_records.art_style`, `sprite_image`, `sprite_prev`/`art_style_prev`
+Notable fields: `car_records.spot_sort_at` (spotted_at else created_at; set by CarRecord validator, backfilled at startup; drives the Newest/Oldest spotted sorts), `car_records.art_style`, `sprite_image`, `sprite_prev`/`art_style_prev`
 (during a redraw), 2dsphere `geo` + text index; `users.avatar_frame`,
 `users.technical_looks_used`; `car_records.sprite_draft`/`art_style_draft`/`draft_*` (unsaved garage render, owner-only).
 

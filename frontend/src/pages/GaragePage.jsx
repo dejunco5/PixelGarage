@@ -41,8 +41,10 @@ const TYPE_ICONS = {
 };
 
 const SORTS = [
-  { id: "newest", label: "Newest" },
-  { id: "oldest", label: "Oldest" },
+  { id: "newest", label: "Newest uploaded" },
+  { id: "oldest", label: "Oldest uploaded" },
+  { id: "spotted_newest", label: "Newest spotted" },
+  { id: "spotted_oldest", label: "Oldest spotted" },
   { id: "make", label: "Make A–Z" },
   { id: "type", label: "Type A–Z" },
 ];

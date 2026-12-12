@@ -220,6 +220,13 @@ async def _run_startup():
     await db.car_records.create_index("user_id")
     await db.car_records.create_index("created_at")
     await db.car_records.create_index([("created_at", -1), ("id", -1)], name="feed_keyset")
+    # "Spotted" sorts: backfill spot_sort_at (spotted_at, else created_at) on older records.
+    await db.car_records.update_many(
+        {"spot_sort_at": {"$exists": False}},
+        [{"$set": {"spot_sort_at": {"$ifNull": ["$spotted_at", "$created_at"]}}}],
+    )
+    await db.car_records.create_index([("user_id", 1), ("spot_sort_at", -1)], name="garage_spotted")
+    await db.car_records.create_index([("spot_sort_at", -1), ("id", -1)], name="feed_spotted")
     # Compound indexes for the hottest query shapes (feed/garage/community).
     await db.car_records.create_index(
         [("guest", 1), ("collected", 1), ("created_at", -1)], name="feed_recent"

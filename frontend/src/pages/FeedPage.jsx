@@ -44,8 +44,10 @@ const TYPE_ICONS = {
 };
 
 const FEED_SORTS = [
-  { id: "newest", label: "Newest" },
-  { id: "oldest", label: "Oldest" },
+  { id: "newest", label: "Newest uploaded" },
+  { id: "oldest", label: "Oldest uploaded" },
+  { id: "spotted_newest", label: "Newest spotted" },
+  { id: "spotted_oldest", label: "Oldest spotted" },
   { id: "make", label: "Make A–Z" },
   { id: "nearest", label: "Nearest me", Icon: LocateFixed },
 ];
