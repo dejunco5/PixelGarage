@@ -208,7 +208,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling, dr
           data-testid="remove-sprite-btn"
           onClick={remove}
           disabled={disabled}
-          className="flex items-center gap-2 rounded-full border-2 border-border px-4 py-2 font-fredoka text-sm font-semibold text-muted-foreground transition-colors hover:border-destructive hover:text-destructive disabled:opacity-60"
+          className="btn-danger-cozy flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-60"
         >
           {removing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
           Remove artwork

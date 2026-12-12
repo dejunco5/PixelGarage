@@ -266,7 +266,7 @@ export default function NewsSourcesTab() {
           type="submit"
           data-testid="admin-news-sources-add"
           disabled={adding}
-          className="flex shrink-0 items-center justify-center gap-1.5 rounded-lg border-2 border-primary bg-primary px-3 py-1.5 font-fredoka text-xs font-bold text-primary-foreground disabled:opacity-60"
+          className="btn-primary-cozy flex shrink-0 items-center justify-center gap-1.5 px-3 py-1.5 text-xs disabled:opacity-60"
         >
           <Plus className="h-3.5 w-3.5" /> Add source
         </button>

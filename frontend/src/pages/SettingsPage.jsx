@@ -787,7 +787,7 @@ export default function SettingsPage() {
                     data-testid="gemini-key-remove-btn"
                     onClick={removeGeminiKey}
                     disabled={gkRemoving}
-                    className="flex shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-b-4 border-destructive/50 bg-destructive/10 px-4 py-2 font-fredoka text-sm font-semibold text-destructive transition-transform duration-150 hover:bg-destructive hover:text-destructive-foreground active:translate-y-1 active:border-b-2 disabled:opacity-60"
+                    className="btn-danger-cozy flex shrink-0 items-center justify-center gap-2 px-4 py-2 text-sm disabled:opacity-60"
                   >
                     {gkRemoving && <Loader2 className="h-4 w-4 animate-spin" />}
                     Remove
@@ -1000,7 +1000,7 @@ export default function SettingsPage() {
               onClick={handleDelete}
               disabled={isGuest || deleting}
               title={isGuest ? "Available after signing up" : undefined}
-              className="flex shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-b-4 border-destructive bg-destructive px-4 py-2 font-fredoka text-sm font-semibold text-destructive-foreground transition-transform duration-150 hover:opacity-90 active:translate-y-1 active:border-b-2 disabled:pointer-events-none disabled:opacity-70"
+              className="btn-danger-cozy flex shrink-0 items-center justify-center gap-2 px-4 py-2 text-sm disabled:pointer-events-none disabled:opacity-70"
             >
               {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
               {deleting ? "Deleting…" : "Delete account"}

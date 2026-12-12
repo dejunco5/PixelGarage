@@ -228,11 +228,7 @@ export default function PublicProfilePage() {
             data-testid="follow-btn"
             onClick={toggleFollow}
             disabled={busy}
-            className={`flex items-center gap-2 rounded-full border-2 border-b-4 px-5 py-2 font-fredoka text-sm font-bold transition-transform duration-150 active:translate-y-1 active:border-b-2 disabled:opacity-60 ${
-              following
-                ? "border-border bg-card text-foreground hover:bg-muted"
-                : "border-primary bg-primary text-primary-foreground hover:opacity-90"
-            }`}
+            className={`btn-toggle-cozy gap-2 px-5 py-2 text-sm disabled:opacity-60${following ? " is-on" : ""}`}
           >
             {following ? <UserCheck className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
             {following ? "Following" : "Follow"}

@@ -54,7 +54,7 @@ export default function TourKeyStep({ onOpenGuide }) {
         type="button"
         data-testid="welcome-tour-key-guide"
         onClick={onOpenGuide}
-        className="flex items-center justify-center gap-2 rounded-xl border-2 border-border bg-card px-4 py-2.5 font-fredoka text-sm font-semibold text-foreground transition-colors hover:border-primary"
+        className="btn-ghost-cozy flex items-center justify-center gap-2 px-4 py-2.5 text-sm"
       >
         <BookOpen className="h-4 w-4 text-primary" /> Show me how to get a free key
       </button>

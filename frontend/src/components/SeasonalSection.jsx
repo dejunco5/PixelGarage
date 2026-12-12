@@ -52,7 +52,7 @@ export default function SeasonalSection() {
         <Link
           to={`/feed?view=discover&panel=seasonal&t=${Date.now()}`}
           data-testid="seasonal-leaderboard-link"
-          className="group flex items-center justify-center gap-2 rounded-xl border-2 border-primary/40 bg-primary/5 px-4 py-2.5 font-fredoka text-sm font-semibold text-primary transition-colors hover:bg-primary/10"
+          className="btn-ghost-cozy group flex items-center justify-center gap-2 px-4 py-2.5 text-sm"
         >
           <Trophy className="h-4 w-4" />
           See the {seasonalBoard.label} leaderboard

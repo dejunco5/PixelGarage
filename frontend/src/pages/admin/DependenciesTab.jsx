@@ -194,7 +194,7 @@ export default function DependenciesTab() {
             data-testid="deps-email-report"
             onClick={sendReport}
             disabled={emailing}
-            className="flex items-center gap-1.5 rounded-lg border-2 border-primary bg-primary/10 px-3 py-1.5 font-fredoka text-xs font-semibold text-primary transition-colors hover:bg-primary/20 disabled:opacity-60"
+            className="btn-ghost-cozy flex items-center gap-1.5 px-3 py-1.5 text-xs disabled:opacity-60"
           >
             {emailing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Mail className="h-3.5 w-3.5" />} Email report
           </button>

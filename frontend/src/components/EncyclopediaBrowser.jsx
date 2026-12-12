@@ -146,7 +146,7 @@ export default function EncyclopediaBrowser() {
                 data-testid="encyclopedia-load-more"
                 onClick={loadMore}
                 disabled={loadingMore}
-                className="flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-5 py-2.5 font-fredoka text-sm font-bold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2 disabled:opacity-60"
+                className="btn-ghost-cozy flex items-center gap-2 px-5 py-2.5 text-sm disabled:opacity-60"
               >
                 {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
                 Load more

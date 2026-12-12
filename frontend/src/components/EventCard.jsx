@@ -73,11 +73,7 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
             data-testid={`event-interested-${event.id}`}
             onClick={(e) => { e.stopPropagation(); if (!busy) onToggleInterested(event); }}
             onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); onToggleInterested(event); } }}
-            className={`inline-flex items-center gap-1.5 rounded-lg border-2 px-3 py-1.5 font-fredoka text-xs font-bold transition-colors ${
-              event.is_interested
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-primary/50 bg-primary/10 text-primary hover:bg-primary/20"
-            }`}
+            className={`btn-toggle-cozy gap-1.5 px-3 py-1.5 text-xs${event.is_interested ? " is-on" : ""}`}
           >
             <Star className={`h-3.5 w-3.5 ${event.is_interested ? "fill-current" : ""}`} />
             {event.is_interested ? "Interested" : "Interested?"}

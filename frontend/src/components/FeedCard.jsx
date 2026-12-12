@@ -331,7 +331,7 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
                     data-testid={`feed-admin-delete-${item.id}`}
                     onClick={adminDelete}
                     disabled={deleting}
-                    className="flex items-center justify-center gap-1.5 rounded-lg border-2 border-destructive/50 bg-destructive/10 px-3 py-1.5 font-fredoka text-xs font-semibold text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground disabled:opacity-60"
+                    className="btn-danger-cozy flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs disabled:opacity-60"
                   >
                     {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
                     Delete (admin)

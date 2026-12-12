@@ -402,7 +402,7 @@ function MfaCard() {
             <label htmlFor="mfa-disable-code" className="font-nunito text-xs font-semibold text-muted-foreground">Auth or recovery code</label>
             <Input id="mfa-disable-code" data-testid="mfa-disable-code" value={disCode} onChange={(e) => setDisCode(e.target.value)} className="w-40" placeholder="123456" />
           </div>
-          <button data-testid="mfa-disable-confirm" onClick={disable} disabled={busy || !disPw || !disCode.trim()} className="rounded-lg border-2 border-destructive/40 bg-destructive/5 px-4 py-2 font-fredoka text-xs font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-60">
+          <button data-testid="mfa-disable-confirm" onClick={disable} disabled={busy || !disPw || !disCode.trim()} className="btn-danger-cozy px-4 py-2 text-xs disabled:opacity-60">
             {busy ? "Working…" : "Confirm disable"}
           </button>
         </div>

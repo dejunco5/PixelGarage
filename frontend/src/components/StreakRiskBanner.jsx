@@ -51,14 +51,14 @@ export default function StreakRiskBanner() {
           <Link
             to="/capture"
             data-testid="streak-risk-scan"
-            className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 font-fredoka text-xs font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5"
+            className="btn-primary-cozy flex items-center gap-1.5 px-3 py-1.5 text-xs"
           >
             Scan a ride <ArrowRight className="h-3.5 w-3.5" />
           </Link>
           <Link
             to="/routes/new"
             data-testid="streak-risk-route"
-            className="flex items-center gap-1.5 rounded-lg border-2 border-primary/40 px-3 py-1.5 font-fredoka text-xs font-semibold text-primary transition-transform hover:-translate-y-0.5"
+            className="btn-ghost-cozy flex items-center gap-1.5 px-3 py-1.5 text-xs"
           >
             Log a route <ArrowRight className="h-3.5 w-3.5" />
           </Link>

@@ -71,9 +71,7 @@ export default function LocationPicker({
             type="button"
             data-testid="use-my-location"
             onClick={useMyLocation}
-            className={`flex items-center gap-2 rounded-full border-2 px-3 py-2 font-fredoka text-sm font-semibold transition-colors ${
-              method === "gps" ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground"
-            }`}
+            className={`btn-toggle-cozy gap-2 px-3 py-2 text-sm ${method === "gps" ? " is-on" : ""}`}
           >
             <LocateFixed className="h-3.5 w-3.5" /> Use my location
           </button>
@@ -85,9 +83,7 @@ export default function LocationPicker({
               setEnabled(true);
               setStatus("Tap the map to drop a pin, or drag it to adjust.");
             }}
-            className={`flex items-center gap-2 rounded-full border-2 px-3 py-2 font-fredoka text-sm font-semibold transition-colors ${
-              method === "map" ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground"
-            }`}
+            className={`btn-toggle-cozy gap-2 px-3 py-2 text-sm ${method === "map" ? " is-on" : ""}`}
           >
             <MapPin className="h-3.5 w-3.5" /> Choose on map
           </button>
@@ -101,9 +97,7 @@ export default function LocationPicker({
                 setEnabled(true);
                 setStatus("Using the photo's location — tap or drag to adjust.");
               }}
-              className={`flex items-center gap-2 rounded-full border-2 px-3 py-2 font-fredoka text-sm font-semibold transition-colors ${
-                method === "photo" ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground"
-              }`}
+              className={`btn-toggle-cozy gap-2 px-3 py-2 text-sm ${method === "photo" ? " is-on" : ""}`}
             >
               <MapPin className="h-3.5 w-3.5" /> Use photo location
             </button>

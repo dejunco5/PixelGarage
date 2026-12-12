@@ -456,11 +456,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
             onClick={toggleOwned}
             disabled={savingOwned || isGuest}
             title={isGuest ? "Available after signing up" : undefined}
-            className={`flex items-center gap-2 rounded-full border-2 border-b-4 px-4 py-2 font-fredoka text-sm font-semibold transition-transform duration-150 active:translate-y-1 active:border-b-2 disabled:pointer-events-none disabled:opacity-50 ${
-              item.owned
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card text-foreground hover:bg-muted"
-            }`}
+            className={`btn-toggle-cozy gap-2 px-4 py-2 text-sm disabled:pointer-events-none disabled:opacity-50${item.owned ? " is-on" : ""}`}
           >
             {savingOwned ? <Loader2 className="h-4 w-4 animate-spin" /> : <Key className="h-4 w-4" />}
             {item.owned ? "Owned" : "Mark as owned"}

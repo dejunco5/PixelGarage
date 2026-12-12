@@ -317,7 +317,7 @@ export default function RouteRecordPage() {
                   <button
                     data-testid="route-pause-btn"
                     onClick={handlePause}
-                    className="flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-6 py-3 font-fredoka font-semibold text-foreground transition-transform active:translate-y-1 active:border-b-2"
+                    className="btn-ghost-cozy flex items-center gap-2 px-6 py-3"
                   >
                     <Pause className="h-4 w-4" /> Pause
                   </button>
@@ -325,7 +325,7 @@ export default function RouteRecordPage() {
                 <button
                   data-testid="route-stop-btn"
                   onClick={handleStop}
-                  className="flex items-center gap-2 rounded-xl border-2 border-b-4 border-destructive bg-destructive px-6 py-3 font-fredoka font-semibold text-destructive-foreground transition-transform active:translate-y-1 active:border-b-2"
+                  className="btn-danger-cozy flex items-center gap-2 px-6 py-3"
                 >
                   <Square className="h-4 w-4" /> Stop & save
                 </button>
@@ -340,7 +340,7 @@ export default function RouteRecordPage() {
               data-testid="route-undo-btn"
               onClick={undoPoint}
               disabled={!points.length}
-              className="flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-5 py-3 font-fredoka font-semibold text-foreground transition-transform active:translate-y-1 active:border-b-2 disabled:opacity-50"
+              className="btn-ghost-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-50"
             >
               <Undo2 className="h-4 w-4" /> Undo
             </button>
@@ -348,7 +348,7 @@ export default function RouteRecordPage() {
               data-testid="route-clear-btn"
               onClick={clearPoints}
               disabled={!points.length}
-              className="flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-5 py-3 font-fredoka font-semibold text-foreground transition-transform active:translate-y-1 active:border-b-2 disabled:opacity-50"
+              className="btn-ghost-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-50"
             >
               <Trash2 className="h-4 w-4" /> Clear
             </button>

@@ -272,7 +272,7 @@ export default function SystemTab() {
                       data-testid="admin-integrations-refresh"
                       onClick={loadIntegrations}
                       disabled={intLoading}
-                      className="flex items-center gap-1.5 rounded-lg border-2 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted disabled:opacity-60"
+                      className="btn-ghost-cozy flex items-center gap-1.5 px-3 py-1.5 text-xs disabled:opacity-60"
                     >
                       {intLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} Re-check
                     </button>

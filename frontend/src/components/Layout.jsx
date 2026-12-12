@@ -167,7 +167,7 @@ export default function Layout() {
                   data-testid="user-menu-btn"
                   title="Account menu"
                   onClick={() => setMenuOpen(true)}
-                  className="relative flex items-center gap-1 rounded-xl border-2 border-b-4 border-border bg-card py-1.5 pl-2 pr-2.5 text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+                  className="btn-ghost-cozy relative flex items-center gap-1 py-1.5 pl-2 pr-2.5"
                 >
                   {user?.picture ? (
                     <img src={mediaUrl(user.picture)} alt="" className={`h-7 w-7 rounded-lg object-cover ${FRAME_CLASS[user.avatar_frame] || ""}`} />
@@ -258,7 +258,7 @@ export default function Layout() {
                 <button
                   data-testid="user-menu-btn"
                   title="Account menu"
-                  className="relative flex items-center gap-1 rounded-xl border-2 border-b-4 border-border bg-card py-1.5 pl-2 pr-2.5 text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+                  className="btn-ghost-cozy relative flex items-center gap-1 py-1.5 pl-2 pr-2.5"
                 >
                   {user?.picture ? (
                     <img src={mediaUrl(user.picture)} alt="" className={`h-7 w-7 rounded-lg object-cover ${FRAME_CLASS[user.avatar_frame] || ""}`} />

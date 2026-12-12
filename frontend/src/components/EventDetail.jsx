@@ -209,9 +209,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
                   data-testid="event-checkin-btn"
                   onClick={doCheckin}
                   disabled={checking}
-                  className={`flex items-center gap-1.5 rounded-lg border-2 px-4 py-2 font-fredoka text-sm font-bold transition-colors disabled:opacity-60 ${
-                    ev.is_checked_in ? "border-primary bg-primary text-primary-foreground" : "border-primary/50 bg-primary/10 text-primary hover:bg-primary/20"
-                  }`}
+                  className={`btn-toggle-cozy gap-1.5 px-4 py-2 text-sm disabled:opacity-60${ev.is_checked_in ? " is-on" : ""}`}
                 >
                   {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : (ev.is_checked_in ? <CheckCircle2 className="h-4 w-4" /> : <MapPinCheck className="h-4 w-4" />)}
                   {ev.is_checked_in ? "You're here" : "I'm here"}
@@ -242,9 +240,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
 
         <div className="mt-5 flex flex-wrap gap-2">
           <button data-testid="event-detail-interested" onClick={toggleInterested} disabled={busy}
-            className={`flex items-center gap-1.5 rounded-lg border-2 px-4 py-2 font-fredoka text-sm font-bold transition-colors disabled:opacity-60 ${
-              ev.is_interested ? "border-primary bg-primary text-primary-foreground" : "border-primary/50 bg-primary/10 text-primary hover:bg-primary/20"
-            }`}>
+            className={`btn-toggle-cozy gap-1.5 px-4 py-2 text-sm disabled:opacity-60${ev.is_interested ? " is-on" : ""}`}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Star className={`h-4 w-4 ${ev.is_interested ? "fill-current" : ""}`} />}
             {ev.is_interested ? "Interested" : "I'm interested"}
           </button>
@@ -260,13 +256,13 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
           {ev.is_mine ? (
             <>
               <button data-testid="event-detail-edit" onClick={() => setEditing(true)} className="btn-ghost-cozy flex items-center gap-1.5 px-4 py-2 text-sm"><Pencil className="h-4 w-4" /> Edit</button>
-              <button data-testid="event-detail-delete" onClick={remove} className="flex items-center gap-1.5 rounded-lg border-2 border-destructive/50 bg-destructive/10 px-4 py-2 font-fredoka text-sm font-semibold text-destructive hover:bg-destructive hover:text-destructive-foreground"><Trash2 className="h-4 w-4" /> Delete</button>
+              <button data-testid="event-detail-delete" onClick={remove} className="btn-danger-cozy flex items-center gap-1.5 px-4 py-2 text-sm"><Trash2 className="h-4 w-4" /> Delete</button>
             </>
           ) : (
             <>
               <button data-testid="event-detail-report" onClick={report} className="btn-ghost-cozy flex items-center gap-1.5 px-4 py-2 text-sm text-muted-foreground"><Flag className="h-4 w-4" /> Report</button>
               {user?.is_admin && !isGuest && (
-                <button data-testid="event-detail-admin-delete" onClick={remove} className="flex items-center gap-1.5 rounded-lg border-2 border-destructive/50 bg-destructive/10 px-4 py-2 font-fredoka text-sm font-semibold text-destructive hover:bg-destructive hover:text-destructive-foreground"><Trash2 className="h-4 w-4" /> Delete (admin)</button>
+                <button data-testid="event-detail-admin-delete" onClick={remove} className="btn-danger-cozy flex items-center gap-1.5 px-4 py-2 text-sm"><Trash2 className="h-4 w-4" /> Delete (admin)</button>
               )}
             </>
           )}

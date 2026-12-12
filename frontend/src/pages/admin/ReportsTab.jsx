@@ -137,7 +137,7 @@ export default function ReportsTab() {
                       <a
                         href={link}
                         data-testid={`admin-report-view-${r.target_id}`}
-                        className="flex items-center gap-1.5 rounded-lg border-2 border-border bg-card px-2.5 py-1.5 font-fredoka text-xs font-semibold text-muted-foreground hover:bg-muted"
+                        className="btn-ghost-cozy flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
                       >
                         <Eye className="h-3.5 w-3.5" /> View
                       </a>
