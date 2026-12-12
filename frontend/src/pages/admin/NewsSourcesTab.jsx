@@ -145,7 +145,7 @@ export default function NewsSourcesTab() {
                     <SelectTrigger data-testid={`admin-news-sources-type-${source.id}`} className="w-full">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent className="z-[120]">
+                    <SelectContent>
                       {VEHICLE_TYPES.map((t) => (
                         <SelectItem key={t.id} value={t.id}>{t.label}</SelectItem>
                       ))}
@@ -256,7 +256,7 @@ export default function NewsSourcesTab() {
           <SelectTrigger data-testid="admin-news-sources-add-type" className="sm:w-40">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent className="z-[120]">
+          <SelectContent>
             {VEHICLE_TYPES.map((t) => (
               <SelectItem key={t.id} value={t.id}>{t.label}</SelectItem>
             ))}

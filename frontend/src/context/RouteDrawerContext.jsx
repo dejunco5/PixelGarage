@@ -50,7 +50,7 @@ export function RouteDrawerProvider({ children }) {
       <Drawer open={open} onOpenChange={setOpen}>
         <DrawerContent
           data-testid="route-drawer"
-          className="z-[120] max-h-[92vh] border-2 border-border"
+          className="max-h-[92vh] border-2 border-border"
         >
           <DrawerTitle className="sr-only">Route details</DrawerTitle>
           <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-2">

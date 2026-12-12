@@ -193,7 +193,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
           <SelectTrigger data-testid="route-vehicle-select" className="w-full min-w-0">
             <SelectValue placeholder="None" />
           </SelectTrigger>
-          <SelectContent className="z-[120] max-h-56">
+          <SelectContent className="max-h-56">
             <SelectItem value="none">No vehicle</SelectItem>
             {vehicles.map((v) => (
               <SelectItem key={v.id} value={v.id}>

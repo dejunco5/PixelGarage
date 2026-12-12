@@ -138,17 +138,18 @@ function App() {
           <AuthProvider>
             <SettingsProvider>
               <ConfirmProvider>
-                <RouteDrawerProvider>
-                  <EventDrawerProvider>
-                    <SignupPromptProvider>
-                      <ReactionsProvider>
+                <SignupPromptProvider>
+                  <ReactionsProvider>
+                    {/* Drawers render route/event content (ReactionBar), so they sit inside these. */}
+                    <RouteDrawerProvider>
+                      <EventDrawerProvider>
                       <NavigationManager />
                       <AppRouter />
                       <ConsentBanner />
-                      </ReactionsProvider>
-                    </SignupPromptProvider>
-                  </EventDrawerProvider>
-                </RouteDrawerProvider>
+                      </EventDrawerProvider>
+                    </RouteDrawerProvider>
+                  </ReactionsProvider>
+                </SignupPromptProvider>
               </ConfirmProvider>
             </SettingsProvider>
           </AuthProvider>

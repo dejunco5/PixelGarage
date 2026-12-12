@@ -38,7 +38,7 @@ export default function EventForm({ open, onOpenChange, event, onSaved }) {
   if (mobile) {
     return (
       <Drawer open={open} onOpenChange={onOpenChange}>
-        <DrawerContent data-testid="event-form" className="z-[130] max-h-[94vh] border-2 border-border">
+        <DrawerContent data-testid="event-form" className="max-h-[94vh] border-2 border-border">
           <DrawerHeader className="pb-2">
             <DrawerTitle className="font-fredoka text-left">{heading}</DrawerTitle>
           </DrawerHeader>
