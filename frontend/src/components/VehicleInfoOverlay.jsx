@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { X, Loader2, BookOpen, PenLine, Lock, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert } from "lucide-react";
+import { Loader2, BookOpen, PenLine, Lock, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import SpriteVignette from "@/components/SpriteVignette";
@@ -309,17 +309,19 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
       data-no-ptr
       className="fixed inset-0 z-[2000] touch-pan-y overflow-y-auto overflow-x-hidden overscroll-x-none bg-background/95 backdrop-blur-sm animate-in fade-in duration-200"
     >
-      {/* Close */}
+      {/* Grab handle: swipe down (touch) or tap/click to close */}
       <button
-        data-testid="info-close-btn"
+        type="button"
+        data-testid="info-close-handle"
         onClick={onClose}
-        title="Close"
-        className="fixed right-4 top-4 z-[2100] flex h-11 w-11 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+        aria-label="Close"
+        title="Swipe down or tap to close"
+        className="group fixed left-1/2 top-2 z-[2100] flex h-7 w-24 -translate-x-1/2 items-center justify-center rounded-full border border-border/70 bg-card/80 shadow-sm backdrop-blur-md transition-colors duration-150 hover:bg-muted"
       >
-        <X className="h-5 w-5" />
+        <span className="h-1.5 w-12 rounded-full bg-foreground/35 transition-colors duration-150 group-hover:bg-foreground/60" />
       </button>
 
-      <div className="mx-auto max-w-3xl px-5 pb-10 pt-10 sm:px-8">
+      <div className="mx-auto max-w-3xl px-5 pb-10 pt-12 sm:px-8">
         {/* Image (full, nothing cut off) */}
         <div className="relative flex items-center justify-center rounded-2xl border-2 border-border bg-muted p-2">
           <img
