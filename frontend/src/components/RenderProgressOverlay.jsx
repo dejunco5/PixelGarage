@@ -6,7 +6,7 @@ import { Loader2, Check, X, Sparkles, Image as ImageIcon, Palette, Brush, Wand2 
 const STEP_DEFS = {
   preparing: { label: "Preparing", Icon: Wand2 },
   reading_style: { label: "Reading your reference style", Icon: ImageIcon },
-  reading_scene: { label: "Reading the reference scene", Icon: Sparkles },
+  reading_scene: { label: "Reading the scene", Icon: Sparkles },
   painting: { label: "Rendering your artwork", Icon: Brush },
   finishing: { label: "Finishing touches", Icon: Palette },
 };

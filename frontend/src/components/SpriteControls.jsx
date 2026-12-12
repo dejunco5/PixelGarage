@@ -53,7 +53,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling, dr
 
   const hasRef = !!styleRef;
   const promptMissing = style === "custom" && !hasRef && !stylePrompt.trim();
-  const refScene = hasRef && bg?.mode === "ref_scene";
+  const refScene = (hasRef && bg?.mode === "ref_scene") || (renderMode === "painted" && bg?.mode === "photo");
   const steps = ["preparing", hasRef && "reading_style", refScene && "reading_scene", "painting", "finishing"].filter(Boolean);
 
   const poll = (n = 0) => {

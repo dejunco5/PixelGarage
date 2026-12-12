@@ -33,7 +33,7 @@ export default function MakeSpriteButton({
   // scene are actually used.
   const hasRef = !!styleRef;
   const promptMissing = style === "custom" && !hasRef && !(stylePrompt && stylePrompt.trim());
-  const refScene = hasRef && background?.mode === "ref_scene";
+  const refScene = (hasRef && background?.mode === "ref_scene") || (renderMode === "painted" && background?.mode === "photo");
   const steps = [
     "preparing",
     hasRef && "reading_style",

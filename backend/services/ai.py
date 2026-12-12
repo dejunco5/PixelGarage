@@ -791,7 +791,8 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
                         user_hint: Optional[str] = None, has_style_ref: bool = False,
                         style_ref_desc: Optional[str] = None, render_mode: str = "faithful",
                         style_strength: Optional[int] = None, palette_source: str = "original",
-                        ref_scene_desc: Optional[str] = None, style_prompt: Optional[str] = None) -> tuple[str, str]:
+                        ref_scene_desc: Optional[str] = None, style_prompt: Optional[str] = None,
+                        photo_scene_desc: Optional[str] = None) -> tuple[str, str]:
     """Assemble the (prompt, system persona) for a vehicle artwork render.
 
     Pure text, no network — the single source of truth shared by generate_sprite
@@ -816,18 +817,22 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
 
     # 'Scene from reference' background: recreate the reference image's SETTING
     # (described in words) and redraw it in the art style — mirrors "From Photo".
-    if (background or {}).get("mode") == "ref_scene":
-        scene = (ref_scene_desc or "").strip()
+    # 'From Photo' in painted mode: the photo isn't sent, so its setting arrives as words.
+    bg_mode = (background or {}).get("mode")
+    photo_painted = bg_mode == "photo" and render_mode == "painted"
+    if bg_mode == "ref_scene" or photo_painted:
+        scene = ((photo_scene_desc if photo_painted else ref_scene_desc) or "").strip()
+        source = "the vehicle's original photo" if photo_painted else "a reference image"
         if scene:
             framing_clause = (
                 f"The {vt} is the clear focal subject, sitting at a REALISTIC scale and orientation within the "
                 f"scene, resting naturally on the ground with believable perspective and a contact shadow. "
             )
             background_clause = (
-                f"Build the background as this SETTING (taken from a reference image): \"{scene}\". Recreate that "
+                f"Build the background as this SETTING (taken from {source}): \"{scene}\". Recreate that "
                 f"environment around the vehicle and render it ENTIRELY in the SAME {st['bg_style']} style as the "
                 f"vehicle, so it reads as a deliberately illustrated scene (NOT a photo). Do NOT copy any "
-                f"foreground subject, vehicle, person, logo or text from the reference — only its setting. Do NOT "
+                f"foreground subject, vehicle, person, logo, readable plate or text from it — only its setting. Do NOT "
                 f"change how the vehicle itself is drawn — only build the surrounding scene."
             )
         else:
@@ -1081,12 +1086,18 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
             await _stage("reading_scene")
             ref_scene_desc = await describe_scene_from_reference(style_ref_b64, api_key=api_key)
 
+    photo_scene_desc = None
+    if painted and bg.get("mode") == "photo" and image_b64:
+        await _stage("reading_scene")
+        photo_scene_desc = await describe_scene_from_reference(image_b64, api_key=api_key)
+
     prompt, system = build_sprite_prompt(
         car, bg, style=style,
         has_plate=has_plate, user_hint=user_hint, has_style_ref=has_style_ref,
         style_ref_desc=style_ref_desc, render_mode=render_mode,
         style_strength=style_strength, palette_source=palette_source,
         ref_scene_desc=ref_scene_desc, style_prompt=style_prompt,
+        photo_scene_desc=photo_scene_desc,
     )
     await _stage("painting")
     # In "faithful" mode the vehicle photo is the edit base. In "painted" mode we
