@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { X, ChevronLeft, ChevronRight, Loader2, BookOpen, PenLine, Lock, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert } from "lucide-react";
+import { X, Loader2, BookOpen, PenLine, Lock, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import SpriteVignette from "@/components/SpriteVignette";
@@ -48,9 +48,8 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
   const confirm = useConfirm();
   const { openRoute } = useRouteDrawer();
   const isGuest = user?.is_guest;
-  const n = records.length;
   const startIdx = Math.max(0, records.findIndex((r) => r.id === startId));
-  const [index, setIndex] = useState(startIdx);
+  const [index] = useState(startIdx);
 
   // Reading a vehicle's info/specs is a signal toward the "Blueprint" secret theme.
   useEffect(() => {
@@ -126,8 +125,6 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
   const [savingTraits, setSavingTraits] = useState(false);
   const cache = useRef({});
 
-  const prev = useCallback(() => setIndex((i) => (i - 1 + n) % n), [n]);
-  const next = useCallback(() => setIndex((i) => (i + 1) % n), [n]);
 
   // Reset image mode + notes draft when the vehicle changes.
   useEffect(() => {
@@ -228,12 +225,9 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item?.id]);
 
-  // Keyboard navigation.
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === "Escape") onClose();
-      else if (e.key === "ArrowLeft") prev();
-      else if (e.key === "ArrowRight") next();
     };
     window.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
@@ -241,7 +235,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
     };
-  }, [onClose, prev, next]);
+  }, [onClose]);
 
   if (!item) return null;
 
@@ -321,29 +315,7 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
         <X className="h-5 w-5" />
       </button>
 
-      {/* Nav arrows: fixed on the sides for desktop only */}
-      {n > 1 && (
-        <>
-          <button
-            data-testid="info-prev-btn"
-            onClick={prev}
-            title="Previous"
-            className="fixed left-6 top-1/2 z-[2100] hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-muted active:scale-95 sm:flex"
-          >
-            <ChevronLeft className="h-6 w-6" />
-          </button>
-          <button
-            data-testid="info-next-btn"
-            onClick={next}
-            title="Next"
-            className="fixed right-6 top-1/2 z-[2100] hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-muted active:scale-95 sm:flex"
-          >
-            <ChevronRight className="h-6 w-6" />
-          </button>
-        </>
-      )}
-
-      <div className="mx-auto max-w-3xl px-5 pb-28 pt-10 sm:px-8 sm:pb-10">
+      <div className="mx-auto max-w-3xl px-5 pb-10 pt-10 sm:px-8">
         {/* Image (full, nothing cut off) */}
         <div className="relative flex items-center justify-center rounded-2xl border-2 border-border bg-muted p-2">
           <img
@@ -717,8 +689,6 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
           </div>
         )}
 
-        {/* Mobile carousel controls are rendered as a viewport-fixed sibling below. */}
-
         {routes && routes.length > 0 && (
           <div className="mt-8" data-testid="vehicle-routes-section">
             <h3 className="mb-3 flex items-center gap-2 font-fredoka text-lg font-bold text-foreground">
@@ -816,28 +786,6 @@ export default function VehicleInfoOverlay({ records, startId, spotlight = {}, o
       </div>
     </div>
 
-    {/* Mobile carousel controls: viewport-pinned (sibling of the blurred overlay
-        so position:fixed anchors to the viewport, not the scroll container). */}
-    {n > 1 && (
-      <div className="pointer-events-none fixed bottom-4 left-0 right-0 z-[2200] flex justify-between px-5 sm:hidden">
-        <button
-          data-testid="info-prev-btn-mobile"
-          onClick={prev}
-          title="Previous"
-          className="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground shadow-lg transition-transform duration-150 hover:bg-muted active:scale-95"
-        >
-          <ChevronLeft className="h-6 w-6" />
-        </button>
-        <button
-          data-testid="info-next-btn-mobile"
-          onClick={next}
-          title="Next"
-          className="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground shadow-lg transition-transform duration-150 hover:bg-muted active:scale-95"
-        >
-          <ChevronRight className="h-6 w-6" />
-        </button>
-      </div>
-    )}
     </>,
     document.body
   );
