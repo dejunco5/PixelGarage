@@ -13,6 +13,7 @@ import TypeExplorer from "@/components/TypeExplorer";
 import SearchBox from "@/components/SearchBox";
 import FilterSortMenu from "@/components/FilterSortMenu";
 import { FILTER_STYLES, styleCount } from "@/components/StylePicker";
+import { raritySections } from "@/lib/rarityFilter";
 import ActiveFilterChips from "@/components/ActiveFilterChips";
 import CategoryToggle from "@/components/CategoryToggle";
 import PageHeader from "@/components/PageHeader";
@@ -107,6 +108,8 @@ export default function GaragePage() {
   const [trimTotal, setTrimTotal] = useState(0);
   const [filterStyle, setFilterStyle] = useState([]);
   const [styleCounts, setStyleCounts] = useState({});
+  const [filterRarity, setFilterRarity] = useState([]);
+  const [rarityCounts, setRarityCounts] = useState({});
   const [sortBy, setSortBy] = useState("newest");
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -128,7 +131,7 @@ export default function GaragePage() {
 
   const loadCounts = useCallback(
     async (searchTerm, reqId, filters = {}) => {
-      const { type = [], trait = [], paint = [], trim = [], style = [] } = filters;
+      const { type = [], trait = [], paint = [], trim = [], style = [], rarity = [] } = filters;
       const pp = paintParams(paint);
       const qs = (skip) => {
         const p = new URLSearchParams();
@@ -141,6 +144,7 @@ export default function GaragePage() {
         }
         if (skip !== "trim" && trim.length) p.set("trim", trim.join(","));
         if (skip !== "style" && style.length) p.set("style", style.join(","));
+        if (skip !== "rarity" && rarity.length) p.set("rarity", rarity.join(","));
         return p.toString();
       };
       try {
@@ -148,7 +152,7 @@ export default function GaragePage() {
         if (reqId != null && reqId !== reqRef.current) return; // stale response
         setCounts(data.counts || {});
         setTotal(data.total || 0);
-        if (!searchTerm && type.length === 0 && trait.length === 0 && paint.length === 0 && trim.length === 0 && style.length === 0) {
+        if (!searchTerm && type.length === 0 && trait.length === 0 && paint.length === 0 && trim.length === 0 && style.length === 0 && rarity.length === 0) {
           setGrandTotal(data.total || 0);
         }
       } catch (e) {
@@ -195,12 +199,19 @@ export default function GaragePage() {
       } catch {
         /* ignore */
       }
+      try {
+        const { data } = await api.get(`/garage/rarity-counts?${qs("rarity")}`);
+        if (reqId != null && reqId !== reqRef.current) return;
+        setRarityCounts(data.counts || {});
+      } catch {
+        /* ignore */
+      }
     },
     []
   );
 
   const load = useCallback(
-    async (skip, type, sort, searchTerm, livery, color, trait, trim, styleFilter, reqId) => {
+    async (skip, type, sort, searchTerm, livery, color, trait, trim, styleFilter, reqId, rarityFilter) => {
       try {
         const { data } = await api.get(
           `/garage?type=${encodeURIComponent(type)}&sort=${sort}&q=${encodeURIComponent(
@@ -209,7 +220,7 @@ export default function GaragePage() {
             color || "all"
           )}&trait=${encodeURIComponent(trait || "all")}&trim=${encodeURIComponent(
             trim || "all"
-          )}&style=${encodeURIComponent(styleFilter || "all")}&skip=${skip}&limit=${PAGE}`
+          )}&style=${encodeURIComponent(styleFilter || "all")}&rarity=${encodeURIComponent(rarityFilter || "all")}&skip=${skip}&limit=${PAGE}`
         );
         if (reqId != null && reqId !== reqRef.current) return; // stale response
         setHasMore(data.length === PAGE);
@@ -228,9 +239,9 @@ export default function GaragePage() {
   useEffect(() => {
     const id = ++reqRef.current;
     const p = paintParams(filterPaint);
-    load(0, filterType, sortBy, debouncedSearch, p.livery, p.color, filterTrait, filterTrim, filterStyle, id);
-    loadCounts(debouncedSearch, id, { type: filterType, trait: filterTrait, paint: filterPaint, trim: filterTrim, style: filterStyle });
-  }, [filterType, sortBy, debouncedSearch, filterPaint, filterTrait, filterTrim, filterStyle, load, loadCounts, reloadKey]);
+    load(0, filterType, sortBy, debouncedSearch, p.livery, p.color, filterTrait, filterTrim, filterStyle, id, filterRarity);
+    loadCounts(debouncedSearch, id, { type: filterType, trait: filterTrait, paint: filterPaint, trim: filterTrim, style: filterStyle, rarity: filterRarity });
+  }, [filterType, sortBy, debouncedSearch, filterPaint, filterTrait, filterTrim, filterStyle, filterRarity, load, loadCounts, reloadKey]);
 
   // Scroll to + highlight a card when arriving from the map ("view in garage").
   // If the card isn't on the loaded page, fetch it once and prepend it.
@@ -322,7 +333,7 @@ export default function GaragePage() {
   const loadMore = async () => {
     setLoadingMore(true);
     const p = paintParams(filterPaint);
-    await load(items.length, filterType, sortBy, debouncedSearch, p.livery, p.color, filterTrait, filterTrim, filterStyle);
+    await load(items.length, filterType, sortBy, debouncedSearch, p.livery, p.color, filterTrait, filterTrim, filterStyle, undefined, filterRarity);
     setLoadingMore(false);
   };
 
@@ -330,7 +341,7 @@ export default function GaragePage() {
     try {
       await api.delete(`/garage/${id}`);
       setItems((h) => h.filter((r) => r.id !== id));
-      loadCounts(debouncedSearch, null, { type: filterType, trait: filterTrait, paint: filterPaint, trim: filterTrim, style: filterStyle });
+      loadCounts(debouncedSearch, null, { type: filterType, trait: filterTrait, paint: filterPaint, trim: filterTrim, style: filterStyle, rarity: filterRarity });
       toast.success("Removed from your garage");
     } catch {
       toast.error("Couldn't delete that. Please try again.");
@@ -415,6 +426,7 @@ export default function GaragePage() {
           ],
         }]
       : []),
+    ...raritySections({ value: filterRarity, onChange: setFilterRarity, counts: rarityCounts }),
     { key: "sort", label: "Sort", value: sortBy, onChange: setSortBy, defaultId: "newest", options: SORTS.map((s) => ({ id: s.id, label: s.label })) },
   ];
 
@@ -509,7 +521,7 @@ export default function GaragePage() {
           <div className="flex items-center gap-2">
             <FilterSortMenu
               testid="garage-filter-sort"
-              activeCount={filterType.length + paintActive(filterPaint) + filterTrait.length + filterTrim.length + filterStyle.length}
+              activeCount={filterType.length + paintActive(filterPaint) + filterTrait.length + filterTrim.length + filterStyle.length + filterRarity.length}
               sections={garageVehicleSections}
             />
             <button

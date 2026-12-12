@@ -5,6 +5,19 @@ NOT based on community counts. Diecast toys and never-rated vehicles have no tie
 _MYTHIC, _LEGENDARY, _EPIC, _RARE, _UNCOMMON = 95, 82, 62, 42, 24
 
 
+TIER_RANGES = {
+    "mythic": (_MYTHIC, 100), "legendary": (_LEGENDARY, _MYTHIC - 1), "epic": (_EPIC, _LEGENDARY - 1),
+    "rare": (_RARE, _EPIC - 1), "uncommon": (_UNCOMMON, _RARE - 1), "common": (0, _UNCOMMON - 1),
+}
+
+# Mongo expression mapping a record's rarity_score to its tier id (null when unrated).
+TIER_EXPR = {"$switch": {
+    "branches": [{"case": {"$gte": ["$rarity_score", lo]}, "then": t}
+                 for t, (lo, _) in TIER_RANGES.items()],
+    "default": None,
+}}
+
+
 def coerce_score(v):
     """Best-effort 0-100 int from the AI output (int, float or numeric string)."""
     try:
