@@ -5,6 +5,8 @@ vehicles, AI identifies them, and each spot becomes a collectible artwork in one
 many art styles (including the Technical family: Blueprint, Technical Cutaway,
 Exploded View, X-Ray View, Patent Drawing). Members build a garage, earn badges and
 quests, share to the community feed, record driving routes and join meetups.
+Admins publish release notes on the What's New page (`/whats-new`). AI drafts them
+from `memory/CHANGELOG.md`, so add an entry there for every change members can see.
 
 Web only — there is no mobile app in this repo.
 
