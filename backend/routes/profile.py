@@ -429,7 +429,7 @@ async def _reset_data(uid: str) -> dict:
     """Delete all of a user's content — vehicles, routes and events (plus their
     photos/sprites, check-ins, interest and reactions)."""
     vehicle_docs = [d async for d in db.car_records.find(
-        {"user_id": uid}, {"_id": 0, "id": 1, "original_image": 1, "sprite_image": 1, "share_id": 1})]
+        {"user_id": uid}, {"_id": 0, "id": 1, "original_image": 1, "sprite_image": 1, "sprite_draft": 1, "draft_prev": 1, "share_id": 1})]
     vehicle_ids = [d["id"] for d in vehicle_docs]
     event_covers = [d.get("cover_image") async for d in db.events.find({"creator_id": uid}, {"_id": 0, "cover_image": 1})]
     route_ids = [d["id"] async for d in db.routes.find({"user_id": uid}, {"_id": 0, "id": 1})]
@@ -438,7 +438,7 @@ async def _reset_data(uid: str) -> dict:
     res_v = await db.car_records.delete_many({"user_id": uid})
     from services.storage import delete_values
     from routes.share import purge_share_renders
-    await delete_values([v for d in vehicle_docs for v in (d.get("original_image"), d.get("sprite_image"))] + event_covers)
+    await delete_values([v for d in vehicle_docs for v in (d.get("original_image"), d.get("sprite_image"), d.get("sprite_draft"), d.get("draft_prev"))] + event_covers)
     _owner = await db.users.find_one({"user_id": uid}, {"_id": 0, "garage_share_id": 1}) or {}
     _keys = [f"polaroid:{d['share_id']}" for d in vehicle_docs if d.get("share_id")]
     if _owner.get("garage_share_id"):

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Wand2, Trash2, Loader2, Sparkles } from "lucide-react";
+import { Wand2, Trash2, Loader2, Sparkles, X, Check } from "lucide-react";
 import { toast } from "sonner";
 import api, { moderationReject } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -8,6 +8,7 @@ import BackgroundPicker from "@/components/BackgroundPicker";
 import StylePicker from "@/components/StylePicker";
 import RenderProgressOverlay from "@/components/RenderProgressOverlay";
 import { FieldError } from "@/components/FieldError";
+import { spriteUrls } from "@/lib/spriteUrls";
 import { getLastBackground, setLastBackground, setLastStyle } from "@/lib/bgRecents";
 import {
   Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter,
@@ -25,7 +26,9 @@ function initialBackground(item) {
 
 // Regenerate (with background + a free-text suggestion) or remove a vehicle's
 // sprite after scanning, before collecting. Runs on the user's own Gemini key.
-export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) {
+// draft: garage render screen — redraws stay private until onDraftSave; onDraftCancel discards.
+export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling, draft = false, onDraftSave, onDraftCancel, saving = false }) {
+  const urls = spriteUrls(item.id, { draft, regenerate: true });
   const { setUser } = useAuth();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
@@ -57,7 +60,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
     timer.current = setTimeout(async () => {
       if (!alive.current) return;
       try {
-        const { data } = await api.get(`/garage/${item.id}`);
+        const { data } = await api.get(urls.poll);
         if (data.sprite_stage) setStage(data.sprite_stage);
         if (data.sprite_image) {
           setBusy(false);
@@ -78,13 +81,13 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
             action: { label: "Update key", onClick: () => navigate("/settings#ai-key") },
             duration: 10000,
           });
-          onSpriteSaved?.(item.id, null, "key_problem");
+          if (!draft) onSpriteSaved?.(item.id, null, "key_problem");
           return;
         }
         if (data.sprite_status === "failed") {
           setBusy(false);
           toast.error(data.sprite_error || "Couldn't redraw this artwork. Please try again in a moment.");
-          onSpriteSaved?.(item.id, null, "skipped");
+          if (!draft) onSpriteSaved?.(item.id, null, "skipped");
           return;
         }
       } catch { /* keep polling */ }
@@ -101,7 +104,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
     setLastBackground(bg);
     if (style !== "custom") setLastStyle(style);
     try {
-      await api.post(`/garage/${item.id}/sprite?regenerate=true`, {
+      await api.post(urls.start, {
         background: bg,
         style,
         style_ref: styleRef || undefined,
@@ -139,7 +142,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
   const cancelRender = async () => {
     setCancelling(true);
     clearTimeout(timer.current);
-    try { await api.post(`/garage/${item.id}/sprite/cancel`); } catch { /* best effort */ }
+    try { await api.post(urls.cancel); } catch { /* best effort */ }
     if (!alive.current) return;
     setCancelling(false);
     setBusy(false);
@@ -159,7 +162,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
     }
   };
 
-  const disabled = busy || removing;
+  const disabled = busy || removing || saving;
   return (
     <>
       {busy ? (
@@ -178,6 +181,28 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
           <Wand2 className="h-4 w-4" />
           Regenerate artwork
         </button>
+        {draft ? (
+          <>
+            <button
+              type="button"
+              data-testid="draft-cancel-btn"
+              onClick={onDraftCancel}
+              disabled={disabled}
+              className="flex items-center gap-2 rounded-full border-2 border-border px-4 py-2 font-fredoka text-sm font-semibold text-muted-foreground transition-colors hover:border-destructive hover:text-destructive disabled:opacity-60"
+            >
+              <X className="h-4 w-4" /> Cancel
+            </button>
+            <button
+              type="button"
+              data-testid="draft-save-btn"
+              onClick={onDraftSave}
+              disabled={disabled}
+              className="btn-primary-cozy flex items-center gap-2 px-5 py-2 text-sm disabled:opacity-60"
+            >
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Save
+            </button>
+          </>
+        ) : (
         <button
           type="button"
           data-testid="remove-sprite-btn"
@@ -188,6 +213,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling }) 
           {removing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
           Remove artwork
         </button>
+        )}
       </div>
       )}
 

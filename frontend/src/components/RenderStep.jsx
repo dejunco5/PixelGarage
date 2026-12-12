@@ -18,6 +18,7 @@ import { BeforeAfterSlider } from "@/components/BeforeAfterSlider";
 export default function RenderStep({
   result, artStyle, setArtStyle, background, setBackground,
   onBack, onCollect, collecting, onSpriteSaved, canUseAi = true,
+  draft = false, onDraftSave, saving = false,
 }) {
   const [rendering, setRendering] = useState(false);
   const [styleRef, setStyleRef] = useState(null);
@@ -99,6 +100,7 @@ export default function RenderStep({
                 label="Render artwork"
                 busyLabel="Rendering your artwork…"
                 testid="render-art-btn"
+                draft={draft}
                 className="btn-primary-cozy flex w-full items-center justify-center gap-2 px-6 py-3.5 text-base disabled:opacity-60"
                 onBusyChange={setRendering}
                 onSpriteSaved={onSpriteSaved}
@@ -130,12 +132,16 @@ export default function RenderStep({
             {canUseAi && result.id && (
               <SpriteControls
                 item={result}
+                draft={draft}
+                onDraftSave={onDraftSave}
+                onDraftCancel={onBack}
+                saving={saving}
                 onSpriteSaved={onSpriteSaved}
                 onNeedsBilling={() => onSpriteSaved?.(result.id, null, "needs_billing")}
               />
             )}
 
-            <div className="mt-3 flex flex-wrap items-center gap-5">
+            {!draft && <div className="mt-3 flex flex-wrap items-center gap-5">
               <ShareSpriteButton
                 recordId={result.id}
                 make={result.make}
@@ -153,7 +159,7 @@ export default function RenderStep({
                   testid="share-photo-btn"
                 />
               )}
-            </div>
+            </div>}
             {onCollect && (
               <button
                 data-testid="collect-btn"

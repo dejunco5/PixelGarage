@@ -6,6 +6,7 @@ import api, { moderationReject } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import RenderProgressOverlay from "@/components/RenderProgressOverlay";
 import { FieldError } from "@/components/FieldError";
+import { spriteUrls } from "@/lib/spriteUrls";
 
 const POLL_MS = 3000;
 const MAX_POLLS = 50;
@@ -15,7 +16,9 @@ const MAX_POLLS = 50;
 export default function MakeSpriteButton({
   item, onSpriteSaved, onNeedsBilling, onBusyChange,
   style, background, styleRef, stylePrompt, renderMode, strength, paletteSource, label, busyLabel, className, testid,
+  draft = false,
 }) {
+  const urls = spriteUrls(item.id, { draft });
   const { setUser } = useAuth();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(item.sprite_status === "generating");
@@ -50,7 +53,7 @@ export default function MakeSpriteButton({
     timer.current = setTimeout(async () => {
       if (!alive.current) return;
       try {
-        const { data } = await api.get(`/garage/${item.id}`);
+        const { data } = await api.get(urls.poll);
         if (data.sprite_stage) setStage(data.sprite_stage);
         if (data.sprite_image) {
           setBusy(false);
@@ -106,7 +109,7 @@ export default function MakeSpriteButton({
       if (background && (background.mode !== "default" || (background.finish && background.finish !== "none"))) {
         body.background = background;
       }
-      await api.post(`/garage/${item.id}/sprite`, Object.keys(body).length ? body : undefined);
+      await api.post(urls.start, Object.keys(body).length ? body : undefined);
       poll();
     } catch (err) {
       setBusy(false);
@@ -127,7 +130,7 @@ export default function MakeSpriteButton({
     setCancelling(true);
     clearTimeout(timer.current);
     try {
-      await api.post(`/garage/${item.id}/sprite/cancel`);
+      await api.post(urls.cancel);
     } catch { /* best effort */ }
     if (!alive.current) return;
     setCancelling(false);

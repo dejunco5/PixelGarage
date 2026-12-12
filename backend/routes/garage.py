@@ -517,26 +517,8 @@ async def _make_sprite_later(doc: dict, user: dict, api_key: Optional[str],
             logging.getLogger("garage").warning("apply_badges after render failed for %s: %s", rid, e)
 
 
-@router.post("/garage/{record_id}/sprite")
-async def make_sprite_later(record_id: str, request: Request, regenerate: bool = False,
-                            opts: Optional[SpriteRegenRequest] = None, user: dict = Depends(current_user)):
-    """Turn a saved photo-only vehicle into artwork (runs in the background;
-    poll GET /garage/{id} until sprite_status leaves "generating"). Pass
-    ?regenerate=true (with an optional background + hint) to redraw a vehicle
-    that already has a sprite."""
-    from datetime import datetime, timezone, timedelta
-    doc = await db.car_records.find_one({"id": record_id, "user_id": user["user_id"]}, {"_id": 0})
-    if not doc:
-        raise HTTPException(status_code=404, detail="Record not found")
-    if doc.get("sprite_image") and not regenerate:
-        return {"status": "ok"}
-    if str(doc.get("vehicle_type") or "None") == "None" or not doc.get("original_image"):
-        raise HTTPException(status_code=400, detail="This scan has no vehicle photo to draw from.")
-    api_key = decrypt_user_key(user)
-    if not api_key:
-        raise HTTPException(status_code=403, detail={
-            "code": "own_key_required", "message": "Add your own Gemini API key in Settings to make sprites."})
-
+async def parse_render_opts(opts: Optional[SpriteRegenRequest], api_key: str) -> dict:
+    """Validate + moderate render options before any paid draw (shared by render and draft)."""
     # Regenerate options: validate the chosen background and moderate the free-text
     # scene prompt + refinement hint BEFORE dispatching the paid redraw.
     background, user_hint, style, style_ref_b64 = None, None, None, None
@@ -597,7 +579,33 @@ async def make_sprite_later(record_id: str, request: Request, regenerate: bool =
         if style_ref_b64:
             from services.ai import moderate_image_or_raise
             await moderate_image_or_raise(style_ref_b64, "reference image")
+    return {"background": background, "user_hint": user_hint, "style": style,
+            "style_ref_b64": style_ref_b64, "render_mode": render_mode, "style_strength": style_strength,
+            "palette_source": palette_source, "style_prompt": style_prompt}
 
+
+@router.post("/garage/{record_id}/sprite")
+async def make_sprite_later(record_id: str, request: Request, regenerate: bool = False,
+                            opts: Optional[SpriteRegenRequest] = None, user: dict = Depends(current_user)):
+    """Turn a saved photo-only vehicle into artwork (runs in the background;
+    poll GET /garage/{id} until sprite_status leaves "generating"). Pass
+    ?regenerate=true (with an optional background + hint) to redraw a vehicle
+    that already has a sprite."""
+    from datetime import datetime, timezone, timedelta
+    doc = await db.car_records.find_one({"id": record_id, "user_id": user["user_id"]}, {"_id": 0})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Record not found")
+    if doc.get("sprite_image") and not regenerate:
+        return {"status": "ok"}
+    if str(doc.get("vehicle_type") or "None") == "None" or not doc.get("original_image"):
+        raise HTTPException(status_code=400, detail="This scan has no vehicle photo to draw from.")
+    api_key = decrypt_user_key(user)
+    if not api_key:
+        raise HTTPException(status_code=403, detail={
+            "code": "own_key_required", "message": "Add your own Gemini API key in Settings to make sprites."})
+
+    ro = await parse_render_opts(opts, api_key)
+    style = ro["style"]
     await enforce_ai_rate(user["user_id"], request)
     now = datetime.now(timezone.utc)
     gen_id = uuid.uuid4().hex
@@ -618,7 +626,7 @@ async def make_sprite_later(record_id: str, request: Request, regenerate: bool =
     )
     if claimed.modified_count == 1:
         # The previous artwork is kept until the redraw succeeds (restored if it fails).
-        task = asyncio.create_task(_make_sprite_later(doc, dict(user), api_key, background=background, user_hint=user_hint, style=style, style_ref_b64=style_ref_b64, render_mode=render_mode, style_strength=style_strength, palette_source=palette_source, style_prompt=style_prompt, gen_id=gen_id))
+        task = asyncio.create_task(_make_sprite_later(doc, dict(user), api_key, **ro, gen_id=gen_id))
         _SPRITE_TASKS.add(task)
         task.add_done_callback(_SPRITE_TASKS.discard)
     return {"status": "generating"}
@@ -725,12 +733,12 @@ async def get_record(record_id: str, user: dict = Depends(current_user)):
 async def delete_record(record_id: str, user: dict = Depends(current_user)):
     # Owners delete their own; admins may delete anyone's vehicle.
     q = {"id": record_id} if user_is_admin(user) else {"id": record_id, "user_id": user["user_id"]}
-    doc = await db.car_records.find_one(q, {"_id": 0, "user_id": 1, "original_image": 1, "sprite_image": 1, "share_id": 1})
+    doc = await db.car_records.find_one(q, {"_id": 0, "user_id": 1, "original_image": 1, "sprite_image": 1, "sprite_draft": 1, "draft_prev": 1, "share_id": 1})
     res = await db.car_records.delete_one(q)
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Record not found")
     from services.storage import delete_values
-    await delete_values([doc.get("original_image"), doc.get("sprite_image")])
+    await delete_values([doc.get("original_image"), doc.get("sprite_image"), doc.get("sprite_draft"), doc.get("draft_prev")])
     from routes.share import purge_share_renders
     owner = await db.users.find_one({"user_id": doc.get("user_id") or user["user_id"]}, {"_id": 0, "garage_share_id": 1}) or {}
     keys = [f"polaroid:{doc['share_id']}"] if doc.get("share_id") else []

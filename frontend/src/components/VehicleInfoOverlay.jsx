@@ -768,7 +768,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
       <RenderSheet
         item={item}
         onClose={() => setRenderOpen(false)}
-        onSpriteSaved={(id, sprite) => { onSpriteSaved(id, sprite); setMode("sprite"); }}
+        onSpriteSaved={(id, sprite, style) => { onSpriteSaved(id, sprite, style); setMode("sprite"); }}
       />
     )}
     </>,

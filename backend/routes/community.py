@@ -21,6 +21,9 @@ from services.notifications import (
     notify_scene_of_week,
 )
 
+from routes.sprite_drafts import DRAFT_FIELDS
+_DRAFT_HIDE = {f: 0 for f in DRAFT_FIELDS}
+
 router = APIRouter()
 
 _REPORT_COLLECTIONS = {"vehicle": "car_records", "route": "routes", "event": "events"}
@@ -143,7 +146,7 @@ async def get_feed(
             if not page_ids:
                 return []
             found = await db.car_records.find(
-                {**query, "id": {"$in": page_ids}}, {"_id": 0, "geo": 0, "notes": 0}
+                {**query, "id": {"$in": page_ids}}, {"_id": 0, "geo": 0, "notes": 0, **_DRAFT_HIDE}
             ).to_list(len(page_ids))
             by_id = {d["id"]: d for d in found}
             docs = [by_id[i] for i in page_ids if i in by_id]
@@ -159,7 +162,7 @@ async def get_feed(
                 }},
                 {"$skip": skip},
                 {"$limit": limit},
-                {"$project": {"_id": 0, "geo": 0, "_dist": 0, "notes": 0}},
+                {"$project": {"_id": 0, "geo": 0, "_dist": 0, "notes": 0, **_DRAFT_HIDE}},
             ]).to_list(limit)
     else:
         field, direction = _FEED_SORTS.get(sort, _FEED_SORTS["newest"])
@@ -172,10 +175,10 @@ async def get_feed(
                 {"created_at": before, "id": {"$lt": before_id or ""}},
             ]}
             docs = await db.car_records.find(
-                {"$and": [query, keyset]}, {"_id": 0, "geo": 0, "notes": 0}
+                {"$and": [query, keyset]}, {"_id": 0, "geo": 0, "notes": 0, **_DRAFT_HIDE}
             ).sort([("created_at", -1), ("id", -1)]).limit(limit).to_list(limit)
         else:
-            cursor = db.car_records.find(query, {"_id": 0, "geo": 0, "notes": 0})
+            cursor = db.car_records.find(query, {"_id": 0, "geo": 0, "notes": 0, **_DRAFT_HIDE})
             if sort == "make":
                 cursor = cursor.collation({"locale": "en", "strength": 2})  # case-insensitive A–Z
             if sort == "newest":
@@ -380,7 +383,7 @@ async def map_points(user: dict = Depends(optional_user)):
     # Guests browse the same live community map as everyone else (read-only).
     query = {**known_filter(user), "lat": {"$ne": None}, "lng": {"$ne": None}}
     docs = await db.car_records.find(
-        query, {"_id": 0, "original_image": 0, "sprite_image": 0, "notes": 0}
+        query, {"_id": 0, "original_image": 0, "sprite_image": 0, "notes": 0, **_DRAFT_HIDE}
     ).sort("created_at", -1).limit(1000).to_list(1000)
     for d in docs:
         d.setdefault("vehicle_type", "Car")  # legacy records predate vehicle_type
@@ -401,6 +404,8 @@ async def public_scan(record_id: str, user: dict = Depends(optional_user)):
     # `notes` is owner-private; only the owner sees it on their shared scan.
     if not is_owner:
         doc.pop("notes", None)
+    for f in DRAFT_FIELDS:
+        doc.pop(f, None)
     await attach_live_frames([doc])
     return doc
 

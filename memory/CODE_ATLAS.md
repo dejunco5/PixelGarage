@@ -80,7 +80,8 @@ Endpoint counts from a 2026-12-12 grep (scale only).
 | `community.py` | 23 | Public feed, search/suggest, counts, style trends, public scan view, reports |
 | `encyclopedia.py` | 5 | Vehicle encyclopedia entries |
 | `events.py` | 10 | Meetups CRUD, map, ICS, check-ins |
-| `garage.py` | 19 | Own collection, notes/details, artwork render/redraw/cancel (keeps previous art until success) |
+| `garage.py` | 19 | Own collection, notes/details, artwork render/redraw/cancel (keeps previous art until success); `parse_render_opts` shared option validation/moderation |
+| `sprite_drafts.py` | 5 | Private draft renders for the garage render screen: start/poll/cancel/save/discard (`sprite_draft`, `draft_*` fields, hidden from feed/map/public scan) |
 | `geo.py` | 2 | Reverse geocode + place search |
 | `hunts.py`, `spotlights.py`, `vehicle.py`, `media.py`, `news.py` | 1 each | Seasonal hunt, spotlight, vehicle info, media serving, news feed |
 | `notifications.py` | 8 | In-app notifications |
@@ -162,7 +163,7 @@ App (guests get a read-only demo session): `/home`, `/capture` (`/scan`), `/gara
 | Avatar frames | `lib/frames.js` + FeedCard, MediaPopout, SceneGallery, SceneShowcase, RouteCard, MapPage popups, LicenseCard, ProfileEditor |
 | Toasts (theme-aware) | `App.js` `ThemedToaster` |
 | Badges UI | `components/BadgeCard.jsx` (icon map) |
-| Garage vehicle info screen (single vehicle, no prev/next) | `components/VehicleInfoOverlay.jsx` + `hooks/useOverlayMotion.js` (zoom from tapped card, swipe down to close); compact "Render artwork" button opens `components/RenderSheet.jsx` (wraps the post-scan `RenderStep`, no Collect) |
+| Garage vehicle info screen (single vehicle, no prev/next) | `components/VehicleInfoOverlay.jsx` + `hooks/useOverlayMotion.js` (zoom from tapped card, swipe down to close); compact "Render artwork" button opens `components/RenderSheet.jsx` (wraps the post-scan `RenderStep` in draft mode: Regenerate / Cancel / Save; Back/Escape discard; endpoints in `lib/spriteUrls.js`) |
 
 ### 3.4 Testing
 
@@ -189,7 +190,7 @@ Indexes are declared in `server.py` startup. Collections in use (2026-12-12):
 
 Notable fields: `car_records.art_style`, `sprite_image`, `sprite_prev`/`art_style_prev`
 (during a redraw), 2dsphere `geo` + text index; `users.avatar_frame`,
-`users.technical_looks_used`.
+`users.technical_looks_used`; `car_records.sprite_draft`/`art_style_draft`/`draft_*` (unsaved garage render, owner-only).
 
 ---
 

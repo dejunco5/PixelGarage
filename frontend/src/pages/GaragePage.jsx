@@ -648,8 +648,8 @@ export default function GaragePage() {
           onTraitsSaved={(id, traits) =>
             setItems((prev) => prev.map((r) => (r.id === id ? { ...r, traits } : r)))
           }
-          onSpriteSaved={(id, sprite_image) =>
-            setItems((prev) => prev.map((r) => (r.id === id ? { ...r, sprite_image, sprite_status: "ok" } : r)))
+          onSpriteSaved={(id, sprite_image, art_style) =>
+            setItems((prev) => prev.map((r) => (r.id === id ? { ...r, sprite_image, sprite_status: "ok", ...(art_style ? { art_style } : {}) } : r)))
           }
           onRecordScanned={(rec) =>
             setItems((prev) => prev.map((r) => (r.id === rec.id ? { ...r, ...rec } : r)))

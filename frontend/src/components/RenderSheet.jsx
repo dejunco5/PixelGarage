@@ -1,23 +1,56 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { toast } from "sonner";
+import api from "@/lib/api";
 import RenderStep from "@/components/RenderStep";
 import { getLastStyle } from "@/lib/bgRecents";
+import { spriteUrls } from "@/lib/spriteUrls";
 
-// Full-screen render screen opened from the garage info overlay (same step as after a scan).
+// Full-screen render screen opened from the garage info overlay. Renders are a
+// private draft until Save; Cancel / Back / Escape discard it.
 export default function RenderSheet({ item, onClose, onSpriteSaved }) {
-  const [result, setResult] = useState(item);
+  const urls = spriteUrls(item.id, { draft: true });
+  const [result, setResult] = useState({ ...item, sprite_image: null, sprite_status: null });
   const [artStyle, setArtStyle] = useState(item.art_style || getLastStyle());
   const [background, setBackground] = useState({ mode: "default" });
+  const [saving, setSaving] = useState(false);
+  const leaving = useRef(false);
+
+  useEffect(() => {
+    api.delete(urls.discard).catch(() => {}); // clear any draft left from an earlier visit
+  }, [urls.discard]);
+
+  const discard = useCallback(() => {
+    if (leaving.current) return;
+    leaving.current = true;
+    api.delete(urls.discard).catch(() => {});
+    onClose();
+  }, [urls.discard, onClose]);
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      const { data } = await api.post(urls.save);
+      leaving.current = true;
+      onSpriteSaved?.(item.id, data.sprite_image, data.art_style);
+      toast.success("Artwork saved to your garage");
+      onClose();
+    } catch (e) {
+      const d = e.response?.data?.detail;
+      toast.error(typeof d === "string" ? d : "Couldn't save the artwork. Please try again.");
+      setSaving(false);
+    }
+  };
 
   useEffect(() => {
     const onKey = (e) => {
       if (e.key !== "Escape") return;
       e.stopImmediatePropagation();
-      onClose();
+      discard();
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [onClose]);
+  }, [discard]);
 
   return createPortal(
     <div
@@ -32,11 +65,11 @@ export default function RenderSheet({ item, onClose, onSpriteSaved }) {
           setArtStyle={setArtStyle}
           background={background}
           setBackground={setBackground}
-          onBack={onClose}
-          onSpriteSaved={(id, sprite, st = "ok") => {
-            setResult((r) => ({ ...r, sprite_image: sprite, sprite_status: st }));
-            if (sprite) onSpriteSaved?.(id, sprite);
-          }}
+          onBack={discard}
+          draft
+          onDraftSave={save}
+          saving={saving}
+          onSpriteSaved={(_id, sprite, st = "ok") => setResult((r) => ({ ...r, sprite_image: sprite, sprite_status: st }))}
         />
       </div>
     </div>,
