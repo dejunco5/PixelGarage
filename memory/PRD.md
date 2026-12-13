@@ -917,3 +917,5 @@ Only remaining item: PUSH NOTIFICATIONS — requires Firebase google-services.js
 
 ## Comments (2026-12)
 Flat comments on Community vehicles, routes, events and event photos; @mentions, host updates, hearts, reports, blocking, badges and weekly Community activity. Heart is the only reaction.
+
+- Community vehicles open the shared VehicleInfoOverlay via `components/CommunityVehicleInfo.jsx` (no flip-card back). Vehicle notes follow vehicle visibility (moderated); legacy owner-only notes live in `vehicle_private_notes` until re-saved (`GET /api/garage/{id}/legacy-note`). Vehicle comments appear on the info page in Community and Garage.

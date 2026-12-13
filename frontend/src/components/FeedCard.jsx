@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { mediaUrl } from "@/lib/api";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import useFlipClass from "@/lib/useFlipClass";
@@ -16,7 +17,10 @@ import CommunityVehicleInfo from "@/components/CommunityVehicleInfo";
 
 // Community vehicle card. Tapping it opens the same vehicle info page as the Garage,
 // with the owner's notes, routes, hearts and comments.
-export default function FeedCard({ item, hint = false, spotlight, onSpotlightNavigate }) {
+export default function FeedCard({ item: initial, hint = false, spotlight, onSpotlightNavigate }) {
+  const [item, setItem] = useState(initial);
+  useEffect(() => setItem(initial), [initial]);
+  const location = useLocation();
   const { settings } = useSettings();
   const [deleted, setDeleted] = useState(false);
   const hasSprite = Boolean(item.sprite_image);
@@ -25,11 +29,13 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
   );
   const [tilt, setTilt] = useState(hint);
   // Comment/mention notifications deep-link with ?focus=<id>&comments=1 to open the comments.
-  const [focusComments] = useState(() => {
-    const q = new URLSearchParams(window.location.search);
-    return q.get("comments") === "1" && q.get("focus") === item.id;
-  });
+  const q = new URLSearchParams(location.search);
+  const focusComments = q.get("comments") === "1" && q.get("focus") === item.id;
   const [open, setOpen] = useState(focusComments ? { rect: null } : null);
+  // A comment alert tapped while already on the feed changes the URL, not the card.
+  useEffect(() => {
+    if (focusComments) setOpen((o) => o || { rect: null });
+  }, [focusComments, location.key]);
   const img = mediaUrl(mode === "sprite" && hasSprite ? item.sprite_image : item.original_image);
   const flipCls = useFlipClass(mode);
   const rarity = item.rarity_score != null ? {
@@ -126,6 +132,7 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
         focusComments={focusComments}
         onClose={() => setOpen(null)}
         onDeleted={() => { setOpen(null); setDeleted(true); }}
+        onChange={(patch) => setItem((r) => ({ ...r, ...patch }))}
       />
     )}
     </>

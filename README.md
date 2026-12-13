@@ -146,3 +146,5 @@ No admin password is ever seeded. Register on the live site with the
 sign-in when prompted (required for admins). Admin rights apply as soon as that
 email is verified (checked live; startup also records the flag). Nobody else can
 claim that address via registration or email change.
+
+- Community vehicles open the shared VehicleInfoOverlay via `components/CommunityVehicleInfo.jsx` (no flip-card back). Vehicle notes follow vehicle visibility (moderated); legacy owner-only notes live in `vehicle_private_notes` until re-saved (`GET /api/garage/{id}/legacy-note`). Vehicle comments appear on the info page in Community and Garage.

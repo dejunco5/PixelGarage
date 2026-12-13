@@ -5,9 +5,10 @@ import { tierFromScore } from "@/lib/rarity";
 import VehicleInfoOverlay from "@/components/VehicleInfoOverlay";
 
 // The Garage vehicle info page, opened from Community (cards, spotlights, comment alerts).
-export default function CommunityVehicleInfo({ item, spotlight, originRect, focusComments, onClose, onDeleted }) {
+// onChange lets the card that opened it keep the owner's edits for next time.
+export default function CommunityVehicleInfo({ item, spotlight, originRect, focusComments, onClose, onDeleted, onChange }) {
   const [rec, setRec] = useState(item);
-  const merge = (patch) => setRec((r) => ({ ...r, ...patch }));
+  const merge = (patch) => { setRec((r) => ({ ...r, ...patch })); onChange?.(patch); };
   const rarity = spotlight?.rarity || (rec.rarity_score != null ? {
     tier: tierFromScore(rec.rarity_score), score: rec.rarity_score, reason: rec.rarity_reason || null,
     kind: rec.is_toy ? "toy" : rec.is_fictional ? "fictional" : "",
