@@ -15,7 +15,7 @@ import EmptyState from "@/components/EmptyState";
 import { CreateButton } from "@/components/CreateMenu";
 import { Skeleton } from "@/components/Skeleton";
 import { formatDistance, formatDuration, formatTemp, weatherIcon } from "@/lib/routeUtils";
-import { eventDateBadge, eventTime } from "@/lib/eventUtils";
+import { eventWhenLong } from "@/lib/eventUtils";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
@@ -186,10 +186,20 @@ function EventPopup({ ev, onOpen }) {
         {ev.recurrence && ev.recurrence !== "none" && (
           <Repeat className="h-3 w-3 text-primary" />
         )}
+        {ev.is_happening && (
+          <span data-testid={`map-event-live-${ev.id}`} className="chip ml-auto !py-0 text-[10px] text-primary">
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
+            </span>
+            Live
+          </span>
+        )}
       </div>
       <p className="mt-1 font-fredoka text-sm font-bold leading-tight text-foreground hover:text-primary">{ev.title}</p>
       <p className="mt-1 flex items-center gap-1.5 font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">
-        <CalendarDays className="h-3 w-3 text-primary" /> {eventDateBadge(ev.start_at, ev.event_tz)} · {eventTime(ev.start_at, ev.event_tz)}
+        <CalendarDays className="h-3 w-3 shrink-0 text-primary" />
+        <span data-testid={`map-event-when-${ev.id}`}>{eventWhenLong(ev.start_at, ev.end_at, ev.event_tz)}</span>
       </p>
       {ev.place && (
         <p data-testid={`map-event-place-${ev.id}`} className="mt-1 flex items-center gap-1.5 truncate font-nunito text-xs text-muted-foreground">

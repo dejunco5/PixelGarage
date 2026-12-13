@@ -369,10 +369,13 @@ async def events_map(user: dict = Depends(optional_user)):
         loc = d.get("location") or {}
         if loc.get("lat") is None or loc.get("lng") is None:
             continue
-        ns, _, is_past = _occurrence(d, now)
+        ns, ne, is_past = _occurrence(d, now)
         if is_past:
             continue
+        st = _dt(ns)
+        live = bool(st and st <= now <= (_dt(ne) or st + LIVE_WINDOW))
         pins.append({
+            "end_at": ne, "is_happening": live,
             "id": d["id"], "title": d.get("title"), "type": d.get("type"),
             "lat": loc["lat"], "lng": loc["lng"], "start_at": ns,
             "recurrence": d.get("recurrence") or "none",
