@@ -258,6 +258,8 @@ async def get_garage(
         cursor = cursor.collation({"locale": "en", "strength": 2})  # case-insensitive A–Z
     order = [(field, direction), ("id", direction)] if sort.startswith("spotted_") else [(field, direction)]
     docs = await cursor.sort(order).skip(skip).limit(limit).to_list(limit)
+    from services.reactions import attach
+    await attach("vehicle", docs, user["user_id"])  # heart totals for the owner's info page
     return docs
 
 

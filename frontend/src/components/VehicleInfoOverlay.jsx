@@ -16,6 +16,7 @@ import CardCredit from "@/components/CardCredit";
 import ReactionBar from "@/components/ReactionBar";
 import CommentsSection from "@/components/CommentsSection";
 import ReportDialog from "@/components/ReportDialog";
+import MediaPopout from "@/components/MediaPopout";
 import { vehicleFilename } from "@/lib/download";
 import ShareImageButton from "@/components/ShareImageButton";
 import ScanPhotoButton from "@/components/ScanPhotoButton";
@@ -75,6 +76,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
   const canAdminDelete = !isOwner && Boolean(user?.is_admin) && !isGuest;
   const canReport = !isOwner && Boolean(user) && !isGuest;
   const [showReport, setShowReport] = useState(false);
+  const [fullImage, setFullImage] = useState(false);
   const commentsRef = useRef(null);
   useEffect(() => {
     if (!focusComments) return undefined;
@@ -392,13 +394,16 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
         <div className={asDrawer ? "mt-2" : "mt-6"}>
         {/* Image (full, nothing cut off) */}
         <div className="relative flex items-center justify-center rounded-2xl border-2 border-border bg-muted p-2">
-          <img
-            key={`${index}-${mode}`}
-            src={src}
-            alt={`${item.make} ${item.model}`}
-            data-testid="info-image"
-            className={`max-h-[62vh] w-auto max-w-full rounded-xl object-contain ${flipCls}`}
-          />
+          <button type="button" data-testid="info-image-open" onClick={() => setFullImage(true)}
+            aria-label="View full size" className="block cursor-zoom-in rounded-xl">
+            <img
+              key={`${index}-${mode}`}
+              src={src}
+              alt={`${item.make} ${item.model}`}
+              data-testid="info-image"
+              className={`max-h-[62vh] w-auto max-w-full rounded-xl object-contain ${flipCls}`}
+            />
+          </button>
           {mode === "sprite" && hasSprite && <SpriteVignette className="rounded-2xl" testid="info-vignette" />}
           {mode === "sprite" && <ArtStyleTag item={item} testid="info-art-style" className="absolute bottom-4 left-4" />}
           {hasSprite && (
@@ -908,6 +913,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
       </div>
     </div>
 
+    <MediaPopout item={item} open={fullImage} onClose={() => setFullImage(false)} mode={mode} setMode={setMode} />
     <ReportDialog
       open={showReport}
       onClose={() => setShowReport(false)}

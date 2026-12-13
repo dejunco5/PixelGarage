@@ -249,3 +249,5 @@ Notable fields: `car_records.spot_sort_at` (spotted_at else created_at; set by C
 - Comments: `routes/comments.py` (GET/POST /comments, PATCH/DELETE /comments/{id}, /heart, /pin, /comments/mention-suggestions, /users/{id}/block, /me/blocks, /admin/comments/recent, /community/activity), `services/comments.py` (resolve_target visibility, counts via reactions.attach). UI: `CommentsSection.jsx`, `CommentCount.jsx`, `CommunityActivity.jsx`, `BlockedMembers.jsx`, `pages/admin/RecentComments.jsx`.
 
 - Community vehicles open the shared VehicleInfoOverlay via `components/CommunityVehicleInfo.jsx` (no flip-card back). Vehicle notes follow vehicle visibility (moderated); legacy owner-only notes live in `vehicle_private_notes` until re-saved (`GET /api/garage/{id}/legacy-note`). Vehicle comments appear on the info page in Community and Garage.
+
+- Vehicle info image taps open MediaPopout full size; GET /api/garage attaches reactions + comment_count (CarRecord fields).
