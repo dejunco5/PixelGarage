@@ -98,7 +98,7 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
             ) : <span />}
             {showReactions && (
               <div className="flex items-center gap-2">
-              <CommentCount count={r.comment_count} testid={`route-comments-${r.id}`} />
+              <CommentCount count={r.comment_count} targetType="route" targetId={r.id} testid={`route-comments-${r.id}`} />
               <ReactionBar
                 targetType="route"
                 targetId={r.id}

@@ -219,7 +219,7 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
               <CardCredit userId={item.user_id} name={item.user_name} picture={item.user_picture}
                 frame={item.user_avatar_frame} testid={`feed-credit-${item.id}`} />
               <div className="flex items-center gap-2">
-                <CommentCount count={item.comment_count} testid={`feed-comments-${item.id}`} />
+                <CommentCount count={item.comment_count} targetType="vehicle" targetId={item.id} testid={`feed-comments-${item.id}`} />
                 <ReactionBar
                   targetType="vehicle"
                   targetId={item.id}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { Camera, Loader2, Trash2, Flag, User, ImagePlus, ChevronLeft, ChevronRight, Heart } from "lucide-react";
 import { announceBadges } from "@/lib/badges";
@@ -42,10 +43,18 @@ export default function EventPhotos({ ev, onCountChange }) {
   const load = () => api.get(`/events/${ev.id}/photos`).then(({ data: d }) => {
     setData(d);
     onCountChange?.(d.photos.length);
-    const want = new URLSearchParams(window.location.search).get("photo"); // deep link from a notification
-    const i = want ? d.photos.findIndex((p) => p.id === want) : -1;
-    if (i >= 0) setOpenIdx(i);
   }).catch(() => setData({ photos: [], can_add: false }));
+  // Deep link from a notification (?photo=<id>) opens that photo with its comments.
+  const { search } = useLocation();
+  const openedFor = useRef("");
+  useEffect(() => {
+    const want = new URLSearchParams(search).get("photo");
+    const i = want && data ? data.photos.findIndex((p) => p.id === want) : -1;
+    if (i >= 0 && openedFor.current !== search) {
+      openedFor.current = search;
+      setOpenIdx(i);
+    }
+  }, [search, data]);
   useEffect(() => { load(); }, [ev.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pick = async (e) => {

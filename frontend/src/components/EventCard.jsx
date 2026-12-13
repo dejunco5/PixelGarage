@@ -87,7 +87,7 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
             <span className="truncate font-fredoka text-xs font-semibold text-foreground">{event.creator_name || "A driver"}</span>
           </span>
           <span className="flex shrink-0 items-center gap-2">
-          <CommentCount count={event.comment_count} testid={`event-comments-${event.id}`} />
+          <CommentCount count={event.comment_count} targetType="event" targetId={event.id} testid={`event-comments-${event.id}`} />
           {event.photo_count > 0 && (
             <span data-testid={`event-photo-count-${event.id}`} className="flex items-center gap-1 font-nunito text-xs text-muted-foreground">
               <Camera className="h-3.5 w-3.5" /> {event.photo_count}

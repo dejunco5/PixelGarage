@@ -411,6 +411,8 @@ export default function NotificationBell() {
       const eventMatch = /^\/events\/([^/?#]+)/.exec(n.link);
       if (routeMatch) {
         openRoute(routeMatch[1]);
+      } else if (eventMatch && n.link.includes("photo=")) {
+        navigate(n.link); // photo deep link: the event page opens that photo with its comments
       } else if (eventMatch) {
         openEvent(eventMatch[1]);
       } else if (n.link.includes("panel=") || n.link.includes("focusTile=") || n.link.includes("focusScene=")) {

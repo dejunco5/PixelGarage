@@ -190,8 +190,12 @@ function CommentRow({ c, ownerLabel, targetType, targetId, isHost, onChanged, on
 }
 
 // Flat comment thread for a vehicle, route, event or event photo.
-export default function CommentsSection({ targetType, targetId, ownerLabel = "Owner", className = "", onCountChange }) {
+export default function CommentsSection({ targetType, targetId, ownerLabel = "Owner", className = "", onCountChange: onCount }) {
   const { user } = useAuth();
+  const onCountChange = (count) => {
+    onCount?.(count);
+    window.dispatchEvent(new CustomEvent("pg:comments-changed", { detail: { targetType, targetId, count } }));
+  };
   const [data, setData] = useState(null);
   const [all, setAll] = useState(false);
   const [reporting, setReporting] = useState(null);
@@ -203,8 +207,10 @@ export default function CommentsSection({ targetType, targetId, ownerLabel = "Ow
     const { data: c } = await api.post("/comments", { target_type: targetType, target_id: targetId, ...body });
     announceBadges(c.new_badges);
     if (c.pinned) return load();
-    setData((d) => ({ ...d, comments: [c, ...d.comments] }));
-    onCountChange?.((data?.comments.length || 0) + 1);
+    setData((d) => {
+      onCountChange(d.comments.length + 1);
+      return { ...d, comments: [c, ...d.comments] };
+    });
   };
   const changed = (id) => (next, blockedId) => {
     if (next === "reload") return load();
