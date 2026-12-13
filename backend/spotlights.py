@@ -92,10 +92,8 @@ SPOTLIGHTS = [
      "blurb": "Down on the farm — spot a tractor this week."},
     {"id": "recreation", "label": "Powersport of the Week", "kind": "type", "params": "recreation",
      "blurb": "ATVs, karts and snowmobiles are featured — go find one."},
-    {"id": "airplane", "label": "Aircraft of the Week", "kind": "type", "params": "airplane",
-     "blurb": "Look to the skies — airplanes are in the spotlight this week."},
-    {"id": "helicopter", "label": "Helicopter of the Week", "kind": "type", "params": "helicopter",
-     "blurb": "Rotors up — spot a helicopter this week."},
+    {"id": "aircraft", "label": "Aircraft of the Week", "kind": "type", "params": "aircraft",
+     "blurb": "Look to the skies — planes, helicopters, drones and balloons are in the spotlight this week."},
     {"id": "train", "label": "Train of the Week", "kind": "type", "params": "train",
      "blurb": "On the rails — locomotives and trams are featured this week."},
 

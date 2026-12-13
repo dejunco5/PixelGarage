@@ -42,7 +42,7 @@ const PAGE = 24;
 
 const TYPE_ICONS = {
   Car, Motorcycle: Bike, Scooter: Zap, Bicycle: Bike, Truck, Bus, Van: Caravan,
-  Airplane: Plane, Helicopter: Plane, Train: TrainFront, Spacecraft: Rocket, Boat: Ship, Tractor,
+  Aircraft: Plane, Airplane: Plane, Helicopter: Plane, Train: TrainFront, Spacecraft: Rocket, Boat: Ship, Tractor,
   Utility: Forklift, Recreation: Mountain, Diecast: ToyBrick, Other: Layers,
 };
 

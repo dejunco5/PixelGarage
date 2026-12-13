@@ -101,8 +101,7 @@ const TYPES = {
   van: ["camper", "work-van", "shuttle", "pristine", "custom", "vintage", "daily-driver", "weathered", "luxury", "rare-spec"],
   bus: ["vintage", "city-transit", "school-bus", "converted", "pristine", "double-decker", "tour-bus", "weathered", "retired", "rare"],
   boat: ["pristine", "classic", "speedboat", "sailing", "fishing-rig", "yacht", "weathered", "houseboat", "docked", "rare"],
-  airplane: ["vintage", "commercial", "private-jet", "aerobatic", "military", "pristine", "prop-plane", "seaplane", "grounded", "rare"],
-  helicopter: ["tour", "military", "rescue", "news-chopper", "vintage", "pristine", "utility", "private", "weathered", "rare"],
+  aircraft: ["vintage", "commercial", "private-jet", "military", "rescue", "prop-plane", "rotorcraft", "drone", "lighter-than-air", "rare"],
   tractor: ["vintage", "rusty", "restored", "heavy-duty", "farm-ready", "compact", "utility", "row-crop", "rare", "orchard"],
   train: ["steam", "vintage", "modern", "freight", "passenger", "restored", "high-speed", "weathered", "retired", "rare"],
   bicycle: ["vintage", "custom", "road", "mountain", "bmx", "fixie", "electric", "pristine", "weathered", "rare"],
@@ -138,8 +137,7 @@ function normalizeType(type) {
   if (has("golf cart", "golf-cart", "side-by-side", "sidebyside", "utv", "atv", "quad", "snowmobile", "jet ski", "jet-ski", "jetski", "buggy", "kart", "go-kart", "recreation")) return "recreation";
   if (has("forklift", "excavator", "bulldozer", "backhoe", "loader", "skid", "crane", "telehandler", "construction", "bobcat", "digger", "utility")) return "utility";
   if (has("boat", "ship", "yacht", "vessel", "watercraft")) return "boat";
-  if (has("plane", "jet", "aircraft", "airliner")) return "airplane";
-  if (has("helicopter", "rotor")) return "helicopter";
+  if (has("plane", "jet", "aircraft", "airliner", "helicopter", "rotor", "drone", "balloon", "airship", "blimp", "glider")) return "aircraft";
   if (has("tractor")) return "tractor";
   if (has("train", "locomotive", "tram", "rail")) return "train";
   if (has("suv", "sedan", "coupe", "hatchback", "convertible", "wagon", "car")) return "car";

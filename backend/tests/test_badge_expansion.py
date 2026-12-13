@@ -40,8 +40,8 @@ class TestBadgeCatalogue:
 
         # Spot-check a handful of expected new ids from the expansion.
         expected = {
-            "first_scan", "scans_500", "type_car_50", "type_airplane_5",
-            "type_helicopter_3", "type_tractor_5", "unique_50", "makes_25",
+            "first_scan", "scans_500", "type_car_50", "type_aircraft_15",
+            "type_tractor_5", "unique_50", "makes_25",
             "types_all", "exotic_5", "brand_superfan",
             "first_route", "routes_25", "dist_10", "dist_1000",
             "road_tripper", "day_tripper", "route_drawn", "route_recorded",

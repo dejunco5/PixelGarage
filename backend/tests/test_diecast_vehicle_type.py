@@ -138,9 +138,9 @@ class TestBadgeCatalogueDiecast:
         assert "type_diecast_1" in by_id
         assert by_id["type_diecast_1"]["icon"] == "ToyBrick"
 
-    def test_types_all_description_mentions_17(self):
+    def test_types_all_description_mentions_16(self):
         by_id = {b["id"]: b for b in BADGES}
-        assert "17" in by_id["types_all"]["description"]
+        assert "16" in by_id["types_all"]["description"]
 
 
 @pytest.fixture(scope="module")

@@ -364,7 +364,7 @@ _EXPLODED_LAYERS = {
 _LAYER_GROUP = {
     "car": "road", "truck": "road", "van": "road", "bus": "road", "utility": "road", "tractor": "road",
     "recreation": "road", "diecast": "road", "motorcycle": "two_wheel", "scooter": "two_wheel",
-    "bicycle": "two_wheel", "boat": "boat", "airplane": "air", "helicopter": "air", "train": "rail",
+    "bicycle": "two_wheel", "boat": "boat", "aircraft": "air", "spacecraft": "air", "train": "rail",
 }
 
 

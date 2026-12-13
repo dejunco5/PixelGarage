@@ -221,6 +221,10 @@ async def _run_startup():
     await db.car_records.create_index("user_id")
     await db.car_records.create_index("created_at")
     await db.car_records.create_index([("created_at", -1), ("id", -1)], name="feed_keyset")
+    # Airplane + Helicopter merged into Aircraft (owner 2026-12-13); idempotent.
+    for coll in (db.car_records, db.vehicle_info):
+        await coll.update_many({"vehicle_type": {"$in": ["Airplane", "Helicopter"]}}, {"$set": {"vehicle_type": "Aircraft"}})
+    await db.news_sources.update_many({"vehicle_type": {"$in": ["Airplane", "Helicopter"]}}, {"$set": {"vehicle_type": "Aircraft"}})
     # "Spotted" sorts: backfill spot_sort_at (spotted_at, else created_at) on older records.
     await db.car_records.update_many(
         {"spot_sort_at": {"$exists": False}},

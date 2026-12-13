@@ -14,7 +14,7 @@ Keep CANONICAL_TYPES in sync with:
 
 CANONICAL_TYPES = (
     "Car", "Motorcycle", "Scooter", "Bicycle", "Truck", "Van", "Bus",
-    "Utility", "Tractor", "Recreation", "Boat", "Airplane", "Helicopter",
+    "Utility", "Tractor", "Recreation", "Boat", "Aircraft",
     "Train", "Spacecraft", "Diecast", "Other",
 )
 
@@ -58,10 +58,13 @@ _SYNONYMS = {
     "watercraft": "Boat", "canoe": "Boat", "kayak": "Boat", "dinghy": "Boat",
     "catamaran": "Boat", "ferry": "Boat", "houseboat": "Boat",
     # Aircraft
-    "jet": "Airplane", "airliner": "Airplane", "plane": "Airplane",
-    "aircraft": "Airplane", "aeroplane": "Airplane", "seaplane": "Airplane",
-    "biplane": "Airplane", "glider": "Airplane", "propeller plane": "Airplane",
-    "chopper (heli)": "Helicopter", "rotorcraft": "Helicopter", "gyrocopter": "Helicopter",
+    "jet": "Aircraft", "airliner": "Aircraft", "plane": "Aircraft",
+    "aircraft": "Aircraft", "aeroplane": "Aircraft", "seaplane": "Aircraft",
+    "biplane": "Aircraft", "glider": "Aircraft", "propeller plane": "Aircraft",
+    "chopper (heli)": "Aircraft", "rotorcraft": "Aircraft", "gyrocopter": "Aircraft",
+    "airplane": "Aircraft", "helicopter": "Aircraft", "drone": "Aircraft", "uav": "Aircraft",
+    "hot air balloon": "Aircraft", "balloon": "Aircraft", "airship": "Aircraft", "blimp": "Aircraft",
+    "zeppelin": "Aircraft", "hang glider": "Aircraft", "paraglider": "Aircraft", "sailplane": "Aircraft",
     # Spacecraft
     "rocket": "Spacecraft", "spaceship": "Spacecraft", "space shuttle": "Spacecraft",
     "spaceplane": "Spacecraft", "satellite": "Spacecraft", "space capsule": "Spacecraft",
@@ -70,6 +73,7 @@ _SYNONYMS = {
     # Trains
     "locomotive": "Train", "tram": "Train", "streetcar": "Train",
     "subway": "Train", "metro": "Train", "monorail": "Train", "railcar": "Train",
+    "cable car": "Train", "funicular": "Train",
     # Utility / construction
     "forklift": "Utility", "excavator": "Utility", "bulldozer": "Utility",
     "dozer": "Utility", "backhoe": "Utility", "loader": "Utility",

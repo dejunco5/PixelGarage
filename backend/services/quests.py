@@ -12,7 +12,7 @@ from services.notifications import notify_quests, notify_streak
 # ---- Quest catalogue ---------------------------------------------------------
 _SCAN_TYPES = [
     ("car", "a car"), ("motorcycle", "a motorcycle"), ("truck", "a truck"),
-    ("boat", "a boat"), ("van", "a van"), ("bus", "a bus"), ("airplane", "an airplane"),
+    ("boat", "a boat"), ("van", "a van"), ("bus", "a bus"), ("aircraft", "an aircraft"),
 ]
 _SCAN_COLORS = ["red", "blue", "black", "white", "silver", "green", "yellow", "orange"]
 _SCAN_MARQUES = [

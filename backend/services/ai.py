@@ -144,7 +144,7 @@ async def recognize_car(image_b64: str, api_key: Optional[str] = None) -> dict:
     system_message = (
             "You are an expert vehicle identification system covering ALL rideable vehicle types "
             "(cars, motorcycles, scooters, bicycles, surreys, skateboards, trucks, buses, vans, "
-            "airplanes, helicopters, trains, boats/ships, tractors and other rideable machinery). "
+            "aircraft, trains, boats/ships, tractors and other rideable machinery). "
             "An ELIGIBLE vehicle is any conveyance that (a) a person can ride, sit in/on, or board, "
             "AND (b) has multiple moving parts (e.g. wheels, pedals, rotors, propellers, tracks, "
             "treads). Examples that ARE eligible: cars, motorcycles, mopeds, kick/electric scooters, "
@@ -161,7 +161,14 @@ async def recognize_car(image_b64: str, api_key: Optional[str] = None) -> dict:
             "hardware — crewed or uncrewed spacecraft, rockets, capsules, landers, rovers, probes and "
             "satellites (flown originals, full-size replicas or museum displays) — IS eligible even though "
             "it may be uncrewed or have few moving parts; classify it as 'Spacecraft'. This exception "
-            "applies ONLY to space hardware. Given a photo, identify "
+            "applies ONLY to space hardware. THIRD EXCEPTION: aircraft of every kind are eligible, crewed or "
+            "uncrewed, even with few moving parts — drones (military and consumer), hot air balloons, "
+            "airships/blimps, gliders, hang gliders and paragliders — classify them as 'Aircraft'. FOURTH "
+            "EXCEPTION: sleighs and sleds pulled by horses or other animals are eligible (other animal-drawn "
+            "carriages, wagons and rickshaws already qualify by their wheels) — classify them as 'Other'. "
+            "FIFTH EXCEPTION: delivery robots and other robot vehicles are eligible even though no one rides "
+            "them — classify them as 'Other'. NOT eligible: chairlifts, gondola lifts, theme-park and "
+            "fairground rides, elevators and escalators. Given a photo, identify "
             "the vehicle and respond ONLY with strict JSON."
     )
 
@@ -169,8 +176,8 @@ async def recognize_car(image_b64: str, api_key: Optional[str] = None) -> dict:
         "Identify the vehicle in this image. Respond ONLY with a JSON object using exactly these keys: "
         '"vehicle_type", "make", "model", "trim", "year", "color", "livery", "body_type", "confidence", "description", "photo_description", "year_range", "generation", "rarity_score", "rarity_reason", "hint", "plate_boxes". '
         '"vehicle_type" MUST be one of exactly: '
-        '"Car", "Motorcycle", "Scooter", "Bicycle", "Truck", "Bus", "Van", "Airplane", '
-        '"Helicopter", "Train", "Boat", "Tractor", "Utility", "Recreation", "Spacecraft", "Diecast", "Other". '
+        '"Car", "Motorcycle", "Scooter", "Bicycle", "Truck", "Bus", "Van", "Aircraft", '
+        '"Train", "Boat", "Tractor", "Utility", "Recreation", "Spacecraft", "Diecast", "Other". '
         "Classify using these rules: "
         '"Diecast" = a toy or scale-model replica of a vehicle, NOT a real full-size vehicle — look for '
         "a visible baseplate or axle pegs on the underside, toy-scale proportions relative to a hand, "
@@ -203,8 +210,13 @@ async def recognize_car(image_b64: str, api_key: Optional[str] = None) -> dict:
         "\"Discovery\"; a Falcon 9 -> make \"SpaceX\", model \"Falcon 9\"). Use the agency or company "
         "that built or operated it as the make. Weapons and missiles are NOT Spacecraft (reject them). A "
         "toy or scale model of a spacecraft is \"Diecast\". "
+        '"Aircraft" = anything that flies in the atmosphere, crewed or uncrewed: airplanes, jets, airliners, '
+        "seaplanes, helicopters and other rotorcraft, military and consumer drones, hot air balloons, "
+        "airships/blimps, gliders, hang gliders and paragliders (a radio-controlled scale-model plane is "
+        "\"Diecast\"). "
+        '"Train" also covers cable cars (e.g. San Francisco cable cars) and funiculars. '
         'Use "Other" ONLY for eligible rideables that fit none of the categories above '
-        "(e.g. surrey, skateboard, longboard). "
+        "(e.g. surrey, skateboard, longboard, animal-drawn sleigh, delivery robot). "
         "'make' is the manufacturer/brand (use \"Unknown\" if unclear), 'model' the model name. "
         "For 'model', give ONLY the core/base model name and NOT the trim, variant, engine, or special "
         "edition (e.g. use 'Mustang' not 'Mustang GT' or 'Mustang Dark Horse'; '911' not '911 GT3'; "

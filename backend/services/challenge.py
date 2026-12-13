@@ -73,7 +73,7 @@ CHALLENGES = [
      "icon": "Ship", "unit": "boats", "target": 12, "vehicle_type": "Boat"},
     {"id": "sky_high", "kind": "scan", "title": "Sky High",
      "desc": "Spot aircraft across the community this week.",
-     "icon": "Plane", "unit": "aircraft", "target": 10, "vehicle_type": "Airplane"},
+     "icon": "Plane", "unit": "aircraft", "target": 10, "vehicle_type": "Aircraft"},
     {"id": "suv_surge", "kind": "scan", "title": "SUV Surge",
      "desc": "Collect SUVs and crossovers this week.",
      "icon": "CarFront", "unit": "SUVs", "target": 25, "body": "suv"},
