@@ -42,6 +42,8 @@ function Composer({ targetType, targetId, initial = "", initialMentions = [], ca
   const [mentions, setMentions] = useState(initialMentions);
   const [hostUpdate, setHostUpdate] = useState(false);
   const [sugs, setSugs] = useState([]);
+  const [hi, setHi] = useState(0);
+  const reqId = useRef(0);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const ref = useRef(null);
@@ -52,13 +54,19 @@ function Composer({ targetType, targetId, initial = "", initialMentions = [], ca
   })();
   useEffect(() => {
     if (query == null) return setSugs([]);
+    const id = ++reqId.current;
     const t = setTimeout(() => {
       api.get("/comments/mention-suggestions", { params: { target_type: targetType, target_id: targetId, q: query } })
-        .then(({ data }) => setSugs(data || [])).catch(() => setSugs([]));
+        .then(({ data }) => { if (id === reqId.current) { setSugs(data || []); setHi(0); } })
+        .catch(() => { if (id === reqId.current) setSugs([]); });
     }, 200);
     return () => clearTimeout(t);
   }, [query, targetType, targetId]);
   const pick = (u) => {
+    if (!mentions.some((x) => x.user_id === u.user_id) && mentions.filter((m) => text.includes(`@${m.name}`)).length >= 5) {
+      setSugs([]);
+      return toast.info("You can mention up to 5 people in one comment.");
+    }
     const pos = ref.current?.selectionStart ?? text.length;
     const before = text.slice(0, pos).replace(/@([^\s@]{0,30})$/, `@${u.name} `);
     setText(before + text.slice(pos));
@@ -75,9 +83,11 @@ function Composer({ targetType, targetId, initial = "", initialMentions = [], ca
       await onSubmit({ text: text.trim(), mentions: used.map((m) => m.user_id), host_update: hostUpdate });
       if (!initial) { setText(""); setMentions([]); setHostUpdate(false); }
     } catch (e) {
+      const d = e.response?.data?.detail;
       const m = moderationReject(e);
-      if (m) setErr(m.message);
-      else toast.error(formatApiError(e.response?.data?.detail ?? "Couldn't post. Please try again."));
+      if (d?.code === "moderation_unavailable" || /unavailable/i.test(d?.message || "")) toast.error("Our safety check is unavailable right now — please try again in a few minutes.");
+      else if (m) setErr(m.message);
+      else toast.error(formatApiError(d ?? "Couldn't post. Please try again."));
     } finally {
       setBusy(false);
     }
@@ -86,13 +96,21 @@ function Composer({ targetType, targetId, initial = "", initialMentions = [], ca
     <div className="relative" data-testid={testid}>
       <textarea ref={ref} value={text} maxLength={MAX} rows={2} data-testid={`${testid}-input`}
         onChange={(e) => { setText(e.target.value); setErr(""); }}
+        onKeyDown={(e) => {
+          if (!sugs.length) return;
+          if (e.key === "ArrowDown") { e.preventDefault(); setHi((h) => (h + 1) % sugs.length); }
+          else if (e.key === "ArrowUp") { e.preventDefault(); setHi((h) => (h - 1 + sugs.length) % sugs.length); }
+          else if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); pick(sugs[hi] || sugs[0]); }
+          else if (e.key === "Escape") { e.stopPropagation(); setSugs([]); }
+        }}
+        aria-autocomplete="list" aria-expanded={sugs.length > 0}
         placeholder="Add a comment… type @ to mention someone"
         className="w-full resize-y rounded-xl border-2 border-border bg-card p-3 font-nunito text-sm text-foreground outline-none transition-colors focus:border-primary" />
       {sugs.length > 0 && (
         <div data-testid={`${testid}-mentions`} className="absolute left-2 top-full z-20 mt-1 w-60 overflow-hidden rounded-xl border-2 border-border bg-card shadow-lg">
-          {sugs.map((u) => (
-            <button key={u.user_id} type="button" onMouseDown={(e) => { e.preventDefault(); pick(u); }}
-              className="flex w-full items-center gap-2 px-3 py-2 text-left font-fredoka text-sm hover:bg-muted">
+          {sugs.map((u, i) => (
+            <button key={u.user_id} type="button" role="option" aria-selected={i === hi} onMouseDown={(e) => { e.preventDefault(); pick(u); }} onClick={() => pick(u)}
+              className={`flex w-full items-center gap-2 px-3 py-2 text-left font-fredoka text-sm hover:bg-muted ${i === hi ? "bg-muted" : ""}`}>
               <Avatar c={{ user_picture: u.picture, user_avatar_frame: u.avatar_frame }} /> {u.name}
             </button>
           ))}
@@ -174,7 +192,7 @@ function CommentRow({ c, ownerLabel, targetType, targetId, isHost, onChanged, on
                 <button type="button" data-testid={`comment-menu-${c.id}`} aria-label="Comment options" className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><MoreHorizontal className="h-4 w-4" /></button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="z-[2500]">
-                {c.can_edit && <DropdownMenuItem onSelect={() => setEditing(true)} data-testid={`comment-edit-btn-${c.id}`}><Pencil className="mr-2 h-4 w-4" /> Edit</DropdownMenuItem>}
+                {c.can_edit && Date.now() - new Date(c.created_at).getTime() < 15 * 60 * 1000 && <DropdownMenuItem onSelect={() => setEditing(true)} data-testid={`comment-edit-btn-${c.id}`}><Pencil className="mr-2 h-4 w-4" /> Edit</DropdownMenuItem>}
                 {isHost && mine && !c.pinned && targetType === "event" && <DropdownMenuItem onSelect={() => pin(true)}><Pin className="mr-2 h-4 w-4" /> Pin as host update</DropdownMenuItem>}
                 {isHost && c.pinned && <DropdownMenuItem onSelect={() => pin(false)}><Pin className="mr-2 h-4 w-4" /> Unpin</DropdownMenuItem>}
                 {!mine && <DropdownMenuItem onSelect={() => onReport(c)} data-testid={`comment-report-${c.id}`}><Flag className="mr-2 h-4 w-4" /> Report</DropdownMenuItem>}
@@ -192,6 +210,7 @@ function CommentRow({ c, ownerLabel, targetType, targetId, isHost, onChanged, on
 // Flat comment thread for a vehicle, route, event or event photo.
 export default function CommentsSection({ targetType, targetId, ownerLabel = "Owner", className = "", onCountChange: onCount }) {
   const { user } = useAuth();
+  const { promptSignup } = useSignupPrompt();
   const onCountChange = (count) => {
     onCount?.(count);
     window.dispatchEvent(new CustomEvent("pg:comments-changed", { detail: { targetType, targetId, count } }));
@@ -237,7 +256,12 @@ export default function CommentsSection({ targetType, targetId, ownerLabel = "Ow
       {data.can_comment ? (
         <Composer targetType={targetType} targetId={targetId} canHostUpdate={isHost} onSubmit={post} testid={`comment-composer-${targetType}`} />
       ) : (
-        (!user || user.is_guest) && <p data-testid="comments-signup" className="font-nunito text-sm text-muted-foreground">Sign up to join the conversation.</p>
+        (!user || user.is_guest) && (
+          <button type="button" data-testid="comments-signup" onClick={() => promptSignup("Create a free account to join the conversation.")}
+            className="w-full rounded-xl border-2 border-dashed border-border bg-card p-3 text-left font-nunito text-sm text-muted-foreground transition-colors hover:border-primary hover:text-foreground">
+            Add a comment… <span className="font-semibold text-primary">Sign up to join the conversation</span>
+          </button>
+        )
       )}
       {data.failed && <p className="mt-3 font-nunito text-sm text-muted-foreground">Couldn't load comments. <button type="button" onClick={load} className="font-semibold text-primary hover:underline">Try again</button></p>}
       {data.comments.length === 0 && !data.failed && <p data-testid="comments-empty" className="mt-3 font-nunito text-sm text-muted-foreground">No comments yet.</p>}

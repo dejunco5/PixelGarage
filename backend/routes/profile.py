@@ -285,6 +285,8 @@ async def update_profile(req: ProfileUpdate, user: dict = Depends(current_user))
             await db.car_records.update_many({"user_id": uid}, {"$set": propagate})
             await db.routes.update_many({"user_id": uid}, {"$set": propagate})
             await db.event_checkins.update_many({"user_id": uid}, {"$set": propagate})
+            await db.comments.update_many({"user_id": uid}, {"$set": propagate})
+            await db.event_photos.update_many({"user_id": uid}, {"$set": propagate})
             # Events denormalize the host under creator_* field names.
             ev_prop = {}
             if "name" in updates:
@@ -458,6 +460,9 @@ async def _reset_data(uid: str) -> dict:
         _keys.append(f"collage:{_owner['garage_share_id']}")
     await purge_share_renders({"$or": [{"user_id": uid}, {"key": {"$in": _keys}}]})
     res_r = await db.routes.delete_many({"user_id": uid})
+    from routes.event_photos import purge_event_photos
+    for eid in event_ids:
+        await purge_event_photos(eid)  # attendees' photos + files on this host's events
     res_e = await db.events.delete_many({"creator_id": uid})
     await db.scan_events.delete_many({"user_id": uid})
     if event_ids:

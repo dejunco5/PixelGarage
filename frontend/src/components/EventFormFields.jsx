@@ -44,6 +44,7 @@ export default function EventFormFields({ event, onSaved }) {
   const [url, setUrl] = useState(event?.url || "");
   const [description, setDescription] = useState(event?.description || "");
   const [cover, setCover] = useState(event?.cover_image || null);
+  const [coverBusy, setCoverBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const clearErr = (f) => setFieldErrors((p) => (p[f] ? { ...p, [f]: undefined } : p));
@@ -205,7 +206,7 @@ export default function EventFormFields({ event, onSaved }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
         <span className={labelCls}>Cover photo (optional)</span>
-        <EventCoverInput value={cover} onChange={(v) => { setCover(v); clearErr("cover_image"); }} />
+        <EventCoverInput value={cover} onBusy={setCoverBusy} onChange={(v) => { setCover(v); clearErr("cover_image"); }} />
         <FieldError testid="event-cover-error" message={fieldErrors.cover_image} />
       </div>
 
@@ -364,7 +365,7 @@ export default function EventFormFields({ event, onSaved }) {
         <FieldError testid="event-description-error" message={fieldErrors.description} appeal={{ field: "description", text: description, context: "Event details" }} />
       </div>
 
-      <button data-testid="event-submit" onClick={submit} disabled={saving || locating || resolving}
+      <button data-testid="event-submit" onClick={submit} disabled={saving || locating || resolving || coverBusy}
         className="btn-primary-cozy flex items-center justify-center gap-2 py-3 disabled:opacity-60">
         {(saving || locating || resolving) && <Loader2 className="h-4 w-4 animate-spin" />}
         {locating || resolving ? "Finding the address…" : editing ? "Save changes" : "Publish event"}

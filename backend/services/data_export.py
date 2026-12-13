@@ -81,12 +81,22 @@ async def _build(job_id: str, user: dict):
             if count % HEARTBEAT_EVERY == 0:
                 await db.data_exports.update_one({"id": job_id}, {"$set": {"heartbeat_at": _now()}})
         routes = [r async for r in db.routes.find({"user_id": uid}, {"_id": 0}).batch_size(100)]
+        event_photos = []
+        async for p in db.event_photos.find({"user_id": uid}, {"_id": 0}).batch_size(50):
+            img = await run_io(_load_image, p.get("image"))
+            meta = {k: v for k, v in p.items() if k != "image"}
+            if img:
+                name = f"event_photos/{p['id']}.{img[1]}"
+                await run_io(z.writestr, zipfile.ZipInfo(name, date_time=_now().timetuple()[:6]), img[0])
+                meta["file"] = name
+            event_photos.append(meta)
         data = {
             "exported_at": _iso(_now()),
             "account": public_user(user),
             "scans": scans,
             "routes": routes,
-            "counts": {"scans": count, "routes": len(routes)},
+            "event_photos": event_photos,
+            "counts": {"scans": count, "routes": len(routes), "event_photos": len(event_photos)},
             "note": "Sprite and photo image files are in the scans/ folder; each scan's 'files' maps to them.",
         }
         await run_io(z.writestr, "data.json", json.dumps(data, indent=2, default=str))

@@ -450,7 +450,7 @@ async def notify_comment(target_type, target_id, target, actor_id, actor_name, t
     body = (f"{actor_name}: \u201c{snippet}\u201d" if n <= 1 else f"{n} new comments on {label}.")
     await _rolling(owner_id, f"comments:{target_type}:{target_id}", {
         "type": "comment", "title": f"New comment on {label}" if n <= 1 else "New comments", "body": body,
-        "icon": "MessageCircle", "link": target.get("link"), "since": since,
+        "icon": "MessageCircle", "link": target.get("link"), "since": since, "actor_id": actor_id,
     })
 
 

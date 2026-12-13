@@ -90,15 +90,15 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
 
         {r.tags?.length > 0 && <RouteTagChips tags={r.tags} />}
 
-        {(showDriver || showReactions) && (
+        {(showDriver || showReactions || r.comment_count > 0) && (
           <div className="mt-auto flex items-center justify-between gap-2 border-t-2 border-dashed border-border pt-2">
             {showDriver ? (
               <CardCredit userId={r.user_id} name={r.user_name} picture={r.user_picture}
                 frame={r.user_avatar_frame} testid={`route-driver-${r.id}`} />
             ) : <span />}
-            {showReactions && (
-              <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2">
               <CommentCount count={r.comment_count} targetType="route" targetId={r.id} testid={`route-comments-${r.id}`} />
+              {showReactions && (
               <ReactionBar
                 targetType="route"
                 targetId={r.id}
@@ -107,8 +107,8 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
                 ownerId={r.user_id}
                 testidPrefix={`route-${r.id}`}
               />
-              </div>
-            )}
+              )}
+            </div>
           </div>
         )}
       </div>

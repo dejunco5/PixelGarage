@@ -58,6 +58,10 @@ async def create_report(req: ReportCreate, user: dict = Depends(current_user)):
     # Dedupe: one report per reporter per item. Re-reporting refreshes/resurfaces it.
     # The (target_type,target_id,reporter_id) unique index makes this race-safe;
     # a concurrent first-time insert that loses the race is treated as success.
+    already = await db.content_reports.find_one(
+        {"target_type": req.target_type, "target_id": req.target_id, "reporter_id": user["user_id"], "archived": {"$ne": True}}, {"_id": 1})
+    if already:
+        return {"reported": True, "already_reported": True}
     try:
         await db.content_reports.update_one(
             {"target_type": req.target_type, "target_id": req.target_id, "reporter_id": user["user_id"]},

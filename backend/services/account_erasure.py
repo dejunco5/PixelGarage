@@ -29,14 +29,27 @@ async def _member_addresses(uid: str, email: str) -> set:
     return {a.lower() for a in addrs if a}
 
 
+async def _recount_hearts(uid: str):
+    """Before this member's hearts are erased, note what they hearted so totals can be recounted after."""
+    photos = await db.event_photo_hearts.distinct("photo_id", {"user_id": uid})
+    comments = await db.comment_hearts.distinct("comment_id", {"user_id": uid})
+    return photos, comments
+
+
 async def erase_account_traces(uid: str, email: str = ""):
     """Delete records that still identify a removed member (reports they filed, logs, appeals)."""
     from core.config import ADMIN_INBOX
     addrs = await _member_addresses(uid, email)
+    hearted_photos, hearted_comments = await _recount_hearts(uid)
     for coll in _USER_ID_TRACES:
         await db[coll].delete_many({"user_id": uid})
     await db.content_reports.delete_many({"reporter_id": uid})
     await db.user_blocks.delete_many({"$or": [{"blocker_id": uid}, {"blocked_id": uid}]})
+    await db.notifications.delete_many({"actor_id": uid})  # alerts naming this member in others' lists
+    for pid in hearted_photos:
+        await db.event_photos.update_one({"id": pid}, {"$set": {"heart_count": await db.event_photo_hearts.count_documents({"photo_id": pid})}})
+    for cid in hearted_comments:
+        await db.comments.update_one({"id": cid}, {"$set": {"heart_count": await db.comment_hearts.count_documents({"comment_id": cid})}})
     # Queued/sent mail: drop mail to any of their addresses; blank admin forwards naming them.
     if addrs:
         await db.email_outbox.delete_many({"to": {"$in": list(addrs)}})

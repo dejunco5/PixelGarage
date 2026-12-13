@@ -57,10 +57,10 @@ async def _clean_mentions(ids, author_id):
 
 
 async def _moderate(text):
-    from services.ai import moderate_user_text, moderation_error
+    from services.ai import moderate_user_text, moderation_error, MODERATION_UNAVAILABLE_MSG
     ok, reason = await moderate_user_text(text, "That comment isn't allowed. Please edit it and try again.")
     if not ok:
-        raise moderation_error("text", reason)
+        raise moderation_error("text", reason, "moderation_unavailable" if reason == MODERATION_UNAVAILABLE_MSG else "moderation_rejected")
 
 
 @router.get("/comments")
@@ -154,8 +154,10 @@ async def remove_comment(comment_id: str, user: dict = Depends(current_user)):
     # Soft removal: kept for moderation history, hidden everywhere.
     await db.comments.update_one({"id": comment_id}, {"$set": {"status": "removed", "removed_by": user["user_id"],
                                                                "removed_at": now_iso(), "pinned": False}})
-    await db.content_reports.update_many({"target_type": "comment", "target_id": comment_id, "resolved": {"$ne": True}},
-                                         {"$set": {"resolved": True, "resolved_at": now_iso()}})
+    await db.content_reports.update_many({"target_type": "comment", "target_id": comment_id, "archived": {"$ne": True}},
+                                         {"$set": {"archived": True, "read": True, "resolved_at": now_iso()}})
+    # Withdraw this comment's own alerts (mentions, host update) from other members' lists.
+    await db.notifications.delete_many({"dedupe_key": {"$regex": f"^(mention|host_update):{re.escape(comment_id)}:"}})
     return {"removed": True}
 
 
@@ -278,13 +280,13 @@ async def community_activity(user: dict = Depends(optional_user)):
         if len(discussed) == 5:
             break
     top_photo = None
-    hearts = await db.event_photo_hearts.aggregate([
-        {"$match": {"created_at": {"$gte": since}}},
-        {"$group": {"_id": "$photo_id", "n": {"$sum": 1}}}, {"$sort": {"n": -1}}, {"$limit": 10},
-    ]).to_list(10)
-    for h in hearts:
-        p = await db.event_photos.find_one({"id": h["_id"]}, {"_id": 0})
-        ev = p and await db.events.find_one({"id": p["event_id"], "visibility": {"$ne": "private"}, "status": {"$ne": "hidden"},
+    # Photos loved this week, ranked by their total hearts.
+    active = await db.event_photo_hearts.distinct("photo_id", {"created_at": {"$gte": since}})
+    ranked = await db.event_photos.find({"id": {"$in": active}}, {"_id": 0}).sort(
+        [("heart_count", -1), ("created_at", -1)]).limit(10).to_list(10)
+    for p in ranked:
+        h = {"n": p.get("heart_count") or 0}
+        ev = await db.events.find_one({"id": p["event_id"], "visibility": {"$ne": "private"}, "status": {"$ne": "hidden"},
                                              "owner_locked": {"$ne": True}}, {"_id": 0, "id": 1, "title": 1})
         if ev:
             top_photo = {"id": p["id"], "image": p["image"], "user_name": p.get("user_name"), "event_id": ev["id"],

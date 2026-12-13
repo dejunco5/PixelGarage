@@ -43,7 +43,7 @@ export default function EventPhotos({ ev, onCountChange }) {
   const load = () => api.get(`/events/${ev.id}/photos`).then(({ data: d }) => {
     setData(d);
     onCountChange?.(d.photos.length);
-  }).catch(() => setData({ photos: [], can_add: false }));
+  }).catch(() => setData({ photos: [], can_add: false, failed: true }));
   // Deep link from a notification (?photo=<id>) opens that photo with its comments.
   const { search } = useLocation();
   const openedFor = useRef("");
@@ -100,6 +100,13 @@ export default function EventPhotos({ ev, onCountChange }) {
     }
   };
 
+  if (data?.failed) {
+    return (
+      <section data-testid="event-photos-error" className="mt-5 border-t-2 border-dashed border-border pt-4 font-nunito text-sm text-muted-foreground">
+        Couldn't load photos from the meet. <button type="button" onClick={load} className="font-semibold text-primary hover:underline">Try again</button>
+      </section>
+    );
+  }
   if (!data || (!data.photos.length && !data.can_add)) return null;
   const canRemove = (p) => user && (p.user_id === user.user_id || ev.is_mine || user.is_admin);
 

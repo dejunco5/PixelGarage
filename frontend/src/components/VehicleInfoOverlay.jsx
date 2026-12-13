@@ -324,6 +324,9 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
     <div
       ref={motionRef}
       data-testid="vehicle-info-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${item.make || ""} ${item.model || ""} details`.trim()}
       data-no-ptr
       className={asDrawer
         ? "fixed inset-x-0 bottom-0 z-[2000] max-h-[92vh] touch-pan-y overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-[20px] border-2 border-b-0 border-border bg-background animate-in slide-in-from-bottom duration-300"
@@ -332,6 +335,10 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
       {asDrawer && (
         <div data-testid="vehicle-info-handle" className="sticky top-0 z-10 flex items-center justify-center bg-background pb-1 pt-3">
           <div className="h-2 w-[100px] rounded-full bg-muted" />
+          <button type="button" data-testid="info-sr-close" onClick={onClose}
+            className="sr-only focus:not-sr-only focus:absolute focus:right-3 focus:top-2 focus:rounded-full focus:bg-muted focus:px-3 focus:py-1.5 focus:font-fredoka focus:text-sm">
+            Close
+          </button>
         </div>
       )}
       {/* Close */}

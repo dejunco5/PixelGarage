@@ -27,8 +27,9 @@ export default function ReportDialog({ open, onClose, targetType, targetId, targ
   const submit = async (reason) => {
     setSubmitting(true);
     try {
-      await api.post("/report", { target_type: targetType, target_id: targetId, reason });
-      toast.success("Thanks — we'll take a look.");
+      const { data } = await api.post("/report", { target_type: targetType, target_id: targetId, reason });
+      if (data?.already_reported) toast.info("You've already reported this — we're on it.");
+      else toast.success("Thanks — we'll take a look.");
       onClose();
     } catch (err) {
       const detail = err.response?.data?.detail;

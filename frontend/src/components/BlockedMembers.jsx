@@ -6,7 +6,9 @@ import api, { mediaUrl } from "@/lib/api";
 // Settings list of blocked members with Unblock.
 export default function BlockedMembers() {
   const [rows, setRows] = useState(null);
-  useEffect(() => { api.get("/me/blocks").then(({ data }) => setRows(data || [])).catch(() => setRows([])); }, []);
+  const [failed, setFailed] = useState(false);
+  const load = () => { setFailed(false); api.get("/me/blocks").then(({ data }) => setRows(data || [])).catch(() => setFailed(true)); };
+  useEffect(load, []);
   const unblock = async (u) => {
     try {
       await api.delete(`/users/${u.user_id}/block`);
@@ -20,6 +22,7 @@ export default function BlockedMembers() {
     <div data-testid="settings-blocked" className="card-cozy p-4">
       <p className="flex items-center gap-2 font-fredoka text-base font-semibold text-foreground"><Ban className="h-4 w-4 text-primary" /> Blocked members</p>
       <p className="mt-1 font-nunito text-xs text-muted-foreground">You don't see their comments, and they can't comment on your posts.</p>
+      {failed && <p className="mt-3 font-nunito text-sm text-muted-foreground">Couldn't load your blocked list. <button type="button" onClick={load} className="font-semibold text-primary hover:underline">Try again</button></p>}
       {rows && rows.length === 0 && <p className="mt-3 font-nunito text-sm text-muted-foreground">You haven't blocked anyone.</p>}
       <ul className="mt-3 flex flex-col gap-2">
         {(rows || []).map((u) => (

@@ -105,6 +105,19 @@ def _zone(tz):
         return None
 
 
+def _nth(start, freq, n, tz=None):
+    """The n-th occurrence counted from the original start (no month-end drift)."""
+    if freq == "monthly":
+        step = relativedelta(months=n)
+    else:
+        step = _STEP.get(freq, timedelta(days=7)) * n
+    z = _zone(tz)
+    if not z:
+        return start + step
+    local = start.astimezone(z).replace(tzinfo=None) + step
+    return local.replace(tzinfo=z).astimezone(timezone.utc)
+
+
 def _advance(dt, freq, tz=None):
     """Next occurrence, stepped on the event's local wall-clock time so repeats keep
     the same local start across daylight-saving changes."""
@@ -142,8 +155,8 @@ def _occurrence(doc, now=None):
         occ_end = occ + (duration or LIVE_WINDOW)
         if occ_end >= now:
             break
-        occ = _advance(occ, freq, doc.get("event_tz"))
         guard += 1
+        occ = _nth(start, freq, guard, doc.get("event_tz"))
     if until and occ > until:
         # No future occurrence remains — series has ended.
         last = start

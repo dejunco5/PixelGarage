@@ -207,6 +207,8 @@ async def my_routes(
     docs = await db.routes.find(
         query, {"_id": 0}
     ).sort(field, direction).skip(skip).limit(limit).to_list(limit)
+    from services.comments import attach_counts
+    await attach_counts("route", docs)
     return [_with_path(d) for d in docs]
 
 

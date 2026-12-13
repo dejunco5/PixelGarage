@@ -18,7 +18,7 @@ async def resolve_target(target_type: str, target_id: str, user: dict) -> dict:
     uid = user.get("user_id")
     admin = user_is_admin(user)
     if target_type == "vehicle":
-        d = await db.car_records.find_one({**known_filter(user, listed=False), "id": target_id},
+        d = await db.car_records.find_one({"id": target_id} if admin else {**known_filter(user, listed=False), "id": target_id},
                                           {"_id": 0, "user_id": 1, "make": 1, "model": 1, "visibility": 1, "owner_private": 1})
         if not d:
             raise HTTPException(status_code=404, detail="Not found.")
