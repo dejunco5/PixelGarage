@@ -4,6 +4,7 @@ import { Flag, Archive, ArchiveRestore, Eye, Loader2, ShieldCheck, Trash2 } from
 import api from "@/lib/api";
 import { useConfirm } from "@/context/ConfirmContext";
 import { Badge, pokeBadge } from "./shared";
+import RecentComments from "./RecentComments";
 
 export default function ReportsTab() {
   const confirm = useConfirm();
@@ -61,7 +62,7 @@ export default function ReportsTab() {
     });
     if (!ok) return;
     setBusyReport(key);
-    const path = r.target_type === "vehicle" ? `/garage/${r.target_id}` : r.target_type === "route" ? `/routes/${r.target_id}` : r.target_type === "event_photo" ? `/event-photos/${r.target_id}` : `/events/${r.target_id}`;
+    const path = r.target_type === "vehicle" ? `/garage/${r.target_id}` : r.target_type === "route" ? `/routes/${r.target_id}` : r.target_type === "event_photo" ? `/event-photos/${r.target_id}` : r.target_type === "comment" ? `/comments/${r.target_id}` : `/events/${r.target_id}`;
     try {
       await api.delete(path);
       await api.post("/admin/reports/clear", { target_type: r.target_type, target_id: r.target_id });
@@ -100,7 +101,7 @@ export default function ReportsTab() {
               const key = `${r.target_type}:${r.target_id}`;
               const c = r.content;
               const link = c
-                ? (r.target_type === "vehicle" ? `/u/${c.owner_id}` : r.target_type === "route" ? `/routes/${r.target_id}` : r.target_type === "event_photo" ? `/events/${c.event_id}` : `/feed?view=events`)
+                ? (r.target_type === "vehicle" ? `/u/${c.owner_id}` : r.target_type === "route" ? `/routes/${r.target_id}` : r.target_type === "event_photo" ? `/events/${c.event_id}` : r.target_type === "comment" ? (c.link || "/feed") : `/feed?view=events`)
                 : null;
               return (
                 <div
@@ -177,6 +178,7 @@ export default function ReportsTab() {
             })
           )}
           </div>
+          <RecentComments />
         </div>
   );
 }

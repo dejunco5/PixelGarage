@@ -27,8 +27,8 @@ _DRAFT_HIDE = {f: 0 for f in DRAFT_FIELDS}
 
 router = APIRouter()
 
-_REPORT_COLLECTIONS = {"vehicle": "car_records", "route": "routes", "event": "events", "event_photo": "event_photos"}
-_REPORT_OWNER_FIELD = {"vehicle": "user_id", "route": "user_id", "event": "creator_id", "event_photo": "user_id"}
+_REPORT_COLLECTIONS = {"vehicle": "car_records", "route": "routes", "event": "events", "event_photo": "event_photos", "comment": "comments"}
+_REPORT_OWNER_FIELD = {"vehicle": "user_id", "route": "user_id", "event": "creator_id", "event_photo": "user_id", "comment": "user_id"}
 _REPORT_WINDOW_MIN = 60
 _REPORT_MAX_PER_WINDOW = 30
 

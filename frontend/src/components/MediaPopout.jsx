@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import SpriteVignette from "@/components/SpriteVignette";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import ReactionBar from "@/components/ReactionBar";
+import CommentsSection from "@/components/CommentsSection";
 
 // Unified media popout for vehicle/scene sprites. Shows the zoomed image (with
 // a photo/sprite toggle when both exist), the driver's avatar + name (tap ->
@@ -31,7 +32,7 @@ export default function MediaPopout({ item, open, onClose, mode: modeProp, setMo
       <DialogContent
         onClick={(e) => e.stopPropagation()}
         data-testid="media-popout"
-        className="max-w-2xl p-3"
+        className="max-h-[92vh] max-w-2xl overflow-y-auto p-3"
       >
         {item && (
           <>
@@ -47,7 +48,7 @@ export default function MediaPopout({ item, open, onClose, mode: modeProp, setMo
                   src={img}
                   alt={name}
                   data-testid="media-popout-image"
-                  className={`max-h-[72vh] w-full object-contain ${flipCls}`}
+                  className={`max-h-[60vh] w-full object-contain ${flipCls}`}
                 />
               )}
               {mode === "sprite" && hasSprite && <SpriteVignette />}
@@ -98,6 +99,7 @@ export default function MediaPopout({ item, open, onClose, mode: modeProp, setMo
                 testidPrefix={`media-popout-${item.id}`}
               />
             </div>
+            <CommentsSection targetType="vehicle" targetId={item.id} className="mt-2 border-t-2 border-dashed border-border px-1 pt-4" />
           </>
         )}
       </DialogContent>

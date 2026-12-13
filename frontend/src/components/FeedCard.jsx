@@ -24,6 +24,7 @@ import RarityBadge from "@/components/RarityBadge";
 import KindPills from "@/components/KindPills";
 import { tierFromScore } from "@/lib/rarity";
 import { TypeLine } from "@/lib/kind";
+import CommentCount from "@/components/CommentCount";
 
 // Refresh Leaflet's size once the flipped face becomes visible.
 // Trim a description to whole sentences that fit within maxChars (keeps full
@@ -213,14 +214,17 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
             <div className="mt-auto flex items-center justify-between gap-2 border-t-2 border-dashed border-border pt-2">
               <CardCredit userId={item.user_id} name={item.user_name} picture={item.user_picture}
                 frame={item.user_avatar_frame} testid={`feed-credit-${item.id}`} />
-              <ReactionBar
-                targetType="vehicle"
-                targetId={item.id}
-                counts={item.reactions}
-                myReaction={item.my_reaction}
-                ownerId={item.user_id}
-                testidPrefix={`feed-${item.id}`}
-              />
+              <div className="flex items-center gap-2">
+                <CommentCount count={item.comment_count} testid={`feed-comments-${item.id}`} />
+                <ReactionBar
+                  targetType="vehicle"
+                  targetId={item.id}
+                  counts={item.reactions}
+                  myReaction={item.my_reaction}
+                  ownerId={item.user_id}
+                  testidPrefix={`feed-${item.id}`}
+                />
+              </div>
             </div>
           </div>
         </div>

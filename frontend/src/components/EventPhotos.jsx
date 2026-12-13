@@ -10,6 +10,7 @@ import { useConfirm } from "@/context/ConfirmContext";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import ReportDialog from "@/components/ReportDialog";
 import RelativeDate from "@/components/RelativeDate";
+import CommentsSection from "@/components/CommentsSection";
 
 const isHeic = (f) => /image\/hei(c|f)/i.test(f.type || "") || /\.(heic|heif)$/i.test(f.name || "");
 
@@ -38,7 +39,13 @@ export default function EventPhotos({ ev, onCountChange }) {
   const step = (d) => setOpenIdx((i) => (i == null || !photos.length ? i : (i + d + photos.length) % photos.length));
   const [reporting, setReporting] = useState(null);
 
-  const load = () => api.get(`/events/${ev.id}/photos`).then(({ data: d }) => { setData(d); onCountChange?.(d.photos.length); }).catch(() => setData({ photos: [], can_add: false }));
+  const load = () => api.get(`/events/${ev.id}/photos`).then(({ data: d }) => {
+    setData(d);
+    onCountChange?.(d.photos.length);
+    const want = new URLSearchParams(window.location.search).get("photo"); // deep link from a notification
+    const i = want ? d.photos.findIndex((p) => p.id === want) : -1;
+    if (i >= 0) setOpenIdx(i);
+  }).catch(() => setData({ photos: [], can_add: false }));
   useEffect(() => { load(); }, [ev.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pick = async (e) => {
@@ -124,7 +131,7 @@ export default function EventPhotos({ ev, onCountChange }) {
       )}
 
       <Dialog open={!!open} onOpenChange={(o) => !o && setOpen(null)}>
-        <DialogContent className="max-w-3xl p-3" data-testid="event-photo-viewer"
+        <DialogContent className="max-h-[94vh] max-w-3xl overflow-y-auto p-3" data-testid="event-photo-viewer"
           onKeyDown={(e) => { if (e.key === "ArrowLeft") step(-1); if (e.key === "ArrowRight") step(1); }}>
           <DialogTitle className="sr-only">Event photo</DialogTitle>
           {open && (
@@ -136,7 +143,7 @@ export default function EventPhotos({ ev, onCountChange }) {
                   touchX.current = null;
                   if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
                 }}>
-                <img key={open.id} src={mediaUrl(open.image)} alt="" data-testid="event-photo-large" className="max-h-[75vh] w-full select-none rounded-xl object-contain animate-in fade-in duration-200" />
+                <img key={open.id} src={mediaUrl(open.image)} alt="" data-testid="event-photo-large" className="max-h-[62vh] w-full select-none rounded-xl object-contain animate-in fade-in duration-200" />
                 {photos.length > 1 && (
                   <>
                     <button type="button" data-testid="event-photo-prev" onClick={() => step(-1)} aria-label="Previous photo"
@@ -186,6 +193,7 @@ export default function EventPhotos({ ev, onCountChange }) {
                   )}
                 </span>
               </div>
+              <CommentsSection targetType="event_photo" targetId={open.id} className="mt-2 border-t-2 border-dashed border-border px-1 pt-3" />
             </>
           )}
         </DialogContent>

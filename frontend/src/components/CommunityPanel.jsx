@@ -7,6 +7,7 @@ import {
 import api, { mediaUrl } from "@/lib/api";
 import { FRAME_CLASS } from "@/lib/frames";
 import RoutePreview from "@/components/RoutePreview";
+import CommunityActivity from "@/components/CommunityActivity";
 import { SkeletonStatGrid, SkeletonRows, SkeletonCard } from "@/components/Skeleton";
 import FeedCard from "@/components/FeedCard";
 import { formatDistance } from "@/lib/routeUtils";
@@ -478,6 +479,8 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
           </div>
         </div>
       )}
+
+      <CommunityActivity openVehicle={openVehicle} />
 
       {/* Seasonal leaderboard — only while a holiday window is active */}
       {seasonal && (

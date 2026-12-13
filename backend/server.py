@@ -30,6 +30,7 @@ from routes.themes import router as themes_router
 from routes.avatars import router as avatars_router
 from routes.events import router as events_router
 from routes.event_photos import router as event_photos_router
+from routes.comments import router as comments_router
 from routes.hunts import router as hunts_router
 from routes.spotlights import router as spotlights_router
 from routes.media import router as media_router
@@ -71,7 +72,7 @@ for r in (auth_router, scan_router, garage_router, sprite_drafts_router, whats_n
           share_router, support_router, admin_router, quests_router,
           notifications_router, geo_router, themes_router, avatars_router, events_router,
           push_router, social_router, hunts_router, spotlights_router, media_router,
-          news_router, admin_news_router, encyclopedia_router, capture_router, event_photos_router):
+          news_router, admin_news_router, encyclopedia_router, capture_router, event_photos_router, comments_router):
     api_router.include_router(r)
 
 app.include_router(api_router)
@@ -475,6 +476,13 @@ async def _run_startup():
     await db.event_photos.create_index([("event_id", 1), ("created_at", -1)])
     await db.event_photos.create_index("user_id")
     await db.event_photo_hearts.create_index([("photo_id", 1), ("user_id", 1)], unique=True)
+    await db.comments.create_index([("target_type", 1), ("target_id", 1), ("created_at", -1)])
+    await db.comments.create_index([("user_id", 1), ("created_at", -1)])
+    await db.comments.create_index("created_at")
+    await db.comment_hearts.create_index([("comment_id", 1), ("user_id", 1)], unique=True)
+    await db.user_blocks.create_index([("blocker_id", 1), ("blocked_id", 1)], unique=True)
+    # Heart is the only reaction now; fold older rock/eyes reactions into hearts. Idempotent.
+    await db.reactions.update_many({"reaction": {"$ne": "heart"}}, {"$set": {"reaction": "heart"}})
     # Older encyclopedia entries lack make_model_key; backfill so lookups use the index. Idempotent.
     await db.vehicle_info.update_many({"make_model_key": {"$exists": False}}, [{"$set": {"make_model_key": {
         "$toLower": {"$concat": [{"$ifNull": ["$make", ""]}, "|", {"$ifNull": ["$model", ""]}]}}}}])

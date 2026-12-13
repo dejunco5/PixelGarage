@@ -6,7 +6,7 @@ import {
   Settings as SettingsIcon, Sun, Moon, Zap, Image, Camera,
   MapPin, EyeOff, Ruler, Thermometer, Trash2, AlertTriangle, Loader2, Download,
   MonitorSmartphone, LocateFixed, Navigation, RotateCcw, Eraser,
-  Heart, Gem, Milestone, Award, Target, Flame, Sparkles, KeyRound, PartyPopper, UserPlus,
+  Heart, MessageCircle, Gem, Milestone, Award, Target, Flame, Sparkles, KeyRound, PartyPopper, UserPlus,
   Volume2, VolumeX, Globe, ChevronDown, Mail, Lock,
 } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
@@ -22,6 +22,7 @@ import PasswordStrength, { passwordWeakReason } from "@/components/PasswordStren
 import { themeMode, SEASON_THEME_IDS, THEME_MAP } from "@/lib/themes";
 import DataExportButton from "@/components/DataExportButton";
 import api, { formatApiError } from "@/lib/api";
+import BlockedMembers from "@/components/BlockedMembers";
 
 function Segmented({ value, onChange, options, testid }) {
   return (
@@ -67,7 +68,8 @@ function Row({ Icon, title, desc, children }) {
 }
 
 const NOTIF_CATEGORIES = [
-  { key: "reactions", Icon: Heart, title: "Reactions", desc: "When someone reacts to your rides or routes." },
+  { key: "reactions", Icon: Heart, title: "Hearts", desc: "When someone hearts your rides or routes." },
+  { key: "comments", Icon: MessageCircle, title: "Comments & mentions", desc: "New comments on your posts, and when someone @mentions you." },
   { key: "follows", Icon: UserPlus, title: "New followers", desc: "When someone starts following you." },
   { key: "spotlight", Icon: Gem, title: "Community spotlights", desc: "When your ride enters Rarest Finds or Most Loved." },
   { key: "leaderboard", Icon: Milestone, title: "Leaderboard standings", desc: "Your weekly rank on the quest leaderboard." },
@@ -650,6 +652,7 @@ export default function SettingsPage() {
                 />
               </Row>
             ))}
+            <BlockedMembers />
             <Row Icon={Mail} title="Email digest" desc="Get a summary of your unread notifications by email — daily (evening) or weekly (Sunday evening), in your local time.">
               <div data-testid="setting-email-digest" className="flex overflow-hidden rounded-xl border-2 border-border">
                 {[

@@ -272,6 +272,9 @@ _add("checkin_15", "Scene Fixture", "Check in to 15 events.", "MapPinned", "diam
 _add("photo_1", "Shutterbug", "Share photos from your first meet.", "Camera", "bronze")
 _add("photo_5", "Meet Photographer", "Share photos from 5 meets.", "Images", "silver")
 _add("photo_10", "Scene Lens", "Share photos from 10 meets.", "Aperture", "gold")
+_add("comment_1", "Conversation Starter", "Post your first comment.", "MessageCircle", "bronze")
+_add("comment_25", "Regular", "Post 25 comments.", "MessagesSquare", "silver")
+_add("comment_hearts_100", "Community Voice", "Receive 100 hearts on your comments.", "MessageCircleHeart", "gold")
 
 
 # ---- Evaluation --------------------------------------------------------------
@@ -610,6 +613,13 @@ def _photo_badges(photo_meets):
     return {bid for threshold, bid in ((1, "photo_1"), (5, "photo_5"), (10, "photo_10")) if photo_meets >= threshold}
 
 
+def _comment_badges(comments, comment_hearts):
+    out = {bid for threshold, bid in ((1, "comment_1"), (25, "comment_25")) if comments >= threshold}
+    if comment_hearts >= 100:
+        out.add("comment_hearts_100")
+    return out
+
+
 # Rarity-based badges — driven by each vehicle's AI real-world rarity rating.
 _add("rarity_legendary_1", "First Legend", "Collect a Legendary-or-rarer vehicle.", "Crown", "gold")
 _add("rarity_legendary_3", "Rarity Royalty", "Collect 3 Legendary-or-rarer vehicles.", "Crown", "diamond")
@@ -733,7 +743,7 @@ def _art_style_badges(records, technical_used=None):
     return earned
 
 
-def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, checkins=0, rarities=None, secret_progress=None, hunts_completed=0, spotlight_hits=0, quest_streak_best=0, tz=None, technical_used=None, photo_meets=0):
+def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, checkins=0, rarities=None, secret_progress=None, hunts_completed=0, spotlight_hits=0, quest_streak_best=0, tz=None, technical_used=None, photo_meets=0, comments=0, comment_hearts=0):
     """records + routes (list of dicts) + quests_completed -> set of earned badge ids.
     tz = user's saved IANA timezone so time-based badges use local, not UTC, time."""
     routes = routes or []
@@ -769,6 +779,7 @@ def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, 
     earned |= _quest_badges(quests_completed)
     earned |= _event_badges(events_created, checkins)
     earned |= _photo_badges(photo_meets)
+    earned |= _comment_badges(comments, comment_hearts)
     earned |= _rarity_badges(rarities)
     earned |= _secret_badges(makes, distinct_types, wcats)
     earned |= _art_style_badges(records, technical_used)
@@ -813,12 +824,13 @@ _PROGRESS_SPECS = {
     "host_1": ("events", 1), "host_5": ("events", 5), "host_10": ("events", 10),
     "checkin_1": ("checkins", 1), "checkin_5": ("checkins", 5), "checkin_15": ("checkins", 15),
     "photo_1": ("photo_meets", 1), "photo_5": ("photo_meets", 5), "photo_10": ("photo_meets", 10),
+    "comment_1": ("comments", 1), "comment_25": ("comments", 25), "comment_hearts_100": ("comment_hearts", 100),
     "rarity_legendary_1": ("legendary", 1), "rarity_legendary_3": ("legendary", 3),
     "rarity_epic_5": ("epic_plus", 5), "rarity_mythic_3": ("mythic", 3),
 }
 
 
-def _badge_metrics(records, routes, quests_completed, events_created, checkins, rarities, quest_streak_best=0, photo_meets=0):
+def _badge_metrics(records, routes, quests_completed, events_created, checkins, rarities, quest_streak_best=0, photo_meets=0, comments=0, comment_hearts=0):
     known = _known_records(records)
     known_real = _real_records(known)
     located = [r for r in known if r.get("lat") is not None and r.get("lng") is not None]
@@ -861,15 +873,17 @@ def _badge_metrics(records, routes, quests_completed, events_created, checkins, 
         "events": int(events_created or 0),
         "checkins": int(checkins or 0),
         "photo_meets": int(photo_meets or 0),
+        "comments": int(comments or 0),
+        "comment_hearts": int(comment_hearts or 0),
         "legendary": _tier_count(_real_rarities(rarities), _LEGENDARY_PLUS),
         "epic_plus": _tier_count(_real_rarities(rarities), _EPIC_PLUS),
         "mythic": _tier_count(_real_rarities(rarities), _MYTHIC),
     }
 
 
-def badge_progress(records, routes, quests_completed, events_created, checkins, rarities, quest_streak_best=0, photo_meets=0):
+def badge_progress(records, routes, quests_completed, events_created, checkins, rarities, quest_streak_best=0, photo_meets=0, comments=0, comment_hearts=0):
     """Return {badge_id: {current, target}} for count-based badges."""
-    m = _badge_metrics(records, routes, quests_completed, events_created, checkins, rarities, quest_streak_best, photo_meets)
+    m = _badge_metrics(records, routes, quests_completed, events_created, checkins, rarities, quest_streak_best, photo_meets, comments, comment_hearts)
     out = {}
     for bid, (metric, target) in _PROGRESS_SPECS.items():
         out[bid] = {"current": int(m.get(metric, 0)), "target": target}

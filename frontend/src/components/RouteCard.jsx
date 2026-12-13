@@ -13,6 +13,7 @@ import {
 import RelativeDate from "@/components/RelativeDate";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
 import { useAuth } from "@/context/AuthContext";
+import CommentCount from "@/components/CommentCount";
 
 // Non-flipping route card. The whole card opens the route detail (bottom drawer
 // on mobile, full page on larger viewports). The front shows the OSM minimap
@@ -96,6 +97,8 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
                 frame={r.user_avatar_frame} testid={`route-driver-${r.id}`} />
             ) : <span />}
             {showReactions && (
+              <div className="flex items-center gap-2">
+              <CommentCount count={r.comment_count} testid={`route-comments-${r.id}`} />
               <ReactionBar
                 targetType="route"
                 targetId={r.id}
@@ -104,6 +107,7 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
                 ownerId={r.user_id}
                 testidPrefix={`route-${r.id}`}
               />
+              </div>
             )}
           </div>
         )}

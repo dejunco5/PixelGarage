@@ -45,6 +45,8 @@ async def apply_badges(user: dict, trigger: dict = None):
     )
     checkins = await db.event_checkins.count_documents({"user_id": user_id})
     photo_meets = len(await db.event_photos.distinct("event_id", {"user_id": user_id}))
+    from services.comments import badge_metrics
+    n_comments, comment_hearts = await badge_metrics(user_id)
 
     rarities = await _record_rarities(records)
     quests_completed = int(fresh.get("total_quests_completed") or 0)
@@ -58,7 +60,7 @@ async def apply_badges(user: dict, trigger: dict = None):
         secret_progress=fresh.get("secret_progress"), hunts_completed=hunts_completed,
         spotlight_hits=spotlight_hits, quest_streak_best=quest_streak_best,
         tz=fresh.get("timezone"), technical_used=fresh.get("technical_looks_used"),
-        photo_meets=photo_meets,
+        photo_meets=photo_meets, comments=n_comments, comment_hearts=comment_hearts,
     )
     previous = set(fresh.get("earned_badges", []))
     # Rarity badges switched from community-count to AI real-world scoring. A

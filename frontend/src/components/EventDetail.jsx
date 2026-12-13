@@ -17,6 +17,7 @@ import EventForm from "@/components/EventForm";
 import ShareMenu from "@/components/ShareMenu";
 import ReportDialog from "@/components/ReportDialog";
 import EventPhotos from "@/components/EventPhotos";
+import CommentsSection from "@/components/CommentsSection";
 
 export default function EventDetail({ eventId, onChanged, onClose }) {
   const { user } = useAuth();
@@ -195,6 +196,8 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
         {ev.description && <p className="mt-4 whitespace-pre-line border-t-2 border-dashed border-border pt-3 font-nunito text-sm text-foreground/80">{ev.description}</p>}
 
         <EventPhotos ev={ev} />
+
+        <CommentsSection targetType="event" targetId={ev.id} ownerLabel="Host" className="mt-5 border-t-2 border-dashed border-border pt-4" />
 
         {(ev.can_checkin || ev.checkin_count > 0) && (
           <div data-testid="event-checkin-section" className="mt-5 rounded-xl border-2 border-primary/30 bg-primary/5 p-4">

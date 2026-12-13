@@ -219,8 +219,8 @@ class SettingsUpdate(BaseModel):
         # $-prefixed) keys can't be merged into the user's stored preferences.
         if v is None:
             return v
-        allowed = {"reactions", "follows", "spotlight", "leaderboard",
-                   "badges", "quests", "streaks", "digest", "pro"}
+        allowed = {"reactions", "comments", "follows", "spotlight", "leaderboard",
+                   "badges", "quests", "streaks", "digest", "pro", "appUpdates"}
         return {k: bool(val) for k, val in v.items() if k in allowed}
 
 
@@ -379,13 +379,13 @@ class EventReport(BaseModel):
 
 
 class ReportCreate(BaseModel):
-    target_type: Literal["vehicle", "route", "event", "event_photo"]
+    target_type: Literal["vehicle", "route", "event", "event_photo", "comment"]
     target_id: str
     reason: Optional[str] = Field(default=None, max_length=500)
 
 
 class ReportClear(BaseModel):
-    target_type: Literal["vehicle", "route", "event", "event_photo"]
+    target_type: Literal["vehicle", "route", "event", "event_photo", "comment"]
     target_id: str
 
 

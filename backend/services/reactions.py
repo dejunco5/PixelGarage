@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 from core.db import db
 
-REACTIONS = ["heart", "rock", "eyes"]
+REACTIONS = ["heart"]  # heart is the only reaction (older rock/eyes migrated to heart)
 TARGET_TYPES = {"vehicle", "route"}
 
 
@@ -83,4 +83,6 @@ async def attach(target_type: str, docs: list, user_id: str) -> list:
         s = summary.get(d.get("id"), {"counts": _empty_counts(), "my_reaction": None})
         d["reactions"] = s["counts"]
         d["my_reaction"] = s["my_reaction"]
+    from services.comments import attach_counts
+    await attach_counts(target_type, docs)
     return docs

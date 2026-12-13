@@ -169,6 +169,7 @@ async def _public(doc: dict, viewer_id):
     )
     d["is_mine"] = bool(viewer_id) and doc.get("creator_id") == viewer_id
     d["photo_count"] = await db.event_photos.count_documents({"event_id": doc["id"]})
+    d["comment_count"] = await db.comments.count_documents({"target_type": "event", "target_id": doc["id"], "status": {"$ne": "removed"}})
     d["recurrence"] = doc.get("recurrence") or "none"
     d["recurrence_until"] = doc.get("recurrence_until")
     next_start, next_end, is_past = _occurrence(doc)

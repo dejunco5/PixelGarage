@@ -20,6 +20,7 @@ import RelativeDate from "@/components/RelativeDate";
 import { FieldError } from "@/components/FieldError";
 import { formatDistance, formatDuration, formatTemp, weatherIcon } from "@/lib/routeUtils";
 import VisibilityPicker, { VEHICLE_VISIBILITY_HINTS } from "@/components/VisibilityPicker";
+import CommentsSection from "@/components/CommentsSection";
 
 // Owner toggles Private ↔ Public (Private = hidden from feeds, shareable by link).
 const VIS_META = {
@@ -480,6 +481,8 @@ ${trkpts}
           </span>
         </button>
       </div>
+
+      <CommentsSection targetType="route" targetId={route.id} className="mt-10" />
 
       {isOwner && (
         <section data-testid="route-controls" className="mt-8 border-t-2 border-dashed border-border pt-6">

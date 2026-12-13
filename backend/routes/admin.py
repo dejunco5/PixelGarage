@@ -964,6 +964,16 @@ async def _report_content_summary(target_type: str, target_id: str):
         if not d:
             return None
         return {"title": d.get("name") or "Route", "owner_id": d.get("user_id"), "owner_name": d.get("user_name"), "status": d.get("visibility")}
+    if target_type == "comment":
+        c = await db.comments.find_one({"id": target_id}, {"_id": 0})
+        if not c:
+            return None
+        link = {"route": f"/routes/{c['target_id']}", "event": f"/events/{c['target_id']}"}.get(c["target_type"])
+        if c["target_type"] == "event_photo":
+            p = await db.event_photos.find_one({"id": c["target_id"]}, {"_id": 0, "event_id": 1}) or {}
+            link = f"/events/{p.get('event_id')}"
+        return {"title": f"Comment: \u201c{c['text'][:80]}\u201d", "owner_id": c["user_id"], "owner_name": c.get("user_name"),
+                "text": c["text"], "status": c.get("status"), "link": link or f"/feed?focus={c['target_id']}"}
     if target_type == "event_photo":
         p = await db.event_photos.find_one({"id": target_id}, {"_id": 0})
         if not p:

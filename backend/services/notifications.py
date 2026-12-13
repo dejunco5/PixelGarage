@@ -20,6 +20,7 @@ PREF_KEY = {
     "spotlight": "spotlight",
     "trending": "spotlight",
     "reaction": "reactions",
+    "comment": "comments",
     "leaderboard": "leaderboard",
     "digest": "digest",
     "follow": "follows",
@@ -194,13 +195,13 @@ async def notify_reaction(target_type, target_id, reactor_id):
         label = doc.get("name") or "route"
         link = f"/routes/{target_id}"
     body = (
-        f"Someone reacted to your {label}."
+        f"Someone hearted your {label}."
         if total == 1
-        else f"{total} people reacted to your {label}."
+        else f"{total} people hearted your {label}."
     )
     dedupe = f"reaction:{target_type}:{target_id}"
     fields = {
-        "type": "reaction", "title": "New reaction!", "body": body,
+        "type": "reaction", "title": "New heart!", "body": body,
         "icon": "Heart", "link": link, "read": False,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
@@ -418,6 +419,60 @@ async def notify_event_photos(event_id, actor_id):
     else:
         await db.notifications.insert_one({"id": str(uuid.uuid4()), "user_id": owner_id, "dedupe_key": dedupe, **fields})
     fire_push(owner_id, fields["title"], fields["body"], fields["link"], dedupe)
+
+
+async def _rolling(user_id, dedupe, fields):
+    """Insert or refresh one rolling notification (e.g. per-item comment roll-up)."""
+    fields = {**fields, "read": False, "created_at": datetime.now(timezone.utc).isoformat()}
+    existing = await db.notifications.find_one({"user_id": user_id, "dedupe_key": dedupe}, {"_id": 1})
+    if existing:
+        await db.notifications.update_one({"_id": existing["_id"]}, {"$set": fields})
+    else:
+        await db.notifications.insert_one({"id": str(uuid.uuid4()), "user_id": user_id, "dedupe_key": dedupe, **fields})
+    fire_push(user_id, fields["title"], fields["body"], fields.get("link"), dedupe)
+
+
+async def notify_comment(target_type, target_id, target, actor_id, actor_name, text):
+    """Tell the item's owner about new comments — one rolling alert per item."""
+    owner_id = target.get("owner_id")
+    if not owner_id or owner_id == actor_id or not await _allowed(owner_id, "comment"):
+        return
+    if await db.user_blocks.find_one({"blocker_id": owner_id, "blocked_id": actor_id}, {"_id": 1}):
+        return
+    since = (await db.notifications.find_one(
+        {"user_id": owner_id, "dedupe_key": f"comments:{target_type}:{target_id}", "read": False},
+        {"_id": 0, "since": 1}) or {}).get("since") or datetime.now(timezone.utc).isoformat()
+    n = await db.comments.count_documents({"target_type": target_type, "target_id": target_id,
+                                           "user_id": {"$ne": owner_id}, "status": {"$ne": "removed"},
+                                           "created_at": {"$gte": since}})
+    label = target.get("label") or "your post"
+    snippet = text if len(text) <= 80 else text[:77] + "\u2026"
+    body = (f"{actor_name}: \u201c{snippet}\u201d" if n <= 1 else f"{n} new comments on {label}.")
+    await _rolling(owner_id, f"comments:{target_type}:{target_id}", {
+        "type": "comment", "title": f"New comment on {label}" if n <= 1 else "New comments", "body": body,
+        "icon": "MessageCircle", "link": target.get("link"), "since": since,
+    })
+
+
+async def notify_mentions(user_ids, comment_id, target, actor_id, actor_name):
+    for uid in user_ids:
+        if uid == actor_id:
+            continue
+        if await db.user_blocks.find_one({"blocker_id": uid, "blocked_id": actor_id}, {"_id": 1}):
+            continue
+        await notify(uid, "comment", f"{actor_name} mentioned you",
+                     f"In a comment on {target.get('label', 'a post').replace('your ', '')}.", "AtSign",
+                     link=target.get("link"), dedupe_key=f"mention:{comment_id}:{uid}")
+
+
+async def notify_host_update(event, comment_id, text):
+    """Pinned host update → every member marked Interested (except the host)."""
+    snippet = text if len(text) <= 100 else text[:97] + "\u2026"
+    async for row in db.event_interest.find({"event_id": event["id"]}, {"_id": 0, "user_id": 1}):
+        uid = row.get("user_id")
+        if uid and uid != event.get("creator_id"):
+            await notify(uid, "event", f"Host update: {event.get('title') or 'an event'}", snippet, "Megaphone",
+                         link=f"/events/{event['id']}", dedupe_key=f"host_update:{comment_id}:{uid}")
 
 
 async def notify_event_reminder(user_id, event_id, title, dedupe_key=None):
