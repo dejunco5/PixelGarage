@@ -4,10 +4,11 @@ import {
   ArrowLeft, BookOpen,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, ToyBrick,
 } from "lucide-react";
-import api, { mediaUrl } from "@/lib/api";
+import api from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
 import EmptyState from "@/components/EmptyState";
 import LoadError from "@/components/LoadError";
+import EncyclopediaMediaCarousel from "@/components/EncyclopediaMediaCarousel";
 
 const TYPE_ICONS = {
   Car, Motorcycle: Bike, Scooter: Zap, Bicycle: Bike, Truck, Bus, Van: Caravan,
@@ -32,13 +33,11 @@ export default function EncyclopediaDetailPage() {
   const [entry, setEntry] = useState(null);
   const [notFound, setNotFound] = useState(false);
   const [loadError, setLoadError] = useState(false);
-  const [imageFailed, setImageFailed] = useState(false);
 
   const load = useCallback(async () => {
     setEntry(null);
     setNotFound(false);
     setLoadError(false);
-    setImageFailed(false);
     try {
       const { data } = await api.get(`/encyclopedia/${encodeURIComponent(key)}`);
       setEntry(data);
@@ -51,7 +50,6 @@ export default function EncyclopediaDetailPage() {
   useEffect(() => { load(); }, [load]);
 
   const TypeIcon = entry ? (TYPE_ICONS[entry.vehicle_type] || Car) : Car;
-  const showImage = entry?.image && !imageFailed;
 
   return (
     <div>
@@ -74,20 +72,13 @@ export default function EncyclopediaDetailPage() {
         </div>
       ) : (
         <div data-testid="encyclopedia-detail">
-          <div className="relative flex items-center justify-center rounded-2xl border-2 border-border bg-muted p-2">
-            {showImage ? (
-              <img
-                src={mediaUrl(entry.image)}
-                alt={`${entry.make} ${entry.model}`}
-                className="max-h-[62vh] w-auto max-w-full rounded-xl object-contain"
-                onError={() => setImageFailed(true)}
-              />
-            ) : (
-              <div className="flex h-64 w-full items-center justify-center text-muted-foreground">
-                <TypeIcon className="h-16 w-16" />
-              </div>
-            )}
-          </div>
+          <EncyclopediaMediaCarousel
+            modelKey={entry.make_model_key || `${entry.make}|${entry.model}`.toLowerCase()}
+            toy={entry.toy}
+            version={entry.key}
+            alt={`${entry.make} ${entry.model}`}
+            Icon={TypeIcon}
+          />
 
           <h1 className="mt-6 font-fredoka text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
             {entry.make} <span className="text-primary">{entry.model}</span>

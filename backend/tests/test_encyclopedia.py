@@ -224,43 +224,41 @@ class TestEncyclopediaCounts:
 
 
 class TestEncyclopediaImages:
-    """Sprites are personal — an entry's image must reflect whether THIS
-    viewer has scanned a matching vehicle, never any other user's. Uses the
-    shared, session-scoped demo_client fixture (conftest.py) for a real
-    authenticated user_id rather than each test registering its own account,
-    since the registration endpoint is rate-limited per-IP in this dev env."""
+    """Community images (owner 2026-12-13): every viewer, guests included, sees the newest
+    community artwork for a model (else its newest photo) plus a shuffled media carousel."""
 
-    def test_owning_user_sees_their_own_representative_image(self, qa_make, demo_client):
+    IMG = "data:image/png;base64,iVBORw0KGgo="
+
+    def _list_item(self, qa_make):
+        r = requests.get(f"{BASE_URL}/api/encyclopedia", params={"q": qa_make}, timeout=15)
+        assert r.status_code == 200, r.text
+        return r.json()[0]
+
+    def test_guest_sees_community_artwork_on_list(self, qa_make, demo_client):
         entry = _mk_entry(qa_make, "ImagedModel")
         _run(_seed_vehicle_info([entry]))
-        _run(_seed_car_record_image(qa_make, "ImagedModel", "data:image/png;base64,iVBORw0KGgo=", demo_client.user_id))
+        _run(_seed_car_record_image(qa_make, "ImagedModel", self.IMG, demo_client.user_id))
         try:
-            r = demo_client.get(f"{BASE_URL}/api/encyclopedia/{entry['key']}", timeout=15)
-            assert r.status_code == 200, r.text
-            assert r.json()["image"] == "data:image/png;base64,iVBORw0KGgo="
+            assert self._list_item(qa_make)["image"] == self.IMG
         finally:
             _run(_cleanup([entry["key"]], [qa_make], demo_client.user_id))
 
-    def test_guest_never_sees_another_users_image(self, qa_make, demo_client):
-        entry = _mk_entry(qa_make, "OtherUsersModel")
+    def test_media_carousel_lists_artwork(self, qa_make, demo_client):
+        entry = _mk_entry(qa_make, "CarouselModel")
         _run(_seed_vehicle_info([entry]))
-        _run(_seed_car_record_image(qa_make, "OtherUsersModel", "data:image/png;base64,iVBORw0KGgo=", demo_client.user_id))
+        _run(_seed_car_record_image(qa_make, "CarouselModel", self.IMG, demo_client.user_id))
         try:
-            # Plain unauthenticated request — same car_records data exists,
-            # but it belongs to demo_client, not this (guest) viewer.
-            r = requests.get(f"{BASE_URL}/api/encyclopedia/{entry['key']}", timeout=15)
+            r = requests.get(f"{BASE_URL}/api/encyclopedia/models/{entry['make_model_key']}/media", timeout=15)
             assert r.status_code == 200, r.text
-            assert r.json()["image"] is None
+            assert {"src": self.IMG, "kind": "artwork"} in r.json()["items"]
         finally:
             _run(_cleanup([entry["key"]], [qa_make], demo_client.user_id))
 
-    def test_image_is_none_when_no_matching_car_record(self, qa_make, demo_client):
+    def test_image_is_none_when_no_matching_car_record(self, qa_make):
         entry = _mk_entry(qa_make, "UnimagedModel")
         _run(_seed_vehicle_info([entry]))
         try:
-            r = demo_client.get(f"{BASE_URL}/api/encyclopedia/{entry['key']}", timeout=15)
-            assert r.status_code == 200, r.text
-            assert r.json()["image"] is None
+            assert self._list_item(qa_make)["image"] is None
         finally:
             _run(_cleanup([entry["key"]], [qa_make]))
 

@@ -5,6 +5,8 @@ from fastapi import APIRouter, HTTPException, Depends
 from core.cache import cached
 from core.db import db
 from core.deps import optional_user
+from core.feeds import known_filter
+import random
 from core.filters import split_multi
 
 router = APIRouter()
@@ -40,15 +42,6 @@ def _display_trim(doc: dict) -> str:
     return key.upper() if len(key) <= 3 else key.title()
 
 
-def _user_id_for_images(user: dict) -> str | None:
-    # Sprites are personal — only show one when THIS viewer has actually
-    # scanned a matching vehicle, never another user's. Guests never collect,
-    # so skip the lookup for them entirely rather than querying for nothing.
-    if not user or user.get("is_guest"):
-        return None
-    return user.get("user_id")
-
-
 # Groups entries into one row per model (make + model, toys kept apart from the real vehicle).
 _MODEL_FIELDS = {"$addFields": {
     "_mm": {"$ifNull": ["$make_model_key", {"$toLower": {"$concat": [
@@ -68,26 +61,56 @@ def _is_toy_entry(d: dict) -> bool:
     return d.get("type_key") == "diecast" or str(d.get("vehicle_type") or "").lower() == "diecast"
 
 
-async def _representative_images(pairs: list, user_id: str | None) -> dict:
-    """One batched aggregate for a whole page of (make, model) pairs — the
-    "look up something per item, for a whole page, in one round trip" shape."""
-    if not user_id:
-        return {}
+def _community_query(user, pairs):
+    """Vehicles already visible in the Community feed for these (make, model, toy) pairs."""
+    ors = [{"make": mk, "model": md, "vehicle_type": "Diecast" if toy else {"$nin": ["Diecast", "None", None]}}
+           for mk, md, toy in pairs if mk and md]
+    q = known_filter(user)
+    q.pop("vehicle_type", None)
+    q["$or"] = ors
+    return q
+
+
+async def _representative_images(pairs: list, user) -> dict:
+    """Newest community artwork per model, else the newest photo — one round trip each."""
     pairs = [(mk, md, toy) for mk, md, toy in pairs if mk and md]
     if not pairs:
         return {}
-    rows = await db.car_records.aggregate([
-        {"$match": {
-            "user_id": user_id,
-            "$or": [{"make": mk, "model": md} for mk, md, _ in pairs],
-            "sprite_image": {"$nin": [None, ""]},
-        }},
-        {"$sort": {"created_at": -1}},
-        {"$group": {"_id": {"mk": "$make", "md": "$model", "toy": {"$eq": ["$vehicle_type", "Diecast"]}},
-                    "sprite_image": {"$first": "$sprite_image"}}},
-    ]).to_list(len(pairs) * 2)
-    # Toy and real versions never borrow each other's picture.
-    return {(r["_id"]["mk"], r["_id"]["md"], r["_id"]["toy"]): r["sprite_image"] for r in rows}
+    out = {}
+    for field, extra in (("sprite_image", {"sprite_image": {"$nin": [None, ""]}}),
+                         ("original_image", {"original_image": {"$nin": [None, ""]}})):
+        rows = await db.car_records.aggregate([
+            {"$match": {**_community_query(user, pairs), **extra}},
+            {"$sort": {"created_at": -1}},
+            {"$group": {"_id": {"mk": "$make", "md": "$model", "toy": {"$eq": ["$vehicle_type", "Diecast"]}},
+                        "img": {"$first": f"${field}"}}},
+        ]).to_list(len(pairs) * 2)
+        for r in rows:
+            out.setdefault((r["_id"]["mk"], r["_id"]["md"], r["_id"]["toy"]), r["img"])
+    return out
+
+
+def _year(v):
+    m = re.search(r"\d{4}", str(v or ""))
+    return int(m.group()) if m else None
+
+
+def _matches_version(rec: dict, v: dict) -> bool:
+    """Same trim and generation, or same trim within the version's years when it has no generation."""
+    if (rec.get("trim") or "").strip().lower() != (v.get("trim_key") or "").lower():
+        return False
+    gen = (v.get("gen_key") or "").lower()
+    if gen:
+        return (rec.get("generation") or "").strip().lower() == gen
+    ry = _year(rec.get("year"))
+    return bool(ry) and (v.get("year_start") or 0) <= ry <= (v.get("year_end") or 9999)
+
+
+async def _model_records(user, make, model, toy, limit=300):
+    return await db.car_records.find(
+        _community_query(user, [(make, model, toy)]),
+        {"_id": 0, "trim": 1, "generation": 1, "year": 1, "sprite_image": 1, "original_image": 1},
+    ).sort("created_at", -1).to_list(limit)
 
 
 @router.get("/encyclopedia")
@@ -113,7 +136,7 @@ async def list_encyclopedia(
     ], collation={"locale": "en", "strength": 2}).to_list(limit)
 
     images = await _representative_images(
-        [(d.get("make"), d.get("model"), _is_toy_entry(d)) for d in docs], _user_id_for_images(user)
+        [(d.get("make"), d.get("model"), _is_toy_entry(d)) for d in docs], user
     )
     for d in docs:
         gid = d.pop("_id")
@@ -127,33 +150,16 @@ async def list_encyclopedia(
     return docs
 
 
-def _year(v):
-    m = re.search(r"\d{4}", str(v or ""))
-    return int(m.group()) if m else None
-
-
-async def _version_images(versions: list, toy: bool, user_id: str | None) -> dict:
-    """This viewer's newest artwork per version: same trim and generation, or same trim
-    within the version's production years when no generation is recorded."""
-    if not user_id or not versions:
+async def _version_images(versions: list, toy: bool, user) -> dict:
+    """Per version: newest community artwork of that exact version, else its newest photo."""
+    if not versions:
         return {}
-    first = versions[0]
-    recs = await db.car_records.find(
-        {"user_id": user_id, "make": first["make"], "model": first["model"],
-         "sprite_image": {"$nin": [None, ""]},
-         "vehicle_type": "Diecast" if toy else {"$ne": "Diecast"}},
-        {"_id": 0, "trim": 1, "generation": 1, "year": 1, "sprite_image": 1},
-    ).sort("created_at", -1).to_list(200)
+    recs = await _model_records(user, versions[0]["make"], versions[0]["model"], toy)
     out = {}
     for v in versions:
-        trim, gen = (v.get("trim_key") or "").lower(), (v.get("gen_key") or "").lower()
-        for r in recs:
-            if (r.get("trim") or "").strip().lower() != trim:
-                continue
-            rgen, ry = (r.get("generation") or "").strip().lower(), _year(r.get("year"))
-            if (gen and rgen == gen) or (not gen and ry and (v.get("year_start") or 0) <= ry <= (v.get("year_end") or 9999)):
-                out[v["key"]] = r["sprite_image"]
-                break
+        matching = [r for r in recs if _matches_version(r, v)]
+        art = next((r["sprite_image"] for r in matching if r.get("sprite_image")), None)
+        out[v["key"]] = art or next((r["original_image"] for r in matching if r.get("original_image")), None)
     return out
 
 
@@ -167,7 +173,7 @@ async def get_encyclopedia_model(model_key: str, toy: bool = False, user: dict =
     ]).to_list(200)
     if not docs:
         raise HTTPException(status_code=404, detail="Model not found")
-    thumbs = await _version_images(docs, toy, _user_id_for_images(user))
+    thumbs = await _version_images(docs, toy, user)
     for d in docs:
         d["image"] = thumbs.get(d["key"])
         for f in ("year_start", "year_end", "gen_key"):
@@ -177,11 +183,33 @@ async def get_encyclopedia_model(model_key: str, toy: bool = False, user: dict =
         d["fun_fact"] = (d.pop("fun_facts", None) or [None])[0]
         d.pop("type_key", None)
     first = docs[0]
-    images = await _representative_images([(first["make"], first["model"], toy)], _user_id_for_images(user))
     return {
         "make": first["make"], "model": first["model"], "vehicle_type": first.get("vehicle_type"),
-        "toy": toy, "image": images.get((first["make"], first["model"], toy)), "versions": docs,
+        "toy": toy, "versions": docs,
     }
+
+
+@router.get("/encyclopedia/models/{model_key}/media")
+async def get_encyclopedia_media(model_key: str, toy: bool = False, version: str = "",
+                                 user: dict = Depends(optional_user)):
+    """Shuffled community artwork + photos for a model, or for one version of it."""
+    ref = await db.vehicle_info.find_one(
+        {"key": version} if version else {"make_model_key": model_key.lower()},
+        {"_id": 0, "make": 1, "model": 1, "trim_key": 1, "gen_key": 1, "year_start": 1, "year_end": 1},
+    )
+    if not ref:
+        raise HTTPException(status_code=404, detail="Not found")
+    recs = await _model_records(user, ref["make"], ref["model"], toy, limit=120)
+    if version:
+        recs = [r for r in recs if _matches_version(r, ref)]
+    items = []
+    for r in recs:
+        if r.get("sprite_image"):
+            items.append({"src": r["sprite_image"], "kind": "artwork"})
+        if r.get("original_image"):
+            items.append({"src": r["original_image"], "kind": "photo"})
+    random.shuffle(items)
+    return {"items": items[:40]}
 
 
 @router.get("/encyclopedia/suggest")
@@ -257,8 +285,5 @@ async def get_encyclopedia_entry(key: str, user: dict = Depends(optional_user)):
         raise HTTPException(status_code=404, detail="Entry not found")
     doc["trim"] = _display_trim(doc)
     doc.pop("trim_key", None)
-    images = await _representative_images(
-        [(doc.get("make"), doc.get("model"), _is_toy_entry(doc))], _user_id_for_images(user)
-    )
-    doc["image"] = images.get((doc.get("make"), doc.get("model"), _is_toy_entry(doc)))
+    doc["toy"] = _is_toy_entry(doc)
     return doc

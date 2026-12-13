@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/Skeleton";
 import EmptyState from "@/components/EmptyState";
 import LoadError from "@/components/LoadError";
 import { TYPE_ICONS } from "@/components/EncyclopediaCard";
+import EncyclopediaMediaCarousel from "@/components/EncyclopediaMediaCarousel";
 
 // Consecutive versions sharing a generation (API returns newest production first).
 function byGeneration(versions) {
@@ -59,7 +60,6 @@ export default function EncyclopediaModelPage() {
   const [model, setModel] = useState(null);
   const [notFound, setNotFound] = useState(false);
   const [loadError, setLoadError] = useState(false);
-  const [imageFailed, setImageFailed] = useState(false);
 
   const load = useCallback(async () => {
     setModel(null);
@@ -100,20 +100,12 @@ export default function EncyclopediaModelPage() {
         </div>
       ) : (
         <div data-testid="encyclopedia-model">
-          <div className="flex items-center justify-center rounded-2xl border-2 border-border bg-muted p-2">
-            {model.image && !imageFailed ? (
-              <img
-                src={mediaUrl(model.image)}
-                alt={`${model.make} ${model.model}`}
-                className="max-h-[40vh] w-auto max-w-full rounded-xl object-contain"
-                onError={() => setImageFailed(true)}
-              />
-            ) : (
-              <div className="flex h-40 w-full items-center justify-center text-muted-foreground">
-                <TypeIcon className="h-14 w-14" />
-              </div>
-            )}
-          </div>
+          <EncyclopediaMediaCarousel
+            modelKey={modelKey}
+            toy={toy}
+            alt={`${model.make} ${model.model}`}
+            Icon={TypeIcon}
+          />
           <h1 className="mt-6 font-fredoka text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
             {model.make} <span className="text-primary">{model.model}</span>
           </h1>
