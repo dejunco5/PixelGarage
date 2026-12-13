@@ -62,7 +62,7 @@ export default function RouteRecordPage() {
     try {
       const text = await file.text();
       const pts = parseGpx(text);
-      if (pts.length < 2) { toast.error("Couldn't find a track in that GPX file."); return; }
+      if (pts.length < 2) { toast.error("Couldn't find a route in that file. Please choose a .gpx file."); return; }
       setPoints(pts);
       setParams({ mode: "gpx" });
     } catch {
@@ -226,7 +226,7 @@ export default function RouteRecordPage() {
           <OptionCard testid="new-route-manual" Icon={MousePointerClick} title="Draw on map" desc="Tap points on the map to sketch out a route by hand." onClick={() => chooseMode("manual")} />
           <OptionCard testid="new-route-gpx" Icon={Upload} title="Import GPX" desc="Upload a recorded track from another app or device." onClick={() => pickFileRef.current?.click()} />
         </div>
-        <input ref={pickFileRef} type="file" accept=".gpx,application/gpx+xml,text/xml" className="hidden" data-testid="gpx-file-input" onChange={onGpxPick} />
+        <input ref={pickFileRef} type="file" className="hidden" data-testid="gpx-file-input" onChange={onGpxPick} />
       </div>
     );
   }
