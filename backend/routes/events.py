@@ -176,6 +176,9 @@ async def _public(doc: dict, viewer_id):
     d["next_end_at"] = next_end
     d["is_recurring"] = d["recurrence"] != "none"
     d["is_past"] = is_past
+    if is_past and d["photo_count"]:
+        from routes.event_photos import recap_photos
+        d["recap_photos"] = await recap_photos(doc["id"])
 
     now = datetime.now(timezone.utc)
     start = _dt(next_start)

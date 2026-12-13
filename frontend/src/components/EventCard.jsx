@@ -57,6 +57,21 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
         {event.location?.address && (
           <p className="mt-0.5 truncate pl-5 font-nunito text-xs text-foreground/60">{event.location.address}</p>
         )}
+        {past && event.recap_photos?.length > 0 && (
+          <div data-testid={`event-recap-${event.id}`} className="mt-1">
+            <p className="mb-1 font-vt323 text-[12px] uppercase tracking-wider text-secondary">Recap</p>
+            <div className="grid grid-cols-4 gap-1.5">
+              {event.recap_photos.map((p, i) => (
+                <div key={p.id} className="relative aspect-square overflow-hidden rounded-lg border-2 border-border bg-muted">
+                  <img src={mediaUrl(p.image)} alt="" loading="lazy" className="h-full w-full object-cover" />
+                  {i === 3 && event.photo_count > 4 && (
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/55 font-fredoka text-sm font-bold text-white">+{event.photo_count - 4}</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         {event.description && (
           <p className="mt-2 line-clamp-2 font-nunito text-sm text-foreground/80">{event.description}</p>
         )}

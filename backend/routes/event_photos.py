@@ -51,8 +51,14 @@ async def _viewable_event(event_id: str, user: dict) -> dict:
 @router.get("/events/{event_id}/photos")
 async def list_photos(event_id: str, user: dict = Depends(optional_user)):
     ev = await _viewable_event(event_id, user)
-    photos = await db.event_photos.find({"event_id": event_id}, {"_id": 0}).sort("created_at", -1).to_list(500)
+    photos = await db.event_photos.find({"event_id": event_id}, {"_id": 0}).sort(
+        [("heart_count", -1), ("created_at", -1)]).to_list(500)
     uid = user.get("user_id")
+    hearted = set(await db.event_photo_hearts.distinct(
+        "photo_id", {"user_id": uid, "photo_id": {"$in": [p["id"] for p in photos]}})) if uid else set()
+    for p in photos:
+        p["heart_count"] = p.get("heart_count") or 0
+        p["my_heart"] = p["id"] in hearted
     mine = sum(1 for p in photos if p["user_id"] == uid)
     allowed = await can_add_photos(ev, uid) and not user.get("is_guest")
     return {"photos": photos, "can_add": allowed, "remaining": max(0, MAX_PER_MEMBER - mine) if allowed else 0}
@@ -90,6 +96,37 @@ async def add_photo(event_id: str, req: PhotoUpload, user: dict = Depends(curren
     return {**doc, "new_badges": new_badges}
 
 
+@router.post("/event-photos/{photo_id}/heart")
+async def toggle_heart(photo_id: str, user: dict = Depends(current_user)):
+    p = await db.event_photos.find_one({"id": photo_id}, {"_id": 0, "user_id": 1, "event_id": 1})
+    if not p:
+        raise HTTPException(status_code=404, detail="Photo not found.")
+    await _viewable_event(p["event_id"], user)
+    if user.get("is_guest"):
+        raise HTTPException(status_code=403, detail="Sign in to heart photos.")
+    if p["user_id"] == user["user_id"]:
+        raise HTTPException(status_code=403, detail="You can't heart your own photo.")
+    res = await db.event_photo_hearts.delete_one({"photo_id": photo_id, "user_id": user["user_id"]})
+    if res.deleted_count:
+        mine = False
+    else:
+        try:
+            await db.event_photo_hearts.insert_one({"photo_id": photo_id, "user_id": user["user_id"],
+                                                    "created_at": datetime.now(timezone.utc).isoformat()})
+        except Exception:  # a concurrent double-tap already added it
+            pass
+        mine = True
+    count = await db.event_photo_hearts.count_documents({"photo_id": photo_id})
+    await db.event_photos.update_one({"id": photo_id}, {"$set": {"heart_count": count}})
+    return {"my_heart": mine, "heart_count": count}
+
+
+async def recap_photos(event_id: str, limit: int = 4):
+    """Best-loved photos for a past event's card strip."""
+    return await db.event_photos.find({"event_id": event_id}, {"_id": 0, "id": 1, "image": 1}).sort(
+        [("heart_count", -1), ("created_at", -1)]).limit(limit).to_list(limit)
+
+
 @router.delete("/event-photos/{photo_id}")
 async def delete_photo(photo_id: str, user: dict = Depends(current_user)):
     p = await db.event_photos.find_one({"id": photo_id}, {"_id": 0})
@@ -99,6 +136,7 @@ async def delete_photo(photo_id: str, user: dict = Depends(current_user)):
     if user["user_id"] not in (p["user_id"], ev.get("creator_id")) and not user_is_admin(user):
         raise HTTPException(status_code=403, detail="You can't remove this photo.")
     await db.event_photos.delete_one({"id": photo_id})
+    await db.event_photo_hearts.delete_many({"photo_id": photo_id})
     await db.content_reports.delete_many({"target_type": "event_photo", "target_id": photo_id})
     from services.storage import delete_values
     await delete_values([p.get("image")])
@@ -111,6 +149,7 @@ async def purge_event_photos(event_id: str):
     if not photos:
         return
     await db.event_photos.delete_many({"event_id": event_id})
+    await db.event_photo_hearts.delete_many({"photo_id": {"$in": [p["id"] for p in photos]}})
     await db.content_reports.delete_many({"target_type": "event_photo", "target_id": {"$in": [p["id"] for p in photos]}})
     from services.storage import delete_values
     await delete_values([p.get("image") for p in photos])

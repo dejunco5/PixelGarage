@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Camera, Loader2, Trash2, Flag, User, ImagePlus, ChevronLeft, ChevronRight } from "lucide-react";
+import { Camera, Loader2, Trash2, Flag, User, ImagePlus, ChevronLeft, ChevronRight, Heart } from "lucide-react";
 import { announceBadges } from "@/lib/badges";
 import api, { mediaUrl, formatApiError } from "@/lib/api";
 import { FRAME_CLASS } from "@/lib/frames";
@@ -62,6 +62,16 @@ export default function EventPhotos({ ev, onCountChange }) {
     load();
   };
 
+  const heart = async (p) => {
+    if (!user || user.is_guest) return toast.info("Sign up to heart photos.");
+    try {
+      const { data: res } = await api.post(`/event-photos/${p.id}/heart`);
+      setData((d) => ({ ...d, photos: d.photos.map((x) => (x.id === p.id ? { ...x, ...res } : x)) }));
+    } catch {
+      toast.error("Couldn't update. Please try again.");
+    }
+  };
+
   const remove = async (p) => {
     const ok = await confirm({ title: "Remove this photo?", description: "It will be removed from the event. This can't be undone.", confirmText: "Remove" });
     if (!ok) return;
@@ -101,8 +111,13 @@ export default function EventPhotos({ ev, onCountChange }) {
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" data-testid="event-photos-grid">
           {data.photos.map((p) => (
             <button key={p.id} type="button" data-testid={`event-photo-${p.id}`} onClick={() => setOpen(p)}
-              className="aspect-square overflow-hidden rounded-xl border-2 border-border bg-muted transition-transform hover:-translate-y-0.5">
+              className="relative aspect-square overflow-hidden rounded-xl border-2 border-border bg-muted transition-transform hover:-translate-y-0.5">
               <img src={mediaUrl(p.image)} alt={`Photo by ${p.user_name}`} loading="lazy" className="h-full w-full object-cover" />
+              {p.heart_count > 0 && (
+                <span className="absolute bottom-1.5 right-1.5 flex items-center gap-1 rounded-full bg-card/85 px-1.5 py-0.5 font-fredoka text-[10px] font-semibold text-foreground backdrop-blur-sm">
+                  <Heart className={`h-3 w-3 ${p.my_heart ? "fill-primary text-primary" : ""}`} /> {p.heart_count}
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -149,6 +164,16 @@ export default function EventPhotos({ ev, onCountChange }) {
                   <RelativeDate iso={open.created_at} testid="event-photo-date" className="font-vt323 text-[13px] uppercase tracking-wider text-secondary" />
                 </span>
                 <span className="flex gap-2">
+                  {open.user_id !== user?.user_id ? (
+                    <button type="button" data-testid="event-photo-heart" onClick={() => heart(open)} aria-pressed={!!open.my_heart}
+                      className={`btn-toggle-cozy gap-1.5 px-3 py-1.5 text-xs${open.my_heart ? " is-on" : ""}`}>
+                      <Heart className={`h-3.5 w-3.5 ${open.my_heart ? "fill-current" : ""}`} /> {open.heart_count || 0}
+                    </button>
+                  ) : open.heart_count > 0 && (
+                    <span data-testid="event-photo-heart-count" className="flex items-center gap-1 px-2 font-fredoka text-xs font-semibold text-muted-foreground">
+                      <Heart className="h-3.5 w-3.5" /> {open.heart_count}
+                    </span>
+                  )}
                   {user && !user.is_guest && open.user_id !== user.user_id && (
                     <button type="button" data-testid="event-photo-report" onClick={() => setReporting(open)} className="btn-ghost-cozy flex items-center gap-1.5 px-3 py-1.5 text-xs text-muted-foreground hover:text-destructive">
                       <Flag className="h-3.5 w-3.5" /> Report

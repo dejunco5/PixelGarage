@@ -474,6 +474,7 @@ async def _run_startup():
     await db.vehicle_info.create_index("key", unique=True, name="vehicle_info_key")
     await db.event_photos.create_index([("event_id", 1), ("created_at", -1)])
     await db.event_photos.create_index("user_id")
+    await db.event_photo_hearts.create_index([("photo_id", 1), ("user_id", 1)], unique=True)
     # Older encyclopedia entries lack make_model_key; backfill so lookups use the index. Idempotent.
     await db.vehicle_info.update_many({"make_model_key": {"$exists": False}}, [{"$set": {"make_model_key": {
         "$toLower": {"$concat": [{"$ifNull": ["$make", ""]}, "|", {"$ifNull": ["$model", ""]}]}}}}])
