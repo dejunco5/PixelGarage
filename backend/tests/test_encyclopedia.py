@@ -250,7 +250,7 @@ class TestEncyclopediaImages:
         try:
             r = requests.get(f"{BASE_URL}/api/encyclopedia/models/{entry['make_model_key']}/media", timeout=15)
             assert r.status_code == 200, r.text
-            assert {"src": self.IMG, "kind": "artwork"} in r.json()["items"]
+            assert any(i["sprite"] == self.IMG for i in r.json()["items"])
         finally:
             _run(_cleanup([entry["key"]], [qa_make], demo_client.user_id))
 

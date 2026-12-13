@@ -192,7 +192,7 @@ async def get_encyclopedia_model(model_key: str, toy: bool = False, user: dict =
 @router.get("/encyclopedia/models/{model_key}/media")
 async def get_encyclopedia_media(model_key: str, toy: bool = False, version: str = "",
                                  user: dict = Depends(optional_user)):
-    """Shuffled community artwork + photos for a model, or for one version of it."""
+    """Shuffled community vehicles (artwork + photo pairs) for a model, or one version of it."""
     ref = await db.vehicle_info.find_one(
         {"key": version} if version else {"make_model_key": model_key.lower()},
         {"_id": 0, "make": 1, "model": 1, "trim_key": 1, "gen_key": 1, "year_start": 1, "year_end": 1},
@@ -202,12 +202,9 @@ async def get_encyclopedia_media(model_key: str, toy: bool = False, version: str
     recs = await _model_records(user, ref["make"], ref["model"], toy, limit=120)
     if version:
         recs = [r for r in recs if _matches_version(r, ref)]
-    items = []
-    for r in recs:
-        if r.get("sprite_image"):
-            items.append({"src": r["sprite_image"], "kind": "artwork"})
-        if r.get("original_image"):
-            items.append({"src": r["original_image"], "kind": "photo"})
+    # One item per vehicle, its artwork paired with its photo (either may be missing).
+    items = [{"sprite": r.get("sprite_image") or None, "photo": r.get("original_image") or None}
+             for r in recs if r.get("sprite_image") or r.get("original_image")]
     random.shuffle(items)
     return {"items": items[:40]}
 

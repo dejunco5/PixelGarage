@@ -1,21 +1,39 @@
-import { useEffect, useState } from "react";
-import { Palette, Camera } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import api, { mediaUrl } from "@/lib/api";
+import CardMediaToggle from "@/components/CardMediaToggle";
+import SpriteVignette from "@/components/SpriteVignette";
+import useFlipClass from "@/lib/useFlipClass";
 import { Skeleton } from "@/components/Skeleton";
 import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext } from "@/components/ui/carousel";
 
-function Slide({ item, alt }) {
+function Slide({ item, alt, testid }) {
+  const both = Boolean(item.sprite && item.photo);
+  const [mode, setMode] = useState(item.sprite ? "sprite" : "photo");
   const [failed, setFailed] = useState(false);
-  if (failed) return <div className="h-full w-full bg-muted" />;
+  const flipCls = useFlipClass(mode);
+  const src = mode === "sprite" ? item.sprite : item.photo;
   return (
-    <img
-      src={mediaUrl(item.src)}
-      alt={alt}
-      loading="lazy"
-      draggable={false}
-      className="h-full w-full select-none object-cover object-center"
-      onError={() => setFailed(true)}
-    />
+    <div className="relative h-full w-full">
+      {failed ? (
+        <div className="h-full w-full bg-muted" />
+      ) : (
+        <img
+          key={mode}
+          src={mediaUrl(src)}
+          alt={alt}
+          loading="lazy"
+          draggable={false}
+          className={`h-full w-full select-none object-cover object-center ${flipCls}`}
+          onError={() => setFailed(true)}
+        />
+      )}
+      {mode === "sprite" && !failed && <SpriteVignette />}
+      {both && (
+        <div className="absolute left-3 top-3">
+          <CardMediaToggle mode={mode} setMode={(m) => { setFailed(false); setMode(m); }} testid={`${testid}-toggle`} />
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -36,12 +54,25 @@ export default function EncyclopediaMediaCarousel({ modelKey, toy, version = "",
     return () => { live = false; };
   }, [modelKey, toy, version]);
 
+  const [scrolling, setScrolling] = useState(false);
+  const idleTimer = useRef(null);
   useEffect(() => {
     if (!api_) return undefined;
     const onSelect = () => setIndex(api_.selectedScrollSnap());
+    // Arrows show while the carousel is moving, then fade shortly after it settles.
+    const onScroll = () => {
+      setScrolling(true);
+      clearTimeout(idleTimer.current);
+      idleTimer.current = setTimeout(() => setScrolling(false), 1200);
+    };
     onSelect();
     api_.on("select", onSelect);
-    return () => api_.off("select", onSelect);
+    api_.on("scroll", onScroll);
+    return () => {
+      api_.off("select", onSelect);
+      api_.off("scroll", onScroll);
+      clearTimeout(idleTimer.current);
+    };
   }, [api_]);
 
   // Square like the garage info screen's artwork frame, capped so it fits on screen.
@@ -55,31 +86,26 @@ export default function EncyclopediaMediaCarousel({ modelKey, toy, version = "",
     );
   }
 
-  const current = items[index] || items[0];
+  const arrowCls = `border-2 bg-card/90 backdrop-blur transition-opacity duration-200 focus-visible:opacity-100 group-hover:opacity-100 ${
+    scrolling ? "opacity-100" : "opacity-0"
+  }`;
   return (
-    <div data-testid={testid} className={frame}>
+    <div data-testid={testid} className={`group ${frame}`}>
       <Carousel setApi={setApi} opts={{ loop: items.length > 1 }} className="h-full [&>div]:h-full" aria-label="Photos and artwork">
         <CarouselContent className="-ml-0 h-full">
           {items.map((item, i) => (
-            <CarouselItem key={`${item.src}-${i}`} className="h-full pl-0">
-              <Slide item={item} alt={alt} />
+            <CarouselItem key={`${item.sprite || item.photo}-${i}`} className="h-full pl-0">
+              <Slide item={item} alt={alt} testid={`${testid}-${i}`} />
             </CarouselItem>
           ))}
         </CarouselContent>
         {items.length > 1 && (
           <>
-            <CarouselPrevious data-testid={`${testid}-prev`} className="left-3 h-9 w-9 border-2 bg-card/90 backdrop-blur" />
-            <CarouselNext data-testid={`${testid}-next`} className="right-3 h-9 w-9 border-2 bg-card/90 backdrop-blur" />
+            <CarouselPrevious data-testid={`${testid}-prev`} className={`left-3 h-9 w-9 ${arrowCls}`} />
+            <CarouselNext data-testid={`${testid}-next`} className={`right-3 h-9 w-9 ${arrowCls}`} />
           </>
         )}
       </Carousel>
-      <span
-        data-testid={`${testid}-kind`}
-        className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-card/90 px-2.5 py-1 font-nunito text-xs font-semibold text-foreground backdrop-blur"
-      >
-        {current.kind === "artwork" ? <Palette className="h-3.5 w-3.5" /> : <Camera className="h-3.5 w-3.5" />}
-        {current.kind === "artwork" ? "Artwork" : "Photo"}
-      </span>
       {items.length > 1 && (
         <span
           data-testid={`${testid}-count`}
