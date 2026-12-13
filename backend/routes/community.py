@@ -622,7 +622,7 @@ async def _compute_leaderboard_rows(user):
     ]).to_list(5000)
 
     diverse = await db.car_records.aggregate([
-        {"$match": {**known, "user_id": {"$ne": None}, "make": {"$nin": _UNKNOWN}}},
+        {"$match": {**known, **REAL_ONLY, "user_id": {"$ne": None}, "make": {"$nin": _UNKNOWN}}},
         {"$group": {"_id": "$user_id", "makes": {"$addToSet": "$make"},
                     "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}, "avatar_frame": {"$first": "$user_avatar_frame"}}},
         {"$project": {"value": {"$size": "$makes"}, "name": 1, "picture": 1, "avatar_frame": 1}},
@@ -1049,8 +1049,9 @@ async def spotlight_flags(ids: str = "", user: dict = Depends(optional_user)):
         if it["kind"] == "vehicle"
     }
     # Rarity per vehicle — the AI real-world rating stored at recognition time.
+    visible = [known_filter(user)] + ([{"user_id": user["user_id"]}] if user else [])
     docs = await db.car_records.find(
-        {"id": {"$in": id_list}},
+        {"id": {"$in": id_list}, "$or": visible},
         {"_id": 0, "id": 1, "vehicle_type": 1, "is_toy": 1, "is_fictional": 1, "rarity_score": 1, "rarity_reason": 1},
     ).to_list(len(id_list))
     rarity_by_id = {d["id"]: rarity_from_record(d) for d in docs}
