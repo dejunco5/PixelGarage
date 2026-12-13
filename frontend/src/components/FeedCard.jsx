@@ -66,7 +66,11 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
   const descRef = useRef(null);
   const [descTruncated, setDescTruncated] = useState(false);
   const [showFullDesc, setShowFullDesc] = useState(false);
-  const [showImage, setShowImage] = useState(false);
+  // Comment/mention notifications deep-link with ?focus=<id>&comments=1 to open the full view.
+  const [showImage, setShowImage] = useState(() => {
+    const q = new URLSearchParams(window.location.search);
+    return q.get("comments") === "1" && q.get("focus") === item.id;
+  });
 
   useEffect(() => {
     const el = descRef.current;

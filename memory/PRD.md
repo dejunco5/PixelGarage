@@ -914,3 +914,6 @@ Only remaining item: PUSH NOTIFICATIONS — requires Firebase google-services.js
 - Secondary: dates and the lead fact in VT323 summary lines (route distance, event date/type); vehicle type line on cards stays muted.
 - Muted: other meta. Map pin colours stay on the map. Deletes use btn-danger-cozy at the bottom of info screens; no trash icons on cards.
 - Info layout: media (image/map) first, then title, date line, pills, actions, details, owner controls last.
+
+## Comments (2026-12)
+Flat comments on Community vehicles, routes, events and event photos; @mentions, host updates, hearts, reports, blocking, badges and weekly Community activity. Heart is the only reaction.

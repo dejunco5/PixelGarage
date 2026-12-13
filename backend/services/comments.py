@@ -24,7 +24,7 @@ async def resolve_target(target_type: str, target_id: str, user: dict) -> dict:
             raise HTTPException(status_code=404, detail="Not found.")
         return {"owner_id": d["user_id"], "owners": {d["user_id"]},
                 "label": f"{d.get('make', '')} {d.get('model', '')}".strip() or "ride",
-                "link": f"/garage?focus={target_id}", "public": d.get("visibility") == "public" and not d.get("owner_private")}
+                "link": f"/feed?focus={target_id}&comments=1", "public": d.get("visibility") == "public" and not d.get("owner_private")}
     if target_type == "route":
         d = await db.routes.find_one({"id": target_id}, {"_id": 0, "user_id": 1, "name": 1, "visibility": 1, "owner_locked": 1})
         if not d or (d.get("owner_locked") and d.get("user_id") != uid and not admin):

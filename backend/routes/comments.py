@@ -94,7 +94,8 @@ async def add_comment(req: CommentCreate, user: dict = Depends(current_user)):
     if await db.comments.count_documents({**mine, "created_at": {"$gte": (now - timedelta(minutes=1)).isoformat()}}) >= PER_MINUTE \
             or await db.comments.count_documents({**mine, "created_at": {"$gte": (now - timedelta(days=1)).isoformat()}}) >= PER_DAY:
         raise HTTPException(status_code=429, detail="You're commenting a bit fast — please wait a moment.")
-    if await db.comments.find_one({**mine, "text": text, "created_at": {"$gte": (now - timedelta(minutes=10)).isoformat()}}, {"_id": 1}):
+    if await db.comments.find_one({**mine, "target_type": req.target_type, "target_id": req.target_id, "text": text, **VISIBLE,
+                                   "created_at": {"$gte": (now - timedelta(minutes=10)).isoformat()}}, {"_id": 1}):
         raise HTTPException(status_code=400, detail="You just posted that.")
     await _moderate(text)
     host_update = req.host_update and req.target_type == "event" and user["user_id"] == target["owner_id"]
@@ -265,7 +266,8 @@ async def community_activity(user: dict = Depends(optional_user)):
                                               {"_id": 0, "make": 1, "model": 1, "sprite_image": 1, "original_image": 1})
             item = d and {"label": f"{d.get('make', '')} {d.get('model', '')}".strip(), "image": d.get("sprite_image") or d.get("original_image")}
         elif t == "route":
-            d = await db.routes.find_one({"id": tid, "visibility": "public", "owner_locked": {"$ne": True}}, {"_id": 0, "name": 1, "path": 1})
+            from core.feeds import route_filter
+            d = await db.routes.find_one(route_filter(user, {"id": tid, "visibility": "public"}), {"_id": 0, "name": 1, "path": 1})
             item = d and {"label": d.get("name") or "Route", "path": d.get("path")}
         else:
             d = await db.events.find_one({"id": tid, "visibility": {"$ne": "private"}, "status": {"$ne": "hidden"},
