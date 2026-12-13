@@ -757,6 +757,9 @@ async def update_vehicle_visibility(record_id: str, req: VehicleVisibilityUpdate
         {"id": record_id, "user_id": user["user_id"]}, {"$set": {"visibility": req.visibility}})
     if not res.matched_count:
         raise HTTPException(status_code=404, detail="Record not found")
+    # Routes embed a copy of the vehicle; hide it from other viewers while Private.
+    await db.routes.update_many({"user_id": user["user_id"], "vehicle.id": record_id},
+                                {"$set": {"vehicle_private": req.visibility == "private"}})
     return {"id": record_id, "visibility": req.visibility}
 
 

@@ -41,6 +41,13 @@ def _public(doc: dict) -> dict:
     return doc
 
 
+def _hide_private_vehicle(doc: dict, user: dict) -> dict:
+    """Strip an attached vehicle the owner has since made Private (owner still sees it)."""
+    if doc.get("vehicle_private") and doc.get("user_id") != (user or {}).get("user_id"):
+        doc["vehicle"] = None
+    return doc
+
+
 def _downsample(points, n=50):
     """Reduce a point list to at most ~n points for lightweight previews/maps."""
     if not points:
@@ -92,7 +99,7 @@ async def create_route(req: RouteCreate, user: dict = Depends(current_user)):
     if req.vehicle_id:
         v = await db.car_records.find_one(
             {"id": req.vehicle_id, "user_id": user["user_id"], "collected": {"$ne": False}},
-            {"_id": 0, "id": 1, "make": 1, "model": 1, "vehicle_type": 1,
+            {"_id": 0, "id": 1, "make": 1, "model": 1, "vehicle_type": 1, "visibility": 1,
              "color": 1, "sprite_image": 1},
         )
         if v:
@@ -116,6 +123,7 @@ async def create_route(req: RouteCreate, user: dict = Depends(current_user)):
         "duration_sec": req.duration_sec,
         "source": req.source,
         "vehicle": vehicle,
+        "vehicle_private": bool(vehicle) and vehicle.pop("visibility", None) == "private",
         "weather": weather_info,
         "visibility": req.visibility,
         "owner_private": (user.get("preferences") or {}).get("profileVisibility") == "private",
@@ -239,13 +247,13 @@ async def routes_feed(
             return distance_km(lat, lng, pts[0].get("lat"), pts[0].get("lng"))
 
         rows.sort(key=_rdist)
-        docs = [_with_path(d) for d in rows[skip:skip + limit]]
+        docs = [_with_path(_hide_private_vehicle(d, user)) for d in rows[skip:skip + limit]]
     else:
         field, direction = _ROUTE_SORTS.get(sort, _ROUTE_SORTS["newest"])
         docs = await db.routes.find(
             query, {"_id": 0}
         ).sort(field, direction).skip(skip).limit(limit).to_list(limit)
-        docs = [_with_path(d) for d in docs]
+        docs = [_with_path(_hide_private_vehicle(d, user)) for d in docs]
     await attach("route", docs, user.get("user_id"))
     await attach_live_frames(docs)
     return docs
@@ -395,6 +403,7 @@ async def get_route(route_id: str, user: dict = Depends(optional_user)):
         from services.users import user_is_admin
         if doc.get("user_id") != user.get("user_id") and not user_is_admin(user):
             raise HTTPException(status_code=404, detail="Route not found")
+    _hide_private_vehicle(doc, user)
     await attach("route", [doc], user.get("user_id"))
     # Surface the route's current trending-leaderboard rank (1-3) if it's on it.
     doc["trending_rank"] = None
