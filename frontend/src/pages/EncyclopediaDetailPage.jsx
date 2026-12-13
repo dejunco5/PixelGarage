@@ -3,7 +3,7 @@ import { useParams, useLocation, Link } from "react-router-dom";
 import {
   ArrowLeft, BookOpen,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, ToyBrick,
-  Rocket,
+  Rocket, Users,
 } from "lucide-react";
 import api from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
@@ -91,6 +91,20 @@ export default function EncyclopediaDetailPage() {
               {[entry.generation, entry.trim, entry.year_range].filter(Boolean).join(" · ")}
             </span>
           )}
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <Link
+              to={`/feed?q=${encodeURIComponent(`${entry.make} ${entry.model}`)}`}
+              data-testid="encyclopedia-detail-community"
+              className="btn-pill-cozy inline-flex gap-1.5 px-3 py-1.5 text-xs"
+            >
+              <Users className="h-3.5 w-3.5" /> See all in Community
+            </Link>
+            {entry.spotted_by > 0 && (
+              <span data-testid="encyclopedia-detail-spotted" className="font-nunito text-sm text-muted-foreground">
+                Spotted by {entry.spotted_by} {entry.spotted_by === 1 ? "member" : "members"}
+              </span>
+            )}
+          </div>
 
           {entry.summary && (
             <p className="mt-6 font-nunito text-base leading-relaxed text-foreground">{entry.summary}</p>

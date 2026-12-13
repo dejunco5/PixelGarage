@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { User } from "lucide-react";
 import { mediaUrl } from "@/lib/api";
+import ArtStyleTag from "@/components/ArtStyleTag";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import SpriteVignette from "@/components/SpriteVignette";
 import CardMediaToggle from "@/components/CardMediaToggle";
@@ -50,6 +51,9 @@ export default function MediaPopout({ item, open, onClose, mode: modeProp, setMo
                 />
               )}
               {mode === "sprite" && hasSprite && <SpriteVignette />}
+              {mode === "sprite" && hasSprite && (
+                <div className="absolute bottom-3 left-3"><ArtStyleTag item={item} testid="media-popout-style" /></div>
+              )}
               {hasSprite && hasPhoto && (
                 <div className="absolute left-3 top-3">
                   <CardMediaToggle mode={mode} setMode={setMode} testid="media-popout-toggle" />

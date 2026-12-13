@@ -346,9 +346,6 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
               <CardMediaToggle mode={mode} setMode={setMode} testid="info-toggle" />
             </div>
           )}
-          <div className="absolute bottom-4 right-4">
-            <ScannedTag item={item} testid="info-scanned-tag" />
-          </div>
         </div>
 
         {item.scanned === false && !isGuest && onRecordScanned && item.original_image && (
@@ -458,9 +455,10 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
           )}
         </p>
 
-        {(flags?.rarity || item.is_toy || item.is_fictional || (flags && (flags.rarest || flags.top_liked))) && (
+        {(flags?.rarity || item.is_toy || item.is_fictional || item.scanned !== false || (flags && (flags.rarest || flags.top_liked))) && (
           <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="info-rarity">
             <KindPills item={item} testid="info-kind" />
+            <ScannedTag item={item} testid="info-scanned-tag" />
             {flags?.rarity && (
               <RarityBadge rarity={flags.rarity} size="md" testid="info-rarity-badge" />
             )}

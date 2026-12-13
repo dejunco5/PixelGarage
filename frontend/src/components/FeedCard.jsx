@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { MapContainer, TileLayer, Marker, useMap } from "react-leaflet";
-import { MapPin, User, Trash2, Loader2, Flag } from "lucide-react";
+import { MapPin, Trash2, Loader2, Flag, BookOpen } from "lucide-react";
 import api, { API, mediaUrl } from "@/lib/api";
 import { FRAME_CLASS } from "@/lib/frames";
 import { toast } from "sonner";
@@ -13,26 +12,20 @@ import useFlipClass from "@/lib/useFlipClass";
 import SpriteVignette from "@/components/SpriteVignette";
 import ReactionBar from "@/components/ReactionBar";
 import SpotlightPills from "@/components/SpotlightPills";
-import { carIcon, formatColorLivery, formatTrim, placeLabelFromAddress } from "@/lib/mapUtils";
+import { formatColorLivery, formatTrim, placeLabelFromAddress } from "@/lib/mapUtils";
 import RelativeDate from "@/components/RelativeDate";
 import { traitLabel } from "@/lib/vehicleTraits";
 import { useSettings } from "@/context/SettingsContext";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import MediaPopout from "@/components/MediaPopout";
 import ScannedTag from "@/components/ScannedTag";
-import ArtStyleTag from "@/components/ArtStyleTag";
+import CardCredit from "@/components/CardCredit";
+import RarityBadge from "@/components/RarityBadge";
+import KindPills from "@/components/KindPills";
+import { tierFromScore } from "@/lib/rarity";
 import { typeLine } from "@/lib/kind";
 
 // Refresh Leaflet's size once the flipped face becomes visible.
-function InvalidateSize() {
-  const map = useMap();
-  useEffect(() => {
-    const t = setTimeout(() => map.invalidateSize(), 250);
-    return () => clearTimeout(t);
-  }, [map]);
-  return null;
-}
-
 // Trim a description to whole sentences that fit within maxChars (keeps full
 // sentences instead of clamping mid-word). Falls back to a word-boundary cut.
 function shortenToSentences(text, maxChars = 150) {
@@ -92,6 +85,10 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
   const colorLivery = formatColorLivery(item);
   const trimText = formatTrim(item);
   const traits = item.traits || [];
+  const rarity = item.rarity_score != null ? {
+    tier: tierFromScore(item.rarity_score), score: item.rarity_score, reason: item.rarity_reason || null,
+    kind: item.is_toy ? "toy" : item.is_fictional ? "fictional" : "",
+  } : null;
 
   useEffect(() => {
     if (!flipped || !hasLoc || place) return;
@@ -187,61 +184,33 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
                 <CardMediaToggle mode={mode} setMode={setMode} testid={`feed-toggle-${item.id}`} />
               </div>
             )}
-            {hasLoc && overlayVisible && (
-              <span className="chip absolute right-2 top-2 !py-0.5 text-xs">
-                <MapPin className="h-3 w-3" />
-                {obscured ? "approx" : "located"}
-              </span>
-            )}
-            {overlayVisible && <ScannedTag item={item} className="absolute bottom-2 left-2" testid={`feed-scanned-${item.id}`} />}
           </div>
           <div className="flex flex-1 flex-col gap-2 p-3">
-            <div className="flex items-stretch justify-between gap-2">
-              <div className="flex flex-col gap-1">
-                <p className="font-fredoka text-base font-semibold text-foreground">
-                  {item.make} <span className="text-primary">{item.model}</span>
-                </p>
-                <p className="font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
-                  {typeLine(item) || "—"}
-                  {colorLivery && (
-                    <span data-testid={`feed-color-${item.id}`} className="text-secondary"> · {colorLivery}</span>
-                  )}
-                  {trimText && (
-                    <span data-testid={`feed-trim-${item.id}`} className="text-secondary"> · {trimText}</span>
-                  )}
-                </p>
-                <ArtStyleTag item={item} testid={`feed-style-${item.id}`} />
-              </div>
-              {traits.length > 0 && (
-                <div
-                  data-testid={`feed-traits-${item.id}`}
-                  className="flex max-w-[45%] flex-wrap content-start justify-end gap-1"
-                >
-                  {traits.slice(0, 3).map((t) => (
-                    <span
-                      key={t}
-                      className="rounded-full border-2 border-secondary/40 bg-secondary/10 px-2 py-0.5 font-fredoka text-[10px] font-semibold text-secondary"
-                    >
-                      {traitLabel(t)}
-                    </span>
-                  ))}
-                </div>
-              )}
+            <div className="flex flex-col gap-1">
+              <p className="font-fredoka text-base font-semibold text-foreground">
+                {item.make} <span className="text-primary">{item.model}</span>
+              </p>
+              <p className="font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">{typeLine(item) || "—"}</p>
             </div>
-            <div
-              className="mt-auto flex flex-col items-center gap-1.5 border-t-2 border-dashed border-border pt-2"
-            >
-              {(spotlight?.rarest || spotlight?.top_liked) && (
-                <SpotlightPills
-                  rarest={spotlight?.rarest}
-                  topLiked={spotlight?.top_liked}
-                  rarestRank={spotlight?.rarest_rank}
-                  lovedRank={spotlight?.loved_rank}
-                  testidPrefix={`feed-${item.id}`}
-                  onNavigate={onSpotlightNavigate}
-                  className="justify-center"
-                />
-              )}
+            {(rarity || item.is_toy || item.is_fictional || spotlight?.rarest || spotlight?.top_liked) && (
+              <div className="flex flex-wrap items-center gap-1.5" data-testid={`feed-pills-${item.id}`}>
+                {rarity && <RarityBadge rarity={rarity} size="sm" testid={`feed-rarity-${item.id}`} />}
+                <KindPills item={item} testid={`feed-kind-${item.id}`} />
+                {(spotlight?.rarest || spotlight?.top_liked) && (
+                  <SpotlightPills
+                    rarest={spotlight?.rarest}
+                    topLiked={spotlight?.rarest ? false : spotlight?.top_liked}
+                    rarestRank={spotlight?.rarest_rank}
+                    lovedRank={spotlight?.loved_rank}
+                    testidPrefix={`feed-${item.id}`}
+                    onNavigate={onSpotlightNavigate}
+                  />
+                )}
+              </div>
+            )}
+            <div className="mt-auto flex items-center justify-between gap-2 border-t-2 border-dashed border-border pt-2">
+              <CardCredit userId={item.user_id} name={item.user_name} picture={item.user_picture}
+                frame={item.user_avatar_frame} testid={`feed-credit-${item.id}`} />
               <ReactionBar
                 targetType="vehicle"
                 targetId={item.id}
@@ -255,136 +224,74 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
         </div>
 
         {/* BACK */}
-        <div className="card-cozy absolute inset-0 flex gap-3 p-4 [backface-visibility:hidden] [transform:rotateY(180deg)]">
-          <div className="flex w-2/5 min-h-0 flex-col gap-2.5">
-            <button
-              data-testid={`feed-driver-${item.id}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (item.user_id) navigate(`/u/${item.user_id}`);
-              }}
-              disabled={!item.user_id}
-              className="flex items-center gap-2.5 text-left disabled:cursor-default"
-              title={item.user_id ? "View driver profile" : undefined}
-            >
-              {item.user_picture ? (
-                <img
-                  src={mediaUrl(item.user_picture)}
-                  alt="driver"
-                  className={`h-11 w-11 shrink-0 rounded-full object-cover ${FRAME_CLASS[item.user_avatar_frame] || ""}`}
-                />
-              ) : (
-                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary ${FRAME_CLASS[item.user_avatar_frame] || ""}`}>
-                  <User className="h-6 w-6" />
-                </span>
-              )}
-              <div className="min-w-0">
-                <p className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
-                  Spotted by
-                </p>
-                <p
-                  className={`truncate font-fredoka text-sm font-semibold text-foreground ${
-                    item.user_id ? "hover:text-primary" : ""
-                  }`}
-                >
-                  {item.user_name || "Anon"}
-                </p>
-              </div>
-            </button>
+        <div className="card-cozy absolute inset-0 flex flex-col gap-3 overflow-y-auto p-4 [backface-visibility:hidden] [transform:rotateY(180deg)]">
+          <div className="flex items-center justify-between gap-2">
+            <CardCredit userId={item.user_id} name={item.user_name} picture={item.user_picture}
+              frame={item.user_avatar_frame} label="Spotted by" testid={`feed-driver-${item.id}`} />
             <RelativeDate
               iso={item.spotted_at || item.created_at}
               testid={`feed-date-rel-${item.id}`}
-              className="font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground hover:text-foreground"
+              className="shrink-0 font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground hover:text-foreground"
             />
-            {item.description && (
-              <div className="relative min-h-0 flex-1 overflow-hidden">
-                <p
-                  ref={descRef}
-                  className="font-nunito text-sm leading-relaxed text-muted-foreground [-webkit-box-orient:vertical] [-webkit-line-clamp:6] [display:-webkit-box] overflow-hidden"
-                >
-                  {shortenToSentences(item.description)}
-                </p>
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-gradient-to-t from-card to-transparent" />
-                {descTruncated && (
-                  <button
-                    data-testid={`feed-readmore-${item.id}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setShowFullDesc(true);
-                    }}
-                    className="absolute bottom-0 right-0 z-10 rounded-tl-md bg-card pl-2 font-vt323 text-[11px] uppercase tracking-wider text-primary transition-colors hover:text-primary/70"
-                  >
-                    more
-                  </button>
-                )}
-              </div>
-            )}
-            {(canReport || canAdminDelete) && (
-              <div className="mt-auto flex shrink-0 flex-wrap gap-1.5">
-                {canReport && (
-                  <button
-                    data-testid={`feed-report-${item.id}`}
-                    onClick={(e) => { e.stopPropagation(); setShowReport(true); }}
-                    className="flex items-center justify-center gap-1.5 rounded-lg border-2 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-muted-foreground transition-colors hover:border-destructive/50 hover:text-destructive"
-                  >
-                    <Flag className="h-3.5 w-3.5" /> Report
-                  </button>
-                )}
-                {canAdminDelete && (
-                  <button
-                    data-testid={`feed-admin-delete-${item.id}`}
-                    onClick={adminDelete}
-                    disabled={deleting}
-                    className="btn-danger-cozy flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs disabled:opacity-60"
-                  >
-                    {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-                    Delete (admin)
-                  </button>
-                )}
-              </div>
+          </div>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 font-nunito text-sm" data-testid={`feed-details-${item.id}`}>
+            {[["Colour", colorLivery], ["Trim", trimText], ["Generation", item.generation], ["Year", item.year], ["Place", hasLoc ? placeText : null]]
+              .filter(([, v]) => v)
+              .map(([k, v]) => (
+                <div key={k} className="contents">
+                  <dt className="font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">{k}</dt>
+                  <dd className="truncate text-foreground">{v}</dd>
+                </div>
+              ))}
+          </dl>
+          {traits.length > 0 && (
+            <div data-testid={`feed-traits-${item.id}`} className="flex flex-wrap gap-1">
+              {traits.map((t) => (
+                <span key={t} className="rounded-full border-2 border-secondary/40 bg-secondary/10 px-2 py-0.5 font-fredoka text-[10px] font-semibold text-secondary">
+                  {traitLabel(t)}
+                </span>
+              ))}
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ScannedTag item={item} testid={`feed-scanned-${item.id}`} />
+            {hasLoc && (
+              <span className="chip !py-0.5 text-xs" data-testid={`feed-located-${item.id}`}>
+                <MapPin className="h-3 w-3" /> {obscured ? "Approx" : "Located"}
+              </span>
             )}
           </div>
-          <div className="flex min-h-0 flex-1 flex-col gap-1.5">
-            <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border-2 border-border bg-muted">
-              {flipped && hasLoc ? (
-                <>
-                  <MapContainer
-                    center={[item.lat, item.lng]}
-                    zoom={obscured ? 11 : 14}
-                    dragging={false}
-                    scrollWheelZoom={false}
-                    doubleClickZoom={false}
-                    zoomControl={false}
-                    attributionControl={false}
-                    className="h-full w-full"
-                  >
-                    <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-                    <Marker position={[item.lat, item.lng]} icon={carIcon(obscured)} />
-                    <InvalidateSize />
-                  </MapContainer>
-                  <button
-                    data-testid={`feed-open-map-${item.id}`}
-                    title="Open in map"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      navigate(`/map?lat=${item.lat}&lng=${item.lng}&id=${item.id}`);
-                    }}
-                    className="absolute inset-0 z-[1000] cursor-pointer"
-                  />
-                </>
-              ) : (
-                <div className="flex h-full flex-col items-center justify-center gap-1.5 text-muted-foreground">
-                  <MapPin className="h-6 w-6" />
-                  <span className="font-vt323 text-[13px] uppercase tracking-wider">
-                    No location available
-                  </span>
-                </div>
-              )}
-            </div>
-            <span className="flex items-center gap-1 truncate font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
-              {hasLoc && <MapPin className="h-3 w-3 shrink-0" />}
-              {placeText}
-            </span>
+          <div className="mt-auto flex flex-wrap gap-1.5">
+            {hasLoc && (
+              <button data-testid={`feed-open-map-${item.id}`} className="btn-pill-cozy gap-1.5 px-3 py-1.5 text-xs"
+                onClick={(e) => { e.stopPropagation(); navigate(`/map?lat=${item.lat}&lng=${item.lng}&id=${item.id}`); }}>
+                <MapPin className="h-3.5 w-3.5" /> View on map
+              </button>
+            )}
+            <button data-testid={`feed-encyclopedia-${item.id}`} className="btn-pill-cozy gap-1.5 px-3 py-1.5 text-xs"
+              onClick={(e) => { e.stopPropagation(); navigate(`/encyclopedia/model/${encodeURIComponent(`${item.make}|${item.model}`.toLowerCase())}`); }}>
+              <BookOpen className="h-3.5 w-3.5" /> Encyclopedia entry
+            </button>
+            {canReport && (
+              <button
+                data-testid={`feed-report-${item.id}`}
+                onClick={(e) => { e.stopPropagation(); setShowReport(true); }}
+                className="flex items-center justify-center gap-1.5 rounded-lg border-2 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-semibold text-muted-foreground transition-colors hover:border-destructive/50 hover:text-destructive"
+              >
+                <Flag className="h-3.5 w-3.5" /> Report
+              </button>
+            )}
+            {canAdminDelete && (
+              <button
+                data-testid={`feed-admin-delete-${item.id}`}
+                onClick={adminDelete}
+                disabled={deleting}
+                className="btn-danger-cozy flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs disabled:opacity-60"
+              >
+                {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                Delete (admin)
+              </button>
+            )}
           </div>
         </div>
       </div>

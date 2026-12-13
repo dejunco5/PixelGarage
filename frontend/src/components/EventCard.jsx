@@ -1,4 +1,5 @@
-import { Star, MapPin, Users, Calendar, Repeat } from "lucide-react";
+import { Star, MapPin, Users, Calendar, Repeat, User } from "lucide-react";
+import { mediaUrl } from "@/lib/api";
 import { eventDateBadge, eventTime, fmtDistanceAway, eventStart, recurrenceLabel, eventTypeIcon } from "@/lib/eventUtils";
 
 export default function EventCard({ event, distanceKm, onOpen, onToggleInterested, busy }) {
@@ -63,9 +64,18 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
           <p className="mt-2 line-clamp-2 font-nunito text-sm text-foreground/80">{event.description}</p>
         )}
 
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <span className="flex items-center gap-1.5 font-nunito text-sm text-muted-foreground">
-            <Users className="h-4 w-4" /> {event.interested_count} interested
+        <div className="mt-3 flex items-center justify-between gap-2 border-t-2 border-dashed border-border pt-2">
+          <span className="flex min-w-0 items-center gap-1.5" data-testid={`event-host-${event.id}`}>
+            {event.creator_picture ? (
+              <img src={mediaUrl(event.creator_picture)} alt="" className="h-6 w-6 shrink-0 rounded-full object-cover" />
+            ) : (
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary"><User className="h-3.5 w-3.5" /></span>
+            )}
+            <span className="truncate font-fredoka text-xs font-semibold text-foreground">{event.creator_name || "A driver"}</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-2">
+          <span className="flex items-center gap-1 font-nunito text-xs text-muted-foreground">
+            <Users className="h-3.5 w-3.5" /> {event.interested_count}
           </span>
           <span
             role="button"
@@ -77,6 +87,7 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
           >
             <Star className={`h-3.5 w-3.5 ${event.is_interested ? "fill-current" : ""}`} />
             {event.is_interested ? "Interested" : "Interested?"}
+          </span>
           </span>
         </div>
       </div>

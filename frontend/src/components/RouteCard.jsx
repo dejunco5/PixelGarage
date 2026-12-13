@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Route as RouteIcon, Clock, CalendarDays, User, Car, Globe, Lock, EyeOff, MapPinned, Trash2,
+  Route as RouteIcon, Clock, CalendarDays, Car, Globe, Lock, EyeOff, MapPinned, Trash2,
 } from "lucide-react";
-import { mediaUrl } from "@/lib/api";
-import { FRAME_CLASS } from "@/lib/frames";
 import RoutePreview from "@/components/RoutePreview";
 import ReactionBar from "@/components/ReactionBar";
+import CardCredit from "@/components/CardCredit";
 import { RouteTagChips } from "@/components/RouteTags";
 import {
   formatDistance, formatDuration, formatTemp, weatherIcon,
@@ -134,46 +133,22 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
 
         {r.tags?.length > 0 && <RouteTagChips tags={r.tags} className="mt-0.5" />}
 
-        {showDriver && (
-          <button
-            data-testid={`route-driver-${r.id}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              if (r.user_id) navigate(`/u/${r.user_id}`);
-            }}
-            disabled={!r.user_id}
-            className="mt-auto flex min-w-0 items-center gap-2 pt-1 text-left disabled:cursor-default"
-          >
-            {r.user_picture ? (
-              <img src={mediaUrl(r.user_picture)} alt="" className={`h-8 w-8 shrink-0 rounded-full object-cover ${FRAME_CLASS[r.user_avatar_frame] || ""}`} />
-            ) : (
-              <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary ${FRAME_CLASS[r.user_avatar_frame] || ""}`}>
-                <User className="h-4 w-4" />
-              </span>
+        {(showDriver || showReactions) && (
+          <div className="mt-auto flex items-center justify-between gap-2 border-t-2 border-dashed border-border pt-2">
+            {showDriver ? (
+              <CardCredit userId={r.user_id} name={r.user_name} picture={r.user_picture}
+                frame={r.user_avatar_frame} testid={`route-driver-${r.id}`} />
+            ) : <span />}
+            {showReactions && (
+              <ReactionBar
+                targetType="route"
+                targetId={r.id}
+                counts={r.reactions}
+                myReaction={r.my_reaction}
+                ownerId={r.user_id}
+                testidPrefix={`route-${r.id}`}
+              />
             )}
-            <span className="min-w-0">
-              <span className="block font-vt323 text-[10px] uppercase tracking-widest text-muted-foreground">
-                Driven by
-              </span>
-              <span className="block truncate font-fredoka text-xs font-semibold text-foreground hover:text-primary">
-                {r.user_name || "Anon"}
-              </span>
-            </span>
-          </button>
-        )}
-
-        {showReactions && (
-          <div
-            className="mt-2 flex justify-center border-t-2 border-dashed border-border pt-2.5"
-          >
-            <ReactionBar
-              targetType="route"
-              targetId={r.id}
-              counts={r.reactions}
-              myReaction={r.my_reaction}
-              ownerId={r.user_id}
-              testidPrefix={`route-${r.id}`}
-            />
           </div>
         )}
       </div>

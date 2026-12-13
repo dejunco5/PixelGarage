@@ -1,18 +1,18 @@
-import { useState, useEffect } from "react";
-import { Trash2, MapPin, Key } from "lucide-react";
+import { useState } from "react";
+import { Trash2, MapPin, Key, Lock } from "lucide-react";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import useFlipClass from "@/lib/useFlipClass";
 import SpriteVignette from "@/components/SpriteVignette";
 import SpotlightPills from "@/components/SpotlightPills";
 import RarityBadge from "@/components/RarityBadge";
 import ScannedTag from "@/components/ScannedTag";
-import ArtStyleTag from "@/components/ArtStyleTag";
-import { formatColorLivery, formatTrim, placeLabelFromAddress } from "@/lib/mapUtils";
+import KindPills from "@/components/KindPills";
+import { tierFromScore } from "@/lib/rarity";
 import RelativeDate from "@/components/RelativeDate";
 import { useSettings } from "@/context/SettingsContext";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
-import { API, mediaUrl } from "@/lib/api";
+import { mediaUrl } from "@/lib/api";
 import { typeLine } from "@/lib/kind";
 
 function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
@@ -27,31 +27,12 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
   const src = mediaUrl(mode === "sprite" && hasSprite ? item.sprite_image : item.original_image);
   const flipCls = useFlipClass(mode);
   const hasLoc = item.lat != null && item.lng != null;
-  const colorLivery = formatColorLivery(item);
-  const trimText = formatTrim(item);
   const obscured = item.location_precision === "obscured";
-  const [place, setPlace] = useState(null);
-
-  useEffect(() => {
-    if (!hasLoc || place) return;
-    let cancelled = false;
-    fetch(`${API}/geo/reverse?lat=${item.lat}&lng=${item.lng}`)
-      .then((r) => r.json())
-      .then((d) => {
-        if (cancelled) return;
-        const name = placeLabelFromAddress(d.address);
-        if (name) setPlace(name);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [hasLoc, place, item.lat, item.lng]);
-
-  const locationText =
-    place ||
-    (hasLoc ? `${obscured ? "≈ " : ""}${item.lat.toFixed(3)}, ${item.lng.toFixed(3)}` : "");
-
+  const isPrivate = item.visibility === "private" || item.visibility === "unlisted";
+  const rarity = item.rarity_score != null ? {
+    tier: tierFromScore(item.rarity_score), score: item.rarity_score, reason: item.rarity_reason || null,
+    kind: item.is_toy ? "toy" : item.is_fictional ? "fictional" : "",
+  } : spotlight?.rarity || null;
   return (
     <div
       data-testid={`gallery-card-${item.id}`}
@@ -80,71 +61,59 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
           className={`h-full w-full object-cover ${flipCls}`}
         />
         {mode === "sprite" && hasSprite && <SpriteVignette testid={`gallery-vignette-${item.id}`} />}
-        <ScannedTag item={item} className="absolute bottom-2 left-2" testid={`gallery-scanned-${item.id}`} />
-        {spotlight?.rarity && (
-          <div className="absolute bottom-2 right-2">
-            <RarityBadge rarity={spotlight.rarity} testid={`gallery-rarity-${item.id}`} />
-          </div>
-        )}
       </div>
       {hasSprite && (
         <div className="absolute left-2 top-2">
           <CardMediaToggle mode={mode} setMode={setMode} testid={`gallery-toggle-${item.id}`} />
         </div>
       )}
-      <div className="flex items-start justify-between gap-2 p-3 pb-12">
+      <div className="flex flex-col gap-2 p-3">
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="font-fredoka text-base font-semibold text-foreground">
             {item.make} <span className="text-primary">{item.model}</span>
           </p>
-          <p className="font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
-            {[typeLine(item), (item.visibility === "private" || item.visibility === "unlisted") && "Private"].filter(Boolean).join(" · ") || "—"}
-            {colorLivery && (
-              <span data-testid={`gallery-color-${item.id}`} className="text-secondary"> · {colorLivery}</span>
-            )}
-            {trimText && (
-              <span data-testid={`gallery-trim-${item.id}`} className="text-secondary"> · {trimText}</span>
-            )}
-          </p>
-          <ArtStyleTag item={item} className="mt-1" testid={`gallery-style-${item.id}`} />
+          <p className="font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">{typeLine(item) || "—"}</p>
         </div>
-        {item.owned && (
-          <span
-            data-testid={`owned-chip-${item.id}`}
-            className="flex shrink-0 items-center gap-1 rounded-full border-2 border-primary/50 bg-primary px-2 py-0.5 font-fredoka text-[10px] font-bold uppercase tracking-wide text-primary-foreground"
-          >
-            <Key className="h-3 w-3" /> Owned
-          </span>
+        {(rarity || item.is_toy || item.is_fictional || item.owned || isPrivate || spotlight?.rarest || spotlight?.top_liked) && (
+          <div className="flex flex-wrap items-center gap-1.5" data-testid={`gallery-pills-${item.id}`}>
+            {rarity && <RarityBadge rarity={rarity} size="sm" testid={`gallery-rarity-${item.id}`} />}
+            <KindPills item={item} testid={`gallery-kind-${item.id}`} />
+            {item.owned && (
+              <span data-testid={`owned-chip-${item.id}`}
+                className="flex shrink-0 items-center gap-1 rounded-full border-2 border-primary/50 bg-primary px-2 py-0.5 font-fredoka text-[10px] font-bold uppercase tracking-wide text-primary-foreground">
+                <Key className="h-3 w-3" /> Owned
+              </span>
+            )}
+            {isPrivate && (
+              <span data-testid={`gallery-private-${item.id}`} className="chip !py-0.5 text-xs"><Lock className="h-3 w-3" /> Private</span>
+            )}
+            {(spotlight?.rarest || spotlight?.top_liked) && (
+              <SpotlightPills
+                rarest={spotlight.rarest}
+                topLiked={spotlight.rarest ? false : spotlight.top_liked}
+                rarestCount={spotlight.rarest_count}
+                lovedRank={spotlight.loved_rank}
+                vehicleId={item.id}
+                testidPrefix={`gallery-${item.id}`}
+              />
+            )}
+          </div>
         )}
-      </div>
-      <div className="absolute inset-x-3 bottom-2 flex items-end justify-between gap-2">
-        {spotlight && (spotlight.rarest || spotlight.top_liked) ? (
-          <SpotlightPills
-            rarest={spotlight.rarest}
-            topLiked={spotlight.top_liked}
-            rarestCount={spotlight.rarest_count}
-            lovedRank={spotlight.loved_rank}
-            vehicleId={item.id}
-            testidPrefix={`gallery-${item.id}`}
-          />
-        ) : (
-          <span />
-        )}
-        <div
-          data-testid={`gallery-date-${item.id}`}
-          className="flex flex-col items-end gap-0.5 text-right"
-        >
+        <div data-testid={`gallery-date-${item.id}`}
+          className="mt-auto flex items-center justify-between gap-2 border-t-2 border-dashed border-border pt-2">
           <RelativeDate
             iso={item.spotted_at || item.created_at}
             testid={`gallery-date-rel-${item.id}`}
-            className="font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground hover:text-foreground"
+            className="font-vt323 text-[12px] uppercase tracking-wider text-muted-foreground hover:text-foreground"
           />
-          {hasLoc && (
-            <span className="flex items-center gap-1 font-vt323 text-[11px] uppercase tracking-wider text-secondary">
-              <MapPin className="h-3 w-3 shrink-0" />
-              {locationText}
-            </span>
-          )}
+          <span className="flex min-w-0 items-center gap-1.5">
+            <ScannedTag item={item} testid={`gallery-scanned-${item.id}`} />
+            {hasLoc && (
+              <span className="chip !py-0.5 text-xs" data-testid={`gallery-located-${item.id}`}>
+                <MapPin className="h-3 w-3" /> {obscured ? "Approx" : "Located"}
+              </span>
+            )}
+          </span>
         </div>
       </div>
       <button

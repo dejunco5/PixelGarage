@@ -87,7 +87,8 @@ def _feed_search(q: str):
     q = (q or "").strip().replace('"', "")
     if not q:
         return None
-    return {"$text": {"$search": f'"{q}"'}}  # quoted => phrase match (avoids OR tokenization)
+    # Each word quoted => every word must match (AND), across make, model, etc. ("Dodge Viper").
+    return {"$text": {"$search": " ".join(f'"{w}"' for w in q.split()[:6])}}
 
 
 _FEED_SORTS = {

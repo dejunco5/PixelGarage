@@ -109,6 +109,15 @@ def _matches_version(rec: dict, v: dict) -> bool:
     return bool(ry) and (v.get("year_start") or 0) <= ry <= (v.get("year_end") or 9999)
 
 
+async def _spotted_by(user, make, model) -> int:
+    """How many members have a community-visible vehicle of this make + model."""
+    rows = await db.car_records.aggregate([
+        {"$match": _community_query(user, [(make, model)])},
+        {"$group": {"_id": "$user_id"}}, {"$count": "n"},
+    ], collation=_CASELESS).to_list(1)
+    return rows[0]["n"] if rows else 0
+
+
 async def _model_records(user, make, model, limit=300):
     return await db.car_records.find(
         _community_query(user, [(make, model)]),
@@ -191,6 +200,7 @@ async def get_encyclopedia_model(model_key: str, user: dict = Depends(optional_u
     return {
         "make": first["make"], "model": first["model"], "vehicle_type": first.get("vehicle_type"),
         "versions": docs,
+        "spotted_by": await _spotted_by(user, first["make"], first["model"]),
     }
 
 
@@ -288,5 +298,6 @@ async def get_encyclopedia_entry(key: str, user: dict = Depends(optional_user)):
     doc["trim"] = _display_trim(doc)
     doc.pop("trim_key", None)
     doc["variant"] = _variant(doc)
+    doc["spotted_by"] = await _spotted_by(user, doc.get("make"), doc.get("model"))
     doc["toy"] = doc["variant"] == "toy"
     return doc

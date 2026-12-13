@@ -197,8 +197,9 @@ export default function FeedPage() {
   const [sortBy, setSortBy] = useState("newest");
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  // ?q= pre-fills the search (e.g. "See all in Community" from the encyclopedia).
+  const [search, setSearch] = useState(() => searchParams.get("q") || "");
+  const [debouncedSearch, setDebouncedSearch] = useState(() => searchParams.get("q") || "");
   const reqRef = useRef(0);
   const [spotlight, setSpotlight] = useState({});
   const [followingOnly, setFollowingOnly] = useState(false);
