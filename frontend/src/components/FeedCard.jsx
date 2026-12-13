@@ -192,7 +192,7 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
               <p className="font-fredoka text-base font-semibold text-foreground">
                 {item.make} <span className="text-primary">{item.model}</span>
               </p>
-              <p className="font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">{typeLine(item) || "—"}</p>
+              <p className="font-vt323 text-[13px] uppercase tracking-wider text-secondary">{typeLine(item) || "—"}</p>
             </div>
             {(rarity || item.is_toy || item.is_fictional || spotlight?.rarest || spotlight?.top_liked) && (
               <div className="flex flex-wrap items-center gap-1.5" data-testid={`feed-pills-${item.id}`}>
@@ -227,14 +227,14 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
 
         {/* BACK */}
         <div className="card-cozy absolute inset-0 flex flex-col gap-3 overflow-y-auto p-4 [backface-visibility:hidden] [transform:rotateY(180deg)]">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">Spotted</span>
+          <p className="font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground" data-testid={`feed-spotted-${item.id}`}>
+            Spotted{" "}
             <RelativeDate
               iso={item.spotted_at || item.created_at}
               testid={`feed-date-rel-${item.id}`}
-              className="shrink-0 font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground hover:text-foreground"
+              className="text-secondary hover:text-foreground"
             />
-          </div>
+          </p>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 font-nunito text-sm" data-testid={`feed-details-${item.id}`}>
             {[["Colour", colorLivery], ["Trim", trimText], ["Generation", item.generation], ["Year", item.year], ["Place", hasLoc ? placeText : null]]
               .filter(([, v]) => v)

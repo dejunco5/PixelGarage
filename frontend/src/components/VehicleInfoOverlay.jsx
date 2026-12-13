@@ -14,6 +14,7 @@ import api, { mediaUrl } from "@/lib/api";
 import { vehicleFilename } from "@/lib/download";
 import ShareImageButton from "@/components/ShareImageButton";
 import ScanPhotoButton from "@/components/ScanPhotoButton";
+import ArtStyleTag from "@/components/ArtStyleTag";
 import ScannedTag from "@/components/ScannedTag";
 import RelativeDate from "@/components/RelativeDate";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
@@ -331,10 +332,70 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
       </button>
 
       <div className="mx-auto max-w-3xl px-5 pb-10 pt-10 sm:px-8">
+        {/* Media */}
+        <div className="mt-6">
+        {/* Image (full, nothing cut off) */}
+        <div className="relative flex items-center justify-center rounded-2xl border-2 border-border bg-muted p-2">
+          <img
+            key={`${index}-${mode}`}
+            src={src}
+            alt={`${item.make} ${item.model}`}
+            data-testid="info-image"
+            className={`max-h-[62vh] w-auto max-w-full rounded-xl object-contain ${flipCls}`}
+          />
+          {mode === "sprite" && hasSprite && <SpriteVignette className="rounded-2xl" testid="info-vignette" />}
+          {mode === "sprite" && <ArtStyleTag item={item} testid="info-art-style" className="absolute bottom-4 left-4" />}
+          {hasSprite && (
+            <div className="absolute left-4 top-4">
+              <CardMediaToggle mode={mode} setMode={setMode} testid="info-toggle" />
+            </div>
+          )}
+        </div>
+
+        {item.scanned === false && !isGuest && onRecordScanned && item.original_image && (
+          <div className="mt-3"><ScanPhotoButton key={item.id} item={item} onScanned={onRecordScanned} /></div>
+        )}
+
+        {!isGuest && (item.original_image || hasSprite) && (
+          <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="info-save-row">
+            {canRender && (
+              <button
+                type="button"
+                data-testid="info-render-open-btn"
+                onClick={() => setRenderOpen(true)}
+                className="btn-pill-cozy gap-2 border-primary bg-primary px-4 py-2 text-sm text-primary-foreground hover:bg-primary/90"
+              >
+                <Wand2 className="h-4 w-4" /> Render artwork
+              </button>
+            )}
+            {hasSprite && !isGuest && (
+              <ShareSpriteButton
+                recordId={item.id}
+                make={item.make}
+                model={item.model}
+                label="Share artwork"
+                testid="info-share-btn"
+              />
+            )}
+            {!isGuest && item.original_image && (
+              <ShareImageButton
+                src={mediaUrl(item.original_image)}
+                filename={vehicleFilename(item, "photo", "jpg")}
+                label="Share photo"
+                testid="info-share-photo-btn"
+              />
+            )}
+          </div>
+        )}
+
+        {!isGuest && <FirstUseTip id="vehicle_info" {...TIPS.vehicle_info} className="mt-4" />}
+
+        </div>
+
         {/* Make / model */}
         <h1
           data-testid="info-title"
-          className="mt-6 font-fredoka text-4xl font-bold tracking-tight text-foreground sm:text-5xl"
+          className="mt-8 font-fredoka text-4xl font-bold tracking-tight text-foreground sm:text-5xl"
         >
           {item.make} <span className="text-primary">{item.model}</span>
         </h1>
@@ -412,65 +473,6 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
             )}
           </div>
         )}
-
-        {/* Media */}
-        <div className="mt-6">
-        {/* Image (full, nothing cut off) */}
-        <div className="relative flex items-center justify-center rounded-2xl border-2 border-border bg-muted p-2">
-          <img
-            key={`${index}-${mode}`}
-            src={src}
-            alt={`${item.make} ${item.model}`}
-            data-testid="info-image"
-            className={`max-h-[62vh] w-auto max-w-full rounded-xl object-contain ${flipCls}`}
-          />
-          {mode === "sprite" && hasSprite && <SpriteVignette className="rounded-2xl" testid="info-vignette" />}
-          {hasSprite && (
-            <div className="absolute left-4 top-4">
-              <CardMediaToggle mode={mode} setMode={setMode} testid="info-toggle" />
-            </div>
-          )}
-        </div>
-
-        {item.scanned === false && !isGuest && onRecordScanned && item.original_image && (
-          <div className="mt-3"><ScanPhotoButton key={item.id} item={item} onScanned={onRecordScanned} /></div>
-        )}
-
-        {!isGuest && (item.original_image || hasSprite) && (
-          <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="info-save-row">
-            {canRender && (
-              <button
-                type="button"
-                data-testid="info-render-open-btn"
-                onClick={() => setRenderOpen(true)}
-                className="btn-pill-cozy gap-2 border-primary bg-primary px-4 py-2 text-sm text-primary-foreground hover:bg-primary/90"
-              >
-                <Wand2 className="h-4 w-4" /> Render artwork
-              </button>
-            )}
-            {hasSprite && !isGuest && (
-              <ShareSpriteButton
-                recordId={item.id}
-                make={item.make}
-                model={item.model}
-                label="Share artwork"
-                testid="info-share-btn"
-              />
-            )}
-            {!isGuest && item.original_image && (
-              <ShareImageButton
-                src={mediaUrl(item.original_image)}
-                filename={vehicleFilename(item, "photo", "jpg")}
-                label="Share photo"
-                testid="info-share-photo-btn"
-              />
-            )}
-          </div>
-        )}
-
-        {!isGuest && <FirstUseTip id="vehicle_info" {...TIPS.vehicle_info} className="mt-4" />}
-
-        </div>
 
         {isGuest && (
           <SignUpNudge
@@ -786,11 +788,9 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
                   closeNow();
                 }
               }}
-              title="Remove from garage"
-              aria-label="Remove from garage"
-              className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-destructive hover:text-destructive-foreground active:translate-y-1 active:border-b-2"
+              className="btn-danger-cozy flex items-center gap-1.5 px-4 py-2 text-sm"
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="h-4 w-4" /> Delete
             </button>
           )}
         </div>

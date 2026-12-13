@@ -196,6 +196,15 @@ def _apply_precision(loc: dict) -> dict:
             "address": loc.get("address"), "precision": "exact"}
 
 
+async def _public_location(loc: dict) -> dict:
+    """Approx events publish an area name, never the venue or street the host searched."""
+    out = _apply_precision(loc)
+    if out["precision"] == "obscured":
+        from routes.geo import area_label
+        out["name"] = await area_label(out["lat"], out["lng"])
+    return out
+
+
 def _require_address(loc: dict):
     """Guests need a real address to find an Exact-location meet, not just a dropped pin
     (Approx events deliberately publish only the area)."""
@@ -252,7 +261,7 @@ async def create_event(req: EventCreate, user: dict = Depends(current_user)):
         "title": ev_title,
         "description": ev_desc,
         "type": req.type,
-        "location": _apply_precision(req.location.model_dump()),
+        "location": await _public_location(req.location.model_dump()),
         "event_tz": _event_tz(req.location.lat, req.location.lng),
         "start_at": start_iso,
         "end_at": end_iso,
@@ -382,9 +391,9 @@ async def update_event(event_id: str, req: EventUpdate, user: dict = Depends(cur
         if (new_loc.get("precision") == "obscured" and old_loc.get("precision") == "obscured"
                 and new_loc.get("lat") == old_loc.get("lat") and new_loc.get("lng") == old_loc.get("lng")):
             # Unmoved Approx pin: its coords are already fuzzed, so don't offset them again.
-            updates["location"] = {**new_loc, "address": None}
+            updates["location"] = {**new_loc, "address": None, "name": old_loc.get("name")}
         else:
-            updates["location"] = _apply_precision(new_loc)
+            updates["location"] = await _public_location(new_loc)
         updates["event_tz"] = _event_tz(req.location.lat, req.location.lng)
     for f in ("title", "description", "type", "url", "cover_image", "visibility"):
         if f in data:

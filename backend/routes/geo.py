@@ -86,3 +86,25 @@ async def search(
         return []
     _set_cached(key, data)
     return data
+
+
+async def area_label(lat: float, lng: float) -> str:
+    """Neighbourhood/town name for an approximate spot — never a venue or street."""
+    key = f"a:{round(lat, 3)},{round(lng, 3)}"
+    cached = _get_cached(key)
+    if cached is not None:
+        return cached
+    try:
+        async with httpx.AsyncClient(timeout=8) as c:
+            r = await c.get(f"{NOMINATIM}/reverse", headers=HEADERS,
+                            params={"format": "jsonv2", "lat": lat, "lon": lng, "zoom": 14, "addressdetails": 1})
+            a = (r.json() or {}).get("address") or {}
+    except Exception:
+        a = {}
+    area = next((a[k] for k in ("neighbourhood", "suburb", "quarter", "village", "town", "city_district", "city", "county") if a.get(k)), None)
+    city = next((a[k] for k in ("city", "town", "village") if a.get(k)), None)
+    if not (area or city):
+        return "Approximate area"  # lookup failed — safe label, not cached so a retry can do better
+    label = f"{area}, {city}" if area and city and area != city else (area or city)
+    _set_cached(key, label)
+    return label

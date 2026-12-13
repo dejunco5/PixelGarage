@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Car, Lock, MapPinned, Trash2,
+  Car, Lock, MapPinned,
 } from "lucide-react";
 import RoutePreview from "@/components/RoutePreview";
 import ReactionBar from "@/components/ReactionBar";
@@ -11,16 +11,14 @@ import {
   formatDistance, formatDuration, formatTemp, weatherIcon,
 } from "@/lib/routeUtils";
 import RelativeDate from "@/components/RelativeDate";
-import { useConfirm } from "@/context/ConfirmContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
 
 // Non-flipping route card. The whole card opens the route detail (bottom drawer
 // on mobile, full page on larger viewports). The front shows the OSM minimap
 // plus route stats, date and weather. In the Global Feed (showDriver) it also
 // shows the driver.
-export default function RouteCard({ r, showDriver = false, showReactions = false, origin, hint = false, onDelete }) {
+export default function RouteCard({ r, showDriver = false, showReactions = false, origin, hint = false }) {
   const navigate = useNavigate();
-  const confirm = useConfirm();
   const { openRoute } = useRouteDrawer();
   const [tilt, setTilt] = useState(hint);
   const WeatherIcon = weatherIcon(r.weather?.icon);
@@ -56,28 +54,10 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
       <div className="flex flex-1 flex-col gap-2 p-3">
         <div className="flex items-start gap-2">
           <p className="min-w-0 flex-1 truncate font-fredoka text-base font-semibold text-foreground">{r.name}</p>
-          {onDelete && (
-            <button
-              data-testid={`route-delete-${r.id}`}
-              onClick={async (e) => {
-                e.stopPropagation();
-                const ok = await confirm({
-                  title: "Delete this route?",
-                  description: `“${r.name}” will be permanently deleted. This can't be undone.`,
-                  confirmText: "Delete",
-                });
-                if (ok) onDelete(r.id);
-              }}
-              title="Delete route"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 border-b-4 border-border bg-card text-foreground transition-all duration-150 hover:bg-destructive hover:text-destructive-foreground active:translate-y-1 active:border-b-2"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </button>
-          )}
         </div>
 
         <p className="flex flex-wrap items-center gap-x-1.5 font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground" data-testid={`route-summary-${r.id}`}>
-          <span className="text-foreground">{formatDistance(r.distance_km)}</span>
+          <span className="text-secondary">{formatDistance(r.distance_km)}</span>
           {r.duration_sec != null && <span>· {formatDuration(r.duration_sec)}</span>}
           <span>·</span>
           <RelativeDate iso={r.driven_at || r.created_at} dateOnly testid={`route-date-${r.id}`} className="hover:text-foreground" />

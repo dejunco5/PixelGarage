@@ -285,6 +285,9 @@ export default function EventFormFields({ event, onSaved }) {
             {precision === "exact" && address && (
               <span data-testid="event-location-address" className="pl-4 font-nunito text-xs text-muted-foreground">{address}</span>
             )}
+            {precision === "obscured" && (
+              <span data-testid="event-location-approx-hint" className="pl-4 font-nunito text-xs text-muted-foreground">Guests will only see the nearby area, not this place name.</span>
+            )}
           </div>
         )}
 

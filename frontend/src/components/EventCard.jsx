@@ -16,9 +16,9 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
       <div className="flex flex-1 flex-col gap-2 p-3">
         <p className="font-fredoka text-base font-semibold leading-tight text-foreground">{event.title}</p>
         <p className="flex flex-wrap items-center gap-x-1.5 font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground" data-testid={`event-summary-${event.id}`}>
-          <span className="text-foreground">{eventDateBadge(start, event.event_tz)}</span>
+          <span className="text-secondary">{eventDateBadge(start, event.event_tz)}</span>
           <span>· {eventTime(start, event.event_tz)}</span>
-          <span className="inline-flex items-center gap-1">· <TypeIcon className="h-3.5 w-3.5" style={{ color: "hsl(var(--event-pin))" }} /> {event.type}</span>
+          <span className="inline-flex items-center gap-1">· <TypeIcon className="h-3.5 w-3.5 text-primary" /> {event.type}</span>
         </p>
         {(past || event.is_happening || event.is_recurring || event.visibility === "private") && (
           <div className="flex flex-wrap items-center gap-1.5" data-testid={`event-pills-${event.id}`}>

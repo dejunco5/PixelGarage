@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Trash2, MapPin, Key, Lock } from "lucide-react";
+import { MapPin, Key, Lock } from "lucide-react";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import useFlipClass from "@/lib/useFlipClass";
 import SpriteVignette from "@/components/SpriteVignette";
@@ -10,15 +10,11 @@ import KindPills from "@/components/KindPills";
 import { tierFromScore } from "@/lib/rarity";
 import RelativeDate from "@/components/RelativeDate";
 import { useSettings } from "@/context/SettingsContext";
-import { useAuth } from "@/context/AuthContext";
-import { useConfirm } from "@/context/ConfirmContext";
 import { mediaUrl } from "@/lib/api";
 import { typeLine } from "@/lib/kind";
 
-function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
+function GalleryCard({ item, onOpen, hint = false, spotlight }) {
   const { settings } = useSettings();
-  const { user } = useAuth();
-  const confirm = useConfirm();
   const hasSprite = Boolean(item.sprite_image);
   const [mode, setMode] = useState(
     hasSprite && settings.defaultMedia === "sprite" ? "sprite" : "photo"
@@ -72,7 +68,7 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
           <p className="font-fredoka text-base font-semibold text-foreground">
             {item.make} <span className="text-primary">{item.model}</span>
           </p>
-          <p className="font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">{typeLine(item) || "—"}</p>
+          <p className="font-vt323 text-[13px] uppercase tracking-wider text-secondary">{typeLine(item) || "—"}</p>
         </div>
         {(rarity || item.is_toy || item.is_fictional || item.owned || isPrivate || spotlight?.rarest || spotlight?.top_liked) && (
           <div className="flex flex-wrap items-center gap-1.5" data-testid={`gallery-pills-${item.id}`}>
@@ -116,29 +112,11 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
           </span>
         </div>
       </div>
-      <button
-        data-testid={`delete-${item.id}`}
-        onClick={async (e) => {
-          e.stopPropagation();
-          const ok = await confirm({
-            title: "Remove this vehicle?",
-            description: `${item.make} ${item.model} will be removed from your garage. This can't be undone.`,
-            confirmText: "Remove",
-          });
-          if (ok) onDelete(item.id);
-        }}
-        title="Remove from garage"
-        className={`absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-xl border-2 border-b-4 border-border bg-card/90 text-foreground backdrop-blur-sm transition-all duration-150 hover:bg-destructive hover:text-destructive-foreground active:translate-y-1 active:border-b-2 ${
-          user?.is_guest ? "hidden" : ""
-        }`}
-      >
-        <Trash2 className="h-3.5 w-3.5" />
-      </button>
     </div>
   );
 }
 
-export default function Gallery({ items, onDelete, onOpen, hintFirst = false, spotlight = {} }) {
+export default function Gallery({ items, onOpen, hintFirst = false, spotlight = {} }) {
   return (
     <div
       data-testid="gallery-grid"
@@ -148,7 +126,6 @@ export default function Gallery({ items, onDelete, onOpen, hintFirst = false, sp
         <GalleryCard
           key={item.id}
           item={item}
-          onDelete={onDelete}
           onOpen={onOpen}
           hint={hintFirst && i === 0}
           spotlight={spotlight[item.id]}

@@ -137,13 +137,13 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
   return (
     <div data-testid="event-detail" className="overflow-hidden rounded-2xl border-[3px] border-foreground/15 bg-card shadow-[4px_4px_0_0_hsl(var(--foreground)/0.1)]">
       <div className="flex items-center gap-2 border-b-2 border-foreground/10 bg-muted/40 px-5 py-2.5">
-        {(() => { const TypeIcon = eventTypeIcon(ev.type); return <TypeIcon className="h-4 w-4" style={{ color: "hsl(var(--event-pin))" }} />; })()}
-        <span className="font-vt323 text-[13px] uppercase tracking-[0.15em]" style={{ color: "hsl(var(--event-pin))" }}>{ev.type}</span>
+        {(() => { const TypeIcon = eventTypeIcon(ev.type); return <TypeIcon className="h-4 w-4 text-primary" />; })()}
+        <span className="font-vt323 text-[13px] uppercase tracking-[0.15em] text-secondary">{ev.type}</span>
         {ev.is_past && <span className="ml-auto rounded-full border border-border bg-muted px-2 py-0.5 font-vt323 text-[10px] uppercase tracking-widest text-muted-foreground">Ended</span>}
       </div>
 
       <div className="p-5">
-        <h1 className="font-fredoka text-2xl font-bold text-foreground">{ev.title}</h1>
+        <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">{ev.title}</h1>
 
         <div className="mt-3 space-y-2 font-nunito text-sm text-foreground/85">
           <p className="flex items-center gap-2"><Calendar className="h-4 w-4 text-primary" /> {eventWhenLong(eventStart(ev), eventEnd(ev), ev.event_tz)}</p>
