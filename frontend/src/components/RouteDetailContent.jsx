@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Loader2, Trash2, Flame,
-  Globe, Lock, User, Radio, MousePointerClick, Upload, Navigation, Download, MapPinned, PenLine, Flag, Tag,
+  Globe, Lock, User, Radio, MousePointerClick, Upload, Navigation, Download, MapPinned, PenLine, Flag, Tag, Ruler, Clock,
 } from "lucide-react";
 import api, { mediaUrl, moderationReject } from "@/lib/api";
 import { FRAME_CLASS } from "@/lib/frames";
@@ -18,6 +18,7 @@ import ShareMenu from "@/components/ShareMenu";
 import ReportDialog from "@/components/ReportDialog";
 import RelativeDate from "@/components/RelativeDate";
 import { FieldError } from "@/components/FieldError";
+import { formatDistance, formatDuration, formatTemp, weatherIcon } from "@/lib/routeUtils";
 import VisibilityPicker, { VEHICLE_VISIBILITY_HINTS } from "@/components/VisibilityPicker";
 
 // Owner toggles Private ↔ Public (Private = hidden from feeds, shareable by link).
@@ -243,6 +244,24 @@ ${trkpts}
             <span className="flex items-center gap-1 rounded-full border-2 border-border bg-muted px-2 py-0.5 font-fredoka text-[11px] font-semibold text-muted-foreground">
               <src.Icon className="h-3 w-3" /> {src.label}
             </span>
+            {route.distance_km != null && (
+              <span data-testid="route-detail-distance" className="flex items-center gap-1 rounded-full border-2 border-border bg-muted px-2 py-0.5 font-fredoka text-[11px] font-semibold text-muted-foreground">
+                <Ruler className="h-3 w-3" /> {formatDistance(route.distance_km)}
+              </span>
+            )}
+            {route.duration_sec != null && (
+              <span data-testid="route-detail-duration" className="flex items-center gap-1 rounded-full border-2 border-border bg-muted px-2 py-0.5 font-fredoka text-[11px] font-semibold text-muted-foreground">
+                <Clock className="h-3 w-3" /> {formatDuration(route.duration_sec)}
+              </span>
+            )}
+            {route.weather?.temp_c != null && (() => {
+              const W = weatherIcon(route.weather.icon);
+              return (
+                <span data-testid="route-detail-weather" className="flex items-center gap-1 rounded-full border-2 border-border bg-muted px-2 py-0.5 font-fredoka text-[11px] font-semibold text-muted-foreground">
+                  <W className="h-3 w-3" /> {formatTemp(route.weather.temp_c)}{route.weather.label ? ` · ${route.weather.label}` : ""}
+                </span>
+              );
+            })()}
             {route.trending_rank && (
               <button
                 type="button"
