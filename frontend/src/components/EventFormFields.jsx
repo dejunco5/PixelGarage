@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { toast } from "sonner";
-import { Loader2, MapPin, X, Search, MapPinned, Crosshair } from "lucide-react";
+import { Loader2, MapPin, X, Search, MapPinned, Crosshair, LocateFixed } from "lucide-react";
 import api, { formatApiError, moderationReject } from "@/lib/api";
 import { placeLabelFromAddress } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
@@ -89,6 +89,28 @@ export default function EventFormFields({ event, onSaved }) {
   const onPinMove = (lat, lng) => {
     setLoc((l) => ({ name: l?.name || "Dropped pin", lat, lng }));
     reverseFill(lat, lng);
+  };
+
+  const [locating, setLocating] = useState(false);
+  const useMyLocation = () => {
+    if (!navigator.geolocation) return toast.error("Location isn't supported on this device. Search or drop a pin instead.");
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude: lat, longitude: lng } = pos.coords;
+        setLocating(false);
+        clearErr("location");
+        setLoc({ name: "My location", lat, lng });
+        setShowMap(true);
+        setFlyToken((t) => t + 1);
+        reverseFill(lat, lng);
+      },
+      () => {
+        setLocating(false);
+        toast.error("Couldn't get your location. Check location permission, or search / drop a pin instead.");
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
   };
 
   const openMap = () => {
@@ -184,12 +206,18 @@ export default function EventFormFields({ event, onSaved }) {
         </div>
         <FieldError testid="event-location-error" message={fieldErrors.location} appeal={{ field: "location", text: loc?.name || locQuery, context: "Event location" }} />
 
-        {!showMap && !loc && (
-          <button type="button" data-testid="event-open-map" onClick={openMap}
-            className="btn-ghost-cozy flex w-fit items-center gap-1.5 px-3 py-1.5 text-xs">
-            <MapPinned className="h-3.5 w-3.5" /> Or drop a pin on the map
+        <div className="flex flex-wrap gap-2">
+          <button type="button" data-testid="event-use-my-location" onClick={useMyLocation} disabled={locating}
+            className="btn-ghost-cozy flex w-fit items-center gap-1.5 px-3 py-1.5 text-xs disabled:opacity-60">
+            {locating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LocateFixed className="h-3.5 w-3.5" />} Use my location
           </button>
-        )}
+          {!showMap && !loc && (
+            <button type="button" data-testid="event-open-map" onClick={openMap}
+              className="btn-ghost-cozy flex w-fit items-center gap-1.5 px-3 py-1.5 text-xs">
+              <MapPinned className="h-3.5 w-3.5" /> Or drop a pin on the map
+            </button>
+          )}
+        </div>
 
         {(showMap || loc) && (
           <div className="mt-1 flex flex-col gap-1.5">
