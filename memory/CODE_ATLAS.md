@@ -169,9 +169,13 @@ App (guests get a read-only demo session): `/home`, `/capture` (`/scan`), `/gara
 | Onboarding tours | `components/WelcomeTour.jsx` (members, shown while `user.onboarded === false`), `components/DemoTour.jsx` (guests, localStorage `pg-demo-tour-seen`); replay via `lib/tours.js` `replayTour()` from Support |
 | Encyclopedia grouping & media | List groups by model (`_MODEL_FIELDS`/`_BY_MODEL` in `routes/encyclopedia.py`); model page `pages/EncyclopediaModelPage.jsx`; images = newest community artwork else photo (`_representative_images`, `_version_images`, `_matches_version`, feed visibility via `known_filter`); carousel `components/EncyclopediaMediaCarousel.jsx` + `GET /api/encyclopedia/models/{model_key}/media` |
 | First-use guides | `components/FirstUseTip.jsx` + copy `lib/tips.js`; per-account `users.tips_seen`, `POST /api/auth/tips/{id}/seen` (allow-list `FIRST_USE_TIPS` in `routes/auth.py`); placed in ScanPage (scan), ResultView (scan_result), RenderStep, RouteRecordPage picker, MapPage, VehicleInfoOverlay, EventCreatePage |
-| Rarity filter (Garage + Community feed) | `rarity` multi-select param in `core/filters.py` (`rarity_cond`, score ranges from `services/rarity.py` `TIER_RANGES`, diecast excluded); counts `GET /api/garage/rarity-counts`, `GET /api/feed/rarity-counts` (`TIER_EXPR`); UI section `lib/rarityFilter.js` `raritySections` (only tiers with vehicles) |
+| Rarity filter (Garage + Community feed) | `rarity` multi-select param in `core/filters.py` (`rarity_cond`, score ranges from `services/rarity.py` `TIER_RANGES`; toys use their toy rarity); counts `GET /api/garage/rarity-counts`, `GET /api/feed/rarity-counts` (`TIER_EXPR`); UI section `lib/rarityFilter.js` `raritySections` (only tiers with vehicles) |
 | Rarity guide | `components/RarityLadder.jsx` (levels from `lib/rarity.js` `RARITY_LADDER`): in the pill popover ("See all levels", highlights the vehicle's level, links to `/support#rarity`) and the Support page "How rarity works" section |
 | Rarity pill + details popover | `components/RarityBadge.jsx` (whole pill is the tap target; used by ResultView, VehicleInfoOverlay, Gallery, RarestFindCard, CommunityPanel) |
+| Toy / Fictional labels | `services/vehicle_types.py` (`looks_toy`, `kind_of`, `REAL_ONLY`), `badges.py` `_SUBTYPES` / `_toy_rarity_badges`, `core/filters.py` `kind_cond` + `KIND_COUNTS_GROUP`, `/api/garage/kind-counts`, `/api/feed/kind-counts`, `routes/encyclopedia.py` `_variant`, migration `server.py` `_migrate_diecast_type`; frontend `lib/kind.js`, `components/KindPills.jsx` |
+| Vehicle types (15 true types; Aircraft = planes, helicopters, drones, balloons, gliders) | `services/vehicle_types.py` `CANONICAL_TYPES` + `normalize_vehicle_type`; recognition rules in `services/ai.py` `recognize_car`; frontend `lib/vehicleTypes.js`; type badges `badges.py` `_TYPES` (Master of All Machines = all 15) |
+| Visibility (Public / Private; Private = hidden from listings, link still works) | `core/feeds.py` `known_filter(listed=)` / `route_filter(listed=)` + `HIDDEN_VISIBILITY`; vehicles `PUT /api/garage/{id}/visibility`, Garage filter `vis` + `/api/garage/visibility-counts`; events `visibility` in `routes/events.py`; Private profile umbrella = `owner_private` on records/routes (set in `routes/profile.py` settings, collect, route save; startup backfill); routes hide a Private attached vehicle via `vehicle_private` (`routes/trips.py` `_hide_private_vehicle`); UI `components/VisibilityPicker.jsx` |
+| Scan result corrections + Collect | `ResultView.jsx` edit form (type, toy/fictional toggles) → `PATCH /api/garage/{id}/details` or collect body; label change re-rates rarity via `services/ai.py` `rate_rarity` (`routes/garage.py` `_type_and_kind_edits`/`_rerate`, member's Gemini key; failure clears + `rarity_rerate_failed`); `components/CollectConfirmDialog.jsx` (details lock in on Collect) |
 | Garage vehicle info screen (single vehicle, no prev/next) | `components/VehicleInfoOverlay.jsx` + `hooks/useOverlayMotion.js` (zoom from tapped card, swipe down to close); compact "Render artwork" button opens `components/RenderSheet.jsx` (wraps the post-scan `RenderStep` in draft mode: Regenerate / Cancel / Save; Back/Escape discard; endpoints in `lib/spriteUrls.js`) |
 
 ### 3.4 Testing
@@ -195,11 +199,11 @@ Indexes are declared in `server.py` startup. Collections in use (2026-12-12):
 `security_settings`, `blocked_ips`, `ai_rate_events`, `geo_rate_events`,
 `support_rate_events`, `forgot_pw_rate_events`, `resend_verify_rate_events`,
 `ops_events`, `integration_health_state`, `dep_vuln_seen`, `dep_report_state`,
-`launch_checklist` (unused since 2026-12-12), `spotlight_state`, `whats_new`.
+`launch_checklist` (unused since 2026-12-12), `spotlight_state`, `whats_new`, `app_meta`.
 
 Notable fields: `car_records.spot_sort_at` (spotted_at else created_at; set by CarRecord validator, backfilled at startup; drives the Newest/Oldest spotted sorts), `car_records.art_style`, `sprite_image`, `sprite_prev`/`art_style_prev`
 (during a redraw), 2dsphere `geo` + text index; `users.avatar_frame`,
-`users.technical_looks_used`; `car_records.sprite_draft`/`art_style_draft`/`draft_*` (unsaved garage render, owner-only).
+`users.technical_looks_used`; `car_records.is_toy`/`is_fictional`/`visibility`/`owner_private`, `routes.owner_private`/`vehicle_private`, `events.visibility`, `app_meta` (What's New publish lock); `car_records.sprite_draft`/`art_style_draft`/`draft_*` (unsaved garage render, owner-only).
 
 ---
 
@@ -236,4 +240,3 @@ Notable fields: `car_records.spot_sort_at` (spotted_at else created_at; set by C
 - [REDIS_SETUP.md](REDIS_SETUP.md) — Redis runbook.
 - `README.md` (repo root) — overview + local setup.
 
-| Toy / Fictional labels | `services/vehicle_types.py` (`looks_toy`, `kind_of`, `REAL_ONLY`), `badges.py` `_SUBTYPES` / `_toy_rarity_badges`, `core/filters.py` `kind_cond` + `KIND_COUNTS_GROUP`, `/api/garage/kind-counts`, `/api/feed/kind-counts`, `routes/encyclopedia.py` `_variant`, migration `server.py` `_migrate_diecast_type`; frontend `lib/kind.js`, `components/KindPills.jsx` |

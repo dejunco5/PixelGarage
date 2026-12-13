@@ -5,6 +5,11 @@ vehicles, AI identifies them, and each spot becomes a collectible artwork in one
 many art styles (including the Technical family: Blueprint, Technical Cutaway,
 Exploded View, X-Ray View, Patent Drawing). Members build a garage, earn badges and
 quests, share to the community feed, record driving routes and join meetups.
+Vehicles are filed under 15 real types (Car through Spacecraft); toys and fictional
+vehicles are labels on top of a real type, with their own badges and rarity. Vehicles,
+routes and events are Public or Private (Private = hidden from the community, open by
+link); a private profile lists everything as Private. Collecting a vehicle locks in its
+details.
 Admins publish release notes on the What's New page (`/whats-new`). AI drafts them
 from `memory/CHANGELOG.md`, so add an entry there for every change members can see.
 

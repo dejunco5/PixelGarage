@@ -40,6 +40,7 @@ export default function ScanPage() {
   const [owned, setOwned] = useState(false);
   const [visibility, setVisibility] = useState("public");
   const [confirmCollect, setConfirmCollect] = useState(false);
+  const [savingDetails, setSavingDetails] = useState(false);
   const [notes, setNotes] = useState("");
   const [traits, setTraits] = useState([]);
   const [collectErrors, setCollectErrors] = useState({});
@@ -263,18 +264,24 @@ export default function ScanPage() {
   const handleGoRender = async () => {
     // Persist any detail corrections to the draft record first so the render
     // reflects them, then advance to the render step.
+    if (savingDetails) return; // one save (and one AI re-rating) at a time
     if (!user?.is_guest && result?.id && Object.keys(detailEdits).length) {
+      const sent = detailEdits;
+      setSavingDetails(true);
       try {
-        const { data } = await api.patch(`/garage/${result.id}/details`, detailEdits);
+        const { data } = await api.patch(`/garage/${result.id}/details`, sent);
         const { status: _s, rarity_rerate_failed: rerateFailed, ...saved } = data || {};
         setResult((r) => (r ? { ...r, ...saved } : r)); // e.g. the re-rated rarity
-        setDetailEdits({});
+        // Keep anything edited while the save was in flight.
+        setDetailEdits((cur) => Object.fromEntries(Object.entries(cur).filter(([k, v]) => sent[k] !== v)));
         if (rerateFailed) toast.warning(RERATE_FAILED_MSG);
       } catch (err) {
         // Don't spend a render on the uncorrected vehicle.
         const d = err?.response?.data?.detail;
         toast.error((typeof d === "string" ? d : d?.message) || "Couldn't save your changes. Please try again.");
         return;
+      } finally {
+        setSavingDetails(false);
       }
     }
     setResultStep("render");
@@ -282,7 +289,7 @@ export default function ScanPage() {
   };
 
   const handleCollect = async (thenScan = false) => {
-    if (!result?.id || collecting) return;
+    if (!result?.id || collecting || savingDetails) return;
     const detected = (result.vehicle_type || "").toLowerCase();
     if (["", "none", "unknown", "n/a"].includes(detected)) {
       toast.error("No vehicle to collect. Try scanning again.");
@@ -385,6 +392,7 @@ export default function ScanPage() {
           result={result}
           step={resultStep}
           collecting={collecting}
+          savingDetails={savingDetails}
           owned={owned}
           setOwned={setOwned}
           visibility={visibility}

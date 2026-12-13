@@ -44,6 +44,7 @@ const CELEBRATED_TIERS = { epic: "an", legendary: "a", mythic: "a" };
 export default function ResultView({
   result,
   collecting,
+  savingDetails = false,
   owned,
   setOwned,
   visibility,
@@ -151,7 +152,7 @@ export default function ResultView({
                   <button
                     data-testid="go-render-btn"
                     onClick={onGoRender}
-                    disabled={collecting}
+                    disabled={collecting || savingDetails}
                     className="btn-primary-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-60"
                   >
                     <Wand2 className="h-4 w-4" /> Render artwork →
@@ -160,7 +161,7 @@ export default function ResultView({
                 <button
                   data-testid="collect-btn"
                   onClick={onCollect}
-                  disabled={collecting}
+                  disabled={collecting || savingDetails}
                   className="btn-secondary-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-60"
                 >
                   {collecting ? (
@@ -176,7 +177,7 @@ export default function ResultView({
           <button
             data-testid="scan-again-btn"
             onClick={onScanAgain}
-            disabled={collecting}
+            disabled={collecting || savingDetails}
             className="btn-ghost-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-50"
           >
             <RotateCcw className="h-4 w-4" /> Scan Again
@@ -185,7 +186,7 @@ export default function ResultView({
             <button
               data-testid="abandon-btn"
               onClick={onAbandon}
-              disabled={collecting}
+              disabled={collecting || savingDetails}
               title="Discard this scan and all your choices, and start over"
               className="btn-danger-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-50"
             >
