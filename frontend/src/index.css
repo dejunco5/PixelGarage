@@ -957,6 +957,9 @@ html[data-theme="toybox"] body::after {
     .btn-ghost-cozy {
         @apply rounded-xl border-2 border-b-4 border-border bg-card font-fredoka font-semibold tracking-wide text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2;
     }
+    .btn-secondary-cozy {
+        @apply rounded-xl border-2 border-b-4 border-secondary/70 bg-secondary font-fredoka font-semibold tracking-wide text-secondary-foreground transition-transform duration-150 hover:brightness-105 active:translate-y-1 active:border-b-2;
+    }
     /* Destructive actions (delete, remove, stop). Callers add padding + text size. */
     .btn-danger-cozy {
         @apply rounded-xl border-2 border-b-4 border-destructive/70 bg-destructive font-fredoka font-semibold tracking-wide text-destructive-foreground transition-transform duration-150 hover:brightness-105 active:translate-y-1 active:border-b-2;

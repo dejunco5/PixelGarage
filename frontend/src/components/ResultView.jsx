@@ -145,7 +145,7 @@ export default function ResultView({
                     data-testid="go-render-btn"
                     onClick={onGoRender}
                     disabled={collecting}
-                    className="btn-ghost-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-60"
+                    className="btn-primary-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-60"
                   >
                     <Wand2 className="h-4 w-4" /> Render artwork →
                   </button>
@@ -154,7 +154,7 @@ export default function ResultView({
                   data-testid="collect-btn"
                   onClick={onCollect}
                   disabled={collecting}
-                  className="btn-ghost-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-60"
+                  className="btn-secondary-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-60"
                 >
                   {collecting ? (
                     <Loader2 className="h-4 w-4 animate-spin" />

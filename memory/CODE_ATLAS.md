@@ -220,7 +220,7 @@ Notable fields: `car_records.spot_sort_at` (spotted_at else created_at; set by C
 - Guest writes are blocked in `demo_readonly` middleware; only `_GUEST_WRITE_ALLOW` bypasses it.
 - CSRF double-submit applies to cookie-authenticated requests.
 - Ownership: garage/route/event writes filter by `user_id`/`creator_id` (admins may moderate events/routes).
-- Buttons: always the standard classes in `frontend/src/index.css` — `btn-primary-cozy` / `btn-ghost-cozy` for main actions, `btn-danger-cozy` for delete/remove/stop, `btn-toggle-cozy` (+`is-on`) for on/off toggles, `btn-pill-cozy` for compact inline ones; same tier + size within a row. No custom button styling without owner approval (PRD "BUTTON STYLE").
+- Buttons: always the standard classes in `frontend/src/index.css` — `btn-primary-cozy` / `btn-ghost-cozy` for main actions, `btn-secondary-cozy` (theme secondary colour, owner-approved spots only), `btn-danger-cozy` for delete/remove/stop, `btn-toggle-cozy` (+`is-on`) for on/off toggles, `btn-pill-cozy` for compact inline ones; same tier + size within a row. No custom button styling without owner approval (PRD "BUTTON STYLE").
 - Image prompts: never name unwanted objects ("no roll cage" primes one); Technical looks use `GARAGE_SCRIPT` glyph tags, never real or fictional alphabets.
 - Security posture: [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md) for anything touching auth, uploads or admin.
 
