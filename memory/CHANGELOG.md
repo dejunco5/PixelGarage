@@ -3567,3 +3567,4 @@ Mirrored the scan progress screen for the render flow, with steps that show/hide
 - 2026-12-13: Vehicle info opens as a bottom drawer on phones (≤767px: handle, dim backdrop tap/swipe-down to close; desktop unchanged). Route info: separate Vibes (own Save vibes button, shown only when changed) and Notes (Save notes) sections, matching vehicles; both use PUT /routes/{id}/notes sending the saved value of the other field.
 - 2026-12-13: Route notes show a reminder pill: 'Public unless this route is set to Private'.
 - 2026-12-13: Vehicle card fronts: type line back to muted (no highlight colour).
+- 2026-12-13: Card type line: year keeps the secondary highlight (TypeLine in lib/kind.js).
