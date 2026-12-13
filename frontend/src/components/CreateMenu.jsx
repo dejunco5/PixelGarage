@@ -34,6 +34,26 @@ function useCreateActions() {
   return { run };
 }
 
+// Empty-state CTA row: one standard button per create action.
+export function CreateButtons({ testid = "empty-create" }) {
+  const { run } = useCreateActions();
+  return (
+    <>
+      {CREATE_OPTIONS.map(({ id, label, Icon }) => (
+        <button
+          key={id}
+          type="button"
+          data-testid={`${testid}-${id}`}
+          onClick={() => run(id)}
+          className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-sm"
+        >
+          <Icon className="h-4 w-4" /> {label}
+        </button>
+      ))}
+    </>
+  );
+}
+
 // Mobile bottom-bar center button: a raised "+" that fans out the three create
 // options as a speed-dial above it. Replaces the old direct Capture link.
 export function CreateRadial({ label = "Create", testid = "nav-capture" }) {

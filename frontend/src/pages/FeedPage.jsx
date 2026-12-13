@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import {
   Rss, Loader2, Users, Compass, LocateFixed, Award, Route as RouteIcon,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
@@ -12,6 +12,7 @@ import SearchBox from "@/components/SearchBox";
 import FilterSortMenu from "@/components/FilterSortMenu";
 import { FILTER_STYLES, styleCount } from "@/components/StylePicker";
 import { raritySections } from "@/lib/rarityFilter";
+import { CreateButtons } from "@/components/CreateMenu";
 import ActiveFilterChips from "@/components/ActiveFilterChips";
 import CategoryToggle from "@/components/CategoryToggle";
 import PageHeader from "@/components/PageHeader";
@@ -202,7 +203,6 @@ export default function FeedPage() {
   const { seedReactions } = useReactionStore();
   const [me, setMe] = useState(null);
   const [, setLocating] = useState(false);
-  const navigate = useNavigate();
 
   // Acquire the viewer's location for "Nearest me" sorting: GPS -> saved home
   // -> gentle toast. Gated by the master location setting.
@@ -760,13 +760,7 @@ export default function FeedPage() {
                 Create free account
               </button>
             ) : (
-              <button
-                data-testid="feed-empty-scan-cta"
-                onClick={() => navigate("/capture")}
-                className="btn-primary-cozy mt-2 px-6 py-3"
-              >
-                Scan the first ride
-              </button>
+              <CreateButtons testid="feed-empty-create" />
             )}
           </EmptyState>
         )

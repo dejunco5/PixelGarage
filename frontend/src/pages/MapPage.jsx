@@ -12,6 +12,7 @@ import PageHeader from "@/components/PageHeader";
 import FirstUseTip from "@/components/FirstUseTip";
 import { TIPS } from "@/lib/tips";
 import EmptyState from "@/components/EmptyState";
+import { CreateButtons } from "@/components/CreateMenu";
 import { Skeleton } from "@/components/Skeleton";
 import { formatDistance, formatDuration, formatTemp, weatherIcon } from "@/lib/routeUtils";
 import { eventDateBadge, eventTime } from "@/lib/eventUtils";
@@ -706,7 +707,9 @@ export default function MapPage() {
                       ? "Sign up and tag a location when you scan to drop the very first pin here."
                       : "Tag a location when you scan a vehicle to drop the first pin on the map."
                   }
-                />
+                >
+                  {!user?.is_guest && <CreateButtons testid="map-empty-create" />}
+                </EmptyState>
               </div>
             </div>
           )}
