@@ -19,7 +19,20 @@ function byGeneration(versions) {
   return groups;
 }
 
-function VersionRow({ v, backState }) {
+function VersionThumb({ src, Icon }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-border bg-muted">
+      {src && !failed ? (
+        <img src={mediaUrl(src)} alt="" loading="lazy" className="h-full w-full object-cover" onError={() => setFailed(true)} />
+      ) : (
+        <Icon className="h-6 w-6 text-primary/70" />
+      )}
+    </div>
+  );
+}
+
+function VersionRow({ v, backState, Icon }) {
   return (
     <Link
       to={`/encyclopedia/${encodeURIComponent(v.key)}`}
@@ -27,6 +40,7 @@ function VersionRow({ v, backState }) {
       data-testid={`encyclopedia-version-${v.key}`}
       className="card-cozy flex items-center gap-3 p-4 transition-transform duration-150 hover:-translate-y-0.5"
     >
+      <VersionThumb src={v.image} Icon={Icon} />
       <div className="min-w-0 flex-1">
         <p className="font-fredoka text-base font-bold text-foreground">{v.trim || "Standard"}</p>
         {v.year_range && <p className="font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">{v.year_range}</p>}
@@ -112,7 +126,7 @@ export default function EncyclopediaModelPage() {
               <section key={g.name} data-testid={`encyclopedia-generation-${g.name}`}>
                 <h2 className="mb-2 font-fredoka text-lg font-semibold text-foreground">{g.name}</h2>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  {g.items.map((v) => <VersionRow key={v.key} v={v} backState={backState} />)}
+                  {g.items.map((v) => <VersionRow key={v.key} v={v} backState={backState} Icon={TypeIcon} />)}
                 </div>
               </section>
             ))}

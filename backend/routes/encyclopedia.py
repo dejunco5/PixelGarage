@@ -127,17 +127,51 @@ async def list_encyclopedia(
     return docs
 
 
+def _year(v):
+    m = re.search(r"\d{4}", str(v or ""))
+    return int(m.group()) if m else None
+
+
+async def _version_images(versions: list, toy: bool, user_id: str | None) -> dict:
+    """This viewer's newest artwork per version: same trim and generation, or same trim
+    within the version's production years when no generation is recorded."""
+    if not user_id or not versions:
+        return {}
+    first = versions[0]
+    recs = await db.car_records.find(
+        {"user_id": user_id, "make": first["make"], "model": first["model"],
+         "sprite_image": {"$nin": [None, ""]},
+         "vehicle_type": "Diecast" if toy else {"$ne": "Diecast"}},
+        {"_id": 0, "trim": 1, "generation": 1, "year": 1, "sprite_image": 1},
+    ).sort("created_at", -1).to_list(200)
+    out = {}
+    for v in versions:
+        trim, gen = (v.get("trim_key") or "").lower(), (v.get("gen_key") or "").lower()
+        for r in recs:
+            if (r.get("trim") or "").strip().lower() != trim:
+                continue
+            rgen, ry = (r.get("generation") or "").strip().lower(), _year(r.get("year"))
+            if (gen and rgen == gen) or (not gen and ry and (v.get("year_start") or 0) <= ry <= (v.get("year_end") or 9999)):
+                out[v["key"]] = r["sprite_image"]
+                break
+    return out
+
+
 @router.get("/encyclopedia/models/{model_key}")
 async def get_encyclopedia_model(model_key: str, toy: bool = False, user: dict = Depends(optional_user)):
     """Every version (generation / trim / years) of one model, newest production first."""
     docs = await db.vehicle_info.aggregate([
         _MODEL_FIELDS, {"$match": {"_mm": model_key.lower(), "_toy": toy}},
         {"$sort": {"year_start": -1, "generation": 1, "trim": 1}},
-        {"$project": {**_LIST_PROJECTION, "year_start": 1}},
+        {"$project": {**_LIST_PROJECTION, "year_start": 1, "year_end": 1, "gen_key": 1}},
     ]).to_list(200)
     if not docs:
         raise HTTPException(status_code=404, detail="Model not found")
+    thumbs = await _version_images(docs, toy, _user_id_for_images(user))
     for d in docs:
+        d["image"] = thumbs.get(d["key"])
+        for f in ("year_start", "year_end", "gen_key"):
+            d.pop(f, None)
         d["trim"] = _display_trim(d)
         d.pop("trim_key", None)
         d["fun_fact"] = (d.pop("fun_facts", None) or [None])[0]
