@@ -1,5 +1,6 @@
 import logging
 import asyncio
+from datetime import datetime, timezone
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, APIRouter
@@ -223,6 +224,18 @@ async def _migrate_diecast_type():
 
 
 
+async def _move_private_vehicle_notes():
+    """Vehicle notes now follow the vehicle's visibility (owner 2026-12-14). Notes written
+    while they were owner-only move to a private store, shown only to the owner until re-saved. One-time."""
+    if await db.app_meta.find_one({"_id": "vehicle_notes_public_v1"}):
+        return
+    async for r in db.car_records.find({"notes": {"$nin": [None, ""]}}, {"_id": 1, "id": 1, "user_id": 1, "notes": 1}):
+        await db.vehicle_private_notes.update_one({"record_id": r["id"], "user_id": r["user_id"]},
+                                                  {"$set": {"notes": r["notes"]}}, upsert=True)
+        await db.car_records.update_one({"_id": r["_id"]}, {"$set": {"notes": None, "legacy_note": True}})
+    await db.app_meta.insert_one({"_id": "vehicle_notes_public_v1", "at": datetime.now(timezone.utc).isoformat()})
+
+
 async def _rename_approx_events():
     """Approx events made before area naming may still publish the host's venue as their
     name; rename them to the nearby area. Retries on later startups if the lookup fails."""
@@ -262,6 +275,8 @@ async def _run_startup():
         await coll.update_many({"vehicle_type": {"$in": ["Airplane", "Helicopter"]}}, {"$set": {"vehicle_type": "Aircraft"}})
     await db.news_sources.update_many({"vehicle_type": {"$in": ["Airplane", "Helicopter"]}}, {"$set": {"vehicle_type": "Aircraft"}})
     await _migrate_diecast_type()
+    await db.vehicle_private_notes.create_index([("record_id", 1), ("user_id", 1)])
+    await _move_private_vehicle_notes()
     asyncio.create_task(_rename_approx_events())
     # Two visibility levels (owner 2026-12-13): old "unlisted" is now "private" (link-only).
     for coll in (db.car_records, db.routes, db.events):

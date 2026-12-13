@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { X, Loader2, BookOpen, PenLine, Lock, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert, Wand2 } from "lucide-react";
+import { X, Loader2, BookOpen, PenLine, Globe, Flag, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import FirstUseTip from "@/components/FirstUseTip";
@@ -10,7 +10,12 @@ import SpriteVignette from "@/components/SpriteVignette";
 import SpotlightPills from "@/components/SpotlightPills";
 import RarityBadge from "@/components/RarityBadge";
 import SignUpNudge from "@/components/SignUpNudge";
-import api, { mediaUrl } from "@/lib/api";
+import api, { mediaUrl, moderationReject } from "@/lib/api";
+import { FieldError } from "@/components/FieldError";
+import CardCredit from "@/components/CardCredit";
+import ReactionBar from "@/components/ReactionBar";
+import CommentsSection from "@/components/CommentsSection";
+import ReportDialog from "@/components/ReportDialog";
 import { vehicleFilename } from "@/lib/download";
 import ShareImageButton from "@/components/ShareImageButton";
 import ScanPhotoButton from "@/components/ScanPhotoButton";
@@ -45,7 +50,7 @@ function Spec({ label, value, testid, Icon, accent }) {
   );
 }
 
-export default function VehicleInfoOverlay({ records, startId, originRect = null, spotlight = {}, onClose: closeNow, onNotesSaved, onOwnedSaved, onTraitsSaved, onSpriteSaved, onRecordScanned, onDelete }) {
+export default function VehicleInfoOverlay({ records, startId, originRect = null, spotlight = {}, focusComments = false, onClose: closeNow, onNotesSaved, onOwnedSaved, onTraitsSaved, onSpriteSaved, onRecordScanned, onDelete }) {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { fireThemeEvent } = useSettings();
@@ -64,6 +69,18 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
   }, [fireThemeEvent]);
   const item = records[index];
   const flags = item ? spotlight[item.id] : null;
+  // Community visitors get the same page, read-only, with hearts, comments and reporting.
+  const isOwner = Boolean(item) && (!item.user_id || item.user_id === user?.user_id);
+  const canEdit = isOwner && !isGuest;
+  const canAdminDelete = !isOwner && Boolean(user?.is_admin) && !isGuest;
+  const canReport = !isOwner && Boolean(user) && !isGuest;
+  const [showReport, setShowReport] = useState(false);
+  const commentsRef = useRef(null);
+  useEffect(() => {
+    if (!focusComments) return undefined;
+    const t = setTimeout(() => commentsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 450);
+    return () => clearTimeout(t);
+  }, [focusComments]);
 
   // Reverse-geocode the spot's coords to a place name (coords are stored, not the
   // address). Reset + re-fetch whenever the carousel moves to another vehicle.
@@ -116,13 +133,16 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
   const [mode, setMode] = useState(hasSprite ? "sprite" : "photo");
   const [renderOpen, setRenderOpen] = useState(false);
   const flipCls = useFlipClass(mode);
-  const canRender = !hasSprite && !isGuest && Boolean(onSpriteSaved) && Boolean(item?.original_image) && item?.vehicle_type !== "None";
+  const canRender = !hasSprite && canEdit && Boolean(onSpriteSaved) && Boolean(item?.original_image) && item?.vehicle_type !== "None";
   const [info, setInfo] = useState(null); // null = loading
   const [infoRetry, setInfoRetry] = useState(0);
   const [blurb, setBlurb] = useState(null); // null = loading, "" = none, text = show
   const blurbCache = useRef({});
   const [noteText, setNoteText] = useState(item?.notes || "");
   const [savingNote, setSavingNote] = useState(false);
+  const [noteErr, setNoteErr] = useState("");
+  // Notes written while they were owner-only stay private until the owner saves them again.
+  const [legacyNote, setLegacyNote] = useState(false);
   const [savingOwned, setSavingOwned] = useState(false);
   const [savingVis, setSavingVis] = useState(false);
   const [traitDraft, setTraitDraft] = useState(item?.traits || []);
@@ -137,6 +157,18 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
     setNoteText(item?.notes || "");
     setTraitDraft(item?.traits || []);
   }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    setLegacyNote(false);
+    if (!canEdit || !item?.legacy_note || item.notes) return undefined;
+    let cancelled = false;
+    api.get(`/garage/${item.id}/legacy-note`).then(({ data }) => {
+      if (cancelled || !data.notes) return;
+      setLegacyNote(true);
+      setNoteText(data.notes);
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [item?.id, item?.legacy_note, canEdit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Fetch (and cache) AI vehicle info for the current make/model/year.
   useEffect(() => {
@@ -198,8 +230,8 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
       return;
     }
     // Combined at scan time — use the blurb already on the record (no extra call).
-    if (item.vehicle_blurb) {
-      setBlurb(item.vehicle_blurb);
+    if (item.vehicle_blurb || !isOwner) {
+      setBlurb(item.vehicle_blurb || "");
       return;
     }
     // Fallback for legacy records scanned before the blurb existed.
@@ -260,15 +292,19 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
     (s) => !["body style", "body type", "bodystyle"].includes(String(s?.label || "").trim().toLowerCase())
   );
 
-  const noteDirty = noteText.trim() !== (item.notes || "").trim();
+  const noteDirty = legacyNote || noteText.trim() !== (item.notes || "").trim();
   const saveNote = async () => {
     setSavingNote(true);
+    setNoteErr("");
     try {
       const { data } = await api.put(`/garage/${item.id}/notes`, { notes: noteText });
       onNotesSaved?.(item.id, data.notes);
+      setLegacyNote(false);
       toast.success("Notes saved");
-    } catch {
-      toast.error("Couldn't save your notes. Please try again.");
+    } catch (e) {
+      const m = moderationReject(e);
+      if (m) setNoteErr(m.message);
+      else toast.error("Couldn't save your notes. Please try again.");
     } finally {
       setSavingNote(false);
     }
@@ -372,11 +408,11 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
           )}
         </div>
 
-        {item.scanned === false && !isGuest && onRecordScanned && item.original_image && (
+        {item.scanned === false && canEdit && onRecordScanned && item.original_image && (
           <div className="mt-3"><ScanPhotoButton key={item.id} item={item} onScanned={onRecordScanned} /></div>
         )}
 
-        {!isGuest && (item.original_image || hasSprite) && (
+        {canEdit && (item.original_image || hasSprite) && (
           <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="info-save-row">
             {canRender && (
               <button
@@ -388,7 +424,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
                 <Wand2 className="h-4 w-4" /> Render artwork
               </button>
             )}
-            {hasSprite && !isGuest && (
+            {hasSprite && (
               <ShareSpriteButton
                 recordId={item.id}
                 make={item.make}
@@ -397,7 +433,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
                 testid="info-share-btn"
               />
             )}
-            {!isGuest && item.original_image && (
+            {item.original_image && (
               <ShareImageButton
                 src={mediaUrl(item.original_image)}
                 filename={vehicleFilename(item, "photo", "jpg")}
@@ -408,7 +444,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
           </div>
         )}
 
-        {!isGuest && <FirstUseTip id="vehicle_info" {...TIPS.vehicle_info} className="mt-4" />}
+        {canEdit && <FirstUseTip id="vehicle_info" {...TIPS.vehicle_info} className="mt-4" />}
 
         </div>
 
@@ -633,7 +669,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
         )}
 
         {/* Traits — vehicle character tags (owner-editable), below lore / above notes */}
-        {isGuest ? (
+        {!canEdit ? (
           savedTraits.length ? (
             <div className="mt-10" data-testid="info-traits">
               <div className="mb-3 flex items-center gap-2">
@@ -710,41 +746,46 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
           </div>
         )}
 
-        {/* My Notes (owner's personal notes, saved per scan) — kept at the bottom.
-            Hidden for guests (read-only demo) unless a note already exists. */}
-        {isGuest ? (
-          noteText ? (
-            <div className="mt-10">
+        {/* Notes — follow the vehicle's visibility, like route notes */}
+        {!canEdit ? (
+          item.notes ? (
+            <div className="mt-10" data-testid="info-notes-section">
               <div className="mb-4 flex items-center gap-2">
                 <PenLine className="h-5 w-5 text-primary" />
                 <h2 className="font-fredoka text-2xl font-bold text-foreground">Notes</h2>
               </div>
-              <p className="rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground">
-                {noteText}
+              <p data-testid="info-notes-readonly" className="whitespace-pre-line rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground">
+                {item.notes}
               </p>
             </div>
           ) : null
         ) : (
-          <div className="mt-10">
+          <div className="mt-10" data-testid="info-notes-section">
             <div className="mb-4 flex items-center gap-2">
               <PenLine className="h-5 w-5 text-primary" />
-              <h2 className="font-fredoka text-2xl font-bold text-foreground">My Notes</h2>
+              <h2 className="font-fredoka text-2xl font-bold text-foreground">Notes</h2>
             </div>
             <div
               data-testid="info-notes-privacy"
               className="mb-3 inline-flex items-center gap-1.5 rounded-full border-2 border-border bg-muted px-2.5 py-0.5 font-fredoka text-[11px] font-semibold text-muted-foreground"
             >
-              <Lock className="h-3 w-3" /> Only you can see this
+              <Globe className="h-3 w-3" /> Public unless this vehicle is set to Private
             </div>
+            {legacyNote && (
+              <p data-testid="info-notes-legacy" className="mb-3 font-nunito text-xs text-muted-foreground">
+                You wrote this note when notes were only visible to you, so it stays hidden until you save it.
+              </p>
+            )}
             <textarea
               data-testid="info-notes-input"
               value={noteText}
-              onChange={(e) => setNoteText(e.target.value)}
+              onChange={(e) => { setNoteText(e.target.value); setNoteErr(""); }}
               maxLength={1000}
               rows={4}
               placeholder="Where you spotted it, a memory, mods, why it caught your eye…"
               className="w-full resize-y rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
             />
+            <FieldError testid="info-notes-error" message={noteErr} appeal={{ field: "notes", text: noteText, context: "Vehicle notes" }} />
             <div className="mt-3 flex items-center justify-between gap-3">
               <span className="font-nunito text-xs text-muted-foreground">
                 {noteText.length}/1000
@@ -761,9 +802,26 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
           </div>
         )}
 
+        {/* Hearts + comments — the same thread in Community and the Garage */}
+        <section ref={commentsRef} data-testid="info-comments" className="mt-10 scroll-mt-6 border-t-2 border-dashed border-border pt-6">
+          {(!isOwner || item.reactions) && (
+            <div className="mb-4 flex items-center justify-between gap-3">
+              {!isOwner ? (
+                <CardCredit userId={item.user_id} name={item.user_name} picture={item.user_picture}
+                  frame={item.user_avatar_frame} testid="info-credit" />
+              ) : <span />}
+              {item.reactions && (
+                <ReactionBar targetType="vehicle" targetId={item.id} counts={item.reactions}
+                  myReaction={item.my_reaction} ownerId={item.user_id} testidPrefix="info" />
+              )}
+            </div>
+          )}
+          {!isGuest || !isOwner ? <CommentsSection targetType="vehicle" targetId={item.id} /> : null}
+        </section>
+
         {/* Your controls (owner only) — same place on every info page */}
         <section data-testid="info-controls" className="mt-8 border-t-2 border-dashed border-border pt-6">
-        {!isGuest && (
+        {canEdit && (
           <div className="mt-4" data-testid="info-visibility-section">
             <p className="mb-2 font-fredoka text-sm font-semibold text-foreground">Who can see this vehicle</p>
             <VisibilityPicker
@@ -778,7 +836,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
 
         {/* Owned toggle + View on map */}
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button
+          {isOwner && <button
             data-testid="info-owned-toggle"
             onClick={toggleOwned}
             disabled={savingOwned || isGuest}
@@ -787,7 +845,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
           >
             {savingOwned ? <Loader2 className="h-4 w-4 animate-spin" /> : <Key className="h-4 w-4" />}
             {item.owned ? "Owned" : "Mark as owned"}
-          </button>
+          </button>}
           {item.lat != null && item.lng != null && (
             <button
               data-testid="info-view-map"
@@ -800,14 +858,37 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
               <MapPin className="h-4 w-4 text-primary" /> View on map
             </button>
           )}
-          {!isGuest && onDelete && (
+          {item.has_encyclopedia && (
+            <button
+              data-testid="info-encyclopedia-btn"
+              onClick={() => {
+                closeNow();
+                navigate(`/encyclopedia/model/${encodeURIComponent(`${item.make}|${item.model}`.toLowerCase())}`);
+              }}
+              className="btn-pill-cozy gap-2 px-4 py-2 text-sm"
+            >
+              <BookOpen className="h-4 w-4 text-primary" /> Encyclopedia entry
+            </button>
+          )}
+          {canReport && (
+            <button data-testid="info-report-btn" onClick={() => setShowReport(true)} className="btn-ghost-cozy gap-2 px-4 py-2 text-sm">
+              <Flag className="h-4 w-4" /> Report
+            </button>
+          )}
+          {(canEdit || canAdminDelete) && onDelete && (
             <button
               data-testid="info-delete-btn"
               onClick={async () => {
-                const ok = await confirm({
+                const ok = await confirm(isOwner ? {
                   title: "Remove this vehicle?",
                   description: `${item.make} ${item.model} will be removed from your garage. This can't be undone.`,
                   confirmText: "Remove",
+                } : {
+                  title: "Delete this vehicle? (admin)",
+                  description: `${item.make} ${item.model} will be permanently deleted from ${item.user_name || "this driver"}'s garage. This can't be undone.`,
+                  confirmText: "Delete",
+                  destructive: true,
+                  holdToConfirm: true,
                 });
                 if (ok) {
                   onDelete(item.id);
@@ -816,7 +897,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
               }}
               className="btn-danger-cozy flex items-center gap-1.5 px-4 py-2 text-sm"
             >
-              <Trash2 className="h-4 w-4" /> Delete
+              <Trash2 className="h-4 w-4" /> {isOwner ? "Delete" : "Delete (admin)"}
             </button>
           )}
         </div>
@@ -827,6 +908,13 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
       </div>
     </div>
 
+    <ReportDialog
+      open={showReport}
+      onClose={() => setShowReport(false)}
+      targetType="vehicle"
+      targetId={item.id}
+      targetLabel={[item.make, item.model].filter(Boolean).join(" ")}
+    />
     {renderOpen && (
       <RenderSheet
         item={item}

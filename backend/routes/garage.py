@@ -186,7 +186,16 @@ async def update_notes(record_id: str, req: NotesUpdate, user: dict = Depends(cu
     update = {}
     if req.notes is not None:
         notes_val = (req.notes or "").strip() or None
+        # Notes follow the vehicle's visibility, so they're moderated like route notes.
+        if notes_val:
+            from services.ai import moderate_user_text, moderation_error
+            allowed, reason = await moderate_user_text(
+                notes_val, "That note isn't allowed. Please edit it and try again."
+            )
+            if not allowed:
+                raise moderation_error("notes", reason, code="note_rejected")
         update["notes"] = notes_val
+        update["legacy_note"] = False
     if req.traits is not None:
         update["traits"] = _clean_traits(req.traits)
     if not update:
@@ -196,7 +205,16 @@ async def update_notes(record_id: str, req: NotesUpdate, user: dict = Depends(cu
     )
     if res.matched_count == 0:
         raise HTTPException(status_code=404, detail="Record not found")
+    if req.notes is not None:
+        await db.vehicle_private_notes.delete_many({"record_id": record_id, "user_id": user["user_id"]})
     return {"id": record_id, "notes": update.get("notes"), "traits": update.get("traits")}
+
+
+@router.get("/garage/{record_id}/legacy-note")
+async def legacy_note(record_id: str, user: dict = Depends(current_user)):
+    """A note written while vehicle notes were owner-only; stays private until re-saved."""
+    doc = await db.vehicle_private_notes.find_one({"record_id": record_id, "user_id": user["user_id"]}, {"_id": 0})
+    return {"notes": (doc or {}).get("notes") or ""}
 
 
 @router.put("/garage/{record_id}/owned")
@@ -876,6 +894,7 @@ async def delete_record(record_id: str, user: dict = Depends(current_user)):
         await purge_share_renders({"key": {"$in": keys}})
     # Clear any open flags on the now-deleted vehicle so admin report counts stay accurate.
     await db.content_reports.delete_many({"target_type": "vehicle", "target_id": record_id})
+    await db.vehicle_private_notes.delete_many({"record_id": record_id, "user_id": user["user_id"]})
     # Recompute badges after deletion.
     await apply_badges(user)
     return {"deleted": True}

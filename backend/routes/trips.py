@@ -280,9 +280,14 @@ async def routes_feed_count(user: dict = Depends(current_user)):
 
 @router.get("/routes/for-vehicle/{vehicle_id}")
 async def routes_for_vehicle(vehicle_id: str, user: dict = Depends(optional_user)):
-    docs = await db.routes.find(
-        {"user_id": user["user_id"], "vehicle.id": vehicle_id}
-    ).sort("driven_at", -1).to_list(200)
+    v = await db.car_records.find_one({"id": vehicle_id}, {"_id": 0, "user_id": 1})
+    if not v:
+        return []
+    # The owner sees all their drives in this vehicle; everyone else only its public routes.
+    query = {"user_id": v["user_id"], "vehicle.id": vehicle_id}
+    if v["user_id"] != user.get("user_id"):
+        query = route_filter(user, {**query, "visibility": "public"})
+    docs = await db.routes.find(query).sort("driven_at", -1).to_list(200)
     return [_with_path(_public(d)) for d in docs]
 
 

@@ -163,7 +163,7 @@ async def get_feed(
             if not page_ids:
                 return []
             found = await db.car_records.find(
-                {**query, "id": {"$in": page_ids}}, {"_id": 0, "geo": 0, "notes": 0, **_DRAFT_HIDE}
+                {**query, "id": {"$in": page_ids}}, {"_id": 0, "geo": 0, **_DRAFT_HIDE}
             ).to_list(len(page_ids))
             by_id = {d["id"]: d for d in found}
             docs = [by_id[i] for i in page_ids if i in by_id]
@@ -179,7 +179,7 @@ async def get_feed(
                 }},
                 {"$skip": skip},
                 {"$limit": limit},
-                {"$project": {"_id": 0, "geo": 0, "_dist": 0, "notes": 0, **_DRAFT_HIDE}},
+                {"$project": {"_id": 0, "geo": 0, "_dist": 0, **_DRAFT_HIDE}},
             ]).to_list(limit)
     else:
         field, direction = _FEED_SORTS.get(sort, _FEED_SORTS["newest"])
@@ -192,10 +192,10 @@ async def get_feed(
                 {"created_at": before, "id": {"$lt": before_id or ""}},
             ]}
             docs = await db.car_records.find(
-                {"$and": [query, keyset]}, {"_id": 0, "geo": 0, "notes": 0, **_DRAFT_HIDE}
+                {"$and": [query, keyset]}, {"_id": 0, "geo": 0, **_DRAFT_HIDE}
             ).sort([("created_at", -1), ("id", -1)]).limit(limit).to_list(limit)
         else:
-            cursor = db.car_records.find(query, {"_id": 0, "geo": 0, "notes": 0, **_DRAFT_HIDE})
+            cursor = db.car_records.find(query, {"_id": 0, "geo": 0, **_DRAFT_HIDE})
             if sort == "make":
                 cursor = cursor.collation({"locale": "en", "strength": 2})  # case-insensitive A–Z
             if sort == "newest":
@@ -463,9 +463,6 @@ async def public_scan(record_id: str, user: dict = Depends(optional_user)):
     # themselves, matching the feed/map exclusions.
     if not is_owner and (doc.get("owner_locked") or doc.get("guest")):
         raise HTTPException(status_code=404, detail="Scan not found")
-    # `notes` is owner-private; only the owner sees it on their shared scan.
-    if not is_owner:
-        doc.pop("notes", None)
     for f in DRAFT_FIELDS:
         doc.pop(f, None)
     await attach("vehicle", [doc], user.get("user_id"))

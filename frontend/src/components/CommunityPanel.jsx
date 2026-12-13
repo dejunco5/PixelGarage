@@ -2,14 +2,14 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   TrendingUp, Shapes, Trophy, Zap, Gauge, Gem, MapPin, CalendarPlus,
-  Route as RouteIcon, Users, Layers, Compass, Award, User, Flame, Sticker, Palette, Heart, Target, X, PartyPopper,
+  Route as RouteIcon, Users, Layers, Compass, Award, User, Flame, Sticker, Palette, Heart, Target, PartyPopper,
 } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
 import { FRAME_CLASS } from "@/lib/frames";
 import RoutePreview from "@/components/RoutePreview";
 import CommunityActivity from "@/components/CommunityActivity";
-import { SkeletonStatGrid, SkeletonRows, SkeletonCard } from "@/components/Skeleton";
-import FeedCard from "@/components/FeedCard";
+import { SkeletonStatGrid, SkeletonRows } from "@/components/Skeleton";
+import CommunityVehicleInfo from "@/components/CommunityVehicleInfo";
 import { formatDistance } from "@/lib/routeUtils";
 import { ROUTE_TAG_MAP } from "@/lib/routeTags";
 import { traitLabel } from "@/lib/vehicleTraits";
@@ -19,7 +19,6 @@ import { FILTER_STYLES, isTechnical } from "@/components/StylePicker";
 import RarityBadge from "@/components/RarityBadge";
 import { useAuth } from "@/context/AuthContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 const LB_TABS = [
   { id: "collectors", label: "Collectors", Icon: Layers, unit: "rides" },
@@ -88,7 +87,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
   const [previewSpotlight, setPreviewSpotlight] = useState(null);
   const [previewOpen, setPreviewOpen] = useState(false);
 
-  // Open the community flip card for a spotlight vehicle in a centered popup.
+  // Open a spotlight vehicle's info page (shown once its record loads).
   const openVehicle = (id) => {
     setPreview(null);
     setPreviewSpotlight(null);
@@ -654,37 +653,15 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
         )}
       </div>
 
-      {/* Spotlight vehicle preview — the community flip card in a popup */}
-      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent
-          data-testid="spotlight-vehicle-dialog"
-          className="max-w-sm border-0 bg-transparent p-0 shadow-none [&>button]:hidden"
-        >
-          <DialogTitle className="sr-only">Vehicle preview</DialogTitle>
-          <DialogDescription className="sr-only">
-            A community vehicle card. Tap to flip for details.
-          </DialogDescription>
-          <div className="flex flex-col items-stretch gap-2">
-            <button
-              data-testid="spotlight-vehicle-close"
-              onClick={() => setPreviewOpen(false)}
-              aria-label="Close"
-              className="flex h-9 w-9 shrink-0 items-center justify-center self-end rounded-full border-2 border-border bg-card text-foreground shadow-lg transition-transform hover:bg-muted active:scale-95"
-            >
-              <X className="h-4 w-4" />
-            </button>
-            {preview ? (
-              <FeedCard
-                item={preview}
-                spotlight={previewSpotlight}
-                onSpotlightNavigate={() => setPreviewOpen(false)}
-              />
-            ) : (
-              <SkeletonCard className="min-h-80" />
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+      {/* Spotlight vehicle — opens its full info page */}
+      {previewOpen && preview && (
+        <CommunityVehicleInfo
+          item={preview}
+          spotlight={previewSpotlight}
+          onClose={() => setPreviewOpen(false)}
+          onDeleted={() => setPreviewOpen(false)}
+        />
+      )}
     </section>
   );
 }

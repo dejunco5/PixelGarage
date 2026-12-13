@@ -98,7 +98,8 @@ class CarRecord(BaseModel):
     location_precision: Optional[str] = None
     collected: bool = False  # only collected scans appear in garage/feed/map
     owned: bool = False  # user marks vehicles they personally own
-    notes: Optional[str] = None  # optional personal notes added by the owner
+    notes: Optional[str] = None  # owner notes; visible to whoever can see the vehicle
+    legacy_note: bool = False  # an older owner-only note waits in vehicle_private_notes
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
     # User-chosen "spotted" date/time (from photo metadata or manual entry). Used
     # for display and the "spotted" sorts. None = use created_at.
