@@ -432,7 +432,6 @@ async def garage_shareable(user: dict = Depends(current_user)):
 
 
 
-@router.get("/garage/{record_id}/blurb")
 async def _record_image_b64(doc) -> Optional[str]:
     """The record's photo as plain base64 (data URL or stored object), or None."""
     img = doc.get("original_image") or ""
@@ -479,6 +478,7 @@ async def _type_and_kind_edits(req, doc, user, request) -> dict:
     return edits
 
 
+@router.get("/garage/{record_id}/blurb")
 async def vehicle_blurb(record_id: str, request: Request, user: dict = Depends(current_user)):
     """Lazily generate (and cache) a short paragraph about THIS specific vehicle,
     from its scanned photo. Independent of the /vehicle-info summary."""

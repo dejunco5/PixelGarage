@@ -66,6 +66,7 @@ class CarRecord(BaseModel):
     vehicle_type: Optional[str] = "Car"
     is_toy: bool = False  # toy / diecast / scale model of a vehicle (vehicle_type = what it depicts)
     is_fictional: bool = False  # physical replica/prop of a film, TV or game vehicle
+    visibility: Optional[str] = "public"  # public | unlisted (link only) | private (owner only)
     make: str
     model: str
     trim: Optional[str] = None  # variant/trim level (e.g. "GT", "Dark Horse", "Raptor")

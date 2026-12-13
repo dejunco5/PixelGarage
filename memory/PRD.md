@@ -901,3 +901,6 @@ Only remaining item: PUSH NOTIFICATIONS — requires Firebase google-services.js
 - Garage/Community: type filters include toys/fictional; new "Real, toy or fictional" filter (`kind` param, `/garage|feed/kind-counts`). Toy/Fictional pills on result, overlay, encyclopedia; "Car · Toy · 1967" card subtitles. Manual entry has toy/fictional toggles.
 - Startup migration `_migrate_diecast_type` (server.py): Diecast records/entries -> is_toy + real type from same make/model, else Car. Idempotent, no deletes.
 - Replica flag deliberately left out (AI can't reliably tell).
+
+## Visibility controls (2026-12-13)
+- Vehicles Public/Unlisted/Private (default Public); Events Public/Unlisted; Private profile = all vehicles/routes listed as Unlisted (owner_private flag), followers still see vehicles in Following feed. Existing items untouched.

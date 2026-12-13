@@ -76,12 +76,13 @@ def _frame_allowed(frame, user):
     return False
 
 
-async def _rarest_vehicle(user_id: str):
+async def _rarest_vehicle(user_id: str, public: bool = False):
     """The member's highest AI-rated collected real vehicle (excludes toys, fictional and
     never-rated vehicles). Returns a small card payload or None."""
     doc = await db.car_records.find_one(
         {"user_id": user_id, "collected": {"$ne": False},
          **REAL_ONLY, "rarity_score": {"$ne": None},
+         **({"visibility": {"$nin": HIDDEN_VISIBILITY}} if public else {}),
          "$or": [{"sprite_image": {"$nin": [None, ""]}}, {"original_image": {"$nin": [None, ""]}}]},
         {"_id": 0, "id": 1, "make": 1, "model": 1, "year": 1, "vehicle_type": 1,
          "sprite_image": 1, "original_image": 1, "rarity_score": 1, "rarity_reason": 1},

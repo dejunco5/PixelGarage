@@ -243,6 +243,12 @@ async def _run_startup():
         await coll.update_many({"vehicle_type": {"$in": ["Airplane", "Helicopter"]}}, {"$set": {"vehicle_type": "Aircraft"}})
     await db.news_sources.update_many({"vehicle_type": {"$in": ["Airplane", "Helicopter"]}}, {"$set": {"vehicle_type": "Aircraft"}})
     await _migrate_diecast_type()
+    # Private-profile umbrella: flag existing private members' vehicles/routes (idempotent).
+    private_ids = await db.users.distinct("user_id", {"preferences.profileVisibility": "private"})
+    if private_ids:
+        for coll in (db.car_records, db.routes):
+            await coll.update_many({"user_id": {"$in": private_ids}, "owner_private": {"$ne": True}},
+                                   {"$set": {"owner_private": True}})
     from routes.whats_new import ensure_indexes as _whats_new_indexes
     await _whats_new_indexes()
     # "Spotted" sorts: backfill spot_sort_at (spotted_at, else created_at) on older records.
