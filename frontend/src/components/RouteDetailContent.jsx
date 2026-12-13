@@ -358,6 +358,12 @@ ${trkpts}
           </div>
           {isOwner ? (
             <>
+              <div
+                data-testid="route-notes-privacy"
+                className="mb-3 inline-flex items-center gap-1.5 rounded-full border-2 border-border bg-muted px-2.5 py-0.5 font-fredoka text-[11px] font-semibold text-muted-foreground"
+              >
+                <Globe className="h-3 w-3" /> Public unless this route is set to Private
+              </div>
               <textarea
                 data-testid="route-notes-input"
                 value={noteText}
