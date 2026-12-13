@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { CalendarPlus } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import FirstUseTip from "@/components/FirstUseTip";
+import { TIPS } from "@/lib/tips";
 import EventFormFields from "@/components/EventFormFields";
 import { useAuth } from "@/context/AuthContext";
 import { useSignupPrompt } from "@/context/SignupPromptContext";
@@ -33,6 +35,7 @@ export default function EventCreatePage() {
       />
 
       <div className="mx-auto max-w-lg">
+        <FirstUseTip id="meetup" {...TIPS.meetup} className="mb-5" />
         <EventFormFields onSaved={(d) => navigate(`/events/${d.id}`, { replace: true })} />
       </div>
     </div>

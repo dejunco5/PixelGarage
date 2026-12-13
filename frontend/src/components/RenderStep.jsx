@@ -7,6 +7,8 @@ import StylePicker from "@/components/StylePicker";
 import BackgroundPicker from "@/components/BackgroundPicker";
 import MakeSpriteButton from "@/components/MakeSpriteButton";
 import SpriteControls from "@/components/SpriteControls";
+import FirstUseTip from "@/components/FirstUseTip";
+import { TIPS } from "@/lib/tips";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import ShareImageButton from "@/components/ShareImageButton";
 import SpriteBillingNotice from "@/components/SpriteBillingNotice";
@@ -51,6 +53,8 @@ export default function RenderStep({
           </div>
         )}
       </div>
+
+      {canUseAi && !rendering && <FirstUseTip id="render" {...TIPS.render} className="mx-auto mb-6 max-w-3xl" />}
 
       {!hasSprite && !rendering && onCollect && (
         <p

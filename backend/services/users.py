@@ -102,6 +102,7 @@ def public_user(user: dict) -> dict:
         "preferences": user.get("preferences") or {},
         "is_guest": is_guest,
         "onboarded": bool(user.get("onboarded", True)),
+        "tips_seen": user.get("tips_seen") or [],
         "has_gemini_key": has_gemini_key(user),
         "pending_email": user.get("pending_email"),
         "sprites_need_billing": has_gemini_key(user) and sprites_need_billing(user),

@@ -504,7 +504,7 @@ async def start_fresh(user: dict = Depends(current_user)):
     uid = user["user_id"]
     deleted = await _reset_data(uid)
     await _reset_progress(uid)
-    await db.users.update_one({"user_id": uid}, {"$set": {"onboarded": False}})
+    await db.users.update_one({"user_id": uid}, {"$set": {"onboarded": False}, "$unset": {"tips_seen": ""}})
     return {"deleted": deleted, "reset": True, "onboarded": False}
 
 

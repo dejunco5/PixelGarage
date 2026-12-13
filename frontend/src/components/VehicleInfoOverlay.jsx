@@ -4,6 +4,8 @@ import { createPortal } from "react-dom";
 import { X, Loader2, BookOpen, PenLine, Lock, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
+import FirstUseTip from "@/components/FirstUseTip";
+import { TIPS } from "@/lib/tips";
 import SpriteVignette from "@/components/SpriteVignette";
 import SpotlightPills from "@/components/SpotlightPills";
 import RarityBadge from "@/components/RarityBadge";
@@ -371,6 +373,8 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
             )}
           </div>
         )}
+
+        {!isGuest && <FirstUseTip id="vehicle_info" {...TIPS.vehicle_info} className="mt-4" />}
 
         {/* Make / model */}
         <h1

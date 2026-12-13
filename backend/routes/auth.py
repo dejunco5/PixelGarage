@@ -871,6 +871,18 @@ async def mark_onboarded(user: dict = Depends(current_user)):
     return {"ok": True}
 
 
+FIRST_USE_TIPS = {"render", "route", "map", "vehicle_info", "meetup"}
+
+
+@router.post("/auth/tips/{tip_id}/seen")
+async def mark_tip_seen(tip_id: str, user: dict = Depends(current_user)):
+    if tip_id not in FIRST_USE_TIPS:
+        raise HTTPException(status_code=404, detail="Unknown tip")
+    if not user.get("is_guest"):
+        await db.users.update_one({"user_id": user["user_id"]}, {"$addToSet": {"tips_seen": tip_id}})
+    return {"ok": True}
+
+
 @router.get("/auth/me")
 async def me(request: Request, response: Response, user: dict = Depends(current_user)):
     _echo_csrf(request, response)

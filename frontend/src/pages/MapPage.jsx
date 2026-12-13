@@ -9,6 +9,8 @@ import RelativeDate from "@/components/RelativeDate";
 import RoutePreview from "@/components/RoutePreview";
 import RetroLoader from "@/components/RetroLoader";
 import PageHeader from "@/components/PageHeader";
+import FirstUseTip from "@/components/FirstUseTip";
+import { TIPS } from "@/lib/tips";
 import EmptyState from "@/components/EmptyState";
 import { Skeleton } from "@/components/Skeleton";
 import { formatDistance, formatDuration, formatTemp, weatherIcon } from "@/lib/routeUtils";
@@ -439,6 +441,7 @@ export default function MapPage() {
         subtitle="Every located spot, route and event, pinned across the globe — tap any pin to explore."
         testid="map-header"
       />
+      <FirstUseTip id="map" {...TIPS.map} className="mb-4 max-w-2xl" />
       <div
         data-testid="map-sticky-controls"
         className="sticky top-[var(--app-header-h)] z-30 -mx-4 mb-8 border-b-2 border-border/60 bg-background/95 px-4 py-3 backdrop-blur-md sm:-mx-8 sm:px-8"

@@ -10,6 +10,8 @@ import RouteSaveDialog from "@/components/RouteSaveDialog";
 import { useSettings } from "@/context/SettingsContext";
 import { haversineKm, pathDistanceKm, formatDistance, formatDuration, parseGpx } from "@/lib/routeUtils";
 import PageHeader from "@/components/PageHeader";
+import FirstUseTip from "@/components/FirstUseTip";
+import { TIPS } from "@/lib/tips";
 
 function OptionCard({ Icon, title, desc, onClick, testid }) {
   return (
@@ -219,6 +221,7 @@ export default function RouteRecordPage() {
           testid="route-entry-header"
         />
         <div className="mx-auto flex max-w-lg flex-col gap-3">
+          <FirstUseTip id="route" {...TIPS.route} className="mb-2" />
           <OptionCard testid="new-route-live" Icon={Radio} title="Record live" desc="Auto-track your GPS position while the app is open." onClick={() => chooseMode("live")} />
           <OptionCard testid="new-route-manual" Icon={MousePointerClick} title="Draw on map" desc="Tap points on the map to sketch out a route by hand." onClick={() => chooseMode("manual")} />
           <OptionCard testid="new-route-gpx" Icon={Upload} title="Import GPX" desc="Upload a recorded track from another app or device." onClick={() => pickFileRef.current?.click()} />
