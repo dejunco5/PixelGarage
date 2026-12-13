@@ -209,7 +209,7 @@ export default function SupportPage() {
           Icon={Compass}
           title="Replay welcome tour"
           desc="A quick refresher on scanning, artwork, rarity and privacy."
-          onClick={replayTour}
+          onClick={() => replayTour()}
         />
         <ActionCard
           testid="open-contact-btn"

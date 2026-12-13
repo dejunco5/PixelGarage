@@ -39,10 +39,12 @@ export default function WelcomeTour() {
   }, [user, open]);
 
   useEffect(() => {
-    const onReplay = () => {
+    const onReplay = (e) => {
       if (!user || user.is_guest) return;
-      setShowKeyStep(!user.has_gemini_key && user.scan_limit !== null);
-      setI(0);
+      const keyStep = !user.has_gemini_key && user.scan_limit !== null;
+      const count = keyStep ? STEPS.length : STEPS.length - 1;
+      setShowKeyStep(keyStep);
+      setI(Math.min(e.detail?.step || 0, count - 1));
       setReplay(true);
       setOpen(true);
     };
@@ -63,7 +65,7 @@ export default function WelcomeTour() {
     setReplay(false);
     if (guide) {
       markScrollTop();
-      navigate("/guide/gemini-key");
+      navigate("/guide/gemini-key", { state: { tourStep: i } });
     } else if (scan) {
       markScrollTop();
       navigate("/capture");

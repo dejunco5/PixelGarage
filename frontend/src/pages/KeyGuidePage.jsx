@@ -1,5 +1,6 @@
-import { useNavigate } from "react-router-dom";
-import { BookKey, ExternalLink, ArrowRight, Info } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { BookKey, ExternalLink, ArrowRight, ArrowLeft, Info } from "lucide-react";
+import { replayTour } from "@/lib/tours";
 import PageHeader from "@/components/PageHeader";
 import { SignInArt, CreateKeyArt, BillingArt, CopyKeyArt, PasteArt } from "@/components/keyguide/StepArt";
 
@@ -69,6 +70,18 @@ function Step({ step, n }) {
 
 export default function KeyGuidePage() {
   const navigate = useNavigate();
+  const tourStep = useLocation().state?.tourStep;
+  const fromTour = Number.isInteger(tourStep);
+  const backToTour = (testid, compact) => fromTour && (
+    <button
+      type="button"
+      data-testid={testid}
+      onClick={() => replayTour(tourStep)}
+      className={`btn-ghost-cozy flex items-center gap-2 whitespace-nowrap text-sm ${compact ? "px-4 py-2" : "px-6 py-3"}`}
+    >
+      <ArrowLeft className="h-4 w-4" /> {compact ? "Back to tour" : "Back to welcome tour"}
+    </button>
+  );
   return (
     <div data-testid="key-guide-page" className="mx-auto max-w-4xl">
       <PageHeader
@@ -76,6 +89,7 @@ export default function KeyGuidePage() {
         title="Get your Gemini key"
         subtitle="Art Garage doesn't take payments. Scanning runs on your own Google Gemini key: free to create, and setup takes about two minutes."
         testid="key-guide-header"
+        action={backToTour("key-guide-back-to-tour-top", true)}
       />
       <ol className="flex flex-col gap-5">
         {STEPS.map((s, i) => <Step key={s.title} step={s} n={i + 1} />)}
@@ -88,13 +102,16 @@ export default function KeyGuidePage() {
           time, so the buttons might look a little different.
         </p>
       </div>
-      <button
-        data-testid="key-guide-go-settings-btn"
-        onClick={() => navigate("/settings#ai-key")}
-        className="btn-primary-cozy mt-6 flex items-center gap-2 px-6 py-3 text-sm"
-      >
-        I have my key, add it now <ArrowRight className="h-4 w-4" />
-      </button>
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <button
+          data-testid="key-guide-go-settings-btn"
+          onClick={() => navigate("/settings#ai-key")}
+          className="btn-primary-cozy flex items-center gap-2 px-6 py-3 text-sm"
+        >
+          I have my key, add it now <ArrowRight className="h-4 w-4" />
+        </button>
+        {backToTour("key-guide-back-to-tour-btn")}
+      </div>
     </div>
   );
 }
