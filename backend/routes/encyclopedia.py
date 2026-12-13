@@ -12,6 +12,8 @@ from services.vehicle_types import kind_of
 
 router = APIRouter()
 
+_CASELESS = {"locale": "en", "strength": 2}  # make/model match regardless of capitalisation
+
 _LIST_PROJECTION = {
     "_id": 0, "key": 1, "make": 1, "model": 1, "trim": 1, "trim_key": 1, "generation": 1,
     "year_range": 1, "vehicle_type": 1, "fun_facts": 1, "type_key": 1,
@@ -21,11 +23,13 @@ _SORTS = {"name": ("make", 1), "newest": ("created_at", -1)}
 
 
 def _search_filter(q: str) -> dict:
-    q = (q or "").strip()
-    if not q:
+    """Every word must appear in the make, model, generation or trim ("Dodge Viper" works)."""
+    words = (q or "").split()
+    if not words:
         return {}
-    rx = {"$regex": re.escape(q), "$options": "i"}
-    return {"$or": [{"make": rx}, {"model": rx}, {"generation": rx}]}
+    ors = [{"$or": [{f: {"$regex": re.escape(w), "$options": "i"}} for f in ("make", "model", "generation", "trim")]}
+           for w in words[:6]]
+    return ors[0] if len(ors) == 1 else {"$and": ors}
 
 
 def _display_trim(doc: dict) -> str:
@@ -79,8 +83,9 @@ async def _representative_images(pairs: list, user) -> dict:
         rows = await db.car_records.aggregate([
             {"$match": {**_community_query(user, pairs), **extra}},
             {"$sort": {"created_at": -1}},
-            {"$group": {"_id": {"mk": "$make", "md": "$model"}, "img": {"$first": f"${field}"}}},
-        ]).to_list(len(pairs) * 2)
+            {"$group": {"_id": {"mk": {"$toLower": "$make"}, "md": {"$toLower": "$model"}},
+                        "img": {"$first": f"${field}"}}},
+        ], collation=_CASELESS).to_list(len(pairs) * 2)
         for r in rows:
             out.setdefault((r["_id"]["mk"], r["_id"]["md"]), r["img"])
     return out
@@ -109,7 +114,7 @@ async def _model_records(user, make, model, limit=300):
         _community_query(user, [(make, model)]),
         {"_id": 0, "trim": 1, "generation": 1, "year": 1, "sprite_image": 1, "original_image": 1,
          "is_toy": 1, "is_fictional": 1},
-    ).sort("created_at", -1).to_list(limit)
+    ).collation(_CASELESS).sort("created_at", -1).to_list(limit)
 
 
 @router.get("/encyclopedia")
@@ -143,7 +148,7 @@ async def list_encyclopedia(
         d["trim"] = _display_trim(d)
         d.pop("trim_key", None)
         d["fun_fact"] = (d.pop("fun_facts", None) or [None])[0]
-        d["image"] = images.get((d.get("make"), d.get("model")))
+        d["image"] = images.get(((d.get("make") or "").lower(), (d.get("model") or "").lower()))
         d["variant"] = _variant(d)
         d.pop("type_key", None)
     return docs
@@ -215,9 +220,8 @@ async def suggest_encyclopedia(q: str = "", user: dict = Depends(optional_user))
     q = (q or "").strip()
     if not q:
         return []
-    rx = {"$regex": re.escape(q), "$options": "i"}
     rows = await db.vehicle_info.find(
-        {"$or": [{"make": rx}, {"model": rx}]}, {"_id": 0, "make": 1, "model": 1}
+        _search_filter(q), {"_id": 0, "make": 1, "model": 1}
     ).limit(60).to_list(60)
     ql = q.lower()
     out, seen = [], set()

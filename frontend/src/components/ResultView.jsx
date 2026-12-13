@@ -5,7 +5,8 @@ import RarityBadge from "@/components/RarityBadge";
 import { mediaUrl } from "@/lib/api";
 import { vehicleFilename } from "@/lib/download";
 import { tierFromScore, rarityMeta } from "@/lib/rarity";
-import { kindLabel } from "@/lib/kind";
+import { kindLabel, KINDS } from "@/lib/kind";
+import { VEHICLE_TYPES } from "@/lib/vehicleTypes";
 import KindPills from "@/components/KindPills";
 import ShareImageButton from "@/components/ShareImageButton";
 import { celebrate } from "@/lib/badges";
@@ -369,6 +370,17 @@ export default function ResultView({
           {editing && (
             <div data-testid="edit-details-form" className="card-cozy mt-3 grid grid-cols-1 gap-3 p-4 sm:grid-cols-3">
               <label className="flex flex-col gap-1">
+                <span className="font-vt323 text-[13px] uppercase tracking-wider text-primary">Type</span>
+                <select
+                  data-testid="edit-type"
+                  value={result.vehicle_type || "Car"}
+                  onChange={(e) => onEditDetails({ vehicle_type: e.target.value })}
+                  className="rounded-xl border-2 border-border bg-card p-2.5 font-nunito text-sm text-foreground outline-none focus:border-primary"
+                >
+                  {VEHICLE_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1">
                 <span className="font-vt323 text-[13px] uppercase tracking-wider text-primary">Make</span>
                 <input
                   data-testid="edit-make"
@@ -421,6 +433,24 @@ export default function ResultView({
                   className="rounded-xl border-2 border-border bg-card p-2.5 font-nunito text-sm text-foreground outline-none focus:border-primary"
                 />
               </label>
+              <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
+                {KINDS.filter((k) => k.id !== "real").map(({ id, Icon }) => {
+                  const on = !!result[`is_${id}`];
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      data-testid={`edit-${id}-toggle`}
+                      aria-pressed={on}
+                      onClick={() => onEditDetails({ [`is_${id}`]: !on, rarity_score: null, rarity_reason: null })}
+                      className={`btn-toggle-cozy gap-2 px-4 py-2 text-sm${on ? " is-on" : ""}`}
+                    >
+                      <Icon className="h-4 w-4" /> {id === "toy" ? "It's a toy" : "It's fictional"}
+                    </button>
+                  );
+                })}
+                <span className="font-nunito text-xs text-muted-foreground">Changing these clears the rarity, since it was judged for the other kind.</span>
+              </div>
             </div>
           )}
           <FieldError testid="result-details-error" message={fieldErrors.details} className="mt-2" appeal={{ field: "details", text: [result?.make, result?.model, result?.color, result?.trim].filter(Boolean).join(" / "), context: "Vehicle details" }} />

@@ -250,6 +250,9 @@ class CollectRequest(BaseModel):
 
 
 class DetailsUpdate(BaseModel):
+    vehicle_type: Optional[str] = Field(default=None, max_length=40)
+    is_toy: Optional[bool] = None
+    is_fictional: Optional[bool] = None
     make: Optional[str] = None
     model: Optional[str] = None
     year: Optional[str] = None

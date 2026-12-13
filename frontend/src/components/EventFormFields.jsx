@@ -63,6 +63,7 @@ export default function EventFormFields({ event, onSaved }) {
   };
 
   const pick = (r) => {
+    reverseReq.current += 1; // a search pick wins over any lookup still in flight
     const name = placeLabelFromAddress(r.address) || r.display_name || locQuery;
     setLoc({ name, lat: parseFloat(r.lat), lng: parseFloat(r.lon) });
     setLocQuery(name);
@@ -72,9 +73,15 @@ export default function EventFormFields({ event, onSaved }) {
     setFlyToken((t) => t + 1);
   };
 
+  // Only the newest lookup may fill the address, and the old one is cleared first,
+  // so a moved pin or "Use my location" never keeps a previous place's address.
+  const reverseReq = useRef(0);
   const reverseFill = async (lat, lng) => {
+    const req = ++reverseReq.current;
+    setAddress("");
     try {
       const { data } = await api.get(`/geo/reverse?lat=${lat}&lng=${lng}&zoom=18`);
+      if (req !== reverseReq.current) return;
       const label = placeLabelFromAddress(data?.address);
       setLoc((l) => ({ name: label || l?.name || "Dropped pin", lat, lng }));
       if (data?.display_name) {
@@ -82,6 +89,7 @@ export default function EventFormFields({ event, onSaved }) {
         setLocQuery(label || data.display_name);
       }
     } catch {
+      if (req !== reverseReq.current) return;
       setLoc((l) => ({ name: l?.name || "Dropped pin", lat, lng }));
     }
   };
@@ -101,6 +109,7 @@ export default function EventFormFields({ event, onSaved }) {
         setLocating(false);
         clearErr("location");
         setLoc({ name: "My location", lat, lng });
+        setLocQuery("My location");
         setShowMap(true);
         setFlyToken((t) => t + 1);
         reverseFill(lat, lng);

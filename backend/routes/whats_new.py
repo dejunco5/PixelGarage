@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
+from pymongo.errors import DuplicateKeyError
 from pydantic import BaseModel, Field
 
 from core.config import GOOGLE_TEXT_MODEL
@@ -46,6 +47,19 @@ class DraftRequest(BaseModel):
 def _public(doc: dict) -> dict:
     return {k: doc.get(k) for k in ("id", "title", "summary", "items", "status", "created_at",
                                     "updated_at", "published_at", "version")}
+
+
+PUBLIC_LIMIT = 20  # releases shown on What's New (older ones stay stored for admins)
+
+
+async def ensure_indexes():
+    await db.whats_new.create_index([("status", 1), ("published_at", -1)])
+    await db.whats_new.create_index("id")
+    try:  # one release per version number (publish retries on a clash)
+        await db.whats_new.create_index("version", unique=True, name="version_unique",
+                                        partialFilterExpression={"version": {"$type": "string"}})
+    except Exception as e:  # noqa: BLE001 — existing duplicates must not block startup
+        log.warning("whats_new version index not created: %s", e)
 
 
 def _next_version(last: Optional[str], items: list) -> str:
@@ -85,7 +99,7 @@ def _changelog_since(since: str) -> str:
 
 @router.get("/whats-new")
 async def list_published():
-    docs = await db.whats_new.find({"status": "published"}, {"_id": 0}).sort("published_at", -1).to_list(100)
+    docs = await db.whats_new.find({"status": "published"}, {"_id": 0}).sort("published_at", -1).to_list(PUBLIC_LIMIT)
     return [_public(d) for d in docs]
 
 
@@ -157,12 +171,19 @@ async def publish_note(note_id: str, _: dict = Depends(require_admin)):
     draft = await db.whats_new.find_one({"id": note_id, "status": "draft"}, {"items": 1})
     if not draft:
         raise HTTPException(status_code=409, detail="This note is already published or doesn't exist.")
-    last = await db.whats_new.find_one({"status": "published", "version": {"$exists": True}}, {"version": 1},
-                                       sort=[("published_at", -1)])
-    version = _next_version((last or {}).get("version"), draft.get("items"))
-    res = await db.whats_new.update_one({"id": note_id, "status": "draft"},
-                                        {"$set": {"status": "published", "published_at": now, "updated_at": now,
-                                                  "version": version}})
+    for _ in range(5):
+        last = await db.whats_new.find_one({"status": "published", "version": {"$exists": True}}, {"version": 1},
+                                           sort=[("published_at", -1)])
+        version = _next_version((last or {}).get("version"), draft.get("items"))
+        try:
+            res = await db.whats_new.update_one({"id": note_id, "status": "draft"},
+                                                {"$set": {"status": "published", "published_at": now,
+                                                          "updated_at": now, "version": version}})
+            break
+        except DuplicateKeyError:  # another publish took this number first; recompute
+            now = datetime.now(timezone.utc).isoformat()
+    else:
+        raise HTTPException(status_code=409, detail="Another release was publishing at the same time. Please try again.")
     if not res.modified_count:
         raise HTTPException(status_code=409, detail="This note is already published or doesn't exist.")
     note = await db.whats_new.find_one({"id": note_id}, {"_id": 0})

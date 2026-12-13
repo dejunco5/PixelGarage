@@ -104,7 +104,8 @@ async def vehicle_info(req: VehicleInfoRequest, request: Request, user: dict = D
     info = await generate_vehicle_info(
         make, model, req.year or "", normalize_vehicle_type(req.vehicle_type),
         trim=trim, generation=generation, year_range=req_range,
-        api_key=user_key, kind={"diecast": "toy"}.get(type_key, type_key),
+        api_key=user_key,
+        kind=("toy_fictional" if req.is_fictional else "toy") if type_key == "diecast" else type_key,
     )
     # The entry is shared with everyone (Garage info + Encyclopedia), so it must pass
     # the safety check before it's saved. Fails closed: nothing is cached on a block.
@@ -129,6 +130,7 @@ async def vehicle_info(req: VehicleInfoRequest, request: Request, user: dict = D
         "trim_key": trim_key,
         "gen_key": gen_key,
         "type_key": type_key,
+        "is_fictional": bool(req.is_fictional),
         "year_range": year_range,
         "generation": generation or info.get("generation", ""),
         "year_start": ys,

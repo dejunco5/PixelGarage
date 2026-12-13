@@ -243,6 +243,8 @@ async def _run_startup():
         await coll.update_many({"vehicle_type": {"$in": ["Airplane", "Helicopter"]}}, {"$set": {"vehicle_type": "Aircraft"}})
     await db.news_sources.update_many({"vehicle_type": {"$in": ["Airplane", "Helicopter"]}}, {"$set": {"vehicle_type": "Aircraft"}})
     await _migrate_diecast_type()
+    from routes.whats_new import ensure_indexes as _whats_new_indexes
+    await _whats_new_indexes()
     # "Spotted" sorts: backfill spot_sort_at (spotted_at, else created_at) on older records.
     await db.car_records.update_many(
         {"spot_sort_at": {"$exists": False}},

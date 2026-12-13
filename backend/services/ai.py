@@ -1185,7 +1185,7 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
 async def generate_vehicle_info(make: str, model: str, year: str, vtype: str,
                                 trim: str = "", generation: str = "", year_range: str = "",
                                 api_key: Optional[str] = None, kind: str = "") -> dict:
-    is_diecast = kind == "toy"
+    is_diecast = kind in ("toy", "toy_fictional")
 
     yr = f" ({year})" if year else ""
     trim_str = f" {trim.strip()}" if trim and trim.strip() else ""
@@ -1210,6 +1210,12 @@ async def generate_vehicle_info(make: str, model: str, year: str, vtype: str,
             "Auto World, Tomica, Majorette, M2 Machines, as applicable), when diecast versions first "
             "appeared, notable or famous releases, and collecting culture around this vehicle. Do NOT "
             "describe the real vehicle's own horsepower, top speed, or driving performance. "
+            + ("This toy depicts a FICTIONAL vehicle from a film, TV show, game or comic: ALSO cover the "
+               "fictional vehicle itself — its franchise and first appearance, its role in the story and, if "
+               "it is built from a real model, that base vehicle — with a 'Franchise' and a 'First Appearance' "
+               "spec, at least one sentence of the summary and one fun fact about it. "
+               if kind == "toy_fictional" else "")
+            + 
             "Respond ONLY with a JSON object with exactly these keys: "
             "'specs' (array of 5-8 objects, each {\"label\": <short label>, \"value\": <short value>}, "
             "about the DIECAST TOY, not the real vehicle. Prefer: Common Scales (e.g. '1:64, 1:18'), "

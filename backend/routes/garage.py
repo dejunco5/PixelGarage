@@ -9,6 +9,7 @@ from core.db import db
 from core.deps import current_user
 from core.filters import KIND_COUNTS_GROUP, apply_vehicle_filters, facet_match
 from services.rarity import TIER_EXPR
+from services.vehicle_types import normalize_vehicle_type
 from core.ratelimit import enforce_ai_rate
 from models.schemas import CarRecord, NotesUpdate, CollectRequest, OwnedUpdate, SpriteRegenRequest, DetailsUpdate
 from services.ai import strip_data_url, generate_vehicle_blurb
@@ -705,7 +706,7 @@ async def update_details(record_id: str, req: DetailsUpdate, user: dict = Depend
     """Persist quick make/model/year/colour/trim corrections to an UNCOLLECTED
     spot — used in the two-step flow so the art render reflects the fixes."""
     doc = await db.car_records.find_one(
-        {"id": record_id, "user_id": user["user_id"]}, {"_id": 0, "collected": 1}
+        {"id": record_id, "user_id": user["user_id"]}, {"_id": 0, "collected": 1, "is_toy": 1, "is_fictional": 1}
     )
     if not doc:
         raise HTTPException(status_code=404, detail="Record not found")
@@ -723,6 +724,14 @@ async def update_details(record_id: str, req: DetailsUpdate, user: dict = Depend
     if req.trim is not None:
         edits["trim"] = req.trim.strip()[:60] or None
     await _moderate_detail_edits(edits)
+    if req.vehicle_type:
+        edits["vehicle_type"] = normalize_vehicle_type(req.vehicle_type)
+    for f in ("is_toy", "is_fictional"):
+        val = getattr(req, f)
+        if val is not None and val != bool(doc.get(f)):
+            edits[f] = val
+            # The AI judged rarity for the other kind (toy vs real), so it no longer applies.
+            edits["rarity_score"] = edits["rarity_reason"] = None
     if edits:
         await db.car_records.update_one(
             {"id": record_id, "user_id": user["user_id"]}, {"$set": edits}
