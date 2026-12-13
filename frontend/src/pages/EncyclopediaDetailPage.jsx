@@ -3,6 +3,7 @@ import { useParams, useLocation, Link } from "react-router-dom";
 import {
   ArrowLeft, BookOpen,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, ToyBrick,
+  Rocket,
 } from "lucide-react";
 import api from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
@@ -12,7 +13,7 @@ import EncyclopediaMediaCarousel from "@/components/EncyclopediaMediaCarousel";
 
 const TYPE_ICONS = {
   Car, Motorcycle: Bike, Scooter: Zap, Bicycle: Bike, Truck, Bus, Van: Caravan,
-  Airplane: Plane, Helicopter: Plane, Train: TrainFront, Boat: Ship, Tractor,
+  Airplane: Plane, Helicopter: Plane, Train: TrainFront, Spacecraft: Rocket, Boat: Ship, Tractor,
   Utility: Forklift, Recreation: Mountain, Diecast: ToyBrick, Other: Layers,
 };
 

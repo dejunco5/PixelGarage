@@ -157,7 +157,11 @@ async def recognize_car(image_b64: str, api_key: Optional[str] = None) -> dict:
             "conditions. EXCEPTION: a toy or diecast/scale-model replica of an otherwise-eligible "
             "vehicle (e.g. a Hot Wheels car, a die-cast truck, a plastic model boat) IS eligible even "
             "though a person cannot literally ride it at that size — classify these using the "
-            "'Diecast' vehicle_type (see below) rather than rejecting them. Given a photo, identify "
+            "'Diecast' vehicle_type (see below) rather than rejecting them. SECOND EXCEPTION: real space "
+            "hardware — crewed or uncrewed spacecraft, rockets, capsules, landers, rovers, probes and "
+            "satellites (flown originals, full-size replicas or museum displays) — IS eligible even though "
+            "it may be uncrewed or have few moving parts; classify it as 'Spacecraft'. This exception "
+            "applies ONLY to space hardware. Given a photo, identify "
             "the vehicle and respond ONLY with strict JSON."
     )
 
@@ -166,7 +170,7 @@ async def recognize_car(image_b64: str, api_key: Optional[str] = None) -> dict:
         '"vehicle_type", "make", "model", "trim", "year", "color", "livery", "body_type", "confidence", "description", "photo_description", "year_range", "generation", "rarity_score", "rarity_reason", "hint", "plate_boxes". '
         '"vehicle_type" MUST be one of exactly: '
         '"Car", "Motorcycle", "Scooter", "Bicycle", "Truck", "Bus", "Van", "Airplane", '
-        '"Helicopter", "Train", "Boat", "Tractor", "Utility", "Recreation", "Diecast", "Other". '
+        '"Helicopter", "Train", "Boat", "Tractor", "Utility", "Recreation", "Spacecraft", "Diecast", "Other". '
         "Classify using these rules: "
         '"Diecast" = a toy or scale-model replica of a vehicle, NOT a real full-size vehicle — look for '
         "a visible baseplate or axle pegs on the underside, toy-scale proportions relative to a hand, "
@@ -192,6 +196,13 @@ async def recognize_car(image_b64: str, api_key: Optional[str] = None) -> dict:
         "cranes, telehandlers, street sweepers. "
         '"Recreation" = recreational/powersport rides: golf carts, side-by-sides (UTVs), ATVs/quads, '
         "snowmobiles, jet skis / personal watercraft, go-karts, dune buggies. "
+        '"Spacecraft" = real space hardware, crewed or uncrewed: rockets and launch vehicles, space '
+        "capsules, space shuttles and spaceplanes, space stations and modules, landers, planetary rovers, "
+        "space probes and satellites — including flown originals, full-size replicas and museum displays "
+        "(e.g. a Space Shuttle -> make \"NASA\", model \"Space Shuttle\", trim the orbiter name such as "
+        "\"Discovery\"; a Falcon 9 -> make \"SpaceX\", model \"Falcon 9\"). Use the agency or company "
+        "that built or operated it as the make. Weapons and missiles are NOT Spacecraft (reject them). A "
+        "toy or scale model of a spacecraft is \"Diecast\". "
         'Use "Other" ONLY for eligible rideables that fit none of the categories above '
         "(e.g. surrey, skateboard, longboard). "
         "'make' is the manufacturer/brand (use \"Unknown\" if unclear), 'model' the model name. "

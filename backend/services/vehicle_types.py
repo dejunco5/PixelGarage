@@ -15,7 +15,7 @@ Keep CANONICAL_TYPES in sync with:
 CANONICAL_TYPES = (
     "Car", "Motorcycle", "Scooter", "Bicycle", "Truck", "Van", "Bus",
     "Utility", "Tractor", "Recreation", "Boat", "Airplane", "Helicopter",
-    "Train", "Diecast", "Other",
+    "Train", "Spacecraft", "Diecast", "Other",
 )
 
 _CANON_BY_LOWER = {t.lower(): t for t in CANONICAL_TYPES}
@@ -62,6 +62,11 @@ _SYNONYMS = {
     "aircraft": "Airplane", "aeroplane": "Airplane", "seaplane": "Airplane",
     "biplane": "Airplane", "glider": "Airplane", "propeller plane": "Airplane",
     "chopper (heli)": "Helicopter", "rotorcraft": "Helicopter", "gyrocopter": "Helicopter",
+    # Spacecraft
+    "rocket": "Spacecraft", "spaceship": "Spacecraft", "space shuttle": "Spacecraft",
+    "spaceplane": "Spacecraft", "satellite": "Spacecraft", "space capsule": "Spacecraft",
+    "capsule": "Spacecraft", "lander": "Spacecraft", "rover": "Spacecraft",
+    "space probe": "Spacecraft", "probe": "Spacecraft", "launch vehicle": "Spacecraft",
     # Trains
     "locomotive": "Train", "tram": "Train", "streetcar": "Train",
     "subway": "Train", "metro": "Train", "monorail": "Train", "railcar": "Train",

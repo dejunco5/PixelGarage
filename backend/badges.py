@@ -66,6 +66,7 @@ _TYPES = [
     ("airplane", "Airplane", "airplane", "aircraft", "Plane", [1, 5]),
     ("helicopter", "Helicopter", "helicopter", "helicopters", "Fan", [1, 3]),
     ("train", "Train", "train", "trains", "TrainFront", [1, 3]),
+    ("spacecraft", "Spacecraft", "spacecraft", "spacecraft", "Rocket", [1, 3]),
     ("bus", "Bus", "bus", "buses", "Bus", [1, 5]),
     ("van", "Van", "van", "vans", "Caravan", [1, 5]),
     ("tractor", "Tractor", "tractor", "tractors", "Tractor", [1, 5]),
@@ -87,7 +88,7 @@ _add("makes_10", "Brand Connoisseur", "Collect 10 different makes.", "Palette", 
 _add("makes_25", "Marque Master", "Collect 25 different makes.", "Palette", "diamond")
 _add("all_terrain", "All-Terrain", "Collect 4+ different vehicle types.", "Compass", "gold")
 _add("types_8", "Jack of All Rides", "Collect 8+ different vehicle types.", "Globe", "platinum")
-_add("types_all", "Master of All Machines", "Collect all 16 vehicle types.", "Crown", "diamond")
+_add("types_all", "Master of All Machines", "Collect all 17 vehicle types.", "Crown", "diamond")
 
 # Brands / marques
 _add("exotic_hunter", "Exotic Hunter", "Scan an exotic supercar.", "Flame", "gold")
@@ -372,7 +373,7 @@ def _type_badges(type_counts):
         earned.add("all_terrain")
     if len(distinct_types) >= 8:
         earned.add("types_8")
-    if len(distinct_types) >= 16:
+    if len(distinct_types) >= len(_TYPES):
         earned.add("types_all")
     return earned
 
@@ -752,7 +753,7 @@ _PROGRESS_SPECS = {
     "scans_250": ("scans", 250), "scans_500": ("scans", 500),
     "unique_5": ("models", 5), "unique_10": ("models", 10), "unique_25": ("models", 25), "unique_50": ("models", 50),
     "makes_5": ("makes", 5), "makes_10": ("makes", 10), "makes_25": ("makes", 25),
-    "all_terrain": ("types", 4), "types_8": ("types", 8), "types_all": ("types", 16),
+    "all_terrain": ("types", 4), "types_8": ("types", 8), "types_all": ("types", len(_TYPES)),
     "places_3": ("places", 3), "places_5": ("places", 5), "places_10": ("places", 10), "globetrotter": ("places", 20),
     "rainbow_5": ("colors", 5), "rainbow_10": ("colors", 10),
     "livery_1": ("liveries", 1), "livery_5": ("liveries", 5), "livery_10": ("liveries", 10),
