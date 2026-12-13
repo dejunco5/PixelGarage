@@ -229,6 +229,30 @@ function FlyTo({ target }) {
   return null;
 }
 
+// Shown over the map on larger screens and below it on phones, where the map is short.
+function MapEmptyState({ guest, testid }) {
+  return (
+    <EmptyState
+      testid={testid}
+      variant="filtered"
+      title="No pins on the map yet"
+      description={
+        guest
+          ? "Sign up and tag a location when you scan to drop the very first pin here."
+          : "Pins appear when you tag a location on a scan, share a public route, or host a meetup."
+      }
+    >
+      {!guest && (
+        <>
+          <CreateButton id="vehicle" testid={`${testid}-create`} compact />
+          <CreateButton id="route" testid={`${testid}-create-route`} highlight={false} compact />
+          <CreateButton id="event" testid={`${testid}-create-event`} highlight={false} compact />
+        </>
+      )}
+    </EmptyState>
+  );
+}
+
 export default function MapPage() {
   const [points, setPoints] = useState(null);
   const [routes, setRoutes] = useState([]);
@@ -399,6 +423,7 @@ export default function MapPage() {
   const visScans = mineOnly && myUid ? (points || []).filter((p) => p.user_id === myUid) : (points || []);
   const visRoutes = mineOnly && myUid ? routes.filter((r) => r.user_id === myUid) : routes;
   const visEvents = mineOnly ? [] : events;
+  const mapEmpty = points !== null && visScans.length === 0 && visRoutes.length === 0 && visEvents.length === 0;
 
   // Right-edge fade hint for the horizontally-scrollable filter row (mirrors the
   // community view toggle). Shown while there's more to scroll to the right.
@@ -695,31 +720,18 @@ export default function MapPage() {
               </Marker>
             ))}
           </MapContainer>
-          {visScans.length === 0 && visRoutes.length === 0 && visEvents.length === 0 && (
-            <div className="pointer-events-none absolute inset-0 z-[400] flex items-center justify-center px-4">
-              <div className="pointer-events-auto max-h-full w-full max-w-sm overflow-y-auto py-3">
-                <EmptyState
-                  testid="map-empty"
-                  variant="filtered"
-                  artClassName="hidden sm:block"
-                  title="No pins on the map yet"
-                  description={
-                    user?.is_guest
-                      ? "Sign up and tag a location when you scan to drop the very first pin here."
-                      : "Pins appear when you tag a location on a scan, share a public route, or host a meetup."
-                  }
-                >
-                  {!user?.is_guest && (
-                    <>
-                      <CreateButton id="vehicle" testid="map-empty-create" compact />
-                      <CreateButton id="route" testid="map-empty-create-route" highlight={false} compact />
-                      <CreateButton id="event" testid="map-empty-create-event" highlight={false} compact />
-                    </>
-                  )}
-                </EmptyState>
+          {mapEmpty && (
+            <div className="pointer-events-none absolute inset-0 z-[400] hidden items-center justify-center px-4 sm:flex">
+              <div className="pointer-events-auto w-full max-w-sm">
+                <MapEmptyState guest={user?.is_guest} testid="map-empty" />
               </div>
             </div>
           )}
+        </div>
+      )}
+      {mapEmpty && (
+        <div className="mt-4 sm:hidden">
+          <MapEmptyState guest={user?.is_guest} testid="map-empty-mobile" />
         </div>
       )}
 

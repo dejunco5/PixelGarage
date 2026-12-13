@@ -5,7 +5,7 @@ import { Lock } from "lucide-react";
 //   default  — full illustration (nothing here yet)
 //   locked   — full illustration + lock badge (sign-up gated)
 //   filtered — compact illustration (no search/filter results)
-export default function EmptyState({ title, description, testid, children, variant = "default", artClassName = "" }) {
+export default function EmptyState({ title, description, testid, children, variant = "default" }) {
   const filtered = variant === "filtered";
   const locked = variant === "locked";
   const mascotSz = filtered ? "h-16 w-16" : "h-28 w-28";
@@ -17,7 +17,7 @@ export default function EmptyState({ title, description, testid, children, varia
         filtered ? "py-10" : "py-14"
       }`}
     >
-      <div className={`relative mb-5 rounded-2xl border-2 border-b-4 border-border bg-muted p-3 shadow-[0_4px_0_0_hsl(var(--border))] ${artClassName}`}>
+      <div className="relative mb-5 rounded-2xl border-2 border-b-4 border-border bg-muted p-3 shadow-[0_4px_0_0_hsl(var(--border))]">
         <img
           src="/mascot-car.png"
           alt="Art Garage"
