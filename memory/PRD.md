@@ -4,6 +4,7 @@
 Build an app that recognizes car make & model from an image, then renders a clean, high-definition, cell-shaded pixel art sprite of the car in the image.
 
 ## User Choices
+- STANDING RULE — DOCUMENTATION (owner, 2026-12-13): keep the app documentation continuously updated with every change, without being asked: `memory/CHANGELOG.md` (dated entry for every member-visible or behaviour change), `memory/CODE_ATLAS.md` (where features live, data model fields, collections), `README.md` (overview + handoff sections) and this PRD (owner decisions). Update them in the same turn as the code change.
 - Input: upload from device + live camera capture
 - Recognition model: user's own Google key via google-genai — `gemini-flash-latest` (was Gemini 3.1 Pro). AI_PROVIDER=google; revert with AI_PROVIDER=emergent. See CHANGELOG 2026-07-24.
 - Sprite generation: `gemini-3.1-flash-lite-image` (Nano Banana Lite) on user's own key (was Nano Banana on Emergent key).
