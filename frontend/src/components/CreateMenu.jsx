@@ -43,7 +43,7 @@ export function CreateButton({ id, testid, highlight = true, compact = false }) 
       type="button"
       data-testid={testid}
       onClick={() => run(id)}
-      className={`${highlight ? "btn-primary-cozy" : "btn-ghost-cozy"} flex items-center gap-2 ${compact ? "px-4 py-2 text-sm" : "px-6 py-3"}`}
+      className={`${highlight ? "btn-primary-cozy" : "btn-ghost-cozy"} flex items-center gap-2 ${compact ? "gap-1.5 whitespace-nowrap px-3 py-2 text-sm sm:px-4" : "px-6 py-3"}`}
     >
       <Icon className="h-4 w-4" /> {label}
     </button>

@@ -229,12 +229,19 @@ function FlyTo({ target }) {
   return null;
 }
 
-// Shown over the map on larger screens and below it on phones, where the map is short.
+// Leaflet must re-measure when the container height changes (taller while empty on phones).
+function ResizeOn({ value }) {
+  const map = useMap();
+  useEffect(() => { map.invalidateSize(); }, [map, value]);
+  return null;
+}
+
 function MapEmptyState({ guest, testid }) {
   return (
     <EmptyState
       testid={testid}
       variant="filtered"
+      compactOnPhone
       title="No pins on the map yet"
       description={
         guest
@@ -243,11 +250,13 @@ function MapEmptyState({ guest, testid }) {
       }
     >
       {!guest && (
-        <>
+        <div className="flex flex-col items-center gap-3">
           <CreateButton id="vehicle" testid={`${testid}-create`} compact />
-          <CreateButton id="route" testid={`${testid}-create-route`} highlight={false} compact />
-          <CreateButton id="event" testid={`${testid}-create-event`} highlight={false} compact />
-        </>
+          <div className="flex items-center justify-center gap-2">
+            <CreateButton id="route" testid={`${testid}-create-route`} highlight={false} compact />
+            <CreateButton id="event" testid={`${testid}-create-event`} highlight={false} compact />
+          </div>
+        </div>
       )}
     </EmptyState>
   );
@@ -633,7 +642,7 @@ export default function MapPage() {
           <MapContainer
             center={center}
             zoom={zoom}
-            className="h-[45vh] w-full sm:h-[68vh]"
+            className={`w-full sm:h-[68vh] ${mapEmpty ? "h-[max(45vh,400px)]" : "h-[45vh]"}`}
             scrollWheelZoom
           >
             <TileLayer
@@ -642,6 +651,7 @@ export default function MapPage() {
             />
             {hasFocus && <FlyToFocus lat={focusLat} lng={focusLng} zoom={flyZoom} />}
             <FlyTo target={flyTarget} />
+            <ResizeOn value={mapEmpty} />
             {me && (
               <Marker position={[me.lat, me.lng]} icon={meIcon()}>
                 <Popup>
@@ -721,17 +731,12 @@ export default function MapPage() {
             ))}
           </MapContainer>
           {mapEmpty && (
-            <div className="pointer-events-none absolute inset-0 z-[400] hidden items-center justify-center px-4 sm:flex">
+            <div className="pointer-events-none absolute inset-0 z-[400] flex items-center justify-center px-4">
               <div className="pointer-events-auto w-full max-w-sm">
                 <MapEmptyState guest={user?.is_guest} testid="map-empty" />
               </div>
             </div>
           )}
-        </div>
-      )}
-      {mapEmpty && (
-        <div className="mt-4 sm:hidden">
-          <MapEmptyState guest={user?.is_guest} testid="map-empty-mobile" />
         </div>
       )}
 
