@@ -129,6 +129,7 @@ async def get_feed(
         if not ids:
             return []
         query["user_id"] = {"$in": ids}
+        query.pop("owner_private", None)  # followers still see a private member's vehicles
     sf = _feed_search(q)
     if sf:
         query.update(sf)  # $text at top level (uses the record_text index)
@@ -446,7 +447,7 @@ async def public_scan(record_id: str, user: dict = Depends(optional_user)):
     is_owner = doc.get("user_id") == user.get("user_id")
     # Hide content from locked/guest owners from everyone but the owner
     # themselves, matching the feed/map exclusions.
-    if not is_owner and (doc.get("owner_locked") or doc.get("guest")):
+    if not is_owner and (doc.get("owner_locked") or doc.get("guest") or doc.get("visibility") == "private"):
         raise HTTPException(status_code=404, detail="Scan not found")
     # `notes` is owner-private; only the owner sees it on their shared scan.
     if not is_owner:

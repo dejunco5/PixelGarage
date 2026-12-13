@@ -14,6 +14,7 @@ from services.byok import byok, validate_gemini_key
 from services.gamification import _record_rarities
 from services.rarity import rarity_from_record
 from services.vehicle_types import REAL_ONLY
+from core.feeds import HIDDEN_VISIBILITY
 from services.leveling import level_info, compute_xp, level_from_xp, TIER_XP
 from badges import BADGES, badge_progress
 
@@ -331,6 +332,7 @@ async def public_profile(user_id: str, _: dict = Depends(optional_user)):
     ]
     owned_vehicles = await db.car_records.find(
         {"user_id": user_id, "collected": {"$ne": False}, "owned": True,
+         **({} if viewer_id == user_id else {"visibility": {"$nin": HIDDEN_VISIBILITY}}),
          "$or": [{"sprite_image": {"$nin": [None, ""]}}, {"original_image": {"$nin": [None, ""]}}]},
         {"_id": 0, "id": 1, "make": 1, "model": 1, "sprite_image": 1, "original_image": 1},
     ).sort("created_at", -1).limit(60).to_list(60)
@@ -385,6 +387,11 @@ async def update_settings(req: SettingsUpdate, user: dict = Depends(current_user
     incoming = req.model_dump(exclude_none=True)
     prefs.update(incoming)
     await db.users.update_one({"user_id": user["user_id"]}, {"$set": {"preferences": prefs}})
+    if "profileVisibility" in incoming:
+        # Umbrella: a private profile lists its vehicles and routes as Unlisted (own settings kept).
+        flag = {"$set": {"owner_private": incoming["profileVisibility"] == "private"}}
+        await db.car_records.update_many({"user_id": user["user_id"]}, flag)
+        await db.routes.update_many({"user_id": user["user_id"]}, flag)
     return {"preferences": prefs}
 
 

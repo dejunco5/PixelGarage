@@ -252,6 +252,7 @@ async def create_event(req: EventCreate, user: dict = Depends(current_user)):
         "recurrence": req.recurrence or "none",
         "recurrence_until": until_iso,
         "status": "active",
+        "visibility": req.visibility,
         "created_at": now,
         "updated_at": now,
     }
@@ -273,7 +274,7 @@ async def list_events(
     user: dict = Depends(optional_user),
 ):
     viewer_id = user["user_id"] if user else None
-    q: dict = {"status": "active", "owner_locked": {"$ne": True}}
+    q: dict = {"status": "active", "owner_locked": {"$ne": True}, "visibility": {"$ne": "unlisted"}}
     if scope == "mine":
         if not viewer_id:
             return {"events": []}
@@ -320,7 +321,7 @@ async def events_map(user: dict = Depends(optional_user)):
     """Lightweight upcoming-event pins for the map (recurrence-aware)."""
     now = datetime.now(timezone.utc)
     docs = await db.events.find(
-        {"status": "active", "owner_locked": {"$ne": True}},
+        {"status": "active", "owner_locked": {"$ne": True}, "visibility": {"$ne": "unlisted"}},
         {"_id": 0, "id": 1, "title": 1, "type": 1, "location": 1,
          "start_at": 1, "end_at": 1, "recurrence": 1, "recurrence_until": 1},
     ).limit(500).to_list(500)
@@ -368,7 +369,7 @@ async def update_event(event_id: str, req: EventUpdate, user: dict = Depends(cur
         await _moderate_location(req.location.model_dump())
         updates["location"] = _apply_precision(req.location.model_dump())
         updates["event_tz"] = _event_tz(req.location.lat, req.location.lng)
-    for f in ("title", "description", "type", "url", "cover_image"):
+    for f in ("title", "description", "type", "url", "cover_image", "visibility"):
         if f in data:
             v = data[f]
             if f == "cover_image":

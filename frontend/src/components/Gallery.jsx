@@ -98,7 +98,7 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
             {item.make} <span className="text-primary">{item.model}</span>
           </p>
           <p className="font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
-            {typeLine(item) || "—"}
+            {[typeLine(item), { unlisted: "Unlisted", private: "Private" }[item.visibility]].filter(Boolean).join(" · ") || "—"}
             {colorLivery && (
               <span data-testid={`gallery-color-${item.id}`} className="text-secondary"> · {colorLivery}</span>
             )}

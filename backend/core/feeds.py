@@ -6,9 +6,17 @@ every viewer is filtered identically: real, non-guest records only.
 """
 
 
-def known_filter(user, base=None):
-    """Car-record filter for community feed / map / stats / leaderboards."""
+HIDDEN_VISIBILITY = ["unlisted", "private"]
+
+
+def known_filter(user, base=None, listed=True):
+    """Car-record filter for community feed / map / stats / leaderboards.
+    listed=True (default) drops Unlisted/Private vehicles and private-profile members'
+    vehicles (owner_private); listed=False keeps them for anonymous totals."""
     f = dict(base or {})
+    if listed:
+        f["visibility"] = {"$nin": HIDDEN_VISIBILITY}
+        f["owner_private"] = {"$ne": True}
     # Real vehicles only (photo-only scans count too — sprites need billing on BYOK keys).
     f["vehicle_type"] = {"$nin": ["None", None]}
     f["collected"] = {"$ne": False}
@@ -18,8 +26,9 @@ def known_filter(user, base=None):
 
 
 def route_filter(user, base=None):
-    """Route filter for community route feed / map / stats."""
+    """Route filter for community route feed / map / stats (private profiles act as Unlisted)."""
     f = dict(base or {})
+    f["owner_private"] = {"$ne": True}
     f["guest"] = {"$ne": True}
     f["owner_locked"] = {"$ne": True}
     return f

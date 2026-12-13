@@ -12,7 +12,8 @@ from core.filters import KIND_COUNTS_GROUP, apply_vehicle_filters, facet_match
 from services.rarity import TIER_EXPR
 from services.vehicle_types import normalize_vehicle_type
 from core.ratelimit import enforce_ai_rate
-from models.schemas import CarRecord, NotesUpdate, CollectRequest, OwnedUpdate, SpriteRegenRequest, DetailsUpdate
+from models.schemas import (CarRecord, NotesUpdate, CollectRequest, OwnedUpdate, SpriteRegenRequest, DetailsUpdate,
+                            VehicleVisibilityUpdate)
 from services.ai import strip_data_url, generate_vehicle_blurb
 from services.byok import decrypt_user_key
 from services.storage import store_value, fetch_remote_image
@@ -107,6 +108,8 @@ async def collect_record(
             {"id": record_id, "user_id": user["user_id"]},
             {"$set": {
                 "collected": True, "owned": owned,
+                "visibility": req.visibility if req else "public",
+                "owner_private": (user.get("preferences") or {}).get("profileVisibility") == "private",
                 "original_image": original_url,
                 "sprite_image": sprite_url,
             }},
@@ -745,6 +748,16 @@ async def cancel_sprite(record_id: str, user: dict = Depends(current_user)):
         op["$set"] = set_fields
     await db.car_records.update_one({"id": record_id, "user_id": user["user_id"]}, op)
     return {"status": "cancelled"}
+
+
+@router.put("/garage/{record_id}/visibility")
+async def update_vehicle_visibility(record_id: str, req: VehicleVisibilityUpdate, user: dict = Depends(current_user)):
+    """Public (feed, map, leaderboards), Unlisted (share link only) or Private (only you)."""
+    res = await db.car_records.update_one(
+        {"id": record_id, "user_id": user["user_id"]}, {"$set": {"visibility": req.visibility}})
+    if not res.matched_count:
+        raise HTTPException(status_code=404, detail="Record not found")
+    return {"id": record_id, "visibility": req.visibility}
 
 
 @router.patch("/garage/{record_id}/details")

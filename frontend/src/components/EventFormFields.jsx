@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { Loader2, MapPin, X, Search, MapPinned, Crosshair, LocateFixed } from "lucide-react";
 import api, { formatApiError, moderationReject } from "@/lib/api";
 import { placeLabelFromAddress } from "@/lib/mapUtils";
+import VisibilityPicker from "@/components/VisibilityPicker";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
 import EventLocationPicker from "@/components/EventLocationPicker";
@@ -35,6 +36,7 @@ export default function EventFormFields({ event, onSaved }) {
   const [startAt, setStartAt] = useState(isoToLocalInput(event?.start_at));
   const [endAt, setEndAt] = useState(isoToLocalInput(event?.end_at));
   const [recurrence, setRecurrence] = useState(event?.recurrence || "none");
+  const [visibility, setVisibility] = useState(event?.visibility || "public");
   const [until, setUntil] = useState(event?.recurrence_until ? isoToLocalInput(event.recurrence_until).slice(0, 10) : "");
   const [url, setUrl] = useState(event?.url || "");
   const [description, setDescription] = useState(event?.description || "");
@@ -152,6 +154,7 @@ export default function EventFormFields({ event, onSaved }) {
       recurrence_until: recurrence !== "none" && until ? new Date(until).toISOString() : null,
       url: url.trim() || null,
       description: description.trim() || null,
+      visibility,
     };
     try {
       const { data } = editing
@@ -268,6 +271,20 @@ export default function EventFormFields({ event, onSaved }) {
             />
           </div>
         )}
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <span className={labelCls}>Who can see this event</span>
+        <VisibilityPicker
+          value={visibility}
+          onChange={setVisibility}
+          options={["unlisted", "public"]}
+          hints={{
+            public: "Shown on the map and in the events list for everyone.",
+            unlisted: "Only people you send the link to can see it, RSVP or check in.",
+          }}
+          testid="event-visibility"
+        />
       </div>
 
       <div className="flex flex-col gap-3">

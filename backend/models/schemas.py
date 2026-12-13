@@ -237,8 +237,12 @@ class RouteVisibilityUpdate(BaseModel):
     visibility: Literal["public", "unlisted", "private"]
 
 
+VehicleVisibility = Literal["public", "unlisted", "private"]
+
+
 class CollectRequest(BaseModel):
     owned: bool = False
+    visibility: VehicleVisibility = "public"
     notes: Optional[str] = Field(default=None, max_length=1000)
     traits: Optional[List[str]] = None
     # Optional quick corrections made on the result screen before collecting.
@@ -276,6 +280,10 @@ class SpriteRegenRequest(BaseModel):
 
 class OwnedUpdate(BaseModel):
     owned: bool
+
+
+class VehicleVisibilityUpdate(BaseModel):
+    visibility: VehicleVisibility
 
 
 class RoutePoint(BaseModel):
@@ -319,11 +327,13 @@ class EventCreate(BaseModel):
     cover_image: Optional[str] = None  # data URL or hosted path
     recurrence: RecurrenceFreq = "none"
     recurrence_until: Optional[str] = None  # ISO date/datetime the series stops repeating
+    visibility: Literal["public", "unlisted"] = "public"  # unlisted = link only
 
     _v_url = field_validator("url")(_validate_web_url)
 
 
 class EventUpdate(BaseModel):
+    visibility: Optional[Literal["public", "unlisted"]] = None
     title: Optional[str] = Field(default=None, min_length=2, max_length=100)
     description: Optional[str] = Field(default=None, max_length=1500)
     type: Optional[EventType] = None

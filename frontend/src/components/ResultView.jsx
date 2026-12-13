@@ -8,6 +8,7 @@ import { tierFromScore, rarityMeta } from "@/lib/rarity";
 import { kindLabel, KINDS } from "@/lib/kind";
 import { VEHICLE_TYPES } from "@/lib/vehicleTypes";
 import KindPills from "@/components/KindPills";
+import VisibilityPicker, { VEHICLE_VISIBILITY_HINTS } from "@/components/VisibilityPicker";
 import ShareImageButton from "@/components/ShareImageButton";
 import { celebrate } from "@/lib/badges";
 import { toast } from "sonner";
@@ -45,6 +46,8 @@ export default function ResultView({
   collecting,
   owned,
   setOwned,
+  visibility,
+  setVisibility,
   onScanAgain,
   onAbandon,
   onCollect,
@@ -344,6 +347,13 @@ export default function ResultView({
             </span>
           </span>
         </button>
+      )}
+
+      {!unknown && !demo && setVisibility && (
+        <div className="mt-4">
+          <p className="mb-2 font-fredoka text-sm font-semibold text-foreground">Who can see this vehicle</p>
+          <VisibilityPicker value={visibility} onChange={setVisibility} hints={VEHICLE_VISIBILITY_HINTS} testid="result-visibility" />
+        </div>
       )}
 
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">

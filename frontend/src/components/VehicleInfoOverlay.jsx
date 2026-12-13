@@ -19,6 +19,7 @@ import RelativeDate from "@/components/RelativeDate";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import { VehicleTraitChips, VehicleTraitSelector } from "@/components/VehicleTraits";
 import KindPills from "@/components/KindPills";
+import VisibilityPicker, { VEHICLE_VISIBILITY_HINTS } from "@/components/VisibilityPicker";
 import { formatDistance, formatDuration } from "@/lib/routeUtils";
 import { formatColorLivery, formatTrim, placeLabelFromAddress } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
@@ -119,6 +120,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
   const [noteText, setNoteText] = useState(item?.notes || "");
   const [savingNote, setSavingNote] = useState(false);
   const [savingOwned, setSavingOwned] = useState(false);
+  const [savingVis, setSavingVis] = useState(false);
   const [traitDraft, setTraitDraft] = useState(item?.traits || []);
   const [savingTraits, setSavingTraits] = useState(false);
   const cache = useRef({});
@@ -281,6 +283,19 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
       toast.error("Couldn't save your traits. Please try again.");
     } finally {
       setSavingTraits(false);
+    }
+  };
+
+  const saveVisibility = async (visibility) => {
+    if (visibility === (item.visibility || "public")) return;
+    setSavingVis(true);
+    try {
+      const { data } = await api.put(`/garage/${item.id}/visibility`, { visibility });
+      onRecordScanned?.({ id: item.id, visibility: data.visibility });
+    } catch {
+      toast.error("Couldn't change who can see this. Please try again.");
+    } finally {
+      setSavingVis(false);
     }
   };
 
@@ -452,6 +467,19 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
             {flags && (flags.rarest || flags.top_liked) && (
               <SpotlightPills rarest={flags.rarest} topLiked={flags.top_liked} rarestRank={flags.rarest_rank} lovedRank={flags.loved_rank} vehicleId={item.id} testidPrefix="info" onNavigate={closeNow} />
             )}
+          </div>
+        )}
+
+        {!isGuest && (
+          <div className="mt-4" data-testid="info-visibility-section">
+            <p className="mb-2 font-fredoka text-sm font-semibold text-foreground">Who can see this vehicle</p>
+            <VisibilityPicker
+              value={item.visibility || "public"}
+              onChange={saveVisibility}
+              hints={VEHICLE_VISIBILITY_HINTS}
+              disabled={savingVis}
+              testid="info-visibility"
+            />
           </div>
         )}
 

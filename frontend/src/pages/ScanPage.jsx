@@ -35,6 +35,7 @@ export default function ScanPage() {
   const [resultStep, setResultStep] = useState("identify"); // identify | render
   const [collecting, setCollecting] = useState(false);
   const [owned, setOwned] = useState(false);
+  const [visibility, setVisibility] = useState("public");
   const [notes, setNotes] = useState("");
   const [traits, setTraits] = useState([]);
   const [collectErrors, setCollectErrors] = useState({});
@@ -114,6 +115,7 @@ export default function ScanPage() {
   const handleImage = async (base64) => {
     setResult(null);
     setOwned(false);
+    setVisibility("public");
     setNotes("");
     setTraits([]);
     setDetailEdits({});
@@ -218,6 +220,7 @@ export default function ScanPage() {
     setResult(null);
     setResultStep("identify");
     setOwned(false);
+    setVisibility("public");
     setNotes("");
     setTraits([]);
     setDetailEdits({});
@@ -234,6 +237,7 @@ export default function ScanPage() {
     setResult(null);
     setResultStep("identify");
     setOwned(false);
+    setVisibility("public");
     setNotes("");
     setTraits([]);
     setDetailEdits({});
@@ -277,7 +281,7 @@ export default function ScanPage() {
     setCollecting(true);
     setCollectErrors({});
     try {
-      const { data } = await api.post(`/garage/${result.id}/collect`, { owned, notes: notes.trim() || null, traits, ...detailEdits });
+      const { data } = await api.post(`/garage/${result.id}/collect`, { owned, visibility, notes: notes.trim() || null, traits, ...detailEdits });
       playSfx("collect");
       toast.success(`Collected: ${result.make} ${result.model}`);
       announceBadges(data.new_badges);
@@ -287,6 +291,7 @@ export default function ScanPage() {
         setResult(null);
         setResultStep("identify");
         setOwned(false);
+        setVisibility("public");
         setNotes("");
         setTraits([]);
         setDetailEdits({});
@@ -371,6 +376,8 @@ export default function ScanPage() {
           collecting={collecting}
           owned={owned}
           setOwned={setOwned}
+          visibility={visibility}
+          setVisibility={setVisibility}
           onScanAgain={handleScanAgain}
           onAbandon={handleAbandon}
           onGoRender={!user?.is_guest && !needsKey ? handleGoRender : undefined}
@@ -441,6 +448,7 @@ export default function ScanPage() {
                   onSaved={(rec) => {
                     setResult(rec);
                     setOwned(false);
+                    setVisibility("public");
                     setNotes("");
                     setTraits([]);
                     setDetailEdits({});

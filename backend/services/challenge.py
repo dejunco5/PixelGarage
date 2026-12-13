@@ -173,7 +173,8 @@ def _scan_criteria_stages(ch):
 
 
 async def _scan_total(ch, start_iso, user, user_id=None):
-    match = known_filter(user, {"created_at": {"$gte": start_iso}})
+    # Unlisted/private vehicles still count toward the total, just not by name (see _scan_contrib).
+    match = known_filter(user, {"created_at": {"$gte": start_iso}}, listed=False)
     if user_id:
         match["user_id"] = user_id
     pipeline = [{"$match": match}] + _scan_criteria_stages(ch) + [{"$count": "n"}]

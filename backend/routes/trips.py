@@ -118,6 +118,7 @@ async def create_route(req: RouteCreate, user: dict = Depends(current_user)):
         "vehicle": vehicle,
         "weather": weather_info,
         "visibility": req.visibility,
+        "owner_private": (user.get("preferences") or {}).get("profileVisibility") == "private",
         "driven_at": driven_at,
         "driven_local_hour": req.driven_local_hour,
         "tags": _clean_tags(req.tags),
