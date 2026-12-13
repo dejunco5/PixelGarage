@@ -13,7 +13,7 @@ function Slide({ item, alt }) {
       alt={alt}
       loading="lazy"
       draggable={false}
-      className="h-full w-full select-none rounded-xl object-cover object-center"
+      className="h-full w-full select-none object-cover object-center"
       onError={() => setFailed(true)}
     />
   );
@@ -45,7 +45,7 @@ export default function EncyclopediaMediaCarousel({ modelKey, toy, version = "",
   }, [api_]);
 
   // Square like the garage info screen's artwork frame, capped so it fits on screen.
-  const frame = "relative mx-auto aspect-square w-full max-w-[62vh] overflow-hidden rounded-2xl border-2 border-border bg-muted p-2";
+  const frame = "relative mx-auto aspect-square w-full max-w-[62vh] overflow-hidden rounded-2xl border-2 border-border bg-muted";
   if (items === null) return <Skeleton className="mx-auto aspect-square w-full max-w-[62vh] rounded-2xl" />;
   if (!items.length) {
     return (
@@ -58,7 +58,7 @@ export default function EncyclopediaMediaCarousel({ modelKey, toy, version = "",
   const current = items[index] || items[0];
   return (
     <div data-testid={testid} className={frame}>
-      <Carousel setApi={setApi} opts={{ loop: items.length > 1 }} className="h-full overflow-hidden rounded-xl [&>div]:h-full" aria-label="Photos and artwork">
+      <Carousel setApi={setApi} opts={{ loop: items.length > 1 }} className="h-full [&>div]:h-full" aria-label="Photos and artwork">
         <CarouselContent className="-ml-0 h-full">
           {items.map((item, i) => (
             <CarouselItem key={`${item.src}-${i}`} className="h-full pl-0">
