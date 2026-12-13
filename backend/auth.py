@@ -186,6 +186,8 @@ def _csrf_domain_for(request) -> "str | None":
 
 def _append_cross_site_csrf(response, token: str, max_age: int):
     # Preview only: matches the proxy's session cookie (Secure; SameSite=None; Partitioned).
+    # Expire any leftover unpartitioned csrf_token first; a duplicate makes the header and cookie disagree.
+    response.headers.append("set-cookie", f"{CSRF_COOKIE_NAME}=; Max-Age=0; Path=/; Secure; SameSite=Lax")
     response.headers.append(
         "set-cookie",
         f"{CSRF_COOKIE_NAME}={token}; Max-Age={max_age}; Path=/; Secure; SameSite=None; Partitioned",

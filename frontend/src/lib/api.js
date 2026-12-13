@@ -31,7 +31,7 @@ function readCookie(name) {
 api.interceptors.request.use((config) => {
   const method = (config.method || "get").toLowerCase();
   if (["post", "put", "patch", "delete"].includes(method)) {
-    const csrf = readCookie("csrf_token") || _csrfFromApi;
+    const csrf = config._csrfRetried ? config.headers?.["X-CSRF-Token"] : readCookie("csrf_token") || _csrfFromApi;
     if (csrf) {
       config.headers = config.headers || {};
       config.headers["X-CSRF-Token"] = csrf;
@@ -48,7 +48,22 @@ api.interceptors.response.use(
     if (t) _csrfFromApi = t;
     return r;
   },
-  (err) => {
+  async (err) => {
+    const cfg = err.config;
+    // A stale duplicate csrf_token cookie can disagree with the one the server reads: fetch the
+    // server's copy (echoed by /auth/me) and retry the write once.
+    if (err.response?.status === 403 && err.response?.data?.code === "csrf_failed" && cfg && !cfg._csrfRetried) {
+      cfg._csrfRetried = true;
+      try {
+        await api.get("/auth/me");
+        if (_csrfFromApi) {
+          cfg.headers = { ...(cfg.headers || {}), "X-CSRF-Token": _csrfFromApi };
+          return api.request(cfg);
+        }
+      } catch {
+        /* fall through to the original error */
+      }
+    }
     if (err.response?.status === 403 && err.response?.data?.code === "demo_readonly") {
       const now = Date.now();
       if (now - _lastDemoToast > 2500) {
