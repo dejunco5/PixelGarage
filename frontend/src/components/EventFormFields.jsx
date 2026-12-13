@@ -68,6 +68,7 @@ export default function EventFormFields({ event, onSaved }) {
 
   const pick = (r) => {
     reverseReq.current += 1; // a search pick wins over any lookup still in flight
+    cancelGeo();
     setResolving(false);
     const name = placeLabelFromAddress(r.address) || r.display_name || locQuery;
     setLoc({ name, lat: parseFloat(r.lat), lng: parseFloat(r.lon) });
@@ -81,6 +82,13 @@ export default function EventFormFields({ event, onSaved }) {
   // Only the newest lookup may fill the address, and the old one is cleared first,
   // so a moved pin or "Use my location" never keeps a previous place's address.
   const reverseReq = useRef(0);
+  const geoReq = useRef(0);
+  const [locating, setLocating] = useState(false);
+  // Cancel a pending "Use my location" when the host picks a place another way.
+  const cancelGeo = () => {
+    geoReq.current += 1;
+    setLocating(false);
+  };
   const [resolving, setResolving] = useState(false);
   const reverseFill = async (lat, lng) => {
     const req = ++reverseReq.current;
@@ -108,16 +116,18 @@ export default function EventFormFields({ event, onSaved }) {
   };
 
   const onPinMove = (lat, lng) => {
+    cancelGeo();
     setLoc({ name: "Dropped pin", lat, lng }); // never keep the previous venue's name
     reverseFill(lat, lng);
   };
 
-  const [locating, setLocating] = useState(false);
   const useMyLocation = () => {
     if (!navigator.geolocation) return toast.error("Location isn't supported on this device. Search or drop a pin instead.");
+    const g = ++geoReq.current;
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        if (g !== geoReq.current) return; // a later pick, pin move or clear wins
         const { latitude: lat, longitude: lng } = pos.coords;
         setLocating(false);
         clearErr("location");
@@ -128,6 +138,7 @@ export default function EventFormFields({ event, onSaved }) {
         reverseFill(lat, lng);
       },
       () => {
+        if (g !== geoReq.current) return;
         setLocating(false);
         toast.error("Couldn't get your location. Check location permission, or search / drop a pin instead.");
       },
@@ -268,7 +279,7 @@ export default function EventFormFields({ event, onSaved }) {
           <div className="flex flex-col gap-0.5">
             <span className="flex items-center gap-1.5 font-nunito text-xs text-foreground/80">
               <MapPin className="h-3 w-3 text-primary" /> <b>{loc.name}</b>
-              <button type="button" data-testid="event-location-clear" onClick={() => { setLoc(null); setLocQuery(""); setAddress(""); }} className="text-muted-foreground hover:text-destructive"><X className="h-3 w-3" /></button>
+              <button type="button" data-testid="event-location-clear" onClick={() => { cancelGeo(); reverseReq.current += 1; setResolving(false); setLoc(null); setLocQuery(""); setAddress(""); }} className="text-muted-foreground hover:text-destructive"><X className="h-3 w-3" /></button>
             </span>
             {precision === "exact" && address && (
               <span data-testid="event-location-address" className="pl-4 font-nunito text-xs text-muted-foreground">{address}</span>

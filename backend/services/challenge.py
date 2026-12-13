@@ -215,7 +215,8 @@ async def _route_total(ch, start_iso, user, user_id=None):
 
 
 async def _route_contrib(ch, start_iso, user):
-    match = route_filter(user, {"created_at": {"$gte": start_iso}})
+    # Named contributors: Public routes only (Private routes still count toward the total).
+    match = route_filter(user, {"created_at": {"$gte": start_iso}, "visibility": "public"})
     if ch.get("tag"):
         match["tags"] = ch["tag"]
     if ch.get("source"):

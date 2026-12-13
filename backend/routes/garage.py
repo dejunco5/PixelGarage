@@ -90,8 +90,10 @@ async def collect_record(
 
     # Type / toy / fictional corrections (re-rated while the photo is still on the record).
     # Rate the corrected vehicle: apply the submitted make/model/year/trim first.
-    pending = {k: getattr(req, k).strip() for k in ("make", "model", "year", "trim")
-               if req and getattr(req, k, None) and getattr(req, k).strip()}
+    # A field the member cleared (empty string) is removed, so the AI doesn't use the old value.
+    pending = {k: (getattr(req, k).strip() or None) for k in ("make", "model", "year", "trim")
+               if req and getattr(req, k, None) is not None}
+    pending = {k: v for k, v in pending.items() if v or k in ("year", "trim")}
     kind_edits = (await _type_and_kind_edits(req, {**doc, **pending}, user, request)
                   if req and not doc.get("collected") else {})
     rerate_failed = bool(kind_edits.pop("_rerate_failed", False))

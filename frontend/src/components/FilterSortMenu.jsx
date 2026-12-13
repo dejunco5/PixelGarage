@@ -87,7 +87,9 @@ export default function FilterSortMenu({ sections, activeCount = 0, testid = "fi
                     ? (section.value?.length || 0) === 0
                     : (section.value || []).includes(opt.id))
                 : section.value === opt.id;
-              const Icon = opt.Icon;
+              // "All" options never carry an icon or a count.
+              const isAll = opt.id === "all" || opt.id === section.defaultId;
+              const Icon = isAll ? null : opt.Icon;
               return (
                 <button
                   key={opt.id}
@@ -101,7 +103,7 @@ export default function FilterSortMenu({ sections, activeCount = 0, testid = "fi
                 >
                   {Icon && <Icon className="h-3.5 w-3.5" />}
                   {opt.label}
-                  {opt.count != null && <span className="opacity-70">{opt.count}</span>}
+                  {!isAll && opt.count != null && <span className="opacity-70">{opt.count}</span>}
                 </button>
               );
             })}
