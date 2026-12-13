@@ -35,7 +35,7 @@ function useCreateActions() {
 }
 
 // Empty-state CTA: the one highlighted create action that fits the screen.
-export function CreateButton({ id, testid }) {
+export function CreateButton({ id, testid, highlight = true, compact = false }) {
   const { run } = useCreateActions();
   const { label, Icon } = CREATE_OPTIONS.find((o) => o.id === id);
   return (
@@ -43,7 +43,7 @@ export function CreateButton({ id, testid }) {
       type="button"
       data-testid={testid}
       onClick={() => run(id)}
-      className="btn-primary-cozy flex items-center gap-2 px-6 py-3"
+      className={`${highlight ? "btn-primary-cozy" : "btn-ghost-cozy"} flex items-center gap-2 ${compact ? "px-4 py-2 text-sm" : "px-6 py-3"}`}
     >
       <Icon className="h-4 w-4" /> {label}
     </button>

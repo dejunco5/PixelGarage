@@ -697,18 +697,25 @@ export default function MapPage() {
           </MapContainer>
           {visScans.length === 0 && visRoutes.length === 0 && visEvents.length === 0 && (
             <div className="pointer-events-none absolute inset-0 z-[400] flex items-center justify-center px-4">
-              <div className="pointer-events-auto w-full max-w-xs">
+              <div className="pointer-events-auto max-h-full w-full max-w-sm overflow-y-auto py-3">
                 <EmptyState
                   testid="map-empty"
                   variant="filtered"
+                  artClassName="hidden sm:block"
                   title="No pins on the map yet"
                   description={
                     user?.is_guest
                       ? "Sign up and tag a location when you scan to drop the very first pin here."
-                      : "Tag a location when you scan a vehicle to drop the first pin on the map."
+                      : "Pins appear when you tag a location on a scan, share a public route, or host a meetup."
                   }
                 >
-                  {!user?.is_guest && <CreateButton id="vehicle" testid="map-empty-create" />}
+                  {!user?.is_guest && (
+                    <>
+                      <CreateButton id="vehicle" testid="map-empty-create" compact />
+                      <CreateButton id="route" testid="map-empty-create-route" highlight={false} compact />
+                      <CreateButton id="event" testid="map-empty-create-event" highlight={false} compact />
+                    </>
+                  )}
                 </EmptyState>
               </div>
             </div>
