@@ -3568,3 +3568,4 @@ Mirrored the scan progress screen for the render flow, with steps that show/hide
 - 2026-12-13: Route notes show a reminder pill: 'Public unless this route is set to Private'.
 - 2026-12-13: Vehicle card fronts: type line back to muted (no highlight colour).
 - 2026-12-13: Card type line: year keeps the secondary highlight (TypeLine in lib/kind.js).
+- 2026-12-13: Card-back detail labels and values baseline-aligned.

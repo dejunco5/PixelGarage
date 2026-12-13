@@ -235,7 +235,7 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
               className="text-secondary hover:text-foreground"
             />
           </p>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 font-nunito text-sm" data-testid={`feed-details-${item.id}`}>
+          <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1 font-nunito text-sm" data-testid={`feed-details-${item.id}`}>
             {[["Colour", colorLivery], ["Trim", trimText], ["Generation", item.generation], ["Year", item.year], ["Place", hasLoc ? placeText : null]]
               .filter(([, v]) => v)
               .map(([k, v]) => (
