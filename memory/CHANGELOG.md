@@ -3538,3 +3538,4 @@ Mirrored the scan progress screen for the render flow, with steps that show/hide
 - 2026-12-13: Fix — GPX import: removed the file-type filter on the picker (phones don't recognise the .gpx type and greyed those files out). Any file can be picked; non-GPX files get "Couldn't find a route in that file. Please choose a .gpx file."
 - 2026-12-13: GPX import picker accept=".gpx,application/gpx+xml,application/octet-stream": octet-stream maps to iOS public.data so .gpx files stay selectable, while the photo/video/camera options are no longer offered. Content still validated after picking.
 - 2026-12-13: Owner confirmed on phone: GPX import opens straight to files and .gpx files in Downloads are selectable.
+- 2026-12-13: Native image shares (Share artwork / Share photo) now send the image file only — no title/caption text — for better iOS app compatibility. Desktop share menu (link sharing) unchanged.

@@ -7,7 +7,7 @@ import ShareOptions, { ShareMenuItem } from "@/components/ShareOptions";
 
 const ORIGIN = (process.env.REACT_APP_BACKEND_URL || "").replace(/\/$/, "");
 
-async function tryNativeImageShare(polaroidUrl, name) {
+async function tryNativeImageShare(polaroidUrl) {
   if (!navigator.share || !navigator.canShare) return false;
   try {
     const resp = await fetch(polaroidUrl);
@@ -15,11 +15,7 @@ async function tryNativeImageShare(polaroidUrl, name) {
     const blob = await resp.blob();
     const file = new File([blob], "art-garage.png", { type: "image/png" });
     if (!navigator.canShare({ files: [file] })) return false;
-    await navigator.share({
-      files: [file],
-      title: `${name} · Art Garage`,
-      text: `Check out my ${name} artwork on Art Garage!`,
-    });
+    await navigator.share({ files: [file] });
     return true;
   } catch (err) {
     if (err?.name === "AbortError") return true; // user dismissed → treat as handled
@@ -65,7 +61,7 @@ export function ShareSpriteButton({
     setBusy(true);
     try {
       const l = await mint();
-      const shared = await tryNativeImageShare(l.polaroidUrl, name);
+      const shared = await tryNativeImageShare(l.polaroidUrl);
       if (!shared) setOpen(true); // desktop / no file-share support → menu
     } catch (err) {
       if (!(err?.response?.status === 403 && err?.response?.data?.code === "demo_readonly")) {

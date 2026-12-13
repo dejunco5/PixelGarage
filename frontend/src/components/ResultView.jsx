@@ -288,7 +288,6 @@ export default function ResultView({
               <ShareImageButton
                 src={mediaUrl(result.original_image)}
                 filename={vehicleFilename(result, "photo", "jpg")}
-                name={`${result.make} ${result.model}`.trim() || "my vehicle"}
                 label="Share photo"
                 testid="share-photo-btn"
               />

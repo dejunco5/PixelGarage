@@ -362,7 +362,6 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
               <ShareImageButton
                 src={mediaUrl(item.original_image)}
                 filename={vehicleFilename(item, "photo", "jpg")}
-                name={`${item.make} ${item.model}`.trim() || "my vehicle"}
                 label="Share photo"
                 testid="info-share-photo-btn"
               />

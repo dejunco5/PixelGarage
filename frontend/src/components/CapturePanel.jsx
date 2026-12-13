@@ -298,7 +298,6 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
                 <ShareImageButton
                   src={preview}
                   filename={`art-garage-${Date.now()}.jpg`}
-                  name="photo"
                   label="Share photo"
                   testid="share-photo-btn"
                 />

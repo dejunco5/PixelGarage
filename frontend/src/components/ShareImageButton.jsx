@@ -11,7 +11,6 @@ import { ShareMenuItem } from "@/components/ShareOptions";
 export default function ShareImageButton({
   src,
   filename = "art-garage.png",
-  name = "my vehicle",
   label = "Share",
   testid = "share-image-btn",
   className = SHARE_BTN,
@@ -56,11 +55,7 @@ export default function ShareImageButton({
           const blob = await fetchBlob();
           const file = new File([blob], filename, { type: blob.type || "image/png" });
           if (navigator.canShare({ files: [file] })) {
-            await navigator.share({
-              files: [file],
-              title: `${name} · Art Garage`,
-              text: `Check out my ${name} on Art Garage!`,
-            });
+            await navigator.share({ files: [file] });
             return;
           }
         } catch (err) {
