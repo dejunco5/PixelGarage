@@ -258,7 +258,7 @@ export default function SupportPage() {
           <RarityLadder testid="support-rarity-ladder" />
         </div>
         <p className="mt-3 font-nunito text-xs leading-relaxed text-muted-foreground">
-          Bonus XP is added for each vehicle in your garage. Diecast models don't get a rarity level.
+          Bonus XP is added for each vehicle in your garage. Toys are rated on the toy itself (chase pieces and limited runs score higher) and earn half the bonus. Toy and fictional rarities have their own badges and don't count toward the real-vehicle rarity badges.
         </p>
       </section>
 

@@ -4,7 +4,7 @@ rarity_score-based ranking.
 Scope:
 - GET /api/community/rarest returns at most 5 rows, each with
   {id, make, model, year, sprite_image, rarity:{tier,score,reason}} and NO 'count'.
-  Ordering is rarity.score DESC (ties → created_at DESC). Diecast + unrated excluded.
+  Ordering is rarity.score DESC (ties → created_at DESC). Toys, fictional + unrated excluded.
 - GET /api/community/spotlight-flags returns per-vehicle
   {rarest, rarest_rank, top_liked, loved_rank, hearts, rarity}; no 'rarest_count'.
 - GET /api/community/standings/{id}.spotlights.rarest rows carry {rarity, rank},

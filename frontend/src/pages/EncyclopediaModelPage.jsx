@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { useParams, useSearchParams, useLocation, Link } from "react-router-dom";
+import { useParams, useLocation, Link } from "react-router-dom";
 import { ArrowLeft, ChevronRight, Layers } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
@@ -8,14 +8,21 @@ import LoadError from "@/components/LoadError";
 import { TYPE_ICONS } from "@/components/EncyclopediaCard";
 import EncyclopediaMediaCarousel from "@/components/EncyclopediaMediaCarousel";
 
-// Consecutive versions sharing a generation (API returns newest production first).
+const VARIANT_GROUPS = [["fictional", "Fictional versions"], ["toy", "Toy versions"]];
+
+// Real versions grouped by consecutive generation (API returns newest production first),
+// then fictional and toy versions in their own groups.
 function byGeneration(versions) {
   const groups = [];
-  for (const v of versions) {
+  for (const v of versions.filter((x) => !x.variant)) {
     const name = v.generation || "Other versions";
     const last = groups[groups.length - 1];
     if (last && last.name === name) last.items.push(v);
     else groups.push({ name, items: [v] });
+  }
+  for (const [variant, name] of VARIANT_GROUPS) {
+    const items = versions.filter((x) => x.variant === variant);
+    if (items.length) groups.push({ name, items });
   }
   return groups;
 }
@@ -54,8 +61,6 @@ function VersionRow({ v, backState, Icon }) {
 
 export default function EncyclopediaModelPage() {
   const { modelKey } = useParams();
-  const [params] = useSearchParams();
-  const toy = params.get("toy") === "1";
   const location = useLocation();
   const [model, setModel] = useState(null);
   const [notFound, setNotFound] = useState(false);
@@ -66,13 +71,13 @@ export default function EncyclopediaModelPage() {
     setNotFound(false);
     setLoadError(false);
     try {
-      const { data } = await api.get(`/encyclopedia/models/${encodeURIComponent(modelKey)}?toy=${toy}`);
+      const { data } = await api.get(`/encyclopedia/models/${encodeURIComponent(modelKey)}`);
       setModel(data);
     } catch (e) {
       if (e?.response?.status === 404) setNotFound(true);
       else setLoadError(true);
     }
-  }, [modelKey, toy]);
+  }, [modelKey]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -102,7 +107,6 @@ export default function EncyclopediaModelPage() {
         <div data-testid="encyclopedia-model">
           <EncyclopediaMediaCarousel
             modelKey={modelKey}
-            toy={toy}
             alt={`${model.make} ${model.model}`}
             Icon={TypeIcon}
           />

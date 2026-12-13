@@ -172,6 +172,8 @@ def is_classic(rec, now=None):
 
 def matches_spotlight(rec, spot=None):
     spot = spot or active_spotlight()
+    if rec.get("is_toy") or rec.get("is_fictional"):
+        return False  # weekly spotlights are for real vehicles
     kind = spot["kind"]
     if kind == "ev":
         return _norm(rec.get("make")) in EV

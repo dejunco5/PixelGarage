@@ -5,6 +5,8 @@ import RarityBadge from "@/components/RarityBadge";
 import { mediaUrl } from "@/lib/api";
 import { vehicleFilename } from "@/lib/download";
 import { tierFromScore, rarityMeta } from "@/lib/rarity";
+import { kindLabel } from "@/lib/kind";
+import KindPills from "@/components/KindPills";
 import ShareImageButton from "@/components/ShareImageButton";
 import { celebrate } from "@/lib/badges";
 import { toast } from "sonner";
@@ -74,6 +76,7 @@ export default function ResultView({
       tier: tierFromScore(result.rarity_score),
       score: result.rarity_score,
       reason: result.rarity_reason || null,
+      kind: result.is_toy ? "toy" : result.is_fictional ? "fictional" : "",
     };
     setRarity(r);
     const key = result.id || `${result.make}|${result.model}|${result.rarity_score}`;
@@ -84,12 +87,12 @@ export default function ResultView({
       toast.success(
         `${meta.label} find!`,
         {
-          description: `Your ${result.make} ${result.model} is ${CELEBRATED_TIERS[r.tier]} ${meta.label} real-world rarity.`,
+          description: `Your ${result.make} ${result.model} is ${CELEBRATED_TIERS[r.tier]} ${meta.label} ${r.kind === "toy" ? "toy" : "real-world"} rarity.`,
           duration: 5000,
         }
       );
     }
-  }, [unknown, result.id, result.make, result.model, result.rarity_score, result.rarity_reason]);
+  }, [unknown, result.id, result.make, result.model, result.rarity_score, result.rarity_reason, result.is_toy, result.is_fictional]);
   const spriteSrc = mediaUrl(result.sprite_image);
 
   return (
@@ -343,7 +346,7 @@ export default function ResultView({
       )}
 
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Type" value={result.vehicle_type} />
+        <Stat label="Type" value={[result.vehicle_type, kindLabel(result)].filter(Boolean).join(" · ")} />
         <Stat label="Make" value={result.make} />
         <Stat label="Model" value={result.model} />
         {trim && <Stat label="Trim" value={trim} />}
@@ -433,9 +436,10 @@ export default function ResultView({
         </p>
       )}
 
-      {rarity && (
-        <div className="mt-6" data-testid="result-rarity">
-          <RarityBadge rarity={rarity} size="md" testid="result-rarity-badge" />
+      {(rarity || result.is_toy || result.is_fictional) && !unknown && (
+        <div className="mt-6 flex flex-wrap items-center gap-2" data-testid="result-rarity">
+          <KindPills item={result} testid="result-kind" />
+          {rarity && <RarityBadge rarity={rarity} size="md" testid="result-rarity-badge" />}
         </div>
       )}
 
@@ -447,7 +451,7 @@ export default function ResultView({
               Traits <span className="font-nunito font-normal text-muted-foreground">— add some character (optional)</span>
             </span>
           </div>
-          <VehicleTraitSelector value={traits} onChange={setTraits} vehicleType={result.vehicle_type} />
+          <VehicleTraitSelector value={traits} onChange={setTraits} vehicleType={result.vehicle_type} toy={!!result.is_toy} />
         </div>
       )}
 

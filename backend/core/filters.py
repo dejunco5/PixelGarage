@@ -32,19 +32,39 @@ def type_cond(types):
 
 
 def rarity_cond(tiers):
-    """Match records whose AI rarity score falls in any selected tier (diecast excluded)."""
+    """Match records whose AI rarity score falls in any selected tier (toys use their toy rarity)."""
     from services.rarity import TIER_RANGES
     ranges = [TIER_RANGES[t] for t in tiers if t in TIER_RANGES]
     if not ranges:
         return None
-    return {"$and": [
-        {"vehicle_type": {"$ne": "Diecast"}},
-        {"$or": [{"rarity_score": {"$gte": lo, "$lte": hi}} for lo, hi in ranges]},
-    ]}
+    return {"$or": [{"rarity_score": {"$gte": lo, "$lte": hi}} for lo, hi in ranges]}
+
+
+_KIND_CONDS = {
+    "real": {"is_toy": {"$ne": True}, "is_fictional": {"$ne": True}},
+    "toy": {"is_toy": True},
+    "fictional": {"is_fictional": True},
+}
+
+# One $group stage counting real / toy / fictional (a fictional toy counts in both).
+KIND_COUNTS_GROUP = {"$group": {
+    "_id": None,
+    "real": {"$sum": {"$cond": [{"$or": [{"$eq": ["$is_toy", True]}, {"$eq": ["$is_fictional", True]}]}, 0, 1]}},
+    "toy": {"$sum": {"$cond": [{"$eq": ["$is_toy", True]}, 1, 0]}},
+    "fictional": {"$sum": {"$cond": [{"$eq": ["$is_fictional", True]}, 1, 0]}},
+}}
+
+
+def kind_cond(kinds):
+    """Real / Toy / Fictional filter (OR within the group)."""
+    conds = [_KIND_CONDS[k] for k in kinds if k in _KIND_CONDS]
+    if not conds:
+        return None
+    return conds[0] if len(conds) == 1 else {"$or": conds}
 
 
 def apply_vehicle_filters(query, and_conds, *, skip=None, type="", trait="", livery="",
-                          color="", trim="", style="", rarity=""):
+                          color="", trim="", style="", rarity="", kind=""):
     """Mutate `query` / `and_conds` in place with multi-select category filters.
 
     `skip` names one group ("type" | "trait" | "paint" | "trim" | "style") to
@@ -95,23 +115,28 @@ def apply_vehicle_filters(query, and_conds, *, skip=None, type="", trait="", liv
         if rc:
             and_conds.append(rc)
 
+    if skip != "kind":
+        kc = kind_cond(split_multi(kind))
+        if kc:
+            and_conds.append(kc)
 
-def facet_match(base, *, skip, type="", trait="", livery="", color="", trim="", style="", rarity=""):
+
+def facet_match(base, *, skip, type="", trait="", livery="", color="", trim="", style="", rarity="", kind=""):
     """Return a $match dict = base filters + every active group except `skip`."""
     match = dict(base)
     and_conds = []
     apply_vehicle_filters(match, and_conds, skip=skip, type=type, trait=trait,
-                          livery=livery, color=color, trim=trim, style=style, rarity=rarity)
+                          livery=livery, color=color, trim=trim, style=style, rarity=rarity, kind=kind)
     if and_conds:
         existing = match.get("$and")
         match["$and"] = (existing or []) + and_conds
     return match
 
 
-def facet_key(skip, q="", type="", trait="", livery="", color="", trim="", style="", rarity=""):
+def facet_key(skip, q="", type="", trait="", livery="", color="", trim="", style="", rarity="", kind=""):
     """Stable cache-key suffix capturing the facet inputs (own group excluded)."""
     groups = {"type": type, "trait": trait, "paint": f"{livery}|{color}", "trim": trim, "style": style,
-              "rarity": rarity}
+              "rarity": rarity, "kind": kind}
     parts = [f"q={(q or '').strip().lower()}"]
     for g, v in groups.items():
         if g == skip:

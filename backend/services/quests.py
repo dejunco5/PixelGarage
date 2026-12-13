@@ -52,7 +52,7 @@ def _build_scan_quests():
     q.append({"id": "scan_age:classic", "text": "Collect a classic (25+ years old)", "icon": "ImagePlus"})
     q.append({"id": "scan_ev", "text": "Collect an electric vehicle", "icon": "ImagePlus"})
     q.append({"id": "scan_owned", "text": "Mark a vehicle as owned", "icon": "ImagePlus"})
-    q.append({"id": "scan_type:diecast", "text": "Collect a diecast", "icon": "ImagePlus"})
+    q.append({"id": "scan_type:diecast", "text": "Collect a toy", "icon": "ImagePlus"})
     return q
 
 
@@ -190,8 +190,11 @@ def _check_scan(qid, rec):
     is_vehicle = vt not in ("", "none", "unknown", "n/a", "null")
     if kind == "scan_any":
         return is_vehicle
-    # Toys only count toward "any", owned and diecast quests, not real-world colour/marque/body ones.
-    if vt == "diecast" and kind not in ("scan_type", "scan_owned"):
+    toy = bool(rec.get("is_toy")) or vt == "diecast"
+    if kind == "scan_type" and param == "diecast":
+        return toy
+    # Toys and fictional vehicles only count toward "any", owned and toy quests, not real-world ones.
+    if (toy or rec.get("is_fictional")) and kind != "scan_owned":
         return False
     if kind == "scan_type":
         return vt == param

@@ -892,3 +892,12 @@ Only remaining item: PUSH NOTIFICATIONS — requires Firebase google-services.js
 - Open production check: confirm TRUSTED_PROXY_HOPS (=3) is right — after a couple of failed logins from a known public IP, Admin -> Security Events should log that real IP (not an internal/Cloudflare IP); adjust and redeploy if not.
 - Retired/deleted docs: WEB_ONLY_HANDOFF.md, CLAUDE.md, memory/ACTION_ITEMS.md (Paddle go-live items obsolete: Paddle removed from code), memory/VERIFY_CHECKLIST.md, memory/POST_DEPLOY_SMOKE_TEST.md, cross_platform_blueprint.md.
 - 2026-12-12: Mythic rarity tier added (95–100). See CHANGELOG.
+
+## Toy & Fictional labels replace the Diecast type (2026-12-13)
+- Supersedes "Diecast — 16th vehicle_type" above. `is_toy` / `is_fictional` booleans on car_records; vehicle_type is always the real kind depicted (15 true types).
+- Toy rarity = rarity of the toy itself (kind "toy"), half rarity XP; fictional replicas rated on the physical object. Neither counts toward real rarity badges, rarest spotlights, type badges, Master of All Machines (15), make/model diversity, weekly challenges or spotlights.
+- Badge tracks: Toy 1/5/15/30 (ids type_diecast_* kept), Fictional 1/3, Chase Piece (Epic+ toy), Super Treasure (Legendary+ toy). Quest "Collect a toy".
+- Encyclopedia: toy (type_key "diecast") and fictional (type_key "fictional") are versions inside the real model; invented fictional vehicles use franchise as make. Real-model fictional cars: real make/model, fictional name in trim.
+- Garage/Community: type filters include toys/fictional; new "Real, toy or fictional" filter (`kind` param, `/garage|feed/kind-counts`). Toy/Fictional pills on result, overlay, encyclopedia; "Car · Toy · 1967" card subtitles. Manual entry has toy/fictional toggles.
+- Startup migration `_migrate_diecast_type` (server.py): Diecast records/entries -> is_toy + real type from same make/model, else Car. Idempotent, no deletes.
+- Replica flag deliberately left out (AI can't reliably tell).

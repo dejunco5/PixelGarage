@@ -38,7 +38,7 @@ function Slide({ item, alt, testid }) {
 }
 
 // Shuffled community artwork + photos of a model (or one version), filling the page's top frame.
-export default function EncyclopediaMediaCarousel({ modelKey, toy, version = "", alt, Icon, testid = "encyclopedia-carousel" }) {
+export default function EncyclopediaMediaCarousel({ modelKey, version = "", alt, Icon, testid = "encyclopedia-carousel" }) {
   const [items, setItems] = useState(null);
   const [api_, setApi] = useState(null);
   const [index, setIndex] = useState(0);
@@ -46,13 +46,13 @@ export default function EncyclopediaMediaCarousel({ modelKey, toy, version = "",
   useEffect(() => {
     let live = true;
     setItems(null);
-    const params = new URLSearchParams({ toy: String(!!toy) });
+    const params = new URLSearchParams();
     if (version) params.set("version", version);
     api.get(`/encyclopedia/models/${encodeURIComponent(modelKey)}/media?${params}`)
       .then(({ data }) => live && setItems(data.items || []))
       .catch(() => live && setItems([]));
     return () => { live = false; };
-  }, [modelKey, toy, version]);
+  }, [modelKey, version]);
 
   const [scrolling, setScrolling] = useState(false);
   const idleTimer = useRef(null);

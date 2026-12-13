@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Loader2, Save } from "lucide-react";
+import { KINDS } from "@/lib/kind";
 import { toast } from "sonner";
 import api, { formatApiError, moderationReject } from "@/lib/api";
 import { VEHICLE_TYPES } from "@/lib/vehicleTypes";
@@ -19,7 +20,7 @@ function Field({ label, children }) {
 
 // Hand-entered details for a captured photo (no AI). Saves an uncollected record for the result screen.
 export default function ManualEntryForm({ image, ready, locationPayload, spottedAt, onSaved }) {
-  const [f, setF] = useState({ vehicle_type: "Car", make: "", model: "", year: "", trim: "", color: "" });
+  const [f, setF] = useState({ vehicle_type: "Car", make: "", model: "", year: "", trim: "", color: "", is_toy: false, is_fictional: false });
   const [boxes, setBoxes] = useState([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -59,6 +60,23 @@ export default function ManualEntryForm({ image, ready, locationPayload, spotted
         <Field label="Model"><input data-testid="manual-model" value={f.model} onChange={set("model")} maxLength={80} placeholder="e.g. Supra" className={input} required /></Field>
         <Field label="Trim (optional)"><input data-testid="manual-trim" value={f.trim} onChange={set("trim")} maxLength={60} placeholder="e.g. Turbo" className={input} /></Field>
         <Field label="Colour (optional)"><input data-testid="manual-color" value={f.color} onChange={set("color")} maxLength={40} placeholder="e.g. Red" className={input} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {KINDS.filter((k) => k.id !== "real").map(({ id, label, Icon }) => {
+          const on = f[`is_${id}`];
+          return (
+            <button
+              key={id}
+              type="button"
+              data-testid={`manual-${id}-toggle`}
+              aria-pressed={on}
+              onClick={() => setF((p) => ({ ...p, [`is_${id}`]: !on }))}
+              className={`btn-toggle-cozy gap-2 px-4 py-2 text-sm${on ? " is-on" : ""}`}
+            >
+              <Icon className="h-4 w-4" /> {id === "toy" ? "It's a toy" : "It's fictional"}
+            </button>
+          );
+        })}
       </div>
       <button data-testid="manual-save-btn" type="submit" disabled={!canSave} className="btn-primary-cozy flex w-full items-center justify-center gap-2 px-6 py-3.5 text-base disabled:cursor-not-allowed disabled:opacity-50">
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save details

@@ -72,7 +72,9 @@ export default function RarityBadge({ rarity, showBlurb = false, size = "sm", te
         )}
         {rarity.reason && <p className="mt-2 font-nunito text-xs leading-snug text-foreground">{rarity.reason}</p>}
         <p className="mt-2 font-nunito text-[10px] leading-snug text-muted-foreground">
-          AI estimate of how rare &amp; collectible this vehicle is in the real world.
+          {rarity.kind === "toy"
+            ? "AI estimate of how rare & collectible this toy is, judged on the toy itself."
+            : "AI estimate of how rare & collectible this vehicle is in the real world."}
         </p>
         <button
           type="button"

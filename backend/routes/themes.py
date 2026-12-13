@@ -40,7 +40,7 @@ THEME_META = {
     "noir": ("Getaway Car", "You found the secret input. Nicely done."),
     "gameboy": ("Retro Ride", "You've collected 8 vehicles. 8-bit unlocked!"),
     "jgarage": ("Cozy Garage", "You warmed up the garage from the home banner. Cozy!"),
-    "toybox": ("Toy Box", "You scanned your first diecast — welcome to the toy box!"),
+    "toybox": ("Toy Box", "You scanned your first toy — welcome to the toy box!"),
 }
 
 SPECS_UNLOCK = 10
@@ -61,7 +61,7 @@ async def _evaluate(user_id: str, progress: dict) -> set:
         unlocked.add("gameboy")
 
     diecast_n = await db.car_records.count_documents(
-        {"user_id": user_id, "collected": {"$ne": False}, "vehicle_type": "Diecast"}
+        {"user_id": user_id, "collected": {"$ne": False}, "is_toy": True}
     )
     if diecast_n >= DIECAST_UNLOCK:
         unlocked.add("toybox")

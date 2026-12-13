@@ -2,6 +2,8 @@
 from datetime import datetime, timezone
 from collections import Counter
 
+from services.vehicle_types import is_fictional, is_toy
+
 try:
     from zoneinfo import ZoneInfo
 except Exception:  # pragma: no cover
@@ -69,10 +71,16 @@ _TYPES = [
     ("bus", "Bus", "bus", "buses", "Bus", [1, 5]),
     ("van", "Van", "van", "vans", "Caravan", [1, 5]),
     ("tractor", "Tractor", "tractor", "tractors", "Tractor", [1, 5]),
-    ("diecast", "Diecast", "diecast vehicle", "diecast vehicles", "ToyBrick", [1, 5, 15, 30]),
+
+]
+# Toy and Fictional are labels on top of a real type: own badge tracks, but not
+# true types (no Master of All Machines / diversity credit). "diecast" id kept for earned badges.
+_SUBTYPES = [
+    ("diecast", "Toy", "toy", "toys", "ToyBrick", [1, 5, 15, 30]),
+    ("fictional", "Fictional", "fictional vehicle", "fictional vehicles", "Clapperboard", [1, 3]),
 ]
 _TIER_NAMES = ["Spotter", "Collector", "Fanatic", "Legend"]
-for key, base, sing, plur, icon, thresholds in _TYPES:
+for key, base, sing, plur, icon, thresholds in _TYPES + _SUBTYPES:
     for i, t in enumerate(thresholds):
         d = f"Scan your first {sing}." if t == 1 else f"Scan {t} {plur}."
         _add(f"type_{key}_{t}", f"{base} {_TIER_NAMES[i]}", d, icon, _TIER4[i])
@@ -87,7 +95,7 @@ _add("makes_10", "Brand Connoisseur", "Collect 10 different makes.", "Palette", 
 _add("makes_25", "Marque Master", "Collect 25 different makes.", "Palette", "diamond")
 _add("all_terrain", "All-Terrain", "Collect 4+ different vehicle types.", "Compass", "gold")
 _add("types_8", "Jack of All Rides", "Collect 8+ different vehicle types.", "Globe", "platinum")
-_add("types_all", "Master of All Machines", "Collect all 16 vehicle types.", "Crown", "diamond")
+_add("types_all", "Master of All Machines", f"Collect all {len(_TYPES)} vehicle types.", "Crown", "diamond")
 
 # Brands / marques
 _add("exotic_hunter", "Exotic Hunter", "Scan an exotic supercar.", "Flame", "gold")
@@ -338,15 +346,22 @@ def _scan_badges(n):
     return {bid for t, bid, *_ in _SCAN if n >= t}
 
 
-def _is_diecast(r):
-    return _norm(r.get("vehicle_type")) == "diecast"
+def _is_subtype(r):
+    return is_toy(r) or is_fictional(r)
 
 
 def _real_records(known):
-    """`known` minus toy/diecast entries, for badges/XP that measure real-world
-    collecting depth (make diversity, marque clubs, model diversity) — diecast
-    gets its own type-badge track instead (see _TYPES)."""
-    return [r for r in known if not _is_diecast(r)]
+    """`known` minus toy and fictional entries, for badges/XP that measure real-world
+    collecting depth (types, make/model diversity, marque clubs) — toys and fictional
+    vehicles get their own badge tracks instead (see _SUBTYPES)."""
+    return [r for r in known if not _is_subtype(r)]
+
+
+def _subtype_badges(known):
+    counts = {"diecast": sum(1 for r in known if is_toy(r)),
+              "fictional": sum(1 for r in known if is_fictional(r))}
+    return {f"type_{key}_{t}" for key, *_x, thresholds in _SUBTYPES
+            for t in thresholds if counts[key] >= t}
 
 
 def _type_counts(known):
@@ -594,6 +609,8 @@ _add("rarity_legendary_3", "Rarity Royalty", "Collect 3 Legendary-or-rarer vehic
 _add("rarity_epic_5", "Epic Collector", "Collect 5 Epic-or-rarer vehicles.", "Sparkles", "diamond")
 _add("rarity_only_one", "Treasure Hunter", "Collect a Mythic-rarity vehicle.", "Gem", "gold")
 _add("rarity_mythic_3", "Mythic Collector", "Collect 3 Mythic-rarity vehicles.", "Flame", "diamond")
+_add("toy_rarity_epic_1", "Chase Piece", "Collect an Epic-or-rarer toy.", "ToyBrick", "gold")
+_add("toy_rarity_legendary_1", "Super Treasure", "Collect a Legendary-or-rarer toy.", "Gem", "diamond")
 
 _MYTHIC = ("mythic",)
 _LEGENDARY_PLUS = ("legendary", "mythic")
@@ -604,8 +621,24 @@ def _tier_count(rarities, tiers):
     return sum(1 for r in (rarities or []) if r and r.get("tier") in tiers)
 
 
+def _toy_rarity_badges(rarities):
+    toys = [r for r in (rarities or []) if r and r.get("kind") == "toy"]
+    earned = set()
+    if _tier_count(toys, _EPIC_PLUS) >= 1:
+        earned.add("toy_rarity_epic_1")
+    if _tier_count(toys, _LEGENDARY_PLUS) >= 1:
+        earned.add("toy_rarity_legendary_1")
+    return earned
+
+
+def _real_rarities(rarities):
+    """Real-vehicle rarities only: toys and fictional vehicles have their own economy."""
+    return [r for r in (rarities or []) if r and not r.get("kind")]
+
+
 def _rarity_badges(rarities):
     earned = set()
+    rarities = _real_rarities(rarities)
     if not rarities:
         return earned
     legendary = _tier_count(rarities, _LEGENDARY_PLUS)
@@ -701,7 +734,7 @@ def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, 
     known = _known_records(records)
     known_real = _real_records(known)
 
-    type_counts = _type_counts(known)
+    type_counts = _type_counts(known_real)
     distinct_types = set(type_counts.keys())
     make_counts = Counter(
         _norm(r.get("make")) for r in known_real if _norm(r.get("make")) not in ("", "unknown")
@@ -713,6 +746,8 @@ def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, 
     earned = set()
     earned |= _scan_badges(len(known))
     earned |= _type_badges(type_counts)
+    earned |= _subtype_badges(known)
+    earned |= _toy_rarity_badges(rarities)
     earned |= _diversity_badges(known_real)
     earned |= _make_badges(make_counts, makes)
     earned |= _location_badges(known)
@@ -792,7 +827,7 @@ def _badge_metrics(records, routes, quests_completed, events_created, checkins, 
         "models": len({(_norm(r.get("make")), _norm(r.get("model"))) for r in known_real}),
         "makes": len({_norm(r.get("make")) for r in known_real if _norm(r.get("make")) not in ("", "unknown")}),
         "types": len({
-            _norm(r.get("vehicle_type")) for r in known
+            _norm(r.get("vehicle_type")) for r in known_real
             if _norm(r.get("vehicle_type")) not in ("", "none", "unknown", "n/a")
         }),
         "places": len({(round(r["lat"], 1), round(r["lng"], 1)) for r in located}),
@@ -816,9 +851,9 @@ def _badge_metrics(records, routes, quests_completed, events_created, checkins, 
         "quest_streak": int(quest_streak_best or 0),
         "events": int(events_created or 0),
         "checkins": int(checkins or 0),
-        "legendary": _tier_count(rarities, _LEGENDARY_PLUS),
-        "epic_plus": _tier_count(rarities, _EPIC_PLUS),
-        "mythic": _tier_count(rarities, _MYTHIC),
+        "legendary": _tier_count(_real_rarities(rarities), _LEGENDARY_PLUS),
+        "epic_plus": _tier_count(_real_rarities(rarities), _EPIC_PLUS),
+        "mythic": _tier_count(_real_rarities(rarities), _MYTHIC),
     }
 
 

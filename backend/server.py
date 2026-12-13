@@ -205,6 +205,22 @@ async def _drop_ttl(coll, field):
             await coll.drop_index(name)
 
 
+async def _migrate_diecast_type():
+    """Diecast became the Toy label (owner 2026-12-13): flag is_toy and take the depicted
+    vehicle's type from a real record/entry of the same make+model, else Car. Idempotent."""
+    real_types = {}
+    for coll in (db.vehicle_info, db.car_records):
+        async for r in coll.find({"vehicle_type": {"$nin": ["Diecast", "None", None]}},
+                                 {"_id": 0, "make": 1, "model": 1, "vehicle_type": 1}):
+            real_types.setdefault(f"{r.get('make')}|{r.get('model')}".lower(), r["vehicle_type"])
+    for coll, extra in ((db.car_records, {"is_toy": True}), (db.vehicle_info, {"type_key": "diecast"})):
+        async for r in coll.find({"vehicle_type": "Diecast"}, {"_id": 1, "make": 1, "model": 1}):
+            vt = real_types.get(f"{r.get('make')}|{r.get('model')}".lower(), "Car")
+            await coll.update_one({"_id": r["_id"]}, {"$set": {"vehicle_type": vt, **extra}})
+    await db.news_sources.update_many({"vehicle_type": "Diecast"}, {"$set": {"vehicle_type": "Car"}})
+
+
+
 async def _run_startup():
     try:
         from services.storage import storage_configured, check_connection_sync
@@ -220,11 +236,13 @@ async def _run_startup():
     await db.user_sessions.create_index("session_token", unique=True)
     await db.car_records.create_index("user_id")
     await db.car_records.create_index("created_at")
+    await db.car_records.create_index("is_toy", sparse=True)
     await db.car_records.create_index([("created_at", -1), ("id", -1)], name="feed_keyset")
     # Airplane + Helicopter merged into Aircraft (owner 2026-12-13); idempotent.
     for coll in (db.car_records, db.vehicle_info):
         await coll.update_many({"vehicle_type": {"$in": ["Airplane", "Helicopter"]}}, {"$set": {"vehicle_type": "Aircraft"}})
     await db.news_sources.update_many({"vehicle_type": {"$in": ["Airplane", "Helicopter"]}}, {"$set": {"vehicle_type": "Aircraft"}})
+    await _migrate_diecast_type()
     # "Spotted" sorts: backfill spot_sort_at (spotted_at, else created_at) on older records.
     await db.car_records.update_many(
         {"spot_sort_at": {"$exists": False}},

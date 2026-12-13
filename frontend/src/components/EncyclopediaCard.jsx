@@ -15,9 +15,10 @@ export const TYPE_ICONS = {
 export default function EncyclopediaCard({ entry }) {
   const TypeIcon = TYPE_ICONS[entry.vehicle_type] || Car;
   const grouped = entry.versions > 1;
-  const subtitle = grouped ? null : [entry.generation, entry.trim, entry.year_range].filter(Boolean).join(" · ");
+  const variant = { toy: "Toy", fictional: "Fictional" }[entry.variant] || "";
+  const subtitle = grouped ? null : [variant, entry.generation, entry.trim, entry.year_range].filter(Boolean).join(" · ");
   const to = grouped
-    ? `/encyclopedia/model/${encodeURIComponent(entry.model_key)}${entry.toy ? "?toy=1" : ""}`
+    ? `/encyclopedia/model/${encodeURIComponent(entry.model_key)}`
     : `/encyclopedia/${encodeURIComponent(entry.key)}`;
   const [imageFailed, setImageFailed] = useState(false);
   const showImage = entry.image && !imageFailed;

@@ -17,7 +17,7 @@ from services.ai import ArtworkRejected, downscale_for_llm, downscale_for_sprite
 from services.styles import normalize_style_id
 from services.rarity import coerce_score
 from services.images import validate_image
-from services.vehicle_types import normalize_vehicle_type
+from services.vehicle_types import flag, looks_toy, normalize_vehicle_type
 from services.users import scans_this_month, scan_limit_for, sprites_need_billing, has_gemini_key
 from services.byok import decrypt_user_key
 
@@ -327,6 +327,8 @@ async def _process_scan(job_id: str, user: dict, req_data: dict, api_key: Option
 
         vtype = str(car.get("vehicle_type", "") or "").strip()
         is_vehicle = vtype.lower() not in ("", "none", "unknown", "n/a", "null")
+        toy = is_vehicle and (flag(car.get("is_toy")) or looks_toy(vtype))
+        fictional = is_vehicle and flag(car.get("is_fictional"))
         if is_vehicle:
             vtype = normalize_vehicle_type(vtype)
 
@@ -346,7 +348,7 @@ async def _process_scan(job_id: str, user: dict, req_data: dict, api_key: Option
             if _bg.get("finish") == "card":
                 from services.rarity import rarity_from_ai
                 mk, md = str(car.get("make", "")), str(car.get("model", ""))
-                rar = rarity_from_ai(car.get("rarity_score"), vehicle_type=vtype)
+                rar = rarity_from_ai(car.get("rarity_score"))
                 name = " ".join(p for p in [
                     str(car.get("year")) if car.get("year") else "", mk, md,
                 ] if p and p.lower() not in ("none", "unknown")).strip()
@@ -403,6 +405,8 @@ async def _process_scan(job_id: str, user: dict, req_data: dict, api_key: Option
             user_picture=user.get("picture"),
             user_avatar_frame=user.get("avatar_frame"),
             vehicle_type=vtype if is_vehicle else "None",
+            is_toy=toy,
+            is_fictional=fictional,
             make=str(car.get("make", "Unknown")),
             model=str(car.get("model", "Unknown")),
             trim=(str(car.get("trim")).strip() or None) if is_vehicle and car.get("trim") else None,

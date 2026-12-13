@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/Skeleton";
 import EmptyState from "@/components/EmptyState";
 import LoadError from "@/components/LoadError";
 import EncyclopediaMediaCarousel from "@/components/EncyclopediaMediaCarousel";
+import KindPills from "@/components/KindPills";
 
 const TYPE_ICONS = {
   Car, Motorcycle: Bike, Scooter: Zap, Bicycle: Bike, Truck, Bus, Van: Caravan,
@@ -75,7 +76,6 @@ export default function EncyclopediaDetailPage() {
         <div data-testid="encyclopedia-detail">
           <EncyclopediaMediaCarousel
             modelKey={entry.make_model_key || `${entry.make}|${entry.model}`.toLowerCase()}
-            toy={entry.toy}
             version={entry.key}
             alt={`${entry.make} ${entry.model}`}
             Icon={TypeIcon}
@@ -85,6 +85,7 @@ export default function EncyclopediaDetailPage() {
             {entry.make} <span className="text-primary">{entry.model}</span>
           </h1>
 
+          <KindPills item={{ is_toy: entry.variant === "toy", is_fictional: entry.variant === "fictional" }} testid="encyclopedia-detail-kind" className="mr-2 mt-2" />
           {(entry.generation || entry.trim || entry.year_range) && (
             <span className="mt-2 inline-block rounded-full border-2 border-border bg-card px-3 py-1 font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
               {[entry.generation, entry.trim, entry.year_range].filter(Boolean).join(" · ")}

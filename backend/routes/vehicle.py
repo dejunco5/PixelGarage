@@ -10,6 +10,7 @@ from models.schemas import VehicleInfoRequest
 from services.ai import MODERATION_UNAVAILABLE_MSG, generate_vehicle_info, moderate_user_text
 from services.byok import decrypt_user_key
 
+from services.vehicle_types import looks_toy, normalize_vehicle_type
 router = APIRouter()
 
 
@@ -57,13 +58,13 @@ async def vehicle_info(req: VehicleInfoRequest, request: Request, user: dict = D
     req_range = (req.year_range or "").strip()
     trim_key = trim.lower()
     gen_key = generation.lower()
-    # Partitions the encyclopedia entry for a Diecast scan away from the real
+    # Partitions toy ("diecast") and fictional versions away from the real
     # vehicle's entry (same make/model/trim/generation otherwise) — a toy's
     # collecting history is a different subject than the real car's, and the
     # AI is prompted very differently below. Empty string for every other
     # type so existing cached entries (written before this field existed)
     # keep matching via the $exists:false fallback, no cache-busting.
-    type_key = "diecast" if (req.vehicle_type or "").strip().lower() == "diecast" else ""
+    type_key = "diecast" if (req.is_toy or looks_toy(req.vehicle_type)) else "fictional" if req.is_fictional else ""
 
     # Cache is now trim- AND generation-aware (in addition to the year-range
     # window), so e.g. a base Mustang, a Mustang GT, and different generations
@@ -101,9 +102,9 @@ async def vehicle_info(req: VehicleInfoRequest, request: Request, user: dict = D
         return {**locked, "key_required": True}
 
     info = await generate_vehicle_info(
-        make, model, req.year or "", req.vehicle_type or "Car",
+        make, model, req.year or "", normalize_vehicle_type(req.vehicle_type),
         trim=trim, generation=generation, year_range=req_range,
-        api_key=user_key,
+        api_key=user_key, kind={"diecast": "toy"}.get(type_key, type_key),
     )
     # The entry is shared with everyone (Garage info + Encyclopedia), so it must pass
     # the safety check before it's saved. Fails closed: nothing is cached on a block.
@@ -134,7 +135,7 @@ async def vehicle_info(req: VehicleInfoRequest, request: Request, user: dict = D
         "year_end": ye,
         "make": make,
         "model": model,
-        "vehicle_type": req.vehicle_type or "Car",
+        "vehicle_type": normalize_vehicle_type(req.vehicle_type),
         "specs": info["specs"],
         "summary": info["summary"],
         "fun_facts": info["fun_facts"],

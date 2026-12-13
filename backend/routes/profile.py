@@ -13,6 +13,7 @@ from services.users import public_user, user_is_admin, user_is_supporter, user_i
 from services.byok import byok, validate_gemini_key
 from services.gamification import _record_rarities
 from services.rarity import rarity_from_record
+from services.vehicle_types import REAL_ONLY
 from services.leveling import level_info, compute_xp, level_from_xp, TIER_XP
 from badges import BADGES, badge_progress
 
@@ -75,11 +76,11 @@ def _frame_allowed(frame, user):
 
 
 async def _rarest_vehicle(user_id: str):
-    """The member's highest AI-rated collected vehicle (excludes diecast and
+    """The member's highest AI-rated collected real vehicle (excludes toys, fictional and
     never-rated vehicles). Returns a small card payload or None."""
     doc = await db.car_records.find_one(
         {"user_id": user_id, "collected": {"$ne": False},
-         "vehicle_type": {"$ne": "Diecast"}, "rarity_score": {"$ne": None},
+         **REAL_ONLY, "rarity_score": {"$ne": None},
          "$or": [{"sprite_image": {"$nin": [None, ""]}}, {"original_image": {"$nin": [None, ""]}}]},
         {"_id": 0, "id": 1, "make": 1, "model": 1, "year": 1, "vehicle_type": 1,
          "sprite_image": 1, "original_image": 1, "rarity_score": 1, "rarity_reason": 1},
@@ -100,13 +101,13 @@ async def get_profile(user: dict = Depends(current_user)):
     records = await db.car_records.find(
         {"user_id": user["user_id"], "collected": {"$ne": False}},
         {"_id": 0, "make": 1, "model": 1, "vehicle_type": 1, "color": 1, "livery": 1,
-         "traits": 1, "owned": 1, "lat": 1, "lng": 1, "created_at": 1,
+         "traits": 1, "owned": 1, "is_toy": 1, "is_fictional": 1, "lat": 1, "lng": 1, "created_at": 1,
          "art_style": 1, "sprite_status": 1, "sprite_image": 1, "rarity_score": 1, "rarity_reason": 1},
     ).to_list(2000)
     known = [r for r in records if str(r.get("make", "")).lower() not in ("", "unknown")]
-    # Diecast keeps its own type-badge track, not the real-vehicle collecting
-    # stats — same exclusion as badges.py's make/model diversity badges.
-    known_real = [r for r in known if str(r.get("vehicle_type") or "").strip().lower() != "diecast"]
+    # Toys and fictional vehicles keep their own badge tracks, not the real-vehicle
+    # collecting stats — same exclusion as badges.py's type/make/model badges.
+    known_real = [r for r in known if not (r.get("is_toy") or r.get("is_fictional"))]
     unique_makes = {str(r.get("make", "")).strip().lower() for r in known_real}
     unique_models = {
         (str(r.get("make", "")).strip().lower(), str(r.get("model", "")).strip().lower())

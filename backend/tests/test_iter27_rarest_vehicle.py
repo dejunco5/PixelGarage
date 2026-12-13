@@ -60,7 +60,7 @@ def seeded_ids(member_session):
          "year": 1989, "rarity_score": 96, "rarity_reason": "TEST legendary rarity reason"},
         {**base, "id": ids["diecast"], "make": "TEST_Hotwheels", "model": "TEST_Mini",
          "year": 2020, "rarity_score": 99, "rarity_reason": "TEST diecast excluded",
-         "vehicle_type": "Diecast"},
+         "vehicle_type": "Car", "is_toy": True},
     ]
     db.car_records.insert_many(docs)
     try:
@@ -114,7 +114,7 @@ def test_public_profile_returns_rarest_vehicle(member_session, seeded_ids):
     assert rv is not None
     assert rv["id"] == seeded_ids["ids"]["high"]
     assert rv["rarity"]["score"] == 96
-    assert rv["rarity"]["tier"] == "legendary"
+    assert rv["rarity"]["tier"] == "mythic"
     assert rv["rarity"]["reason"] == "TEST legendary rarity reason"
 
 

@@ -18,6 +18,7 @@ import ScannedTag from "@/components/ScannedTag";
 import RelativeDate from "@/components/RelativeDate";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import { VehicleTraitChips, VehicleTraitSelector } from "@/components/VehicleTraits";
+import KindPills from "@/components/KindPills";
 import { formatDistance, formatDuration } from "@/lib/routeUtils";
 import { formatColorLivery, formatTrim, placeLabelFromAddress } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
@@ -135,7 +136,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
   useEffect(() => {
     if (!item) return;
     // Toy and real versions have separate entries, so the kind is part of the key.
-    const kind = String(item.vehicle_type || "").toLowerCase() === "diecast" ? "toy" : "real";
+    const kind = item.is_toy ? "toy" : item.is_fictional ? "fictional" : "real";
     const key = `${kind}|${item.make}|${item.model}|${item.year || ""}|${item.trim || ""}|${item.generation || ""}|${item.year_range || ""}`.toLowerCase();
     if (cache.current[key]) {
       setInfo(cache.current[key]);
@@ -149,6 +150,8 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
         model: item.model,
         year: item.year || "",
         vehicle_type: item.vehicle_type || "Car",
+        is_toy: !!item.is_toy,
+        is_fictional: !!item.is_fictional,
         trim: item.trim || "",
         generation: item.generation || "",
         year_range: item.year_range || "",
@@ -164,7 +167,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
     return () => {
       cancelled = true;
     };
-  }, [item?.make, item?.model, item?.year, item?.trim, item?.generation, item?.year_range, item?.vehicle_type]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [item?.make, item?.model, item?.year, item?.trim, item?.generation, item?.year_range, item?.vehicle_type, item?.is_toy, item?.is_fictional]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Routes driven in this specific vehicle.
   const [routes, setRoutes] = useState(null);
@@ -440,8 +443,9 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
           )}
         </p>
 
-        {(flags?.rarity || (flags && (flags.rarest || flags.top_liked))) && (
+        {(flags?.rarity || item.is_toy || item.is_fictional || (flags && (flags.rarest || flags.top_liked))) && (
           <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="info-rarity">
+            <KindPills item={item} testid="info-kind" />
             {flags?.rarity && (
               <RarityBadge rarity={flags.rarity} size="md" testid="info-rarity-badge" />
             )}
@@ -651,6 +655,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
               value={traitDraft}
               onChange={setTraitDraft}
               vehicleType={item.vehicle_type}
+              toy={!!item.is_toy}
             />
             {traitDirty && (
               <button

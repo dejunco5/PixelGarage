@@ -156,8 +156,11 @@ async def recognize_car(image_b64: str, api_key: Optional[str] = None) -> dict:
             "rocking horses). When in doubt, require BOTH the 'can ride' and 'multiple moving parts' "
             "conditions. EXCEPTION: a toy or diecast/scale-model replica of an otherwise-eligible "
             "vehicle (e.g. a Hot Wheels car, a die-cast truck, a plastic model boat) IS eligible even "
-            "though a person cannot literally ride it at that size — classify these using the "
-            "'Diecast' vehicle_type (see below) rather than rejecting them. SECOND EXCEPTION: real space "
+            "though a person cannot literally ride it at that size — classify it as the vehicle type it "
+            "depicts and set is_toy to true (see below) rather than rejecting it. FICTIONAL vehicles — "
+            "PHYSICAL vehicles from films, TV, games or comics (screen-used cars, full-size replicas, props, "
+            "museum or theme-park display builds, e.g. the Batmobile, the General Lee, an X-wing replica) — "
+            "ARE eligible too, even if they could never really work; set is_fictional to true. SECOND EXCEPTION: real space "
             "hardware — crewed or uncrewed spacecraft, rockets, capsules, landers, rovers, probes and "
             "satellites (flown originals, full-size replicas or museum displays) — IS eligible even though "
             "it may be uncrewed or have few moving parts; classify it as 'Spacecraft'. This exception "
@@ -173,26 +176,32 @@ async def recognize_car(image_b64: str, api_key: Optional[str] = None) -> dict:
             "projector screen, a poster, billboard, printed photo, magazine or book page, postcard, painting, "
             "drawing, mural, sticker or decal (tell-tale signs: screen bezels, pixels/moiré, glare on glass, "
             "paper edges, frames, flat printed texture). Physical 3D toys and scale models are NOT 2D "
-            "depictions and stay eligible as Diecast. Given a photo, identify "
+            "depictions and stay eligible as toys. Given a photo, identify "
             "the vehicle and respond ONLY with strict JSON."
     )
 
     prompt = (
         "Identify the vehicle in this image. Respond ONLY with a JSON object using exactly these keys: "
-        '"vehicle_type", "make", "model", "trim", "year", "color", "livery", "body_type", "confidence", "description", "photo_description", "year_range", "generation", "rarity_score", "rarity_reason", "hint", "plate_boxes". '
+        '"vehicle_type", "make", "model", "trim", "year", "color", "livery", "body_type", "confidence", "description", "photo_description", "year_range", "generation", "rarity_score", "rarity_reason", "hint", "plate_boxes", "is_toy", "is_fictional". '
         '"vehicle_type" MUST be one of exactly: '
         '"Car", "Motorcycle", "Scooter", "Bicycle", "Truck", "Bus", "Van", "Aircraft", '
-        '"Train", "Boat", "Tractor", "Utility", "Recreation", "Spacecraft", "Diecast", "Other". '
-        "Classify using these rules: "
-        '"Diecast" = a toy or scale-model replica of a vehicle, NOT a real full-size vehicle — look for '
-        "a visible baseplate or axle pegs on the underside, toy-scale proportions relative to a hand, "
-        "table, or other objects in frame, glossy diecast-metal paint sheen, a blister-pack/toy-card/box "
-        "visible in frame, or scale markings such as \"1:64\", \"1/64\", \"1:18\", \"1/18\". When "
-        "vehicle_type is \"Diecast\", still identify make/model/year/color/etc. as your best guess of "
-        "the REAL vehicle the toy depicts (e.g. a Hot Wheels '67 Camaro casting -> make \"Chevrolet\", "
-        "model \"Camaro\", year \"1967\"), exactly as you would for a photo of the real vehicle — only "
-        "vehicle_type flags it as a toy. Check for Diecast cues BEFORE applying the body-style rules "
-        "below, since a toy car would otherwise match \"Car\". "
+        '"Train", "Boat", "Tractor", "Utility", "Recreation", "Spacecraft", "Other". '
+        "ALWAYS use the type of vehicle depicted, even for toys and fictional vehicles. "
+        "'is_toy' (boolean) = true when the subject is a toy, diecast or scale model of a vehicle rather "
+        "than a full-size vehicle — look for a visible baseplate or axle pegs on the underside, toy-scale "
+        "proportions relative to a hand, table, or other objects in frame, glossy diecast-metal paint "
+        "sheen, a blister-pack/toy-card/box, LEGO bricks, or scale markings such as \"1:64\" or \"1:18\"; "
+        "radio-controlled scale models are toys too. For a toy, still identify vehicle_type/make/model/"
+        "year/color/etc. as the vehicle the toy depicts (e.g. a Hot Wheels '67 Camaro casting -> vehicle_type "
+        "\"Car\", make \"Chevrolet\", model \"Camaro\", year \"1967\", is_toy true). "
+        "'is_fictional' (boolean) = true when the subject is a physical fictional vehicle from a film, TV "
+        "show, game or comic. If it is a real production model dressed as the fictional vehicle, use the "
+        "REAL make and model and put the fictional name in 'trim' (e.g. the General Lee -> make \"Dodge\", "
+        "model \"Charger\", trim \"General Lee\"; the Back to the Future time machine -> make \"DeLorean\", "
+        "model \"DMC-12\", trim \"Time Machine\"). If it is an invented vehicle, use the franchise as the "
+        "make and the vehicle's name as the model (e.g. make \"Star Wars\", model \"X-wing\", vehicle_type "
+        "\"Spacecraft\"; make \"Batman\", model \"Batmobile\", trim \"Tumbler\"). A toy of a fictional "
+        "vehicle has BOTH flags true. Set both flags to false for ordinary real vehicles and when REJECTED. "
         '"Car" = any passenger car — sedans, coupes, hatchbacks, wagons/estates, '
         "convertibles, AND SUVs/crossovers/CUVs. Do NOT return \"SUV\", \"Crossover\", "
         "\"Sedan\", \"Coupe\", \"Pickup\" or any other body style as the vehicle_type — put "
@@ -214,11 +223,11 @@ async def recognize_car(image_b64: str, api_key: Optional[str] = None) -> dict:
         "(e.g. a Space Shuttle -> make \"NASA\", model \"Space Shuttle\", trim the orbiter name such as "
         "\"Discovery\"; a Falcon 9 -> make \"SpaceX\", model \"Falcon 9\"). Use the agency or company "
         "that built or operated it as the make. Weapons and missiles are NOT Spacecraft (reject them). A "
-        "toy or scale model of a spacecraft is \"Diecast\". "
+        "toy or scale model of a spacecraft is \"Spacecraft\" with is_toy true. "
         '"Aircraft" = anything that flies in the atmosphere, crewed or uncrewed: airplanes, jets, airliners, '
         "seaplanes, helicopters and other rotorcraft, military and consumer drones, hot air balloons, "
         "airships/blimps, gliders, hang gliders and paragliders (a radio-controlled scale-model plane is "
-        "\"Diecast\"). "
+        "\"Aircraft\" with is_toy true). "
         '"Train" also covers cable cars (e.g. San Francisco cable cars) and funiculars. '
         'Use "Other" ONLY for eligible rideables that fit none of the categories above '
         "(e.g. surrey, skateboard, longboard, animal-drawn sleigh, delivery robot). "
@@ -261,14 +270,18 @@ async def recognize_car(image_b64: str, api_key: Optional[str] = None) -> dict:
         "mass-market vehicle (common economy/family car, standard commuter bike); 24-41 = slightly "
         "uncommon or enthusiast-flavoured; 42-61 = genuinely rare or sought-after; 62-81 = exotic, "
         "high-performance or clearly collectible; 82-94 = very rare, prestige or limited-production; "
-        "95-100 = ultra-rare, iconic grails, hypercars or near one-of-a-kind. For a Diecast toy, score "
-        "the REAL vehicle it depicts. 'rarity_reason' is ONE short phrase (<= 12 words) justifying the "
+        "95-100 = ultra-rare, iconic grails, hypercars or near one-of-a-kind. For a TOY, score the TOY "
+        "ITSELF as a collectible, NOT the vehicle it depicts — weigh maker and line, chase/limited pieces "
+        "(e.g. Hot Wheels Treasure Hunt / Super Treasure Hunt, Redline-era originals, convention exclusives), "
+        "age and packaging (an ordinary current mainline casting is Common). For a FICTIONAL vehicle, score "
+        "the physical object (a screen-used original is near one-of-a-kind; a fan-built replica is far less "
+        "rare). 'rarity_reason' is ONE short phrase (<= 12 words) justifying the "
         "score (e.g. 'limited-run homologation special, highly collectible'). Set 'rarity_score' to 0 and "
         "'rarity_reason' to \"\" when the subject is REJECTED. "
         "Set 'photo_description' to an empty string \"\" when the subject is REJECTED (see below). "
         "REJECTION RULE: If the main subject is NOT an eligible vehicle — i.e. it is not something a "
-        "person can ride/board (a toy/diecast/scale-model replica of an eligible vehicle still counts "
-        "as eligible — see \"Diecast\" above), OR it has no multiple moving parts (e.g. push mower, "
+        "person can ride/board (a toy/diecast/scale-model of an eligible vehicle or a physical fictional "
+        "vehicle still counts as eligible — see is_toy / is_fictional above), OR it has no multiple moving parts (e.g. push mower, "
         "skis, snowboard, sled, surfboard, hand tool, appliance), OR the vehicle is only a 2D depiction "
         "(on a screen, poster, printed photo, painting, drawing, sticker, etc.), OR no vehicle is visible at all — set "
         "\"vehicle_type\" to \"None\" and set \"make\" and \"model\" to \"Unknown\". "
@@ -1171,8 +1184,8 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
 
 async def generate_vehicle_info(make: str, model: str, year: str, vtype: str,
                                 trim: str = "", generation: str = "", year_range: str = "",
-                                api_key: Optional[str] = None) -> dict:
-    is_diecast = vtype.strip().lower() == "diecast"
+                                api_key: Optional[str] = None, kind: str = "") -> dict:
+    is_diecast = kind == "toy"
 
     yr = f" ({year})" if year else ""
     trim_str = f" {trim.strip()}" if trim and trim.strip() else ""
@@ -1217,6 +1230,30 @@ async def generate_vehicle_info(make: str, model: str, year: str, vtype: str,
             "e.g. '14th generation', 'Mk4', 'C8', 'W205', 'NA', 'F-body'; empty string \"\" if none). "
             "If uncertain about a diecast spec, give a reasonable typical estimate rather than omitting "
             "it. Do not include markdown or any text outside the JSON."
+        )
+    elif kind == "fictional":
+        system_message = (
+            "You are a film, TV and game vehicle encyclopedia expert. Provide accurate, concise, factual "
+            "reference information about famous fictional vehicles and their real-world builds. Respond "
+            "ONLY with strict JSON."
+        )
+        prompt = (
+            f"Provide reference information about this FICTIONAL vehicle: {make} {model}{trim_str}{yr}. "
+            f"{('Production range of the real base vehicle: ' + gen_bits + '. ') if gen_bits else ''}"
+            "If the make/model is a real production vehicle, the trim names the fictional version built "
+            "from it (e.g. Dodge Charger 'General Lee'). Focus on the fictional vehicle: its franchise and "
+            "first appearance, role in the story, the real base vehicle (if any), who built the screen "
+            "vehicles, how many were made, surviving originals and the replica scene. "
+            "Respond ONLY with a JSON object with exactly these keys: "
+            "'specs' (array of 5-8 objects, each {\"label\": <short label>, \"value\": <short value>}; "
+            "prefer: Franchise, First Appearance, Base Vehicle, Built By, Number Built, Notable Features, "
+            "Surviving Originals), "
+            "'summary' (ONE encyclopedic paragraph of about 4-6 sentences, Wikipedia-style), "
+            "'fun_facts' (array of 2-3 short, genuinely interesting facts), "
+            "'year_range' (the real base vehicle's production range formatted 'START-END', or the years the "
+            "fictional vehicle appeared on screen if it has no real base), "
+            "'generation' (a SHORT label such as the film or series era, or empty string \"\"). "
+            "Do not invent specifics you are unsure of. Do not include markdown or any text outside the JSON."
         )
     else:
         system_message = (

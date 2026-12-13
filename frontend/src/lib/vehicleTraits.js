@@ -145,7 +145,7 @@ function normalizeType(type) {
 }
 
 // [{ id, label }] pills appropriate for a given vehicle type.
-export function traitsForType(type) {
-  const key = normalizeType(type);
+export function traitsForType(type, toy = false) {
+  const key = toy ? "diecast" : normalizeType(type);
   return (TYPES[key] || TYPES.default).map((id) => ({ id, label: LABELS[id] || id }));
 }

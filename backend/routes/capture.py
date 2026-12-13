@@ -18,7 +18,7 @@ from services.ai import (
 from services.byok import decrypt_user_key
 from services.gemini_client import UserKeyProblem
 from services.images import validate_image
-from services.vehicle_types import normalize_vehicle_type
+from services.vehicle_types import flag, looks_toy, normalize_vehicle_type
 
 router = APIRouter()
 
@@ -26,6 +26,8 @@ router = APIRouter()
 class ManualCaptureRequest(BaseModel):
     image_base64: str
     vehicle_type: str = Field(min_length=1, max_length=40)
+    is_toy: bool = False
+    is_fictional: bool = False
     make: str = Field(min_length=1, max_length=60)
     model: str = Field(min_length=1, max_length=80)
     year: Optional[str] = Field(default=None, max_length=12)
@@ -93,6 +95,7 @@ async def capture_manual(req: ManualCaptureRequest, request: Request, user: dict
         user_id=user["user_id"], user_name=user.get("name") or user.get("email"), user_picture=user.get("picture"),
         user_avatar_frame=user.get("avatar_frame"),
         vehicle_type=normalize_vehicle_type(req.vehicle_type), make=fields["make"], model=fields["model"],
+        is_toy=req.is_toy or looks_toy(req.vehicle_type), is_fictional=req.is_fictional,
         year=fields["year"], trim=fields["trim"], color=fields["color"],
         original_image=f"data:image/jpeg;base64,{stored_b64}", sprite_status="skipped", scanned=False,
         lat=lat_s, lng=lng_s, location_precision=prec, spotted_at=normalize_spotted_at(req.spotted_at), collected=False,
@@ -141,6 +144,7 @@ async def scan_saved_photo(record_id: str, request: Request, user: dict = Depend
 
     update = {
         "scanned": True, "vehicle_type": normalize_vehicle_type(vtype),
+        "is_toy": flag(car.get("is_toy")) or looks_toy(vtype), "is_fictional": flag(car.get("is_fictional")),
         "make": str(car.get("make") or doc["make"]), "model": str(car.get("model") or doc["model"]),
         **{k: _opt(k) for k in ("year", "trim", "color", "livery", "body_type", "confidence",
                                 "description", "year_range", "generation")},

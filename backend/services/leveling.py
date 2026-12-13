@@ -58,11 +58,12 @@ def compute_xp(records, routes, quests_completed, events_created, checkins, rari
     makes = {
         (r.get("make") or "").strip().lower() for r in records
         if (r.get("make") or "").strip()
-        and str(r.get("vehicle_type") or "").strip().lower() != "diecast"
+        and not (r.get("is_toy") or r.get("is_fictional"))
     }
     xp += 15 * len(makes)
     for rr in (rarities or []):
-        xp += RARITY_XP.get((rr or {}).get("tier"), 0)
+        bonus = RARITY_XP.get((rr or {}).get("tier"), 0)
+        xp += bonus // 2 if (rr or {}).get("kind") == "toy" else bonus  # toys earn half
     for rt in (routes or []):
         d = rt.get("distance_km") or 0
         xp += 15 + min(30, int(d))

@@ -19,8 +19,8 @@ export function VehicleTraitChips({ traits, className = "", testid = "vehicle-tr
 }
 
 // Editable multi-select of traits for a vehicle type (capped at MAX_VEHICLE_TRAITS).
-export function VehicleTraitSelector({ value = [], onChange, vehicleType, max = MAX_VEHICLE_TRAITS }) {
-  const options = traitsForType(vehicleType);
+export function VehicleTraitSelector({ value = [], onChange, vehicleType, toy = false, max = MAX_VEHICLE_TRAITS }) {
+  const options = traitsForType(vehicleType, toy);
   const toggle = (id) => {
     if (value.includes(id)) onChange(value.filter((x) => x !== id));
     else if (value.length < max) onChange([...value, id]);

@@ -13,6 +13,7 @@ import { useSettings } from "@/context/SettingsContext";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
 import { API, mediaUrl } from "@/lib/api";
+import { typeLine } from "@/lib/kind";
 
 function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
   const { settings } = useSettings();
@@ -97,7 +98,7 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
             {item.make} <span className="text-primary">{item.model}</span>
           </p>
           <p className="font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
-            {[item.vehicle_type, item.year].filter(Boolean).join(" · ") || "—"}
+            {typeLine(item) || "—"}
             {colorLivery && (
               <span data-testid={`gallery-color-${item.id}`} className="text-secondary"> · {colorLivery}</span>
             )}

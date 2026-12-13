@@ -7,12 +7,13 @@ import uuid
 from core.db import db
 from core.deps import current_user, optional_user
 from core.feeds import known_filter, route_filter, user_filter, distance_km
-from core.filters import apply_vehicle_filters, facet_match, facet_key
+from core.filters import KIND_COUNTS_GROUP, apply_vehicle_filters, facet_match, facet_key
 from core.cache import cached
 from holidays import active_window_range, SEASONAL_METRIC
 from services.search import suggest_terms
 from services.reactions import REACTIONS, TARGET_TYPES, toggle, attach
 from services.rarity import TIER_EXPR, rarity_from_record
+from services.vehicle_types import REAL_ONLY
 from services.frames import attach_live_frames
 from models.schemas import ReportCreate
 from services.notifications import (
@@ -109,7 +110,7 @@ async def get_feed(
     livery: str = "",
     color: str = "",
     trim: str = "",
-    style: str = "", rarity: str = "",
+    style: str = "", rarity: str = "", kind: str = "",
     following: bool = False,
     scene: bool = False,
     lat: float = None,
@@ -133,7 +134,7 @@ async def get_feed(
         query.update(sf)  # $text at top level (uses the record_text index)
     and_conds = []
     apply_vehicle_filters(query, and_conds, type=type, trait=trait, livery=livery,
-                          color=color, trim=trim, style=style, rarity=rarity)
+                          color=color, trim=trim, style=style, rarity=rarity, kind=kind)
     if and_conds:
         query["$and"] = and_conds
     if sort == "nearest" and lat is not None and lng is not None:
@@ -204,12 +205,12 @@ async def get_feed(
 
 @router.get("/feed/type-counts")
 async def feed_type_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
-                           color: str = "", trim: str = "", style: str = "", rarity: str = "",
+                           color: str = "", trim: str = "", style: str = "", rarity: str = "", kind: str = "",
                            user: dict = Depends(optional_user)):
     """Per-vehicle-type counts across the public feed (respects search + other filters)."""
     async def _compute():
         match = facet_match(known_filter(user), skip="type", type=type, trait=trait,
-                            livery=livery, color=color, trim=trim, style=style, rarity=rarity)
+                            livery=livery, color=color, trim=trim, style=style, rarity=rarity, kind=kind)
         sf = _feed_search(q)
         if sf:
             match.update(sf)
@@ -226,7 +227,7 @@ async def feed_type_counts(q: str = "", type: str = "", trait: str = "", livery:
             total += r["count"]
         return {"total": total, "counts": counts}
 
-    key = facet_key("type", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style, rarity=rarity)
+    key = facet_key("type", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style, rarity=rarity, kind=kind)
     return await cached(f"feed:type-counts:{key}", 60, _compute)
 
 
@@ -237,13 +238,13 @@ async def feed_suggest(q: str = "", user: dict = Depends(optional_user)):
 
 @router.get("/feed/trait-counts")
 async def feed_trait_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
-                            color: str = "", trim: str = "", style: str = "", rarity: str = "",
+                            color: str = "", trim: str = "", style: str = "", rarity: str = "", kind: str = "",
                             user: dict = Depends(optional_user)):
     """Per-trait counts across the public feed (respects search + other filters)."""
     async def _compute():
         base = {**known_filter(user), "traits": {"$exists": True, "$ne": []}}
         match = facet_match(base, skip="trait", type=type, trait=trait, livery=livery,
-                            color=color, trim=trim, style=style, rarity=rarity)
+                            color=color, trim=trim, style=style, rarity=rarity, kind=kind)
         sf = _feed_search(q)
         if sf:
             match.update(sf)
@@ -256,18 +257,18 @@ async def feed_trait_counts(q: str = "", type: str = "", trait: str = "", livery
         total = await db.car_records.count_documents(match)
         return {"total": total, "counts": counts}
 
-    key = facet_key("trait", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style, rarity=rarity)
+    key = facet_key("trait", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style, rarity=rarity, kind=kind)
     return await cached(f"feed:trait-counts:{key}", 60, _compute)
 
 
 @router.get("/feed/livery-counts")
 async def feed_livery_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
-                             color: str = "", trim: str = "", style: str = "", rarity: str = "",
+                             color: str = "", trim: str = "", style: str = "", rarity: str = "", kind: str = "",
                              user: dict = Depends(optional_user)):
     async def _compute():
         base = {**known_filter(user), "livery": {"$nin": [None, ""]}}
         match = facet_match(base, skip="paint", type=type, trait=trait, livery=livery,
-                            color=color, trim=trim, style=style, rarity=rarity)
+                            color=color, trim=trim, style=style, rarity=rarity, kind=kind)
         sf = _feed_search(q)
         if sf:
             match.update(sf)
@@ -278,18 +279,18 @@ async def feed_livery_counts(q: str = "", type: str = "", trait: str = "", liver
         counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
         return {"total": sum(counts.values()), "counts": counts}
 
-    key = facet_key("paint", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style, rarity=rarity)
+    key = facet_key("paint", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style, rarity=rarity, kind=kind)
     return await cached(f"feed:livery-counts:{key}", 60, _compute)
 
 
 @router.get("/feed/color-counts")
 async def feed_color_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
-                            color: str = "", trim: str = "", style: str = "", rarity: str = "",
+                            color: str = "", trim: str = "", style: str = "", rarity: str = "", kind: str = "",
                             user: dict = Depends(optional_user)):
     async def _compute():
         base = {**known_filter(user), "color": {"$nin": [None, "", "Unknown", "unknown", "N/A", "n/a"]}}
         match = facet_match(base, skip="paint", type=type, trait=trait, livery=livery,
-                            color=color, trim=trim, style=style, rarity=rarity)
+                            color=color, trim=trim, style=style, rarity=rarity, kind=kind)
         sf = _feed_search(q)
         if sf:
             match.update(sf)
@@ -300,19 +301,19 @@ async def feed_color_counts(q: str = "", type: str = "", trait: str = "", livery
         counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
         return {"total": sum(counts.values()), "counts": counts}
 
-    key = facet_key("paint", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style, rarity=rarity)
+    key = facet_key("paint", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style, rarity=rarity, kind=kind)
     return await cached(f"feed:color-counts:{key}", 60, _compute)
 
 
 @router.get("/feed/trim-counts")
 async def feed_trim_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
-                           color: str = "", trim: str = "", style: str = "", rarity: str = "",
+                           color: str = "", trim: str = "", style: str = "", rarity: str = "", kind: str = "",
                            user: dict = Depends(optional_user)):
     """Per-trim counts across the public feed (respects search + other filters)."""
     async def _compute():
         base = {**known_filter(user), "trim": {"$nin": [None, "", "Unknown", "unknown", "N/A", "n/a"]}}
         match = facet_match(base, skip="trim", type=type, trait=trait, livery=livery,
-                            color=color, trim=trim, style=style, rarity=rarity)
+                            color=color, trim=trim, style=style, rarity=rarity, kind=kind)
         sf = _feed_search(q)
         if sf:
             match.update(sf)
@@ -323,19 +324,19 @@ async def feed_trim_counts(q: str = "", type: str = "", trait: str = "", livery:
         counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
         return {"total": sum(counts.values()), "counts": counts}
 
-    key = facet_key("trim", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style, rarity=rarity)
+    key = facet_key("trim", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style, rarity=rarity, kind=kind)
     return await cached(f"feed:trim-counts:{key}", 60, _compute)
 
 
 @router.get("/feed/style-counts")
 async def feed_style_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
-                            color: str = "", trim: str = "", style: str = "", rarity: str = "",
+                            color: str = "", trim: str = "", style: str = "", rarity: str = "", kind: str = "",
                             user: dict = Depends(optional_user)):
     """Per-art-style counts across the public feed's artwork (respects search + other filters)."""
     async def _compute():
         base = {**known_filter(user), "sprite_image": {"$nin": [None, ""]}}
         match = facet_match(base, skip="style", type=type, trait=trait, livery=livery,
-                            color=color, trim=trim, style=style, rarity=rarity)
+                            color=color, trim=trim, style=style, rarity=rarity, kind=kind)
         sf = _feed_search(q)
         if sf:
             match.update(sf)
@@ -346,20 +347,19 @@ async def feed_style_counts(q: str = "", type: str = "", trait: str = "", livery
         counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
         return {"total": sum(counts.values()), "counts": counts}
 
-    key = facet_key("style", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style, rarity=rarity)
+    key = facet_key("style", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style, rarity=rarity, kind=kind)
     return await cached(f"feed:style-counts:{key}", 60, _compute)
 
 
 @router.get("/feed/rarity-counts")
 async def feed_rarity_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
-                             color: str = "", trim: str = "", style: str = "", rarity: str = "",
+                             color: str = "", trim: str = "", style: str = "", rarity: str = "", kind: str = "",
                              user: dict = Depends(optional_user)):
     """Per-rarity-tier counts across the public feed's AI-rated vehicles."""
     async def _compute():
         base = {**known_filter(user), "rarity_score": {"$ne": None}}
         match = facet_match(base, skip="rarity", type=type, trait=trait, livery=livery,
-                            color=color, trim=trim, style=style, rarity=rarity)
-        match.setdefault("$and", []).append({"vehicle_type": {"$ne": "Diecast"}})
+                            color=color, trim=trim, style=style, rarity=rarity, kind=kind)
         sf = _feed_search(q)
         if sf:
             match.update(sf)
@@ -370,8 +370,27 @@ async def feed_rarity_counts(q: str = "", type: str = "", trait: str = "", liver
         counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
         return {"total": sum(counts.values()), "counts": counts}
 
-    key = facet_key("rarity", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style, rarity=rarity)
+    key = facet_key("rarity", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style, rarity=rarity, kind=kind)
     return await cached(f"feed:rarity-counts:{key}", 60, _compute)
+
+
+@router.get("/feed/kind-counts")
+async def feed_kind_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
+                           color: str = "", trim: str = "", style: str = "", rarity: str = "", kind: str = "",
+                           user: dict = Depends(optional_user)):
+    """Real / Toy / Fictional counts across the public feed."""
+    async def _compute():
+        match = facet_match(known_filter(user), skip="kind", type=type, trait=trait, livery=livery,
+                            color=color, trim=trim, style=style, rarity=rarity, kind=kind)
+        sf = _feed_search(q)
+        if sf:
+            match.update(sf)
+        rows = await db.car_records.aggregate([{"$match": match}, KIND_COUNTS_GROUP]).to_list(1)
+        counts = {k: v for k, v in (rows[0] if rows else {}).items() if k != "_id" and v}
+        return {"counts": counts}
+
+    key = facet_key("kind", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style, rarity=rarity, kind=kind)
+    return await cached(f"feed:kind-counts:{key}", 60, _compute)
 
 
 @router.get("/community/rarest")
@@ -389,7 +408,7 @@ async def _rarest_rows(limit: int = 5, user=None):
             # Rank by the AI real-world rarity score (ties → most recent). Diecast
             # and never-rated vehicles are excluded (they have no real-vehicle score).
             {**known_filter(user), "sprite_image": {"$nin": [None, ""]},
-             "vehicle_type": {"$nin": ["None", None, "Diecast"]}, "rarity_score": {"$ne": None}},
+             "vehicle_type": {"$nin": ["None", None]}, **REAL_ONLY, "rarity_score": {"$ne": None}},
             {"_id": 0, "id": 1, "make": 1, "model": 1, "year": 1, "sprite_image": 1,
              "vehicle_type": 1, "rarity_score": 1, "rarity_reason": 1},
         ).sort([("rarity_score", -1), ("created_at", -1)]).to_list(limit)
@@ -473,9 +492,9 @@ async def _compute_community_stats(user):
         {"$sort": {"count": -1}}, {"$limit": 1},
     ])
     rare = await one([
-        # Diecast excluded from the rarest spotlight — it has its own
-        # type-badge track, not the real-vehicle rarity economy.
-        {"$match": {**known, "make": {"$nin": _UNKNOWN}, "vehicle_type": {"$ne": "Diecast"}}},
+        # Toys and fictional vehicles excluded from the rarest spotlight — they have
+        # their own badge tracks, not the real-vehicle rarity economy.
+        {"$match": {**known, "make": {"$nin": _UNKNOWN}, **REAL_ONLY}},
         {"$group": {"_id": {"make": "$make", "model": "$model"}, "count": {"$sum": 1}}},
         {"$match": {"count": 1}},
         {"$sample": {"size": 1}},
@@ -1032,7 +1051,7 @@ async def spotlight_flags(ids: str = "", user: dict = Depends(optional_user)):
     # Rarity per vehicle — the AI real-world rating stored at recognition time.
     docs = await db.car_records.find(
         {"id": {"$in": id_list}},
-        {"_id": 0, "id": 1, "vehicle_type": 1, "rarity_score": 1, "rarity_reason": 1},
+        {"_id": 0, "id": 1, "vehicle_type": 1, "is_toy": 1, "is_fictional": 1, "rarity_score": 1, "rarity_reason": 1},
     ).to_list(len(id_list))
     rarity_by_id = {d["id"]: rarity_from_record(d) for d in docs}
     return {

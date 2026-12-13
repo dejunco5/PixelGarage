@@ -235,3 +235,5 @@ Notable fields: `car_records.spot_sort_at` (spotted_at else created_at; set by C
 - [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md) — mandatory security gate.
 - [REDIS_SETUP.md](REDIS_SETUP.md) — Redis runbook.
 - `README.md` (repo root) — overview + local setup.
+
+| Toy / Fictional labels | `services/vehicle_types.py` (`looks_toy`, `kind_of`, `REAL_ONLY`), `badges.py` `_SUBTYPES` / `_toy_rarity_badges`, `core/filters.py` `kind_cond` + `KIND_COUNTS_GROUP`, `/api/garage/kind-counts`, `/api/feed/kind-counts`, `routes/encyclopedia.py` `_variant`, migration `server.py` `_migrate_diecast_type`; frontend `lib/kind.js`, `components/KindPills.jsx` |

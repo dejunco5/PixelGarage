@@ -127,8 +127,8 @@ def active_challenge(dt=None):
 
 
 def _scan_criteria_stages(ch):
-    """Aggregation stages that narrow scans to the challenge criteria."""
-    stages = []
+    """Aggregation stages that narrow scans to the challenge criteria (real vehicles only)."""
+    stages = [{"$match": {"is_toy": {"$ne": True}, "is_fictional": {"$ne": True}}}]
     if ch.get("make_in"):
         stages += [
             {"$addFields": {"_mk": {"$toLower": {"$ifNull": ["$make", ""]}}}},

@@ -21,6 +21,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import MediaPopout from "@/components/MediaPopout";
 import ScannedTag from "@/components/ScannedTag";
 import ArtStyleTag from "@/components/ArtStyleTag";
+import { typeLine } from "@/lib/kind";
 
 // Refresh Leaflet's size once the flipped face becomes visible.
 function InvalidateSize() {
@@ -201,7 +202,7 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
                   {item.make} <span className="text-primary">{item.model}</span>
                 </p>
                 <p className="font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
-                  {[item.vehicle_type, item.year].filter(Boolean).join(" · ") || "—"}
+                  {typeLine(item) || "—"}
                   {colorLivery && (
                     <span data-testid={`feed-color-${item.id}`} className="text-secondary"> · {colorLivery}</span>
                   )}

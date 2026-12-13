@@ -8,13 +8,14 @@ from services.rarity import rarity_from_record
 
 # Rarity badges moved from community-count to AI real-world scoring; keep any a
 # member already earned so the data-source change never revokes an achievement.
-_STICKY_RARITY_BADGES = {"rarity_legendary_1", "rarity_legendary_3", "rarity_epic_5", "rarity_only_one", "rarity_mythic_3", "types_all"}
+_STICKY_RARITY_BADGES = {"rarity_legendary_1", "rarity_legendary_3", "rarity_epic_5", "rarity_only_one", "rarity_mythic_3", "types_all",
+                         "toy_rarity_epic_1", "toy_rarity_legendary_1"}
 from services.leveling import compute_xp, level_from_xp, title_for, TIER_XP
 
 _TIER_BY_BADGE = {b["id"]: b.get("tier") for b in BADGES}
 
 _REC_FIELDS = {
-    "_id": 0, "make": 1, "model": 1, "vehicle_type": 1, "year_range": 1,
+    "_id": 0, "make": 1, "model": 1, "vehicle_type": 1, "is_toy": 1, "is_fictional": 1, "year_range": 1,
     "color": 1, "livery": 1, "traits": 1, "owned": 1, "lat": 1, "lng": 1, "created_at": 1,
     "art_style": 1, "sprite_status": 1, "sprite_image": 1, "rarity_score": 1, "rarity_reason": 1,
 }
@@ -129,7 +130,7 @@ def event_trigger(doc):
 
 
 async def _record_rarities(records):
-    """Each record's AI real-world rarity (stored at recognition). None if unrated/diecast."""
+    """Each record's AI real-world rarity (stored at recognition). None if unrated."""
     return [rarity_from_record(r) for r in records]
 
 

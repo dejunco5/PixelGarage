@@ -64,6 +64,8 @@ class CarRecord(BaseModel):
     user_picture: Optional[str] = None
     user_avatar_frame: Optional[str] = None
     vehicle_type: Optional[str] = "Car"
+    is_toy: bool = False  # toy / diecast / scale model of a vehicle (vehicle_type = what it depicts)
+    is_fictional: bool = False  # physical replica/prop of a film, TV or game vehicle
     make: str
     model: str
     trim: Optional[str] = None  # variant/trim level (e.g. "GT", "Dark Horse", "Raptor")
@@ -127,6 +129,8 @@ class VehicleInfoRequest(BaseModel):
     model: str
     year: Optional[str] = None
     vehicle_type: Optional[str] = "Car"
+    is_toy: bool = False
+    is_fictional: bool = False
     trim: Optional[str] = None
     generation: Optional[str] = None
     year_range: Optional[str] = None

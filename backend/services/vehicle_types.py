@@ -1,6 +1,6 @@
 """Canonical vehicle-type normalization.
 
-The recognition model is told to return one of 16 canonical types, but it
+The recognition model is told to return one of 15 canonical types, but it
 occasionally emits a body-style or synonym instead (e.g. "SUV", "Crossover",
 "Pickup", "Sedan"). Those non-canonical values break the Garage/Community type
 filters, the Profile type breakdown, and badge counting. This module coerces
@@ -15,7 +15,7 @@ Keep CANONICAL_TYPES in sync with:
 CANONICAL_TYPES = (
     "Car", "Motorcycle", "Scooter", "Bicycle", "Truck", "Van", "Bus",
     "Utility", "Tractor", "Recreation", "Boat", "Aircraft",
-    "Train", "Spacecraft", "Diecast", "Other",
+    "Train", "Spacecraft", "Other",
 )
 
 _CANON_BY_LOWER = {t.lower(): t for t in CANONICAL_TYPES}
@@ -87,12 +87,8 @@ _SYNONYMS = {
     "jetski": "Recreation", "personal watercraft": "Recreation", "pwc": "Recreation",
     "go kart": "Recreation", "go-kart": "Recreation", "kart": "Recreation",
     "dune buggy": "Recreation", "buggy": "Recreation",
-    # Toy / scale-model vehicles
-    "die-cast": "Diecast", "die cast": "Diecast", "toy car": "Diecast",
-    "model car": "Diecast", "scale model": "Diecast", "hot wheels": "Diecast",
-    "matchbox": "Diecast", "majorette": "Diecast", "tomica": "Diecast",
-    "miniature car": "Diecast", "1:64": "Diecast", "1/64": "Diecast",
-    "1:18": "Diecast", "1/18": "Diecast",
+    # Toy / scale-model words: the toy flag is set separately (looks_toy); default the type to Car
+    "diecast": "Car", "die-cast": "Car", "die cast": "Car", "toy car": "Car", "model car": "Car",
     # Non-vehicle sentinel stays as-is (handled by caller before this is reached)
 }
 
@@ -117,3 +113,36 @@ def normalize_vehicle_type(raw) -> str:
         if key in low:
             return canon
     return "Other"
+
+
+_TOY_WORDS = ("diecast", "die-cast", "die cast", "toy", "scale model", "model car", "hot wheels",
+              "matchbox", "majorette", "tomica", "lego", "1:64", "1/64", "1:43", "1/43", "1:24",
+              "1/24", "1:18", "1/18")
+
+
+def looks_toy(raw) -> bool:
+    """True when a raw model-supplied type string names a toy (legacy "Diecast" etc.)."""
+    low = str(raw or "").strip().lower()
+    return bool(low) and any(w in low for w in _TOY_WORDS)
+
+
+def flag(v) -> bool:
+    """Coerce an AI/JSON boolean-ish value."""
+    return v is True or str(v).strip().lower() in ("true", "yes", "1")
+
+
+def is_toy(r) -> bool:
+    return bool((r or {}).get("is_toy"))
+
+
+def is_fictional(r) -> bool:
+    return bool((r or {}).get("is_fictional"))
+
+
+def kind_of(r) -> str:
+    """'toy' | 'fictional' | '' (real). A toy of a fictional vehicle is a toy."""
+    return "toy" if is_toy(r) else "fictional" if is_fictional(r) else ""
+
+
+# Mongo match for real (non-toy, non-fictional) vehicles.
+REAL_ONLY = {"is_toy": {"$ne": True}, "is_fictional": {"$ne": True}}

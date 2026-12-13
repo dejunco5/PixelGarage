@@ -15,6 +15,7 @@ import SearchBox from "@/components/SearchBox";
 import FilterSortMenu from "@/components/FilterSortMenu";
 import { FILTER_STYLES, styleCount } from "@/components/StylePicker";
 import { raritySections } from "@/lib/rarityFilter";
+import { kindSections } from "@/lib/kind";
 import { CreateButton } from "@/components/CreateMenu";
 import { SHARE_BTN } from "@/lib/shareButton";
 import ActiveFilterChips from "@/components/ActiveFilterChips";
@@ -113,6 +114,10 @@ export default function GaragePage() {
   const [styleCounts, setStyleCounts] = useState({});
   const [filterRarity, setFilterRarity] = useState([]);
   const [rarityCounts, setRarityCounts] = useState({});
+  const [filterKind, setFilterKind] = useState([]);
+  const [kindCounts, setKindCounts] = useState({});
+  const kindRef = useRef([]);
+  kindRef.current = filterKind;
   const [sortBy, setSortBy] = useState("newest");
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -134,7 +139,7 @@ export default function GaragePage() {
 
   const loadCounts = useCallback(
     async (searchTerm, reqId, filters = {}) => {
-      const { type = [], trait = [], paint = [], trim = [], style = [], rarity = [] } = filters;
+      const { type = [], trait = [], paint = [], trim = [], style = [], rarity = [], kind = [] } = filters;
       const pp = paintParams(paint);
       const qs = (skip) => {
         const p = new URLSearchParams();
@@ -148,6 +153,7 @@ export default function GaragePage() {
         if (skip !== "trim" && trim.length) p.set("trim", trim.join(","));
         if (skip !== "style" && style.length) p.set("style", style.join(","));
         if (skip !== "rarity" && rarity.length) p.set("rarity", rarity.join(","));
+        if (skip !== "kind" && kind.length) p.set("kind", kind.join(","));
         return p.toString();
       };
       try {
@@ -155,7 +161,7 @@ export default function GaragePage() {
         if (reqId != null && reqId !== reqRef.current) return; // stale response
         setCounts(data.counts || {});
         setTotal(data.total || 0);
-        if (!searchTerm && type.length === 0 && trait.length === 0 && paint.length === 0 && trim.length === 0 && style.length === 0 && rarity.length === 0) {
+        if (!searchTerm && type.length === 0 && trait.length === 0 && paint.length === 0 && trim.length === 0 && style.length === 0 && rarity.length === 0 && kind.length === 0) {
           setGrandTotal(data.total || 0);
         }
       } catch (e) {
@@ -209,6 +215,13 @@ export default function GaragePage() {
       } catch {
         /* ignore */
       }
+      try {
+        const { data } = await api.get(`/garage/kind-counts?${qs("kind")}`);
+        if (reqId != null && reqId !== reqRef.current) return;
+        setKindCounts(data.counts || {});
+      } catch {
+        /* ignore */
+      }
     },
     []
   );
@@ -223,7 +236,7 @@ export default function GaragePage() {
             color || "all"
           )}&trait=${encodeURIComponent(trait || "all")}&trim=${encodeURIComponent(
             trim || "all"
-          )}&style=${encodeURIComponent(styleFilter || "all")}&rarity=${encodeURIComponent(rarityFilter || "all")}&skip=${skip}&limit=${PAGE}`
+          )}&style=${encodeURIComponent(styleFilter || "all")}&rarity=${encodeURIComponent(rarityFilter || "all")}&kind=${encodeURIComponent(kindRef.current.join(",") || "all")}&skip=${skip}&limit=${PAGE}`
         );
         if (reqId != null && reqId !== reqRef.current) return; // stale response
         setHasMore(data.length === PAGE);
@@ -243,8 +256,8 @@ export default function GaragePage() {
     const id = ++reqRef.current;
     const p = paintParams(filterPaint);
     load(0, filterType, sortBy, debouncedSearch, p.livery, p.color, filterTrait, filterTrim, filterStyle, id, filterRarity);
-    loadCounts(debouncedSearch, id, { type: filterType, trait: filterTrait, paint: filterPaint, trim: filterTrim, style: filterStyle, rarity: filterRarity });
-  }, [filterType, sortBy, debouncedSearch, filterPaint, filterTrait, filterTrim, filterStyle, filterRarity, load, loadCounts, reloadKey]);
+    loadCounts(debouncedSearch, id, { type: filterType, trait: filterTrait, paint: filterPaint, trim: filterTrim, style: filterStyle, rarity: filterRarity, kind: filterKind });
+  }, [filterType, sortBy, debouncedSearch, filterPaint, filterTrait, filterTrim, filterStyle, filterRarity, filterKind, load, loadCounts, reloadKey]);
 
   // Scroll to + highlight a card when arriving from the map ("view in garage").
   // If the card isn't on the loaded page, fetch it once and prepend it.
@@ -344,7 +357,7 @@ export default function GaragePage() {
     try {
       await api.delete(`/garage/${id}`);
       setItems((h) => h.filter((r) => r.id !== id));
-      loadCounts(debouncedSearch, null, { type: filterType, trait: filterTrait, paint: filterPaint, trim: filterTrim, style: filterStyle, rarity: filterRarity });
+      loadCounts(debouncedSearch, null, { type: filterType, trait: filterTrait, paint: filterPaint, trim: filterTrim, style: filterStyle, rarity: filterRarity, kind: filterKind });
       toast.success("Removed from your garage");
     } catch {
       toast.error("Couldn't delete that. Please try again.");
@@ -430,6 +443,7 @@ export default function GaragePage() {
         }]
       : []),
     ...raritySections({ value: filterRarity, onChange: setFilterRarity, counts: rarityCounts }),
+    ...kindSections({ value: filterKind, onChange: setFilterKind, counts: kindCounts }),
     { key: "sort", label: "Sort", value: sortBy, onChange: setSortBy, defaultId: "newest", options: SORTS.map((s) => ({ id: s.id, label: s.label })) },
   ];
 
@@ -524,7 +538,7 @@ export default function GaragePage() {
           <div className="flex items-center gap-2">
             <FilterSortMenu
               testid="garage-filter-sort"
-              activeCount={filterType.length + paintActive(filterPaint) + filterTrait.length + filterTrim.length + filterStyle.length + filterRarity.length}
+              activeCount={filterType.length + paintActive(filterPaint) + filterTrait.length + filterTrim.length + filterStyle.length + filterRarity.length + filterKind.length}
               sections={garageVehicleSections}
             />
             <button
