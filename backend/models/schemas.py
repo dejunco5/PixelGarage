@@ -66,7 +66,7 @@ class CarRecord(BaseModel):
     vehicle_type: Optional[str] = "Car"
     is_toy: bool = False  # toy / diecast / scale model of a vehicle (vehicle_type = what it depicts)
     is_fictional: bool = False  # physical replica/prop of a film, TV or game vehicle
-    visibility: Optional[str] = "public"  # public | unlisted (link only) | private (owner only)
+    visibility: Optional[str] = "public"  # public | private (hidden from listings; link still works)
     make: str
     model: str
     trim: Optional[str] = None  # variant/trim level (e.g. "GT", "Dark Horse", "Raptor")
@@ -235,10 +235,10 @@ class RouteNotesUpdate(BaseModel):
 
 
 class RouteVisibilityUpdate(BaseModel):
-    visibility: Literal["public", "unlisted", "private"]
+    visibility: Literal["public", "private"]
 
 
-VehicleVisibility = Literal["public", "unlisted", "private"]
+VehicleVisibility = Literal["public", "private"]  # private = hidden from listings, link works
 
 
 class CollectRequest(BaseModel):
@@ -299,7 +299,7 @@ class RouteCreate(BaseModel):
     duration_sec: Optional[int] = None
     source: Literal["live", "manual", "gpx"] = "live"
     vehicle_id: Optional[str] = None
-    visibility: Literal["public", "unlisted", "private"] = "private"
+    visibility: Literal["public", "private"] = "private"
     driven_at: Optional[str] = None
     driven_local_hour: Optional[int] = Field(default=None, ge=0, le=23)
     tags: Optional[List[str]] = None
@@ -328,13 +328,13 @@ class EventCreate(BaseModel):
     cover_image: Optional[str] = None  # data URL or hosted path
     recurrence: RecurrenceFreq = "none"
     recurrence_until: Optional[str] = None  # ISO date/datetime the series stops repeating
-    visibility: Literal["public", "unlisted"] = "public"  # unlisted = link only
+    visibility: Literal["public", "private"] = "public"  # private = link only
 
     _v_url = field_validator("url")(_validate_web_url)
 
 
 class EventUpdate(BaseModel):
-    visibility: Optional[Literal["public", "unlisted"]] = None
+    visibility: Optional[Literal["public", "private"]] = None
     title: Optional[str] = Field(default=None, min_length=2, max_length=100)
     description: Optional[str] = Field(default=None, max_length=1500)
     type: Optional[EventType] = None

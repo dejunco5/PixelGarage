@@ -398,11 +398,7 @@ async def get_route(route_id: str, user: dict = Depends(optional_user)):
         from services.users import user_is_admin
         if doc.get("user_id") != user.get("user_id") and not user_is_admin(user):
             raise HTTPException(status_code=404, detail="Route not found")
-    # Private routes (incl. their GPS track) are owner-only; hide from everyone else.
-    if doc.get("visibility") == "private":
-        from services.users import user_is_admin
-        if doc.get("user_id") != user.get("user_id") and not user_is_admin(user):
-            raise HTTPException(status_code=404, detail="Route not found")
+    # Private routes are unlisted: hidden from feeds and maps, but open to anyone with the link.
     _hide_private_vehicle(doc, user)
     await attach("route", [doc], user.get("user_id"))
     # Surface the route's current trending-leaderboard rank (1-3) if it's on it.

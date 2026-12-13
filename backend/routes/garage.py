@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException, Depends, Query, Request
 
 from core.db import db
 from core.deps import current_user
-from core.filters import KIND_COUNTS_GROUP, apply_vehicle_filters, facet_match
+from core.filters import KIND_COUNTS_GROUP, VIS_COUNTS_GROUP, apply_vehicle_filters, facet_match
 from services.rarity import TIER_EXPR
 from services.vehicle_types import normalize_vehicle_type
 from core.ratelimit import enforce_ai_rate
@@ -89,7 +89,12 @@ async def collect_record(
         })
 
     # Type / toy / fictional corrections (re-rated while the photo is still on the record).
-    kind_edits = await _type_and_kind_edits(req, doc, user, request) if req and not doc.get("collected") else {}
+    # Rate the corrected vehicle: apply the submitted make/model/year/trim first.
+    pending = {k: getattr(req, k).strip() for k in ("make", "model", "year", "trim")
+               if req and getattr(req, k, None) and getattr(req, k).strip()}
+    kind_edits = (await _type_and_kind_edits(req, {**doc, **pending}, user, request)
+                  if req and not doc.get("collected") else {})
+    rerate_failed = bool(kind_edits.pop("_rerate_failed", False))
     if kind_edits:
         await db.car_records.update_one({"id": record_id, "user_id": user["user_id"]}, {"$set": kind_edits})
         doc.update(kind_edits)
@@ -170,6 +175,7 @@ async def collect_record(
         "level_up": level_up,
         "quest_streak_milestone": quest_res["streak_milestone"],
         "hunt_completed": bool(hunt_result and hunt_result.get("just_completed")),
+        "rarity_rerate_failed": rerate_failed,
     }
 
 
@@ -210,7 +216,7 @@ async def get_garage(
     color: str = "",
     trait: str = "",
     trim: str = "",
-    style: str = "", rarity: str = "", kind: str = "",
+    style: str = "", rarity: str = "", kind: str = "", vis: str = "",
     skip: int = 0,
     limit: int = 24,
     user: dict = Depends(current_user),
@@ -220,7 +226,7 @@ async def get_garage(
     query = {"user_id": user["user_id"], "collected": {"$ne": False}}
     and_conds = []
     apply_vehicle_filters(query, and_conds, type=type, trait=trait, livery=livery,
-                          color=color, trim=trim, style=style, rarity=rarity, kind=kind)
+                          color=color, trim=trim, style=style, rarity=rarity, kind=kind, vis=vis)
     sf = _search_filter(q)
     if sf:
         query.update(sf)  # $text at top level (uses the record_text index)
@@ -237,7 +243,7 @@ async def get_garage(
 
 @router.get("/garage/style-counts")
 async def garage_style_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
-                              color: str = "", trim: str = "", style: str = "", rarity: str = "", kind: str = "",
+                              color: str = "", trim: str = "", style: str = "", rarity: str = "", kind: str = "", vis: str = "",
                               user: dict = Depends(current_user)):
     """Per-art-style counts across the user's collected ARTWORK (sprite-bearing)."""
     base = {
@@ -246,7 +252,7 @@ async def garage_style_counts(q: str = "", type: str = "", trait: str = "", live
         "sprite_image": {"$nin": [None, ""]},
     }
     match = facet_match(base, skip="style", type=type, trait=trait, livery=livery,
-                        color=color, trim=trim, style=style, rarity=rarity, kind=kind)
+                        color=color, trim=trim, style=style, rarity=rarity, kind=kind, vis=vis)
     sf = _search_filter(q)
     if sf:
         match.update(sf)
@@ -264,13 +270,13 @@ async def garage_style_counts(q: str = "", type: str = "", trait: str = "", live
 
 @router.get("/garage/rarity-counts")
 async def garage_rarity_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
-                               color: str = "", trim: str = "", style: str = "", rarity: str = "", kind: str = "",
+                               color: str = "", trim: str = "", style: str = "", rarity: str = "", kind: str = "", vis: str = "",
                                user: dict = Depends(current_user)):
     """Per-rarity-tier counts across the user's AI-rated vehicles (respects search + other filters)."""
     base = {"user_id": user["user_id"], "collected": {"$ne": False},
             "rarity_score": {"$ne": None}}
     match = facet_match(base, skip="rarity", type=type, trait=trait, livery=livery,
-                        color=color, trim=trim, style=style, rarity=rarity, kind=kind)
+                        color=color, trim=trim, style=style, rarity=rarity, kind=kind, vis=vis)
     sf = _search_filter(q)
     if sf:
         match.update(sf)
@@ -284,12 +290,12 @@ async def garage_rarity_counts(q: str = "", type: str = "", trait: str = "", liv
 
 @router.get("/garage/kind-counts")
 async def garage_kind_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
-                             color: str = "", trim: str = "", style: str = "", rarity: str = "", kind: str = "",
+                             color: str = "", trim: str = "", style: str = "", rarity: str = "", kind: str = "", vis: str = "",
                              user: dict = Depends(current_user)):
     """Real / Toy / Fictional counts across the user's garage (respects search + other filters)."""
     base = {"user_id": user["user_id"], "collected": {"$ne": False}}
     match = facet_match(base, skip="kind", type=type, trait=trait, livery=livery,
-                        color=color, trim=trim, style=style, rarity=rarity, kind=kind)
+                        color=color, trim=trim, style=style, rarity=rarity, kind=kind, vis=vis)
     sf = _search_filter(q)
     if sf:
         match.update(sf)
@@ -298,14 +304,29 @@ async def garage_kind_counts(q: str = "", type: str = "", trait: str = "", liver
     return {"counts": counts}
 
 
+@router.get("/garage/visibility-counts")
+async def garage_visibility_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
+                                   color: str = "", trim: str = "", style: str = "", rarity: str = "",
+                                   kind: str = "", vis: str = "", user: dict = Depends(current_user)):
+    """Public / Private counts across the user's garage (respects search + other filters)."""
+    base = {"user_id": user["user_id"], "collected": {"$ne": False}}
+    match = facet_match(base, skip="vis", type=type, trait=trait, livery=livery,
+                        color=color, trim=trim, style=style, rarity=rarity, kind=kind, vis=vis)
+    sf = _search_filter(q)
+    if sf:
+        match.update(sf)
+    rows = await db.car_records.aggregate([{"$match": match}, VIS_COUNTS_GROUP]).to_list(1)
+    return {"counts": {k: v for k, v in (rows[0] if rows else {}).items() if k != "_id" and v}}
+
+
 @router.get("/garage/type-counts")
 async def garage_type_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
-                             color: str = "", trim: str = "", style: str = "", rarity: str = "", kind: str = "",
+                             color: str = "", trim: str = "", style: str = "", rarity: str = "", kind: str = "", vis: str = "",
                              user: dict = Depends(current_user)):
     """Per-vehicle-type counts across the user's collected garage (respects search + other filters)."""
     base = {"user_id": user["user_id"], "collected": {"$ne": False}}
     match = facet_match(base, skip="type", type=type, trait=trait, livery=livery,
-                        color=color, trim=trim, style=style, rarity=rarity, kind=kind)
+                        color=color, trim=trim, style=style, rarity=rarity, kind=kind, vis=vis)
     sf = _search_filter(q)
     if sf:
         match.update(sf)
@@ -325,12 +346,12 @@ async def garage_type_counts(q: str = "", type: str = "", trait: str = "", liver
 
 @router.get("/garage/livery-counts")
 async def garage_livery_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
-                               color: str = "", trim: str = "", style: str = "", rarity: str = "", kind: str = "",
+                               color: str = "", trim: str = "", style: str = "", rarity: str = "", kind: str = "", vis: str = "",
                                user: dict = Depends(current_user)):
     """Per-livery counts across the user's collected liveried vehicles (respects search + other filters)."""
     base = {"user_id": user["user_id"], "collected": {"$ne": False}, "livery": {"$nin": [None, ""]}}
     match = facet_match(base, skip="paint", type=type, trait=trait, livery=livery,
-                        color=color, trim=trim, style=style, rarity=rarity, kind=kind)
+                        color=color, trim=trim, style=style, rarity=rarity, kind=kind, vis=vis)
     sf = _search_filter(q)
     if sf:
         match.update(sf)
@@ -350,13 +371,13 @@ async def garage_livery_counts(q: str = "", type: str = "", trait: str = "", liv
 
 @router.get("/garage/color-counts")
 async def garage_color_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
-                              color: str = "", trim: str = "", style: str = "", rarity: str = "", kind: str = "",
+                              color: str = "", trim: str = "", style: str = "", rarity: str = "", kind: str = "", vis: str = "",
                               user: dict = Depends(current_user)):
     """Per-color counts across the user's collected vehicles (respects search + other filters)."""
     base = {"user_id": user["user_id"], "collected": {"$ne": False},
             "color": {"$nin": [None, "", "Unknown", "unknown", "N/A", "n/a"]}}
     match = facet_match(base, skip="paint", type=type, trait=trait, livery=livery,
-                        color=color, trim=trim, style=style, rarity=rarity, kind=kind)
+                        color=color, trim=trim, style=style, rarity=rarity, kind=kind, vis=vis)
     sf = _search_filter(q)
     if sf:
         match.update(sf)
@@ -371,12 +392,12 @@ async def garage_color_counts(q: str = "", type: str = "", trait: str = "", live
 
 @router.get("/garage/trait-counts")
 async def garage_trait_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
-                              color: str = "", trim: str = "", style: str = "", rarity: str = "", kind: str = "",
+                              color: str = "", trim: str = "", style: str = "", rarity: str = "", kind: str = "", vis: str = "",
                               user: dict = Depends(current_user)):
     """Per-trait counts across the user's collected traited vehicles (respects search + other filters)."""
     base = {"user_id": user["user_id"], "collected": {"$ne": False}, "traits": {"$exists": True, "$ne": []}}
     match = facet_match(base, skip="trait", type=type, trait=trait, livery=livery,
-                        color=color, trim=trim, style=style, rarity=rarity, kind=kind)
+                        color=color, trim=trim, style=style, rarity=rarity, kind=kind, vis=vis)
     sf = _search_filter(q)
     if sf:
         match.update(sf)
@@ -392,13 +413,13 @@ async def garage_trait_counts(q: str = "", type: str = "", trait: str = "", live
 
 @router.get("/garage/trim-counts")
 async def garage_trim_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
-                             color: str = "", trim: str = "", style: str = "", rarity: str = "", kind: str = "",
+                             color: str = "", trim: str = "", style: str = "", rarity: str = "", kind: str = "", vis: str = "",
                              user: dict = Depends(current_user)):
     """Per-trim counts across the user's collected vehicles that have a trim (respects search + other filters)."""
     base = {"user_id": user["user_id"], "collected": {"$ne": False},
             "trim": {"$nin": [None, "", "Unknown", "unknown", "N/A", "n/a"]}}
     match = facet_match(base, skip="trim", type=type, trait=trait, livery=livery,
-                        color=color, trim=trim, style=style, rarity=rarity, kind=kind)
+                        color=color, trim=trim, style=style, rarity=rarity, kind=kind, vis=vis)
     sf = _search_filter(q)
     if sf:
         match.update(sf)
@@ -448,7 +469,7 @@ async def _record_image_b64(doc) -> Optional[str]:
 async def _rerate(rec, user, request) -> dict:
     """AI re-rating on the member's own key after a toy/fictional change; cleared if it can't run."""
     from services.ai import downscale_for_llm, moderate_user_text, rate_rarity
-    cleared = {"rarity_score": None, "rarity_reason": None}
+    cleared = {"rarity_score": None, "rarity_reason": None, "_rerate_failed": True}  # flag popped by callers
     key = decrypt_user_key(user)
     b64 = await _record_image_b64(rec) if key else None
     if not b64:
@@ -787,11 +808,12 @@ async def update_details(record_id: str, req: DetailsUpdate, request: Request, u
         edits["trim"] = req.trim.strip()[:60] or None
     await _moderate_detail_edits(edits)
     edits.update(await _type_and_kind_edits(req, {**doc, **edits}, user, request))
+    rerate_failed = bool(edits.pop("_rerate_failed", False))
     if edits:
         await db.car_records.update_one(
             {"id": record_id, "user_id": user["user_id"]}, {"$set": edits}
         )
-    return {"status": "ok", **edits}
+    return {"status": "ok", **edits, "rarity_rerate_failed": rerate_failed}
 
 
 async def _moderate_detail_edits(edits: dict):

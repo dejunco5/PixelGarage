@@ -857,7 +857,7 @@ export default function SettingsPage() {
             <p data-testid="settings-section-privacy" className="px-1 pt-4 font-vt323 text-lg uppercase tracking-widest text-secondary">
               Privacy
             </p>
-            <Row Icon={profileVisibility === "private" ? Lock : Globe} title="Profile visibility" desc="Public: anyone can view your profile page. Private: only you (and admins) can, and your public vehicles and routes are treated as Unlisted — hidden from the Community, map and leaderboards, but share links still work and people who follow you still see your vehicles.">
+            <Row Icon={profileVisibility === "private" ? Lock : Globe} title="Profile visibility" desc="Public: anyone can view your profile page. Private: only you (and admins) can, and your public vehicles and routes are treated as Private — hidden from the Community, map and leaderboards, but share links still work and people who follow you still see your vehicles.">
               <Segmented
                 testid="setting-profile-visibility"
                 value={profileVisibility}

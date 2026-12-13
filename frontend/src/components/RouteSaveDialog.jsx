@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
-import { Loader2, Globe, Lock, EyeOff, Save, X } from "lucide-react";
+import { Loader2, Save, X } from "lucide-react";
 import api, { formatApiError, moderationReject } from "@/lib/api";
 import { FieldError } from "@/components/FieldError";
 import { pathDistanceKm, formatDistance, formatDuration } from "@/lib/routeUtils";
@@ -11,6 +11,7 @@ import { RouteTagSelector } from "@/components/RouteTags";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import VisibilityPicker from "@/components/VisibilityPicker";
 import { Label } from "@/components/ui/label";
 import {
   Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
@@ -206,51 +207,15 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
 
       <div className="space-y-1.5">
         <Label className="font-fredoka">Visibility</Label>
-        <div className="grid grid-cols-3 gap-2">
-          <button
-            type="button"
-            data-testid="route-vis-private"
-            onClick={() => setVisibility("private")}
-            className={`flex flex-col items-center justify-center gap-1 rounded-xl border-2 px-2 py-2.5 font-fredoka text-xs font-semibold transition-colors ${
-              visibility === "private"
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card text-muted-foreground hover:bg-muted"
-            }`}
-          >
-            <EyeOff className="h-4 w-4" /> Private
-          </button>
-          <button
-            type="button"
-            data-testid="route-vis-unlisted"
-            onClick={() => setVisibility("unlisted")}
-            className={`flex flex-col items-center justify-center gap-1 rounded-xl border-2 px-2 py-2.5 font-fredoka text-xs font-semibold transition-colors ${
-              visibility === "unlisted"
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card text-muted-foreground hover:bg-muted"
-            }`}
-          >
-            <Lock className="h-4 w-4" /> Unlisted
-          </button>
-          <button
-            type="button"
-            data-testid="route-vis-public"
-            onClick={() => setVisibility("public")}
-            className={`flex flex-col items-center justify-center gap-1 rounded-xl border-2 px-2 py-2.5 font-fredoka text-xs font-semibold transition-colors ${
-              visibility === "public"
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card text-muted-foreground hover:bg-muted"
-            }`}
-          >
-            <Globe className="h-4 w-4" /> Public
-          </button>
-        </div>
-        <p className="font-nunito text-xs text-muted-foreground">
-          {visibility === "public"
-            ? "Anyone can find this in the Explore feed."
-            : visibility === "unlisted"
-            ? "Only people with the link can view this route."
-            : "Only you can see this route. Its map and notes stay private."}
-        </p>
+        <VisibilityPicker
+          value={visibility}
+          onChange={setVisibility}
+          hints={{
+            public: "Anyone can find this in the Explore feed.",
+            private: "Hidden from the Explore feed and map — only people with the link can view this route.",
+          }}
+          testid="route-vis"
+        />
       </div>
     </div>
   );

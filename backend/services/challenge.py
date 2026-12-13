@@ -197,7 +197,8 @@ async def _scan_contrib(ch, start_iso, user):
 
 
 async def _route_total(ch, start_iso, user, user_id=None):
-    match = route_filter(user, {"created_at": {"$gte": start_iso}})
+    # Private-profile members' routes still count toward totals (not named in contributors).
+    match = route_filter(user, {"created_at": {"$gte": start_iso}}, listed=False)
     if ch.get("tag"):
         match["tags"] = ch["tag"]
     if ch.get("source"):

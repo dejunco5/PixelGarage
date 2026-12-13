@@ -1,13 +1,12 @@
-import { EyeOff, Lock, Globe } from "lucide-react";
+import { Lock, Globe } from "lucide-react";
 
 const ALL = {
-  private: { label: "Private", Icon: EyeOff },
-  unlisted: { label: "Unlisted", Icon: Lock },
+  private: { label: "Private", Icon: Lock },
   public: { label: "Public", Icon: Globe },
 };
 
-// Segmented Public / Unlisted / Private choice, styled like the route save dialog.
-export default function VisibilityPicker({ value, onChange, options = ["private", "unlisted", "public"], hints, testid = "visibility", disabled = false }) {
+// Segmented Private / Public choice. Private = hidden from listings, link still works.
+export default function VisibilityPicker({ value, onChange, options = ["private", "public"], hints, testid = "visibility", disabled = false }) {
   return (
     <div className="space-y-1.5" data-testid={testid}>
       <div className={`grid gap-2 ${options.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
@@ -38,6 +37,5 @@ export default function VisibilityPicker({ value, onChange, options = ["private"
 
 export const VEHICLE_VISIBILITY_HINTS = {
   public: "Shown in the Community feed, map and leaderboards.",
-  unlisted: "Hidden from the Community — only people with the link can see it.",
-  private: "Only you can see it. It still counts toward your badges and XP.",
+  private: "Hidden from the Community, map and leaderboards — only people with the link can see it.",
 };

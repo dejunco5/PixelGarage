@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Route as RouteIcon, Loader2, Trash2, Flame, CalendarDays,
-  Globe, Lock, EyeOff, User, Radio, MousePointerClick, Upload, Navigation, Download, MapPinned, PenLine, Flag,
+  Globe, Lock, User, Radio, MousePointerClick, Upload, Navigation, Download, MapPinned, PenLine, Flag,
 } from "lucide-react";
 import api, { mediaUrl, moderationReject } from "@/lib/api";
 import { FRAME_CLASS } from "@/lib/frames";
@@ -19,15 +19,13 @@ import ReportDialog from "@/components/ReportDialog";
 import RelativeDate from "@/components/RelativeDate";
 import { FieldError } from "@/components/FieldError";
 
-// Owner cycles Private → Unlisted → Public → Private.
+// Owner toggles Private ↔ Public (Private = hidden from feeds, shareable by link).
 const VIS_META = {
-  private: { label: "Private", Icon: EyeOff, next: "unlisted" },
-  unlisted: { label: "Unlisted", Icon: Lock, next: "public" },
+  private: { label: "Private", Icon: Lock, next: "public" },
   public: { label: "Public", Icon: Globe, next: "private" },
 };
 const VIS_TOAST = {
-  private: "Route is now private — only you can see it",
-  unlisted: "Route is now unlisted — shareable by link",
+  private: "Route is now private — hidden from the feed, shareable by link",
   public: "Route is now public",
 };
 

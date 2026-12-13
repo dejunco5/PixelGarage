@@ -243,6 +243,13 @@ async def _run_startup():
         await coll.update_many({"vehicle_type": {"$in": ["Airplane", "Helicopter"]}}, {"$set": {"vehicle_type": "Aircraft"}})
     await db.news_sources.update_many({"vehicle_type": {"$in": ["Airplane", "Helicopter"]}}, {"$set": {"vehicle_type": "Aircraft"}})
     await _migrate_diecast_type()
+    # Two visibility levels (owner 2026-12-13): old "unlisted" is now "private" (link-only).
+    for coll in (db.car_records, db.routes, db.events):
+        await coll.update_many({"visibility": "unlisted"}, {"$set": {"visibility": "private"}})
+    priv_vehicles = await db.car_records.distinct("id", {"visibility": "private"})
+    if priv_vehicles:
+        await db.routes.update_many({"vehicle.id": {"$in": priv_vehicles}, "vehicle_private": {"$ne": True}},
+                                    {"$set": {"vehicle_private": True}})
     # Private-profile umbrella: flag existing private members' vehicles/routes (idempotent).
     private_ids = await db.users.distinct("user_id", {"preferences.profileVisibility": "private"})
     if private_ids:

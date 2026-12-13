@@ -30,7 +30,7 @@ export const TIPS = {
     points: [
       "Record live tracks your drive while this tab stays open, and keeps the screen awake.",
       "Draw on map lets you tap points to sketch a route; Import GPX uses a track from another app.",
-      "When you save, choose Public, Unlisted (link only) or Private. New routes start private.",
+      "When you save, choose Public or Private (hidden from the feed, link only). New routes start private.",
     ],
   },
   map: {

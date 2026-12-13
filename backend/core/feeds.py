@@ -6,7 +6,7 @@ every viewer is filtered identically: real, non-guest records only.
 """
 
 
-HIDDEN_VISIBILITY = ["unlisted", "private"]
+HIDDEN_VISIBILITY = ["unlisted", "private"]  # "unlisted" = legacy value, migrated to "private"
 
 
 def known_filter(user, base=None, listed=True):
@@ -25,10 +25,12 @@ def known_filter(user, base=None, listed=True):
     return f
 
 
-def route_filter(user, base=None):
-    """Route filter for community route feed / map / stats (private profiles act as Unlisted)."""
+def route_filter(user, base=None, listed=True):
+    """Route filter for community route feed / map / stats (private profiles act as Private).
+    listed=False keeps private-profile members' routes (anonymous challenge totals)."""
     f = dict(base or {})
-    f["owner_private"] = {"$ne": True}
+    if listed:
+        f["owner_private"] = {"$ne": True}
     f["guest"] = {"$ne": True}
     f["owner_locked"] = {"$ne": True}
     return f

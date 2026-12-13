@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import CollectConfirmDialog from "@/components/CollectConfirmDialog";
 import { Camera, PartyPopper, X, Aperture } from "lucide-react";
 import api, { moderationReject } from "@/lib/api";
 import CapturePanel from "@/components/CapturePanel";
@@ -27,6 +28,8 @@ import { getLastStyle } from "@/lib/bgRecents";
 
 const AF_GAG_KEY = "pg-april-gag";
 
+const RERATE_FAILED_MSG = "Couldn't re-rate this vehicle's rarity, so it has been cleared.";
+
 export default function ScanPage() {
   const [status, setStatus] = useState("idle"); // idle | processing | done
   const [scanStage, setScanStage] = useState("checking"); // checking | identifying | drawing_sprite
@@ -36,6 +39,7 @@ export default function ScanPage() {
   const [collecting, setCollecting] = useState(false);
   const [owned, setOwned] = useState(false);
   const [visibility, setVisibility] = useState("public");
+  const [confirmCollect, setConfirmCollect] = useState(false);
   const [notes, setNotes] = useState("");
   const [traits, setTraits] = useState([]);
   const [collectErrors, setCollectErrors] = useState({});
@@ -262,10 +266,16 @@ export default function ScanPage() {
     if (!user?.is_guest && result?.id && Object.keys(detailEdits).length) {
       try {
         const { data } = await api.patch(`/garage/${result.id}/details`, detailEdits);
-        const { status: _s, ...saved } = data || {};
+        const { status: _s, rarity_rerate_failed: rerateFailed, ...saved } = data || {};
         setResult((r) => (r ? { ...r, ...saved } : r)); // e.g. the re-rated rarity
         setDetailEdits({});
-      } catch { /* non-blocking */ }
+        if (rerateFailed) toast.warning(RERATE_FAILED_MSG);
+      } catch (err) {
+        // Don't spend a render on the uncorrected vehicle.
+        const d = err?.response?.data?.detail;
+        toast.error((typeof d === "string" ? d : d?.message) || "Couldn't save your changes. Please try again.");
+        return;
+      }
     }
     setResultStep("render");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -284,6 +294,7 @@ export default function ScanPage() {
       const { data } = await api.post(`/garage/${result.id}/collect`, { owned, visibility, notes: notes.trim() || null, traits, ...detailEdits });
       playSfx("collect");
       toast.success(`Collected: ${result.make} ${result.model}`);
+      if (data.rarity_rerate_failed) toast.warning(RERATE_FAILED_MSG);
       announceBadges(data.new_badges);
       announceQuests(data.completed_quests, data.quest_streak_milestone);
       announceLevelUp(data.level_up);
@@ -364,7 +375,7 @@ export default function ScanPage() {
             background={background}
             setBackground={setBackground}
             onBack={() => { setResultStep("identify"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
-            onCollect={() => handleCollect(false)}
+            onCollect={() => setConfirmCollect(true)}
             collecting={collecting}
             canUseAi={!needsKey}
             onSpriteSaved={(_id, sprite, st = "ok") => setResult((r) => (r ? { ...r, sprite_image: sprite, sprite_status: st } : r))}
@@ -381,7 +392,7 @@ export default function ScanPage() {
           onScanAgain={handleScanAgain}
           onAbandon={handleAbandon}
           onGoRender={!user?.is_guest && !needsKey ? handleGoRender : undefined}
-          onCollect={() => handleCollect(false)}
+          onCollect={() => setConfirmCollect(true)}
           notes={notes}
           setNotes={(v) => { setNotes(v); setCollectErrors((p) => (p.notes ? { ...p, notes: undefined } : p)); }}
           traits={traits}
@@ -477,6 +488,11 @@ export default function ScanPage() {
           )}
         </>
       )}
+      <CollectConfirmDialog
+        open={confirmCollect}
+        onCancel={() => setConfirmCollect(false)}
+        onConfirm={() => { setConfirmCollect(false); handleCollect(false); }}
+      />
     </div>
   );
 }

@@ -70,8 +70,8 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
               : "border-border bg-card text-muted-foreground"
           }`}
         >
-          {isPublic ? <Globe className="h-3 w-3" /> : r.visibility === "private" ? <EyeOff className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
-          {isPublic ? "Public" : r.visibility === "private" ? "Private" : "Unlisted"}
+          {isPublic ? <Globe className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
+          {isPublic ? "Public" : "Private"}
         </span>
       </div>
 

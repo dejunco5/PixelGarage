@@ -171,17 +171,30 @@ async def publish_note(note_id: str, _: dict = Depends(require_admin)):
     draft = await db.whats_new.find_one({"id": note_id, "status": "draft"}, {"items": 1})
     if not draft:
         raise HTTPException(status_code=409, detail="This note is already published or doesn't exist.")
-    for _ in range(5):
-        last = await db.whats_new.find_one({"status": "published", "version": {"$exists": True}}, {"version": 1},
-                                           sort=[("published_at", -1)])
-        version = _next_version((last or {}).get("version"), draft.get("items"))
+    # Claim the next version with a compare-and-swap on one counter doc, so two
+    # simultaneous publishes (even a minor and a patch) can never share or reorder a number.
+    for _ in range(8):
+        meta = await db.app_meta.find_one({"_id": "whats_new_version"})
+        if meta:
+            last = meta.get("last")
+        else:
+            latest = await db.whats_new.find_one({"status": "published", "version": {"$exists": True}},
+                                                 {"version": 1}, sort=[("published_at", -1)])
+            last = (latest or {}).get("version")
+        version = _next_version(last, draft.get("items"))
+        try:
+            await db.app_meta.update_one({"_id": "whats_new_version", "last": last},
+                                         {"$set": {"last": version}}, upsert=True)
+        except DuplicateKeyError:  # another publish advanced the version first; recompute
+            continue
+        now = datetime.now(timezone.utc).isoformat()
         try:
             res = await db.whats_new.update_one({"id": note_id, "status": "draft"},
                                                 {"$set": {"status": "published", "published_at": now,
                                                           "updated_at": now, "version": version}})
-            break
-        except DuplicateKeyError:  # another publish took this number first; recompute
-            now = datetime.now(timezone.utc).isoformat()
+        except DuplicateKeyError:  # an older release already holds this number; take the next one
+            continue
+        break
     else:
         raise HTTPException(status_code=409, detail="Another release was publishing at the same time. Please try again.")
     if not res.modified_count:

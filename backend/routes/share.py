@@ -143,7 +143,7 @@ async def create_share_link(record_id: str, request: Request,
 @router.get("/share/{share_id}")
 async def get_shared_sprite(share_id: str):
     """PUBLIC. Sprite-only payload for the share page (never exposes the source photo)."""
-    doc = await db.car_records.find_one({"share_id": share_id, "owner_locked": {"$ne": True}, "visibility": {"$ne": "private"}}, {"_id": 0})
+    doc = await db.car_records.find_one({"share_id": share_id, "owner_locked": {"$ne": True}}, {"_id": 0})
     if not doc or not doc.get("sprite_image"):
         raise HTTPException(status_code=404, detail="Shared sprite not found")
     return {
@@ -163,7 +163,7 @@ async def get_shared_sprite(share_id: str):
 async def shared_sprite_image(share_id: str):
     """PUBLIC. Raw sprite bytes for OG/Twitter image previews."""
     doc = await db.car_records.find_one(
-        {"share_id": share_id, "owner_locked": {"$ne": True}, "visibility": {"$ne": "private"}}, {"_id": 0, "sprite_image": 1}
+        {"share_id": share_id, "owner_locked": {"$ne": True}}, {"_id": 0, "sprite_image": 1}
     )
     if not doc or not doc.get("sprite_image"):
         raise HTTPException(status_code=404, detail="Shared sprite not found")
@@ -340,7 +340,7 @@ def _render_polaroid(sprite_bytes: bytes, make, model, year, vtype) -> bytes:
 async def shared_polaroid_image(share_id: str):
     """PUBLIC. Branded Polaroid of the shared artwork (OG + downloads)."""
     doc = await db.car_records.find_one(
-        {"share_id": share_id, "owner_locked": {"$ne": True}, "visibility": {"$ne": "private"}},
+        {"share_id": share_id, "owner_locked": {"$ne": True}},
         {"_id": 0, "sprite_image": 1, "user_id": 1,
          "make": 1, "model": 1, "year": 1, "vehicle_type": 1},
     )
@@ -367,7 +367,7 @@ async def shared_polaroid_image(share_id: str):
 async def shared_sprite_page(share_id: str, request: Request):
     """PUBLIC crawler-friendly HTML: OG/Twitter tags + redirect real browsers to the React page."""
     doc = await db.car_records.find_one(
-        {"share_id": share_id, "owner_locked": {"$ne": True}, "visibility": {"$ne": "private"}},
+        {"share_id": share_id, "owner_locked": {"$ne": True}},
         {"_id": 0, "make": 1, "model": 1, "year": 1, "sprite_image": 1},
     )
     if not doc or not doc.get("sprite_image"):

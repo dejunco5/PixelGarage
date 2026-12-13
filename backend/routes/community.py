@@ -447,7 +447,7 @@ async def public_scan(record_id: str, user: dict = Depends(optional_user)):
     is_owner = doc.get("user_id") == user.get("user_id")
     # Hide content from locked/guest owners from everyone but the owner
     # themselves, matching the feed/map exclusions.
-    if not is_owner and (doc.get("owner_locked") or doc.get("guest") or doc.get("visibility") == "private"):
+    if not is_owner and (doc.get("owner_locked") or doc.get("guest")):
         raise HTTPException(status_code=404, detail="Scan not found")
     # `notes` is owner-private; only the owner sees it on their shared scan.
     if not is_owner:
@@ -638,8 +638,9 @@ async def _compute_leaderboard_rows(user):
     ]).to_list(5000)
 
     users = await db.users.find(
-        user_filter(user), {"_id": 0, "user_id": 1, "name": 1, "picture": 1, "avatar_frame": 1,
-                            "earned_badges": 1, "total_quests_completed": 1}
+        user_filter(user, {"preferences.profileVisibility": {"$ne": "private"}}),
+        {"_id": 0, "user_id": 1, "name": 1, "picture": 1, "avatar_frame": 1,
+         "earned_badges": 1, "total_quests_completed": 1}
     ).to_list(2000)
     champs = sorted(
         ({"_id": u.get("user_id"), "name": u.get("name"), "picture": u.get("picture"),

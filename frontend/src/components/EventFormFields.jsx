@@ -66,6 +66,7 @@ export default function EventFormFields({ event, onSaved }) {
 
   const pick = (r) => {
     reverseReq.current += 1; // a search pick wins over any lookup still in flight
+    setResolving(false);
     const name = placeLabelFromAddress(r.address) || r.display_name || locQuery;
     setLoc({ name, lat: parseFloat(r.lat), lng: parseFloat(r.lon) });
     setLocQuery(name);
@@ -78,9 +79,11 @@ export default function EventFormFields({ event, onSaved }) {
   // Only the newest lookup may fill the address, and the old one is cleared first,
   // so a moved pin or "Use my location" never keeps a previous place's address.
   const reverseReq = useRef(0);
+  const [resolving, setResolving] = useState(false);
   const reverseFill = async (lat, lng) => {
     const req = ++reverseReq.current;
     setAddress("");
+    setResolving(true);
     try {
       const { data } = await api.get(`/geo/reverse?lat=${lat}&lng=${lng}&zoom=18`);
       if (req !== reverseReq.current) return;
@@ -93,11 +96,13 @@ export default function EventFormFields({ event, onSaved }) {
     } catch {
       if (req !== reverseReq.current) return;
       setLoc((l) => ({ name: l?.name || "Dropped pin", lat, lng }));
+    } finally {
+      if (req === reverseReq.current) setResolving(false);
     }
   };
 
   const onPinMove = (lat, lng) => {
-    setLoc((l) => ({ name: l?.name || "Dropped pin", lat, lng }));
+    setLoc({ name: "Dropped pin", lat, lng }); // never keep the previous venue's name
     reverseFill(lat, lng);
   };
 
@@ -278,10 +283,10 @@ export default function EventFormFields({ event, onSaved }) {
         <VisibilityPicker
           value={visibility}
           onChange={setVisibility}
-          options={["unlisted", "public"]}
+          options={["private", "public"]}
           hints={{
             public: "Shown on the map and in the events list for everyone.",
-            unlisted: "Only people you send the link to can see it, RSVP or check in.",
+            private: "Only people you send the link to can see it, RSVP or check in.",
           }}
           testid="event-visibility"
         />
@@ -325,10 +330,10 @@ export default function EventFormFields({ event, onSaved }) {
         <FieldError testid="event-description-error" message={fieldErrors.description} appeal={{ field: "description", text: description, context: "Event details" }} />
       </div>
 
-      <button data-testid="event-submit" onClick={submit} disabled={saving}
+      <button data-testid="event-submit" onClick={submit} disabled={saving || locating || resolving}
         className="btn-primary-cozy flex items-center justify-center gap-2 py-3 disabled:opacity-60">
-        {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-        {editing ? "Save changes" : "Publish event"}
+        {(saving || locating || resolving) && <Loader2 className="h-4 w-4 animate-spin" />}
+        {locating || resolving ? "Finding the address…" : editing ? "Save changes" : "Publish event"}
       </button>
     </div>
   );

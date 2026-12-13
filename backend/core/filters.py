@@ -55,6 +55,25 @@ KIND_COUNTS_GROUP = {"$group": {
 }}
 
 
+_HIDDEN_VIS = ["unlisted", "private"]
+_VIS_CONDS = {"public": {"visibility": {"$nin": _HIDDEN_VIS}}, "private": {"visibility": {"$in": _HIDDEN_VIS}}}
+
+# Garage Public / Private counts in one $group stage (missing visibility = public).
+VIS_COUNTS_GROUP = {"$group": {
+    "_id": None,
+    "private": {"$sum": {"$cond": [{"$in": [{"$ifNull": ["$visibility", "public"]}, _HIDDEN_VIS]}, 1, 0]}},
+    "public": {"$sum": {"$cond": [{"$in": [{"$ifNull": ["$visibility", "public"]}, _HIDDEN_VIS]}, 0, 1]}},
+}}
+
+
+def vis_cond(values):
+    """Garage-only Public / Private filter."""
+    conds = [_VIS_CONDS[v] for v in values if v in _VIS_CONDS]
+    if not conds:
+        return None
+    return conds[0] if len(conds) == 1 else {"$or": conds}
+
+
 def kind_cond(kinds):
     """Real / Toy / Fictional filter (OR within the group)."""
     conds = [_KIND_CONDS[k] for k in kinds if k in _KIND_CONDS]
@@ -64,7 +83,7 @@ def kind_cond(kinds):
 
 
 def apply_vehicle_filters(query, and_conds, *, skip=None, type="", trait="", livery="",
-                          color="", trim="", style="", rarity="", kind=""):
+                          color="", trim="", style="", rarity="", kind="", vis=""):
     """Mutate `query` / `and_conds` in place with multi-select category filters.
 
     `skip` names one group ("type" | "trait" | "paint" | "trim" | "style") to
@@ -120,13 +139,18 @@ def apply_vehicle_filters(query, and_conds, *, skip=None, type="", trait="", liv
         if kc:
             and_conds.append(kc)
 
+    if skip != "vis":
+        vc = vis_cond(split_multi(vis))
+        if vc:
+            and_conds.append(vc)
 
-def facet_match(base, *, skip, type="", trait="", livery="", color="", trim="", style="", rarity="", kind=""):
+
+def facet_match(base, *, skip, type="", trait="", livery="", color="", trim="", style="", rarity="", kind="", vis=""):
     """Return a $match dict = base filters + every active group except `skip`."""
     match = dict(base)
     and_conds = []
     apply_vehicle_filters(match, and_conds, skip=skip, type=type, trait=trait,
-                          livery=livery, color=color, trim=trim, style=style, rarity=rarity, kind=kind)
+                          livery=livery, color=color, trim=trim, style=style, rarity=rarity, kind=kind, vis=vis)
     if and_conds:
         existing = match.get("$and")
         match["$and"] = (existing or []) + and_conds
