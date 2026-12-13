@@ -904,3 +904,6 @@ Only remaining item: PUSH NOTIFICATIONS — requires Firebase google-services.js
 
 ## Visibility controls (2026-12-13)
 - Vehicles Public/Unlisted/Private (default Public); Events Public/Unlisted; Private profile = all vehicles/routes listed as Unlisted (owner_private flag), followers still see vehicles in Following feed. Existing items untouched.
+
+## Visibility simplified (2026-12-13, supersedes above)
+- Only Public / Private for vehicles, routes, events. Private = hidden from listings, link still works (old "Unlisted"). Private profile makes everything listed as Private; followers still see vehicles. Collect shows a confirm dialog: details lock in and can't be edited later (intentional).

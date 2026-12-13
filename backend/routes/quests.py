@@ -59,7 +59,8 @@ async def quests_leaderboard(user: dict = Depends(current_user)):
 
     async def _ranked():
         users = await db.users.find(
-            {"is_guest": {"$ne": True}, "total_quests_completed": {"$gt": 0}},
+            {"is_guest": {"$ne": True}, "total_quests_completed": {"$gt": 0},
+             "preferences.profileVisibility": {"$ne": "private"}},
             {"_id": 0, "user_id": 1, "name": 1, "picture": 1, "total_quests_completed": 1},
         ).to_list(20000)
         return sorted(

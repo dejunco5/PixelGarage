@@ -371,7 +371,7 @@ async def public_profile(user_id: str, _: dict = Depends(optional_user)):
         "followers_count": followers_count,
         "following_count": following_count,
         "is_following": is_following,
-        "rarest_vehicle": await _rarest_vehicle(user_id),
+        "rarest_vehicle": await _rarest_vehicle(user_id, public=viewer_id != user_id),
         "is_private": False,
         "profile_visibility": visibility,
     }

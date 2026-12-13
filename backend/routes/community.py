@@ -514,7 +514,7 @@ async def _compute_community_stats(user):
     new_week = await db.car_records.count_documents({**known, "created_at": {"$gte": week}})
     dist = await db.routes.aggregate([{"$match": rfilter}, {"$group": {"_id": None, "km": {"$sum": "$distance_km"}}}]).to_list(1)
     longest = await db.routes.find(
-        rfilter, {"_id": 0, "name": 1, "distance_km": 1, "user_name": 1}
+        {**rfilter, "visibility": "public"}, {"_id": 0, "name": 1, "distance_km": 1, "user_name": 1}
     ).sort("distance_km", -1).limit(1).to_list(1)
     drivers = await db.users.count_documents(user_filter(user))
 

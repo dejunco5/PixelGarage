@@ -5,7 +5,7 @@ import json
 import logging
 import re
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import List, Literal, Optional
 
@@ -171,32 +171,31 @@ async def publish_note(note_id: str, _: dict = Depends(require_admin)):
     draft = await db.whats_new.find_one({"id": note_id, "status": "draft"}, {"items": 1})
     if not draft:
         raise HTTPException(status_code=409, detail="This note is already published or doesn't exist.")
-    # Claim the next version with a compare-and-swap on one counter doc, so two
-    # simultaneous publishes (even a minor and a patch) can never share or reorder a number.
-    for _ in range(8):
-        meta = await db.app_meta.find_one({"_id": "whats_new_version"})
-        if meta:
-            last = meta.get("last")
+    # One publish at a time (short-lived lock doc), so version numbers and publish order always agree.
+    lock = {"_id": "whats_new_publish_lock"}
+    stale = (datetime.now(timezone.utc) - timedelta(seconds=30)).isoformat()
+    await db.app_meta.delete_one({**lock, "at": {"$lt": stale}})
+    try:
+        await db.app_meta.insert_one({**lock, "at": datetime.now(timezone.utc).isoformat()})
+    except DuplicateKeyError:
+        raise HTTPException(status_code=409, detail="Another release is publishing right now. Please try again in a moment.")
+    try:
+        last = await db.whats_new.find_one({"status": "published", "version": {"$exists": True}}, {"version": 1},
+                                           sort=[("published_at", -1)])
+        version = _next_version((last or {}).get("version"), draft.get("items"))
+        for _ in range(5):
+            now = datetime.now(timezone.utc).isoformat()
+            try:
+                res = await db.whats_new.update_one({"id": note_id, "status": "draft"},
+                                                    {"$set": {"status": "published", "published_at": now,
+                                                              "updated_at": now, "version": version}})
+                break
+            except DuplicateKeyError:  # an older release already holds this number; take the next one
+                version = _next_version(version, draft.get("items"))
         else:
-            latest = await db.whats_new.find_one({"status": "published", "version": {"$exists": True}},
-                                                 {"version": 1}, sort=[("published_at", -1)])
-            last = (latest or {}).get("version")
-        version = _next_version(last, draft.get("items"))
-        try:
-            await db.app_meta.update_one({"_id": "whats_new_version", "last": last},
-                                         {"$set": {"last": version}}, upsert=True)
-        except DuplicateKeyError:  # another publish advanced the version first; recompute
-            continue
-        now = datetime.now(timezone.utc).isoformat()
-        try:
-            res = await db.whats_new.update_one({"id": note_id, "status": "draft"},
-                                                {"$set": {"status": "published", "published_at": now,
-                                                          "updated_at": now, "version": version}})
-        except DuplicateKeyError:  # an older release already holds this number; take the next one
-            continue
-        break
-    else:
-        raise HTTPException(status_code=409, detail="Another release was publishing at the same time. Please try again.")
+            raise HTTPException(status_code=409, detail="Couldn't pick a version number. Please try again.")
+    finally:
+        await db.app_meta.delete_one(lock)
     if not res.modified_count:
         raise HTTPException(status_code=409, detail="This note is already published or doesn't exist.")
     note = await db.whats_new.find_one({"id": note_id}, {"_id": 0})
