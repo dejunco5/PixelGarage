@@ -58,7 +58,7 @@ export default function ReportDialog({ open, onClose, targetType, targetId, targ
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-destructive/15 text-destructive">
               <Flag className="h-4 w-4" />
             </span>
-            <h2 className="font-fredoka text-lg font-bold text-foreground">Report {targetType}</h2>
+            <h2 className="font-fredoka text-lg font-bold text-foreground">Report {targetType === "event_photo" ? "photo" : targetType}</h2>
           </div>
           <button onClick={onClose} aria-label="Close" className="btn-ghost-cozy flex h-8 w-8 items-center justify-center rounded-full">
             <X className="h-4 w-4" />

@@ -168,6 +168,7 @@ async def _public(doc: dict, viewer_id):
         is not None
     )
     d["is_mine"] = bool(viewer_id) and doc.get("creator_id") == viewer_id
+    d["photo_count"] = await db.event_photos.count_documents({"event_id": doc["id"]})
     d["recurrence"] = doc.get("recurrence") or "none"
     d["recurrence_until"] = doc.get("recurrence_until")
     next_start, next_end, is_past = _occurrence(doc)
@@ -539,6 +540,8 @@ async def delete_event(event_id: str, user: dict = Depends(current_user)):
     if doc.get("cover_image"):
         from services.storage import delete_values
         await delete_values([doc["cover_image"]])
+    from routes.event_photos import purge_event_photos
+    await purge_event_photos(event_id)
     await db.event_interest.delete_many({"event_id": event_id})
     await db.event_checkins.delete_many({"event_id": event_id})
     # Clear any open flags on the now-deleted event so admin report counts stay accurate.

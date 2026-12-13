@@ -379,13 +379,13 @@ class EventReport(BaseModel):
 
 
 class ReportCreate(BaseModel):
-    target_type: Literal["vehicle", "route", "event"]
+    target_type: Literal["vehicle", "route", "event", "event_photo"]
     target_id: str
     reason: Optional[str] = Field(default=None, max_length=500)
 
 
 class ReportClear(BaseModel):
-    target_type: Literal["vehicle", "route", "event"]
+    target_type: Literal["vehicle", "route", "event", "event_photo"]
     target_id: str
 
 

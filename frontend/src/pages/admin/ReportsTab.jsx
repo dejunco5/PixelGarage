@@ -55,18 +55,18 @@ export default function ReportsTab() {
     const label = r.content?.title || `this ${r.target_type}`;
     const owner = r.content?.owner_name ? ` from ${r.content.owner_name}'s account` : "";
     const ok = await confirm({
-      title: `Delete this ${r.target_type}?`,
+      title: `Delete this ${r.target_type === "event_photo" ? "photo" : r.target_type}?`,
       description: `“${label}” will be permanently deleted${owner}. This can't be undone.`,
       confirmText: "Delete", destructive: true, holdToConfirm: true,
     });
     if (!ok) return;
     setBusyReport(key);
-    const path = r.target_type === "vehicle" ? `/garage/${r.target_id}` : r.target_type === "route" ? `/routes/${r.target_id}` : `/events/${r.target_id}`;
+    const path = r.target_type === "vehicle" ? `/garage/${r.target_id}` : r.target_type === "route" ? `/routes/${r.target_id}` : r.target_type === "event_photo" ? `/event-photos/${r.target_id}` : `/events/${r.target_id}`;
     try {
       await api.delete(path);
       await api.post("/admin/reports/clear", { target_type: r.target_type, target_id: r.target_id });
       setReports((list) => list.filter((x) => `${x.target_type}:${x.target_id}` !== key));
-      toast.success(`${r.target_type[0].toUpperCase() + r.target_type.slice(1)} deleted`);
+      toast.success(r.target_type === "event_photo" ? "Photo deleted" : `${r.target_type[0].toUpperCase() + r.target_type.slice(1)} deleted`);
       pokeBadge();
     } catch {
       toast.error("Couldn't delete that content. Please try again.");
@@ -100,7 +100,7 @@ export default function ReportsTab() {
               const key = `${r.target_type}:${r.target_id}`;
               const c = r.content;
               const link = c
-                ? (r.target_type === "vehicle" ? `/u/${c.owner_id}` : r.target_type === "route" ? `/routes/${r.target_id}` : `/feed?view=events`)
+                ? (r.target_type === "vehicle" ? `/u/${c.owner_id}` : r.target_type === "route" ? `/routes/${r.target_id}` : r.target_type === "event_photo" ? `/events/${c.event_id}` : `/feed?view=events`)
                 : null;
               return (
                 <div

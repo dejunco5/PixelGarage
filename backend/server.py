@@ -29,6 +29,7 @@ from routes.geo import router as geo_router
 from routes.themes import router as themes_router
 from routes.avatars import router as avatars_router
 from routes.events import router as events_router
+from routes.event_photos import router as event_photos_router
 from routes.hunts import router as hunts_router
 from routes.spotlights import router as spotlights_router
 from routes.media import router as media_router
@@ -70,7 +71,7 @@ for r in (auth_router, scan_router, garage_router, sprite_drafts_router, whats_n
           share_router, support_router, admin_router, quests_router,
           notifications_router, geo_router, themes_router, avatars_router, events_router,
           push_router, social_router, hunts_router, spotlights_router, media_router,
-          news_router, admin_news_router, encyclopedia_router, capture_router):
+          news_router, admin_news_router, encyclopedia_router, capture_router, event_photos_router):
     api_router.include_router(r)
 
 app.include_router(api_router)
@@ -471,6 +472,8 @@ async def _run_startup():
     # upsert in routes/vehicle.py (match on `key`) was a full collection scan;
     # fixed here alongside the new browse/detail query indexes.
     await db.vehicle_info.create_index("key", unique=True, name="vehicle_info_key")
+    await db.event_photos.create_index([("event_id", 1), ("created_at", -1)])
+    await db.event_photos.create_index("user_id")
     # Older encyclopedia entries lack make_model_key; backfill so lookups use the index. Idempotent.
     await db.vehicle_info.update_many({"make_model_key": {"$exists": False}}, [{"$set": {"make_model_key": {
         "$toLower": {"$concat": [{"$ifNull": ["$make", ""]}, "|", {"$ifNull": ["$model", ""]}]}}}}])

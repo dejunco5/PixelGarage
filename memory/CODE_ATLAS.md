@@ -245,3 +245,4 @@ Notable fields: `car_records.spot_sort_at` (spotted_at else created_at; set by C
 - Info screens: media first; owner controls + red Delete at bottom. Approx events: `_public_location` (routes/events.py) names the area via `routes/geo.area_label`.
 - VehicleInfoOverlay: `asDrawer` (phone) renders a bottom sheet instead of full screen. RouteDetailContent: `saveRoute(patch)` saves vibes or notes independently.
 - Events: `cover_image` set via EventCoverInput → PUT/POST /events; backend `_store_cover(user, value, existing)`. Route list sync: window events `pg:route-deleted` / `pg:route-updated` handled in RoutesGrid.
+- Event photos: `routes/event_photos.py` (GET/POST /events/{id}/photos, DELETE /event-photos/{id}, `can_add_photos`, `purge_event_photos`), UI `components/EventPhotos.jsx` in EventDetail.

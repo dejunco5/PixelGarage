@@ -1,4 +1,4 @@
-import { Star, MapPin, Users, Repeat, User, Lock } from "lucide-react";
+import { Star, MapPin, Users, Repeat, User, Lock, Camera } from "lucide-react";
 import { mediaUrl } from "@/lib/api";
 import { eventDateBadge, eventTime, fmtDistanceAway, eventStart, recurrenceLabel, eventTypeIcon } from "@/lib/eventUtils";
 
@@ -71,6 +71,11 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
             <span className="truncate font-fredoka text-xs font-semibold text-foreground">{event.creator_name || "A driver"}</span>
           </span>
           <span className="flex shrink-0 items-center gap-2">
+          {event.photo_count > 0 && (
+            <span data-testid={`event-photo-count-${event.id}`} className="flex items-center gap-1 font-nunito text-xs text-muted-foreground">
+              <Camera className="h-3.5 w-3.5" /> {event.photo_count}
+            </span>
+          )}
           <span className="flex items-center gap-1 font-nunito text-xs text-muted-foreground">
             <Users className="h-3.5 w-3.5" /> {event.interested_count}
           </span>
