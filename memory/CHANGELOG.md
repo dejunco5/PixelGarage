@@ -3523,3 +3523,4 @@ Mirrored the scan progress screen for the render flow, with steps that show/hide
 - 2026-12-13: Scan results — Render artwork button now primary colour (btn-primary-cozy), Collect now theme secondary colour (new btn-secondary-cozy in index.css).
 - 2026-12-13: Scan results — Abandon button now red (btn-danger-cozy).
 - 2026-12-13: Render results — Collect button now theme secondary colour (btn-secondary-cozy), matching scan results.
+- 2026-12-13: Render results — Collect switched to primary colour (btn-primary-cozy), owner choice: it's the main action there.
