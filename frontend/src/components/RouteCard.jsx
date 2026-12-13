@@ -36,6 +36,7 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
         openRoute(r.id, { from: origin });
       }}
       onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return; // let the Map and reaction buttons handle their own keys
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
           setTilt(false);

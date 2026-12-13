@@ -102,8 +102,13 @@ _FEED_SORTS = {
 
 async def _flag_encyclopedia(docs):
     """has_encyclopedia: an encyclopedia entry exists for the card's make + model."""
-    keys = {f"{d.get('make')}|{d.get('model')}".lower() for d in docs}
-    have = set(await db.vehicle_info.distinct("make_model_key", {"make_model_key": {"$in": list(keys)}})) if keys else set()
+    keys = list({f"{d.get('make')}|{d.get('model')}".lower() for d in docs})
+    rows = await db.vehicle_info.aggregate([
+        {"$addFields": {"_mm": {"$ifNull": ["$make_model_key", {"$toLower": {"$concat": [
+            {"$ifNull": ["$make", ""]}, "|", {"$ifNull": ["$model", ""]}]}}]}}},  # legacy entries lack the key
+        {"$match": {"_mm": {"$in": keys}}}, {"$group": {"_id": "$_mm"}},
+    ]).to_list(len(keys)) if keys else []
+    have = {r["_id"] for r in rows}
     for d in docs:
         d["has_encyclopedia"] = f"{d.get('make')}|{d.get('model')}".lower() in have
 

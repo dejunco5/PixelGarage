@@ -377,7 +377,14 @@ async def update_event(event_id: str, req: EventUpdate, user: dict = Depends(cur
     if "location" in data and data["location"] is not None:
         _require_address(req.location.model_dump())
         await _moderate_location(req.location.model_dump())
-        updates["location"] = _apply_precision(req.location.model_dump())
+        new_loc = req.location.model_dump()
+        old_loc = doc.get("location") or {}
+        if (new_loc.get("precision") == "obscured" and old_loc.get("precision") == "obscured"
+                and new_loc.get("lat") == old_loc.get("lat") and new_loc.get("lng") == old_loc.get("lng")):
+            # Unmoved Approx pin: its coords are already fuzzed, so don't offset them again.
+            updates["location"] = {**new_loc, "address": None}
+        else:
+            updates["location"] = _apply_precision(new_loc)
         updates["event_tz"] = _event_tz(req.location.lat, req.location.lng)
     for f in ("title", "description", "type", "url", "cover_image", "visibility"):
         if f in data:

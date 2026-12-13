@@ -72,7 +72,7 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
             tabIndex={0}
             data-testid={`event-interested-${event.id}`}
             onClick={(e) => { e.stopPropagation(); if (!busy) onToggleInterested(event); }}
-            onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); onToggleInterested(event); } }}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); onToggleInterested(event); } }}
             className={`btn-toggle-cozy gap-1.5 px-3 py-1.5 text-xs${event.is_interested ? " is-on" : ""}`}
           >
             <Star className={`h-3.5 w-3.5 ${event.is_interested ? "fill-current" : ""}`} />
