@@ -536,6 +536,30 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
           />
         )}
 
+        {/* This specific vehicle — descriptive paragraph (above the generic summary) */}
+        {blurb === null ? (
+          <div className="mt-8 flex items-center gap-2 font-nunito text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" /> Describing this vehicle…
+          </div>
+        ) : blurb ? (
+          <p
+            data-testid="info-vehicle-blurb"
+            className="mt-8 border-l-4 border-primary/60 pl-4 font-nunito text-base italic leading-relaxed text-foreground"
+          >
+            {blurb}
+          </p>
+        ) : null}
+
+        {/* Summary */}
+        {info && info.summary && (
+          <p
+            data-testid="info-summary"
+            className="mt-6 font-nunito text-base leading-relaxed text-foreground"
+          >
+            {info.summary}
+          </p>
+        )}
+
         {/* Spec chips — recognized Body Style first, then encyclopedia specs */}
         <div className="mt-6">
           {(bodyType || filteredSpecs.length > 0) && (
@@ -617,30 +641,6 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
             </p>
           )}
         </div>
-
-        {/* This specific vehicle — descriptive paragraph (above the generic summary) */}
-        {blurb === null ? (
-          <div className="mt-8 flex items-center gap-2 font-nunito text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" /> Describing this vehicle…
-          </div>
-        ) : blurb ? (
-          <p
-            data-testid="info-vehicle-blurb"
-            className="mt-8 border-l-4 border-primary/60 pl-4 font-nunito text-base italic leading-relaxed text-foreground"
-          >
-            {blurb}
-          </p>
-        ) : null}
-
-        {/* Summary */}
-        {info && info.summary && (
-          <p
-            data-testid="info-summary"
-            className="mt-6 font-nunito text-base leading-relaxed text-foreground"
-          >
-            {info.summary}
-          </p>
-        )}
 
         {/* Garage Lore */}
         {info && info.fun_facts.length > 0 && (
