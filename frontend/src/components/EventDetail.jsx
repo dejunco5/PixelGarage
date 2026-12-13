@@ -163,7 +163,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
             <span>
               {ev.location?.name}
               {ev.location?.address && <span className="block text-foreground/70">{ev.location.address}</span>}
-              <button onClick={() => go(`/map?lat=${ev.location?.lat}&lng=${ev.location?.lng}&eid=${ev.id}`)} className="text-primary underline-offset-2 hover:underline" data-testid="event-detail-view-map">View on map</button>
+              <button onClick={() => go(`/map?lat=${ev.location?.lat}&lng=${ev.location?.lng}&eid=${ev.id}`)} className="mt-1 block font-semibold text-primary underline-offset-2 hover:underline" data-testid="event-detail-view-map">View on map</button>
             </span>
           </p>
           <p className="flex items-center gap-2">
