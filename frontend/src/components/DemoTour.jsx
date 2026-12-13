@@ -6,6 +6,7 @@ import {
 import { ScanLine, Users, Map as MapIcon, Sparkles, ArrowRight, ArrowLeft } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { markScrollTop } from "@/lib/scrollIntent";
+import { REPLAY_TOUR_EVENT } from "@/lib/tours";
 
 const STEPS = [
   { Icon: Sparkles, title: "Welcome to Art Garage", body: "You're exploring a live, read-only demo. Here's the 20-second tour of the core loop — sign up anytime to build your own garage." },
@@ -24,6 +25,16 @@ export default function DemoTour() {
     if (user?.is_guest && !localStorage.getItem("pg-demo-tour-seen")) {
       setOpen(true);
     }
+  }, [user]);
+
+  useEffect(() => {
+    const onReplay = () => {
+      if (!user?.is_guest) return;
+      setI(0);
+      setOpen(true);
+    };
+    window.addEventListener(REPLAY_TOUR_EVENT, onReplay);
+    return () => window.removeEventListener(REPLAY_TOUR_EVENT, onReplay);
   }, [user]);
 
   const finish = ({ scan = false } = {}) => {

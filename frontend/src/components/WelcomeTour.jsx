@@ -3,24 +3,28 @@ import { useNavigate } from "react-router-dom";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog";
-import { Sparkles, Camera, Trophy, Users, ArrowRight, ArrowLeft, KeyRound } from "lucide-react";
+import { Sparkles, Camera, Trophy, Users, ArrowRight, ArrowLeft, KeyRound, Palette, ShieldCheck } from "lucide-react";
 import TourKeyStep from "@/components/TourKeyStep";
 import { useAuth } from "@/context/AuthContext";
 import api from "@/lib/api";
 import { markScrollTop } from "@/lib/scrollIntent";
+import { REPLAY_TOUR_EVENT } from "@/lib/tours";
 
 const STEPS = [
   { Icon: Sparkles, title: "Welcome to Art Garage", body: "Turn the rides you spot in the wild into crisp, collectible artworks. Here's the 20-second tour of how it works." },
   { Icon: Camera, title: "Scan any vehicle", body: "Take or upload a photo. AI identifies the make & model, saves the photo to your garage, and can turn it into a piece of artwork." },
   { key: "gemini", Icon: KeyRound, title: "Bring your own AI key", body: "Scans run on your own Google Gemini key. A free key identifies vehicles and saves photos; turning on billing in Google also unlocks artwork." },
+  { Icon: Palette, title: "Make art & check rarity", body: "Turn any spot into artwork in 11 styles, from pixel art to blueprints. AI also rates each vehicle's real-world rarity, from Common to Mythic. Tap the rarity pill to see why." },
   { Icon: Trophy, title: "Collect & level up", body: "Grow your garage, earn badges, tackle daily quests, and climb the community leaderboards." },
   { Icon: Users, title: "Community, Map & Routes", body: "Share your spots, discover trending vibes, and explore located spots and driving routes on the world map." },
+  { Icon: ShieldCheck, title: "You're in control", body: "Your spots appear in the Community feed and on the map. Choose an exact or approximate location (about 500 m) for each one, or set a default in Settings. Hidden photo data like GPS is removed, and new routes start private." },
 ];
 
 export default function WelcomeTour() {
   const { user, setUser } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [replay, setReplay] = useState(false);
   const [i, setI] = useState(0);
   // Everyone without a key (Owner included) sees the key step.
   const needsKey = !!user && !user.has_gemini_key && user.scan_limit !== null;
@@ -34,14 +38,29 @@ export default function WelcomeTour() {
     }
   }, [user, open]);
 
+  useEffect(() => {
+    const onReplay = () => {
+      if (!user || user.is_guest) return;
+      setShowKeyStep(!user.has_gemini_key && user.scan_limit !== null);
+      setI(0);
+      setReplay(true);
+      setOpen(true);
+    };
+    window.addEventListener(REPLAY_TOUR_EVENT, onReplay);
+    return () => window.removeEventListener(REPLAY_TOUR_EVENT, onReplay);
+  }, [user]);
+
   const finish = async ({ scan = false, guide = false } = {}) => {
     setOpen(false);
-    setUser((u) => (u ? { ...u, onboarded: true } : u));
-    try {
-      await api.post("/auth/onboarded");
-    } catch {
-      /* non-blocking */
+    if (!replay) {
+      setUser((u) => (u ? { ...u, onboarded: true } : u));
+      try {
+        await api.post("/auth/onboarded");
+      } catch {
+        /* non-blocking */
+      }
     }
+    setReplay(false);
     if (guide) {
       markScrollTop();
       navigate("/guide/gemini-key");
@@ -51,7 +70,7 @@ export default function WelcomeTour() {
     }
   };
 
-  if (!user || user.is_guest || user.onboarded !== false) return null;
+  if (!user || user.is_guest || (user.onboarded !== false && !replay)) return null;
   const step = steps[i];
   const { Icon } = step;
   const last = i === steps.length - 1;

@@ -165,6 +165,7 @@ App (guests get a read-only demo session): `/home`, `/capture` (`/scan`), `/gara
 | Toasts (theme-aware) | `App.js` `ThemedToaster` |
 | Badges UI | `components/BadgeCard.jsx` (icon map) |
 | Rarity tiers (AI score 0–100: Common 0–23, Uncommon 24–41, Rare 42–61, Epic 62–81, Legendary 82–94, Mythic 95–100) | `services/rarity.py` + `lib/rarity.js` (must match); XP `services/leveling.py` RARITY_XP; badges `badges.py` `_rarity_badges` (Mythic counts as Legendary); scan confetti in pill colour `ResultView.jsx` + `lib/badges.js` `celebrate(colors)` |
+| Onboarding tours | `components/WelcomeTour.jsx` (members, shown while `user.onboarded === false`), `components/DemoTour.jsx` (guests, localStorage `pg-demo-tour-seen`); replay via `lib/tours.js` `replayTour()` from Support |
 | Rarity filter (Garage + Community feed) | `rarity` multi-select param in `core/filters.py` (`rarity_cond`, score ranges from `services/rarity.py` `TIER_RANGES`, diecast excluded); counts `GET /api/garage/rarity-counts`, `GET /api/feed/rarity-counts` (`TIER_EXPR`); UI section `lib/rarityFilter.js` `raritySections` (only tiers with vehicles) |
 | Rarity guide | `components/RarityLadder.jsx` (levels from `lib/rarity.js` `RARITY_LADDER`): in the pill popover ("See all levels", highlights the vehicle's level, links to `/support#rarity`) and the Support page "How rarity works" section |
 | Rarity pill + details popover | `components/RarityBadge.jsx` (whole pill is the tap target; used by ResultView, VehicleInfoOverlay, Gallery, RarestFindCard, CommunityPanel) |

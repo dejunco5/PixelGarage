@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
-  LifeBuoy, ShieldAlert, MessageSquare, Bug, Sparkles, CheckCircle2, Loader2, ChevronRight, Megaphone, Gem,
+  LifeBuoy, ShieldAlert, MessageSquare, Bug, Sparkles, CheckCircle2, Loader2, ChevronRight, Megaphone, Gem, Compass,
 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import api from "@/lib/api";
@@ -9,6 +9,7 @@ import { ResponsiveModal } from "@/components/ResponsiveModal";
 import { collectBugContext } from "@/lib/bugContext";
 import PageHeader from "@/components/PageHeader";
 import RarityLadder from "@/components/RarityLadder";
+import { replayTour } from "@/lib/tours";
 
 const SUPPORT_EMAIL = "info@artgarage.app";
 
@@ -202,6 +203,13 @@ export default function SupportPage() {
           title="What's New"
           desc="See the latest features, improvements and fixes."
           onClick={() => navigate("/whats-new")}
+        />
+        <ActionCard
+          testid="replay-tour-btn"
+          Icon={Compass}
+          title="Replay welcome tour"
+          desc="A quick refresher on scanning, artwork, rarity and privacy."
+          onClick={replayTour}
         />
         <ActionCard
           testid="open-contact-btn"
