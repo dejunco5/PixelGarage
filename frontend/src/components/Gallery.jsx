@@ -68,7 +68,7 @@ function GalleryCard({ item, onOpen, hint = false, spotlight }) {
           <p className="font-fredoka text-base font-semibold text-foreground">
             {item.make} <span className="text-primary">{item.model}</span>
           </p>
-          <p className="font-vt323 text-[13px] uppercase tracking-wider text-secondary">{typeLine(item) || "—"}</p>
+          <p className="font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">{typeLine(item) || "—"}</p>
         </div>
         {(rarity || item.is_toy || item.is_fictional || item.owned || isPrivate || spotlight?.rarest || spotlight?.top_liked) && (
           <div className="flex flex-wrap items-center gap-1.5" data-testid={`gallery-pills-${item.id}`}>
