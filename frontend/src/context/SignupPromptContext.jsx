@@ -1,6 +1,15 @@
 import { createContext, useContext, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import { Warehouse, Palette, Trophy, Route, Users } from "lucide-react";
 import ResponsiveModal from "@/components/ResponsiveModal";
+
+const BENEFITS = [
+  { Icon: Warehouse, text: "Your own garage of real spots" },
+  { Icon: Palette, text: "AI artwork in 11 styles" },
+  { Icon: Trophy, text: "Badges, quests and leaderboards" },
+  { Icon: Route, text: "Save driving routes and join meetups" },
+  { Icon: Users, text: "Share with the community" },
+];
 
 const SignupPromptContext = createContext(null);
 
@@ -40,6 +49,16 @@ export function SignupPromptProvider({ children }) {
             alt=""
             className="h-24 w-24 object-contain"
           />
+          <ul data-testid="signup-prompt-benefits" className="grid w-full gap-2 text-left">
+            {BENEFITS.map(({ Icon, text }) => (
+              <li key={text} className="flex items-center gap-3 rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-sm text-foreground">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
+                  <Icon className="h-4 w-4" />
+                </span>
+                {text}
+              </li>
+            ))}
+          </ul>
           <button
             data-testid="signup-prompt-create"
             onClick={goSignup}

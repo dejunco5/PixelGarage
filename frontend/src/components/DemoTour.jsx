@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog";
 import { ScanLine, Users, Map as MapIcon, Sparkles, ArrowRight, ArrowLeft } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { markScrollTop } from "@/lib/scrollIntent";
 
 const STEPS = [
   { Icon: Sparkles, title: "Welcome to Art Garage", body: "You're exploring a live, read-only demo. Here's the 20-second tour of the core loop — sign up anytime to build your own garage." },
@@ -14,6 +16,7 @@ const STEPS = [
 
 export default function DemoTour() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [i, setI] = useState(0);
 
@@ -23,9 +26,13 @@ export default function DemoTour() {
     }
   }, [user]);
 
-  const finish = () => {
+  const finish = ({ scan = false } = {}) => {
     localStorage.setItem("pg-demo-tour-seen", "1");
     setOpen(false);
+    if (scan) {
+      markScrollTop();
+      navigate("/capture");
+    }
   };
 
   if (!user?.is_guest) return null;
@@ -58,7 +65,7 @@ export default function DemoTour() {
         <div className="mt-4 flex items-center justify-between gap-3">
           <button
             data-testid="demo-tour-skip"
-            onClick={finish}
+            onClick={() => finish()}
             className="font-fredoka text-sm font-semibold text-muted-foreground hover:text-foreground"
           >
             Skip
@@ -75,10 +82,10 @@ export default function DemoTour() {
             )}
             <button
               data-testid="demo-tour-next"
-              onClick={() => (last ? finish() : setI(i + 1))}
+              onClick={() => (last ? finish({ scan: true }) : setI(i + 1))}
               className="btn-primary-cozy flex items-center gap-1.5 px-5 py-2 text-sm"
             >
-              {last ? "Start exploring" : "Next"} {!last && <ArrowRight className="h-4 w-4" />}
+              {last ? "Try the demo scan" : "Next"} {!last && <ArrowRight className="h-4 w-4" />}
             </button>
           </div>
         </div>
