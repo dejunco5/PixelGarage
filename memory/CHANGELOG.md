@@ -3522,3 +3522,4 @@ Mirrored the scan progress screen for the render flow, with steps that show/hide
 - 2026-12-13: Fix (preview): account deletion and other writes failing with 403 csrf_failed when the browser held a stale duplicate csrf_token cookie (old unpartitioned copy alongside the partitioned one, so the JS-read token disagreed with the server-read one). Preview CSRF set now expires the unpartitioned copy first (auth.py _append_cross_site_csrf); api.js retries a csrf_failed write once using the token echoed by /auth/me.
 - 2026-12-13: Scan results — Render artwork button now primary colour (btn-primary-cozy), Collect now theme secondary colour (new btn-secondary-cozy in index.css).
 - 2026-12-13: Scan results — Abandon button now red (btn-danger-cozy).
+- 2026-12-13: Render results — Collect button now theme secondary colour (btn-secondary-cozy), matching scan results.

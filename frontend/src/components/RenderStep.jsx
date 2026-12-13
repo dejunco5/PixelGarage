@@ -169,7 +169,7 @@ export default function RenderStep({
                 data-testid="collect-btn"
                 onClick={onCollect}
                 disabled={collecting}
-                className="btn-ghost-cozy mt-5 flex w-full items-center justify-center gap-2 px-6 py-3.5 text-base disabled:opacity-60"
+                className="btn-secondary-cozy mt-5 flex w-full items-center justify-center gap-2 px-6 py-3.5 text-base disabled:opacity-60"
               >
                 {collecting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Collect
               </button>
