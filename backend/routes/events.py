@@ -9,6 +9,7 @@ import uuid
 from datetime import datetime, timezone, timedelta
 
 from dateutil.relativedelta import relativedelta
+from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response as FastAPIResponse
 
@@ -97,10 +98,22 @@ def _dt(s):
     return d.replace(tzinfo=timezone.utc) if d.tzinfo is None else d.astimezone(timezone.utc)
 
 
-def _advance(dt, freq):
-    if freq == "monthly":
-        return dt + relativedelta(months=1)
-    return dt + _STEP.get(freq, timedelta(days=7))
+def _zone(tz):
+    try:
+        return ZoneInfo(tz) if tz else None
+    except Exception:
+        return None
+
+
+def _advance(dt, freq, tz=None):
+    """Next occurrence, stepped on the event's local wall-clock time so repeats keep
+    the same local start across daylight-saving changes."""
+    step = relativedelta(months=1) if freq == "monthly" else _STEP.get(freq, timedelta(days=7))
+    z = _zone(tz)
+    if not z:
+        return dt + step
+    local = dt.astimezone(z).replace(tzinfo=None) + step
+    return local.replace(tzinfo=z).astimezone(timezone.utc)
 
 
 LIVE_WINDOW = timedelta(hours=2)  # how long an event with no end time stays live
@@ -129,13 +142,13 @@ def _occurrence(doc, now=None):
         occ_end = occ + (duration or LIVE_WINDOW)
         if occ_end >= now:
             break
-        occ = _advance(occ, freq)
+        occ = _advance(occ, freq, doc.get("event_tz"))
         guard += 1
     if until and occ > until:
         # No future occurrence remains — series has ended.
         last = start
         while True:
-            nxt = _advance(last, freq)
+            nxt = _advance(last, freq, doc.get("event_tz"))
             if nxt > until:
                 break
             last = nxt
@@ -391,6 +404,7 @@ async def update_event(event_id: str, req: EventUpdate, user: dict = Depends(cur
         raise HTTPException(status_code=403, detail="You can only edit your own events.")
 
     updates = {}
+    old_cover = None
     data = req.model_dump(exclude_unset=True)
     if "location" in data and data["location"] is not None:
         _require_address(req.location.model_dump())
@@ -411,6 +425,8 @@ async def update_event(event_id: str, req: EventUpdate, user: dict = Depends(cur
             v = data[f]
             if f == "cover_image":
                 v = await _store_cover(user["user_id"], v, doc.get("cover_image"))
+                if doc.get("cover_image") and v != doc["cover_image"]:
+                    old_cover = doc["cover_image"]  # deleted from storage once the update is saved
             v = v.strip() if isinstance(v, str) else v
             if f in ("title", "description") and isinstance(v, str) and v:
                 from services.ai import moderate_user_text, moderation_error
@@ -438,6 +454,9 @@ async def update_event(event_id: str, req: EventUpdate, user: dict = Depends(cur
     if updates:
         updates["updated_at"] = datetime.now(timezone.utc).isoformat()
         await db.events.update_one({"id": event_id}, {"$set": updates})
+        if old_cover:
+            from services.storage import delete_values
+            await delete_values([old_cover])
     fresh = await db.events.find_one({"id": event_id})
     return await _public(fresh, user["user_id"])
 
@@ -467,11 +486,18 @@ async def event_ics(event_id: str, user: dict = Depends(optional_user)):
         "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
         f"UID:{doc['id']}@pixelgarage",
         f"DTSTAMP:{_ics_dt(datetime.now(timezone.utc).isoformat())}",
-        f"DTSTART:{_ics_dt(doc.get('start_at'))}",
     ]
-    if end:
-        lines.append(f"DTEND:{_ics_dt(end.isoformat())}")
     freq = doc.get("recurrence") or "none"
+    z = _zone(doc.get("event_tz")) if freq != "none" else None
+    if z and start:
+        # Repeating events use local time + zone so calendars keep them steady across DST.
+        lines.append(f"DTSTART;TZID={doc['event_tz']}:{start.astimezone(z).strftime('%Y%m%dT%H%M%S')}")
+        if end:
+            lines.append(f"DTEND;TZID={doc['event_tz']}:{end.astimezone(z).strftime('%Y%m%dT%H%M%S')}")
+    else:
+        lines.append(f"DTSTART:{_ics_dt(doc.get('start_at'))}")
+        if end:
+            lines.append(f"DTEND:{_ics_dt(end.isoformat())}")
     if freq != "none":
         rmap = {"daily": "DAILY", "weekly": "WEEKLY", "biweekly": "WEEKLY", "monthly": "MONTHLY"}
         rule = f"FREQ={rmap[freq]}"
@@ -501,12 +527,15 @@ async def event_ics(event_id: str, user: dict = Depends(optional_user)):
 
 @router.delete("/events/{event_id}")
 async def delete_event(event_id: str, user: dict = Depends(current_user)):
-    doc = await db.events.find_one({"id": event_id}, {"_id": 0, "creator_id": 1})
+    doc = await db.events.find_one({"id": event_id}, {"_id": 0, "creator_id": 1, "cover_image": 1})
     if not doc:
         raise HTTPException(status_code=404, detail="Event not found.")
     if doc.get("creator_id") != user["user_id"] and not user_is_admin(user):
         raise HTTPException(status_code=403, detail="You can only delete your own events.")
     await db.events.delete_one({"id": event_id})
+    if doc.get("cover_image"):
+        from services.storage import delete_values
+        await delete_values([doc["cover_image"]])
     await db.event_interest.delete_many({"event_id": event_id})
     await db.event_checkins.delete_many({"event_id": event_id})
     # Clear any open flags on the now-deleted event so admin report counts stay accurate.
