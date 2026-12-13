@@ -41,7 +41,7 @@ async def _allowed(user_id, notif_type):
     return prefs.get(key, True)
 
 
-async def notify(user_id, type, title, body, icon, link=None, dedupe_key=None):
+async def notify(user_id, type, title, body, icon, link=None, dedupe_key=None, actor_id=None):
     """Insert a notification for a user, skipping if this dedupe_key has already
     been sent to the user, or if the user has muted this notification type.
 
@@ -85,6 +85,7 @@ async def notify(user_id, type, title, body, icon, link=None, dedupe_key=None):
         "read": False,
         "dedupe_key": dedupe_key,
         "created_at": now_iso,
+        **({"actor_id": actor_id} if actor_id else {}),
     })
     if dedupe_key:
         await db.notification_log.update_one(
@@ -462,7 +463,7 @@ async def notify_mentions(user_ids, comment_id, target, actor_id, actor_name):
             continue
         await notify(uid, "comment", f"{actor_name} mentioned you",
                      f"In a comment on {target.get('label', 'a post').replace('your ', '')}.", "AtSign",
-                     link=target.get("link"), dedupe_key=f"mention:{comment_id}:{uid}")
+                     link=target.get("link"), dedupe_key=f"mention:{comment_id}:{uid}", actor_id=actor_id)
 
 
 async def notify_host_update(event, comment_id, text):
@@ -472,7 +473,8 @@ async def notify_host_update(event, comment_id, text):
         uid = row.get("user_id")
         if uid and uid != event.get("creator_id"):
             await notify(uid, "event", f"Host update: {event.get('title') or 'an event'}", snippet, "Megaphone",
-                         link=f"/events/{event['id']}", dedupe_key=f"host_update:{comment_id}:{uid}")
+                         link=f"/events/{event['id']}", dedupe_key=f"host_update:{comment_id}:{uid}",
+                         actor_id=event.get("creator_id"))
 
 
 async def notify_event_reminder(user_id, event_id, title, dedupe_key=None):

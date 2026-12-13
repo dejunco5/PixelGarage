@@ -159,9 +159,10 @@ def _occurrence(doc, now=None):
         occ = _nth(start, freq, guard, doc.get("event_tz"))
     if until and occ > until:
         # No future occurrence remains — series has ended.
-        last = start
-        while True:
-            nxt = _advance(last, freq, doc.get("event_tz"))
+        last, n = start, 0
+        while n < 3000:
+            n += 1
+            nxt = _nth(start, freq, n, doc.get("event_tz"))
             if nxt > until:
                 break
             last = nxt

@@ -90,7 +90,11 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
 
         {r.tags?.length > 0 && <RouteTagChips tags={r.tags} />}
 
-        {(showDriver || showReactions || r.comment_count > 0) && (
+        {!showDriver && !showReactions && (
+          <CommentCount count={r.comment_count} targetType="route" targetId={r.id} testid={`route-comments-${r.id}`}
+            wrapClassName="mt-auto flex justify-end border-t-2 border-dashed border-border pt-2" />
+        )}
+        {(showDriver || showReactions) && (
           <div className="mt-auto flex items-center justify-between gap-2 border-t-2 border-dashed border-border pt-2">
             {showDriver ? (
               <CardCredit userId={r.user_id} name={r.user_name} picture={r.user_picture}

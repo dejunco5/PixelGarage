@@ -213,10 +213,13 @@ async def mention_suggestions(target_type: TargetType, target_id: str, q: str = 
     ids |= set(await db.follows.distinct("follower_id", {"following_id": user["user_id"]}))
     ids.discard(user["user_id"])
     ids.discard(None)
+    blocked = set(await db.user_blocks.distinct("blocked_id", {"blocker_id": user["user_id"]}))
+    blocked |= set(await db.user_blocks.distinct("blocker_id", {"blocked_id": user["user_id"]}))
+    ids -= blocked
     f = {"user_id": {"$in": list(ids)}, "is_guest": {"$ne": True}}
     if q.strip():
         f["name"] = {"$regex": "^" + re.escape(q.strip()), "$options": "i"}
-    rows = await db.users.find(f, {"_id": 0, "user_id": 1, "name": 1, "picture": 1, "avatar_frame": 1}).limit(6).to_list(6)
+    rows = await db.users.find(f, {"_id": 0, "user_id": 1, "name": 1, "picture": 1, "avatar_frame": 1}).limit(5).to_list(5)
     return [r for r in rows if r.get("name")]
 
 
