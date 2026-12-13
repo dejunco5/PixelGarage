@@ -14,7 +14,7 @@ import SearchBox from "@/components/SearchBox";
 import FilterSortMenu from "@/components/FilterSortMenu";
 import { FILTER_STYLES, styleCount } from "@/components/StylePicker";
 import { raritySections } from "@/lib/rarityFilter";
-import { CreateButtons } from "@/components/CreateMenu";
+import { CreateButton } from "@/components/CreateMenu";
 import { SHARE_BTN } from "@/lib/shareButton";
 import ActiveFilterChips from "@/components/ActiveFilterChips";
 import CategoryToggle from "@/components/CategoryToggle";
@@ -599,7 +599,7 @@ export default function GaragePage() {
           title="Your garage is empty"
           description="Capture your first vehicle to start your collection. Take a photo, then let AI scan it or add the details yourself."
         >
-          <CreateButtons testid="garage-empty-create" />
+          <CreateButton id="vehicle" testid="garage-scan-cta" />
         </EmptyState>
         )
       ) : (

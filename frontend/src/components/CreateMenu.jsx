@@ -34,23 +34,19 @@ function useCreateActions() {
   return { run };
 }
 
-// Empty-state CTA row: one standard button per create action.
-export function CreateButtons({ testid = "empty-create" }) {
+// Empty-state CTA: the one highlighted create action that fits the screen.
+export function CreateButton({ id, testid }) {
   const { run } = useCreateActions();
+  const { label, Icon } = CREATE_OPTIONS.find((o) => o.id === id);
   return (
-    <>
-      {CREATE_OPTIONS.map(({ id, label, Icon }) => (
-        <button
-          key={id}
-          type="button"
-          data-testid={`${testid}-${id}`}
-          onClick={() => run(id)}
-          className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-sm"
-        >
-          <Icon className="h-4 w-4" /> {label}
-        </button>
-      ))}
-    </>
+    <button
+      type="button"
+      data-testid={testid}
+      onClick={() => run(id)}
+      className="btn-primary-cozy flex items-center gap-2 px-6 py-3"
+    >
+      <Icon className="h-4 w-4" /> {label}
+    </button>
   );
 }
 

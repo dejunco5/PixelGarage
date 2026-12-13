@@ -12,7 +12,7 @@ import SearchBox from "@/components/SearchBox";
 import FilterSortMenu from "@/components/FilterSortMenu";
 import { FILTER_STYLES, styleCount } from "@/components/StylePicker";
 import { raritySections } from "@/lib/rarityFilter";
-import { CreateButtons } from "@/components/CreateMenu";
+import { CreateButton } from "@/components/CreateMenu";
 import ActiveFilterChips from "@/components/ActiveFilterChips";
 import CategoryToggle from "@/components/CategoryToggle";
 import PageHeader from "@/components/PageHeader";
@@ -760,7 +760,7 @@ export default function FeedPage() {
                 Create free account
               </button>
             ) : (
-              <CreateButtons testid="feed-empty-create" />
+              <CreateButton id="vehicle" testid="feed-empty-scan-cta" />
             )}
           </EmptyState>
         )

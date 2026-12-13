@@ -4,7 +4,7 @@ import { Radio } from "lucide-react";
 import api from "@/lib/api";
 import { SkeletonFeedGrid } from "@/components/Skeleton";
 import EmptyState from "@/components/EmptyState";
-import { CreateButtons } from "@/components/CreateMenu";
+import { CreateButton } from "@/components/CreateMenu";
 import EventCard from "@/components/EventCard";
 import { useAuth } from "@/context/AuthContext";
 import { useEventDrawer } from "@/context/EventDrawerContext";
@@ -135,7 +135,7 @@ export default function EventsPanel({
               : "Be the first to host a real-world meetup!"
           }
         >
-          {!q && scope !== "past" && !user?.is_guest && <CreateButtons testid="events-empty-create" />}
+          {!q && scope !== "past" && !user?.is_guest && <CreateButton id="event" testid="events-empty-create" />}
         </EmptyState>
       ) : (
         <>

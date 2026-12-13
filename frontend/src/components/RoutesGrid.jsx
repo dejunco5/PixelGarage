@@ -5,7 +5,7 @@ import api from "@/lib/api";
 import RouteCard from "@/components/RouteCard";
 import { SkeletonFeedGrid } from "@/components/Skeleton";
 import EmptyState from "@/components/EmptyState";
-import { CreateButtons } from "@/components/CreateMenu";
+import { CreateButton } from "@/components/CreateMenu";
 import { useAuth } from "@/context/AuthContext";
 import { useSignupPrompt } from "@/context/SignupPromptContext";
 
@@ -137,7 +137,7 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
             : "Be the first to share a scenic drive with the community!"
         }
       >
-        {!search.trim() && !user?.is_guest && <CreateButtons testid="routes-empty-create" />}
+        {!search.trim() && !user?.is_guest && <CreateButton id="route" testid="routes-empty-create" />}
       </EmptyState>
     );
   }
