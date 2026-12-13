@@ -373,7 +373,7 @@ ${trkpts}
                 <button
                   data-testid="route-vibes-save"
                   onClick={() => saveRoute({ tags: tagsSel }, "Vibes saved", setSavingTags)}
-                  disabled={savingTags}
+                  disabled={savingTags || savingNote}
                   className="btn-primary-cozy mt-3 inline-flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-50"
                 >
                   {savingTags && <Loader2 className="h-4 w-4 animate-spin" />} Save vibes
@@ -415,7 +415,7 @@ ${trkpts}
                 <button
                   data-testid="route-notes-save"
                   onClick={() => saveRoute({ notes: noteText }, "Notes saved", setSavingNote)}
-                  disabled={noteText.trim() === (route.description || "").trim() || savingNote}
+                  disabled={noteText.trim() === (route.description || "").trim() || savingNote || savingTags}
                   className="btn-primary-cozy flex items-center gap-2 px-5 py-2.5 disabled:opacity-50"
                 >
                   {savingNote && <Loader2 className="h-4 w-4 animate-spin" />} Save notes

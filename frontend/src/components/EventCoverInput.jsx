@@ -12,7 +12,13 @@ export default function EventCoverInput({ value, onChange }) {
     e.target.value = "";
     if (!file) return;
     try {
-      onChange(await downscaleImage(file, 1600));
+      let blob = file;
+      if (/image\/hei(c|f)/i.test(file.type || "") || /\.(heic|heif)$/i.test(file.name || "")) {
+        const { default: heic2any } = await import("heic2any"); // iPhone photos
+        const out = await heic2any({ blob: file, toType: "image/jpeg", quality: 0.9 });
+        blob = Array.isArray(out) ? out[0] : out;
+      }
+      onChange(await downscaleImage(blob, 1600));
     } catch {
       toast.error("Couldn't read that image. Please try another photo.");
     }

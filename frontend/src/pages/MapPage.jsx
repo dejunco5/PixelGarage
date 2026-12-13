@@ -307,7 +307,7 @@ export default function MapPage() {
         setPoints([]);
       });
     api
-      .get("/map/routes")
+      .get(focusRid ? `/map/routes?focus=${encodeURIComponent(focusRid)}` : "/map/routes")
       .then(({ data }) => setRoutes(data))
       .catch(() => setRoutes([]));
     api
@@ -318,7 +318,7 @@ export default function MapPage() {
       .get("/routes/trending")
       .then(({ data }) => setTrending(data?.routes || []))
       .catch(() => setTrending([]));
-  }, [navigate, setUser]);
+  }, [navigate, setUser]); // eslint-disable-line react-hooks/exhaustive-deps -- load once; focusRid only adds the owner's private route
 
   // Reflect route deletions made from the drawer.
   useEffect(() => {

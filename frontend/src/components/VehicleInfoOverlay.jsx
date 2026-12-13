@@ -329,7 +329,15 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
         ? "fixed inset-x-0 bottom-0 z-[2000] max-h-[92vh] touch-pan-y overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-[20px] border-2 border-b-0 border-border bg-background animate-in slide-in-from-bottom duration-300"
         : "fixed inset-0 z-[2000] touch-pan-y overflow-y-auto overflow-x-hidden overscroll-x-none bg-background/95 backdrop-blur-sm animate-in fade-in duration-200"}
     >
-      {asDrawer && <div data-testid="vehicle-info-handle" className="sticky top-0 z-10 flex justify-center bg-background pb-1 pt-3"><div className="h-2 w-[100px] rounded-full bg-muted" /></div>}
+      {asDrawer && (
+        <div data-testid="vehicle-info-handle" className="sticky top-0 z-10 flex items-center justify-center bg-background pb-1 pt-3">
+          <div className="h-2 w-[100px] rounded-full bg-muted" />
+          <button type="button" data-testid="info-close-btn" onClick={onClose} aria-label="Close" title="Close"
+            className="absolute right-3 top-2 flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
       {/* Close */}
       {!asDrawer && <button
         data-testid="info-close-btn"
