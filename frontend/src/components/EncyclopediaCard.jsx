@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import { mediaUrl } from "@/lib/api";
 
-const TYPE_ICONS = {
+export const TYPE_ICONS = {
   Car, Motorcycle: Bike, Scooter: Zap, Bicycle: Bike, Truck, Bus, Van: Caravan,
   Airplane: Plane, Helicopter: Plane, Train: TrainFront, Boat: Ship, Tractor,
   Utility: Forklift, Recreation: Mountain, Diecast: ToyBrick, Other: Layers,
@@ -13,14 +13,18 @@ const TYPE_ICONS = {
 
 export default function EncyclopediaCard({ entry }) {
   const TypeIcon = TYPE_ICONS[entry.vehicle_type] || Car;
-  const subtitle = [entry.generation, entry.trim, entry.year_range].filter(Boolean).join(" · ");
+  const grouped = entry.versions > 1;
+  const subtitle = grouped ? null : [entry.generation, entry.trim, entry.year_range].filter(Boolean).join(" · ");
+  const to = grouped
+    ? `/encyclopedia/model/${encodeURIComponent(entry.model_key)}${entry.toy ? "?toy=1" : ""}`
+    : `/encyclopedia/${encodeURIComponent(entry.key)}`;
   const [imageFailed, setImageFailed] = useState(false);
   const showImage = entry.image && !imageFailed;
 
   return (
     <Link
-      to={`/encyclopedia/${encodeURIComponent(entry.key)}`}
-      data-testid={`encyclopedia-card-${entry.key}`}
+      to={to}
+      data-testid={`encyclopedia-card-${grouped ? entry.model_key : entry.key}`}
       className="group relative flex flex-col overflow-hidden rounded-2xl border-[3px] border-foreground/15 bg-card shadow-[4px_4px_0_0_hsl(var(--foreground)/0.1)] transition-transform duration-150 hover:-translate-y-0.5"
     >
       <div className="relative aspect-video w-full overflow-hidden bg-muted">
@@ -48,7 +52,11 @@ export default function EncyclopediaCard({ entry }) {
         <h3 className="mt-1 font-fredoka text-base font-bold leading-tight text-foreground">
           {entry.make} <span className="text-primary">{entry.model}</span>
         </h3>
-        {subtitle && (
+        {grouped ? (
+          <span data-testid="encyclopedia-card-versions" className="mt-1 inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 font-nunito text-[11px] font-semibold text-primary">
+            <Layers className="h-3 w-3" /> {entry.versions} versions
+          </span>
+        ) : subtitle && (
           <p className="mt-0.5 truncate font-nunito text-xs text-muted-foreground">{subtitle}</p>
         )}
         {entry.fun_fact && (

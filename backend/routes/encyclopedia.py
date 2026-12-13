@@ -49,6 +49,21 @@ def _user_id_for_images(user: dict) -> str | None:
     return user.get("user_id")
 
 
+# Groups entries into one row per model (make + model, toys kept apart from the real vehicle).
+_MODEL_FIELDS = {"$addFields": {
+    "_mm": {"$ifNull": ["$make_model_key", {"$toLower": {"$concat": [
+        {"$ifNull": ["$make", ""]}, "|", {"$ifNull": ["$model", ""]}]}}]},
+    "_toy": {"$or": [{"$eq": ["$type_key", "diecast"]},
+                     {"$eq": [{"$toLower": {"$ifNull": ["$vehicle_type", ""]}}, "diecast"]}]},
+}}
+_BY_MODEL = {"$group": {
+    "_id": {"mm": "$_mm", "toy": "$_toy"},
+    "versions": {"$sum": 1}, "newest": {"$max": "$created_at"},
+    **{f: {"$first": f"${f}"} for f in
+       ("make", "model", "vehicle_type", "key", "trim", "trim_key", "generation", "year_range", "fun_facts", "type_key")},
+}}
+
+
 def _is_toy_entry(d: dict) -> bool:
     return d.get("type_key") == "diecast" or str(d.get("vehicle_type") or "").lower() == "diecast"
 
@@ -91,22 +106,48 @@ async def list_encyclopedia(
     if makes:
         match["make"] = makes[0] if len(makes) == 1 else {"$in": makes}
 
-    field, direction = _SORTS.get(sort, _SORTS["name"])
-    cursor = db.vehicle_info.find(match, _LIST_PROJECTION).sort(field, direction).skip(skip).limit(limit)
-    if sort == "name":
-        cursor = cursor.collation({"locale": "en", "strength": 2})
-    docs = await cursor.to_list(limit)
+    order = {"newest": -1, "_id.mm": 1} if sort == "newest" else {"make": 1, "model": 1, "_id.mm": 1}
+    docs = await db.vehicle_info.aggregate([
+        {"$match": match}, _MODEL_FIELDS, {"$sort": {"created_at": -1}}, _BY_MODEL,
+        {"$sort": order}, {"$skip": skip}, {"$limit": limit},
+    ], collation={"locale": "en", "strength": 2}).to_list(limit)
 
     images = await _representative_images(
         [(d.get("make"), d.get("model"), _is_toy_entry(d)) for d in docs], _user_id_for_images(user)
     )
     for d in docs:
+        gid = d.pop("_id")
+        d["model_key"], d["toy"] = gid["mm"], bool(gid["toy"])
+        d.pop("newest", None)
         d["trim"] = _display_trim(d)
         d.pop("trim_key", None)
         d["fun_fact"] = (d.pop("fun_facts", None) or [None])[0]
         d["image"] = images.get((d.get("make"), d.get("model"), _is_toy_entry(d)))
         d.pop("type_key", None)
     return docs
+
+
+@router.get("/encyclopedia/models/{model_key}")
+async def get_encyclopedia_model(model_key: str, toy: bool = False, user: dict = Depends(optional_user)):
+    """Every version (generation / trim / years) of one model, newest production first."""
+    docs = await db.vehicle_info.aggregate([
+        _MODEL_FIELDS, {"$match": {"_mm": model_key.lower(), "_toy": toy}},
+        {"$sort": {"year_start": -1, "generation": 1, "trim": 1}},
+        {"$project": {**_LIST_PROJECTION, "year_start": 1}},
+    ]).to_list(200)
+    if not docs:
+        raise HTTPException(status_code=404, detail="Model not found")
+    for d in docs:
+        d["trim"] = _display_trim(d)
+        d.pop("trim_key", None)
+        d["fun_fact"] = (d.pop("fun_facts", None) or [None])[0]
+        d.pop("type_key", None)
+    first = docs[0]
+    images = await _representative_images([(first["make"], first["model"], toy)], _user_id_for_images(user))
+    return {
+        "make": first["make"], "model": first["model"], "vehicle_type": first.get("vehicle_type"),
+        "toy": toy, "image": images.get((first["make"], first["model"], toy)), "versions": docs,
+    }
 
 
 @router.get("/encyclopedia/suggest")
@@ -137,7 +178,7 @@ async def encyclopedia_type_counts(q: str = "", make: str = "", user: dict = Dep
         if makes:
             match["make"] = makes[0] if len(makes) == 1 else {"$in": makes}
         pipeline = [
-            {"$match": match},
+            {"$match": match}, _MODEL_FIELDS, _BY_MODEL,
             {"$group": {"_id": {"$ifNull": ["$vehicle_type", "Car"]}, "count": {"$sum": 1}}},
         ]
         rows = await db.vehicle_info.aggregate(pipeline).to_list(100)
@@ -160,7 +201,7 @@ async def encyclopedia_make_counts(q: str = "", type: str = "", user: dict = Dep
         if types:
             match["vehicle_type"] = types[0] if len(types) == 1 else {"$in": types}
         pipeline = [
-            {"$match": match},
+            {"$match": match}, _MODEL_FIELDS, _BY_MODEL,
             {"$group": {"_id": "$make", "count": {"$sum": 1}}},
         ]
         rows = await db.vehicle_info.aggregate(pipeline).to_list(500)

@@ -22,6 +22,7 @@ import RouteRecordPage from "@/pages/RouteRecordPage";
 import EventCreatePage from "@/pages/EventCreatePage";
 import RouteDetailPage from "@/pages/RouteDetailPage";
 import EncyclopediaDetailPage from "@/pages/EncyclopediaDetailPage";
+import EncyclopediaModelPage from "@/pages/EncyclopediaModelPage";
 import EventDetailPage from "@/pages/EventDetailPage";
 import KeyGuidePage from "@/pages/KeyGuidePage";
 import SettingsPage from "@/pages/SettingsPage";
@@ -72,6 +73,7 @@ function AppRouter() {
         <Route path="/routes" element={<Navigate to="/garage?tab=routes" replace />} />
         <Route path="/routes/new" element={<RouteRecordPage />} />
         <Route path="/routes/:id" element={<RouteDetailPage />} />
+        <Route path="/encyclopedia/model/:modelKey" element={<EncyclopediaModelPage />} />
         <Route path="/encyclopedia/:key" element={<EncyclopediaDetailPage />} />
         <Route path="/events/new" element={<EventCreatePage />} />
         <Route path="/events/:id" element={<EventDetailPage />} />

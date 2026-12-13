@@ -59,7 +59,7 @@ export default function EncyclopediaDetailPage() {
         to={backTo}
         className="mb-4 inline-flex items-center gap-1.5 font-fredoka text-sm font-semibold text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="h-4 w-4" /> Back to Encyclopedia
+        <ArrowLeft className="h-4 w-4" /> Back to {location.state?.fromLabel || "Encyclopedia"}
       </Link>
 
       {notFound ? (
