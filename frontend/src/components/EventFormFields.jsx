@@ -18,6 +18,8 @@ const labelCls = "font-vt323 text-[13px] uppercase tracking-widest text-muted-fo
 // The event create/edit form fields + submit. Rendered inside the EventForm
 // modal (editing) and on the full-page EventCreatePage (hosting). Initializes
 // once from `event`; callers remount (key) to reset.
+const NO_ADDRESS_MSG = "Couldn't find an address for this spot. Move the pin, tap Use my location again, or search for the place.";
+
 export default function EventFormFields({ event, onSaved }) {
   const { user } = useAuth();
   const { settings } = useSettings();
@@ -90,12 +92,16 @@ export default function EventFormFields({ event, onSaved }) {
       const label = placeLabelFromAddress(data?.address);
       setLoc((l) => ({ name: label || l?.name || "Dropped pin", lat, lng }));
       if (data?.display_name) {
+        clearErr("location");
         setAddress(data.display_name);
         setLocQuery(label || data.display_name);
+      } else {
+        setFieldErrors((p) => ({ ...p, location: NO_ADDRESS_MSG }));
       }
     } catch {
       if (req !== reverseReq.current) return;
       setLoc((l) => ({ name: l?.name || "Dropped pin", lat, lng }));
+      setFieldErrors((p) => ({ ...p, location: NO_ADDRESS_MSG }));
     } finally {
       if (req === reverseReq.current) setResolving(false);
     }
@@ -137,6 +143,10 @@ export default function EventFormFields({ event, onSaved }) {
   const submit = async () => {
     if (title.trim().length < 2) return toast.error("Please add an event title.");
     if (!loc || loc.lat == null || loc.lng == null) return toast.error("Please set a location on the map.");
+    if (!address.trim()) {
+      setFieldErrors((p) => ({ ...p, location: NO_ADDRESS_MSG }));
+      return toast.error(NO_ADDRESS_MSG);
+    }
     if (!startAt) return toast.error("Please set a start date & time.");
     setSaving(true);
     setFieldErrors({});

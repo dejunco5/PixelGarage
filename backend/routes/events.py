@@ -196,6 +196,13 @@ def _apply_precision(loc: dict) -> dict:
             "address": loc.get("address"), "precision": "exact"}
 
 
+def _require_address(loc: dict):
+    """Guests need a real address to find the meet, not just a dropped pin."""
+    if not (loc.get("address") or "").strip():
+        raise HTTPException(status_code=422, detail={"field": "location", "message":
+                            "Couldn't find an address for this spot. Move the pin or search for the place."})
+
+
 async def _moderate_location(loc: dict) -> None:
     """Safety-moderate a user-entered event location name + address (shown publicly)."""
     bits = " / ".join(
@@ -233,6 +240,7 @@ async def create_event(req: EventCreate, user: dict = Depends(current_user)):
     if req.recurrence and req.recurrence != "none" and req.recurrence_until:
         d = _dt(req.recurrence_until)
         until_iso = d.isoformat() if d else None
+    _require_address(req.location.model_dump())
     await _moderate_location(req.location.model_dump())
     doc = {
         "id": f"evt_{uuid.uuid4().hex[:12]}",
@@ -366,6 +374,7 @@ async def update_event(event_id: str, req: EventUpdate, user: dict = Depends(cur
     updates = {}
     data = req.model_dump(exclude_unset=True)
     if "location" in data and data["location"] is not None:
+        _require_address(req.location.model_dump())
         await _moderate_location(req.location.model_dump())
         updates["location"] = _apply_precision(req.location.model_dump())
         updates["event_tz"] = _event_tz(req.location.lat, req.location.lng)
