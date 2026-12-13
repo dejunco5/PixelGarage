@@ -45,8 +45,9 @@ export default function ReportDialog({ open, onClose, targetType, targetId, targ
     // (jsx-a11y/click-events-have-key-events, no-static-element-interactions
     // disabled for this file in eslint.config.js).
     <div
-      className="fixed inset-0 z-[120] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="pointer-events-auto fixed inset-0 z-[3000] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={onClose}
+      data-keep-parent-open
       data-testid="report-dialog"
     >
       {/* Stops clicks inside the dialog from bubbling to the backdrop above. */}

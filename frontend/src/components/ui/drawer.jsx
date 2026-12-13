@@ -30,7 +30,14 @@ const DrawerOverlay = React.forwardRef(({ className, ...props }, ref) => (
 ))
 DrawerOverlay.displayName = DrawerPrimitive.Overlay.displayName
 
-const DrawerContent = React.forwardRef(({ className, children, ...props }, ref) => (
+// Pop-ups portaled outside a dialog/drawer (e.g. ReportDialog) mark themselves with
+// data-keep-parent-open so interacting with them doesn't close the dialog underneath.
+const keepOpen = (handler) => (e) => {
+  if (e.target?.closest?.("[data-keep-parent-open]")) e.preventDefault();
+  else handler?.(e);
+};
+
+const DrawerContent = React.forwardRef(({ className, children, onInteractOutside, onPointerDownOutside, ...props }, ref) => (
   <DrawerPortal>
     <DrawerOverlay />
     <DrawerPrimitive.Content
@@ -39,6 +46,8 @@ const DrawerContent = React.forwardRef(({ className, children, ...props }, ref) 
         "fixed inset-x-0 bottom-0 z-[2600] mt-24 flex h-auto flex-col rounded-t-[10px] border bg-background",
         className
       )}
+      onInteractOutside={keepOpen(onInteractOutside)}
+      onPointerDownOutside={keepOpen(onPointerDownOutside)}
       {...props}>
       <div className="mx-auto mt-4 h-2 w-[100px] shrink-0 rounded-full bg-muted" />
       {/* Hidden for sighted users (swipe/tap outside closes); available to screen readers and keyboard focus. */}

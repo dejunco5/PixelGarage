@@ -191,7 +191,7 @@ function CommentRow({ c, ownerLabel, targetType, targetId, isHost, onChanged, on
               <DropdownMenuTrigger asChild>
                 <button type="button" data-testid={`comment-menu-${c.id}`} aria-label="Comment options" className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><MoreHorizontal className="h-4 w-4" /></button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="z-[2500]">
+              <DropdownMenuContent align="start">
                 {c.can_edit && Date.now() - new Date(c.created_at).getTime() < 15 * 60 * 1000 && <DropdownMenuItem onSelect={() => setEditing(true)} data-testid={`comment-edit-btn-${c.id}`}><Pencil className="mr-2 h-4 w-4" /> Edit</DropdownMenuItem>}
                 {isHost && mine && !c.pinned && targetType === "event" && <DropdownMenuItem onSelect={() => pin(true)}><Pin className="mr-2 h-4 w-4" /> Pin as host update</DropdownMenuItem>}
                 {isHost && c.pinned && <DropdownMenuItem onSelect={() => pin(false)}><Pin className="mr-2 h-4 w-4" /> Unpin</DropdownMenuItem>}
