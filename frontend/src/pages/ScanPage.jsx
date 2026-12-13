@@ -15,6 +15,8 @@ import { announceQuests } from "@/lib/quests";
 import { playSfx } from "@/lib/sfx";
 import DailyQuests from "@/components/DailyQuests";
 import PageHeader from "@/components/PageHeader";
+import FirstUseTip from "@/components/FirstUseTip";
+import { TIPS } from "@/lib/tips";
 import OwnKeyPrompt from "@/components/OwnKeyPrompt";
 import SpriteBillingNotice from "@/components/SpriteBillingNotice";
 import RenderStep from "@/components/RenderStep";
@@ -397,6 +399,7 @@ export default function ScanPage() {
           {captureMode === "scan" && !needsKey && usage?.sprites_need_billing && (
             <SpriteBillingNotice compact testid="scan-sprite-billing" onRechecked={loadUsage} />
           )}
+          <FirstUseTip id="scan" {...TIPS.scan} className="mb-6" />
           <DailyQuests className="mb-6" only="scan" />
           <CapturePanel onChange={handleCaptureChange} demo={user?.is_guest} initialImage={capturePreview} initialMeta={photoMeta} />
           {!user?.is_guest && <CaptureModeChooser value={captureMode} onChange={setMode} />}

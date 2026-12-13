@@ -18,6 +18,8 @@ import SpriteControls from "@/components/SpriteControls";
 import ScannedTag from "@/components/ScannedTag";
 import { BeforeAfterSlider } from "@/components/BeforeAfterSlider";
 import { FieldError } from "@/components/FieldError";
+import FirstUseTip from "@/components/FirstUseTip";
+import { TIPS } from "@/lib/tips";
 
 const Stat = ({ label, value }) => (
   <div className="card-cozy p-3">
@@ -193,6 +195,18 @@ export default function ResultView({
         >
           Fine tune the details below
         </p>
+      )}
+      {!unknown && !demo && (
+        <FirstUseTip
+          id="scan_result"
+          title={TIPS.scan_result.title}
+          points={[
+            TIPS.scan_result.points[0],
+            onGoRender ? TIPS.scan_result.points[1] : "Tap Collect to save it to your garage.",
+            ...(rarity ? [TIPS.scan_result.points[2]] : []),
+          ]}
+          className="mx-auto mb-6 max-w-3xl"
+        />
       )}
 
       <div className="mx-auto max-w-3xl">

@@ -1,5 +1,21 @@
 // Copy for one-time first-use guides (ids must match backend FIRST_USE_TIPS).
 export const TIPS = {
+  scan: {
+    title: "Your first scan",
+    points: [
+      "Use a clear photo with the whole vehicle in view. Side or three-quarter angles work best.",
+      "Confirm you have the rights to the photo, then choose AI scan or enter the details yourself.",
+      "Check when and where you spotted it. Choose Approximate if you'd rather not share the exact place.",
+    ],
+  },
+  scan_result: {
+    title: "Check and collect",
+    points: [
+      "Fix any details the AI got wrong, and add notes or traits if you like.",
+      "Tap Collect to save it to your garage, or Render artwork first.",
+      "Tap the rarity pill to see how rare it is.",
+    ],
+  },
   render: {
     title: "Making your first artwork",
     points: [

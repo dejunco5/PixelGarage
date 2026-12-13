@@ -871,7 +871,7 @@ async def mark_onboarded(user: dict = Depends(current_user)):
     return {"ok": True}
 
 
-FIRST_USE_TIPS = {"render", "route", "map", "vehicle_info", "meetup"}
+FIRST_USE_TIPS = {"scan", "scan_result", "render", "route", "map", "vehicle_info", "meetup"}
 
 
 @router.post("/auth/tips/{tip_id}/seen")
