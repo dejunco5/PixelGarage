@@ -391,7 +391,8 @@ async def update_event(event_id: str, req: EventUpdate, user: dict = Depends(cur
         if (new_loc.get("precision") == "obscured" and old_loc.get("precision") == "obscured"
                 and new_loc.get("lat") == old_loc.get("lat") and new_loc.get("lng") == old_loc.get("lng")):
             # Unmoved Approx pin: its coords are already fuzzed, so don't offset them again.
-            updates["location"] = {**new_loc, "address": None, "name": old_loc.get("name")}
+            from routes.geo import area_label
+            updates["location"] = {**new_loc, "address": None, "name": await area_label(new_loc["lat"], new_loc["lng"])}
         else:
             updates["location"] = await _public_location(new_loc)
         updates["event_tz"] = _event_tz(req.location.lat, req.location.lng)

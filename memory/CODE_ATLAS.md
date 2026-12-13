@@ -241,3 +241,5 @@ Notable fields: `car_records.spot_sort_at` (spotted_at else created_at; set by C
 - [REDIS_SETUP.md](REDIS_SETUP.md) — Redis runbook.
 - `README.md` (repo root) — overview + local setup.
 
+
+- Info screens: media first; owner controls + red Delete at bottom. Approx events: `_public_location` (routes/events.py) names the area via `routes/geo.area_label`.

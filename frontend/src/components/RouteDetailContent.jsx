@@ -227,6 +227,7 @@ ${trkpts}
             Driven{" "}
             <RelativeDate
               iso={route.driven_at || route.created_at}
+              dateOnly
               testid="route-detail-date"
               className="text-secondary hover:text-foreground"
             />
@@ -266,7 +267,7 @@ ${trkpts}
       </div>
 
       <div className="mb-5 flex flex-wrap items-center gap-2">
-        {route.visibility === "public" && route.points?.[0] && (
+        {(route.visibility === "public" || isOwner) && route.points?.[0] && (
           <button
             data-testid="route-view-map-btn"
             onClick={() => go(`/map?lat=${route.points[0].lat}&lng=${route.points[0].lng}&rid=${route.id}`)}

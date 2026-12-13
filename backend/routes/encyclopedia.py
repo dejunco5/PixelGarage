@@ -208,11 +208,13 @@ async def get_encyclopedia_model(model_key: str, user: dict = Depends(optional_u
 async def get_encyclopedia_media(model_key: str, version: str = "",
                                  user: dict = Depends(optional_user)):
     """Shuffled community vehicles (artwork + photo pairs) for a model, or one version of it."""
-    ref = await db.vehicle_info.find_one(
-        {"key": version} if version else {"make_model_key": model_key.lower()},
-        {"_id": 0, "make": 1, "model": 1, "trim_key": 1, "gen_key": 1, "year_start": 1, "year_end": 1,
-         "type_key": 1},
-    )
+    proj = {"_id": 0, "make": 1, "model": 1, "trim_key": 1, "gen_key": 1, "year_start": 1, "year_end": 1, "type_key": 1}
+    if version:
+        ref = await db.vehicle_info.find_one({"key": version}, proj)
+    else:
+        rows = await db.vehicle_info.aggregate([_MODEL_FIELDS, {"$match": {"_mm": model_key.lower()}},
+                                                {"$limit": 1}, {"$project": proj}]).to_list(1)
+        ref = rows[0] if rows else None
     if not ref:
         raise HTTPException(status_code=404, detail="Not found")
     recs = await _model_records(user, ref["make"], ref["model"], limit=120)
