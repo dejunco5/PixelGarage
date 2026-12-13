@@ -110,7 +110,7 @@ async def vehicle_info(req: VehicleInfoRequest, request: Request, user: dict = D
     # The entry is shared with everyone (Garage info + Encyclopedia), so it must pass
     # the safety check before it's saved. Fails closed: nothing is cached on a block.
     if not info.get("specs") and not str(info.get("summary") or "").strip():
-        return locked
+        return {**locked, "load_failed": True}  # AI call failed or returned nothing; the member can retry
     text = " \n".join(
         [str(info.get("summary") or ""), str(info.get("generation") or ""), str(info.get("year_range") or "")]
         + [str(f) for f in info.get("fun_facts") or []]

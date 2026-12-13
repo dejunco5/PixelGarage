@@ -191,6 +191,11 @@ function EventPopup({ ev, onOpen }) {
       <p className="mt-1 flex items-center gap-1.5 font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">
         <CalendarDays className="h-3 w-3 text-primary" /> {eventDateBadge(ev.start_at, ev.event_tz)} · {eventTime(ev.start_at, ev.event_tz)}
       </p>
+      {ev.place && (
+        <p data-testid={`map-event-place-${ev.id}`} className="mt-1 flex items-center gap-1.5 truncate font-nunito text-xs text-muted-foreground">
+          <MapPin className="h-3 w-3 shrink-0 text-primary" /> {ev.precision === "obscured" ? "Near " : ""}{ev.place}
+        </p>
+      )}
       <span className="mt-2 inline-flex items-center gap-1 font-fredoka text-xs font-semibold text-primary">
         <MapPin className="h-3 w-3" /> View details
       </span>

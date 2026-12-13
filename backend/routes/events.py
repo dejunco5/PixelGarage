@@ -103,6 +103,9 @@ def _advance(dt, freq):
     return dt + _STEP.get(freq, timedelta(days=7))
 
 
+LIVE_WINDOW = timedelta(hours=2)  # how long an event with no end time stays live
+
+
 def _occurrence(doc, now=None):
     """Return (start_iso, end_iso, is_past) for the NEXT occurrence.
 
@@ -116,14 +119,14 @@ def _occurrence(doc, now=None):
     if not start:
         return doc.get("start_at"), doc.get("end_at"), True
     if freq == "none":
-        eff_end = end or start
+        eff_end = end or (start + LIVE_WINDOW)
         return start.isoformat(), (end.isoformat() if end else None), eff_end < now
     until = _dt(doc.get("recurrence_until"))
     duration = (end - start) if end else None
     occ = start
     guard = 0
     while guard < 3000:
-        occ_end = (occ + duration) if duration else occ
+        occ_end = occ + (duration or LIVE_WINDOW)
         if occ_end >= now:
             break
         occ = _advance(occ, freq)
@@ -206,6 +209,7 @@ async def _public_location(loc: dict) -> dict:
     if out["precision"] == "obscured":
         from routes.geo import area_label
         out["name"] = await area_label(out["lat"], out["lng"])
+        out["area_named"] = out["name"] != "Approximate area"
     return out
 
 
@@ -345,7 +349,7 @@ async def events_map(user: dict = Depends(optional_user)):
     docs = await db.events.find(
         {"status": "active", "owner_locked": {"$ne": True}, "visibility": {"$nin": ["unlisted", "private"]}},
         {"_id": 0, "id": 1, "title": 1, "type": 1, "location": 1,
-         "start_at": 1, "end_at": 1, "recurrence": 1, "recurrence_until": 1},
+         "start_at": 1, "end_at": 1, "recurrence": 1, "recurrence_until": 1, "event_tz": 1},
     ).limit(500).to_list(500)
     pins = []
     for d in docs:
@@ -360,6 +364,7 @@ async def events_map(user: dict = Depends(optional_user)):
             "lat": loc["lat"], "lng": loc["lng"], "start_at": ns,
             "recurrence": d.get("recurrence") or "none",
             "precision": loc.get("precision") or "exact",
+            "event_tz": d.get("event_tz"), "place": loc.get("name"),
         })
     return pins
 
@@ -396,7 +401,8 @@ async def update_event(event_id: str, req: EventUpdate, user: dict = Depends(cur
                 and new_loc.get("lat") == old_loc.get("lat") and new_loc.get("lng") == old_loc.get("lng")):
             # Unmoved Approx pin: its coords are already fuzzed, so don't offset them again.
             from routes.geo import area_label
-            updates["location"] = {**new_loc, "address": None, "name": await area_label(new_loc["lat"], new_loc["lng"])}
+            name = await area_label(new_loc["lat"], new_loc["lng"])
+            updates["location"] = {**new_loc, "address": None, "name": name, "area_named": name != "Approximate area"}
         else:
             updates["location"] = await _public_location(new_loc)
         updates["event_tz"] = _event_tz(req.location.lat, req.location.lng)

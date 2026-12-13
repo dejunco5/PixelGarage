@@ -221,6 +221,23 @@ async def _migrate_diecast_type():
 
 
 
+async def _rename_approx_events():
+    """Approx events made before area naming may still publish the host's venue as their
+    name; rename them to the nearby area. Retries on later startups if the lookup fails."""
+    from routes.geo import area_label
+    async for e in db.events.find({"location.precision": "obscured", "location.area_named": {"$ne": True}},
+                                  {"_id": 1, "location": 1}):
+        loc = e.get("location") or {}
+        if loc.get("lat") is None or loc.get("lng") is None:
+            continue
+        name = await area_label(loc["lat"], loc["lng"])
+        upd = {"location.name": name}
+        if name != "Approximate area":
+            upd["location.area_named"] = True
+        await db.events.update_one({"_id": e["_id"]}, {"$set": upd})
+        await asyncio.sleep(1.1)  # Nominatim usage policy: max 1 request/second
+
+
 async def _run_startup():
     try:
         from services.storage import storage_configured, check_connection_sync
@@ -243,6 +260,7 @@ async def _run_startup():
         await coll.update_many({"vehicle_type": {"$in": ["Airplane", "Helicopter"]}}, {"$set": {"vehicle_type": "Aircraft"}})
     await db.news_sources.update_many({"vehicle_type": {"$in": ["Airplane", "Helicopter"]}}, {"$set": {"vehicle_type": "Aircraft"}})
     await _migrate_diecast_type()
+    asyncio.create_task(_rename_approx_events())
     # Two visibility levels (owner 2026-12-13): old "unlisted" is now "private" (link-only).
     for coll in (db.car_records, db.routes, db.events):
         await coll.update_many({"visibility": "unlisted"}, {"$set": {"visibility": "private"}})
@@ -453,6 +471,9 @@ async def _run_startup():
     # upsert in routes/vehicle.py (match on `key`) was a full collection scan;
     # fixed here alongside the new browse/detail query indexes.
     await db.vehicle_info.create_index("key", unique=True, name="vehicle_info_key")
+    # Older encyclopedia entries lack make_model_key; backfill so lookups use the index. Idempotent.
+    await db.vehicle_info.update_many({"make_model_key": {"$exists": False}}, [{"$set": {"make_model_key": {
+        "$toLower": {"$concat": [{"$ifNull": ["$make", ""]}, "|", {"$ifNull": ["$model", ""]}]}}}}])
     await db.vehicle_info.create_index(
         [("make_model_key", 1), ("trim_key", 1), ("gen_key", 1)], name="vehicle_info_identity"
     )

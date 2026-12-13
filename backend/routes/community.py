@@ -103,12 +103,7 @@ _FEED_SORTS = {
 async def _flag_encyclopedia(docs):
     """has_encyclopedia: an encyclopedia entry exists for the card's make + model."""
     keys = list({f"{d.get('make')}|{d.get('model')}".lower() for d in docs})
-    rows = await db.vehicle_info.aggregate([
-        {"$addFields": {"_mm": {"$ifNull": ["$make_model_key", {"$toLower": {"$concat": [
-            {"$ifNull": ["$make", ""]}, "|", {"$ifNull": ["$model", ""]}]}}]}}},  # legacy entries lack the key
-        {"$match": {"_mm": {"$in": keys}}}, {"$group": {"_id": "$_mm"}},
-    ]).to_list(len(keys)) if keys else []
-    have = {r["_id"] for r in rows}
+    have = set(await db.vehicle_info.distinct("make_model_key", {"make_model_key": {"$in": keys}})) if keys else set()
     for d in docs:
         d["has_encyclopedia"] = f"{d.get('make')}|{d.get('model')}".lower() in have
 
@@ -469,6 +464,8 @@ async def public_scan(record_id: str, user: dict = Depends(optional_user)):
         doc.pop("notes", None)
     for f in DRAFT_FIELDS:
         doc.pop(f, None)
+    await attach("vehicle", [doc], user.get("user_id"))
+    await _flag_encyclopedia([doc])
     await attach_live_frames([doc])
     return doc
 

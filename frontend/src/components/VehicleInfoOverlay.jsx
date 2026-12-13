@@ -118,6 +118,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
   const flipCls = useFlipClass(mode);
   const canRender = !hasSprite && !isGuest && Boolean(onSpriteSaved) && Boolean(item?.original_image) && item?.vehicle_type !== "None";
   const [info, setInfo] = useState(null); // null = loading
+  const [infoRetry, setInfoRetry] = useState(0);
   const [blurb, setBlurb] = useState(null); // null = loading, "" = none, text = show
   const blurbCache = useRef({});
   const [noteText, setNoteText] = useState(item?.notes || "");
@@ -163,16 +164,16 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
       })
       .then(({ data }) => {
         if (cancelled) return;
-        if (!data?.safety_blocked) cache.current[key] = data;
+        if (!data?.safety_blocked && !data?.load_failed) cache.current[key] = data;
         setInfo(data);
       })
       .catch(() => {
-        if (!cancelled) setInfo({ specs: [], summary: "", fun_facts: [] });
+        if (!cancelled) setInfo({ specs: [], summary: "", fun_facts: [], load_failed: true });
       });
     return () => {
       cancelled = true;
     };
-  }, [item?.make, item?.model, item?.year, item?.trim, item?.generation, item?.year_range, item?.vehicle_type, item?.is_toy, item?.is_fictional]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [infoRetry, item?.make, item?.model, item?.year, item?.trim, item?.generation, item?.year_range, item?.vehicle_type, item?.is_toy, item?.is_fictional]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Routes driven in this specific vehicle.
   const [routes, setRoutes] = useState(null);
@@ -565,6 +566,12 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
                   ? "Our safety check is temporarily unavailable, so this encyclopedia entry wasn't saved. Please try again in a moment."
                   : "The details written for this ride didn't pass our safety check, so they weren't saved. Try opening it again later."}
               </p>
+            </div>
+          )}
+          {info?.load_failed && (
+            <div data-testid="info-load-failed" className={`card-cozy flex flex-col gap-3 border-l-4 border-primary/60 p-4 ${bodyType ? "mt-4" : ""}`}>
+              <p className="font-nunito text-sm leading-relaxed text-foreground">Couldn't load this vehicle's specs and Garage Lore just now.</p>
+              <button data-testid="info-load-retry" onClick={() => setInfoRetry((n) => n + 1)} className="btn-ghost-cozy self-start px-4 py-2 text-xs">Try again</button>
             </div>
           )}
           {info?.key_required && (

@@ -12,6 +12,7 @@ import {
 } from "@/lib/routeUtils";
 import RelativeDate from "@/components/RelativeDate";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
+import { useAuth } from "@/context/AuthContext";
 
 // Non-flipping route card. The whole card opens the route detail (bottom drawer
 // on mobile, full page on larger viewports). The front shows the OSM minimap
@@ -23,6 +24,8 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
   const [tilt, setTilt] = useState(hint);
   const WeatherIcon = weatherIcon(r.weather?.icon);
   const isPublic = r.visibility === "public";
+  const { user } = useAuth();
+  const isOwner = !!user && user.user_id === r.user_id;
 
   return (
     <div
@@ -73,7 +76,7 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
           {r.weather?.temp_c != null && (
             <span className="chip !py-0.5 text-xs"><WeatherIcon className="h-3 w-3" /> {formatTemp(r.weather.temp_c)}</span>
           )}
-          {isPublic && r.path?.[0] && (
+          {(isPublic || isOwner) && r.path?.[0] && (
             <button
               data-testid={`route-view-map-${r.id}`}
               onClick={(e) => { e.stopPropagation(); navigate(`/map?lat=${r.path[0].lat}&lng=${r.path[0].lng}&rid=${r.id}`); }}

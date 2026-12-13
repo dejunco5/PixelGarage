@@ -47,9 +47,12 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
   const tagParam = Array.isArray(tag) ? (tag.length ? tag.join(",") : "all") : tag;
   const qs = `sort=${sort}&source=${srcParam}&tag=${tagParam}&q=${encodeURIComponent(search.trim())}${geo}${foll}`;
 
+  const [loadErr, setLoadErr] = useState(false);
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
     let active = true;
     setItems(null);
+    setLoadErr(false);
     api
       .get(`${endpoint}?skip=0&limit=${PAGE}&${qs}`)
       .then(({ data }) => {
@@ -59,14 +62,14 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
       })
       .catch((e) => {
         if (!active) return;
-        handle401(e);
-        // Guest (401) or error: resolve to empty so the empty-state CTA renders.
+        // Anonymous visitors (401) get the empty-state CTA; real failures offer a retry.
+        if (!handle401(e)) setLoadErr(true);
         setItems([]);
       });
     return () => {
       active = false;
     };
-  }, [endpoint, qs, handle401]);
+  }, [endpoint, qs, handle401, retry]);
 
   // Reflect deletes made from the route drawer (opened over this grid).
   useEffect(() => {
@@ -112,6 +115,13 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
 
   if (items === null) {
     return <SkeletonFeedGrid count={6} />;
+  }
+  if (loadErr) {
+    return (
+      <EmptyState testid="routes-load-error" title="Couldn't load routes" description="Please check your connection and try again.">
+        <button type="button" data-testid="routes-retry" onClick={() => setRetry((n) => n + 1)} className="btn-ghost-cozy px-5 py-2.5 text-sm">Try again</button>
+      </EmptyState>
+    );
   }
   if (items.length === 0) {
     if (mine && user?.is_guest) {

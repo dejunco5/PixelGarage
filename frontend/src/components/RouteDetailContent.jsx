@@ -50,6 +50,8 @@ export default function RouteDetailContent({ id, variant = "page", onClose, onDe
   const [tagsSel, setTagsSel] = useState([]);
   const [savingNote, setSavingNote] = useState(false);
   const [savingTags, setSavingTags] = useState(false);
+  const [loadErr, setLoadErr] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [noteErr, setNoteErr] = useState("");
   const [togglingVis, setTogglingVis] = useState(false);
   const [showReport, setShowReport] = useState(false);
@@ -82,6 +84,7 @@ export default function RouteDetailContent({ id, variant = "page", onClose, onDe
     let active = true;
     setRoute(null);
     setNotFound(false);
+    setLoadErr(false);
     api
       .get(`/routes/${id}`)
       .then(({ data }) => {
@@ -90,14 +93,16 @@ export default function RouteDetailContent({ id, variant = "page", onClose, onDe
         setNoteText(data.description || "");
         setTagsSel(data.tags || []);
       })
-      .catch(() => {
+      .catch((e) => {
         if (!active) return;
-        setNotFound(true);
+        const st = e.response?.status;
+        if (st === 404 || st === 403) setNotFound(true);
+        else setLoadErr(true);
       });
     return () => {
       active = false;
     };
-  }, [id, navigate, setUser]);
+  }, [id, navigate, setUser, retry]);
 
   const remove = async (admin = false) => {
     const ok = await confirm({
@@ -200,6 +205,16 @@ ${trkpts}
     return (
       <div data-testid="route-detail-notfound" className="card-cozy p-12 text-center">
         <p className="font-fredoka text-xl font-semibold text-foreground">Route not found</p>
+      </div>
+    );
+  }
+
+  if (loadErr) {
+    return (
+      <div data-testid="route-detail-load-error" className="card-cozy flex flex-col items-center gap-3 p-12 text-center">
+        <p className="font-fredoka text-xl font-semibold text-foreground">Couldn't load this route</p>
+        <p className="font-nunito text-sm text-muted-foreground">Please check your connection and try again.</p>
+        <button type="button" data-testid="route-detail-retry" onClick={() => setRetry((n) => n + 1)} className="btn-ghost-cozy px-5 py-2.5 text-sm">Try again</button>
       </div>
     );
   }

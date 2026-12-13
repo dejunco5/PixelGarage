@@ -33,10 +33,12 @@ export default function EventsPanel({
   const isGuest = user?.is_guest;
 
   const [events, setEvents] = useState(null);
+  const [loadErr, setLoadErr] = useState(false);
   const [busyId, setBusyId] = useState(null);
 
   const load = useCallback(async () => {
     setEvents(null);
+    setLoadErr(false);
     try {
       const params = new URLSearchParams({ scope });
       if (near && me) {
@@ -46,6 +48,7 @@ export default function EventsPanel({
       const { data } = await api.get(`/events?${params.toString()}`);
       setEvents(data.events || []);
     } catch {
+      setLoadErr(true);
       setEvents([]);
     }
   }, [scope, near, me]);
@@ -112,6 +115,10 @@ export default function EventsPanel({
     <div data-testid="events-panel">
       {events === null ? (
         <SkeletonFeedGrid count={6} />
+      ) : loadErr ? (
+        <EmptyState testid="events-load-error" title="Couldn't load events" description="Please check your connection and try again.">
+          <button type="button" data-testid="events-retry" onClick={load} className="btn-ghost-cozy px-5 py-2.5 text-sm">Try again</button>
+        </EmptyState>
       ) : filtered.length === 0 ? (
         <EmptyState
           testid="events-empty"
