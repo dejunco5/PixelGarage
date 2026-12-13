@@ -180,7 +180,7 @@ export default function ResultView({
               onClick={onAbandon}
               disabled={collecting}
               title="Discard this scan and all your choices, and start over"
-              className="btn-ghost-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-50"
+              className="btn-danger-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-50"
             >
               <Trash2 className="h-4 w-4" /> Abandon
             </button>
