@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Loader2, Trash2, Flame,
-  Globe, Lock, User, Radio, MousePointerClick, Upload, Navigation, Download, MapPinned, PenLine, Flag,
+  Globe, Lock, User, Radio, MousePointerClick, Upload, Navigation, Download, MapPinned, PenLine, Flag, Tag,
 } from "lucide-react";
 import api, { mediaUrl, moderationReject } from "@/lib/api";
 import { FRAME_CLASS } from "@/lib/frames";
@@ -48,6 +48,7 @@ export default function RouteDetailContent({ id, variant = "page", onClose, onDe
   const [noteText, setNoteText] = useState("");
   const [tagsSel, setTagsSel] = useState([]);
   const [savingNote, setSavingNote] = useState(false);
+  const [savingTags, setSavingTags] = useState(false);
   const [noteErr, setNoteErr] = useState("");
   const [togglingVis, setTogglingVis] = useState(false);
   const [showReport, setShowReport] = useState(false);
@@ -123,20 +124,21 @@ export default function RouteDetailContent({ id, variant = "page", onClose, onDe
     }
   };
 
-  const saveNote = async () => {
-    setSavingNote(true);
-    setNoteErr("");
+  // Vibes and notes save separately; the endpoint takes both, so send the saved value of the other.
+  const saveRoute = async (patch, okMsg, setBusy) => {
+    setBusy(true);
+    if (patch.notes != null) setNoteErr("");
     try {
-      const { data } = await api.put(`/routes/${id}/notes`, { notes: noteText, tags: tagsSel });
+      const { data } = await api.put(`/routes/${id}/notes`, { notes: route.description || "", tags: route.tags || [], ...patch });
       setRoute((r) => ({ ...r, description: data.notes, tags: data.tags || [] }));
-      setTagsSel(data.tags || []);
-      toast.success("Notes saved");
+      if (patch.tags) setTagsSel(data.tags || []);
+      toast.success(okMsg);
     } catch (e) {
       const m = moderationReject(e);
-      if (m) setNoteErr(m.message);
-      else toast.error("Couldn't save your notes. Please try again.");
+      if (m && patch.notes != null) setNoteErr(m.message);
+      else toast.error("Couldn't save. Please try again.");
     } finally {
-      setSavingNote(false);
+      setBusy(false);
     }
   };
 
@@ -322,60 +324,68 @@ ${trkpts}
         message="Turn-by-turn navigation, GPX export and sharing are unlocked with a free account — plus you can record your own routes."
       />
 
-      {isOwner ? (
-        <div className="mb-5" data-testid="route-notes-section">
+      {(isOwner || route.tags?.length > 0) && (
+        <div className="mt-8" data-testid="route-vibes-section">
           <div className="mb-3 flex items-center gap-2">
-            <PenLine className="h-5 w-5 text-primary" />
-            <h2 className="font-fredoka text-xl font-bold text-foreground">Notes</h2>
+            <Tag className="h-4 w-4 text-secondary" />
+            <span className="font-vt323 text-[14px] uppercase tracking-widest text-secondary">Vibes</span>
           </div>
-          <textarea
-            data-testid="route-notes-input"
-            value={noteText}
-            onChange={(e) => { setNoteText(e.target.value); setNoteErr(""); }}
-            maxLength={500}
-            rows={3}
-            placeholder="What made this drive special? Add notes about the scenery, the stops, the company…"
-            className="w-full resize-y rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
-          />
-          <FieldError testid="route-notes-error" message={noteErr} appeal={{ field: "description", text: noteText, context: "Route notes" }} />
-          <div className="mt-3">
-            <p className="mb-2 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">Vibe tags</p>
-            <RouteTagSelector value={tagsSel} onChange={setTagsSel} />
-          </div>
-          <div className="mt-3 flex items-center justify-between gap-3">
-            <span className="font-nunito text-xs text-muted-foreground">{noteText.length}/500</span>
-            <button
-              data-testid="route-notes-save"
-              onClick={saveNote}
-              disabled={
-                (noteText.trim() === (route.description || "").trim() &&
-                  JSON.stringify(tagsSel) === JSON.stringify(route.tags || [])) ||
-                savingNote
-              }
-              className="btn-primary-cozy flex items-center gap-2 px-5 py-2.5 disabled:opacity-50"
-            >
-              {savingNote && <Loader2 className="h-4 w-4 animate-spin" />} Save notes
-            </button>
-          </div>
+          {isOwner ? (
+            <>
+              <RouteTagSelector value={tagsSel} onChange={setTagsSel} />
+              {JSON.stringify(tagsSel) !== JSON.stringify(route.tags || []) && (
+                <button
+                  data-testid="route-vibes-save"
+                  onClick={() => saveRoute({ tags: tagsSel }, "Vibes saved", setSavingTags)}
+                  disabled={savingTags}
+                  className="btn-primary-cozy mt-3 inline-flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-50"
+                >
+                  {savingTags && <Loader2 className="h-4 w-4 animate-spin" />} Save vibes
+                </button>
+              )}
+            </>
+          ) : (
+            <RouteTagChips tags={route.tags} />
+          )}
         </div>
-      ) : (
-        (route.description || route.tags?.length > 0) && (
-          <div className="mb-5" data-testid="route-notes-section">
-            <div className="mb-3 flex items-center gap-2">
-              <PenLine className="h-5 w-5 text-primary" />
-              <h2 className="font-fredoka text-xl font-bold text-foreground">Notes</h2>
-            </div>
-            {route.description && (
-              <p
-                data-testid="route-notes-readonly"
-                className="rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground"
-              >
-                {route.description}
-              </p>
-            )}
-            {route.tags?.length > 0 && <RouteTagChips tags={route.tags} className="mt-3" />}
+      )}
+
+      {(isOwner || route.description) && (
+        <div className="mt-10" data-testid="route-notes-section">
+          <div className="mb-4 flex items-center gap-2">
+            <PenLine className="h-5 w-5 text-primary" />
+            <h2 className="font-fredoka text-2xl font-bold text-foreground">Notes</h2>
           </div>
-        )
+          {isOwner ? (
+            <>
+              <textarea
+                data-testid="route-notes-input"
+                value={noteText}
+                onChange={(e) => { setNoteText(e.target.value); setNoteErr(""); }}
+                maxLength={500}
+                rows={4}
+                placeholder="What made this drive special? Add notes about the scenery, the stops, the company…"
+                className="w-full resize-y rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
+              />
+              <FieldError testid="route-notes-error" message={noteErr} appeal={{ field: "description", text: noteText, context: "Route notes" }} />
+              <div className="mt-3 flex items-center justify-between gap-3">
+                <span className="font-nunito text-xs text-muted-foreground">{noteText.length}/500</span>
+                <button
+                  data-testid="route-notes-save"
+                  onClick={() => saveRoute({ notes: noteText }, "Notes saved", setSavingNote)}
+                  disabled={noteText.trim() === (route.description || "").trim() || savingNote}
+                  className="btn-primary-cozy flex items-center gap-2 px-5 py-2.5 disabled:opacity-50"
+                >
+                  {savingNote && <Loader2 className="h-4 w-4 animate-spin" />} Save notes
+                </button>
+              </div>
+            </>
+          ) : (
+            <p data-testid="route-notes-readonly" className="whitespace-pre-line rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground">
+              {route.description}
+            </p>
+          )}
+        </div>
       )}
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-4">

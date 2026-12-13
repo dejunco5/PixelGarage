@@ -243,3 +243,4 @@ Notable fields: `car_records.spot_sort_at` (spotted_at else created_at; set by C
 
 
 - Info screens: media first; owner controls + red Delete at bottom. Approx events: `_public_location` (routes/events.py) names the area via `routes/geo.area_label`.
+- VehicleInfoOverlay: `asDrawer` (phone) renders a bottom sheet instead of full screen. RouteDetailContent: `saveRoute(patch)` saves vibes or notes independently.

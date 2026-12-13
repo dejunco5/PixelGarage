@@ -54,7 +54,9 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
   const isGuest = user?.is_guest;
   const startIdx = Math.max(0, records.findIndex((r) => r.id === startId));
   const [index] = useState(startIdx);
-  const { ref: motionRef, close: onClose } = useOverlayMotion(originRect, closeNow);
+  // Phones get a bottom drawer (like routes and events); larger screens the full-screen overlay.
+  const [asDrawer] = useState(() => window.matchMedia("(max-width: 767px)").matches);
+  const { ref: motionRef, close: onClose } = useOverlayMotion(asDrawer ? null : originRect, closeNow);
 
   // Reading a vehicle's info/specs is a signal toward the "Blueprint" secret theme.
   useEffect(() => {
@@ -315,25 +317,31 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
 
   return createPortal(
     <>
+    {asDrawer && (
+      <div data-testid="vehicle-info-backdrop" onClick={onClose} className="fixed inset-0 z-[1999] bg-black/70 animate-in fade-in duration-200" />
+    )}
     <div
       ref={motionRef}
       data-testid="vehicle-info-overlay"
       data-no-ptr
-      className="fixed inset-0 z-[2000] touch-pan-y overflow-y-auto overflow-x-hidden overscroll-x-none bg-background/95 backdrop-blur-sm animate-in fade-in duration-200"
+      className={asDrawer
+        ? "fixed inset-x-0 bottom-0 z-[2000] max-h-[92vh] touch-pan-y overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-[20px] border-2 border-b-0 border-border bg-background animate-in slide-in-from-bottom duration-300"
+        : "fixed inset-0 z-[2000] touch-pan-y overflow-y-auto overflow-x-hidden overscroll-x-none bg-background/95 backdrop-blur-sm animate-in fade-in duration-200"}
     >
+      {asDrawer && <div data-testid="vehicle-info-handle" className="sticky top-0 z-10 flex justify-center bg-background pb-1 pt-3"><div className="h-2 w-[100px] rounded-full bg-muted" /></div>}
       {/* Close */}
-      <button
+      {!asDrawer && <button
         data-testid="info-close-btn"
         onClick={onClose}
         title="Close"
         className="fixed right-4 top-4 z-[2100] flex h-11 w-11 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
       >
         <X className="h-5 w-5" />
-      </button>
+      </button>}
 
-      <div className="mx-auto max-w-3xl px-5 pb-10 pt-10 sm:px-8">
+      <div className={`mx-auto max-w-3xl px-5 pb-10 sm:px-8 ${asDrawer ? "pt-1" : "pt-10"}`}>
         {/* Media */}
-        <div className="mt-6">
+        <div className={asDrawer ? "mt-2" : "mt-6"}>
         {/* Image (full, nothing cut off) */}
         <div className="relative flex items-center justify-center rounded-2xl border-2 border-border bg-muted p-2">
           <img
