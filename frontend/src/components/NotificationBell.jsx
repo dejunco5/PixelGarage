@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import {
   Bell, Award, Target, Flame, Gem, Heart, Trophy, Crown, AlarmClock, CheckCheck, Trash2,
   Loader2, ScanLine, Route as RouteIcon, KeyRound, Palette, Sparkles, Radio,
-  MousePointerClick, Upload, Key, Car, Milestone, Circle, CircleDot, Calendar, MapPinCheck,
+  MousePointerClick, Upload, Key, Car, Milestone, Circle, CircleDot, Calendar, MapPinCheck, Camera,
   UserPlus, TrendingUp, ChevronRight,
 } from "lucide-react";
 import api from "@/lib/api";
@@ -25,7 +25,7 @@ import { useEventDrawer } from "@/context/EventDrawerContext";
 const ICONS = {
   Award, Target, Flame, Gem, Heart, Trophy, Crown, AlarmClock, ScanLine, Route: RouteIcon,
   KeyRound, Palette, Sparkles, Radio, MousePointerClick, Upload, Key, Car,
-  Milestone, Bell, Calendar, MapPinCheck, UserPlus, TrendingUp,
+  Milestone, Bell, Calendar, MapPinCheck, Camera, UserPlus, TrendingUp,
 };
 
 // Filter chips -> backend `type` param (comma list). "all" sends nothing.

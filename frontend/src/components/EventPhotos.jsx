@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Camera, Loader2, Trash2, Flag, User, ImagePlus } from "lucide-react";
+import { Camera, Loader2, Trash2, Flag, User, ImagePlus, ChevronLeft, ChevronRight } from "lucide-react";
+import { announceBadges } from "@/lib/badges";
 import api, { mediaUrl, formatApiError } from "@/lib/api";
 import { FRAME_CLASS } from "@/lib/frames";
 import { downscaleImage } from "@/lib/image";
@@ -29,7 +30,12 @@ export default function EventPhotos({ ev, onCountChange }) {
   const input = useRef(null);
   const [data, setData] = useState(null);
   const [uploading, setUploading] = useState(null); // {done, total}
-  const [open, setOpen] = useState(null);
+  const [openIdx, setOpenIdx] = useState(null);
+  const touchX = useRef(null);
+  const photos = data?.photos || [];
+  const open = openIdx != null ? photos[openIdx] : null;
+  const setOpen = (p) => setOpenIdx(p ? photos.findIndex((x) => x.id === p.id) : null);
+  const step = (d) => setOpenIdx((i) => (i == null || !photos.length ? i : (i + d + photos.length) % photos.length));
   const [reporting, setReporting] = useState(null);
 
   const load = () => api.get(`/events/${ev.id}/photos`).then(({ data: d }) => { setData(d); onCountChange?.(d.photos.length); }).catch(() => setData({ photos: [], can_add: false }));
@@ -43,7 +49,8 @@ export default function EventPhotos({ ev, onCountChange }) {
     let added = 0;
     for (const f of files) {
       try {
-        await api.post(`/events/${ev.id}/photos`, { image: await toDataUrl(f) });
+        const { data: res } = await api.post(`/events/${ev.id}/photos`, { image: await toDataUrl(f) });
+        announceBadges(res.new_badges);
         added += 1;
       } catch (err) {
         toast.error(formatApiError(err.response?.data?.detail ?? "Couldn't add that photo."));
@@ -60,7 +67,7 @@ export default function EventPhotos({ ev, onCountChange }) {
     if (!ok) return;
     try {
       await api.delete(`/event-photos/${p.id}`);
-      setOpen(null);
+      setOpenIdx(null);
       load();
     } catch {
       toast.error("Couldn't remove the photo. Please try again.");
@@ -102,11 +109,35 @@ export default function EventPhotos({ ev, onCountChange }) {
       )}
 
       <Dialog open={!!open} onOpenChange={(o) => !o && setOpen(null)}>
-        <DialogContent className="max-w-3xl p-3" data-testid="event-photo-viewer">
+        <DialogContent className="max-w-3xl p-3" data-testid="event-photo-viewer"
+          onKeyDown={(e) => { if (e.key === "ArrowLeft") step(-1); if (e.key === "ArrowRight") step(1); }}>
           <DialogTitle className="sr-only">Event photo</DialogTitle>
           {open && (
             <>
-              <img src={mediaUrl(open.image)} alt="" className="max-h-[75vh] w-full rounded-xl object-contain" />
+              <div className="relative"
+                onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }}
+                onTouchEnd={(e) => {
+                  const dx = e.changedTouches[0].clientX - (touchX.current ?? e.changedTouches[0].clientX);
+                  touchX.current = null;
+                  if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
+                }}>
+                <img key={open.id} src={mediaUrl(open.image)} alt="" data-testid="event-photo-large" className="max-h-[75vh] w-full select-none rounded-xl object-contain animate-in fade-in duration-200" />
+                {photos.length > 1 && (
+                  <>
+                    <button type="button" data-testid="event-photo-prev" onClick={() => step(-1)} aria-label="Previous photo"
+                      className="absolute left-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-card/85 text-foreground backdrop-blur-sm hover:bg-card">
+                      <ChevronLeft className="h-5 w-5" />
+                    </button>
+                    <button type="button" data-testid="event-photo-next" onClick={() => step(1)} aria-label="Next photo"
+                      className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-card/85 text-foreground backdrop-blur-sm hover:bg-card">
+                      <ChevronRight className="h-5 w-5" />
+                    </button>
+                    <span data-testid="event-photo-position" className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-card/85 px-2.5 py-0.5 font-vt323 text-[13px] uppercase tracking-wider text-foreground">
+                      {openIdx + 1} / {photos.length}
+                    </span>
+                  </>
+                )}
+              </div>
               <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-1">
                 <span className="flex items-center gap-2">
                   {open.user_picture ? (

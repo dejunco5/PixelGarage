@@ -83,7 +83,11 @@ async def add_photo(event_id: str, req: PhotoUpload, user: dict = Depends(curren
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.event_photos.insert_one(dict(doc))
-    return doc
+    from services.notifications import notify_event_photos
+    from services.gamification import apply_badges, event_trigger
+    await notify_event_photos(event_id, user["user_id"])
+    _, new_badges, _lvl = await apply_badges(user, trigger=event_trigger(ev))
+    return {**doc, "new_badges": new_badges}
 
 
 @router.delete("/event-photos/{photo_id}")

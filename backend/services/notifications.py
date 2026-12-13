@@ -175,7 +175,7 @@ async def notify_reaction(target_type, target_id, reactor_id):
     owner = await db.users.find_one(
         {"user_id": owner_id}, {"_id": 0, "is_guest": 1, "preferences": 1}
     )
-    if not owner or owner.get("is_guest"):
+    if owner is None or owner.get("is_guest"):  # projection may return {} for real users
         return
     prefs = (owner.get("preferences") or {}).get("notifPrefs") or {}
     if not prefs.get("reactions", True):
@@ -360,7 +360,7 @@ async def notify_event_interest(event_id, actor_id):
     owner = await db.users.find_one(
         {"user_id": owner_id}, {"_id": 0, "is_guest": 1}
     )
-    if not owner or owner.get("is_guest"):
+    if owner is None or owner.get("is_guest"):  # projection may return {} for real users
         return
     interested = await db.event_interest.distinct("user_id", {"event_id": event_id})
     others = [u for u in interested if u and u != owner_id]
@@ -388,6 +388,35 @@ async def notify_event_interest(event_id, actor_id):
         await db.notifications.insert_one(
             {"id": str(uuid.uuid4()), "user_id": owner_id, "dedupe_key": dedupe, **fields}
         )
+    fire_push(owner_id, fields["title"], fields["body"], fields["link"], dedupe)
+
+
+async def notify_event_photos(event_id, actor_id):
+    """Tell the host attendees added photos, as one rolling notification per event."""
+    ev = await db.events.find_one({"id": event_id}, {"_id": 0, "creator_id": 1, "title": 1})
+    owner_id = (ev or {}).get("creator_id")
+    if not owner_id or owner_id == actor_id:
+        return
+    owner = await db.users.find_one({"user_id": owner_id}, {"_id": 0, "is_guest": 1})
+    if owner is None or owner.get("is_guest"):  # projection may return {} for real users
+        return
+    total = await db.event_photos.count_documents({"event_id": event_id, "user_id": {"$ne": owner_id}})
+    if not total:
+        return
+    title_ev = ev.get("title") or "your event"
+    body = (f"An attendee shared a photo from \u201c{title_ev}\u201d." if total == 1
+            else f"Attendees have shared {total} photos from \u201c{title_ev}\u201d.")
+    dedupe = f"event_photos:{event_id}"
+    fields = {
+        "type": "event", "title": "New photos from your meet!", "body": body,
+        "icon": "Camera", "link": f"/events/{event_id}", "read": False,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    existing = await db.notifications.find_one({"user_id": owner_id, "dedupe_key": dedupe}, {"_id": 1})
+    if existing:
+        await db.notifications.update_one({"_id": existing["_id"]}, {"$set": fields})
+    else:
+        await db.notifications.insert_one({"id": str(uuid.uuid4()), "user_id": owner_id, "dedupe_key": dedupe, **fields})
     fire_push(owner_id, fields["title"], fields["body"], fields["link"], dedupe)
 
 

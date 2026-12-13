@@ -6,7 +6,7 @@ import {
   Flag, Radio, MousePointerClick, Upload, Key, Repeat, CloudRain, Snowflake,
   CloudSun, MapPin, Map, CalendarCheck, Moon, Sunrise, KeyRound, CalendarDays,
   Gift, Target, Crosshair, GitBranch, Dna, Forklift, Mountain,
-  CalendarPlus, CalendarHeart, MapPinCheck, MapPinned,
+  CalendarPlus, CalendarHeart, MapPinCheck, MapPinned, Camera, Images, Aperture,
   Flower, PartyPopper, Beer, Ghost, Clover, Sun, Gem, Wrench, Puzzle, Eye, Stamp, ToyBrick, Clapperboard,
   Grid3x3, Droplet, Brush, Pencil, Scissors, Triangle, LayoutGrid, Wand2, Ruler,
 } from "lucide-react";
@@ -20,7 +20,7 @@ const ICONS = {
   MousePointerClick, Upload, Key, Repeat, CloudRain, Snowflake, CloudSun,
   MapPin, Map, CalendarCheck, Moon, Sunrise, KeyRound, CalendarDays, Gift,
   Target, Crosshair, GitBranch, Dna, Forklift, Mountain,
-  CalendarPlus, CalendarHeart, MapPinCheck, MapPinned,
+  CalendarPlus, CalendarHeart, MapPinCheck, MapPinned, Camera, Images, Aperture,
   Flower, PartyPopper, Beer, Ghost, Clover, Sun, Gem, Wrench, Puzzle, Eye, Stamp, ToyBrick, Clapperboard,
   Grid3x3, Droplet, Brush, Pencil, Scissors, Triangle, LayoutGrid, Wand2, Ruler,
 };
