@@ -197,8 +197,9 @@ def _apply_precision(loc: dict) -> dict:
 
 
 def _require_address(loc: dict):
-    """Guests need a real address to find the meet, not just a dropped pin."""
-    if not (loc.get("address") or "").strip():
+    """Guests need a real address to find an Exact-location meet, not just a dropped pin
+    (Approx events deliberately publish only the area)."""
+    if loc.get("precision") != "obscured" and not (loc.get("address") or "").strip():
         raise HTTPException(status_code=422, detail={"field": "location", "message":
                             "Couldn't find an address for this spot. Move the pin or search for the place."})
 

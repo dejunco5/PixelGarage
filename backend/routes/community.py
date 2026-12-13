@@ -802,9 +802,11 @@ async def react(req: ReactRequest, user: dict = Depends(current_user)):
         raise HTTPException(status_code=400, detail="Invalid reaction.")
     if user.get("is_guest"):
         raise HTTPException(status_code=403, detail="Sign in to react.")
-    # Confirm the target exists and is public.
+    # Confirm the target exists and is viewable (Private vehicles are link-visible, and
+    # followers see private-profile members' vehicles, so both can be reacted to).
     if req.target_type == "vehicle":
-        exists = await db.car_records.find_one({**known_filter(user), "id": req.target_id}, {"_id": 1, "user_id": 1})
+        exists = await db.car_records.find_one({**known_filter(user, listed=False), "id": req.target_id},
+                                               {"_id": 1, "user_id": 1})
     else:
         exists = await db.routes.find_one(
             {**route_filter(user, {"visibility": "public"}), "id": req.target_id}, {"_id": 1, "user_id": 1}

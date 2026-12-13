@@ -70,7 +70,8 @@ export default function EventFormFields({ event, onSaved }) {
     reverseReq.current += 1; // a search pick wins over any lookup still in flight
     cancelGeo();
     setResolving(false);
-    const name = placeLabelFromAddress(r.address) || r.display_name || locQuery;
+    // Never fall back to the full address as the public name (Approx would leak it).
+    const name = placeLabelFromAddress(r.address) || r.name || locQuery;
     setLoc({ name, lat: parseFloat(r.lat), lng: parseFloat(r.lon) });
     setLocQuery(name);
     setAddress(r.display_name || "");
@@ -104,12 +105,12 @@ export default function EventFormFields({ event, onSaved }) {
         setAddress(data.display_name);
         setLocQuery(label || data.display_name);
       } else {
-        setFieldErrors((p) => ({ ...p, location: NO_ADDRESS_MSG }));
+        if (precision === "exact") setFieldErrors((p) => ({ ...p, location: NO_ADDRESS_MSG }));
       }
     } catch {
       if (req !== reverseReq.current) return;
       setLoc((l) => ({ name: l?.name || "Dropped pin", lat, lng }));
-      setFieldErrors((p) => ({ ...p, location: NO_ADDRESS_MSG }));
+      if (precision === "exact") setFieldErrors((p) => ({ ...p, location: NO_ADDRESS_MSG }));
     } finally {
       if (req === reverseReq.current) setResolving(false);
     }
@@ -154,7 +155,7 @@ export default function EventFormFields({ event, onSaved }) {
   const submit = async () => {
     if (title.trim().length < 2) return toast.error("Please add an event title.");
     if (!loc || loc.lat == null || loc.lng == null) return toast.error("Please set a location on the map.");
-    if (!address.trim()) {
+    if (precision === "exact" && !address.trim()) {
       setFieldErrors((p) => ({ ...p, location: NO_ADDRESS_MSG }));
       return toast.error(NO_ADDRESS_MSG);
     }
