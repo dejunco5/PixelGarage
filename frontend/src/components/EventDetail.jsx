@@ -136,6 +136,9 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
 
   return (
     <div data-testid="event-detail" className="overflow-hidden rounded-2xl border-[3px] border-foreground/15 bg-card shadow-[4px_4px_0_0_hsl(var(--foreground)/0.1)]">
+      {ev.cover_image && (
+        <img src={mediaUrl(ev.cover_image)} alt="" data-testid="event-detail-cover" className="max-h-[50vh] w-full border-b-2 border-foreground/10 object-cover" />
+      )}
       <div className="flex items-center gap-2 border-b-2 border-foreground/10 bg-muted/40 px-5 py-2.5">
         {(() => { const TypeIcon = eventTypeIcon(ev.type); return <TypeIcon className="h-4 w-4 text-primary" />; })()}
         <span className="font-vt323 text-[13px] uppercase tracking-[0.15em] text-secondary">{ev.type}</span>

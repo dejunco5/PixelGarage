@@ -74,8 +74,17 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
       const rid = e.detail?.id;
       if (rid) setItems((prev) => (prev ? prev.filter((x) => x.id !== rid) : prev));
     };
+    // ...and edits (visibility, vibes, notes) so cards update without a reload.
+    const onUpdated = (e) => {
+      const { id: rid, ...patch } = e.detail || {};
+      if (rid) setItems((prev) => (prev ? prev.map((x) => (x.id === rid ? { ...x, ...patch } : x)) : prev));
+    };
     window.addEventListener("pg:route-deleted", onDeleted);
-    return () => window.removeEventListener("pg:route-deleted", onDeleted);
+    window.addEventListener("pg:route-updated", onUpdated);
+    return () => {
+      window.removeEventListener("pg:route-deleted", onDeleted);
+      window.removeEventListener("pg:route-updated", onUpdated);
+    };
   }, []);
 
   const loadMore = async () => {    setLoadingMore(true);

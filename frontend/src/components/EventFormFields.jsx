@@ -9,6 +9,7 @@ import { useSettings } from "@/context/SettingsContext";
 import EventLocationPicker from "@/components/EventLocationPicker";
 import PrecisionToggle from "@/components/PrecisionToggle";
 import { FieldError } from "@/components/FieldError";
+import EventCoverInput from "@/components/EventCoverInput";
 import { EVENT_TYPES, RECURRENCE_OPTIONS, isoToLocalInput } from "@/lib/eventUtils";
 
 const inputCls =
@@ -42,6 +43,7 @@ export default function EventFormFields({ event, onSaved }) {
   const [until, setUntil] = useState(event?.recurrence_until ? isoToLocalInput(event.recurrence_until).slice(0, 10) : "");
   const [url, setUrl] = useState(event?.url || "");
   const [description, setDescription] = useState(event?.description || "");
+  const [cover, setCover] = useState(event?.cover_image || null);
   const [saving, setSaving] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const clearErr = (f) => setFieldErrors((p) => (p[f] ? { ...p, [f]: undefined } : p));
@@ -182,6 +184,7 @@ export default function EventFormFields({ event, onSaved }) {
       url: url.trim() || null,
       description: description.trim() || null,
       visibility,
+      cover_image: cover,
     };
     try {
       const { data } = editing
@@ -200,6 +203,12 @@ export default function EventFormFields({ event, onSaved }) {
 
   return (
     <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1.5">
+        <span className={labelCls}>Cover photo (optional)</span>
+        <EventCoverInput value={cover} onChange={(v) => { setCover(v); clearErr("cover_image"); }} />
+        <FieldError testid="event-cover-error" message={fieldErrors.cover_image} />
+      </div>
+
       <div className="flex flex-col gap-1.5">
         <span className={labelCls}>Title</span>
         <input data-testid="event-title-input" className={inputCls} value={title} maxLength={100}

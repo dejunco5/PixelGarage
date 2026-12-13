@@ -13,6 +13,13 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
       onClick={() => onOpen(event)}
       className="card-cozy group relative flex w-full flex-col overflow-hidden p-0 text-left transition-transform duration-150 hover:-translate-y-0.5"
     >
+      <div className="relative flex h-36 w-full items-center justify-center overflow-hidden bg-muted" data-testid={`event-cover-${event.id}`}>
+        {event.cover_image ? (
+          <img src={mediaUrl(event.cover_image)} alt="" loading="lazy" className="h-full w-full object-cover" />
+        ) : (
+          <TypeIcon className="h-12 w-12 text-primary/40" />
+        )}
+      </div>
       <div className="flex flex-1 flex-col gap-2 p-3">
         <p className="font-fredoka text-base font-semibold leading-tight text-foreground">{event.title}</p>
         <p className="flex flex-wrap items-center gap-x-1.5 font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground" data-testid={`event-summary-${event.id}`}>

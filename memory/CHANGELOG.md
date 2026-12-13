@@ -3570,3 +3570,4 @@ Mirrored the scan progress screen for the render flow, with steps that show/hide
 - 2026-12-13: Card type line: year keeps the secondary highlight (TypeLine in lib/kind.js).
 - 2026-12-13: Card-back detail labels and values baseline-aligned.
 - 2026-12-13: Route info shows distance, duration (if recorded) and weather pills under the Driven line.
+- 2026-12-13: Event cover photos — optional cover in the event form (EventCoverInput; downscaled to 1600px JPEG via lib/image.js), stored in R2 via _store_cover with moderation; only an uploaded image or the event's current cover is accepted (no arbitrary URLs); cards lead with the cover (or a type-icon placeholder), event page shows it on top. Route cards update instantly after visibility/vibes/notes changes from the route drawer (pg:route-updated event in RoutesGrid). Sample event given an Unsplash cover.

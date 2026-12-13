@@ -3,6 +3,7 @@ import exifr from "exifr";
 import { Upload, Camera, X, ImageUp, Lock, Check, Loader2 } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 import ShareImageButton from "@/components/ShareImageButton";
+import { downscaleImage } from "@/lib/image";
 
 const stripPrefix = (dataUrl) => dataUrl.split(",")[1] || dataUrl;
 
@@ -27,28 +28,6 @@ function downloadPhoto(dataUrl) {
 // AND the server-side sprite generation slow; live-camera shots are already
 // small, which is why uploads felt much slower. EXIF is read separately from
 // the original file, so re-encoding here is safe.
-const MAX_UPLOAD_DIM = 1280;
-async function downscaleImage(file, maxDim = MAX_UPLOAD_DIM, quality = 0.82) {
-  let bitmap;
-  try {
-    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  } catch {
-    bitmap = await createImageBitmap(file);
-  }
-  const { width, height } = bitmap;
-  const scale = Math.min(1, maxDim / Math.max(width, height));
-  const w = Math.max(1, Math.round(width * scale));
-  const h = Math.max(1, Math.round(height * scale));
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d");
-  ctx.fillStyle = "#fff"; // flatten any alpha so JPEG doesn't render it black
-  ctx.fillRect(0, 0, w, h);
-  ctx.drawImage(bitmap, 0, 0, w, h);
-  bitmap.close?.();
-  return canvas.toDataURL("image/jpeg", quality);
-}
 
 // iOS photos are often HEIC/HEIF, which most browsers can't decode or preview.
 // Detect them and convert to JPEG (via heic2any, loaded on demand) before use.

@@ -68,6 +68,7 @@ export default function RouteDetailContent({ id, variant = "page", onClose, onDe
     setRoute((r) => ({ ...r, visibility: next }));
     try {
       await api.put(`/routes/${id}/visibility`, { visibility: next });
+      window.dispatchEvent(new CustomEvent("pg:route-updated", { detail: { id, visibility: next } }));
       toast.success(VIS_TOAST[next]);
     } catch {
       setRoute((r) => ({ ...r, visibility: prev }));
@@ -132,6 +133,7 @@ export default function RouteDetailContent({ id, variant = "page", onClose, onDe
     try {
       const { data } = await api.put(`/routes/${id}/notes`, { notes: route.description || "", tags: route.tags || [], ...patch });
       setRoute((r) => ({ ...r, description: data.notes, tags: data.tags || [] }));
+      window.dispatchEvent(new CustomEvent("pg:route-updated", { detail: { id, description: data.notes, tags: data.tags || [] } }));
       if (patch.tags) setTagsSel(data.tags || []);
       toast.success(okMsg);
     } catch (e) {

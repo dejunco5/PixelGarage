@@ -44,9 +44,11 @@ def _event_tz(lat, lng):
         return None
 
 
-async def _store_cover(user_id, value):
-    """Validate + push a base64 data-URL cover image to object storage; pass
-    through non-data values (already-hosted URLs)."""
+async def _store_cover(user_id, value, existing=None):
+    """Validate + push a base64 data-URL cover image to object storage. Any other
+    value may only keep the event's current cover (no arbitrary URLs)."""
+    if not value:
+        return None
     if isinstance(value, str) and value.startswith("data:"):
         from services.images import validate_image
         validate_image(value, "cover image")
@@ -54,7 +56,9 @@ async def _store_cover(user_id, value):
         await moderate_image_or_raise(value, "cover image")
         from services.storage import store_value
         return await store_value(f"events/{user_id}", value)
-    return value
+    if value == existing:
+        return value
+    raise HTTPException(status_code=400, detail="Invalid cover image.")
 
 
 async def optional_user(request: Request):
@@ -400,7 +404,7 @@ async def update_event(event_id: str, req: EventUpdate, user: dict = Depends(cur
         if f in data:
             v = data[f]
             if f == "cover_image":
-                v = await _store_cover(user["user_id"], v)
+                v = await _store_cover(user["user_id"], v, doc.get("cover_image"))
             v = v.strip() if isinstance(v, str) else v
             if f in ("title", "description") and isinstance(v, str) and v:
                 from services.ai import moderate_user_text, moderation_error
