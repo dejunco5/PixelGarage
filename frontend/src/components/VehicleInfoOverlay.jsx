@@ -331,61 +331,6 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
       </button>
 
       <div className="mx-auto max-w-3xl px-5 pb-10 pt-10 sm:px-8">
-        {/* Image (full, nothing cut off) */}
-        <div className="relative flex items-center justify-center rounded-2xl border-2 border-border bg-muted p-2">
-          <img
-            key={`${index}-${mode}`}
-            src={src}
-            alt={`${item.make} ${item.model}`}
-            data-testid="info-image"
-            className={`max-h-[62vh] w-auto max-w-full rounded-xl object-contain ${flipCls}`}
-          />
-          {mode === "sprite" && hasSprite && <SpriteVignette className="rounded-2xl" testid="info-vignette" />}
-          {hasSprite && (
-            <div className="absolute left-4 top-4">
-              <CardMediaToggle mode={mode} setMode={setMode} testid="info-toggle" />
-            </div>
-          )}
-        </div>
-
-        {item.scanned === false && !isGuest && onRecordScanned && item.original_image && (
-          <div className="mt-3"><ScanPhotoButton key={item.id} item={item} onScanned={onRecordScanned} /></div>
-        )}
-
-        {!isGuest && (item.original_image || hasSprite) && (
-          <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="info-save-row">
-            {canRender && (
-              <button
-                type="button"
-                data-testid="info-render-open-btn"
-                onClick={() => setRenderOpen(true)}
-                className="btn-pill-cozy gap-2 border-primary bg-primary px-4 py-2 text-sm text-primary-foreground hover:bg-primary/90"
-              >
-                <Wand2 className="h-4 w-4" /> Render artwork
-              </button>
-            )}
-            {hasSprite && !isGuest && (
-              <ShareSpriteButton
-                recordId={item.id}
-                make={item.make}
-                model={item.model}
-                label="Share artwork"
-                testid="info-share-btn"
-              />
-            )}
-            {!isGuest && item.original_image && (
-              <ShareImageButton
-                src={mediaUrl(item.original_image)}
-                filename={vehicleFilename(item, "photo", "jpg")}
-                label="Share photo"
-                testid="info-share-photo-btn"
-              />
-            )}
-          </div>
-        )}
-
-        {!isGuest && <FirstUseTip id="vehicle_info" {...TIPS.vehicle_info} className="mt-4" />}
-
         {/* Make / model */}
         <h1
           data-testid="info-title"
@@ -468,64 +413,63 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
           </div>
         )}
 
-        {!isGuest && (
-          <div className="mt-4" data-testid="info-visibility-section">
-            <p className="mb-2 font-fredoka text-sm font-semibold text-foreground">Who can see this vehicle</p>
-            <VisibilityPicker
-              value={item.visibility || "public"}
-              onChange={saveVisibility}
-              hints={VEHICLE_VISIBILITY_HINTS}
-              disabled={savingVis}
-              testid="info-visibility"
-            />
+        {/* Media */}
+        <div className="mt-6">
+        {/* Image (full, nothing cut off) */}
+        <div className="relative flex items-center justify-center rounded-2xl border-2 border-border bg-muted p-2">
+          <img
+            key={`${index}-${mode}`}
+            src={src}
+            alt={`${item.make} ${item.model}`}
+            data-testid="info-image"
+            className={`max-h-[62vh] w-auto max-w-full rounded-xl object-contain ${flipCls}`}
+          />
+          {mode === "sprite" && hasSprite && <SpriteVignette className="rounded-2xl" testid="info-vignette" />}
+          {hasSprite && (
+            <div className="absolute left-4 top-4">
+              <CardMediaToggle mode={mode} setMode={setMode} testid="info-toggle" />
+            </div>
+          )}
+        </div>
+
+        {item.scanned === false && !isGuest && onRecordScanned && item.original_image && (
+          <div className="mt-3"><ScanPhotoButton key={item.id} item={item} onScanned={onRecordScanned} /></div>
+        )}
+
+        {!isGuest && (item.original_image || hasSprite) && (
+          <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="info-save-row">
+            {canRender && (
+              <button
+                type="button"
+                data-testid="info-render-open-btn"
+                onClick={() => setRenderOpen(true)}
+                className="btn-pill-cozy gap-2 border-primary bg-primary px-4 py-2 text-sm text-primary-foreground hover:bg-primary/90"
+              >
+                <Wand2 className="h-4 w-4" /> Render artwork
+              </button>
+            )}
+            {hasSprite && !isGuest && (
+              <ShareSpriteButton
+                recordId={item.id}
+                make={item.make}
+                model={item.model}
+                label="Share artwork"
+                testid="info-share-btn"
+              />
+            )}
+            {!isGuest && item.original_image && (
+              <ShareImageButton
+                src={mediaUrl(item.original_image)}
+                filename={vehicleFilename(item, "photo", "jpg")}
+                label="Share photo"
+                testid="info-share-photo-btn"
+              />
+            )}
           </div>
         )}
 
-        {/* Owned toggle + View on map */}
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button
-            data-testid="info-owned-toggle"
-            onClick={toggleOwned}
-            disabled={savingOwned || isGuest}
-            title={isGuest ? "Available after signing up" : undefined}
-            className={`btn-toggle-cozy gap-2 px-4 py-2 text-sm disabled:pointer-events-none disabled:opacity-50${item.owned ? " is-on" : ""}`}
-          >
-            {savingOwned ? <Loader2 className="h-4 w-4 animate-spin" /> : <Key className="h-4 w-4" />}
-            {item.owned ? "Owned" : "Mark as owned"}
-          </button>
-          {item.lat != null && item.lng != null && (
-            <button
-              data-testid="info-view-map"
-              onClick={() => {
-                closeNow();
-                navigate(`/map?lat=${item.lat}&lng=${item.lng}&id=${item.id}`);
-              }}
-              className="btn-pill-cozy gap-2 px-4 py-2 text-sm"
-            >
-              <MapPin className="h-4 w-4 text-primary" /> View on map
-            </button>
-          )}
-          {!isGuest && onDelete && (
-            <button
-              data-testid="info-delete-btn"
-              onClick={async () => {
-                const ok = await confirm({
-                  title: "Remove this vehicle?",
-                  description: `${item.make} ${item.model} will be removed from your garage. This can't be undone.`,
-                  confirmText: "Remove",
-                });
-                if (ok) {
-                  onDelete(item.id);
-                  closeNow();
-                }
-              }}
-              title="Remove from garage"
-              aria-label="Remove from garage"
-              className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-destructive hover:text-destructive-foreground active:translate-y-1 active:border-b-2"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
-          )}
+        {!isGuest && <FirstUseTip id="vehicle_info" {...TIPS.vehicle_info} className="mt-4" />}
+
         </div>
 
         {isGuest && (
@@ -788,6 +732,70 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
             </div>
           </div>
         )}
+
+        {/* Your controls (owner only) — same place on every info page */}
+        <section data-testid="info-controls" className="mt-8 border-t-2 border-dashed border-border pt-6">
+        {!isGuest && (
+          <div className="mt-4" data-testid="info-visibility-section">
+            <p className="mb-2 font-fredoka text-sm font-semibold text-foreground">Who can see this vehicle</p>
+            <VisibilityPicker
+              value={item.visibility || "public"}
+              onChange={saveVisibility}
+              hints={VEHICLE_VISIBILITY_HINTS}
+              disabled={savingVis}
+              testid="info-visibility"
+            />
+          </div>
+        )}
+
+        {/* Owned toggle + View on map */}
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button
+            data-testid="info-owned-toggle"
+            onClick={toggleOwned}
+            disabled={savingOwned || isGuest}
+            title={isGuest ? "Available after signing up" : undefined}
+            className={`btn-toggle-cozy gap-2 px-4 py-2 text-sm disabled:pointer-events-none disabled:opacity-50${item.owned ? " is-on" : ""}`}
+          >
+            {savingOwned ? <Loader2 className="h-4 w-4 animate-spin" /> : <Key className="h-4 w-4" />}
+            {item.owned ? "Owned" : "Mark as owned"}
+          </button>
+          {item.lat != null && item.lng != null && (
+            <button
+              data-testid="info-view-map"
+              onClick={() => {
+                closeNow();
+                navigate(`/map?lat=${item.lat}&lng=${item.lng}&id=${item.id}`);
+              }}
+              className="btn-pill-cozy gap-2 px-4 py-2 text-sm"
+            >
+              <MapPin className="h-4 w-4 text-primary" /> View on map
+            </button>
+          )}
+          {!isGuest && onDelete && (
+            <button
+              data-testid="info-delete-btn"
+              onClick={async () => {
+                const ok = await confirm({
+                  title: "Remove this vehicle?",
+                  description: `${item.make} ${item.model} will be removed from your garage. This can't be undone.`,
+                  confirmText: "Remove",
+                });
+                if (ok) {
+                  onDelete(item.id);
+                  closeNow();
+                }
+              }}
+              title="Remove from garage"
+              aria-label="Remove from garage"
+              className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-destructive hover:text-destructive-foreground active:translate-y-1 active:border-b-2"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
+        </section>
 
         <div className="h-6" />
       </div>

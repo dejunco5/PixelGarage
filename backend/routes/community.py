@@ -100,6 +100,14 @@ _FEED_SORTS = {
 }
 
 
+async def _flag_encyclopedia(docs):
+    """has_encyclopedia: an encyclopedia entry exists for the card's make + model."""
+    keys = {f"{d.get('make')}|{d.get('model')}".lower() for d in docs}
+    have = set(await db.vehicle_info.distinct("make_model_key", {"make_model_key": {"$in": list(keys)}})) if keys else set()
+    for d in docs:
+        d["has_encyclopedia"] = f"{d.get('make')}|{d.get('model')}".lower() in have
+
+
 @router.get("/feed")
 async def get_feed(
     limit: int = 30,
@@ -201,6 +209,7 @@ async def get_feed(
         d.setdefault("lng", None)
         d.setdefault("location_precision", None)
     await attach("vehicle", docs, user.get("user_id"))
+    await _flag_encyclopedia(docs)
     await attach_live_frames(docs)
     return docs
 

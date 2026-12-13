@@ -144,6 +144,8 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
       tabIndex={0}
       onClick={handleFlip}
       onKeyDown={(e) => {
+        // Only the card itself flips; Enter/Space on its buttons (image, reactions, links) work normally.
+        if (e.target !== e.currentTarget) return;
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
           handleFlip();
@@ -226,8 +228,7 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
         {/* BACK */}
         <div className="card-cozy absolute inset-0 flex flex-col gap-3 overflow-y-auto p-4 [backface-visibility:hidden] [transform:rotateY(180deg)]">
           <div className="flex items-center justify-between gap-2">
-            <CardCredit userId={item.user_id} name={item.user_name} picture={item.user_picture}
-              frame={item.user_avatar_frame} label="Spotted by" testid={`feed-driver-${item.id}`} />
+            <span className="font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">Spotted</span>
             <RelativeDate
               iso={item.spotted_at || item.created_at}
               testid={`feed-date-rel-${item.id}`}
@@ -268,10 +269,10 @@ export default function FeedCard({ item, hint = false, spotlight, onSpotlightNav
                 <MapPin className="h-3.5 w-3.5" /> View on map
               </button>
             )}
-            <button data-testid={`feed-encyclopedia-${item.id}`} className="btn-pill-cozy gap-1.5 px-3 py-1.5 text-xs"
+            {item.has_encyclopedia && <button data-testid={`feed-encyclopedia-${item.id}`} className="btn-pill-cozy gap-1.5 px-3 py-1.5 text-xs"
               onClick={(e) => { e.stopPropagation(); navigate(`/encyclopedia/model/${encodeURIComponent(`${item.make}|${item.model}`.toLowerCase())}`); }}>
               <BookOpen className="h-3.5 w-3.5" /> Encyclopedia entry
-            </button>
+            </button>}
             {canReport && (
               <button
                 data-testid={`feed-report-${item.id}`}

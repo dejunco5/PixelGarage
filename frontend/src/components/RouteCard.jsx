@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Route as RouteIcon, Clock, CalendarDays, Car, Globe, Lock, EyeOff, MapPinned, Trash2,
+  Car, Lock, MapPinned, Trash2,
 } from "lucide-react";
 import RoutePreview from "@/components/RoutePreview";
 import ReactionBar from "@/components/ReactionBar";
@@ -49,29 +49,6 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
       {/* Minimap */}
       <div className="relative h-36 w-full overflow-hidden bg-muted">
         <RoutePreview path={r.path} className="h-full w-full" />
-        {isPublic && r.path?.[0] && (
-          <button
-            data-testid={`route-view-map-${r.id}`}
-            title="View on map"
-            onClick={(e) => {
-              e.stopPropagation();
-              navigate(`/map?lat=${r.path[0].lat}&lng=${r.path[0].lng}&rid=${r.id}`);
-            }}
-            className="absolute left-2 top-2 z-[500] flex h-7 w-7 items-center justify-center rounded-full border-2 border-border bg-card text-primary transition-transform hover:bg-muted active:scale-95"
-          >
-            <MapPinned className="h-3.5 w-3.5" />
-          </button>
-        )}
-        <span
-          className={`absolute right-2 top-2 z-[500] flex items-center gap-1 rounded-full border-2 px-2 py-0.5 font-fredoka text-[11px] font-semibold ${
-            isPublic
-              ? "border-primary/40 bg-primary/10 text-primary"
-              : "border-border bg-card text-muted-foreground"
-          }`}
-        >
-          {isPublic ? <Globe className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
-          {isPublic ? "Public" : "Private"}
-        </span>
       </div>
 
       {/* Details */}
@@ -98,40 +75,35 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
           )}
         </div>
 
-        <div className="flex flex-col gap-1.5 font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
-          <span className="flex items-center gap-2">
-            <RouteIcon className="h-3.5 w-3.5 text-primary" />
-            <span className="text-foreground">{formatDistance(r.distance_km)}</span>
-            {r.duration_sec != null && (
-              <>
-                <Clock className="h-3.5 w-3.5" /> {formatDuration(r.duration_sec)}
-              </>
-            )}
-          </span>
-          <span className="flex items-center gap-2">
-            <CalendarDays className="h-3.5 w-3.5" />
-            <RelativeDate
-              iso={r.driven_at || r.created_at}
-              dateOnly
-              testid={`route-date-${r.id}`}
-              className="hover:text-foreground"
-            />
-          </span>
-          {r.weather?.temp_c != null && (
-            <span className="flex items-center gap-2">
-              <WeatherIcon className="h-3.5 w-3.5" /> {formatTemp(r.weather.temp_c)}
-              {r.weather.label && <span className="normal-case">· {r.weather.label}</span>}
-            </span>
+        <p className="flex flex-wrap items-center gap-x-1.5 font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground" data-testid={`route-summary-${r.id}`}>
+          <span className="text-foreground">{formatDistance(r.distance_km)}</span>
+          {r.duration_sec != null && <span>· {formatDuration(r.duration_sec)}</span>}
+          <span>·</span>
+          <RelativeDate iso={r.driven_at || r.created_at} dateOnly testid={`route-date-${r.id}`} className="hover:text-foreground" />
+        </p>
+
+        <div className="flex flex-wrap items-center gap-1.5" data-testid={`route-pills-${r.id}`}>
+          {!isPublic && (
+            <span className="chip !py-0.5 text-xs" data-testid={`route-private-${r.id}`}><Lock className="h-3 w-3" /> Private</span>
           )}
           {r.vehicle && (
-            <span className="flex items-center gap-2">
-              <Car className="h-3.5 w-3.5" />
-              <span className="normal-case">{r.vehicle.make} {r.vehicle.model}</span>
-            </span>
+            <span className="chip !py-0.5 text-xs normal-case"><Car className="h-3 w-3" /> {r.vehicle.make} {r.vehicle.model}</span>
+          )}
+          {r.weather?.temp_c != null && (
+            <span className="chip !py-0.5 text-xs"><WeatherIcon className="h-3 w-3" /> {formatTemp(r.weather.temp_c)}</span>
+          )}
+          {isPublic && r.path?.[0] && (
+            <button
+              data-testid={`route-view-map-${r.id}`}
+              onClick={(e) => { e.stopPropagation(); navigate(`/map?lat=${r.path[0].lat}&lng=${r.path[0].lng}&rid=${r.id}`); }}
+              className="chip !py-0.5 text-xs text-primary hover:bg-muted"
+            >
+              <MapPinned className="h-3 w-3" /> Map
+            </button>
           )}
         </div>
 
-        {r.tags?.length > 0 && <RouteTagChips tags={r.tags} className="mt-0.5" />}
+        {r.tags?.length > 0 && <RouteTagChips tags={r.tags} />}
 
         {(showDriver || showReactions) && (
           <div className="mt-auto flex items-center justify-between gap-2 border-t-2 border-dashed border-border pt-2">

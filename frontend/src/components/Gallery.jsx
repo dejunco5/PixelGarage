@@ -7,7 +7,6 @@ import SpotlightPills from "@/components/SpotlightPills";
 import RarityBadge from "@/components/RarityBadge";
 import ScannedTag from "@/components/ScannedTag";
 import KindPills from "@/components/KindPills";
-import ArtStyleTag from "@/components/ArtStyleTag";
 import { tierFromScore } from "@/lib/rarity";
 import RelativeDate from "@/components/RelativeDate";
 import { useSettings } from "@/context/SettingsContext";
@@ -75,11 +74,10 @@ function GalleryCard({ item, onDelete, onOpen, hint = false, spotlight }) {
           </p>
           <p className="font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">{typeLine(item) || "—"}</p>
         </div>
-        {(rarity || item.art_style || item.is_toy || item.is_fictional || item.owned || isPrivate || spotlight?.rarest || spotlight?.top_liked) && (
+        {(rarity || item.is_toy || item.is_fictional || item.owned || isPrivate || spotlight?.rarest || spotlight?.top_liked) && (
           <div className="flex flex-wrap items-center gap-1.5" data-testid={`gallery-pills-${item.id}`}>
             {rarity && <RarityBadge rarity={rarity} size="sm" testid={`gallery-rarity-${item.id}`} />}
             <KindPills item={item} testid={`gallery-kind-${item.id}`} />
-            <ArtStyleTag item={item} testid={`gallery-style-${item.id}`} />
             {item.owned && (
               <span data-testid={`owned-chip-${item.id}`}
                 className="flex shrink-0 items-center gap-1 rounded-full border-2 border-primary/50 bg-primary px-2 py-0.5 font-fredoka text-[10px] font-bold uppercase tracking-wide text-primary-foreground">
