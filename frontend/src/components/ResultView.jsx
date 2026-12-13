@@ -276,14 +276,13 @@ export default function ResultView({
         )}
 
         {result.sprite_image && !demo && result.id && (
-          <div className="mt-3 flex flex-wrap items-center gap-5">
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             <ShareSpriteButton
               recordId={result.id}
               make={result.make}
               model={result.model}
               label="Share artwork"
               testid="share-sprite-btn"
-              className="flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70"
             />
             {result.original_image && (
               <ShareImageButton

@@ -14,6 +14,7 @@ import SearchBox from "@/components/SearchBox";
 import FilterSortMenu from "@/components/FilterSortMenu";
 import { FILTER_STYLES, styleCount } from "@/components/StylePicker";
 import { raritySections } from "@/lib/rarityFilter";
+import { SHARE_BTN } from "@/lib/shareButton";
 import ActiveFilterChips from "@/components/ActiveFilterChips";
 import CategoryToggle from "@/components/CategoryToggle";
 import PageHeader from "@/components/PageHeader";
@@ -464,7 +465,7 @@ export default function GaragePage() {
               type="button"
               data-testid="share-garage-btn"
               onClick={() => setShareOpen(true)}
-              className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-sm"
+              className={SHARE_BTN}
             >
               <Share2 className="h-4 w-4" /> <span className="hidden sm:inline">Share garage</span>
             </button>

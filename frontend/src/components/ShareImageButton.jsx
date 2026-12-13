@@ -1,3 +1,4 @@
+import { SHARE_BTN } from "@/lib/shareButton";
 import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
 import { Share2, Download, Loader2 } from "lucide-react";
@@ -13,7 +14,7 @@ export default function ShareImageButton({
   name = "my vehicle",
   label = "Share",
   testid = "share-image-btn",
-  className = "flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70",
+  className = SHARE_BTN,
   iconClassName = "h-4 w-4",
 }) {
   const [busy, setBusy] = useState(false);

@@ -344,9 +344,9 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
                 type="button"
                 data-testid="info-render-open-btn"
                 onClick={() => setRenderOpen(true)}
-                className="btn-pill-cozy gap-1.5 border-primary bg-primary px-3 py-1.5 text-xs text-primary-foreground hover:bg-primary/90"
+                className="btn-pill-cozy gap-2 border-primary bg-primary px-4 py-2 text-sm text-primary-foreground hover:bg-primary/90"
               >
-                <Wand2 className="h-3.5 w-3.5" /> Render artwork
+                <Wand2 className="h-4 w-4" /> Render artwork
               </button>
             )}
             {hasSprite && !isGuest && (
@@ -356,8 +356,6 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
                 model={item.model}
                 label="Share artwork"
                 testid="info-share-btn"
-                iconClassName="h-3.5 w-3.5"
-                className="btn-pill-cozy gap-1.5 px-3 py-1.5 text-xs"
               />
             )}
             {!isGuest && item.original_image && (
@@ -367,8 +365,6 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
                 name={`${item.make} ${item.model}`.trim() || "my vehicle"}
                 label="Share photo"
                 testid="info-share-photo-btn"
-                iconClassName="h-3.5 w-3.5"
-                className="btn-pill-cozy gap-1.5 px-3 py-1.5 text-xs"
               />
             )}
           </div>

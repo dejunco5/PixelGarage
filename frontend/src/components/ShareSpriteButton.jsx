@@ -1,3 +1,4 @@
+import { SHARE_BTN } from "@/lib/shareButton";
 import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
 import { Share2, Download, Loader2 } from "lucide-react";
@@ -30,7 +31,7 @@ async function tryNativeImageShare(polaroidUrl, name) {
 // sheet (with the image file) on mobile, the unified share menu on desktop.
 export function ShareSpriteButton({
   recordId, make, model,
-  className = "flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70",
+  className = SHARE_BTN,
   label = "Share artwork",
   iconClassName = "h-4 w-4",
   testid = "share-sprite-btn",

@@ -15,6 +15,7 @@ import { useAuth } from "@/context/AuthContext";
 import { getNewBadgeIds, clearNewBadgeIds } from "@/lib/badges";
 import { formatDistance } from "@/lib/routeUtils";
 import { caughtTypeCount, VEHICLE_TYPE_COUNT } from "@/lib/vehicleTypes";
+import { SHARE_BTN } from "@/lib/shareButton";
 
 function StatTile({ icon: Icon, label, value, onClick, testid, badgeCount = 0, hero = false }) {
   const Wrapper = onClick ? "button" : "div";
@@ -164,7 +165,7 @@ export default function ProfilePage() {
             url={`${window.location.origin}/u/${user.user_id}`}
             title={`${user.name} · Art Garage`}
             text="Check out my garage on Art Garage!"
-            className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-sm"
+            className={SHARE_BTN}
           />
         </div>
       )}

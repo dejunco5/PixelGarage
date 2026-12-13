@@ -301,7 +301,6 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
                   name="photo"
                   label="Share photo"
                   testid="share-photo-btn"
-                  className="flex items-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-3 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
                 />
               </div>
             )}
