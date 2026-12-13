@@ -3525,3 +3525,4 @@ Mirrored the scan progress screen for the render flow, with steps that show/hide
 - 2026-12-13: Render results — Collect button now theme secondary colour (btn-secondary-cozy), matching scan results.
 - 2026-12-13: Render results — Collect switched to primary colour (btn-primary-cozy), owner choice: it's the main action there.
 - 2026-12-13: Unified share buttons — Share artwork / Share photo (scan capture, scan results, render results, garage info screen), Share garage and Share my profile all use SHARE_BTN (lib/shareButton.js: btn-pill-cozy gap-2 px-4 py-2 text-sm); default in ShareSpriteButton/ShareImageButton. Info-screen Render artwork pill resized to match its row.
+- 2026-12-13: Render results — share buttons row centred to match the other buttons.

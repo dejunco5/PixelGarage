@@ -145,7 +145,7 @@ export default function RenderStep({
               />
             )}
 
-            {!draft && <div className="mt-3 flex flex-wrap items-center gap-2">
+            {!draft && <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
               <ShareSpriteButton
                 recordId={result.id}
                 make={result.make}
