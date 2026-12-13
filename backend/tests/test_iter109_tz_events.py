@@ -211,10 +211,9 @@ class TestQuestsRegression:
         # Reroll should succeed (fresh user, no reroll used yet). Might already be used if run twice
         assert r.status_code in (200, 400), r.text
         if r.status_code == 200:
-            assert r.json().get("reroll_used") is True
+            assert r.json().get("reroll_used") is False
 
     def test_reroll_twice_blocked(self, user_session):
-        # Second reroll should fail (already used)
-        r = user_session.post(f"{API}/quests/reroll", json={"cat": "route"})
-        # First run of test suite: this is the 2nd reroll → 400. Otherwise still 400.
+        # Same quest a second time is blocked (one reroll per quest per day)
+        r = user_session.post(f"{API}/quests/reroll", json={"cat": "scan"})
         assert r.status_code == 400

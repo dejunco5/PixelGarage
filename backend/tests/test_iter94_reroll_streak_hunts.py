@@ -131,28 +131,27 @@ class TestRerollEndpoint:
                                     json={"cat": "scan"})
         assert r.status_code == 200, r.text
         body = r.json()
-        assert body["reroll_used"] is True
+        assert body["reroll_used"] is False  # route quest still has its own reroll
         assert "date" in body
         assert len(body["quests"]) == 2
         scan_after = next(q for q in body["quests"] if q["cat"] == "scan")
         assert scan_after["id"] != scan_before["id"]
 
-        # GET should now reflect reroll_used=True and the new quest text.
         r2 = fresh_user_client.get(f"{BASE_URL}/api/quests/today")
         assert r2.status_code == 200
-        assert r2.json()["reroll_used"] is True
         scan_final = next(q for q in r2.json()["quests"] if q["cat"] == "scan")
         assert scan_final["id"] == scan_after["id"]
 
-    def test_reroll_second_time_400_used(self, fresh_user_client):
+    def test_reroll_once_per_quest(self, fresh_user_client):
         self._reset_state(fresh_user_client)
-        r1 = fresh_user_client.post(f"{BASE_URL}/api/quests/reroll",
-                                     json={"cat": "route"})
+        r1 = fresh_user_client.post(f"{BASE_URL}/api/quests/reroll", json={"cat": "route"})
         assert r1.status_code == 200
-        r2 = fresh_user_client.post(f"{BASE_URL}/api/quests/reroll",
-                                     json={"cat": "scan"})
-        assert r2.status_code == 400
-        assert "already" in r2.json()["detail"].lower()
+        again = fresh_user_client.post(f"{BASE_URL}/api/quests/reroll", json={"cat": "route"})
+        assert again.status_code == 400
+        assert "already" in again.json()["detail"].lower()
+        r2 = fresh_user_client.post(f"{BASE_URL}/api/quests/reroll", json={"cat": "scan"})
+        assert r2.status_code == 200
+        assert r2.json()["reroll_used"] is True
 
     def test_reroll_bad_cat_400(self, fresh_user_client):
         self._reset_state(fresh_user_client)

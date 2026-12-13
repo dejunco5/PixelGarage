@@ -310,26 +310,26 @@ async def evaluate_quests(user, cat, obj):
 
 
 async def reroll_quest(user, cat):
-    """Swap today's `cat` quest for a fresh one. One reroll per day; a completed
-    quest can't be rerolled. Returns the hydrated quest list + reroll_used."""
+    """Swap today's `cat` quest for a fresh one. One reroll per quest per day; a completed
+    quest can't be rerolled. Returns the hydrated quest list + reroll_used (all used)."""
     if user.get("is_guest"):
         return {"error": "guest"}
     if cat not in ("scan", "route"):
         return {"error": "bad_cat"}
     fresh, _ = await ensure_today(user)
     state = fresh.get("quest_state")
-    if state.get("reroll_used"):
-        return {"error": "used"}
     quests = state["quests"]
     idx = next((i for i, q in enumerate(quests) if q.get("cat") == cat), None)
     if idx is None:
         return {"error": "no_quest"}
+    if quests[idx].get("rerolled"):
+        return {"error": "used"}
     if quests[idx].get("done"):
         return {"error": "done"}
     pool = SCAN_QUESTS if cat == "scan" else ROUTE_QUESTS
     seed = f"{user['user_id']}:{state['date']}:reroll:{cat}"
     newq = _pick(pool, seed, quests[idx]["id"])
-    quests[idx] = {**newq, "cat": cat, "done": False}
-    state["reroll_used"] = True
+    quests[idx] = {**newq, "cat": cat, "done": False, "rerolled": True}
+    state["reroll_used"] = all(q.get("rerolled") for q in quests)
     await db.users.update_one({"user_id": user["user_id"]}, {"$set": {"quest_state": state}})
-    return {"quests": _hydrate(quests), "reroll_used": True, "date": state["date"]}
+    return {"quests": _hydrate(quests), "reroll_used": state["reroll_used"], "date": state["date"]}

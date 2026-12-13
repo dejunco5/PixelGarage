@@ -40,7 +40,7 @@ function QuestRow({ quest, interactive, onReroll, canReroll, rerolling }) {
   const to = quest.cat === "scan" ? "/capture" : "/routes/new";
   const a = ACCENT[quest.cat] || ACCENT.scan;
   const Wrapper = interactive ? "button" : "div";
-  const showReroll = interactive && onReroll && canReroll && !done;
+  const showReroll = interactive && onReroll && canReroll && !done && !quest.rerolled;
   return (
     <div className="flex items-center gap-2">
       <Wrapper
@@ -78,7 +78,7 @@ function QuestRow({ quest, interactive, onReroll, canReroll, rerolling }) {
           data-testid={`quest-reroll-${quest.cat}`}
           onClick={onReroll}
           disabled={rerolling}
-          title="Swap this quest — one reroll per day"
+          title="Swap this quest (once per day)"
           aria-label="Reroll this quest"
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-b-4 border-border bg-card text-muted-foreground transition-transform duration-150 hover:-translate-y-0.5 hover:text-primary active:translate-y-0.5 active:border-b-2 disabled:opacity-50"
         >
@@ -128,9 +128,9 @@ export default function DailyQuests({ className = "", only }) {
   const single = quests.length === 1;
   const allDone = quests.length > 0 && quests.every((q) => q.done);
   const streak = data?.streak?.count || 0;
-  const rerollUsed = !!data?.reroll_used;
-  const canReroll = !only && !rerollUsed && !rerolling;
+  const canReroll = !only && !rerolling;
   const hasRerollable = !only && quests.some((q) => !q.done);
+  const rerollUsed = quests.filter((q) => !q.done).every((q) => q.rerolled);
 
   const footer = allDone
     ? single
@@ -190,8 +190,8 @@ export default function DailyQuests({ className = "", only }) {
             {hasRerollable && (
               <p data-testid="quest-reroll-hint" className="font-nunito text-[11px] leading-snug text-muted-foreground">
                 {rerollUsed
-                  ? "You've used today's reroll — a fresh set drops tomorrow."
-                  : "Stuck on a quest? Tap the swap icon to reroll one (once a day)."}
+                  ? "You've used today's rerolls. A fresh set drops tomorrow."
+                  : "Stuck on a quest? Tap the swap icon to reroll it (once per quest each day)."}
               </p>
             )}
             <p data-testid="quest-footer" className="font-nunito text-[11px] leading-snug text-muted-foreground">

@@ -44,7 +44,7 @@ async def quests_reroll(req: RerollRequest, user: dict = Depends(current_user)):
         msgs = {
             "guest": "Sign up to reroll your quests.",
             "bad_cat": "Invalid quest category.",
-            "used": "You've already used today's reroll.",
+            "used": "You've already rerolled this quest today.",
             "no_quest": "No quest to reroll.",
             "done": "You can't reroll a completed quest.",
         }
