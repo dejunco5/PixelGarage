@@ -256,7 +256,12 @@ export default function ScanPage() {
     // Persist any detail corrections to the draft record first so the render
     // reflects them, then advance to the render step.
     if (!user?.is_guest && result?.id && Object.keys(detailEdits).length) {
-      try { await api.patch(`/garage/${result.id}/details`, detailEdits); } catch { /* non-blocking */ }
+      try {
+        const { data } = await api.patch(`/garage/${result.id}/details`, detailEdits);
+        const { status: _s, ...saved } = data || {};
+        setResult((r) => (r ? { ...r, ...saved } : r)); // e.g. the re-rated rarity
+        setDetailEdits({});
+      } catch { /* non-blocking */ }
     }
     setResultStep("render");
     window.scrollTo({ top: 0, behavior: "smooth" });

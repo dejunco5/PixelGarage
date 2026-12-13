@@ -449,7 +449,7 @@ export default function ResultView({
                     </button>
                   );
                 })}
-                <span className="font-nunito text-xs text-muted-foreground">Changing these clears the rarity, since it was judged for the other kind.</span>
+                <span className="font-nunito text-xs text-muted-foreground">Changing these re-rates the rarity with AI when you continue.</span>
               </div>
             </div>
           )}

@@ -1,4 +1,5 @@
 from typing import List, Optional
+import logging
 import re
 import base64
 import uuid
@@ -61,6 +62,7 @@ def _search_filter(q: str):
 @router.post("/garage/{record_id}/collect")
 async def collect_record(
     record_id: str,
+    request: Request,
     req: Optional[CollectRequest] = None,
     user: dict = Depends(current_user),
 ):
@@ -84,6 +86,12 @@ async def collect_record(
             k: getattr(req, k).strip() for k in ("make", "model", "year", "color", "trim")
             if getattr(req, k, None) and getattr(req, k).strip()
         })
+
+    # Type / toy / fictional corrections (re-rated while the photo is still on the record).
+    kind_edits = await _type_and_kind_edits(req, doc, user, request) if req and not doc.get("collected") else {}
+    if kind_edits:
+        await db.car_records.update_one({"id": record_id, "user_id": user["user_id"]}, {"$set": kind_edits})
+        doc.update(kind_edits)
 
     owned = bool(req.owned) if req else False
     was_collected = bool(doc.get("collected"))
@@ -422,6 +430,52 @@ async def garage_shareable(user: dict = Depends(current_user)):
 
 
 @router.get("/garage/{record_id}/blurb")
+async def _record_image_b64(doc) -> Optional[str]:
+    """The record's photo as plain base64 (data URL or stored object), or None."""
+    img = doc.get("original_image") or ""
+    if img.startswith("data:") or (img and not img.startswith("http")):
+        return strip_data_url(img)
+    if img.startswith("http"):
+        # SSRF-hardened: public host only, IP-pinned, no redirects (see storage).
+        res = await fetch_remote_image(img, timeout=15)
+        if res:
+            return base64.b64encode(res[0]).decode("utf-8")
+    return None
+
+
+async def _rerate(rec, user, request) -> dict:
+    """AI re-rating on the member's own key after a toy/fictional change; cleared if it can't run."""
+    from services.ai import downscale_for_llm, moderate_user_text, rate_rarity
+    cleared = {"rarity_score": None, "rarity_reason": None}
+    key = decrypt_user_key(user)
+    b64 = await _record_image_b64(rec) if key else None
+    if not b64:
+        return cleared
+    try:
+        await enforce_ai_rate(user["user_id"], request)
+        out = await rate_rarity(await asyncio.to_thread(downscale_for_llm, b64), rec, key)
+    except Exception as e:  # noqa: BLE001 — a failed re-rate must never block saving
+        logging.getLogger("garage").warning("rarity re-rate failed for %s: %s", rec.get("id"), e)
+        return cleared
+    if out["rarity_reason"] and not (await moderate_user_text(out["rarity_reason"], ""))[0]:
+        out["rarity_reason"] = None
+    return out
+
+
+async def _type_and_kind_edits(req, doc, user, request) -> dict:
+    """Result-screen type + toy/fictional corrections; changing a label re-rates the rarity."""
+    edits = {}
+    if getattr(req, "vehicle_type", None):
+        edits["vehicle_type"] = normalize_vehicle_type(req.vehicle_type)
+    for f in ("is_toy", "is_fictional"):
+        val = getattr(req, f, None)
+        if val is not None and val != bool(doc.get(f)):
+            edits[f] = val
+    if "is_toy" in edits or "is_fictional" in edits:
+        edits.update(await _rerate({**doc, **edits}, user, request))
+    return edits
+
+
 async def vehicle_blurb(record_id: str, request: Request, user: dict = Depends(current_user)):
     """Lazily generate (and cache) a short paragraph about THIS specific vehicle,
     from its scanned photo. Independent of the /vehicle-info summary."""
@@ -436,15 +490,7 @@ async def vehicle_blurb(record_id: str, request: Request, user: dict = Depends(c
     if user.get("is_guest"):
         return {"blurb": ""}
 
-    img = doc.get("original_image") or ""
-    clean_b64 = None
-    if img.startswith("data:") or (img and not img.startswith("http")):
-        clean_b64 = strip_data_url(img)
-    elif img.startswith("http"):
-        # SSRF-hardened: public host only, IP-pinned, no redirects (see storage).
-        res = await fetch_remote_image(img, timeout=15)
-        if res:
-            clean_b64 = base64.b64encode(res[0]).decode("utf-8")
+    clean_b64 = await _record_image_b64(doc)
     if not clean_b64:
         return {"blurb": ""}
 
@@ -702,11 +748,11 @@ async def cancel_sprite(record_id: str, user: dict = Depends(current_user)):
 
 
 @router.patch("/garage/{record_id}/details")
-async def update_details(record_id: str, req: DetailsUpdate, user: dict = Depends(current_user)):
+async def update_details(record_id: str, req: DetailsUpdate, request: Request, user: dict = Depends(current_user)):
     """Persist quick make/model/year/colour/trim corrections to an UNCOLLECTED
     spot — used in the two-step flow so the art render reflects the fixes."""
     doc = await db.car_records.find_one(
-        {"id": record_id, "user_id": user["user_id"]}, {"_id": 0, "collected": 1, "is_toy": 1, "is_fictional": 1}
+        {"id": record_id, "user_id": user["user_id"]}, {"_id": 0}
     )
     if not doc:
         raise HTTPException(status_code=404, detail="Record not found")
@@ -724,14 +770,7 @@ async def update_details(record_id: str, req: DetailsUpdate, user: dict = Depend
     if req.trim is not None:
         edits["trim"] = req.trim.strip()[:60] or None
     await _moderate_detail_edits(edits)
-    if req.vehicle_type:
-        edits["vehicle_type"] = normalize_vehicle_type(req.vehicle_type)
-    for f in ("is_toy", "is_fictional"):
-        val = getattr(req, f)
-        if val is not None and val != bool(doc.get(f)):
-            edits[f] = val
-            # The AI judged rarity for the other kind (toy vs real), so it no longer applies.
-            edits["rarity_score"] = edits["rarity_reason"] = None
+    edits.update(await _type_and_kind_edits(req, {**doc, **edits}, user, request))
     if edits:
         await db.car_records.update_one(
             {"id": record_id, "user_id": user["user_id"]}, {"$set": edits}

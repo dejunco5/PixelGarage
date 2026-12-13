@@ -247,6 +247,9 @@ class CollectRequest(BaseModel):
     year: Optional[str] = Field(default=None, max_length=12)
     color: Optional[str] = Field(default=None, max_length=40)
     trim: Optional[str] = Field(default=None, max_length=60)
+    vehicle_type: Optional[str] = Field(default=None, max_length=40)
+    is_toy: Optional[bool] = None
+    is_fictional: Optional[bool] = None
 
 
 class DetailsUpdate(BaseModel):

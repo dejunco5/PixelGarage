@@ -329,6 +329,42 @@ async def recognize_car(image_b64: str, api_key: Optional[str] = None) -> dict:
     return data
 
 
+async def rate_rarity(image_b64: str, rec: dict, api_key: str) -> dict:
+    """Re-rate one vehicle's rarity after a member changes its toy / fictional labels.
+    Returns {"rarity_score", "rarity_reason"}; raises on AI failure (caller clears instead)."""
+    name = " ".join(str(rec.get(k) or "") for k in ("year", "make", "model", "trim")).strip()
+    if rec.get("is_toy"):
+        subject = (f"a TOY / diecast / scale model depicting {name}"
+                   + (" (a fictional vehicle from a film, TV show, game or comic)" if rec.get("is_fictional") else "")
+                   + ". Score the TOY ITSELF as a collectible, NOT the vehicle it depicts — weigh maker and line, "
+                   "chase/limited pieces (e.g. Hot Wheels Treasure Hunt / Super Treasure Hunt, Redline-era "
+                   "originals, convention exclusives), age and packaging; an ordinary current mainline casting is "
+                   "Common")
+    elif rec.get("is_fictional"):
+        subject = (f"a physical FICTIONAL vehicle from a film, TV show, game or comic: {name}. Score the physical "
+                   "object — a screen-used original is near one-of-a-kind; a fan-built replica is far less rare")
+    else:
+        subject = (f"a real, full-size {name}. Score how rare and collectible this make/model/generation is in "
+                   "the real world — production scarcity, exclusivity, enthusiast desirability and collector value")
+    prompt = (
+        f"The photo shows {subject}. Respond ONLY with JSON {{\"rarity_score\": integer 0-100, "
+        "\"rarity_reason\": one short phrase of at most 12 words}}. Scale: 0-23 ordinary; 24-41 slightly "
+        "uncommon; 42-61 genuinely rare or sought-after; 62-81 clearly collectible; 82-94 very rare or "
+        "limited; 95-100 ultra-rare grail or near one-of-a-kind."
+    )
+    async with _AI_SEMAPHORE.slot():
+        resp = await generate_text(
+            model_google=GOOGLE_VISION_MODEL, system="You are an expert vehicle and toy collectibles appraiser.",
+            prompt=prompt, images=[(image_b64, "image/jpeg")], temperature=0.2, json_mode=True, api_key=api_key,
+        )
+    data = extract_json(resp if isinstance(resp, str) else str(resp)) or {}
+    from services.rarity import coerce_score
+    score = coerce_score(data.get("rarity_score"))
+    if score is None:
+        raise ValueError("no rarity score in AI reply")
+    return {"rarity_score": score, "rarity_reason": (str(data.get("rarity_reason") or "").strip()[:120] or None)}
+
+
 def sanitize_plate_boxes(raw) -> list:
     """Normalize the model's plate_boxes into a list of (x0,y0,x1,y1) tuples in
     0..1. Accepts Gemini's native box_2d = [ymin, xmin, ymax, xmax] on a 0-1000
