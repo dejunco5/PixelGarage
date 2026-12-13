@@ -918,6 +918,11 @@ Only remaining item: PUSH NOTIFICATIONS — requires Firebase google-services.js
 ## Comments (2026-12)
 Flat comments on Community vehicles, routes, events and event photos; @mentions, host updates, hearts, reports, blocking, badges and weekly Community activity. Heart is the only reaction.
 
-- Community vehicles open the shared VehicleInfoOverlay via `components/CommunityVehicleInfo.jsx` (no flip-card back). Vehicle notes follow vehicle visibility (moderated); legacy owner-only notes live in `vehicle_private_notes` until re-saved (`GET /api/garage/{id}/legacy-note`). Vehicle comments appear on the info page in Community and Garage.
+## Vehicle Info in Community (2026-12-14) — current behaviour (supersedes older flip-card, owner-private-notes and "no comments on the owner's vehicle screen" entries above)
+- Community vehicle cards no longer flip; tapping opens the Garage vehicle info page (read-only for visitors: driver credit, hearts, comments, Report, admin delete). Spotlight vehicles open it directly.
+- Vehicle comments live on the info page and appear in both Community and Garage (removed from MediaPopout).
+- Vehicle notes follow vehicle visibility and are moderated; pre-existing owner-only notes stay private until re-saved.
+- Visitors see only the owner's public routes for a vehicle.
 
-- Vehicle info image taps open MediaPopout full size; GET /api/garage attaches reactions + comment_count (CarRecord fields).
+- Info image opens full size on tap; owner's Garage info page shows the heart total.
+- Open review points (not yet addressed): Back button doesn't close the info page; failed route/legacy-note lookups show nothing instead of a retry; deleted vehicles leave their comments behind.

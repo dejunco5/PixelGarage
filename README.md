@@ -147,4 +147,5 @@ sign-in when prompted (required for admins). Admin rights apply as soon as that
 email is verified (checked live; startup also records the flag). Nobody else can
 claim that address via registration or email change.
 
-- Community vehicles open the shared VehicleInfoOverlay via `components/CommunityVehicleInfo.jsx` (no flip-card back). Vehicle notes follow vehicle visibility (moderated); legacy owner-only notes live in `vehicle_private_notes` until re-saved (`GET /api/garage/{id}/legacy-note`). Vehicle comments appear on the info page in Community and Garage.
+- **Vehicle info page** — the same page opens from the Garage and from Community cards/spotlights (`VehicleInfoOverlay` via `CommunityVehicleInfo`). Visitors get a read-only view with the driver, hearts, comments and Report; owners get editing controls. Tap the image to see it full size. Vehicle comments live here, so the same thread shows in Community and the Garage.
+- **Vehicle notes** follow the vehicle's visibility (Public / Private-by-link) and are moderated. Notes written while they were owner-only stay private (`vehicle_private_notes`) until the owner saves them again.
