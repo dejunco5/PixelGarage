@@ -1,7 +1,120 @@
 # Changelog
 
+## 2026-12-14 — Maintenance: preview boot repair + docs tidy (internal, nothing member-visible)
+- Restored `backend/core/config.py` `CSRF_CROSS_SITE` line corrupted by the preview-URL rewrite on import (backend SyntaxError crash-loop); reverted the rewritten historical preview URL in this changelog's 2026-06 Paddle sandbox entry. Frontend deps installed (`yarn install`; committed `frontend/yarn.lock` was out of sync with package.json and was updated).
+- Removed leftovers: `/app/mobile/` (stray yarn.lock only) and `scripts/paddle_go_live.py`.
+- Docs: PRD rewritten as a current-state document (owner decisions & standing rules kept, obsolete Paddle/AdSense/Pro/demo-account/base64/Emergent-key/pixelgarage.net content dropped; history stays here). This changelog reordered strictly newest-first (no entries removed or reworded; the dated bullets that had piled up under "2026-12-12 — Docs refresh" now sit under their own day headings; dated `###` sub-entries promoted to `##`). `routes/whats_new.py` draft source now keeps the newest lines when trimming (`[:12000]`) to match the newest-first order. `auth_testing.md` updated to current auth (no demo account, cookie + CSRF only, no Bearer). README and CODE_ATLAS refreshed.
+- Preview environment: generated fresh preview-only SECRET_KEY, BYOK/MFA/backup Fernet keys, MFA recovery pepper and a VAPID pair into backend/.env (preview DB had 0 users; production untouched). STORAGE_*, REDIS_URL, RESEND_API_KEY, OPENAI_API_KEY pending owner for preview. Created preview test member + admin accounts (`memory/test_credentials.md`). Removed the stale Paddle `frontend/e2e/subscribe.spec.js`.
+
+## 2026-12-14
+- 2026-12-14: Vehicle info image opens full size (MediaPopout) on tap; Garage list now includes reactions/comment_count so owners see their heart total on the info page.
+- 2026-12-14: Community vehicle cards no longer flip — tapping opens the Garage vehicle info page (CommunityVehicleInfo → VehicleInfoOverlay), read-only for visitors with driver credit, hearts, comments, Report and admin delete. Vehicle comments now live on the info page in both Community and Garage (removed from MediaPopout). Vehicle notes follow vehicle visibility and are moderated; older owner-only notes were moved to `vehicle_private_notes` (one-time migration `_move_private_vehicle_notes`, flag `legacy_note`) and stay hidden until the owner saves them again. `/routes/for-vehicle` shows visitors only the owner's public routes. Spotlight vehicles open the info page directly. Fixes from review: owner edits persist on the card, comment alerts open while already on the feed, private notes removed on admin delete and on Reset data.
+
+## 2026-12-13
+- 2026-12-13: Fixed comment three-dot menus inside pop-ups/drawers (menu was layered behind the photo viewer, vehicle full view and route drawer). Report dialog now sits above every pop-up and no longer closes the pop-up underneath (data-keep-parent-open guard in ui/dialog + ui/drawer).
+- 2026-12-13: Fixes — mention and host-update alerts store actor_id so account deletion removes them; ended monthly series report the correct last date; mention suggestions exclude blocked members (either direction) and return at most 5; Garage route cards show the first comment count live.
+- 2026-12-13: Review follow-ups — mentions capped at 5 with a notice, keyboard-selectable (arrows/Enter/Tab/Esc), stale suggestion responses ignored; guests get a 'Sign up to join the conversation' prompt box; own route cards show comment counts; removing a comment withdraws its mention/host-update alerts and archives its reports; repeat reports say 'already reported'; Edit hides after 15 min; safety-check outages show a distinct 'try again in a few minutes' message (code moderation_unavailable); admins can remove comments on locked vehicles; name/avatar changes propagate to comments and event photos; account deletion/Reset data purge attendee photos on the member's events, remove notifications naming them (actor_id) and recount hearts they gave; data export includes event photos; Most loved event photo ranks photos hearted this week by total hearts; monthly events no longer drift after short months; cover photo picks block Save while preparing and ignore stale picks; photo gallery / Blocked members / Recent comments show load errors with Try again; every drawer has a screen-reader/keyboard Close (sr-only until focused) and the vehicle drawer is a labelled dialog; new indexes for comments, photos, hearts and rolling notifications.
+- 2026-12-13: Photo comment/mention alerts open the event page with that photo's viewer + comments (NotificationBell navigates for ?photo= links; EventPhotos reacts to ?photo= changes). Card comment counts update live (CommentsSection broadcasts pg:comments-changed; CommentCount listens).
+- 2026-12-13: Comment review fixes — duplicate guard is per item (same text allowed on different posts); Most discussed hides private-profile members' routes; vehicle comment/mention notifications open the Community full view (/feed?focus=<id>&comments=1) with comments.
+- 2026-12-13: Heart is the only reaction app-wide (REACTIONS=["heart"]; startup folds existing rock/eyes reactions into hearts; notification copy "hearted"). Settings: "Hearts" + "Comments & mentions" switches; App updates switch now actually saves (was missing from the backend allowlist).
+- 2026-12-13: COMMENTS — flat comments (500 chars, no replies) on Community vehicle view (MediaPopout), route info, event page and event-photo viewer (CommentsSection.jsx; routes/comments.py; services/comments.py; collections comments [soft-removed via status], comment_hearts, user_blocks). Newest first, 3 shown + Show all; Owner/Host labels; edit own for 15 min ("edited"); delete own; owners/hosts/admins remove; hearts on comments; @mentions (suggestions: item owner, thread participants, follows/followers) notify the member; hosts post/pin one "Host update" per event which notifies Interested members; text moderation fail-closed; 10/min + 200/day limits and 10-min duplicate guard; Report (target_type comment → admin Reports + new Recent comments list); block/unblock members (Settings → Blocked members) hides their comments and stops them commenting on your posts. Owner notifications roll up per item ("New comments", pref key comments + push). Comment counts on vehicle/route/event cards. Badges: Conversation Starter (1), Regular (25), Community Voice (100 hearts on comments). Community → "Most discussed this week" + "Most loved event photo" (GET /community/activity). Comments follow item visibility.
+- 2026-12-13: Event info: 'View on map' sits on its own line under the place/address.
+- 2026-12-13: Meet Recap — past event cards show a 'Recap' strip of the 4 best-loved photos (+N overlay); Photo hearts — members heart others' event photos (POST /event-photos/{id}/heart, event_photo_hearts with unique index, heart_count on photo), galleries sort by hearts then newest, counts shown on thumbnails and in the viewer.
+- 2026-12-13: Photo badges (Shutterbug / Meet Photographer / Scene Lens at 1/5/10 meets with shared photos; photo_meets metric, progress shown); host gets one rolling 'New photos from your meet!' notification + push per event (notify_event_photos); photo viewer swipes / arrow keys / prev-next buttons with 1/N counter. Fixed: owner notifications for reactions, event interest and photos were skipped for members whose user doc lacked is_guest/preferences (projection returned {} → treated as missing).
+- 2026-12-13: Event attendee photos — 'Photos from the meet' on event pages (EventPhotos.jsx; routes/event_photos.py, collection event_photos). Host anytime; checked-in members until 7 days after the event; 10 per member; HEIC converted, downscaled, image moderation fail-closed; R2 storage; viewer with uploader/date, Report (target_type event_photo, admin Reports shows 'Photo on <event>') and Delete (uploader/host/admin; file removed). Photos follow event visibility; deleted with the event and on account erasure. Event cards show a photo count.
+- 2026-12-13: Map event pop-ups show the full when line (date · start – end, in the event's time zone) and a Live chip while happening (events/map returns end_at + is_happening).
+- 2026-12-13: Vehicle drawer close button removed (handle/backdrop/swipe close). Repeating events step on the event's local time (_advance with event_tz) so they keep the same local start across DST; .ics exports for repeating events use DTSTART;TZID. Event cover files are deleted from storage when replaced, removed, or the event is deleted.
+- 2026-12-13: Review fixes — owner's private route now appears on the map when opened via Map (/map/routes?focus=); event covers accept iPhone HEIC photos (converted to JPEG); vehicle drawer on phones has a Close button; route Save vibes/Save notes disabled while the other is saving.
+- 2026-12-13: Smaller fixes — events with no end time stay Upcoming/Live for 2h (LIVE_WINDOW, incl. recurring); map event pop-ups use the event's time zone and show the place ("Near …" for Approx); existing Approx events renamed to their nearby area at startup (background, retries); /public/scan now carries reactions + has_encyclopedia; vehicle info shows "Couldn't load… Try again" when specs/lore fail (backend load_failed, not cached); Events/Routes lists and route detail show a retry error instead of empty/not-found on load failures; encyclopedia existence check uses the make_model_key index (legacy entries backfilled at startup); owners see the Map pill on private route cards.
+- 2026-12-13: Event cover photos — optional cover in the event form (EventCoverInput; downscaled to 1600px JPEG via lib/image.js), stored in R2 via _store_cover with moderation; only an uploaded image or the event's current cover is accepted (no arbitrary URLs); cards lead with the cover (or a type-icon placeholder), event page shows it on top. Route cards update instantly after visibility/vibes/notes changes from the route drawer (pg:route-updated event in RoutesGrid). Sample event given an Unsplash cover.
+- 2026-12-13: Route info shows distance, duration (if recorded) and weather pills under the Driven line.
+- 2026-12-13: Card-back detail labels and values baseline-aligned.
+- 2026-12-13: Card type line: year keeps the secondary highlight (TypeLine in lib/kind.js).
+- 2026-12-13: Vehicle card fronts: type line back to muted (no highlight colour).
+- 2026-12-13: Route notes show a reminder pill: 'Public unless this route is set to Private'.
+- 2026-12-13: Vehicle info opens as a bottom drawer on phones (≤767px: handle, dim backdrop tap/swipe-down to close; desktop unchanged). Route info: separate Vibes (own Save vibes button, shown only when changed) and Notes (Save notes) sections, matching vehicles; both use PUT /routes/{id}/notes sending the saved value of the other field.
+- 2026-12-13: Info/card polish — vehicle info: image first, art-style pill on artwork, red Delete (event style); Garage vehicle + route cards: trash removed (delete lives at bottom of info); route info: map first, "Driven <date>" line, owner Who-can-see picker + red Delete at bottom, Map action for owners of private routes; card back "Spotted <date>" together; colour scheme — summary-line lead value in secondary, icons/links/title highlight in primary, event type no longer pink; event title enlarged. Approx events publish a nearby-area name (server reverse-geocode, fallback "Approximate area"), incl. on unchanged edits. Encyclopedia media works for legacy entries without make_model_key.
+- 2026-12-13: Review fixes — editing an Approx event without moving its pin no longer shifts the fuzzed location again; route-card Map and reaction buttons work with Enter/Space; event Interested toggle works with Space; the Encyclopedia link also finds older entries saved before make_model_key existed.
+- 2026-12-13: Card follow-ups — route cards: map only on the image, summary line (distance · time · date), pill row (Private, vehicle, weather, Map), tags, driver/reactions footer; event cards: title, summary line (date · time · type), pill row (Ended/Live, Recurring, Private), place, host/interested footer. Community card back drops the spotter credit (it's on the front); Encyclopedia entry link only shows when an entry exists (feed has_encyclopedia). Garage cards no longer show the art style. Keyboard: Enter/Space on buttons inside a Community card no longer flip the card. Vehicle screen order: header (title, year line, generation, spotted, pills) → media → description/specs/lore → traits/routes/notes → owner controls (visibility, owned, map, delete) at the bottom.
+- 2026-12-13: Vehicle info screen order now matches the encyclopedia: description (vehicle blurb + summary) first, then the spec cards, then Garage Lore.
+- 2026-12-13: Review fixes — Approx-location events no longer need an address to save (only Exact does); event search picks never use the full address as the public place name; Garage cards show the art style pill again; members can react to Private (link-visible) vehicles and to private-profile members' vehicles they see in Following.
+- 2026-12-13: Card revamp. Images carry only the photo/artwork flip button. Community card front: title, summary line, pill row (rarity, toy/fictional, one spotlight), footer with member credit (left) and reactions (right). Back: spotter + date, details (colour, trim, generation, year, place), traits, Scanned + Located/Approx, View on map, Encyclopedia entry, Report (map and description removed). Garage cards match (rarity, toy/fictional, Owned, Private, one spotlight; footer date + Scanned/Located). Route cards: driver left, reactions right; event cards: host left, interested right. Art style pill moved to the full-size artwork view. Vehicle screen: Scanned moved off the image. Encyclopedia: "See all in Community" link and "Spotted by N members" on model and entry pages; Community search matches every word ("Dodge Viper") and accepts ?q=.
+- 2026-12-13: Render and Collect are disabled while scan-result corrections save (one save and one AI re-rating at a time); edits made during the save are kept. Preview sample fixtures (toy Dodge Viper, fictional X-wing, toy encyclopedia entry) removed. README + Code Atlas updated for vehicle types, toy/fictional labels, visibility and collect lock-in.
+- 2026-12-13: Weekly route challenge names contributors from Public routes only; collect re-rate honours cleared year/trim; event 'Use my location' cancelled by a later search pick, pin move or clear; Filter & Sort 'All' options never show icons or counts.
+- 2026-12-13: Events need a real address: if the pin/Use-my-location lookup finds none, the form shows an error under Location and Publish is refused (client + server _require_address on create and location edits).
+- 2026-12-13: Two visibility levels only — Public / Private, where Private = the old Unlisted (hidden from feeds, map, leaderboards; link still works). Owner-only privacy removed for vehicles, routes and events; startup migrates "unlisted" -> "private" (old owner-only Private routes/vehicles are now link-viewable). Fixes: private-profile members off badge/quest leaderboards; Garage "Who can see it" filter (/api/garage/visibility-counts, vis param); private-profile routes still count toward own/total weekly route challenge; re-rate failure toast (rarity_rerate_failed); collect re-rates with corrected make/model; failed corrections stop the render step; event Publish disabled while location/address resolves (pin move resets venue name); What's New version claimed via compare-and-swap counter (app_meta.whats_new_version). Collect now asks to confirm that details lock in (CollectConfirmDialog).
+- 2026-12-13: Routes hide an attached vehicle from other viewers while that vehicle is Private (vehicle_private flag on routes, set at route save and on visibility change). Fixes from review: vehicle blurb route restored, garage returns stored visibility, existing private-profile members flagged at startup, public-profile rarest card skips hidden vehicles.
+- 2026-12-13: Visibility controls. Vehicles: Public (default) / Unlisted (link only) / Private (owner only) — picker on scan result + vehicle view (PUT /api/garage/{id}/visibility); known_filter(listed=True) hides Unlisted/Private and private-profile vehicles from feed, map, search, leaderboards, rarest, scenes, encyclopedia images; weekly challenge totals still count them (listed=False) but contributors list doesn't; share/public scan links 404 for Private. Events: Public / Unlisted (hidden from list + map, link works). Private profile umbrella: owner_private flag on the member's records + routes (set on Settings change, collect and route save) = listed as Unlisted; Following feed still shows their vehicles. Existing data unchanged (missing visibility = public).
+- 2026-12-13: Toy/fictional switch changes on the scan result now re-rate rarity with AI (member's Gemini key, same photo; services/ai.py rate_rarity, routes/garage.py _type_and_kind_edits) on Continue to render or Collect; no key or AI failure = rarity cleared. Collect now also saves Type/toy/fictional edits (previously only the render path did).
+- 2026-12-13: Scan result "Edit details" now also edits Type and the toy/fictional labels (changing a label clears the AI rarity). Fictional toys' encyclopedia entries also cover the fictional vehicle. Event "Use my location"/pin moves clear the old address and ignore stale lookups. What's New: unique version per release (retry on clash), public list capped at 20, status/date index. Encyclopedia search matches multi-word names ("Dodge Viper") incl. suggestions; community images/media match make/model case-insensitively.
+- 2026-12-13: Diecast type replaced by Toy and Fictional labels (is_toy / is_fictional) on top of 15 real types. Toy rarity judged on the toy (half XP), own badge tracks (Toy, Fictional, Chase Piece, Super Treasure), excluded from type/diversity/real-rarity badges, challenges and spotlights. Encyclopedia toy/fictional versions grouped inside the real model. New Real/Toy/Fictional filter in Garage + Community. Startup migration of existing Diecast data.
+- 2026-12-13: Recognition now rejects 2D depictions (vehicles on screens, posters, billboards, printed photos, magazine pages, paintings, drawings, murals, stickers/decals) with a friendly 'go find the real thing' hint. Physical toys/scale models still count as Diecast.
+- 2026-12-13: Vehicle types reshuffle (16 types) — Airplane + Helicopter merged into Aircraft (planes, helicopters, military & consumer drones, hot air balloons, airships, gliders, hang gliders, paragliders; RC scale models = Diecast). Existing Airplane/Helicopter records, encyclopedia entries and news sources migrated to Aircraft at startup (idempotent). Aircraft badges 1/5/15 (type_aircraft_*) replace airplane/helicopter badges; Aircraft of the Week spotlight replaces the two; Sky High challenge, scan quest, art layer group and traits updated. AI rules: animal-drawn sleighs/sleds and delivery/robot vehicles eligible as Other; cable cars + funiculars = Train; chairlifts, gondola lifts, theme-park rides, elevators, escalators rejected. Wheelchairs/mobility scooters and trailers unchanged. Master of All Machines = all 16 types (holders keep it).
+- 2026-12-13: New vehicle type Spacecraft (17th type): real space hardware, crewed or uncrewed — rockets/launch vehicles, capsules, shuttles/spaceplanes, stations/modules, landers, rovers, probes, satellites (originals, full-size replicas, museum displays). AI eligibility rule gained a space-only exception to the ride + moving-parts test; make = building/operating agency or company; missiles/weapons rejected; spacecraft toys/models stay Diecast. Rocket icon, type filters, collection badges (Spacecraft Spotter 1 / Collector 3), normaliser synonyms. Master of All Machines now needs all 17 types; existing holders keep it (types_all made sticky). No Spacecraft weekly spotlight (too rare).
+- 2026-12-13: Removed the 5 SAMPLE Ford Mustang encyclopedia entries from preview (delete_many seed_demo + ford|mustang, owner-approved). Encyclopedia grouping kept.
+- 2026-12-13: Encyclopedia carousel — one slide per vehicle with its artwork and photo paired (artwork first) and the standard round flip button (CardMediaToggle + flip animation + vignette); Artwork/Photo labels removed. Position counter always visible; prev/next arrows hidden unless hovering the image, keyboard-focused, or while the carousel is moving (fade ~1.2s after it settles). Media endpoint now returns {sprite, photo} per vehicle.
+- 2026-12-13: Encyclopedia carousel — removed the inner padding so images fill the square frame edge to edge.
+- 2026-12-13: Encyclopedia carousel frame is now square (aspect-square, padded, max 62vh tall, centred) like the garage info screen; artwork fills it exactly and photos are cropped around their centre.
+- 2026-12-13: Encyclopedia community images — list cards and model-page version thumbnails show the newest community artwork for that model / exact version, falling back to the newest photo (only vehicles already visible in the Community feed: known_filter). Model and version pages' top frame is now a full-bleed (object-cover, 16:10) shuffled carousel of community artwork + photos with swipe/drag, prev/next arrows, keyboard arrows, Artwork/Photo label and counter (EncyclopediaMediaCarousel, GET /api/encyclopedia/models/{model_key}/media?toy=&version=). Replaces the per-viewer-only image rule; tests updated.
+- 2026-12-13: Encyclopedia model page — each version card now has a thumbnail: the viewer's own newest artwork of that exact version (same trim + generation, or same trim within the version's years when no generation is recorded); vehicle-type icon otherwise. Same privacy rule as encyclopedia images (only your own artwork).
+- 2026-12-13: Encyclopedia grouping (Option 1, on preview for owner review) — browse list shows one card per model (make+model, diecast kept separate) with an "N versions" pill; models with 2+ versions open a new model page (/encyclopedia/model/:modelKey, GET /api/encyclopedia/models/{model_key}) listing versions grouped by generation (newest production first), each linking to its entry (entry back link returns to the model). Type/make filter counts now count models. Seeded 5 SAMPLE Ford Mustang entries in preview vehicle_info (seed_demo: true) for review — remove with delete_many({seed_demo: true}).
+- 2026-12-13: Native image shares (Share artwork / Share photo) now send the image file only — no title/caption text — for better iOS app compatibility. Desktop share menu (link sharing) unchanged.
+- 2026-12-13: Owner confirmed on phone: GPX import opens straight to files and .gpx files in Downloads are selectable.
+- 2026-12-13: GPX import picker accept=".gpx,application/gpx+xml,application/octet-stream": octet-stream maps to iOS public.data so .gpx files stay selectable, while the photo/video/camera options are no longer offered. Content still validated after picking.
+- 2026-12-13: Fix — GPX import: removed the file-type filter on the picker (phones don't recognise the .gpx type and greyed those files out). Any file can be picked; non-GPX files get "Couldn't find a route in that file. Please choose a .gpx file."
+- 2026-12-13: Event form — "Use my location" button beside the location search (browser GPS -> pin + map + place name via reverse lookup); existing Exact / Approx. toggle then applies. Friendly toast if permission is denied or unsupported.
+- 2026-12-13: Map empty card — Capture a vehicle on its own line, Log a route + Host an event side by side below it (tighter button/card padding on phones so the pair fits from 360px wide).
+- 2026-12-13: Map empty state back on top of the map on all screens. On phones the map grows to at least 400px while empty and the card drops its illustration + tighter padding (EmptyState compactOnPhone) so it fits; Leaflet re-measures on the height change.
+- 2026-12-13: Map empty state on phones now sits below the (short, 45vh) map instead of over it, so it always fits; larger screens keep the over-map card. Shared MapEmptyState in MapPage.jsx (testids map-empty / map-empty-mobile); illustration shown again on phones.
+- 2026-12-13: Map empty state — helper text "Pins appear when you tag a location on a scan, share a public route, or host a meetup." with three compact buttons: Capture a vehicle (highlighted), Log a route, Host an event (standard). Illustration hidden on phones so the card fits the map. CreateButton gained highlight/compact props; EmptyState gained artClassName.
+- 2026-12-13: Empty-state CTAs changed to one highlighted (btn-primary-cozy) button matching the screen: Capture a vehicle (garage vehicles, community feed, map), Log a route (routes), Host an event (events). CreateButton({id}) in CreateMenu.jsx replaces CreateButtons.
+- 2026-12-13: Empty states (member, not search/filter results) now show three standard buttons — Capture a vehicle, Log a route, Host an event — via CreateButtons in CreateMenu.jsx: Garage vehicles, Community feed, Routes (garage + community), Events (not Past), Map. Replaces the single scan button. Guest empty states unchanged.
+- 2026-12-13: Daily quests — one reroll per quest per day (scan and route each get their own), instead of one shared reroll. Per-quest `rerolled` flag in quest_state; `reroll_used` now means all unfinished quests rerolled. Hint text updated.
+- 2026-12-13: Gemini key guide opened from the welcome tour now shows "Back to tour" (header) and "Back to welcome tour" (bottom) buttons that reopen the tour at the step the member left (router state tourStep; replayTour(step)). Not shown when the guide is opened elsewhere.
+- 2026-12-13: Render results — share buttons row centred to match the other buttons.
+- 2026-12-13: Unified share buttons — Share artwork / Share photo (scan capture, scan results, render results, garage info screen), Share garage and Share my profile all use SHARE_BTN (lib/shareButton.js: btn-pill-cozy gap-2 px-4 py-2 text-sm); default in ShareSpriteButton/ShareImageButton. Info-screen Render artwork pill resized to match its row.
+- 2026-12-13: Render results — Collect switched to primary colour (btn-primary-cozy), owner choice: it's the main action there.
+- 2026-12-13: Render results — Collect button now theme secondary colour (btn-secondary-cozy), matching scan results.
+- 2026-12-13: Scan results — Abandon button now red (btn-danger-cozy).
+- 2026-12-13: Scan results — Render artwork button now primary colour (btn-primary-cozy), Collect now theme secondary colour (new btn-secondary-cozy in index.css).
+- 2026-12-13: Fix (preview): account deletion and other writes failing with 403 csrf_failed when the browser held a stale duplicate csrf_token cookie (old unpartitioned copy alongside the partitioned one, so the JS-read token disagreed with the server-read one). Preview CSRF set now expires the unpartitioned copy first (auth.py _append_cross_site_csrf); api.js retries a csrf_failed write once using the token echoed by /auth/me.
+
+## 2026-12-12
+- 2026-12-12: First-use guides for scanning — "Your first scan" on the capture screen and "Check and collect" on the scan results step (render/rarity bullets only shown when available). Tip ids scan, scan_result added to FIRST_USE_TIPS.
+- 2026-12-12: First-use guides — one-time dismissible tip cards (components/FirstUseTip.jsx, copy in lib/tips.js) on the render screen (scan + garage), Log a route picker, Map, garage vehicle info screen and Host a meetup. Remembered per account: users.tips_seen via POST /api/auth/tips/{id}/seen (ids: render, route, map, vehicle_info, meetup); returned on /auth/me; cleared by the account reset. Members only.
+- 2026-12-12: Welcome tour — added "Make art & check rarity" and "You're in control" (privacy: community/map visibility, exact vs ~500 m location + Settings default, GPS metadata stripped, routes start private) slides. Support page "Replay welcome tour" card (lib/tours.js replayTour event) reopens the welcome tour for members / demo tour for guests without changing onboarding state.
+- 2026-12-12: Guest mode — demo tour's last button is now "Try the demo scan" (opens /capture; Skip still just closes). Sign-up prompt modal lists 5 account benefits (garage, artwork in 11 styles, badges/quests/leaderboards, routes & meetups, community).
+- 2026-12-12: Rarity filter in Garage and Community feed Filter & Sort (multi-select Mythic→Common, live counts, only levels present shown; diecast/unrated excluded). New GET /api/garage/rarity-counts + /api/feed/rarity-counts; `rarity` param on /garage, /feed and all facet-count endpoints.
+- 2026-12-12: Rarity guide — shared RarityLadder (six levels, score ranges, bonus XP). Rarity pill popover has "See all levels" (highlights this vehicle's level) + "How rarity works" link to the new Support section /support#rarity (hash scrolls into view).
+- 2026-12-12: New top rarity tier Mythic (AI score 95–100; Legendary now 82–94). Rose pill + Flame icon, card accent, +75 XP. Mythic counts toward First Legend / Rarity Royalty / Epic Collector; Treasure Hunter now "Collect a Mythic-rarity vehicle"; new badge Mythic Collector (3 Mythic). Epic/Legendary/Mythic scan celebrations share one burst size, confetti coloured to the tier's pill, "<Tier> find!" message.
+- 2026-12-12: Removed admin Art Styles (style prompt preview) and Launch (go-live checklist) tabs + Overview launch card/alert; deleted GET /admin/style-prompt-preview, GET/POST /admin/launch-checklist and their test. launch_checklist collection left untouched (no longer used).
+- 2026-12-12: Artwork/photo flip animation — .media-flip (340ms rotateY, index.css) applied via lib/useFlipClass.js only after the member toggles (first show keeps the fade; reduced-motion = fade). Gallery, FeedCard, MediaPopout, VehicleInfoOverlay.
+- 2026-12-12: Artwork/Photo toggle (CardMediaToggle) is now a single 32px round flip button showing the icon of the other view ("Show photo"/"Show artwork") — used on Garage cards, feed cards, media popout and the Garage info screen.
+- 2026-12-12: What's New: automatic version numbers on publish (first 1.0.0; any New item bumps minor, else patch) shown on page/popup/notification; one-time WhatsNewPopup (GET /api/whats-new/unseen = newest release after max(user.whats_new_seen_at, joined); POST /api/whats-new/seen on Got it / See all / visiting /whats-new). AI drafting uses each admin's own saved Gemini key.
+- 2026-12-12: What's New (patch notes). routes/whats_new.py: public GET /api/whats-new; admin list/create/update/delete-draft/publish + POST /admin/whats-new/draft (AI via the admin's own saved Gemini key: drafts from memory/CHANGELOG.md entries since the last published note, or from typed rough notes; "suggested edits" revises the current draft). Publish notifies all members (type app_update, pref appUpdates, bell + web push, link /whats-new). Frontend: pages/WhatsNewPage.jsx (/whats-new), admin tab pages/admin/WhatsNewTab.jsx, Support card + footer link, Settings "App updates" toggle, bell filter. Briefly installed then removed emergentintegrations (owner switched to BYOK).
+- 2026-12-12: No self-reactions — POST /community/react returns 403 "You can't react to your own posts." for the owner; ReactionBar takes ownerId (FeedCard, MediaPopout, RouteCard, RouteDetailContent) and shows owners counts read-only with a hint. Reaction error toasts now show the server reason. Existing self-reactions left as-is. (Events have no reactions.)
+- 2026-12-12: Fix — runtime crash after saving a route (route/event drawers rendered ReactionBar outside SignupPrompt/Reactions providers; providers reordered in App.js). Also fixed z-index regressions from the pop-up layer raise: route/event drawers, event form and three Select dropdowns had low z overrides (120/130) that put them behind their own backdrops — overrides removed.
+- 2026-12-12: Garage + Community feed sort by spot date: new Newest/Oldest spotted sorts (spot_sort_at = spot date, else upload date; CarRecord validator + startup backfill + indexes garage_spotted/feed_spotted). Existing sorts relabelled Newest/Oldest uploaded.
+- 2026-12-12: "Reading the scene" progress step now listed whenever Background from photo is selected (both render modes; in Follow-my-photo mode the scene is read as part of painting, so the step ticks off when painting starts).
+- 2026-12-12: Fix — "Background from photo" in Fully painted mode: the photo is never sent in painted mode, so the background prompt pointed at a missing image. Now the photo setting is described in words first (describe_scene_from_reference on the vehicle photo, stage reading_scene) and woven into the prompt; empty description falls back to a plain backdrop. Faithful mode unchanged.
+- 2026-12-12: Fix — background editor (and other pop-ups) opened hidden behind the garage render screen. Shared shadcn layers raised: dialog/drawer/alert-dialog/sheet z-[2600], popover/select/dropdown/tooltip/hover-card/context-menu/menubar z-[2700] (above info overlay 2000 / render screen 2300; ConfirmContext stays 3000). Escape now closes one layer at a time (lib/openDialog.js guard in VehicleInfoOverlay + RenderSheet).
+- 2026-12-12: Rarity pills are tappable everywhere they show a score/reason (RarityBadge opens a portal popover; separate info button + `explain` prop removed). Works inside clickable cards (stops the card opening) and from the keyboard.
+- 2026-12-12: Button style sweep — new standard btn-danger-cozy + btn-toggle-cozy (index.css). ~35 one-off buttons moved onto standard classes (deletes/remove/stop -> danger; load-more, route actions, render cancel, admin refresh/view, tour key guide etc. -> ghost; streak Scan now + admin news Add -> primary; Follow / Interested (detail + cards) / I am here / Owned / location choices / route Public -> toggle). Follow now plain until following, then filled.
+- 2026-12-12: Garage render Save/Cancel restyled to standard btn-primary-cozy / btn-ghost-cozy (matching Regenerate). Standing button-style rule added to PRD + Code Atlas.
+- 2026-12-12: Rarity confetti + Epic/Legendary toast now fire once per scan (session Set in ResultView) — no repeat when returning from the render step to details.
+- 2026-12-12: Garage render screen renders a private draft: Regenerate / Cancel / Save (Back & Escape = Cancel). New routes/sprite_drafts.py (start/poll/cancel/save/discard), shared parse_render_opts, drafts hidden from feed/map/public scan and deleted with vehicle/account; badges + Technical look progress apply on Save. Fixes Remove artwork leaving stale art in the garage view (Remove no longer shown there).
+- 2026-12-12: Garage info screen: full render form replaced by a compact "Render artwork" pill that opens a full-screen render screen (RenderSheet wrapping the post-scan RenderStep; no Collect, no step-2 wording; Back/Escape return to info).
+- 2026-12-12: Garage info screen zooms open from the tapped card (clip-path) and shrinks back on X/Escape; swipe down from top closes it on touch devices (snaps back under 110px, flick >50px closes; ignores inputs/sliders; reduced-motion = fade). hooks/useOverlayMotion.js.
+- 2026-12-12: Garage vehicle info overlay is single-vehicle only: removed desktop + mobile prev/next arrows and ArrowLeft/ArrowRight keys (Escape still closes).
+- 2026-12-12: Garage vehicle info overlay: removed left/right swipe navigation; overlay locked to vertical scrolling (touch-pan-y, overflow-x hidden). Arrow buttons still navigate.
+- 2026-12-12: Community feed toolbar now matches Garage layout (tabs row, search + Filter & Sort row on sm–lg; single row on lg+).
+- 2026-12-12: Garage toolbar layout fix for wide phones/tablets (tabs own row, search + Filter & Sort + Types row below until lg; button labels no-wrap).
+
 ## 2026-12-12 — Discord removed
 - Removed Discord CTA cards (Feed, Support), welcome-tour button, SOCIAL_LINKS entry (frontend lib/social.js now empty -> SocialLinks renders nothing), email footer social link (footer "Follow along" line only renders if SOCIAL_LINKS non-empty). Deleted lib/discord.js + components/DiscordIcon.jsx. Support subtitle no longer mentions Discord.
+
+## 2026-12-12 — Docs refresh
+- Rewrote README (Art Garage overview, setup, Handoff & operations: read order, all env vars, encryption-key warning, tests, hosting needs, first-admin steps) and rebuilt CODE_ATLAS from the current tree. PRD: git rule corrected (owner saves direct to main) + standing docs-upkeep rule.
 
 ## 2026-12-11 — Stop false "Resend degraded" alerts on preview
 - Cause: test accounts (@example.com) get "New sign-in" emails; Resend rejects reserved domains -> failed outbox rows -> heartbeat marked Resend degraded -> OPS alert emails.
@@ -472,7 +585,6 @@ Audited all user-entered text for moderation + sense-checking; closed the public
 - "Choose on map" no longer disappears once a location mode is active (removed the !enabled guard).
 - Added a selected-method highlight: the chosen option (Use my location / Choose on map / Use photo location) shows border-primary + tint; others stay neutral. "Remove" clears the selection.
 
-
 ## 2026-12-09 — Scan results page (ResultView) audit (web)
 - Rarity badge + explanation moved out of the header to just above the Traits section (shows for AI-rated records; manual/unrated records show none).
 - Follow-up actions reordered to Render art → Collect → Scan Again → Abandon; removed "Collect & Scan Another"; Abandon restyled to match the others; all four now ghost style so none looks highlighted/pre-selected.
@@ -502,7 +614,6 @@ Audited all user-entered text for moderation + sense-checking; closed the public
 - Re-spread frame colors for separation: NIGHT PHANTOM indigo→blue (#3b82f6, away from OWNER violet); LUCKY yellow→orange (#f97316, away from GOLDEN gold).
 - Added a per-frame earned-reminder line beneath the legend showing the selected frame's hint (e.g. "How you earned Prism: Collect one of every vehicle type.").
 
-
 ## 2026-12-09 — Frames extended to event avatars (web + backend)
 - Event host (creator) avatar and event check-in avatars now carry the equipped frame glow, on both the photo and the icon-fallback.
 - Backend: events store `creator_avatar_frame` on create; check-ins store `user_avatar_frame`; `_public` projects `user_avatar_frame` for check-ins. Profile save propagates frame changes to `db.events` (creator_avatar_frame) and `db.event_checkins` (user_avatar_frame), matching car_records/routes propagation.
@@ -510,14 +621,12 @@ Audited all user-entered text for moderation + sense-checking; closed the public
 - No comment feature exists in the app, so "comment authors" was out of scope.
 - Verified: testing_agent iter38 — 3/3 backend pytest + web UI confirm host & check-in glows (incl. icon fallback).
 
-
 ## 2026-12-09 — Frames show everywhere the avatar appears (web + backend)
 - The equipped avatar frame (glow) now renders wherever a user's avatar shows, not just the profile card: header nav, Feed cards (spotter), Community leaderboards + the "me" row, Route cards, Route detail, and both profile license cards.
 - **Backend**: denormalised `user_avatar_frame` onto `car_records` (CarRecord schema + scan/capture create) and `routes` (trips create + feed returns); propagate on profile save to car_records + routes; surfaced in the feed projection, all 6 leaderboard aggregations + `_fmt_lb`, champs/questers, and seasonal board. `/profile` + public already return `avatar_frame`.
 - **Frontend**: apply `FRAME_CLASS[frame]` glow on both the `<img>` and the icon-fallback `<span>` at every avatar site (FeedCard, Layout header ×2, CommunityPanel rows + me-row, RouteCard, RouteDetailContent).
 - Verified by testing_agent iteration_37 (backend 6/6) + live: admin 'prism' frame persists, leaderboard payload carries avatar_frame, header avatar renders `avatar-frame-prism` glow. Fixed the testing-agent-found HIGH bug where fallback spans (no uploaded picture) missed the glow.
 - Not yet covered (lower-traffic, noted): event check-in/creator avatars and comment-author avatars — can follow if wanted.
-
 
 ## 2026-12-09 — Profile: rebrand, avatars→upload/vehicle, frames, AG licence, rarest-in-details (web + backend)
 - **Licence card**: banner now reads "ART GARAGE" (was PIXELGARAGE); licence numbers start with **AG** (was PG). Applies to private + public profiles.
@@ -528,13 +637,11 @@ Audited all user-entered text for moderation + sense-checking; closed the public
 - **Fix**: clearing a frame (and clearing the avatar) now persists — the editor sends an empty-string sentinel instead of `null` (which the backend had read as "not provided"). Verified live: equip→persists, clear→null persists.
 - Verified by testing_agent iteration_36 (11/11 backend + web) and a follow-up live round-trip for the clear-frame fix. Note: rarest-in-details placement is code-verified; the preview seed has no rarity-scored vehicles so it couldn't be shown visually.
 
-
 ## 2026-12-09 — Live faceting: counts reflect other selected filters (web + backend)
 - Each Filter & Sort option's count now updates to reflect the OTHER filters already chosen (standard faceted search: a group applies every other group's filters + search but ignores its OWN selections, so you can keep multi-selecting within a group).
 - **Backend**: `core/filters.py` gained `skip`-aware `apply_vehicle_filters`, plus `facet_match` and `facet_key` helpers. All `/feed/*-counts` and `/garage/*-counts` endpoints now accept `type,trait,livery,color,trim,style` and apply all groups except their own (livery/color-counts skip the shared "paint" group). `/encyclopedia/type-counts` respects `make` and `make-counts` respects `type`. Cache keys include the facet inputs.
 - **Frontend**: FeedPage/GaragePage `loadCounts` build a per-facet query string (own group omitted) from current filter state and refetch on change; EncyclopediaBrowser cross-feeds type↔make.
 - Verified by testing_agent iteration_35: 25/25 backend pytest + UI — selecting "Classic Red" collapsed Vehicle type from Car2/Truck1 to All1/Car1; selecting within a group did NOT shrink that group's own counts; no regressions, no console errors.
-
 
 ## 2026-12-09 — Multi-select Filter & Sort (web + backend)
 - Every Filter & Sort menu now supports **multiple simultaneous category selections** (e.g. Cars + Trucks). Sort stays single-select. Semantics: OR within a group, AND across groups; "All" clears a group; "__any__" (Any trait/livery/trim) is exclusive within its group.
@@ -543,17 +650,14 @@ Audited all user-entered text for moderation + sense-checking; closed the public
 - **Pages**: FeedPage (vehicles: type/traits/livery+colour/trim/art-style; routes: recorded-via/vibe), GaragePage (same), NewsPanel (type/source, client-side, source still type-scoped), EncyclopediaBrowser (type/make). Discover quick-links (trending vibe/trait/type/style) now seed a single-value multi selection; RoutesGrid normalises array source/tag to the query string.
 - Verified by testing_agent iteration_34: backend pytest 10 passed/2 skipped (seed variety), frontend multi-select + chips + badges + union results across Feed/News/Encyclopedia/Garage, Sort confirmed single-select, no console errors.
 
-
 ## 2026-12-09 — News: type-scoped Source filter (web)
 - In the News Filter & Sort menu, the **Source** list is now scoped to the selected **Vehicle type** — choosing a type shows only outlets that cover that type (`presentSources` derived from type-scoped articles). If the current source isn't valid for the newly chosen type, `sourceFilter` auto-resets to "all" so results never go empty.
 - Verified by testing_agent iteration_33 (390px, logged in): type=All → 35 sources, Motorcycle → 3 (All/RideApart/Visordown), Car → 12; auto-reset + preservation behavior correct; no console errors.
-
 
 ## 2026-12-09 — News tab: Filter & Sort + Search (web)
 - Replaced the News tab's inline vehicle-type pill row with the shared **Filter & Sort** menu + **Search** box, matching the Feed/Discover tabs (`NewsPanel.jsx`). Sections: Vehicle type, Source, Sort (Newest/Oldest); search matches title + source. All client-side over the full `/news` list; active-filter chips + active-count included.
 - `SearchBox` now accepts an **optional `suggestUrl`** (News passes none → no suggestion dropdown, no bogus requests); existing callers unchanged.
 - Verified by testing_agent iteration_32 (logged-in 390px): all 7 checks pass — filter by type/source, Newest/Oldest reorder, search + filtered empty state, old pill row gone, no console errors.
-
 
 ## 2026-12-09 — Discover view follow-ups (web)
 - Removed the last **"Most Loved" shortcut pill**, which removes the entire `discover-section-nav` jump bar; deleted the now-dead scroll-spy effect, `scrollToSection`, and unused `sectionNavRef`/`spyLock`/`activeSection` state in `CommunityPanel.jsx`. Spotlight sections (Rarest finds, Most loved, Leaderboards) and the `?panel=` deep-link scrolling still work.
@@ -561,13 +665,11 @@ Audited all user-entered text for moderation + sense-checking; closed the public
 - **Rarity pill overflow fix** on the small rarest-finds cards: added a compact `xs` size to `RarityBadge` (px-1.5 py-0.5 text-[9px] tracking-normal, h-2.5 icon) used only there; pill shrank ~95px→~80px inside the ~99px card so UNCOMMON/Legendary no longer overflow. Other RarityBadge usages untouched (still sm/md).
 - Verified by testing_agent iteration_31 (logged-in 390px): all pass, no console errors.
 
-
 ## 2026-12-09 — Discover view UI audit (web)
 - **Removed Weekly Community Challenge** from the Discover view (it already lives on Home); dropped `<WeeklyChallenge/>` render + import from `FeedPage.jsx`. SceneShowcase now sits directly above Community Pulse.
 - **Removed the Rarest Finds & Leaderboards shortcut pills** from the Discover `discover-section-nav` jump bar in `CommunityPanel.jsx` — only "Most Loved" remains, and the bar now only renders when top-hearts data exists (gated on `stats && topHearts.length > 0`), so no empty nav shell. The Rarest finds grid and Leaderboards SECTIONS themselves are unchanged.
 - **Top Type stat card** count wording changed from "N artworks" → "N spots" (singular "spot" at 1).
 - Verified by testing_agent iteration_30 (logged-in 390px): all 3 pass, Rarest finds grid + Leaderboards sections still present, no console errors.
-
 
 ## 2026-12-09 — Community toggle scroll containment + Feed tab UI audit (web)
 - **Community view-toggle**: added `overscroll-x-contain touch-pan-x` so a horizontal swipe across the tabs stays horizontal (parity with the Map filter row). Verified `touch-action: pan-x` / `overscroll-behavior-x: contain` on the preview.
@@ -579,6 +681,66 @@ Audited all user-entered text for moderation + sense-checking; closed the public
   - Layout: category toggle + Filter&Sort use `flex-wrap` so the button wraps below the 3-tab toggle at 390px instead of overflowing.
   - Verified by testing_agent iteration_29: all 11 checks pass (guest + member sessions). Minor pre-existing note: at 390px the 4-tab view-toggle needs a horizontal swipe (right-edge fade working as designed).
 
+## 2026-12-09 — Trading-card accent font matched to UI
+Updated the trading-card rarity pill (the card's accent-label role) from VT323-Regular.ttf to ShareTechMono-Regular.ttf so cards match the new web UI accent font. Added /app/backend/assets/fonts/ShareTechMono-Regular.ttf (Google Fonts, OFL); services/sprites.py pill_font now loads it at ~0.26·plate_h (down from 0.3 — Share Tech Mono's caps are ~25% taller than VT323's) and centres via the glyph bounding box (font-agnostic). Vehicle name stays Fredoka. (The "ART GARAGE" text on the vehicle's plate is painted by the AI image model in each art style — not a font — so unchanged.) Verified by rendering a sample card.
+
+## 2026-12-09 — Multi-step render progress screen + smaller progress-screen font
+Mirrored the scan progress screen for the render flow, with steps that show/hide by selection.
+- Backend: generate_sprite takes an on_stage async callback and emits real stages — reading_style (only with a custom reference), reading_scene (only with 'Scene from reference'), painting, finishing. _make_sprite_later persists each to car_records.sprite_stage; dispatch seeds 'preparing'; completion unsets it. Added sprite_stage to the CarRecord response model so GET /garage/{id} exposes it to the poller. Verified real stage order: reading_style→reading_scene→painting→finishing.
+- Frontend: new RenderProgressOverlay.jsx mirrors ProcessingOverlay (same cozy card + stepper + progress bar). MakeSpriteButton now shows it while rendering, reading the live sprite_stage from its existing poll and computing the visible steps from the user's selections (reference style / reference scene steps appear only when used). Used by the scan Render step and the garage photo-only render.
+- Fixed: the progress-screen accent font felt too big under Share Tech Mono — reduced the title text-3xl→text-2xl and steps text-xl→text-base on both the scan ProcessingOverlay and the new RenderProgressOverlay.
+- Verified: backend real stage-order test (TEST_GEMINI_API_KEY), eslint clean, app loads, and a standalone visual preview confirming sizing + conditional steps. ### 2026-12-09 — Map filter row restyle
+- Reformatted the map filter pills (Scans/Routes/Events/Mine/Near me) into a single rounded-2xl bordered segmented control matching the community Feed/Discover/Events toggle, with a right-edge scroll-fade hint; kept the colored legend dots.
+- Added `overscroll-x-contain` + `touch-pan-x` to the row so horizontal scrolling no longer triggers vertical page scroll or pull-to-refresh.
+
+## 2026-12-09 — Home page audit tweaks
+- Daily Quest box: the two reminder lines (reroll hint + streak footer) were different sizes (`text-[11px]` vs `text-xs`) with an awkward `mt-1`. Unified both to `text-[11px]` and grouped them with even `space-y-1` spacing.
+- Home CTA cards (Scan a ride / Track a route / Host an event): moved the icon onto the same row as the tag + title (was stacked above) to save vertical space.
+
+## 2026-12-09 — UI audit: general fixes
+- Back-to-top arrow now gently fades out as it nears the footer (opacity ramps 1→0 over the last ~220→48px of the page) on every page, instead of hard-cutting; replaces the old binary show/hide. Verified opacity 1 mid-page, ~0.48 near footer, 0 at bottom.
+- Empty-state illustration: the checkerboard was baked into `public/mascot-car.png` as opaque pixels (showed on the muted panel and in the sign-up prompt). Rebuilt the easel sticker with a true transparent background (chroma-keyed) so it sits cleanly on any surface.
+- Back-to-top arrow overlapped the footer "Terms"/legal line on desktop: footer bottom padding raised to `md:pb-24` (mobile already `pb-32`), clearing the floating button.
+
+
+- Community "Rarest Finds" no longer ranks by least-common make+model count. `_rarest_rows` now returns the top 5 vehicles by AI `rarity_score` DESC, ties broken by recency (`created_at` DESC); diecast + unrated excluded. Each row carries `rarity{tier,score,reason}` (no `count`). `/community/rarest` default limit 5; cache key bumped to `community:rarest:v2:*`.
+- `/community/spotlight-flags` now returns `rarest` + `rarest_rank` (1..5) instead of `rarest_count`. `/community/standings/{id}` spotlights.rarest rows carry `{rarity, rank}`.
+- Frontend: CommunityPanel "Rarest finds" grid shows a `RarityBadge` tier pill per tile (not "N spotted"), 5-up; SpotlightPills shows "Rarest · #N" (FeedCard + VehicleInfoOverlay); ProfileStandings rarest chip shows "#N". Panel requests limit=5.
+- Verified: testing_agent iteration_28 (backend shapes — ≤5 rows, no count/rarest_count, rank 1..N, regressions pass; web — tier pills + "Rarest · #N" rendered, no "spotted" text, 0 console errors) + main-agent seeded self-test of ordering/tiebreak/exclusions.
+
+
+- "Rarest find" card on BOTH the member's own profile and public profiles: each shows the member's highest AI-rated collected vehicle (excludes diecast + unrated) with image, name, rarity tier pill and the AI reason. Backend: `GET /api/profile` and `GET /api/users/{id}/public` now return `rarest_vehicle` ({id, make, model, year, sprite_image, original_image, rarity{tier,score,reason}} or null) via `profile._rarest_vehicle`. Frontend: new `components/RarestFindCard.jsx` used by ProfilePage (below hero stats) and PublicProfilePage (above owned rides).
+- Tap-to-reveal rarity explanation on the vehicle info page: `RarityBadge` gained an `explain` prop that adds an Info button; tapping opens a popover with a "Rarity X/100" meter bar and the AI reason. Wired in `VehicleInfoOverlay` (`info-rarity` block); the RarestFindCard badge uses it too.
+- Verified: testing_agent iteration_27 (8/8 backend — rarest pick, diecast exclusion, null handling, both endpoints incl. anon viewer, no regressions; web UI — both profiles render the card, both popovers open/close and aren't clipped, 0 console errors).
+
+
+- Rarity no longer comes from community make+model counts. `recognize_car` now returns `rarity_score` (0-100, how rare AND collectible the real vehicle is) + `rarity_reason` (short phrase); stored on the record (`CarRecord.rarity_score/rarity_reason`). Tier derived from score in `services/rarity.py` (`tier_from_score`: legendary≥82, epic≥62, rare≥42, uncommon≥24). Diecast toys and never-AI-rated vehicles have no tier (per user choice: unrated until AI identifies — no community heuristic fallback).
+- Consumers switched to the stored AI rarity: `badges._rarity_badges` (Treasure Hunter / `rarity_only_one` repointed to "collect an ultra-rare real-world vehicle" = score≥95); `gamification._record_rarities` + `_REC_FIELDS` and the profile projection carry `rarity_score/reason`; community `spotlight-flags` per-vehicle rarity; `/community/rarity-lookup` deprecated → `{rarity:null}`. Frontend `ResultView` derives rarity from the recognition result (no lookup call); `rarityBlurb` now shows the AI reason instead of "N in the community".
+- Migration guard: `_STICKY_RARITY_BADGES` — previously-earned rarity badges are kept on recompute so the data-source change never revokes a member's achievement even though their older vehicles are unrated until re-scanned.
+- Verified: main-agent live recognition (1994 Ford F-150 → score 30, "uncommon"); in-process badge-recompute self-tests (tier thresholds, ultra≥95, diecast/unrated excluded, sticky-guard preserves earned badges); rarity-lookup returns null; frontend lint clean + bundle compiles. (testing_agent iter27 did a static review — all LGTM — but ran out of tokens before live runs, so the above was self-tested.)
+
+
+- Added a text field under the style picker so members can render a vehicle in a named artist or art movement's style (e.g. "Van Gogh", "Art Deco") — an additional custom option alongside the reference-image upload (both can be combined).
+- Backend: `SpriteRegenRequest.style_prompt` (max 120 chars, transient/not stored). `routes/garage.py` moderates it (`moderate_user_text`, fail-closed → 400), sets `style='custom'`, and threads it through `_make_sprite_later` → `generate_sprite` → `build_sprite_prompt`, which injects the typed style as the custom directive. Vehicle's true paint colour is kept unless `palette_source='reference'`. The reference image is still never sent to the model; `art_style` stays `custom` (so the `style_custom` badge applies).
+- Frontend: `StylePicker` shows the input (`<idPrefix>-prompt-input`); typing selects Custom and reveals the Palette toggle (now generic "Keep car's colour" / "Use style palette"); selecting a preset or clearing the field reverts cleanly. Wired through SpriteControls (regen drawer), RenderStep + VehicleInfoOverlay via MakeSpriteButton.
+- Verified: testing_agent iteration_26 (7/7 backend — accepts field, moderation 400, over-length 422, keyless 403, prompt injection + palette clauses; 6/6 web UI assertions, 0 console errors).
+
+
+- Added 14 badges in `/app/backend/badges.py` (catalogue now 181):
+  - `first_art` "First Brushstroke" — render your first AI artwork.
+  - One per style (bronze): `style_pixel_art`…`style_pop_art` plus `style_custom` "Through Your Lens" (doubles as the custom-reference badge).
+  - Variety milestones: `styles_3` (bronze), `styles_5` (silver), `styles_all` (diamond, all 10 styles incl. custom).
+- Earned from a user's COLLECTED car_records that have finished artwork (`sprite_status=='ok'` or a `sprite_image`), keyed off the record's `art_style`. `styles_3/5/all` expose a progress bar via a new `art_styles` metric.
+- Wiring: `_art_style_badges()` + `evaluate_badges`/`badge_progress` in badges.py; added `art_style`/`sprite_status`/`sprite_image` to the record projections in `services/gamification.py` and `routes/profile.py`; `garage._make_sprite_later` now calls `apply_badges` after a successful render (guarded by the generation token) so a style badge unlocks as soon as the art lands. New Lucide icons registered in `BadgeCard.jsx` (Grid3x3, Droplet, Brush, Pencil, Scissors, Triangle, LayoutGrid, Wand2).
+- Verified: testing_agent iteration_25 (8/8 backend — catalogue/count, per-style + first_art on recompute, variety milestones at 3/5/10, photo-only records excluded, no regressions; web smoke clean) + main-agent synthetic evaluate_badges/progress checks.
+
+## 2026-12-09 — Render progress polish
+- Fixed the animated "…" on the render/scan progress screens reflowing the line on narrow mobile: `.retro-dots::after` now occupies a fixed `3ch` inline-block. Dropped both progress titles one step (`text-2xl`→`text-xl`).
+
+## 2026-12-09 — Regen-drawer progress + cancel render
+- The multi-step RenderProgressOverlay now also shows in the regenerate drawer (SpriteControls) while redrawing — consistent progress across the scan Render step, garage Make-art, and regen.
+- Cancel render: RenderProgressOverlay has a Cancel button (POST /api/garage/{id}/sprite/cancel) on all three surfaces. Backend uses a per-render generation token (sprite_gen_id, set on dispatch): the stage callback and the final write are conditional on it, so cancelling (which clears the token) makes the running task abort before the costly image gen (verified it skips generate_image) and discard any result; the vehicle returns to photo-only (or keeps an existing sprite as 'ok'). Cancel endpoint: 404 unknown / {status:'not_generating'} idle / {status:'cancelled'} generating.
+- Verified: testing_agent iteration_24 (6/6 backend — cancel branches, sprite_stage exposure, regen payload regression; frontend overlay testids + cancel wiring parity; no regressions) + main-agent real-render tests (stage order; cancel-before-painting skips image gen).
 
 ## 2026-12-08 — Filter by art style (Garage + community feed) (web + backend)
 Added an "Art style" filter mirroring the existing filters, offering all styles (incl. Pixel Art).
@@ -680,6 +842,79 @@ Fix: added `_resolve_zone(tz)` + `_to_local(d, zone)` helpers; `evaluate_badges(
 ## 2026-12-08 — Fix: notifications repopulating after being cleared (backend)
 Root cause: `notify()` de-duplicated by checking whether a notification row with the `dedupe_key` currently EXISTS. Clearing a notification deletes the row, so any re-trigger recreated it. The chief re-trigger is the garage page, which on every load calls `POST /notifications/spotlight` (GaragePage.jsx) and re-fires `notify()` for a vehicle still in a community spotlight — so cleared spotlight notifications kept coming back. (Same class as the earlier quest-reminder repopulation.)
 Fix: added a persistent `notification_log` ledger keyed by `(user_id, dedupe_key)` (unique index `notif_log_dedupe`). `notify()` now skips any key it has ever sent; the ledger persists through clearing, so cleared notifications don't repopulate. Pre-existing notifications are backfilled into the ledger on next trigger. Date/week-scoped keys still re-notify in a new period. Verified by direct reproduction (notify → clear → re-trigger ⇒ not recreated).
+
+## 2026-12-08 — Style Leaderboard (Popular art styles this week)
+- Added `GET /api/community/style-trends` (routes/community.py): ranks art styles by rendered-artwork count over the last 7 days, falling back to all-time when the week is empty; 60s cached, respects community visibility and requires a sprite.
+- Added a "Popular art styles this week" section to the Community > Discover panel (CommunityPanel.jsx) showing each style ranked with a proportional bar, swatch, label and count (reuses ART_STYLES from StylePicker).
+- Verified by testing_agent: 11/11 backend pytest passed, frontend section renders and matches payload, no regression to other Discover sections.
+
+## 2026-12-08 — Clickable style leaderboard rows
+- Style-leaderboard rows in Community > Discover are now buttons; tapping one jumps to the Feed view with that art style applied as the active filter (new onStyleClick handler in FeedPage, following the existing onVibeClick/onTraitClick/onTypeClick pattern).
+- Verified end-to-end in the browser: clicking "Pixel Art" switches to Feed, shows the "ART STYLE: Pixel Art" active chip, and filters the grid to matching artwork.
+
+## 2026-12-08 — Rebrand: PixelGarage → Art Garage (web)
+- Renamed the app brand app-wide (header wordmark, titles/meta, manifest, PWA, emails, notifications, share OG pages + polaroid/collage stamps, digests). Domain pixelgarage.net, info@pixelgarage.net, storage path prefixes, password blocklist and MFA issuer were intentionally left unchanged.
+- Full style-neutral copy pass: every user-facing "pixel-art sprite"/"sprite" string now reads "artwork/art"; "Pixel Art" kept only as the style name. Internal identifiers (sprite_image, sprite_status, mode="sprite", API routes, testids, download tokens) unchanged.
+- Swapped the label/accent font VT323 → Space Mono (index.html load + tailwind token + the index.css override that was forcing VT323).
+- New logo + app icons (favicon/32/180/192/512 + header + backend share badge) = cozy garage-with-easel mark; new empty-state illustration = blank canvas with a question mark on an easel. De-pixelated non-pixel imagery.
+- AI render prompt: branded license plate now reads "ART GARAGE" (stacked ART/GARAGE) and every style draws the garage emblem in its own style (dropped the stale pixel-logo reference image). NOTE: actual Gemini image output was NOT tested (no member Gemini key in preview).
+- Verified by testing_agent (iterations 19-20) + screenshots: backend 11/11, Space Mono effective, logo/empty-state load, no visible PixelGarage/sprite leaks on guest surfaces, style leaderboard + art-style filters still work.
+
+## 2026-12-08 — Info-only Home hero (replaces pixel-art banner)
+- Replaced the image/scene Home hero with an info-only hero: a warm brand-gradient card (border + chunky shadow) with a large faint time-of-day glyph (Sunrise/Sun/Sunset/Moon), the greeting, progress strip, holiday particles, and guest CTA. Removed the <img> background + scroll parallax.
+- Greeting still changes by local time of day and active holiday (resolveGreeting unchanged); removed the now-dead resolveBanner/HOLIDAY_BANNERS helpers. The 68 pixel-art banner webp files under /public/banners are now unused (left in place, not referenced).
+- Verified via screenshot: no image, night greeting + moon glyph, guest CTA present, compiles clean.
+
+## 2026-12-08 — Tidy banners + holiday hero tint
+- Deleted the 68 unused pixel-art Home banner images (/public/banners, ~15M freed).
+- Home info-hero now tints its gradient + time-of-day glyph with the active festivals palette during a holiday window (from themes.js swatch), matching the greeting. Verified via mocked /api/holidays/active (Christmas -> red→green gradient, Seasons greetings copy, snow particles).
+- DISCOVERED (not yet actioned): each seasonal theme still paints a full-screen PIXEL-ART scene via body::after from /public/theme-backgrounds/<holiday>.(png|jpeg) — 16 images, ~20M. This is the other holiday pixel art; flagged to user for a decision.
+
+## 2026-12-08 — Removed holiday scene backgrounds
+- Removed the festive body::before/body::after CSS block in index.css that painted a full-screen pixel-art scene per seasonal theme. Holiday themes now use their palette colours + the normal subtle backdrop + existing particles only (no scene image).
+- Deleted all 16 /public/theme-backgrounds images (~20M freed). No code references remain.
+- Verified via mocked Christmas holiday: data-theme=christmas, body::after has no image, snow particles present, red/green palette + tinted hero intact.
+
+## 2026-12-08 — Hero cleanup + particles behind spotlight
+- Removed the time-of-day glyph and all gradient (incl. holiday tint) from the Home info-hero; it is now a plain card. Dropped the unused TimeIcon/THEME_MAP/tint helpers.
+- Added the same scoped HolidayEffects particle layer behind the SpotlightCard content, so holiday particles now render behind BOTH the hero and the "this week's spotlight" box.
+- Verified via mocked Christmas holiday: hero bg none + no glyph, 40 particles in hero and 40 in the spotlight card.
+
+## 2026-12-08 — Particles behind the cards (not over them)
+- Removed the scoped HolidayEffects layers from the Home hero and SpotlightCard; both now rely on the global full-screen particle layer (z-index -1) that renders behind all content, so holiday particles sit BEHIND both cards and never over their faces.
+- Verified via mocked Christmas: 0 particles inside the hero, 0 inside the spotlight card, 40 in the global background layer.
+
+## 2026-12-08 — Spotlight card matches other cards
+- Changed the "this week's spotlight" card from the translucent bg-secondary/5 + border-b-4 surface to the standard card-cozy surface (opaque bg-card, border-border, chunky shadow), keeping its accent icon/text. Now consistent with every other card.
+
+## 2026-12-08 — Right-sized Space Mono labels
+- Space Mono renders ~1px larger than the old VT323 at the same size, so reduced the label tiers wherever font-vt323 is used (56 files, scoped to those elements only): text-base→14px, text-sm→13px, text-xs→11px, text-[11px]→10px; left text-[10px] and smaller alone.
+- Verified via screenshots (Home + Community Discover): labels read comfortably, no wrapping/layout breakage, hierarchy preserved.
+
+## 2026-12-08 — Art style selector: 10 options + custom reference upload
+- Added 4 presets (Pencil Sketch, Papercraft, Low-Poly 3D, Pop Art) → 9 presets; removed all colour swatches from the picker and the ArtStyleTag/leaderboard (text-only now; leaderboard bars use the primary colour).
+- New "Custom" tile: upload a reference image whose ARTISTIC STYLE ONLY the AI mimics (strict prompt clause forbids copying any content/subjects). Reference is downscaled in-browser and sent one-off (NOT stored); these artworks tag art_style="custom" (label "Custom", filterable).
+- Backend: styles.py 10-id registry incl custom; SpriteRegenRequest.style_ref; /garage/{id}/sprite forces+persists custom when a ref is present; generate_sprite passes the ref as a 2nd image with has_style_ref, falls back to pixel_art if custom w/o ref. Wired into RenderStep, SpriteControls regenerate, and the garage photo-only render controls.
+- Verified by testing_agent iteration_21 (17/17 backend, frontend picker/upload/clear + no-swatch + no regressions). NOTE: actual Gemini render of a custom reference is UNTESTED (no member Gemini key in preview).
+
+## 2026-12-08 — Reference-style fidelity rework + "Fully painted" render mode
+Reported: custom reference renders came out as the plain photo (no style) or, after fixes, as a painterly filter sitting on top of the photo rather than a true painting. Root cause: Nano Banana treats a sharp photo input as an edit base and preserves photographic detail; passing the reference as a 2nd image made it anchor to realism even harder.
+- Reference handling rewritten (services/ai.py): a vision pass `describe_style_from_reference()` writes a CONCISE style/texture/palette directive from the reference; the reference IMAGE is NO LONGER sent to the generator (only its text description) — stronger stylisation AND guarantees zero content leak. Custom now behaves like an on-the-fly preset.
+- Reference render prompt reframed as an "artistic interpretation": style-led, vehicle stays recognisable, and (per user) the vehicle keeps its TRUE PAINT COLOUR — the reference palette tints only light/shadow/ambience, not the bodywork. Presets (faithful path) untouched.
+- NEW per-render choice for ALL styles (presets + custom): `render_mode` "faithful" (default; edits the photo) vs "painted" (paints the vehicle FROM SCRATCH from a written brief — generate_sprite sends NO photo to the model, so it reads as a genuine painting not a stylised photo). Trade-off: painted mode is truer to style but fidelity is make/model/colour/angle, not pixel-exact; it uses a 3/4 front view and the app's clean background.
+- Backend: SpriteRegenRequest.render_mode; threaded through routes/garage.py (make_sprite_later + regen) and routes/scan.py; build_sprite_prompt + generate_sprite take render_mode. Frontend: StylePicker gains a "Render" toggle (renderMode/onRenderModeChange props, testids `<idPrefix>-mode-faithful|painted`); wired into RenderStep, SpriteControls regen drawer, VehicleInfoOverlay, and MakeSpriteButton (sends render_mode:"painted").
+- Verified: main agent ran REAL Gemini renders (TEST_GEMINI_API_KEY) confirming true-colour + painterly output in both modes; testing_agent iteration_22 (5/5 backend render_mode acceptance, live payload capture faithful vs painted, toggle UI + no regressions).
+
+## 2026-12-08 — Style strength slider + custom palette toggle + 'Scene from reference'
+Three render controls added (user-approved: default palette = keep original; scene-from-reference recreates the reference setting WITH reference-image moderation).
+- STYLE STRENGTH slider (0-100, Subtle→Bold) for ALL styles incl custom. Maps to intensity buckets (Very subtle/Subtle/Balanced(default 60)/Strong/Maximum) woven into the style rule. Frontend emits style_strength only when ≠60.
+- PALETTE toggle (custom only, shown once a reference is uploaded): 'Keep car's colour' (original, default — vehicle keeps true paint; reference palette tints only light/shadow) vs 'Use reference palette' (reference colours may recolour the vehicle). Sends palette_source.
+- 'FROM REFERENCE' background mode (custom only, shown only when a style reference is present): new describe_scene_from_reference() vision pass describes the reference's SETTING (not its subject); build_sprite_prompt recreates that scene as the background redrawn in the art style — mirrors the existing 'From Photo' mode. Reference image is moderated (moderate_image_or_raise, fail-closed) in the route BEFORE dispatch when ref_scene is chosen; the reference is still never stored.
+- Backend: SpriteRegenRequest.style_strength (ge0/le100) + palette_source; validate_background allows mode 'ref_scene'; generate_sprite + build_sprite_prompt take style_strength/palette_source/ref_scene_desc; threaded through routes/garage.py (+ reference moderation) and routes/scan.py (style_strength). Frontend: StylePicker gains the strength slider (all styles) + palette toggle (custom); BackgroundPicker gains the gated 'From reference' tab (hasStyleRef prop, auto-reset on ref clear); wired through RenderStep, SpriteControls, VehicleInfoOverlay, MakeSpriteButton.
+- Verified: main agent REAL renders (TEST_GEMINI_API_KEY) — scene-from-reference recreated Monet's harbour as an impressionist background with the true-colour truck in it; reference-palette recoloured the truck to the Monet palette. testing_agent iteration_23 (11/11 backend accept/moderation, live payload capture for strength/palette/ref_scene, UI gating + fallbacks, no regressions).
+
+## 2026-12-08 — Accent/label font: Space Mono → Share Tech Mono
+User wanted an accent font closer to the ORIGINAL VT323 (pixel/terminal) than Space Mono. Picked Share Tech Mono (clean terminal monospace — VT323's techy character without pixelation). Swapped in public/index.html (Google Fonts), src/index.css (.font-vt323), tailwind.config.js (vt323 family), and a stale comment in SectionHeading.jsx. Kept the `font-vt323` class name as the alias. SIZING: measured cap-heights — Share Tech Mono's cap-height == Space Mono's (and ~12% narrower), so the existing (post-shrink) label sizes are already correct; no resize needed (pre-shrink VT323-era sizes would have been 25% too tall). Backend trading-card plate still uses the original VT323-Regular.ttf (unchanged). Verified: computed font-family on .font-vt323 = Share Tech Mono + home-page screenshot.
 
 ## 2026-12-07 — Tap spotted location → map (web)
 The spotted location name in the vehicle detail overlay is now tappable: it jumps straight to the map centered on that spot with the vehicle's pin popup open (`/map?lat&lng&id` — same target as the "View on map" button). Verified: tapping "San Francisco, CA" opened the map on the pin.
@@ -898,7 +1133,6 @@ using the compatibility path to preserve the custom design with zero visual regr
   @hookform/resolvers, Tailwind 4). Remaining majors are locked by emergentintegrations/litellm/
   botocore or are low-value dev-only linters.
 
-
 ## 2026-12-06e — Stepped major upgrades: cryptography, timezonefinder + frontend cluster
 Continued the approved major-version-behind cleanup (the ones actually upgradeable by us; the
 rest are locked by emergentintegrations/litellm/botocore or dev-only).
@@ -917,7 +1151,6 @@ rest are locked by emergentintegrations/litellm/botocore or dev-only).
   majors skipped (low value). python-dateutil blocked by botocore<3; openai/stripe/google-genai/
   protobuf/websockets locked by emergentintegrations/litellm.
 - Changes are preview-only; user must REPUBLISH to apply to production.
-
 
 ## 2026-12-06d — Dependency cleanup + safe minor-upgrade pass
 Removed unused backend packages and bumped low-risk same-major versions (user-approved).
@@ -939,7 +1172,6 @@ Removed unused backend packages and bumped low-risk same-major versions (user-ap
   in frontend/src/App.js (render NotFoundPage on direct nav). Not caused by this change.
 - Changes are preview-only; user must REPUBLISH to apply to production.
 
-
 ## 2026-12-06c — Security: upgraded all vulnerable dependencies (admin panel alerts)
 Admin dependency panel flagged 14 backend + 2 frontend packages via OSV.dev (incl. CRITICAL:
 pillow, certifi, PyJWT). User approved upgrading everything, including major versions.
@@ -960,7 +1192,6 @@ pillow, certifi, PyJWT). User approved upgrading everything, including major ver
   sign-in is enabled in prod, do a 30-second manual sign-in smoke after republish.
 - Changes are in preview only; user must REPUBLISH to apply to production.
 
-
 ## 2026-12-06b — Mobile: notification settings + notification tap routing
 Notification preferences were NOT ported from web (SettingsPage.jsx) — fixed. Also fixed the
 mobile notification tap mapper, which was broken against real backend link formats.
@@ -976,7 +1207,6 @@ mobile notification tap mapper, which was broken against real backend link forma
   `/u/<id>`→user, `/garage?focus=`→vehicle, `/routes/<id>`→route detail, `/events/<id>`→event
   detail, `/feed?focusTile=`→vehicle, `/feed?panel=leaderboards`→leaderboard, `/scan`→capture.
   Verified all mappings against the actual links emitted by services/notifications.py.
-
 
 ## 2026-12-06 — Native push notifications (iOS + Android) via Emergent managed relay
 Added cross-device push to the mobile app, reusing the existing in-app notification funnel so
@@ -995,6 +1225,81 @@ digests, level-ups, etc.) also delivers as a native push with zero per-event wir
 - PENDING USER: upload Firebase `google-services.json` (Android package `com.emergent.iosgarageshell.j04dih`)
   and Publish → build (APNs key for iOS prompted in build UI). Push CANNOT be tested in Expo Go / preview.
 
+## 2026-12 (fork) — Native mobile app (Expo/React Native) added — Phase 1
+Added a real native mobile app in /app/mobile reusing the SAME FastAPI+MongoDB backend. User chose: real native app (not WebView), closest-possible replication of the web app, and Admin on mobile. Product spans web + backend + mobile.
+
+Backend (additive, non-breaking):
+- routes/auth.py: mobile clients send header `X-Client-Platform: mobile`; login / demo / verify-email / mfa-verify now ALSO return the raw `session_token` in the body for the app to store in the device keychain and send as `Authorization: Bearer`. Web (no header) is unchanged — token stays HttpOnly cookie. MFA challenge id also returned in body + accepted via `X-MFA-Pending` header for mobile. Bearer requests were already CSRF-exempt.
+- server.py: CORSMiddleware gained `allow_origin_regex` for `*.preview.emergentagent.com` GATED to preview only (IS_LOCAL_DEV True in preview via APP_URL, False in prod). Production CORS stays locked to pixelgarage.net. Fixes the Expo web preview + browser testing being CORS-blocked; native apps aren't subject to CORS.
+- tests/test_mobile_auth.py: 10 passing regression tests (mobile token echo, web non-leak, bearer on session/garage/profile/admin, admin gating, invalid token).
+
+Mobile (Expo SDK 58, expo-router, @tanstack/react-query, expo-secure-store, expo-image-picker, react-native-maps, lucide-react-native):
+- Design system mirrors web: theme.ts (warm "sunset" light + "midnight" dark palettes), fonts Fredoka (headings) / VT323 (eyebrow/pixel) / Nunito (body) bundled in assets/fonts, shared UI primitives (Text, Button, Input, Card, Screen/Loading/Empty/Error, AppHeader).
+- Auth: Bearer-token AuthContext + fetch client (src/api/client.ts); screens login/register/verify/forgot/mfa; guest browsing (no login wall) matching web.
+- Tabs (custom raised-center Capture bar, router.navigate hrefs): Home (greeting, capture CTA, stats, today's quests, recent garage), Map (react-native-maps native + list fallback on web), Capture (AI scan via /recognize poll + BYOK Gemini-key prompt, Manual entry, then collect to garage), Community feed (hearts via /community/react), Garage (grid + All/Owned filter).
+- Stack screens: vehicle/[id] (details, owned toggle, notes, delete), profile (hub), settings, gemini-key (BYOK save/remove), change-password, badges (level + grid), admin (Overview stats/inbox/health + Users list with lock/unlock/grant/revoke, admin-gated).
+- iOS permission strings added to app.json for expo-image-picker (camera + photos).
+
+Status: Phase 1 complete and tested (testing_agent GREEN on all 11 mobile flows + 10/10 backend). Seeded preview test accounts in test_credentials.md.
+
+Phase 2 backlog (remaining for full web parity): Routes/drive recording + live GPS tracking, Encyclopedia, Events (+RSVP/ICS), Hunts, Quests reroll & leaderboards, public profiles + follow/unfollow, notifications center, share cards, remaining Admin tabs (News sources, Security/blocked-IPs, Reports, Holidays, Dependencies, Inbox, Launch checklist, System email outbox), themes unlock/switch UI, onboarding, push notifications (needs Firebase google-services.json + build).
+
+## 2026-12 (fork) — Mobile Phase 2: Drives, Discover, Social
+Extended the native mobile app (/app/mobile) toward full web parity. All reuse the shared backend via Bearer auth; tested GREEN (testing_agent iteration_3, zero errors).
+
+Drive tracking (Routes):
+- `app/routes/index.tsx` My Drives list; `app/routes/record.tsx` live-GPS recording (expo-location watchPositionAsync → live polyline, distance/time/points, start/stop, save with name + public/private) → POST /api/routes; `app/route/[id].tsx` detail (map, stats, delete).
+- Reusable `src/components/MapCanvas.tsx` (react-native-maps Polyline+markers on native, labelled placeholder on web preview) and `src/utils/geo.ts` (haversine/format) + `src/utils/location.ts` (permission-contract location helper).
+- expo-location installed; iOS perms via plugin.
+
+Discover (browse/explore hub):
+- `app/discover.tsx` hub (Encyclopedia / Events / Hunts / My Drives), reachable from Home header compass + Profile menu.
+- Encyclopedia `app/encyclopedia/index.tsx` (search + grid, GET /api/encyclopedia) + `[key].tsx` detail (image, generation/years, fun facts).
+- Events `app/events/index.tsx` (GET /api/events) + `app/event/[id].tsx` detail with map, Interested toggle (POST /interested) and Check-in (POST /checkin with geolocation).
+- Hunts `app/hunts.tsx` (GET /api/hunts/active) with per-step progress bars.
+
+Social:
+- `app/user/[id].tsx` public profile (GET /api/users/{id}/public): avatar, bio, level, Cars/Drives/Followers/Following, owned-vehicle grid, badges, Follow/Unfollow (POST /follow|/unfollow, optimistic). Private profiles show a locked card.
+- Community feed card user header now taps through to the collector's public profile.
+- Home stat cards got testIDs (stat-vehicles/drives/quests); Drives stat → /routes.
+
+Notes: live GPS + native maps only run on a device/build (web preview shows placeholders). Encyclopedia/Events are empty in the preview DB (data condition). Seeded test member has 1 demo route.
+
+Phase 3 remaining for full parity: quests reroll + leaderboards, notifications center, share cards (polaroid/collage), themes unlock/switch UI, onboarding, remaining Admin tabs (News, Security/blocked-IPs, Reports, Holidays, Dependencies, Inbox, Launch checklist, email outbox), followers/following lists, push notifications (needs Firebase + build).
+
+## 2026-12 (fork) — Mobile Phase 3: Share Cards, Notifications, Theme Switcher
+Tested GREEN (testing_agent iteration_4: themes + notifications + regression pass; share buttons verified after seed fix).
+
+Theme Switcher:
+- Rewrote `src/theme.ts` → `src/theme.tsx` into a full theme engine mirroring web lib/themes.js: THEMES registry (10 base + 8 secret), `buildPalette()` derives a full ThemeColors from a theme's {bg,primary,accent,mode} swatch (HSL parse + contrast). `ThemeProvider` (in theme.tsx, mounted in app/_layout inside AuthProvider) holds the selected theme, persists it on-device (AsyncStorage key `pg_theme_id`), and fetches GET /api/themes/unlocked. `useTheme()` now reads context (was useColorScheme); added `useThemeController()`.
+- `app/themes.tsx` swatch grid (base themes + unlocked secrets + locked secrets with lock icon); applies app-wide instantly. Entry via Settings > Appearance.
+
+Notifications Center:
+- `app/notifications.tsx`: GET /api/notifications list with lucide icon-by-name, unread dots, relative time, Mark-all (POST /notifications/read-all), tap → mark read (POST /notifications/{id}/read) + route mapping (web link → mobile route). Home header bell (`home-notifications`) shows unread badge from GET /notifications/count.
+
+Share Cards:
+- `src/components/ShareCard.tsx`: fixed-palette PolaroidCard (single car) + CollageCard (garage grid) rendered off-screen; `src/utils/share.ts` captures via react-native-view-shot → expo-sharing OS share sheet (Instagram/Messages). Web preview shows an "open on your phone" info alert (native-only) instead of crashing.
+- Share buttons: vehicle detail header (`vehicle-share`) and Garage header (`garage-share`, shown when non-empty).
+- Installed react-native-view-shot, expo-sharing, expo-media-library.
+
+Backend: no product changes. (Note: CarRecord.original_image is required str — real records always carry an image; a test seed with null images 500'd /garage until back-filled with real URLs.)
+Test seeds: scripts/seed_mobile_test.py (accounts), scripts/seed_mobile_vehicle.py (1 collected Mazda MX-5 for the member).
+
+Phase 4 remaining for full parity: quests reroll + leaderboards, onboarding, followers/following lists, remaining Admin tabs (News, Security/blocked-IPs, Reports, Holidays, Dependencies, Inbox, Launch checklist, email outbox), save-share-to-camera-roll, push notifications (needs Firebase + build).
+
+## 2026-12 (fork) — Mobile Phase 4: backlog cleared (reroll, leaderboards, follows, onboarding, save-to-photos, full Admin)
+Tested GREEN (testing_agent iteration_5: 6/7 pass; fixed the 1 reported bug + seeded follow data).
+
+- Quest reroll: Home quest rows show a reroll icon (quest-reroll-<cat>) when incomplete & reroll unused → POST /api/quests/reroll.
+- Leaderboards: app/leaderboard.tsx — 6 boards (collectors/explorers/spotters/diverse/badges/quests) from GET /api/community/leaderboards; rows tap to public profile; "my rank" banner. Linked from Discover hub.
+- Followers/Following: app/connections.tsx (query params userId+tab) using GET /api/users/{id}/followers|/following with inline follow/unfollow; public profile Followers/Following stats now tap through.
+- Onboarding: app/onboarding.tsx 3-slide intro (on-device flag pg_onboarded); app/index.tsx routes first-time signed-out visitors here.
+- Save-to-Photos: src/utils/share.ts now offers Share… OR Save to Photos (expo-media-library) via an action alert; app.json gained expo-media-library + expo-location permission plugins.
+- Admin: app/admin.tsx expanded from 2 → 6 scrollable tabs. New — Inbox (content reports clear + contact + bug), Security (block/unblock IP + recent events), News (35 sources: enable toggle, delete, add), System (13-item launch checklist toggles + email-outbox counts/retry). Fixed Overview Database health dot precedence bug (backend db has no `ok` key).
+
+Installed earlier this fork: expo-location, react-native-view-shot, expo-sharing, expo-media-library, react-native-maps, expo-image-picker, lucide-react-native, react-native-svg, expo-haptics.
+
+Remaining (not built — needs your action): PUSH NOTIFICATIONS require Firebase google-services.json + a native build (Publish); cannot be validated in Expo Go / web preview.
 
 ## 2026-08-15d — Toy Box flame texture: several redesigns based on feedback
 The launch texture (rotated abstract teardrop shapes) didn't read as flames. Iterated through
@@ -1132,290 +1437,221 @@ allowed; the type label is the demarcation).
   spotlight pill. Seeded test data removed afterward (real vehicle deleted via the normal
   delete-vehicle flow; throwaway test accounts cleaned up).
 
-## 2026-07 — Full 22-category security posture re-audit + fixes
-Independent re-audit of the whole app against memory/SECURITY_CHECKLIST.md (not just a diff),
-using parallel read-only sweeps (BOLA/ownership across every route, injection/XSS, SSRF,
-file-upload/moderation ordering) plus manual verification of headers, webhook, crypto, deps,
-and admin gating. Checklist claims held up; fixed what didn't:
-1. **MFA bypass via Google OAuth** — `/auth/google-session` issued a full session without ever
-   checking `mfa_enabled`, so an MFA-enabled admin could skip 2FA entirely by signing in with
-   Google instead of a password. Extracted the MFA-challenge logic from `/auth/login` into a
-   shared `_mfa_challenge_or_none()` helper and call it from both session-issuing routes.
-   Frontend: `AuthCallback.jsx` now redirects to `/login?mfa=1` on an `mfa_required` response
-   instead of treating it as a logged-in user; `AuthPage.jsx` reads that param to show its
-   existing MFA-code step.
-2. **Silent moderation blackout, no alert** — `OPENAI_API_KEY` going missing (dropped/rotated
-   key, env var typo) silently disables content moderation with no page, only a passive admin
-   panel line. `services/integrations_health.py`'s `_evaluate_and_alert` now fires a warning on
-   any `ok/configured → not_configured` regression, not just `down`/`degraded`.
-3. **Credential leak via subprocess logging** — `core/backup.py` logged raw `mongodump` stderr
-   and exception text on failure, either of which can embed the Mongo URI's `user:pass@`. Added
-   a `_redact()` helper and applied it to both logging sites.
-4. **Unused dependency** — removed `passlib` from `requirements.txt` (never imported; `bcrypt`
-   is used directly).
-5. **BOLA hardening** — `routes/garage.py`'s `vehicle_blurb` update now filters by
-   `{id, user_id}` like every other mutation in the file, instead of relying solely on an
-   earlier find in the same handler (not currently exploitable, but inconsistent).
+## Paddle SANDBOX → LIVE migration (2026-07-26) — Part 1 done
+- Frontend price IDs moved from hardcoded tiers.js into env (REACT_APP_PADDLE_*_PRICE_ID) + fail-loud config, so preview=sandbox / prod=live switch needs no code edit.
+- Created LIVE catalog via live API (script /app/scripts/paddle_go_live.py, reads key from .env, no secrets committed): 2 products + 4 prices mirroring sandbox ($5.99/$59.90 Pro, $9.99/$99.90 Supporter, USD, tax account_setting). Live IDs: pro prod pro_01kydvnjm0..., supp prod pro_01kydvnjqre..., prices pri_01kydvnjvw../yz06../k12f../k3gq...
+- Created LIVE webhook destination → https://pixelgarage.net/api/webhook/paddle with the 4 handled events (transaction.completed, subscription.canceled, adjustment.created, adjustment.updated); live signing secret written to backend/.env.
+- Switched env to live: backend PADDLE_ENV=production (base derives to api.paddle.com), live API key + webhook secret; frontend REACT_APP_PADDLE_ENV=production + live client token. (No Paddle.Environment.set to remove — init is env-driven.)
+- Retain: store paddle_customer_id from subscription webhook, expose in /auth/me, pass pwCustomer:{id} to initializePaddle via setPaddleCustomer() wired in AuthContext.
+- Webhook IP allowlist (core/paddle_ips.py): fetch {base}/ips (cached 6h), enforce in /webhook/paddle after signature (PADDLE_ENFORCE_IP_ALLOWLIST, default true, fail-open if list unreachable). Uses core.ratelimit.client_ip.
+- Verified: live auth 200; live-secret signature verify/reject OK; IP allowlist (live IP allowed, random/localhost blocked); PricePreview renders LIVE prices on preview ($6.41/$10.69 inc tax). Checkout overlay needs approved domain (expected to not load until pixelgarage.net approved).
 
-Verified: `py_compile`/`ast.parse` on all touched Python files; manual trace of the redaction
-regex against realistic mongodump failure strings; manual read-through of both changed JSX
-files (no frontend build tooling available in this sandbox to run a real lint/build).
+## Paddle live — Part 2/3 (verification readiness) (2026-07-26)
+- FIX Terms §6: rewritten for auto-renewing monthly/yearly subscriptions + cancel-anytime (Paddle portal) + 30-day money-back; links to /refund.
+- NEW /refund page (RefundPage.jsx) — Refund & Cancellation Policy (30-day money-back guarantee + 14-day statutory withdrawal note + how refunds issue). Route added; footer "Refunds" link (footer-refund-link) added in Layout.
+- ManageMembership.jsx rewritten: removed legacy one-time/PWYW checkout + amount input + prepaid renewal toggle. Now shows plan status (Admin/Supporter/Pro/Free), "Change plan"→/subscribe, and "Manage / cancel subscription" (membership-manage-btn) opening the Paddle customer portal (only when paddle_customer_id exists).
+- NEW backend POST /api/payments/portal → creates Paddle customer-portal session (POST /customers/{id}/portal-sessions), returns data.urls.general.overview. 404 if no paddle_customer_id; 502 on Paddle error. Verified: 404 (no customer), 502 wiring to LIVE Paddle (bogus id).
+- Verified: /refund + Terms §6 render; Settings membership shows status + manage/cancel + change-plan; footer Refunds link on app pages.
+- Audit result: Ready = HTTPS site + Terms/Privacy/Refund pages linked, PixelGarage LLC named, contact <=2 clicks, product desc + live pricing (auto-matches live catalog). Pending USER dashboard actions: submit pixelgarage.net under Checkout>Website approval; set Default Payment Link on approved domain; complete business/KYC verification; then deploy + one real live purchase + cancel/refund test.
 
-Follow-up (same day): added `backend/tests/test_ssrf_remote_image_fetch.py` — 20 pure unit
-tests against `services/storage.py`'s SSRF guard (`_ip_is_public`, `_resolve_public_ip`,
-`fetch_remote_image_sync`), no live backend/network required. Ran the full suite locally
-(20/20 pass) and validated it actually catches regressions via 3 mutation checks (filter-not-
-refuse on a mixed public/private DNS response, and re-enabling redirects both correctly failed
-the suite before being reverted).
+## Security & privacy audit remediation (2026-07-26)
+- SEC-001 (HIGH, FIXED): subscription webhook now derives the granted tier SOLELY from the paid price id (PADDLE_PRICE_TO_TIER); client-supplied custom_data.tier is IGNORED. Prevents paying the Pro price but claiming Supporter. services/payments.py process_subscription_transaction. Verified: Pro price->Pro even when client says supporter; Supporter price->Supporter; unknown price->no grant.
+- Webhook replay hardening: _verify_paddle_signature now rejects deliveries whose ts is >5 min old. Verified fresh accepted / stale rejected.
+- Retired legacy one-time /payments/checkout -> now 410 Gone (was unused dead code; only referenced by unrouted ProPage.jsx). Removes a live one-time-charge surface + the unthrottled Paddle-transaction-creation concern.
+- PII log scrub: Paddle error responses no longer logged raw (may contain email); log status + parsed error.code only (_paddle_error_code).
+- CORS: added https://pixelgarage.net + www to CORS_ORIGINS, removed http://localhost:3000. Verified app echoes specific allowed origin with allow-credentials and rejects unknown origins (the `*` seen via preview URL is the ingress, not the app).
+- Audit PASS items (no change needed): payment endpoints all auth'd + user-scoped (no IDOR); no secrets in frontend bundle/responses (client uses only REACT_APP_PADDLE_CLIENT_TOKEN + price IDs); SSRF-hardened image fetch; HttpOnly/Secure/SameSite sessions + double-submit CSRF + HSTS/CSP; Paddle is MoR so no card data touches our servers.
+- Accepted as-is (defense-in-depth, signature is primary): Paddle IP allowlist fails open if /ips unreachable.
+- Open low-priority follow-ups (not confirmed issues): full NoSQL-injection trace on non-payment routes; deeper admin BFLA review.
 
-## 2026-07 — Review follow-ups on the admin MFA / backup hardening below
-Independent security review of the 2026-06 MFA + backup work below found 6 issues; fixed all:
-1. An encrypted DB backup had been committed to git; `.gitignore` only excluded specific old
-   filenames, not the directory. Untracked the file and switched to a blanket
-   `backups/*.archive.gz*` pattern.
-2. `/auth/mfa/setup` and `/auth/mfa/disable` re-verified the admin's password without
-   consulting the `/auth/login` account lockout — a stolen session cookie was an unthrottled
-   password-guessing oracle. Both now check/record against the same `acct:<email>` counter.
-3. A correct password always minted a fresh 5-guess MFA challenge, so the 5-attempt cap didn't
-   bound total TOTP guesses over time. Added an account-level `mfa:<email>` failure counter
-   (same thresholds as password lockout) and reuse of a still-valid challenge instead of
-   replacing it on every `/auth/login` call.
-4. `mfa_challenges` had no TTL index (every other single-use token collection in this codebase
-   does) — abandoned login challenges were never cleaned up. Added `expires_at` TTL index.
-5. `MFA_RECOVERY_PEPPER` defaulted to `""` instead of gating MFA like `MFA_FERNET_KEY` does —
-   an operator who forgot to set it would silently get unpeppered recovery-code hashes. Now
-   disables MFA with a logged error if the pepper is missing.
-6. The TOTP replay guard (`mfa_last_step`) was check-then-write, allowing two concurrent
-   requests with the same valid code to both succeed. Made the claim atomic via
-   `find_one_and_update`.
+## Security follow-ups: NoSQL sweep, admin BFLA, auto-block (2026-07-26)
+- NoSQL injection sweep (non-payment routes): NO vulnerabilities found, no changes needed. Verified pattern across garage/community/trips/events/notifications/social/admin/auth: Pydantic scalar-typed inputs (no Any/dict request fields reach queries), all sort fields allowlisted via dict lookups (_SORTS/_FEED_SORTS/_ROUTE_SORTS), all user regex re.escape()'d, CSV inputs split into string lists for $in, and every user-data query scoped by user_id/ownership.
+- Admin object-level authorization (BFLA) review: SOLID, no changes. Every /admin/* endpoint gated by Depends(require_admin) (403 for non-admins); founder/bootstrap account cannot be revoked/locked/deleted; admin cannot delete self; grant-pro extends (never shortens) paid access.
+- ENABLED auto IP-block: security_settings.auto_block_enabled=True (threshold 10 failed logins / 15 min from one IP -> 24h temp block). Wired in auth.py login path via maybe_auto_block after each failed login. Verified: 9 failures no block, 10th triggers block, is_ip_blocked True; admins can unblock in Security tab. Runtime-read (no restart needed).
 
-Verified: `python3 -m py_compile` + `ast.parse` on all touched files. No live Mongo/backend
-available in this session to re-run the e2e suite — flagging for a follow-up manual pass
-before merge.
+## FIX: Pro->Supporter upgrade double-billing (2026-07-26)
+- Root cause: upgrading opened a NEW Paddle checkout -> a SECOND active subscription (double billing), orphaning the old one.
+- Fix: existing active subscribers now change plan IN-PLACE. New backend POST /api/payments/change-plan validates target price is a known catalog price, requires user.paddle_subscription_id + subscription_status=="active", then PATCH /subscriptions/{id} with items=[new price] + proration_billing_mode=prorated_immediately + on_payment_failure=prevent_change. Entitlement still updated server-side by the resulting transaction.completed webhook (tier derived from paid price). Friendly errors for canceled/locked subs.
+- Exposed paddle_subscription_id + subscription_status in /auth/me (public_user). SubscribePage.subscribe() branches: active subscriber -> change-plan (then /welcome); otherwise new checkout. Non-subscribers (incl. admin-granted Pro without a Paddle sub) still use fresh checkout.
+- Verified: unknown price->400, no-active-sub->409, active+bogus sub-> reaches Paddle->friendly 502; frontend compiles.
+- ACTION NEEDED: live API key currently lacks subscription scope (GET /subscriptions -> 403). Add subscription.write (+ subscription.read) to the live key for the in-place change to work in production.
 
-## 2026-06 — Security hardening: admin MFA + login-lockout tune + encrypted backups
-Consulted integration_expert before any auth code (MFA). All three user-approved.
+## Upgrade preview + Supporter->Pro downgrade (2026-07-26)
+- Live key subscription scope confirmed active (GET /subscriptions 200).
+- Upgrade preview: new POST /api/payments/change-plan/preview -> PATCH /subscriptions/{id}/preview; returns net amount due now (update_summary.result: action/amount_minor/currency). Frontend shows a confirm dialog ("You'll be charged {amount} now, prorated...") before applying the in-place change. Currency formatted via Intl using the currency's own decimal rules (no hardcoded divisor).
+- Downgrade Supporter->Pro: change-plan now picks proration_billing_mode by direction — upgrade/lateral = prorated_immediately; downgrade (supporter->pro) = do_not_bill (no immediate credit; plan switches at next renewal, user keeps Supporter until supporter_until lapses; next renewal's transaction.completed at the Pro price flips the tier). Downgrade uses the Pro price matching the user's stored subscription_interval.
+- Captured subscription_interval (month/year) from webhook price billing_cycle; exposed subscription_interval + paddle_subscription_id + subscription_status in /auth/me.
+- UI: SubscribePage Supporter panel has "Switch to Pro at next renewal" (downgrade-to-pro-btn) with a scheduled-change confirm; Settings Supporter card gained a "Change plan" link to /subscribe. Confirmations use ConfirmContext.
+- Verified: preview/apply guards (400 unknown price, 409 no active sub), upgrade & downgrade both reach Paddle with correct mode (bad_request on bogus sub confirms subscription scope active); Supporter downgrade UI renders. Real proration/amount is testable with a live subscription.
 
-### (a) Login brute-force lockout tuned
-- `ACCOUNT_MAX_FAILED` 50 → 15 (per-account across all IPs; env-overridable). Bounds a single account to ~60 failed tries/hr regardless of IP while keeping victim-DoS surface small.
-- Did NOT default the IP auto-block on: per OWASP guidance from integration_expert, defaulting it risks shared-NAT/proxy false positives + DoS. Kept opt-in (admin can enable). This revises my earlier suggestion.
+## Scalability fixes: offload CPU-bound work off the event loop (2026-07-26)
+- #1 bcrypt: auth.py hash_password/verify_password are now async, offloading bcrypt to asyncio.to_thread (kept _hash_password_sync/_verify_password_sync). Updated all 6 call sites in routes/auth.py + routes/profile.py to await. Verified: bcrypt round-trip correct (right pw True, wrong/garbage False); no un-awaited call sites remain. No change to hashing algorithm/cost — behavior identical, just non-blocking.
+- #2 PIL image processing offloaded via asyncio.to_thread in the hot paths: routes/scan.py (validate_image, downscale_for_llm, blur_plate_regions) and services/ai.py (get_pg_logo_b64, finalize_sprite, downscale_for_llm in generate_vehicle_blurb). Low-frequency validate_image in events/profile left inline (lightweight format verify).
+- Both verified via compile + backend health + auth round-trip. Feed enrichment already batched (no N+1); rate limits already Mongo-backed (multi-worker safe).
 
-### (b) Admin TOTP MFA (2FA)
-- New `services/mfa.py` (pyotp TOTP + Fernet-encrypted secret at rest; recovery codes stored as peppered SHA-256 hashes). Optional: disabled gracefully if MFA_FERNET_KEY unset.
-- `routes/auth.py`: login gate — admins with mfa_enabled get {mfa_required:true} + short-lived HttpOnly `mfa_pending` cookie instead of a session; endpoints GET/POST /api/auth/mfa/{status,setup,activate,verify,disable}. verify accepts a single-use-per-step TOTP or a one-time recovery code; 5 wrong attempts/challenge → 429. `/api/auth/mfa/verify` added to guest-write allowlist (pre-session). Shared `_issue_login_session` helper.
-- Enrollment is OPT-IN (admins log in normally until they enable; enforced once enabled) — safe rollout, won't lock out the founder. Can be made mandatory later.
-- Frontend: AuthPage MFA step (data-testid mfa-step), AuthContext.mfaVerify, SecurityTab MfaCard (enable via password → QR + 10 recovery codes → activate; inline disable form).
-- Env added (backend/.env, gitignored): MFA_ISSUER, MFA_FERNET_KEY, MFA_RECOVERY_PEPPER.
-- Fixes during build: motor returns naive datetimes → added `_expired()` tz-coercion; don't consume the TOTP step at activation (replay guard is login-only) so an immediate first login works.
-- Verified: backend e2e (requests+pyotp, 6/6: setup/activate wrong+right, login→mfa_required, verify wrong+right, recovery once+reuse-blocked). Frontend testing_agent iter131 = 7/7 flows PASS incl. non-admin regression (no MFA prompt).
+## Redis caching wired (2026-07-26)
+- REDIS_URL set in backend/.env as rediss:// (Upstash, TLS). cache.py now uses shared Redis (verified: 2nd cached() call served from Redis, key present, factory ran once). Falls back to in-process if Redis unreachable.
+- IMPORTANT (per Emergent support): preview .env does NOT auto-carry to production. All prod env vars (REDIS_URL, PADDLE_* live keys/secret/price IDs, REACT_APP_PADDLE_*, CORS_ORIGINS, MONGO_URL, DB_NAME, etc.) must be set SEPARATELY in the Emergent deployment settings at deploy time.
+- Production DB: Emergent preview uses a managed dev DB; production requires the user to provision their own MongoDB (Atlas recommended) and set MONGO_URL/DB_NAME in the deploy env. Data is isolated preview vs prod (preview users/entitlements won't exist in prod).
 
-### (c) Encrypted DB backups + checklist Category 22
-- `core/backup.py`: nightly mongodump now Fernet-encrypted at rest (BACKUP_ENCRYPTION_KEY) → *.archive.gz.enc (0600), plaintext deleted post-encryption; /app/backups chmod 0700; retention handles both .gz/.enc. Falls back to gzip + WARNING if key unset. Purged 6 legacy plaintext snapshots. Verified: new backup encrypts + decrypts to valid gzip.
-- Added SECURITY_CHECKLIST.md "Category 22 — Backup Security" (notes /app is ephemeral → not durable DR; ship .enc off-container for real DR).
+## 2026-07-25m — Dependency audit + security-event logging (current session)
+- DEP AUDIT (report only, no risky pinned-core upgrades per env rules):
+  * Backend pip-audit: 22 advisories in litellm 1.80.0 (proxy-server CVEs — app doesn't run litellm proxy; Emergent-pinned wheel), starlette 0.37.2 (8 — coupled to pinned FastAPI, needs coordinated bump), ecdsa 0.19.2 (1 — wontfix timing side-channel). None runtime-exploitable here.
+  * Frontend yarn audit: 87 (58 high) — essentially all transitive react-scripts BUILD/dev deps, not shipped in prod bundle. Fix = migrate off CRA (deferred).
+  * Recommendation: only a planned, tested FastAPI+starlette bump is worth doing later; left deps as-is.
+- SECURITY-EVENT LOGGING (new): core/security_log.py log_security_event() → Python 'security' logger + best-effort db.security_events collection (TTL 90d, index on event). Instrumented: login_failed + login_lockout (scope ip/account) in routes/auth.login; security_revoke_all in not_me_confirm; password_changed in profile.change_password. Never raises into the request path.
+- server.py startup creates security_events indexes (event, created_at TTL 90d).
+- Verified: failed login writes a login_failed doc with IP; TTL index present; backend healthy 200.
 
-### Deploy note
-Set MFA_ISSUER, MFA_FERNET_KEY, MFA_RECOVERY_PEPPER, BACKUP_ENCRYPTION_KEY in the Deploy UI for production (they're gitignored). Env keys were generated fresh for preview.
+## 2026-07-25l — Record terms acceptance for Google sign-ups (current session)
+- routes/auth.py google_session(): new Google account creation now also persists terms_accepted_at (UTC ISO) + terms_version "2026-07-25", closing the audit-trail gap so ALL account creation paths (email register + Google) record consent. Existing-account Google logins are unchanged (no re-consent). The register-mode UI already gates the Google button on the agreement checkbox.
+- Verified: auth.py parses; backend healthy 200.
 
+## 2026-07-25k — Terms/Privacy acceptance at sign-up + Pro checkout links (current session)
+- Sign-up consent: AuthPage register mode now has a REQUIRED "I agree to the Terms of Service and Privacy Policy" checkbox (links open /terms + /privacy in new tab). Email submit is blocked client-side until checked; the "Continue with Google" button is disabled in register mode until checked (so all sign-up paths capture consent). data-testids: agree-terms-checkbox, agree-terms-label.
+- Server-side: RegisterRequest.accepted_terms (bool); register() now REJECTS 400 if not accepted and RECORDS terms_accepted_at (UTC ISO) + terms_version "2026-07-25" on the user doc. AuthContext.register passes accepted_terms.
+- Pro checkout: ProPage now shows a legal line under the upgrade button — "One-time purchase for 30 days of Pro (does not auto-renew). By continuing you agree to our Terms and Privacy Policy." with links. data-testid pro-legal-links.
+- Verified: curl (register without accepted_terms → 400; with → 200 and terms_accepted_at/version persisted); screenshots (register checkbox blocks submit with error; Pro legal links present with correct text). Footer shows Privacy Policy · Terms.
+- KNOWN GAP (minor): Google OAuth sign-ups don't yet persist terms_accepted_at server-side (only email registration does); the checkbox gate covers the UI but google-session could record it too if desired.
 
-## 2026-06 — Paddle SANDBOX smoke test (preview) — PASS
-- Webhook secret corrected to the real signing secret (pdl_ntfset_..._<random>). API key scopes updated by user.
-- Verified: (1) backend in sandbox mode (PADDLE_ENV=sandbox, base https://sandbox-api.paddle.com); (2) sandbox API key authenticates and now has transactions/subscriptions/customers read+write scopes (all GET probes 200) — the endpoints the app calls (portal-sessions, subscription PATCH); prices:read not granted but the app never calls /prices; (3) webhook signature verification correct with the new secret — against the app directly: wrong secret→401 "Invalid signature", correct secret→403 "Source IP not allowed" (signature passed, then IP allowlist blocks the non-Paddle test IP; real Paddle IPs will reach 200); (4) frontend on sandbox (test_ client token + sandbox price IDs), /pro page renders plans with no Paddle.js init errors.
-- NOT exercised (needs a human in a browser): full end-to-end paid checkout via the Paddle sandbox overlay (test card 4242…) → webhook → entitlement grant; and portal/change-plan against a real active sandbox subscription (none exists yet). Recommend one manual sandbox checkout to confirm the entire loop.
+## 2026-07-25j — Terms of Service page (current session)
+- Created frontend/src/pages/TermsPage.jsx (16 sections): eligibility (13+), accounts, acceptable use, Your Content + license, sprites/recognition IP disclaimer (matches footer fan-art disclaimer), Pro/Supporter payments (accurately: ONE-TIME $5.99 charge granting 30 days, NOT auto-renewing; Stripe; non-refundable except as required by law), advertising, privacy cross-link, third parties, termination, disclaimers (AS-IS), limitation of liability, indemnification, GOVERNING LAW = Commonwealth of Pennsylvania, USA (venue in PA courts), changes, contact info@pixelgarage.net.
+- Wired route /terms in App.js; added "Terms" link to site footer (Layout.jsx, data-testid footer-terms-link) alongside the Privacy Policy link.
+- Legal entity confirmed by user as "PixelGarage"; jurisdiction = Pennsylvania, USA.
+- Verified: /terms renders (16 sections, mentions Pennsylvania, Privacy cross-link works); frontend compiled.
+- NOTE: template accurate to implementation — recommend a legal review before production.
 
+## 2026-07-25i — Comprehensive Privacy Policy (current session)
+- Rewrote frontend/src/pages/PrivacyPage.jsx (route /privacy already existed and is linked from email footers + the cookie-consent banner) into a full, app-accurate policy: data collected (account, scans w/ plate-blur, location w/ ~500m fuzz + home-area hidden by default, content, technical/security incl. device cookie, payments), how it's used, sharing/visibility, sub-processors (Gemini, OpenAI moderation, Stripe, Resend, Google AdSense, object storage/DB, ipwho.is), advertising & cookies (AdSense opt-out links), retention (guest auto-prune ~24h; storage image persistence note), user rights (GDPR/CCPA, no data sale, opt-outs), security, children (<13), international transfer, changes, contact (info@pixelgarage.net). Effective date July 25, 2026.
+- Added a "Privacy Policy" link to the site-wide footer (components/Layout.jsx, data-testid footer-privacy-link) for AdSense discoverability.
+- Verified: /privacy renders (12 sections, on-brand); frontend compiled.
+- NOTE: this is a solid template accurate to the implementation — recommend a legal review + confirming the legal entity name & governing-law jurisdiction before production.
 
-## 2026-06 — Preview switched to Paddle SANDBOX (preview .env only; production unaffected)
-- Repointed PREVIEW Paddle from live → sandbox in backend/.env (PADDLE_ENV=sandbox, sandbox API key, sandbox product/price IDs, PADDLE_API_BASE=https://sandbox-api.paddle.com) and frontend/.env (REACT_APP_PADDLE_ENV=sandbox, test_ client token, sandbox price IDs). Restarted both services. Config verified: PADDLE_ENV=sandbox, API base sandbox, price→tier map loads. .env is gitignored → production deploy (Deploy UI env vars) is NOT affected; production must keep live Paddle values.
-- OPEN ITEM (user action, not code): the sandbox API key is UNDER-SCOPED — authenticates (GET /event-types 200) but 403 "forbidden" on /transactions, /subscriptions, /customers, which the app calls (POST /transactions checkout, PATCH /subscriptions, POST /customers/{id}/portal-sessions). Paid flows will 403 until the sandbox key is granted transactions + subscriptions + customers (read+write) scopes in Paddle sandbox → Developer Tools → Authentication.
-- OPEN ITEM (verify): PADDLE_WEBHOOK_SECRET was set to the provided value `ntfset_...` which looks like a notification-destination ID, not the signing secret (live one was `pdl_ntfset_..._<random>`). If webhook signature verification fails, replace with the destination's actual signing secret and point the sandbox notification destination at https://web-review-36--8740drk2.preview.emergentagent.com/api/webhook/paddle.
+## 2026-07-25h — SSRF hardening of remote image fetch (current session)
+- services/storage.py: replaced the check-then-fetch remote image loader with fetch_remote_image_sync()/fetch_remote_image() that (1) only fetch http(s) hosts resolving EXCLUSIVELY to public IPs (_resolve_public_ip, incl. IPv4-mapped IPv6 unwrap), (2) PIN the connection to the vetted resolved IP via urllib3 HTTP(S)ConnectionPool → defeats DNS rebinding (no second lookup), (3) disable redirects (redirect=False) → can't be bounced to an internal host, (4) still verify TLS cert+hostname (server_hostname/assert_hostname + certifi). Both call sites now use it: storage.load_bytes_mime_sync and routes/garage.py vehicle_blurb (was raw httpx). _is_safe_remote_url kept as a back-compat boolean guard.
+- Verified (direct): public https image → 200 image/png; localhost/127.0.0.1/10.0.0.5/169.254.169.254(metadata)/mongo:27017 → None; httpbin redirect-to internal → None (redirects off). Backend healthy.
+- Context (analysis answered this session): storage objects are public-by-exact-URL (unauth /api/media proxy) but NON-enumerable — no list op anywhere, UUID paths, proxy rejects non-'pixelgarage/' prefixes and '..'. No user endpoint accepts an arbitrary fetch URL (avatar refs restricted, event covers rendered client-side, original_image server-set), so SSRF was already not user-reachable; this closes the theoretical redirect/rebinding gaps as defense-in-depth.
 
+## 2026-07-25 (g) — Social links/icons
+- Added app social accounts as monochrome brand icons (react-icons Simple Icons) that tint brand-orange on hover, open in a new tab (mobile opens native app when installed).
+- Config-driven: frontend/src/lib/social.js (single source) → SocialLinks component (data-testid social-links; per-icon social-{name}). Accounts: Discord (reused src/lib/discord.js URL), Instagram (instagram.com/pixelgarage_app), Reddit (reddit.com/user/pixelgarage_app), Bluesky (bsky.app/profile/pixelgarage.bsky.social — corrected user typo "blsky"→"bsky", please confirm handle).
+- Placement: site-wide footer (components/Layout.jsx) + every email footer ("Follow along:" text links in services/email.py _shell, since icons don't render reliably in email clients). NOTE: per user, the Home-screen social row was REMOVED (footer only on web).
+- Added dependency: react-icons@5.7.0. Compiles clean; email footer render verified (Discord/Instagram/Reddit/Bluesky present).
 
-## 2026-06 — Code review of session changes + fixes
-- **Functional code review** of the session's changes (bcrypt 5 auth path, Tier-1 requirements pins, weekly dep-report email, integrations heartbeat retry+persistence, admin endpoint, CORS guard, DependenciesTab UI). Verdict: READY WITH FIXES.
-- **Fixed MEDIUM — motor pin drift**: `requirements.txt` still read `motor==3.3.1` while the tested/running env had `3.7.1` (the earlier edit was rolled back by the pre-existing whole-file install-check). A fresh deploy would have installed motor 3.3.1 against pymongo 4.17.0 (untested combo). Corrected to `motor==3.7.1`; verified all 22 other pins match the installed versions.
-- **Fixed LOW — weekly report claim-before-build**: `send_weekly_dep_report` claimed the ISO-week before building the report, so a network blip during `build_report` burned that week's digest. Reordered to check inbox → build report → atomic weekly claim → enqueue, so a failed build never burns the week while the claim still dedupes across replicas right before send. Verified: first send works, same-week second call deduped.
-- **Closed test-adequacy gap**: added `backend/tests/test_dep_report_and_health.py` (4 tests, all pass) covering weekly-claim dedup, force-bypass-no-claim, retry-before-alert (transient suppressed / persistent alerted), and status-persists-across-restart recovery-note firing. Note for future test authors: repo runs async via asyncio.run() per test, so the module-global motor client must be rebound to the current loop (see `_db()` helper) — reusing the app's import-time client across asyncio.run() loops raises "Event loop is closed".
+## 2026-07-25g — Signing-secret hardening + per-account login throttle (current session)
+- SIGNING SECRET (auth-token hardening): added dedicated SECRET_KEY to backend/.env and a fail-fast core.config.SIGNING_SECRET (= SECRET_KEY or RESEND_API_KEY; raises RuntimeError if neither set). Removed the hardcoded guessable fallbacks ('pixelgarage-signing' in auth.py, 'pixelgarage' in services/email.py) — a misconfigured deploy can no longer sign device cookies / 'that wasn't me' action tokens / unsubscribe tokens with a predictable value. Both auth.py._SIGN_SECRET and email.py._UNSUB_SECRET now use SIGNING_SECRET. NOTE: this rotates the signing key, so pre-existing device cookies + unsub links from before this change are invalidated (harmless; at most a one-time new-device alert on next login).
+- PER-ACCOUNT LOGIN THROTTLE: login() now enforces a per-email lock ACROSS all IPs (ACCOUNT_MAX_FAILED=50 / ACCOUNT_LOCKOUT_MIN=15, configurable) in addition to the existing per-(ip,email) lock (5/15min). Blunts distributed/botnet brute force against a single account. Threshold kept high + window short to keep the victim-DoS surface small. Failed logins increment BOTH keys; a successful login clears BOTH (login_attempts identifier 'acct:<email>').
+- Verified via curl: backend fail-fast intact + healthy 200; unsub/action token sign+verify roundtrip with new SECRET_KEY; seeded acct count=50 → login 429 (account lock) while a different account → 401 (unaffected); wrong pw increments both keys; correct pw → 200 + session cookie and both attempt keys cleared. Throwaway test data cleaned.
+- Context: answered the user's rate-limit/JWT review — app uses opaque hashed session cookies (no JWT; alg-confusion/none N/A). These two changes close the only real items flagged (guessable-fallback signing secret; no distributed-brute-force throttle).
 
+## 2026-07-25 (f) — Privacy Center + Profile Visibility
+- PRIVACY CENTER: new Settings "Privacy" section (data-testid settings-section-privacy) grouping Profile visibility, "Show home area on public profile", and "Default location accuracy" (moved out of the Location card; the old "Data & Privacy" header renamed to "Your Data").
+- PROFILE VISIBILITY (public/private): SettingsUpdate.profileVisibility Literal[public,private]. public_profile (GET /users/{id}/public): when private and viewer is not the owner and not an admin, returns only {user_id,name,picture,is_private:true}; otherwise full payload + is_private:false + profile_visibility. Owner & admins always see full. Scope = profile page only (content still shows in feed/leaderboard/spotlight). PublicProfilePage renders a minimal "This profile is private" card (data-testid public-profile-private) for restricted viewers.
+- VERIFIED: backend curl + pytest (anon private->minimal no bio/badges; owner->full; admin bypass via user_is_admin; public->full) + testing agent iter119 (backend 6/6, frontend 6/6, all scenarios, no bugs, retest_needed=false; tests at backend/tests/test_privacy.py). Cleaned up duplicate viewer_id.
 
-## 2026-06 — Security audit (21-category checklist) + 2 P3 hardening fixes
-- **Full read-only security audit** against /app/memory/SECURITY_CHECKLIST.md (21 categories) + the 3 recent changes (bcrypt 5 password path, weekly dep-report admin email, integrations heartbeat Mongo persistence). **Result: PASS — no Critical/High/Medium findings.** Verified: bcrypt 72-byte truncation symmetric on hash+verify (no bypass/entropy loss), dep-report endpoint admin-gated + all email data `_esc()`-escaped + no secrets rendered, health probes never log/store/return OPENAI_API_KEY (persisted state is name→status only). Core auth/authz/CSRF/payment-HMAC/injection/SSRF/secrets controls all intact.
-- **Fixed both P3 hardening notes:**
-  - `core/config.py`: production boot guard now also rejects `CORS_ORIGINS='*'` (credentialed CORS with wildcard is unsafe) in addition to the existing localhost/dev-default rejection.
-  - `services/dependency_report.py`: advisory `href` URL in the weekly report email now wrapped in `_esc()` (defense-in-depth; source is trusted OSV.dev and email is admin-only, but consistent escaping prevents any attribute-breakout).
-- Verified: py_compile OK, backend restarted clean, `GET /api/` 200.
+## 2026-07-25f — IDOR tidy-up on payments status (current session)
+- GET /api/payments/status/{session_id} now verifies the session belongs to the caller (find_one payment_transactions {session_id, user_id}) and returns 404 otherwise, BEFORE any Stripe call. Defense-in-depth: crediting was already server-authoritative (bound to txn.user_id, server-defined amounts, idempotent), so this was not exploitable — the check just stops polling arbitrary session ids. routes/payments.py.
+- Context: full IDOR/RLS review (this session) confirmed all object-addressed endpoints scope by {id, user_id} (or explicit creator/admin checks) and return 404 on mismatch; MongoDB has no native RLS so isolation is app-enforced (correct for Mongo), backstopped by the demo_readonly default-deny write middleware + CSRF. No other gaps found.
+- Verified: curl (authed poll of bogus session → 404 'Checkout session not found'; unauth → 401; backend healthy 200).
 
+## 2026-07-25 (e) — Home area on public profile is now opt-in
+- Public profile (GET /users/{id}/public) now shows the home-area NAME only when preferences.showHomeOnProfile is true. Privacy by default: DEFAULT OFF (previously the name always showed if set). Coordinates were never exposed and still aren't.
+- SettingsUpdate gained showHomeOnProfile (bool); persists via PUT /settings preferences merge.
+- Settings → Data & Privacy: new "Show home area on public profile" toggle (data-testid setting-show-home; non-guests only), optimistic with rollback on failure.
+- VERIFIED via curl: default → home_location null; toggle true → {name:'Portland'} with no lat/lng. Frontend compiles (Switch pattern matching existing notif/emailDigest toggles).
+- NOTE: existing users who previously had a home area visible will have it hidden until they enable the toggle (intended privacy-by-default).
 
-## 2026-06 — Integrations heartbeat: persist status across restarts (recovery-note pairing)
-- **Problem:** `_last_status` was in-memory only, so if a provider went down and the process restarted, the new process had no memory of the outage and never emitted the paired "recovered" note — leaving a lone "DOWN" alert with no "back up" follow-up.
-- **Fix (services/integrations_health.py):** best-effort Mongo persistence in `integration_health_state` (`_id="integration_last_status"`). `_hydrate_last_status()` loads the map on the first evaluation after boot; `_persist_last_status()` upserts it after every heartbeat evaluation. Recovery detection now works across restarts. Safe by design: writes/reads are best-effort (a Mongo hiccup never breaks the heartbeat), and existing alert throttling (throttle_key/throttle_sec) dedupes across replicas so last-write-wins on the shared doc is harmless. Storage-pressure level left in-memory (out of scope).
-- Verified: py_compile OK; unit test simulates down→persist→restart(in-memory wiped)→ok and confirms the recovery note fires from persisted state; test doc cleaned up; backend restarted clean.
+## 2026-07-25e — Password strength meter + weak-password blocking (current session)
+- SERVER GATE (authoritative): new core/passwords.py check_password()/enforce_password_strength() blocks min<8, common/breached list, all-same-char, simple sequences, and passwords containing the user's email local-part/full email/display-name (NFKC+casefold comparison only — raw password still hashed untouched by bcrypt). Applied to POST /api/auth/register, /api/auth/reset-password, and /api/profile/change-password.
+- register: strength check runs BEFORE the existence lookup (weak attempts never create a user; message is about the password so no enumeration leak). RegisterRequest.password min_length bumped 6→8 (models/schemas.py).
+- reset-password: PEEKS the single-use token (find_one), runs the strength check, THEN atomically consumes — so a weak password does NOT burn the reset link (user can retry with the same email).
+- change-password: strength check after current-password verify + 'must differ'.
+- FRONTEND METER (UX only): new components/PasswordStrength.jsx (lightweight, no dependency) — 4-segment bar + label, mirrors server rules via exported passwordWeakReason(). Wired into AuthPage (register), ResetPasswordPage, and SettingsPage change-password; each also gates submit client-side for instant feedback. Colors: red/orange/yellow/green.
+- Verified: curl (register: common/repetitive/sequence/email-substring → 400, strong → 200) + screenshot (meter weak-reason vs green 'Strong password') + testing agent iter122 backend 4/4 PASS incl. reset-token-not-burned + change-password gate; frontend meters render on reset + register.
 
+## 2026-07-25 (d) — Email footer: Privacy + one-click Unsubscribe
+- services/email.py _shell footer now always shows small Privacy ({APP_URL}/privacy), Unsubscribe, and pixelgarage.net links on EVERY email.
+- Functional login-free unsubscribe: HMAC(email) token (verify_unsub_token / _unsub_token, secret = RESEND_API_KEY). Footer + List-Unsubscribe header link to GET /api/email/unsubscribe?token=... which sets preferences.emailDigest='off' and returns a small branded confirmation page (200 valid / 400 invalid). GET so no CSRF/middleware conflict.
+- build_digest_html signature changed (manage_url → email) so it embeds the per-recipient unsubscribe link; digest.py + profile.py digest_preview callers updated; List-Unsubscribe headers now use the functional URL.
+- VERIFIED via curl: footer contains Privacy + /api/email/unsubscribe links; token verifies + rejects tampering; valid link 200 sets emailDigest=off; invalid link 400. Backend-only change (no frontend); no regressions.
 
-- **Investigated a critical "OpenAI moderation DOWN" alert**: root cause was a single transient `ConnectTimeout` at 11:23:24 UTC during a backend restart (from the dependency-upgrade work). Not a real outage — key valid, api.openai.com reachable, live probe ok 3/3, real moderation call works, all 8 integrations healthy. Moderation is fail-closed so no unmoderated content could slip through during the ~1s blip.
-- **Fix (services/integrations_health.py)** so restart-time blips don't page:
-  - (a) `_evaluate_and_alert` now re-verifies any down/degraded result via `_confirm_status` (up to 2 retries, 2s apart) BEFORE alerting — a failure must persist across retries to fire. The admin panel's on-demand `check_all()` stays retry-free/fast.
-  - (b) `_check_openai` HTTP timeout 6→10s; `_run_one` wrapper cap 8→13s so the slowest probe's own timeout isn't cut short (a premature cap looked like an outage).
-  - Added `_CHECK_MAP` (name→fn) to support targeted re-probes.
-- Verified: py_compile OK; unit test confirms a transient (fails once, ok on retry) is suppressed with NO alert while a persistent failure still fires a critical alert; live OpenAI probe ok in 432ms; backend restarted clean, heartbeat running.
+## 2026-07-25d — Enumeration hardening, new-device login alerts, reset-link rescue (current session)
+- ENUMERATION HARDENING (register): POST /api/auth/register now ALWAYS returns the same generic {status:'verification_sent', email} whether the email is new or already exists — no more 409 leak. Existing accounts get a "you already have an account" email (send_account_exists_email) instead of a verification link; DuplicateKeyError race is caught and treated identically. Display-name moderation still runs up-front for everyone (not an enumeration signal). Login unchanged (already generic; the verify prompt only appears with a correct password). routes/auth.py register().
+- LOGIN ALERTS (new device): on successful login/verify-email/google-session, maybe_alert_new_device() (services/security_alerts.py) recognises the device via a long-lived HMAC-signed 'pg_device' cookie (HttpOnly/Secure/SameSite=Lax, 365d). First-ever device is trusted silently; any later sign-in from an unrecognised device records a known_devices row, sets the cookie, and (background, fire-and-forget) emails a "New sign-in detected" alert (send_new_device_alert) with time, device (parsed UA), coarse location (keyless ipwho.is geo-IP), and IP. Fast path runs inline (low login latency); geo+email are backgrounded.
+- "THAT WASN'T ME" (login-free): GET /api/auth/security/not-me?token= renders a NON-mutating confirmation page; POST consumes the single-use signed token (alert_tokens nonce), deletes ALL user_sessions + known_devices, and emails a password-reset link. Replay → "Already handled". Endpoint added to _GUEST_WRITE_ALLOW (authorised by the signed token, not session/CSRF). Signed tokens use auth.py issue_action_token/verify_action_token.
+- SIGNING SECRET FIX: auth.py previously read RESEND_API_KEY from os.environ at import (before core.config's load_dotenv ran) and silently used the weak fallback constant. Now imports RESEND_API_KEY from core.config so device cookies + action tokens are signed with the real key consistently.
+- RESET LINK RESCUE (frontend): AuthPage.jsx forgot-sent screen now has a "Didn't get it? Resend" button; tapping within a 60s cooldown shows "We already sent a link to {email} — check your inbox (it can take a minute)" (data-testid forgot-resend, forgot-again-msg). Safe — based on the user's own recent action, reveals nothing.
+- New collections + indexes (server.py startup): known_devices (unique user_id+device_id, user_id), alert_tokens (nonce, user_id, TTL on expires_at_ts). Account-delete cascade (profile.py) now purges known_devices + alert_tokens.
+- Verified: curl end-to-end (register no-409 identical body; not-me GET non-mutating, POST revokes sessions+devices, replay handled) + screenshot (resend cooldown note) + testing agent iter121 backend 9/9 PASS, no issues. Regressions (iter120 headers/throttle/unsubscribe, verified login) intact.
 
+## 2026-07-25 (c) — Email logo header, Change password, Reply-To → dev@
+- EMAIL BRANDING: services/email.py _shell header now embeds the PixelGarage logo (<img src={APP_URL}/logo-header.png>, publicly reachable) alongside the wordmark, so inbox messages are on-brand (alt/wordmark fallback if images blocked).
+- CHANGE PASSWORD (via integration_expert/OWASP): POST /profile/change-password (authenticated + CSRF; NOT in allow-list). Verifies current password, rejects google-only + same-as-current, sets new bcrypt hash + password_changed_at, then ROTATES the current device's session (delete all user_sessions → create_session + re-set cookies) so this browser stays logged in while all other devices are revoked. Settings → new "Account Security" section (data-testid settings-section-security) with a reveal form (cp-current/cp-new/cp-confirm), shown only for !isGuest && auth_provider==='email'.
+- REPLY-TO: default outbound Reply-To changed from info@ to dev@pixelgarage.net (config REPLY_TO; backend/.env). Admin-forward emails still reply-to the submitter; forwarding destination stays info@pixelgarage.net.
+- VERIFIED: backend curl (change-password wrong/same/valid/no-csrf-403; new-pass login 200 + old-pass 401; email header contains logo img + reachable URL) + testing agent iter118 (backend+frontend 100%, session rotation keeps current device logged in, guest gating hides the section, no bugs, retest_needed=false).
+- DEPLOY NOTE: set REPLY_TO=dev@pixelgarage.net and APP_URL=https://pixelgarage.net in the production env (APP_URL makes the email logo resolve to the live site).
 
-## 2026-06 — Weekly dependency-report admin email + pydantic assessment
-- **Weekly dependency report email** (user request): every Monday 09:00 UTC the backend emails the admin inbox (ADMIN_INBOX, default info@pixelgarage.net) a summary of outdated backend/frontend packages + any open OSV advisories. Vulnerable packages are highlighted (red box, severity + advisory links) and the subject line is prefixed with ⚠ + count when any exist.
-  - `services/dependency_report.py`: `send_weekly_dep_report(force=False)` (atomic per-ISO-week claim in `dep_report_state` so restarts/replicas send at most once/week; force bypasses for testing), `_dep_report_email_html()` (reuses services/email `_shell`/`_esc`), `_report_loop()`/`start_weekly_dep_report()`/`stop_weekly_dep_report()` (hourly wake, weekday+hour gate).
-  - Wired into `server.py` startup/shutdown alongside the existing dep-vuln monitor.
-  - Admin endpoint `POST /api/admin/dependencies/send-report` (admin-gated, force=True) for on-demand test sends.
-  - Frontend `DependenciesTab.jsx`: "Email report" button (data-testid `deps-email-report`) + note that the report auto-sends every Monday.
-  - Verified: direct function call built a 15.9KB HTML email and enqueued it to the durable outbox (info@pixelgarage.net, vulnerable=0); test doc cleaned up. Endpoint returns 403 unauthenticated. py_compile OK, frontend compiled (1 pre-existing warning).
-- **Pydantic bump — NO-OP (already latest)**: pydantic is at 2.13.4, which is the newest release on PyPI. It hard-pins `pydantic-core==2.46.4`; the standalone pydantic-core 2.47.0 has no matching pydantic release yet, so forcing it breaks the pin (the Rust core is version-locked to pydantic). Left as-is — the stack is already fully modern.
-- **Remaining outdated packages — advised HOLD**: openai (2.x major, constrained by emergentintegrations), litellm (custom emergent wheel pin, ledger #24/#30), protobuf 7.x + grpcio/grpcio-status (major, transitive via google/grpc), google-ai-generativelanguage 0.12 (pinned by google-generativeai 0.8.6), huggingface_hub 1.25 (touches rembg AI-segmentation stack). These form an interdependent AI/LLM cluster pinned by emergentintegrations; bumping one risks breaking the others. tqdm 4.70.0 / google-api-core 2.33 / s5cmd are trivial/low-value and can wait.
+## 2026-07-25c — Security audit follow-ups: forgot-password throttle, security headers, unsubscribe confirm (current session)
+- FORGOT-PASSWORD THROTTLE (P1): `POST /api/auth/forgot-password` now per-IP throttled (`enforce_forgot_password_rate` in core/ratelimit.py — FORGOT_PW_MAX_PER_IP=8 / 60min, collection `forgot_pw_rate_events` with TTL). Throttle applied BEFORE any DB lookup so response/timing is identical for existing vs unknown emails (no enumeration); still returns generic {ok:true}, 429 once the cap is hit. Added a 90s per-email cooldown in `_send_password_reset` (mirrors the verification-email cooldown) to stop bombing a single known address.
+- SECURITY HEADERS (P3): new `security_headers` middleware in server.py sets on ALL responses (via setdefault, won't clobber Set-Cookie): X-Content-Type-Options nosniff, X-Frame-Options DENY, Referrer-Policy strict-origin-when-cross-origin, Strict-Transport-Security max-age=31536000; includeSubDomains, X-Permitted-Cross-Domain-Policies none, and a conservative CSP (default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'). Crawler share pages fall back to <meta refresh> since inline script is blocked.
+- UNSUBSCRIBE CONFIRM (P3): the emailed link no longer mutates on GET (email scanners/prefetchers can't auto-unsubscribe). `GET /api/email/unsubscribe` now renders a confirmation page with a "Yes, unsubscribe" button; `POST /api/email/unsubscribe` performs the mutation (preferences.emailDigest='off'). Both authorised by the signed HMAC token only (login-free) — endpoint added to `_GUEST_WRITE_ALLOW` so it bypasses demo_readonly/CSRF. Emails now send RFC 8058 headers (`List-Unsubscribe` + `List-Unsubscribe-Post: List-Unsubscribe=One-Click`) via new `unsub_headers()` in services/email.py (digest.py + profile.py digest-preview updated).
+- Verified: curl end-to-end (headers present incl. on JSON; GET stays non-mutating, POST flips 'daily'→'off'; 429 at request 9) + testing agent iter120 backend 11/11 PASS, no issues. Regression: register hard-gate + unverified-login 403 unaffected.
 
+## Subscription Pricing Page — Paddle recurring (2026-07-25c)
+- 2-tier recurring subscription pricing page (`/subscribe`; `/pro` now REDIRECTS here via <Navigate replace>). Files: `frontend/src/pages/SubscribePage.jsx`, `WelcomePage.jsx`, `lib/paddle.js`, `config/tiers.js`; backend `routes/payments.py`, `services/payments.py`, `core/config.py`.
+- Tiers: Pro + Supporter (highlight), each with month/year Paddle catalog price IDs (4 total, created via sandbox API; IDs in tiers.js + backend .env, and MATCH each other). Monthly/Yearly toggle.
+- Prices are country-localized & tax-inclusive via `Paddle.PricePreview()` — displayed EXACTLY as Paddle's `formattedTotals.total` (no frontend currency math). `GET /api/payments/geo/country` reads only valid 2-letter edge headers, returns null → client omits country → Paddle auto-detects. Internal sentinel `OTHERS` never sent to Paddle.
+- Checkout: `Paddle.Checkout.open` with `settings.displayMode:"overlay"` + `variant:"one-page"`, signed-in email prefilled (`customer.email`), `customData:{user_id,tier}`, success → `/welcome` (polls /auth/me up to 8× to reflect webhook grant).
+- Entitlements granted SERVER-SIDE ONLY by verified webhook (`POST /api/webhook/paddle`, HMAC-SHA256 over `ts:rawbody`). `transaction.completed`→grant/renew (idempotent per txn id; tier from custom_data or PADDLE_PRICE_TO_TIER fallback for auto-renewals); `subscription.canceled`→stop renew (access kept until period end); `adjustment` refund/chargeback→auto-revoke.
+- Emoji removed: "Most love ♥" badge → lucide <Heart> icon + "Most loved" (user: no emojis anywhere).
+- Verified this session:
+  * Backend signed-webhook fixtures: 17/17 (invalid-sig 401, pro/supporter grant, idempotent replay, cancel keeps access, refund+chargeback revoke).
+  * Frontend render: localized prices ($6.35/mo Pro, $10.59/mo Supporter; $63.49/yr, $105.89/yr), toggle, redirect /pro→/subscribe, no emoji.
+  * Signed-in overlay OPENS (3 Paddle iframes, email prefill wired). NOTE: headless automation hits Paddle's own checkout bug `Invalid language tag: en-US@posix` (from checkout-CmP3dF1s.js Number.toLocaleString) — an automation-locale artifact, NOT reproducible on real browsers. Real sandbox CARD completion left for MANUAL testing (user choice).
+- PRODUCTION still needs: live Paddle API key/client token/webhook secret, approved live domain + Default Payment Link, deploy, and live checkout validation.
+- Yearly savings badge: "Save N mo" pill on the Yearly toggle, computed dynamically from PricePreview raw totals ((monthly*12 - yearly)/monthly, avg across tiers, rounded); shows "Save 2 mo". Testid: yearly-savings-badge.
+- FIX: /subscribe is now membership-aware (was showing subscribe options to active members). Supporter + admin → status-only panel (member-status-panel, no subscribe buttons: "You're a Supporter · active until {date}" / "All perks included"). Pro-only → "You're Pro · active until {date}" banner (pro-active-banner) + Pro tier shows "Current plan" disabled while Supporter stays subscribable as an upgrade. Guest/free unchanged (both tiers subscribable). Verified via screenshot for all 4 states.
 
-## 2026-06 — Tier-1 dependency upgrades + bcrypt 5.0.0 (user-approved 1a/2a/3a/4a)
-- **Backend upgraded** (same-major patch/minor): aiohttp 3.14.3, annotated-types 0.8.0, boto3/botocore 1.43.56, certifi 2026.7.22, filelock 3.32.0, google-auth 2.56.2, hf-xet 1.5.2, ImageIO 2.37.4, pandas 3.0.5, platformdirs 4.11.0, proto-plus 1.28.2, regex 2026.7.19, s3transfer 0.19.2, tqdm 4.69.1, typer 0.27.0, websockets 16.1.1, yarl 1.24.5. DB drivers (large same-major jumps, user chose 1a): **motor 3.3.1→3.7.1, pymongo 4.6.3→4.17.0**.
-- **bcrypt 4.1.3 → 5.0.0** (MAJOR, auth-critical). Consulted integration_expert first. bcrypt 5 raises `ValueError` on >72-byte passwords (bcrypt 4 silently truncated). Fix in `backend/auth.py`: `_hash_password_sync`/`_verify_password_sync` now `password.encode('utf-8')[:72]` before `bcrypt.hashpw`/`checkpw` — preserves historical truncation-equivalence so old hashes still verify and long passwords never 500.
-- **pydantic_core reverted to 2.46.4**: pydantic 2.13.4 hard-pins it; upgrading to 2.47.0 broke the pin (upgrading pydantic itself is out of Tier-1 scope).
-- **Deliberately EXCLUDED** (majors / parent-constrained / ledger cautions): openai (2.x, emergentintegrations-constrained), protobuf 7.x, litellm, grpcio/grpcio-status, google-ai-generativelanguage, huggingface_hub. Frontend majors skipped: eslint 10, @eslint/js, eslint-plugin-react-hooks 7, globals, framer-motion 12, dotenv 17.
-- **Frontend upgraded** (via yarn, same-major): ~27 @radix-ui/* minor bumps, @tanstack/react-query 5.101.4, @hookform/resolvers 5.5.7, date-fns 4.4.0, dayjs 1.11.21, eslint-plugin-react 7.37.5, autoprefixer 10.5.4.
-- **requirements.txt**: edited targeted pins only (NOT full pip freeze) to preserve the custom litellm wheel URL line. The whole-file install-check ResolutionImpossible (emergentintegrations vs litellm-custom-pin, stripe-not-installed) is a PRE-EXISTING conflict (ledger #23/#30/#40), not caused by these edits; the running env installed cleanly via direct pip install.
-- **Verified**: py_compile OK; direct auth unit test (normal + >72-byte no-raise + truncation-equivalence); HTTP register(98-byte pw)→verify→login-correct 200 / login-wrong 401; backend clean startup; feed 200; testing_agent iter130 = 100% backend (4/4) + 100% frontend (Radix Dialog/DropdownMenu open clean); OSV re-scan = 0 vulnerable (Python 159 / Node 78). Regression suite: `backend/tests/test_iter130_dep_upgrade_regression.py`.
-- **Note**: a cleanup script inadvertently ran `db.user_sessions.delete_many({})` (ledger #43) — harmless but all preview users incl. founder must re-login. Do NOT repeat; delete only the target user's own sessions.
+## 2026-07-25 (b) — Password reset, welcome email, digest preview, Reply-To
+- PASSWORD RESET (magic link, via integration_expert/OWASP): POST /auth/forgot-password (generic {ok:true}, no enumeration; only email-provider accounts with a password get a link) + POST /auth/reset-password (collection password_resets, hashed single-use 1h token, TTL; atomic consume via find_one_and_update; sets new bcrypt hash + email_verified=true; invalidates ALL sessions + clears lockout; no auto-login). Frontend: "Forgot password?" inline screen on AuthPage + new /reset-password?token= page (ResetPasswordPage, deep-link); AuthContext forgotPassword/resetPassword. Both routes added to CSRF/guest-write allow-list; password_resets indexes in server.py.
+- WELCOME EMAIL: send_welcome_email (first-scan tips) fired after email verification succeeds and on new Google account creation (best-effort, asyncio.create_task).
+- DIGEST PREVIEW: POST /profile/digest-preview (authenticated + CSRF) sends a sample digest to the user's email, returns {sent,email} (200 even on send failure). Settings "Send me a test digest now" button (send-test-digest) with success/error toast.
+- REPLY-TO: services/email.send_email now defaults reply_to → info@pixelgarage.net (ADMIN_INBOX); admin-forward emails still reply-to the submitter.
+- VERIFIED: backend curl (forgot generic; reset happy/single-use/expired; new-pass login 200 + old-pass 401; digest-preview auth+CSRF) + testing agent iter117 (backend 11/11, frontend 100%, no bugs, retest_needed=false; regression file backend/tests/test_iter117_password_reset.py).
 
+## 2026-07-25 — Resend email: verification, admin forwarding, digests
+Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_INBOX/APP_URL in backend/.env; from=noreply@notifications.pixelgarage.net verified & delivering).
+- (1) EMAIL VERIFICATION (hard gate + magic link, fixes SEC-001): register no longer creates a session — creates user email_verified=false and emails a 24h single-use link (token stored hashed in email_verifications, TTL). New endpoints /auth/verify-email (verifies + logs in) and /auth/resend-verification (generic 200, 90s throttle). Login rejects unverified email accounts with 403 {code:email_unverified} and auto-resends. Google logins are email_verified=true; when Google matches a pre-existing UNVERIFIED password account it takes ownership + wipes password_hash (no silent merge). Existing accounts grandfathered verified on startup. Frontend: AuthPage 'Check your inbox' pending screen + resend; new /verify-email page (deep-link); AuthContext register no longer setUser.
+- (2) ADMIN FORWARDING: bug/DMCA/contact (support.py) and content reports (community.py) fire-and-forward to info@pixelgarage.net with reply-to = submitter.
+- (3) EMAIL DIGESTS: opt-in Settings→Notifications control (preferences.emailDigest off|daily|weekly). New core/digest._email_digests scheduler (30-min loop) sends unread-notification summaries at 6pm local (weekly=Sunday), deduped per local day, with List-Unsubscribe + manage-prefs link.
+- VERIFIED: backend curl (register→verification_sent no cookies; login unverified→403; token-injected verify→200+cookies; login after verify→200; Resend real send returns message id) + digest pipeline direct test + testing agent iter116 (backend 8/8, frontend 6/6, no bugs, retest_needed=false; regression file backend/tests/test_iter116_email_verify.py).
+- DEPLOY NOTE: set RESEND_API_KEY/RESEND_FROM/ADMIN_INBOX and APP_URL=https://pixelgarage.net in the production deploy env. On deploy, session-hash migration (prev change) logs everyone out once.
 
-## 2026-06 — Fixed production deployment failure (readiness timeout)
-- **Symptom:** production deploy failed with "deployment failed to become ready: timeout waiting for the condition"; preview was healthy.
-- **Root cause:** `.gitignore` (lines 131-133) contained `.env`, `.env.*`, `*.env`, which excluded `backend/.env` + `frontend/.env` from the deploy. The production container started with no env config → `os.environ['MONGO_URL']` KeyError on import → the uvicorn worker crash-looped → the container never became ready → K8s readiness timeout.
-- **Fix:** removed the three `.env` patterns from `.gitignore`. `git check-ignore` now returns nothing for the env files and `git status` shows them tracked, so they ship with the deploy (Emergent injects/overrides platform values like the Atlas `MONGO_URL` and `REACT_APP_BACKEND_URL`). Other secret patterns (`*.pem`, `*.key`, `*token.json*`, `*credentials.json*`, `memory/test_credentials.md`) remain ignored.
-- Confirmed the code itself boots under production config: `backend/.env` has all boot-guard-required keys (PADDLE_ENV=production, PADDLE_* keys + 4 price IDs, SECRET_KEY, non-localhost CORS_ORIGINS) and preview runs healthy. Re-ran deployment agent → PASS, no blockers.
+## 2026-07-24 (d) — Security hardening (post-audit P3 items)
+Addressed 4 items from the security audit (SEC-001 email-verification deferred by user). Auth changes routed through integration_expert first.
+- (1) CSRF double-submit protection on all cookie-auth state-changing requests. auth.py issues a non-HttpOnly `csrf_token` cookie (Secure, SameSite=Lax, 7d) on login/register/google-session/demo via set_csrf_cookie(); frontend/src/lib/api.js axios request interceptor reads it and sends `X-CSRF-Token` on post/put/patch/delete. server.py demo_readonly middleware validates header==cookie (hmac.compare_digest) for non-allowlisted /api writes, but ONLY for cookie auth (Bearer requests exempt — not a CSRF vector). Returns 403 code=csrf_failed on mismatch. login/register/logout/google-session/demo/support/webhook are naturally exempt (in _GUEST_WRITE_ALLOW).
+- (2) Session tokens hashed at rest: auth.py hash_token() = sha256 hex. create_session stores the hash; get_current_user + logout + demo_readonly middleware hash the incoming raw token before find_one/delete. clear_session_cookie clears both cookies. NOTE: existing plaintext sessions are invalidated on deploy — users re-login once (expected, per playbook).
+- (3) Public support endpoints (bug/dmca/contact) now rate-limited: core/ratelimit.py enforce_support_rate() = 10/hr per IP, backed by support_rate_events (TTL index in server.py startup). Fires 429 at the 11th request.
+- (4) SSRF guard: garage.py vehicle_blurb now checks services.storage._is_safe_remote_url() before httpx.get on a stored http image URL (was the one un-guarded fetch flagged by the audit).
+- Also: added /api/webhook/stripe to _GUEST_WRITE_ALLOW so the signature-verified Stripe webhook isn't blocked by the guest-write default-deny (it was previously blocked; payments relied on status polling).
+- VERIFIED: backend curl (register sets both cookies; write w/o X-CSRF-Token -> 403 csrf_failed; with -> 200; wrong -> 403; guest no-cookie -> 403 demo_readonly; session stored as 64-char sha256 hex; support rate-limit 429 at #11) + testing agent iter115 (8/8 frontend flows + backend regression PASS, CSRF transparent for real UI writes, guest writes blocked, logout/re-login cycle OK, retest_needed=false).
+- DEPLOY NOTE: reaches pixelgarage.net only after redeploy; on deploy all users are logged out once (session-hash migration).
 
+## 2026-07-24 (c) — Guest empty-state fixes (Garage + Map)
+- (1) Garage "blank cards" for guests: personal endpoints (/garage, /garage/type-counts, /routes, /routes/count) correctly 401 for anon, but the frontend handle401 swallowed the error leaving loading state null -> infinite skeletons. Fixed: GaragePage loadCounts catch now sets grandTotal/total/counts to empty on any error; load() catch always setItems([]). This lets the already-built guest EmptyState CTA render. Vehicles tab -> garage-empty ("Your garage starts here" + garage-guest-signup 'Create free account' + garage-scan-cta 'Try the demo scan'). Types tab -> greyed checklist (fine).
+- (2) RoutesGrid: catch now always setItems([]) on 401/error; added guest branch rendering EmptyState variant='locked' (routes-empty "Your routes start here") with routes-guest-signup 'Create free account' -> promptSignup.
+- (3) Map empty-state floating over sticky filter bar: the z-[400] map-empty overlay escaped the map wrapper's stacking context and painted over the z-30 map-sticky-controls. Fixed by adding Tailwind 'isolate' to the map wrapper (MapPage.jsx ~L536) so the overlay stays trapped below the sticky bar.
+- VERIFIED testing agent iter114: 6/6 guest flows PASS (Vehicles/Routes/Types empty CTAs, both signup prompts open, Map sticky bar painted above empty overlay via elementFromPoint at multiple points incl. after scroll). Founder logged-in regression NOT executed (password intentionally not stored); logged-in path is the same code receiving 200 data.
 
-## 2026-06 — Removed legacy Stripe integration (pre-publish cleanup)
-- Payments run entirely on Paddle; the old Stripe path was already retired (`/payments/checkout` returns 410). Removed the remaining dead Stripe references:
-  - `core/config.py`: deleted the unused `STRIPE_API_KEY` (never referenced anywhere).
-  - `backend/.env`: removed `STRIPE_API_KEY=sk_test_emergent`.
-  - `server.py`: removed the dead `/api/webhook/stripe` entry from the CSRF/guest-write bypass allowlist (no handler existed for it).
-  - `requirements.txt`: uninstalled the `stripe` package and re-froze.
-  - Tests: deleted the Stripe-only `tests/test_iter113_price_and_guest_flows.py`, removed the obsolete `TestStripeCheckout` class + docstring mention from `tests/test_monetization.py`, and cleaned a Stripe comment in `test_starlette_upgrade_regression.py`.
-- Verified: config + server import clean, backend restart health 200, Paddle webhook still routes (401 on bad signature), retired checkout still guarded. No frontend Stripe usage (only unrelated "pixel-art stripes" copy).
-- Note: `STRIPE_API_KEY` should NOT be set in the production deployment env (it's now unused).
-
-
-## 2026-06 — Code-review fixes (functional hardening)
-- **Email send timeout (MEDIUM):** `services/email.py` send now wraps `resend.Emails.send` in `asyncio.wait_for(..., timeout=20)`, so a stalled/half-open connection fails + re-queues instead of blocking the sequential outbox worker (which gates verification/reset emails).
-- **Scan orphan guard (LOW/MED):** `routes/scan.py` `_process_scan` now claims the job first (`status processing→done`) and only inserts the `car_records` doc when the claim matched — so a scan finishing right after the reaper timed it out no longer leaves an uncollected orphan record. Verified: reaped-job claim no-ops, live-job claim succeeds.
-- **Media byte-counter (LOW):** `routes/media.py` `_cache_put` recomputes `_cache_bytes` from cache contents each write, so the LRU size counter can't drift under concurrent same-path misses.
-- **Geo cache LRU (LOW):** `services/geo.py` re-keys a refreshed entry (pop+set) so bounded eviction is a proper oldest-first LRU.
-- **Graceful shutdown (LOW):** added `stop_email_worker()` / `stop_scan_reaper()` and call them (plus pool/executor shutdown) in `server._run_shutdown`, cancelling background loops cleanly on reload.
-- **UsersTab deps comment (LOW):** documented the intentional `search` omission from the segment effect's deps.
-- Verified: backend imports + health 200, media 200, frontend compiles, orphan-guard claim logic unit-checked.
-
-
-## 2026-06 — P3 hardening: allowlist notifPrefs keys
-- Post-audit hardening (audit P3 #2): `SettingsUpdate.notifPrefs` (`models/schemas.py`) now has a `field_validator` that filters to the 9 known notification-category keys (reactions, follows, spotlight, leaderboard, badges, quests, streaks, digest, pro). Arbitrary / dotted / `$`-prefixed keys are silently dropped before they can be merged into the user's stored `preferences` (defense-in-depth; only ever affected the user's own prefs). Unit-verified: `evil.$key`/`preferences.is_admin`/unknown dropped, legit keys pass. No behavior change for real clients.
-
-
-## 2026-06 — Post-audit hardening + Launch checklist panel (tested, iteration_128)
-- **Share/OG URL hardening (P3):** `routes/share.py` `_base_url` now returns the trusted `APP_URL` and ignores the client `X-Forwarded-Host`/`-Proto` headers, so a crafted header can't rewrite share links or point OG image URLs at another host. Verified via curl: forged `X-Forwarded-Host: evil.example` → OG/canonical still use APP_URL. (Removed now-unused `re` import.)
-- **Reset Referrer Guard:** new `frontend/src/lib/useNoReferrer.js` injects `<meta name="referrer" content="no-referrer">` while mounted (removed on unmount); called by `ResetPasswordPage` + `VerifyEmailPage` so the single-use token in the URL can't leak via the Referer header to ads/images/analytics. Verified meta present on those pages and removed after navigating away.
-- **Webhook Watch:** `services/ops_alerts.alert()` gained a `severity` field (persisted to `ops_events`); the Paddle webhook IP-allowlist fail-open now records `severity="critical"`. The admin System panel shows a prominent red banner (`admin-ops-critical-banner`) + red-styled event rows when any critical ops event exists, so a silent control-degradation is impossible to miss.
-- **Launch Checklist panel:** new admin `Launch` tab (`admin/LaunchTab.jsx`) — a server-owned 18-item go-live checklist (`LAUNCH_CHECKLIST` in `routes/admin.py`, grouped: Payments / Config & env / Security & infra / Ops & legal) with a progress bar. `GET /admin/launch-checklist` + `POST /admin/launch-checklist/toggle` (admin-only, item_id validated against `_LAUNCH_IDS`, persisted in `launch_checklist` with updated_by/at). Optimistic toggle with server persistence.
-- Testing agent iteration_128: backend 6/6 (admin-only gating, 18 items/4 groups, toggle round-trip persistence, unknown-id 400, severity in system-health), frontend all flows pass (Launch CRUD + persistence, no-referrer meta inject/remove, System severity, anon /admin redirect, all 9 tabs load), zero issues.
-
-
-## 2026-06 — Comprehensive security audit (pre-launch) + P1 fix
-- Ran a full read-only security audit (14 categories: IDOR/BOLA, mass-assignment, client-side enforcement, rate limiting, session/CSRF, SSRF, NoSQL injection, enumeration, password hashing, OWASP Top 10, XSS, secret exposure, payments/webhook integrity, headers/CORS). Verdict: **CONDITIONAL PASS** — broadly strong, one HIGH finding fixed before launch.
-- **FIXED (HIGH/P1) — email-link Origin poisoning → account takeover:** `routes/auth.py` built verification & password-reset links from the attacker-controllable `Origin` header (`request.headers.get("origin") or APP_URL`) in register, login-verify, forgot-password, and resend flows. An attacker could trigger a real reset email carrying a valid token but pointing at their own site. **Fix (per integration_expert):** all four sites now build links from the trusted `APP_URL` only — never from request headers, not even validated against CORS. Verified live: a forged `Origin: https://evil.example` produced a verification link on the `APP_URL` host, not the attacker host.
-- **Remaining P3 hardening (not launch-blocking, not yet applied):** (1) `share.py` `_base_url` honors client `X-Forwarded-Host` (char-validated only, no allowlist) for OG/share URLs — no tokens exposed; pin to APP_URL/allowlist if desired. (2) Paddle webhook IP allowlist intentionally fails open if Paddle's `/ips` endpoint is unreachable — accepted risk (HMAC signature + 5-min freshness are primary controls; ops alert fires).
-- Audit verified-good controls: opaque hashed session tokens + CSRF double-submit, all `/api/admin/*` gated by require_admin, Paddle webhook HMAC + freshness + server-derived tier from paid price ID, IP-pinned no-redirect SSRF fetch, media proxy prefix/`..` guards, owner-scoped IDOR across garage/routes/events/profile/social, strict Pydantic (no protected-field mass-assignment), escaped Mongo regex + sort/field allowlists, non-spoofable right-anchored XFF, escaped email/share HTML with nonce-CSP, no dangerouslySetInnerHTML, only publishable keys in the frontend bundle, prod boot guard.
-
-
-## 2026-06 — Scaling hardening before launch (P1/P2)
-- **Dedicated I/O thread pool** (`core/executors.py`, `run_io`): object-storage uploads, `/api/media` reads and remote-image fetches now run on a separate `ThreadPoolExecutor` (size via `STORAGE_POOL_WORKERS`, default 32) instead of the shared default executor. Image-traffic bursts can no longer starve the CPU work on the default pool (bcrypt on login/register, image validate/blur). Wired into `storage.store_value/store_bytes/fetch_remote_image` and `routes/media._get`; shut down in the server lifespan.
-- **Scan-job stale reaper** (`routes/scan._scan_reaper_loop`, started in lifespan): proactively fails + refunds scans orphaned by a mid-flight worker restart whose client stopped polling (the status poll already handled the lazy case). Runs every 60s over jobs `processing` longer than `SCAN_JOB_TIMEOUT_SEC`, mirroring the email-outbox durability pattern.
-- **Geo weather cache cap** (`services/geo.py`): the in-process weather cache now prunes expired entries and caps at `_WEATHER_CACHE_MAX` (2000) so distinct coordinates can't grow it unbounded.
-- Verified: backend restarts clean, `/api/media` 200 (+ in-proc cache hit), `/feed` 200, email worker + scan reaper both log "started".
-
-
-## 2026-06 — AdminPage split into per-tab components + System 30s auto-refresh (tested)
-- **Why**: the ~1,565-line `frontend/src/pages/AdminPage.jsx` was a monolith where a new tab could easily miss its own data loader (flagged by testing agent).
-- **Frontend**: extracted every tab into `frontend/src/pages/admin/` — `shared.jsx` (TABS, Badge, StatCard, Sparkline, ItemActions, InboxToolbar, `useInbox` hook, `pokeBadge`) + `UsersTab / ReportsTab / HolidaysTab / DmcaTab / ContactTab / BugTab / SecurityTab / SystemTab`. Each tab self-loads its data on mount, so no tab can miss a loader.
-- `AdminPage.jsx` is now a slim orchestrator: auth guard, tab nav, badge counts (`/admin/counts` + `admin:refresh-counts` window event), renders the active tab from a `TAB_COMPONENTS` map.
-- **System auto-refresh**: `SystemTab` polls `/admin/system-health` + `/admin/email-outbox` every 30s **only while mounted** (interval cleared on unmount). A `filterRef` keeps the poll reading the current outbox filter; `setFilter` helper keeps state + ref in sync so the selected filter persists across auto-refresh. Manual Refresh button retained.
-- All existing `data-testid`s and handlers/API calls preserved. Verified in `test_reports/iteration_127.json`: all 8 tabs load their own data, rapid tab switching + logout redirect OK, selected outbox filter persists across a full 32s auto-refresh cycle, zero console errors.
-
-## 2026-06 — Custom branded 404 page
-- Replaced the silent `*` → `/home` redirect with a friendly branded 404 (`frontend/src/pages/NotFoundPage.jsx`): PixelGarage logo (via `LOGO_SRC`), a big pixel-font "404", "This road leads nowhere" copy, and "Back home" (/home) + "Explore the community" (/feed) CTAs. Public route so logged-out visitors see it too.
-- **Playful sprite**: fetches a batch of public sprites from `/feed` (public `optional_user` endpoint) and shows a random one in a card with a "You found a wild {make} {model} instead" caption. **Tap the sprite** (or the "Roll another" button) to roll a new random car — picks from the cached batch (no re-fetch), always different from the current one. Graceful no-op if the feed is empty/unreachable. `data-testid`s: notfound-page, notfound-logo-img, notfound-sprite-img, notfound-sprite-btn, notfound-shuffle-btn, notfound-home-btn, notfound-explore-btn. Verified on screen (tap changed Morgan Aero 8 → Jeep Wrangler).
-
-## 2026-06 — Brand consistency sweep (single logo source)
-- Audited every branded screen: login, reset-password, verify-email, share (sprite + garage), app header, and legal pages already pulled the logo from `@/lib/appEnv` `LOGO_SRC` (auto-switches production ↔ TEST-badged preview logo).
-- **Only drift**: the share "not found" (404) branches in `SharePage.jsx` and `GarageSharePage.jsx` showed no logo — added `<img src={LOGO_SRC}>` (data-testids `share-notfound-logo` / `garage-share-notfound-logo`). Verified on screen.
-- No dedicated global 404 page exists; the `*` route redirects to `/home` by design.
-
-## 2026-06 — Correct logo on legal pages + email headers
-- **Bug**: Privacy / Terms / Refund pages showed a generic `Gauge` lucide icon instead of the real PixelGarage logo.
-- **Fix**: all three now render `<img src={LOGO_SRC}>` (from `@/lib/appEnv`, same source the app header uses) so they auto-switch between the production logo and the TEST-badged preview logo.
-- **Email headers** (`backend/services/email.py` `_shell`): logo now derived via new `LOGO_URL` — mirrors the frontend logic (preview/localhost → `test-logo-header.png`, production → `logo-header.png`) instead of hardcoding `logo-header.png`. Both assets verified reachable (200).
-
-
-## 2026-06 — Payments migrated Stripe → Paddle (Merchant of Record) — sandbox-verified
-- **Why**: global digital-goods sales; Paddle (MoR) handles tax/VAT/GST + is legal reseller. Chosen over self-filing.
-- **Backend**:
-  - `core/config.py` + `backend/.env`: `PADDLE_ENV`, `PADDLE_API_BASE`, `PADDLE_API_KEY` (`pdl_sdbx_apikey_…`), `PADDLE_WEBHOOK_SECRET` (`pdl_ntfset_…`), `PADDLE_PRO_PRODUCT_ID`, `PADDLE_SUPPORTER_PRODUCT_ID`. (Secrets in git-ignored .env only.)
-  - `routes/payments.py`: `create_checkout` creates a Paddle transaction (httpx) with inline non-catalog price (amount fixed server-side: Pro $5.99, Supporter custom ≥$9.99), `custom_data`={user_id,session_id,purpose}; returns `{transaction_id, session_id}`. `POST /webhook/paddle` verifies `Paddle-Signature` HMAC over `ts:rawbody`, grants on `transaction.completed`, and **auto-revokes on refund/chargeback** (`adjustment.created/updated`, action refund|chargeback). `/payments/status/{id}` reads our webhook-driven row (IDOR-scoped). Membership renewal unchanged.
-  - `services/payments.py`: `process_paid_session` (idempotent CAS grant) + new `revoke_grant`/`process_refunded_transaction` (reduces pro/supporter window by granted days, floored to now; idempotent).
-  - `server.py`: added `/api/webhook/paddle` to guest-write allowlist (server-to-server, HMAC-authed, bypasses CSRF/demo_readonly).
-  - Stripe code fully removed from payments route.
-- **Frontend**: `@paddle/paddle-js` + `lib/paddle.js` (singleton init, overlay open, client callback is UI-only — grants are webhook-only). ProPage + ManageMembership open the Paddle **overlay** with the returned transaction_id (no redirect). Terms/Privacy updated: payments processed by **Paddle (Merchant of Record)**; legal entity now **PixelGarage, LLC**. `frontend/.env`: `REACT_APP_PADDLE_ENV`, `REACT_APP_PADDLE_CLIENT_TOKEN`.
-- **Paddle dashboard setup done**: products created, Default Payment Link set to preview `/pro` (sandbox), webhook destination → `/api/webhook/paddle` with transaction.completed + adjustment.* events.
-- **Verified (sandbox)**: real transaction creation for Pro + Supporter via our endpoint; Paddle.js overlay opens live; webhook grant / idempotency / bad-signature 401 / refund→auto-revoke / min-amount 400 all pass. (Couldn't drive a card payment in headless automation — Paddle's iframe crashes on the automation's `en-US@posix` locale; not a real-user issue. Webhook grant path verified independently with signed payloads.)
-- **GO-LIVE TODO (user)**: create LIVE Paddle keys + product/price + webhook destination (`https://pixelgarage.net/api/webhook/paddle`), set LIVE Default Payment Link to `https://pixelgarage.net/pro`, approve the domain, then swap `.env` values (backend `PADDLE_*` to live, `PADDLE_API_BASE=https://api.paddle.com`, frontend `REACT_APP_PADDLE_ENV=production` + live client token) and deploy.
-
-
-## 2026-06 — Unified contact email to info@pixelgarage.net — self-tested
-- SupportPage.jsx: `SUPPORT_EMAIL` and the bug-modal description changed `dev@pixelgarage.net` → `info@pixelgarage.net` (covers the two "Prefer email?" mailto links + modal copy).
-- backend/core/config.py `REPLY_TO` default and backend/.env `REPLY_TO` changed `dev@pixelgarage.net` → `info@pixelgarage.net` (so all outbound transactional emails reply-to info@). ADMIN_INBOX already info@.
-- Left the technical sender `RESEND_FROM = noreply@notifications.pixelgarage.net` unchanged (verified Resend domain — must not be info@).
-- Verified: config loads REPLY_TO/ADMIN_INBOX=info@; grep shows no remaining dev@/support@/contact@ in non-test source; Support page screenshot shows info@pixelgarage.net.
-
-
-## 2026-06 — Auto-block threshold (auto-block offenders) — tested
-- Failed logins from an IP now auto-block it once a configurable threshold is crossed, so admins don't have to watch the panel.
-- `core/ip_blocklist.py`: `security_settings` singleton doc (`auto_block_enabled`, `auto_block_threshold`, `auto_block_window_min`, `auto_block_hours`) with `get_security_settings` / `update_security_settings` (values clamped: threshold 2–1000, window 1–1440m, hours 1–168). `maybe_auto_block(ip)` counts `login_failed` security_events for the IP within the window and blocks via `block_ip(...,"system","auto",...)` when the count ≥ threshold.
-- `routes/auth.py` login: after logging `login_failed`, calls `maybe_auto_block(ip)` (best-effort, wrapped) and logs `login_ip_blocked` scope=auto if it fires.
-- `routes/admin.py`: `GET`/`POST /admin/security/settings` (require_admin).
-- AdminPage Security tab: "Auto-block offenders" card at top — a Switch toggle + (when enabled) Failed-logins / Within-minutes / Block-for-hours inputs + Save.
-- **Default is DISABLED** (opt-in) so it never blocks real traffic unexpectedly.
-- Verified: helper logic (below/at threshold, clamp, disabled short-circuit) + live end-to-end through the real `/api/auth/login` (3 fails → auto-block → next login 403) + UI screenshot. All temp data reset to disabled default.
-
-
-## 2026-06 — Lifespan migration + Auto-block offenders (admin IP blocklist) — tested
-- **Lifespan migration**: server.py moved from deprecated `@app.on_event("startup"/"shutdown")` to a FastAPI `@asynccontextmanager lifespan` (calls `_run_startup()` / `_run_shutdown()`). Transparent — object storage init, all index creation, and schedulers still run. Verified live + testing_agent iteration_124.
-- **Admin IP blocklist ("Auto-block Offenders")** — designed via integration_expert (Mongo-only, no 3rd party):
-  - `core/ip_blocklist.py`: `blocked_ips` collection (unique `ip`, TTL on `expires_at`); `is_ip_blocked` checks `expires_at>now` (defensive vs TTL lag); `block_ip` upsert (idempotent), `unblock_ip`, `list_blocked_ips`. Startup creates the indexes.
-  - `routes/auth.py` login: `is_ip_blocked(ip)` guard at the TOP (before lockout/find_user/bcrypt) → 403 "temporarily blocked" + logs `login_ip_blocked` security_event.
-  - `routes/admin.py`: `GET /admin/security/blocked-ips`, `POST /admin/security/block-ip` (hours clamped 1–168; self-lockout guard → 400 code=`self_lockout` unless `confirm_self_lockout`), `POST /admin/security/unblock-ip`. All require_admin.
-  - AdminPage Security tab: "Block 24h"/"Unblock" per Top-Offending-IP row, a "Currently blocked IPs" panel (expiry + unblock), and an "IP blocked" stat card. Self-lockout confirmed via dialog.
-  - Verified: testing_agent iteration_124.json → **14/14 backend pass**, zero issues. UI screenshot-verified.
-
-
-## 2026-06 — Suspicious IP insights + FastAPI/Starlette dependency upgrade — tested
-- **Top offending IPs panel** in Admin → Security: `GET /api/admin/security-events` now also returns `top_ips` (aggregates `login_failed`+`login_lockout` by IP → failed/lockout counts, distinct targeted accounts, last-seen; top 8, sorted). New panel in AdminPage renders it above the event list; clicking a row filters to failed logins. UI screenshot-verified (6→3→1 ordering, "2 accounts" grouping, lockout badge).
-- **Dependency upgrade (staged)**: FastAPI 0.110.1 → 0.140.0, Starlette 0.37.2 → 1.3.1 (major), uvicorn 0.25.0 → 0.51.0. Pydantic unchanged (2.13.4, already ≥2.9). requirements.txt pins updated.
-  - Baseline smoke captured before upgrade; post-upgrade smoke identical (health 200, anon session 200, admin unauth 401, me unauth 401, weak register 422).
-  - Backend boots clean; deprecated `@app.on_event` startup/shutdown still run under Starlette 1.3 (object storage + schedulers confirmed).
-  - Regression: testing_agent iteration_123.json → **16/16 backend pass**, zero issues. Covered middleware order, cookie Set-Cookie attrs, CSRF double-submit, auth lifecycle, admin security-events/top_ips, payments IDOR, demo_readonly.
-  - Security: `pip-audit` now shows **0 advisories** for fastapi/starlette/uvicorn (was ~22). Remaining litellm/ecdsa advisories are transitive via the emergent-managed litellm wheel (mostly proxy-server CVEs, not used here) — intentionally not bumped.
-  - NOTE: full `pip install -r requirements.txt` still hits a pre-existing litellm-wheel resolver conflict (fails identically on the pre-upgrade backup) — handled by the platform's emergentintegrations install flow; unrelated to this upgrade.
-  - FUTURE: migrate `@app.on_event` → FastAPI lifespan before the next major Starlette bump (works now, but deprecated).
-
-- New `GET /api/admin/security-events?event=&limit=` (admin-gated) returns recent entries from the 90-day-TTL `security_events` collection + per-type summary counts. Verified end-to-end via temp-admin session: 200 + summary + event filter works, unauth → 401.
-- AdminPage.jsx: added a "Security" tab (Activity icon) with 4 stat cards (Failed login / Lockout / Sessions revoked / Password changed), event-type filter pills, and a scrollable audit list showing event badge, timestamp, email/user_id/scope/ip/agent. UI smoke-tested via screenshot (5 seeded events rendered correctly).
-- Untracked existing test reports: `git rm --cached test_reports/*.json test_reports/pytest/*.xml` (files remain on disk; car.jpg/.gitkeep/setup_pro_user.py kept tracked). `test_reports/` added to .gitignore so future reports aren't committed.
-
-## 2026-06 — Test-source credential hygiene + test_reports gitignore — self-tested
-- Removed all hardcoded account-password literals (`Demo1234!`, `Test1234!`, `PixelAds2026!`) from backend test fixtures (conftest.py + ~14 test files). Tests now read from env vars (`DEMO_PASSWORD`, `TEST_USER_PASSWORD`, `ADSENSE_REVIEW_PASSWORD`) with empty/random-strong fallbacks — no plaintext secrets in tracked source.
-- Added `test_reports/` to `.gitignore` going forward.
-- Verified: all test files compile, conftest imports clean. Did NOT recreate the purged demo/AdSense accounts.
-
+## 2026-07-24 (b) — Guest-flow fixes + Pro price
+- (1) Removed Demo-mode button/language from AuthPage; added "Back to browsing" link + ?mode=register support.
+- (2) Fixed guest "Track a route" opening /login behind a drawer: root cause was leftover login-wall code — SignupPromptContext.goSignup (was logout+redirect) now closes the modal then navigates to /login?mode=register; and the stale handle401 setUser(false)+navigate('/login') pattern was removed from FeedPage/MapPage/GaragePage/ProfilePage/RoutesGrid/RouteDetailContent (anon 401 now shows empty, no redirect). SettingsPage delete -> logout()+/home. AuthCallback no longer setUser(false). (Note: setUser(false) is now an invalid state under the anon model — all removed.)
+- (3) Fixed demo scan for anon: routes/scan.py /demo/recognize now uses optional_user (was current_user -> 401).
+- (4) Pro price $3.99 -> $5.99 (core/config PRO_PACKAGES source of truth; ProPage + ManageMembership display).
+- (5) Guest Pro presentation: relabeled 'Go Pro' -> 'Pro perks' for guests (header pill + account menu); ProPage guest upgrade nudges signup (promptSignup) instead of a blocked Stripe checkout; guest CTA copy 'Create a free account to go Pro'.
+- (6) Landing: HomeBanner shows a guest value line + 'Create your free garage' CTA (home-guest-signup -> /login?mode=register).
+- Polish: guest /profile shows a signup-nudge empty state instead of a network-error card.
+- VERIFIED testing agent iter113: backend 5/5 (anon demo-recognize 200, anon react 403, PRO_PACKAGES==5.99, real-user Stripe checkout amount 5.99 server-side, account cleanup), frontend 7/7. No bugs; retest_needed false. (Console /auth/me 401 noise already eliminated by the earlier /auth/session change — no code calls /auth/me anymore.)
 
 ## 2026-07-24 — UTC audit follow-ups (admin dates, dawn quest, quest copy) — self-tested
 - Admin report dates (`AdminPage.jsx` last_reported + reason history) now render via `toLocaleDateString()` (were raw UTC slices).
@@ -1427,7 +1663,6 @@ Set MFA_ISSUER, MFA_FERNET_KEY, MFA_RECOVERY_PEPPER, BACKUP_ENCRYPTION_KEY in th
 - **Timezone in Profile (B)**: `POST /api/profile/timezone` gained `manual`/`reset` flags — a manual choice is never overwritten by browser auto-detect; `reset` returns to auto. `public_user`/`/auth/me` expose `timezone` + `timezone_manual`. `AuthContext.syncTimezone` skips when `timezone_manual`. New Settings row (`setting-timezone` select + `setting-timezone-auto` reset button).
 - **Local Event Times (C)**: events store `event_tz` auto-detected from map coords via `timezonefinder` (added to requirements.txt) on create/update. `eventUtils` (`eventTime`/`eventDateBadge`/`eventWhenLong`) now format in the event's tz and show a zone label only when it differs from the viewer; `eventViewerEquiv` shows "... your time" on the event detail. Wired into EventCard, EventDetail, MapPage. Existing events (no event_tz) fall back to viewer-local.
 - Incident: a parallel-edit corrupted the tail of `events.py` (duplicated toggle_interested) and dropped the `_event_tz` def — both fixed and re-verified.
-
 
 ## 2026-07-24 — UTC → local time (4 changes) — testing agent verified (iteration 108, backend 11/11, frontend 100%)
 - Context: app already displayed local time everywhere via toLocaleString (backend stores UTC). Fixed the remaining UTC spots.
@@ -1444,7 +1679,6 @@ Set MFA_ISSUER, MFA_FERNET_KEY, MFA_RECOVERY_PEPPER, BACKUP_ENCRYPTION_KEY in th
 - Verified: tz stored/echoed, invalid tz→400, quests/today date follows local zone (Kiritimati +14 rolled to next day vs UTC), reroll + generation regression clean.
 - Note: one-time harmless quest regeneration possible the first day a user's tz shifts their "today" vs the old UTC day.
 
-
 ## 2026-07-24 — Security audit fix: event URL validation (SEC-001) — agent-tested (API)
 - Audit verdict: CONDITIONAL PASS. Core auth/authz/payments/data-exposure sound; one MEDIUM found.
 - **SEC-001 (stored/reflected malicious link)**: event `url` was stored & rendered as a clickable `<a href>` with no scheme check (`javascript:`/`data:`/etc. possible). Fixed:
@@ -1452,7 +1686,6 @@ Set MFA_ISSUER, MFA_FERNET_KEY, MFA_RECOVERY_PEPPER, BACKUP_ENCRYPTION_KEY in th
   - `frontend/src/components/EventDetail.jsx`: render guard `/^https?:\/\//i.test(ev.url)` before linking.
   - Verified via API: `javascript:alert(1)` → 422; `example.com/e` → 200 normalized to `https://example.com/e`.
 - Deferred P3 hardening (not yet done): throttle anonymous support/DMCA/contact POSTs; remove dead ADMIN_EMAIL/ADMIN_PASSWORD from config/.env; SSRF guard on server-side image fetch (garage.py:388); ensure prod always sets explicit CORS_ORIGINS.
-
 
 ## 2026-07-24 — Pro Nudge + ad-code cleanup — agent-tested (iteration 107, 100% pass)
 - **New** `frontend/src/components/ProNudge.jsx`: subtle dismissible "Remove ads — Go Pro" pill (data-testid `pro-nudge`, link `pro-nudge-link`→/pro, dismiss `pro-nudge-dismiss`). Shown ONLY for logged-in non-Pro users (`!!user && !user.is_guest && !user.is_pro`) — never guests or Pro. Mounted just above `<Outlet/>` in `Layout.jsx`. Dismissal writes timestamp to localStorage `pg-pro-nudge-dismissed`; snoozes 3 days then returns.
@@ -1464,993 +1697,161 @@ Set MFA_ISSUER, MFA_FERNET_KEY, MFA_RECOVERY_PEPPER, BACKUP_ENCRYPTION_KEY in th
 ## 2026-07-24 — Pro Nudge timing gate — agent-tested (API)
 - `ProNudge.jsx`: added `MIN_SCANS = 3` gate — nudge now only shows for logged-in non-Pro users once `user.scans_used >= 3` (scans this month, from `/auth/me`). Feels earned, not pushy. Verified via API that scans_used flows to 3 and eligibility flips True; hidden below threshold. NOTE: `scans_used` = scans in the current month (resets monthly, by design).
 
-
 ## 2026-07-24 — AdSense Auto Ads migration — agent-tested (iteration 106, 100% pass)
 - **New** `frontend/src/components/AutoAds.jsx`: global loader mounted once in `Layout.jsx`. Injects the AdSense Auto Ads script (`client=ca-pub-4129938210289885`, matches `REACT_APP_ADSENSE_CLIENT` + `public/ads.txt`) exactly once, gated on `user !== null && !user.is_pro`. Guests/logged-out (non-Pro) see ads; Pro users stay ad-free. Uses `id="adsbygoogle-init"` for dedup + `data-ad-client` (Google-recommended format).
 - **Removed** all manual `<AdSlot>` placements from ScanPage, MapPage, PublicProfilePage, RouteDetailPage, EventDetailPage (FeedPage/GaragePage already done) and the global `<StickyAd>` from Layout. `AdSlot.jsx` + `StickyAd.jsx` files kept in repo but unreferenced (per user: leave in place).
 - Verified: 1 script for non-Pro across /home /feed /map /scan /pro (no dup on nav); 0 script for Pro; no `ad-*`/`sticky-ad-slot` elements remain; 5 pages render clean.
 - NOTE: Auto Ads still require enabling in the AdSense dashboard (Ads → By site → pixelgarage.net). Preview changes need redeploy to reach production. Ad FILL depends on AdSense approval/crawl — not verifiable in preview.
 
-
-## 2026-06 — Dream Ride: free-text + moderation — agent-tested
-- **Frontend** (`ProfileEditor.jsx`): replaced the two make/model dropdowns with a single free-text "Dream ride" input (`dream-ride-input`, 60 char max). Pre-fills from legacy `dream_car` for existing users. `LicenseCard.jsx` now prefers a new `dreamRide` prop (falls back to legacy `dream_car`); passed from ProfilePage + PublicProfilePage. Removed unused `CAR_MAKES` import.
-- **Backend**: `ProfileUpdate.dream_ride: Optional[str]` (max 60). `PUT /api/profile` moderates it via new `services/ai.py::moderate_profile_text` (OpenAI omni-moderation, safety-only, fails open, no relevance check so any real/fictional dream vehicle is fine) → HTTP 400 on unsafe text. `dream_ride` added to profile serializers (`services/users.py::public_user`, `routes/profile.py` public profile).
-- Verified via curl: safe value ("1967 Shelby GT500") saves; unsafe text rejected with 400; UI shows the text field (no dropdowns) and the value renders on the license card.
-
-
-## 2026-06 — "car"→"ride" terminology + full emoji removal — applied
-- **Terminology**: replaced generic user-facing "car"/"cars" with "ride"/"rides" — ProfilePage & LicenseCard & ProfileEditor ("Dream Car"→"Dream Ride"), ProfileStandings & CommunityPanel (leaderboard unit "cars"→"rides"), WelcomeTour ("cars you spot", "Scan your first car"), SupportPage placeholder. **Kept "Car"** where it's the specific vehicle TYPE (VehicleInfoOverlay default type, "car, bike, boat, plane" type enumerations in Scan/Home/ResultView, "kei cars" category, "Cars & Coffee" event name, and the `Car` lucide icon / `dream-car` testids).
-- **Emoji removal**: eliminated ALL user-facing pictographic emoji app-wide — frontend toasts/copy (🔓 unlocks, 💛 supporter, 🦆 April Fools, 🎉 collage/event/checkin, 👑/✨ rarity finds) and backend notification templates (🎉💛🔥🥇🏆👑). Typographic arrows (→) left as-is (not emoji). Verified zero remaining across frontend (jsx/js) and backend (py).
-- Both services healthy (200/200).
-
-
-## 2026-06 — App-wide text/language consistency audit — applied
-Audited user-facing copy (toasts, placeholders, empty states, headings, terminology, brand, emoji) across all pages/components.
-- **Clean already**: no "Forge/Forging" leftovers (all "Render"), support email consistent (dev@pixelgarage.net), brand consistent ("PixelGarage"), no stale "AI Scene" (now "Scenes"), no orphaned removed-feature copy.
-- **Fixed — error toast pattern** normalized to the dominant "Couldn't …. Please try again." across AdminPage ("Action failed"→descriptive), GaragePage ("Delete failed"), RoutesGrid + RouteDetailContent (route delete), EventsPanel + EventDetail ("Try again."→"Please try again."), VehicleInfoOverlay (notes/traits/ownership).
-- **Fixed — success toast punctuation**: "Event deleted." → "Event deleted" to match the no-trailing-period short-confirmation style ("Notes saved", "Traits saved", "Route deleted", "Profile updated").
-- **Left intentionally** (flagged for user): emoji appear only on celebratory/milestone toasts (👑 legendary, ✨ epic, 🎉 published/checked-in, 💛 supporter, 🔓 unlock) — a consistent "delight" pattern, not on mundane confirmations. Terminology "drivers" (people) / "rides"/"cars" (casual) / "vehicles" (system/technical) is largely context-appropriate.
-
-
-## 2026-06 — Vibe thumbnails + Custom background tab — agent-tested
-- **Vibe thumbnails**: replaced the CSS vibe tiles with 11 generated pixel-art mood thumbnails (`/frontend/public/bg-thumbs/vibe-*.jpg`, ~176KB) matching the setting tiles' polish.
-- **"AI Scene" renamed to "Scenes"** in the picker.
-- **New "Custom" background tab**: moved the free-text entry out of Scenes' "More options" into its own tab. Backend adds `mode="custom"` (`services/backgrounds.py`): `validate_background` requires a non-empty prompt; `build_background_clause` renders the described background whether it's a scene, colour, gradient, or pattern (fills frame edge-to-edge for non-scene descriptions, places vehicle naturally for scenes). Scenes mode no longer sends a prompt.
-- **Safety moderation** now runs for BOTH scene and custom prompts (`routes/scan.py` trigger broadened); `moderate_scene_prompt` relevance wording broadened to allow colours/gradients/patterns/textures (still rejects NSFW/unsafe/off-topic). Verified: gradient + pattern descriptions allowed, explicit text rejected.
-- Verified UI: Scenes tab label, Custom tab textarea + helper + char counter, vibe thumbnails load (naturalWidth>0), trigger summary reflects "Custom"/"Scenes".
-
-
-## 2026-06 — Background picker redesign — testing-agent verified (19/19 frontend checks)
-Redesigned the Scan-page "Sprite background" element (design blueprint via design agent) to stop it dominating the page.
-- **Collapsed by default**: a compact summary trigger (`customize-background-trigger`, shows e.g. "AI Scene · Duotone") opens an overlay — Dialog on desktop, Drawer on mobile (`background-overlay`). Scan button is no longer pushed far down.
-- **Background vs Finish split**: `services/backgrounds.py` refactored so Duotone/Card are now a separate **finish** (post-effect) composable on top of ANY background mode, not standalone modes. `validate_background` accepts modes default|color|gradient|scene|photo|pattern + finish none|duotone|card (duotone needs palette). `sprites.py::finalize_sprite` applies the finish; scan worker computes card rarity when `finish=="card"`. `ScanPage.jsx` now sends the background when mode≠default OR a finish is set.
-- **Progressive disclosure**: AI Scene keeps Popular + Setting + Vibe primary; Time of day, Weather and free-text are behind a "More options" Collapsible (`bg-more-options`).
-- **Visual thumbnails**: 12 generated cohesive pixel-art SETTING thumbnails in `/frontend/public/bg-thumbs/*.jpg` (~224KB total); Vibe/Pattern/Duotone use CSS tiles.
-- A11y: added sr-only Dialog/Drawer descriptions (silences Radix warning).
-- Verified by testing agent: all 19 checks pass (collapse, overlay, 6 tabs, 12 settings + 11 vibes, progressive disclosure, composable finish, summary reflection, persist on reopen, Surprise me, all thumbnails load). Mobile Drawer variant not explicitly tested by agent (self-verified via media-query path).
-
-
-## 2026-06 — New background modes + scene modifiers — agent-tested (real renders)
-Added three new background modes and three scene enhancements.
-- **Pattern mode** (`services/backgrounds.py::PATTERNS`): flat pixel-art patterns — carbon fiber, checkered, halftone, retro grid, camo, blueprint. Prompt-based.
-- **Duotone mode** (`DUOTONES`): a two-colour luminance map (synthwave, blueprint, sepia, noir) applied to the WHOLE render in post via `services/sprites.py::_apply_duotone` (AI renders on neutral bg, then filtered).
-- **Card mode**: AI renders on a neutral bg, then `sprites.py::_render_card` wraps it in a PixelGarage trading-card frame (terracotta border, cream matte, nameplate with year/make/model + rarity pill). Rarity computed in the scan worker via `services/rarity.py::compute_rarity` (community count of make+model) and passed as `card_meta` through `generate_sprite` → `finalize_sprite`. Output stays square.
-- **Scene modifiers**: optional **Time of day** (`TOD`: day/dusk/night) and **Weather** (`WEATHER`: rain/snow/fog) layer onto any setting/vibe in the scene clause. **Surprise me** button (frontend) picks a random setting+vibe.
-- `models/schemas.py`/`routes/scan.py`: `validate_background` handles the new modes/modifiers; scan worker computes card rarity.
-- `components/BackgroundPicker.jsx`: new mode tabs (Pattern, Duotone with swatches, Card note), Time-of-day + Weather chip rows, and Surprise-me button.
-- Verified: backend validation/rejection + clause generation for all new modes; real AI renders for pattern (checkered), duotone (synthwave), and card (nameplate + EPIC pill); and UI renders/interacts (screenshots).
-
-
-## 2026-06 — Popular scene presets (one-tap) — agent-tested
-Surface the most-used setting+vibe combos as one-tap presets in the AI Scene picker.
-- `models/schemas.py` + `routes/scan.py`: scans now persist `bg_setting` / `bg_vibe` on the CarRecord (scene mode only) so combos are aggregatable.
-- `routes/scan.py`: new `GET /api/backgrounds/popular` — Mongo aggregation over scene scans grouped by (setting, vibe), sorted by count, holiday scenes excluded; fills up to 5 with curated defaults (`services/backgrounds.py::DEFAULT_SCENE_PRESETS`) when usage is thin. `preset_is_valid` drops combos referencing removed keys.
-- `components/BackgroundPicker.jsx`: fetches `/backgrounds/popular` and renders a "Popular" chip row (flame icon) above Setting; tapping a preset applies its setting+vibe in one tap.
-- Verified: endpoint returns defaults cold, real combos rank by usage ahead of defaults with holiday excluded + dedup (temp-record test), and the row renders + applies in the UI (screenshot).
-
-
-## 2026-06 — More scene presets — agent-tested
-Expanded AI Scene background presets in `services/backgrounds.py` (SETTINGS/VIBES) and mirrored the keys/labels in `components/BackgroundPicker.jsx`.
-- **New settings:** forest_road, parking_garage, gas_station, industrial, alpine_village, countryside (now 12 total).
-- **New vibes:** blue_hour, rainy, foggy, autumn, cyberpunk_rain (now 11 total).
-- Verified: new keys validate, inject into the scene clause, and render as chips (screenshot).
-
-
-## 2026-06 — Holiday vibe (seasonal AI Scene theming) — agent-tested
-Added a special **Holiday** vibe to the AI Scene background picker that only appears during an active holiday window and injects that holiday's theming into the sprite scene. **Uses the canonical `backend/holidays.py` registry** (the app-wide source of truth for windows/labels/badges/effects) rather than a private table, so it stays in sync with the rest of the app (badges, hunts, themes, seasonal leaderboards) and honors `PG_HOLIDAY_OVERRIDE` for founder preview.
-- `services/backgrounds.py`: `get_active_holiday()` now wraps `holidays.active_holiday()`. Added `HOLIDAY_SCENE_THEMES` keyed by canonical holiday id (nye, christmas, kwanzaa, lunar, carnival, eid, holi, stpatricks, hanami, aprilfools, diwali, muertos, midautumn, oktoberfest, midsummer, halloween) — pixel-art scene wording only; unlisted ids get a generic festive fallback. `validate_background` accepts `vibe="holiday"`, resolves the active holiday and stores its canonical id (`holiday`), or drops the vibe if the window has closed. `build_background_clause` injects the resolved theme.
-- `routes/scan.py`: new public `GET /api/backgrounds/active-holiday` → `{holiday:{key,label}|null}`.
-- `components/BackgroundPicker.jsx`: fetches the active holiday on mount and renders a Holiday chip (party-popper icon) after the standard vibes ONLY when one is active; selecting it sets `vibe="holiday"`.
-- Verified: canonical detection + override (Halloween/Diwali) inject correct theming into the scene clause, endpoint returns null out-of-window, and the chip renders + selects (screenshot with simulated window).
-
-
-
-## 2026-06 — Sprite prompt restructured by priority (fixes AI ignoring rules) — agent-tested (real renders)
-The sprite prompt in `services/ai.py::generate_sprite` was one long paragraph; the image model (Nano Banana) dropped rules buried in the middle. Rebuilt it as an explicit **numbered priority list** in the user's chosen order, with the top constraints reinforced in a closing "ABOVE ALL" line.
-- **Priority order:** 1 EXACT VEHICLE/fidelity · 2 PIXEL-ART STYLE · 3 ANGLE & FACING · 4 BACKGROUND · 5 FRAMING · 6 LICENSE PLATE (conditional) · 7 NO PEOPLE · 8 GLASS & MIRRORS · 9 HOUSEKEEPING (single vehicle, no watermark/text, square 1:1 edge-to-edge).
-- **Glass + mirrors combined** into one rule (#8).
-- **Livery clause removed** — redundant with fidelity (#1) and plate (#6) per user.
-- **Trimmed duplicated wording** in `services/backgrounds.py::build_background_clause`: removed the repeated "SQUARE 1:1 / no letterbox bars / no watermark / single vehicle" phrasing from every mode clause since rule #9 now covers it globally. Color/gradient modes keep "colour/gradient reaches every edge" (the bar-fix intent).
-- Verified with real renders: plate car (BMW M2) → faithful sprite + branded PixelGarage plate, no people, front-facing; no-plate bike → coastal golden-hour scene, no invented plate, left-facing to match source. Preview only; not yet user-confirmed on device.
-
-## 2026-06 — No-plate sprite fix — user-verified on real scan
-Branded PixelGarage plate instruction was unconditional, so the model invented plates on vehicles with none. Gated plate/logo prompt on `sanitize_plate_boxes(car['plate_boxes'])`: plate detected → branded PixelGarage plate; none detected → explicit "do NOT add/invent any plate". User confirmed fixed via a real scan.
-
-
-## 2026-07 — Sprite framing + mirror-material fixes — user-verified
-- **Square framing restored.** `services/sprites.py::finalize_sprite` now centers each AI render on a square canvas, padding with the render's own studio-grey (sampled from the corners). Fixes non-square renders getting cropped by the `object-cover` square card containers. Vehicle rendering untouched.
-- **Side mirrors no longer rendered as tinted glass.** The sprite prompt (`services/ai.py`) previously told the model to render "windshield, windows and mirrors" all as glass; removed mirrors from the glass clause and added: "Render the side mirrors as solid body-coloured housings (at most a small reflective mirror face) — NOT as tinted window glass." Only mirror material changes; framing/angle/style unchanged.
-- User tested and verified both on preview.
-
-
-## 2026-07 — Sprite background system redesign (fixes production OOM) — agent-tested (iter 96, 0 issues)
-The scan/sprite pipeline used to render the car on a plain grey studio background, then run the **rembg / BiRefNet neural model (~224 MB, onnxruntime)** to key it out and composite it onto a pre-made "cozy" background. That model OOM-killed the production pod on scan (Cloudflare 520). Per user direction, the whole background system was removed and the AI render is now used **as-is on its neutral studio-grey background** — sprite generation (model, prompt, framing, angle) is UNCHANGED.
-- **Removed rembg + onnxruntime** (uninstalled; dropped from requirements) → fixes the production OOM/520 and slims the image.
-- `services/sprites.py` reduced to `finalize_sprite(render_src) -> {"sprite": <png data url>}` — no segmentation, no compositing. Deleted `composite_on_background`, `segment_cutout`, `frame_cutout`, `composite_demo`, background loaders.
-- Deleted assets: all 45 `assets/sprite_bgs/*.png` (~60 MB), `assets/demo/demo_cutout.png`, and 5 dead bg scripts (`make_type_backgrounds.py`, `make_patterns.py`, `reframe_transparent.py`, `migrate_demo_sprites.py`, `preview_sprites.py`).
-- Removed `sprite_transparent` / `sprite_bg` population (scan/garage), the `/garage/{id}/shuffle-bg` and `/demo/shuffle-bg` endpoints (now 405), and `no_bg` from share flows (`share.py`, ShareSpriteButton, ShareGarageDialog).
-- Frontend: removed all background toggles + "Shuffle Background" from `ResultView.jsx`, `FeedCard.jsx`, `VehicleInfoOverlay.jsx`, `ShareGarageDialog.jsx`; kept the Sprite/Photo `CardMediaToggle`. `/demo/recognize` returns the static `DEMO_SCAN_CAR` sprite.
-- Investigated gpt-image-1 as an alt (to keep transparency): the Emergent `OpenAIImageGeneration` wrapper is **text-to-image only** (no reference-image input, no `background=transparent`), so it cannot reproduce the image-to-image sprites — rejected in favour of this simpler neutral-background approach.
-- Verified: real scan produces `sprite_image` (data URL) with null `sprite_bg`/`sprite_transparent`; removed endpoints 405; guest demo sprite present; 0 console errors; quota refund intact. Report `/app/test_reports/iteration_96.json`.
-
-
-## 2026-06 — Code-review fixes (payment race, stuck-scan refund, toasts, cleanup) — self-tested
-- **MEDIUM: Pro/Supporter double-grant race fixed.** `services/payments.py::process_paid_session` now uses an atomic compare-and-swap (`update_one({session_id, payment_status:{$ne:"paid"}}, ...)`) and only grants the tier when `modified_count == 1`. Prevents the Stripe webhook + browser status-poll from both passing the old non-atomic check-then-act guard and stacking `_extend_window` (2× purchased days). Verified: two concurrent `process_paid_session` calls extend `pro_until` by exactly `PRO_DAYS` (30, not 60).
-- **LOW: stuck scan job now refunds its reserved quota.** New `SCAN_JOB_TIMEOUT_SEC` (default 130, < the 150s frontend poll cap). `routes/scan.py::recognize_status` fails any job stuck `processing` past the timeout (atomic `processing→error` CAS) and deletes the job_id-keyed `scan_events` reservation — so a worker restart mid-scan no longer silently burns a free-tier scan until the 100-day TTL. Worker's success/failure transitions are also `status:"processing"`-guarded to avoid resurrecting a timed-out job. Verified via poll on a seeded stale job (status→error, reservation deleted).
-- **LOW: friendlier API error toasts.** Wrapped raw `err.response.data.detail` in `formatApiError` in `EventForm.jsx`, `DailyQuests.jsx`, `EventDetail.jsx`, `ShareGarageDialog.jsx`, `ScanPage.jsx` so FastAPI 422 validation arrays render as readable text instead of `[object Object]`.
-- **LOW: removed unused imports** (`os` in `auth.py`; `base64` in `routes/profile.py`, `routes/scan.py`, `routes/share.py`) via ruff.
-
-
-## 2026-06 — Register throttle + confirmed proxy hop count (follow-up hardening) — self-tested
-- **Registration rate limit (per client IP).** `POST /api/auth/register` (`routes/auth.py`) now throttles sign-ups: reservation-first insert into a new `register_attempts` collection, then count within a rolling window; over the cap → HTTP 429 ("Too many sign-ups from this network…"). Config in `core/config.py`: `REGISTER_MAX_PER_IP` (default 10), `REGISTER_WINDOW_MIN` (default 60). TTL index (`ts`, window+10min) auto-cleans; `ip` index for counts. Closes the top residual cost-abuse vector (scripts minting many accounts for free AI). Verified: 10 succeed, 11th+ → 429; cleaned up after.
-- **TRUSTED_PROXY_HOPS default 1 → 3 (empirically confirmed).** Diagnosed the Emergent ingress XFF chain: `X-Forwarded-For = "<real-client>,<cloudflare-node>,<gcp-lb>"` — the true client is the 3rd entry from the right (stable), `CF-Connecting-IP` is NOT forwarded to origin, and Cloudflare rejects spoofed CF headers (error 1000). With the old default of 1, `_client_ip` returned the CONSTANT gcp-lb IP for every request, making login lockout effectively global-per-email — a lockout-DoS vector (anyone could lock any account by email). Now keyed to the real client IP; still spoof-proof (injected leftmost XFF entries never reach position -3). Verified: 5×401→429, spoofed leftmost XFF still 429. Override via `TRUSTED_PROXY_HOPS` env if production topology differs.
-
-
-## 2026-06 — Security hardening pass (SEC-001/002/003 + P3) — agent-tested 15/15
-Post-audit remediation. No Critical/High existed; closed the Medium + P3 findings.
-- **SEC-001 — paid AI endpoint (vehicle-info) capped by account.** `POST /api/vehicle-info` (`routes/vehicle.py`) now returns `{guest_locked: true, specs:[], summary:'', fun_facts:[]}` (HTTP 200, **no AI call**) for guests on a cache miss; guests still receive already-cached entries. Only signed-in (non-guest) accounts trigger `generate_vehicle_info`. Frontend `VehicleInfoOverlay.jsx` renders a friendly locked message (`data-testid="info-guest-locked"`) explaining specs/lore are for signed-in drivers. User decision: policy = require account (option 1).
-- **SEC-002 — free-scan quota race closed.** `POST /api/recognize` (`routes/scan.py`) now uses a **reservation-first** pattern: insert a `scan_events` row keyed to `job_id`, then re-count; if `used > FREE_SCAN_LIMIT` delete the reservation and 402. Worker `_process_scan` no longer inserts `scan_events` and **refunds** (deletes the job_id-keyed reservation) on failure. Verified: 8 concurrent requests at 19/20 → exactly 1×200 + 7×402, count converges to exactly 20.
-- **SEC-003 — bounded/validated image ingestion.** New `services/images.py::validate_image()` — base64 decode (`validate=True`) + Pillow `verify()`, format allowlist (JPEG/PNG/WEBP), 12 MB base64 / 9 MB raw / 40 MP caps, `Image.MAX_IMAGE_PIXELS` decompression-bomb guard; raises 400/413. Applied to scan `image_base64`, profile avatar data URLs (`routes/profile.py`), and event cover data URLs (`routes/events.py`).
-- **P3 — admin search regex escape.** `routes/admin.py list_users` now `re.escape()`s the 80-char-capped search across both email+name `$regex` clauses (prevents injection/ReDoS). `.*` → literal, 0 results.
-- **P3 — login-lockout IP hardening.** `routes/auth.py::_client_ip()` reads X-Forwarded-For from the **RIGHT** by `TRUSTED_PROXY_HOPS` (default 1, `core/config.py`), so a client-injected leftmost XFF can't spoof/bypass the `{ip}:{email}` brute-force key. Verified: spoofed leftmost XFF still 429.
-- **P3 — profile picture validation.** `routes/profile.py::_validate_picture_ref()` allows only `/avatars/` presets, our media URLs (`/api/media/`, `pixelgarage/`), the unchanged existing value, or empty; rejects arbitrary external URLs. Data-URL avatars are `validate_image`'d before object-storage upload.
-- **P3 — storage SSRF guard.** `services/storage.py::_is_safe_remote_url()` blocks loopback/link-local/private/reserved/multicast/unspecified hosts on the (dormant) http(s) fetch in `load_bytes_mime_sync`.
-- Tests: `backend/tests/test_iter95_security_hardening.py` (15/15). Report: `/app/test_reports/iteration_95.json`. Guest-locked overlay frontend check marked not-testable (community has 0 collected records post 2026-07-20 reset).
-
-
-## 2026-07-21 — Vehicle of the Week: expanded to 33 categories (+ body-type support)
-- `backend/spotlights.py` catalogue grown 10 → 33. New matcher kinds: `body` (matches the free-text `body_type` field) and `age` (year-band, min/max years old).
-- Marques (9): JDM, German, Italian, Supercar/exotic, + American, British, French, Korean, Swedish (imported from badges.py sets).
-- Vehicle types — one per canonical type (13): Motorcycle, Scooter, Bicycle, Truck, Van, Bus, Boat, Utility (Heavy Machinery), Tractor, Recreation (Powersport), Airplane (Aircraft), Helicopter, Train. (Car is represented via the body/marque/fuzzy categories.)
-- Body styles (6, via `body_type`): SUV, Coupe, Drop-Top/convertible, Hot Hatch, Wagon, Pickup.
-- Fuzzy/age (5): EV, Kei (curated models), Classic (≥25y), + Youngtimer (15–24y), Fresh Off the Lot (≤1y).
-- Verified: 16-case matcher unit test all-pass; `/spotlight/active` serves correctly. No frontend change needed (card reads label/blurb/progress). Deterministic weekly rotation `week % 33`.
-
-
-## 2026-07-21 — Home reorg: grouped Seasonal + Daily/Weekly sections
-- Restructured Home per design blueprint (`/app/design_guidelines.json`). Order: StreakRiskBanner → HomeBanner → **Seasonal** section → **Daily & Weekly** section → CTA tiles (WeeklyChallenge moved up from below the tiles).
-- New `SectionHeading` + `RevealSection` (`components/SectionHeading.jsx`): VT323 eyebrow + Fredoka title + lucide icon; reduced-motion-safe fade/slide-up via framer-motion `whileInView`.
-- `SeasonalSection.jsx` ("What's in Season"): owns the `/hunts/active` fetch; renders a 2-col grid (HolidayHunt primary + Spotlight secondary) when a hunt is active, else the always-present Spotlight full-width. `HolidayHunt.jsx` refactored to presentational (`{hunt}` prop, `h-full`). `SpotlightCard.jsx` → icon-left responsive layout, `h-full`.
-- `DailyWeeklySection.jsx` ("Daily & Weekly", logged-in only): 2-col grid of DailyQuests + WeeklyChallenge (added `className` passthrough to WeeklyChallenge for `h-full`).
-- Semantic tokens only; amber(primary)/teal(secondary) balanced across the two seasonal cards. Verified both states via screenshots (off-season full-width spotlight; Christmas override → 2-up hunt+spotlight).
-
-
-## 2026-07-21 — Seasonal engagement suite: Hunts, Seasonal Leaderboards, Vehicle of the Week
-All three hook the single collect-evaluation site in `routes/garage.py` (guarded by newly-collected), exclude guests, and thread new XP terms through `services/leveling.py:compute_xp` + `services/gamification.py:apply_badges`.
-
-**Seasonal Leaderboards** (ephemeral)
-- `holidays.py`: `active_window_range()` + `_window_dt()` resolve concrete UTC start/end for the active window (handles wrap); `SEASONAL_METRIC` maps holiday→"hauls"/"miles".
-- `GET /api/community/seasonal-leaderboard` → `{active:{id,label,metric,ends_at,board[5],me}}` or `{active:null}`. Aggregates car_records (count) or routes ($sum distance_km) filtered by `created_at` in-window. Resets automatically (only queries current window).
-- Frontend: festive board card in `CommunityPanel.jsx` above Leaderboards (only when active). Verified via override + seeded record ("Halloween Hauls").
-
-**Holiday Hunts**
-- `hunts.py` (HUNT_DEFS for halloween/christmas/stpatricks/holi/diwali) + `services/hunts.py` (`get_active_hunt`, `evaluate_hunt`, per-step counters, `hunt_state` on user, `hunts_completed` bump on completion). `GET /api/hunts/active`.
-- Reward: reusable `holiday_hunter` badge (badges.py) + 75 XP/completion. Completion notification.
-- Frontend: `HolidayHunt.jsx` multi-step card on Home. Verified full flow via override + seeded collects (badge + progress + Complete state).
-
-**Vehicle of the Week**
-- `spotlights.py`: deterministic weekly rotation by ISO week (`active_spotlight`), 10 categories incl. fuzzy **Kei** (curated `KEI_MODELS` make+model keywords) and **Classic** (earliest year ≥25 yrs old). `matches_spotlight`.
-- `services/spotlights.py`: `get_active_spotlight` (weekly progress), `evaluate_spotlight` (weekly `spotlight_progress` + all-time `spotlight_hits`). `GET /api/spotlight/active`.
-- Reward: reusable `spotlight_spotter` badge + 30 XP/matching collect.
-- Frontend: `SpotlightCard.jsx` on Home. Verified via live "EV of the Week" + seeded Tesla collect (badge + "1 spotted").
-
-New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo account test data cleaned + badges recomputed after each verification.
-
-
-## 2026-07-21 — Garage Whisperer badge + secret-theme renames
-- New badge `garage_whisperer` ("Garage Whisperer", Wrench icon, gold) — earned by warming up the garage (banner tap easter egg). `evaluate_badges` now takes `secret_progress` and awards it from the `garage_warmed` flag; `apply_badges` passes it and is invoked right after a `warm_garage` event so the badge (and XP) land immediately. Added `Wrench` to `BadgeCard` icon map.
-- Secret-theme label renames (ids unchanged, so unlock state/CSS intact): Japanese Garage → **Cozy Garage** (`jgarage`), Game Boy DMG → **Retro Ride** (`gameboy`), Arcade Noir → **Getaway Car** (`noir`). Updated `lib/themes.js` labels + backend `THEME_META`.
-- Verified: warm_garage now grants `garage_whisperer` (checked in DB); renamed labels render in Settings → Secret. Demo account restored to clean state.
-
-
-## 2026-07-21 — New secret theme "Japanese Garage" (banner-tap unlock)
-- New secret theme `jgarage` (dark) inspired by the Tanaka Motors banner: warm charcoal-brown bg, amber-lantern primary, neon-teal accent, cozy lantern-glow backdrop. Added to `lib/themes.js` (secret) + `[data-theme="jgarage"]` block & `body::after` backdrop in `index.css`.
-- Unlock: **tap the Home banner 5× ("warm up the garage")** — each tap plays a new `rev` chiptune SFX + a subtle shake (reduced-motion safe); the 5th fires `fireThemeEvent("warm_garage")`. Implemented in `HomeBanner.jsx`.
-- Backend `routes/themes.py`: added `jgarage` to `SECRET_THEMES` + `THEME_META`; new `warm_garage` event sets `secret_progress.garage_warmed`; `_evaluate` unlocks `jgarage` from that flag (guests excluded, admins auto-unlocked).
-- Verified: API unlock idempotent; full UI flow (5 taps → unlock toast → selectable in Settings → theme renders). Demo account state restored to clean afterward.
-
-
-## 2026-07-21 — Time/holiday-responsive Home greeting + April Fools prank gag
-- `lib/homeBanner.js`: added `resolveGreeting({holidayId,holidayLabel,firstName,now})`. Holidays win with ONE message for the whole window (16 holiday greetings incl. aprilfools); otherwise copy follows the time bucket (dawn/day/sunset/night) with distinct badge + title + subtitle.
-- `HomeBanner.jsx`: badge/title/subtitle now driven by `resolveGreeting` (was hardcoded "Rev up / Welcome back").
-- `ScanPage.jsx`: subtle one-day April Fools gag (`data-testid="april-fools-gag"`) — dismissible "Rubber Duck Protocol" callout, shown only while the `aprilfools` holiday is active (respects `PG_HOLIDAY_OVERRIDE`) and once per year via localStorage `pg-april-gag`.
-- Verified via override screenshots: holiday greeting + gag render on Apr-1 sim; time-of-day greeting ("Rev up") shows when no holiday active; override removed after.
-
-
-## 2026-07-21 — Added April Fools' Day holiday (full parity)
-- New holiday `aprilfools`, active only **April 1** (`_FIXED (4,1,4,1)`), added to `HOLIDAYS` (effect confetti, region Global) in `backend/holidays.py`.
-- Badge `hol_aprilfools` ("Prankster's Parade", PartyPopper, gold) in `backend/badges.py` — counts toward Globetrotter.
-- Theme `aprilfools` (light, season) in `lib/themes.js` (playful magenta/cyan/yellow) + `HOLIDAY_EFFECT: confetti`; CSS `[data-theme="aprilfools"]` variable block + festive tiled app background in `index.css`.
-- Banner set: `public/banners/holidays/aprilfools/{dawn,day,sunset,night}.webp`, generated as **edits of the exact base Tanaka Motors scene** (per requirement) with prank decorations (googly-eyed lanterns, jester bunting, rubber chicken, "SALE ¥1" gag, jester-hatted mechanic, confetti); registered in `HOLIDAY_BANNERS`.
-- Verified via `PG_HOLIDAY_OVERRIDE=aprilfools` (temporary): theme, confetti, background pattern, and banner all render; override removed afterward. Auto-applies on Apr 1 like other holidays.
-
-
-## 2026-07-21 — Admin Holiday Calendar tab + Mid-Autumn priority fix
-- Added `holiday_calendar(year)` to `backend/holidays.py`: chronological windows for a given year, resolving variable holidays from the per-year tables so the calendar auto-refreshes annually; entries whose tables have run out are flagged `known:false` (TBD).
-- New admin endpoint `GET /api/admin/holiday-calendar?year=` (require_admin) returns holidays (with date labels, region, effect, priority, active flag), `active_id`, and coverage status.
-- New AdminPage "Holidays" tab (`data-testid="admin-holidays"`): year prev/next + "This year", coverage-refresh warning banner, and per-holiday cards (dates, region, effect, priority, "Live now" badge). Chronological order.
-- Reordered HOLIDAYS priority so **Mid-Autumn (priority 12) wins over Oktoberfest (13)** on the Sep 23–27 overlap (was reversed).
-- Verified: endpoint tested via cookie-auth curl (2026 + out-of-table 2031 → TBD), screenshot of tab confirmed.
-
-
-## 2026-07-20 — Personas fully retired (dead code removed)
-- User confirmed personas will never be used again. Removed all persona logic from live code:
-  - `core/feeds.py`: dropped `persona` from known/route/user filters (kept guest exclusion).
-  - `routes/events.py`: deleted `_persona_scope()` (the unused-`user`-arg helper) and its usages; `/events` + `/events/map` now query `{status:active}`; removed the persona 404 guard in `get_event`.
-  - `core/digest.py`, `services/notifications.py`, `routes/community.py` (maybe_notify_rarest, _resolve_spotlight_owner), `routes/trips.py` (trending notify): removed `persona` projections/guards, kept `is_guest`/`guest`.
-  - Deleted obsolete persona tests `tests/test_demo_personas.py` and `tests/test_trending_route.py`; trimmed old persona assertions in `tests/test_get_route_trending_rank.py` (guest now sees the same live public routes as real users).
-- Only unrelated "personal"/"personal watercraft" strings and leakage-guard comments remain. Verified: backend healthy, 39 passed / 3 skipped (empty-DB trending skips).
-
-## 2026-07-20 — Guest persona-gating audit + /map/routes fix (testing_agent verified)
-- Audited events + scans + routes for lingering guest persona-gating. Found ONE: `routes/trips.py` `/map/routes` still filtered guests to `persona:True` (also cleaned `_trending_ranked` earlier). Fixed → both use `route_filter(user, {"visibility":"public"})` for all viewers.
-- Confirmed clean: events (`/events`, `/events/map`, `/events/{id}` via `_persona_scope` = non-persona for all) and scans (`/feed`, `/map/points`, `/public/scan` via `known_filter`). Dummy scan (`/demo/recognize`) preserved.
-- testing_agent (iteration_78): created a real public route + event as the demo user, verified a guest sees them identically across all endpoints, then deleted them (live DB untouched). 15/15 parity + 22/22 regression pass, no issues. New test file `tests/test_guest_live_parity.py`.
-- Note: "demo mode" and "guest mode" are the SAME feature (is_guest=true, auth_provider="demo") — no functional difference; "Demo Mode" is just the user-facing name.
-
-## 2026-07-20 — Guest mode follow-up: empty-community states + cleanup
-- **Fixed** `routes/trips.py`: `map_routes` and `_trending_ranked` still gated guests to `persona:True` routes (would show nothing). Guests now see live public routes/trending like everyone.
-- **Empty-community welcome states** (guests/early visitors no longer hit blank pages): Feed `feed-empty` hero ("The community garage is just getting started" + guest signup nudge / real-user "Scan the first ride"); Garage guest empty-state (added earlier); Map `map-empty` overlay copy. Feed guest banner rewritten from misleading "Sample Community — demo drivers" to honest "You're browsing the live community in read-only demo mode."
-- **Cleanup** — deleted obsolete one-off scripts tied to the retired personas/old-guest/demo-showcase flows: `seed_personas.py`, `scripts_gen_routes.py`, `recover_demo_garage.py`, `rerender_showcase.py`, `recomposite_showcase.py`, `demo_route_paths.py`. None were imported at runtime. Kept `demo_assets.py` (live dummy scan), `reframe_transparent.py` (generic sprite migration) and admin QA seeders (`seed_admin_test.py`, `seed_admin_generations.py`).
-- **Rewrote** `tests/test_demo_mode.py` for the new model (guest holds no data, reads live community, writes → 403 demo_readonly, dummy scan preserved, real-user writes unblocked). 22/22 pass.
-
-## 2026-07-20 — Guest mode reworked: read-only view of the LIVE app (no personas/clones)
-- **New model:** guests browse the SAME real community data every signed-in user sees. No persona data, no demo-account cloning. Write attempts nudge to register.
-- Backend `core/feeds.py`: `known_filter`/`route_filter`/`user_filter` now filter identically for ALL viewers (real, non-guest, non-persona). Removed guest `persona:True` special-casing.
-- Backend `routes/community.py` `map/points`: removed guest persona+own-scan special case; guests use `known_filter` like everyone.
-- Backend `routes/events.py`: `_persona_scope` returns live (non-persona) events for all; `get_event` hides only legacy persona events.
-- Backend `routes/auth.py`: removed `_seed_guest` (demo-car/route cloning) + `DEMO_SOURCE_EMAIL`. Guest accounts now hold no data; still `is_guest=True`, read-only via the existing `demo_readonly` middleware (unchanged), and 24h-pruned.
-- Frontend `Layout.jsx`: guest clicks on **Profile**/**Settings** (nav menu, desktop + mobile) fire a toast nudge instead of navigating.
-- Frontend `GaragePage.jsx`: guest empty-state ("Your garage starts here") with a Create-free-account nudge + "Try the demo scan" link.
-- **Preserved:** static dummy scan (`demo_assets.py` + `/demo/recognize`) used only in guest mode; persistent Demo Mode banner; existing write-nudges (reacts, host event, save route, edit profile) which already show toasts.
-- Verified: guest feed/map/stats/leaderboards/events → 200; guest write (react) → 403 `demo_readonly`→toast; guest Garage empty-state + Profile nav nudge render; real user (demo@pixelgarage.app) reads + writes unaffected (422 validation, not 403).
-
-
-## 2026-07-20 — Reverted interrupted guest-demo rebuild (cleanup)
-- The prior guest-demo rebuild seed (`seed_guest_demo.py`) was interrupted mid-run; it had written exactly ONE persona set before stopping: user "Pixel Pete" (`persona_afa9ccf58d`) + 1 vehicle + 1 route + 1 event. No rogue seed process was running.
-- **Cleanup (user-approved):** deleted all `persona: true` artifacts (0 reactions, 1 event, 1 route, 1 car_record, 1 user) in dependency-safe order. Verified 0 dependents in event_interest/checkins/reports/scan_events/notifications/user_sessions.
-- Deleted the attempted-rebuild source file `/app/backend/seed_guest_demo.py`. Kept `demo_route_paths.py` (shared by seed_personas/recover_demo_garage/scripts_gen_routes).
-- **Kept** the event persona-gating edits in `routes/events.py` per user (option a) — harmless with no persona data, hides persona events from real users.
-- **Final DB baseline:** 2 users only (Demo Driver `demo@pixelgarage.app`, Founder `darkeyedjunco510@icloud.com`); 0 car_records, 0 routes, 0 events, 0 persona users. Static `demo_assets.py` guest scan untouched.
-- Verified: `/api/events`, demo login, guest demo session all 200; landing page loads.
-
-
-## 2026-06 — Holiday date-table refresh reminder
-- Added a self-reminder in `backend/holidays.py`: `COVERAGE_UNTIL` (=2030), `table_needs_refresh()` and `coverage_status()`. From **2029** it logs a startup WARNING nagging to extend `_VARIABLE`, and `GET /api/holidays/active` returns a `coverage` object.
-- Added a **Founder-only in-app banner** (`HolidayTableReminder.jsx`, mounted in `Layout`) shown when `coverage.needs_refresh` is true — amber notice naming the exact file/holidays to update. Gated on `user.is_admin`; invisible to everyone else and non-blocking. `ThemeContext` now exposes `coverage`. Verified render via temporary force, then reverted.
-
-## 2026-06 — Holiday themes v2: illustrated backgrounds, extended dates, effects moved behind content
-- **Date tables extended through 2030** (`holidays.py` `_VARIABLE`) for lunar/variable holidays, using verified dates (web-checked): Lunar NY, Diwali (fixed a bad 2028 date: Oct 17 not Nov), Eid al-Fitr, Holi, Mid-Autumn, Carnival (Mardi Gras). 2030 is the practical horizon (Eid gets moon-sighting-uncertain beyond ~5 yrs). TODO note to extend yearly remains.
-- **Illustrated per-holiday app backgrounds**: replaced the CSS-gradient backdrops with 15 generated cozy pixel-art scenes (decorated edges/corners, calm low-contrast centers), hosted on the CDN and referenced in `index.css` `body::after` with a subtle light/dark scrim for text readability.
-- **Particle effects moved behind content**: `.holiday-fx` z-index 20 → -1 and the festive `body::after` → -2, so the layering is background image (-2) < particles (-1) < app content. Particles now drift between the elements and the background instead of over the UI.
-- Verified live (Halloween override): illustrated scene renders behind readable content cards, banner + auto-apply intact, fx z-index -1 confirmed.
-
-## 2026-06 — Holiday themes, badges & festive effects (15 holidays)
-- Holidays: Lunar New Year, Diwali, Día de los Muertos, Christmas, Eid al-Fitr, Cherry Blossom (Hanami), Rio Carnival, Oktoberfest, Kwanzaa, Halloween, Holi, Mid-Autumn, Midsummer, New Year's Eve, St. Patrick's Day.
-- **Backend** `holidays.py` (single source of truth): activation windows (fixed + per-year variable tables through 2028 — TODO extend yearly), `active_holiday()` with priority ordering, `GET /api/holidays/active` (public), and `PG_HOLIDAY_OVERRIDE=<id>` env hook for founder testing / scheduled promos.
-- **Badges** (`badges.py`): 15 `hol_*` gold badges (awarded for any scan whose `created_at` falls in that window, via `_holiday_badges`) + `hol_globetrotter` diamond meta-badge (5 holiday badges). New lucide icons (Flower, PartyPopper, Beer, Ghost, Clover, Sun) added to `BadgeCard.jsx` + `PublicProfilePage.jsx` icon maps. Unit-verified: Halloween/Christmas-dated scans earn the right badges; June earns none.
-- **Themes** (`themes.js` + `index.css`): 15 `season:true` palettes, each with a festive app background (`body::after` replacing the vehicle-grid `body::before`).
-- **Effects** (`HolidayEffects.jsx` + CSS keyframes): parameterized falling/rising particle engine (snow, confetti, petals, embers, stars, clovers, lanterns, bats); hidden under reduced-motion.
-- **Auto-apply model (per user spec):** NOT permanent. Off-window the themes don't exist. When a window opens the theme auto-applies for ALL users (guests included); users can disable via Settings → Appearance "Holiday themes" toggle, or override by manually picking another theme (per-holiday dismiss). Founder/admin sees all 15 in a Settings "Seasonal" section year-round for testing; regular users see only the currently-active one. `ThemeContext` handles the override; `HolidayBanner` announces it (dismiss stored per holiday+year).
-- Verified end-to-end via `PG_HOLIDAY_OVERRIDE=halloween`: theme auto-applied for demo user, festive bg, 26 bat particles, banner, and Settings seasonal section all correct.
-
-## 2026-06 — Discord community links
-- Added a community Discord invite (`lib/discord.js` → `DISCORD_URL`, official brand glyph in `components/DiscordIcon.jsx`, blurple #5865F2) with label "Join the Discord" in three spots per user choice:
-  - **Community/Feed page** (`FeedPage.jsx`): a CTA banner card below the intro (`discord-cta-feed`).
-  - **Support page** (`SupportPage.jsx`): first item in the action list as an alt help channel (`discord-cta-support`).
-  - **Onboarding** (`WelcomeTour.jsx`): a "Join the Discord" link on the final Community step (`welcome-tour-discord`).
-  - All open `https://discord.gg/F58Q7HkkB8` in a new tab. Verified Feed + Support render with correct href/icon.
-
-## 2026-06 — "Share my profile" on own Profile page
-- Added a **Share my profile** button (top-right of `/profile`, non-guests only) that shares the user's public profile URL `/u/{userId}` via the unified `ShareMenu` (native sheet on mobile → Copy link + X/Facebook/WhatsApp/Instagram on desktop). No backend needed — the public profile page already exists. Verified on desktop.
-- Dropped Events V2 from the roadmap per user request.
-
-## 2026-06 — Unified share menus + Instagram option
-- Introduced a shared share system so every surface behaves/looks the same:
-  - `lib/socialShare.js`: `openSocialShare(network,{url,text})` for X / Facebook / WhatsApp (web intents) + **Instagram** (no web intent exists → copies link and toasts "paste it into your Instagram story/bio/DM").
-  - `components/ShareOptions.jsx`: the unified list (Copy link → optional extra items → X / Facebook / WhatsApp / Instagram), plus reusable `ShareMenuItem`.
-  - `components/ShareMenu.jsx`: generic link-share control (native share sheet on mobile → unified dropdown on desktop); supports `disabled`/`tooltip`.
-- Wired in:
-  - **Events** (`EventDetail.jsx`) and **Routes** (`RouteDetailContent.jsx`): removed their bespoke inline `share()` (link-only) and now use `<ShareMenu>` — so both gained the full Copy-link + social menu (incl. Instagram) on desktop.
-  - **Sprite share** (`ShareSpriteButton.jsx`): menu now rendered via `ShareOptions` (keeps native image share + Download Snap), gaining Instagram.
-  - **Garage collage** (`ShareGarageDialog.jsx`): after "Create & share link" it now reveals an inline `ShareOptions` panel (Copy link + Open preview + socials incl. Instagram) instead of only native-share/clipboard.
-- Verified on desktop (headless): Garage dialog ready-panel and Route detail dropdown both show Copy link + X/Facebook/WhatsApp/Instagram (Instagram item present). Frontend compiled clean.
-
-## 2026-06 — Scan Results page reordered (ResultView.jsx)
-- New top-to-bottom order per user request: (1) car name + action buttons (Scan Again / Collect / Collect & Scan Another / Re-forge*), (2) photo/sprite viewer with Shuffle Background + Share Sprite buttons and the fan-art disclaimer, (3) "I own this vehicle" toggle, (4) vehicle info tiles, (5) vehicle paragraph (blurb), (6) trait pills, (7) notes entry. Demo sign-up nudge sits right below the sprite viewer for guests. Margins normalised to `mt-6` for moved blocks. User verified correct.
-
-## 2026-06 — Background removal switched from chroma-key to neural segmentation (rembg / BiRefNet)
-- ROOT CAUSE (permanent): colour chroma-keying can NEVER be reliable — any key colour collides with vehicles of that colour (green key → green cars erased; magenta key → magenta/pink cars erased). This was a whack-a-mole with no winning colour.
-- FIX: replaced colour keying with **content-based neural subject segmentation** using `rembg` + the `birefnet-general-lite` model (highest-quality edges that fit the container; `birefnet-general` at ~1GB OOMs). The model identifies the vehicle as the salient foreground regardless of paint colour, so cutouts are clean for EVERY colour (green, magenta, white, black, etc.).
-  - `services/sprites.py`: new `segment_cutout(img)` (lazy-loaded, reused rembg session `birefnet-general-lite`, `post_process_mask=True`, autocrop). Old `green_screen_cutout` (magenta keying) removed. `finalize_sprite` now uses `segment_cutout`.
-  - `services/ai.py` sprite prompt: render on a plain uniform neutral light-grey studio background (no longer magenta); glass still rendered OPAQUE so no interior holes. Removed the "no magenta on the vehicle" constraint.
-  - Added deps to requirements.txt: rembg==2.0.77, onnxruntime==1.27.0, pymatting, scikit-image, scipy, numba, llvmlite, imageio, networkx, tifffile, pooch, lazy-loader, flatbuffers.
-- VERIFIED end-to-end: real scan of a **lime green Lamborghini Gallardo** → `sprite_suspect: False`, full green body preserved, opaque windows, clean edges (the exact reported failure case). Also validated finalize_sprite on a black car (no artifacts). ~11s CPU inference per sprite (model loaded once at first use).
-- The `sprite_suspect`/Re-forge feature remains as a safety net but rarely triggers now.
-
-
-## 2026-07-20 — Chroma key switched to magenta (fixes green cars + window bleed)
-- ROOT CAUSE of two real-world failures: the chroma-GREEN key erased green car bodies (subject shares the key colour) and let green foliage bleed through glass survive as enclosed blobs. Switched the whole pipeline to a **magenta (RGB 255,0,255) chroma key** — vehicles/reflections are never magenta.
-  - Prompt (services/ai.py): render on flat magenta bg AND render all glass as OPAQUE tinted panels (never see-through), so no key colour leaks through windows.
-  - Keying (services/sprites.py `green_screen_cutout`): per-pixel key on `min(R,B)-G` with despill — strips the backdrop and any leaked key colour, while sparing every common car colour (green, blue, red, white, silver, purple). Verified via synthetic tests (all bodies preserved; magenta window-bleed removed) and one real re-forge (HTTP 200).
-- Existing green/blue sprites can be repaired with the Re-forge button (re-runs the magenta pipeline).
-
-
-- Added an auto "suspect sprite" detector (`_sprite_suspect` in services/sprites.py): flags a cutout when its largest border-disconnected transparent hole exceeds 35% of the vehicle bbox (i.e. an erased body). Small enclosed gaps (bike wheels, windows) stay well under, avoiding false alarms. Stored as `sprite_suspect` on the record and returned by scan + regenerate. Results page shows a nudge banner ("This sprite looks incomplete — try re-forging") with an inline Re-forge when flagged.
-- Removed the duplicate "Download Sprite" button from the scan Results page (Share Sprite covers it).
-- BUG FIX (green vehicles rendering blank/white): `green_screen_cutout` (services/sprites.py) keyed out *every* green-dominant pixel, so a genuinely green car body was erased along with the chroma background. Rewrote it to remove only green **connected to the image border** (border-seeded PIL flood fill) — a vehicle's dark cel outline encloses interior paint, so green cars keep their colour. Color-agnostic; non-green subjects unaffected. Also fixed a latent read-only `Image.fromarray` bug (needs `.copy()` for floodfill). Verified with synthetic green + red tests.
-- NEW `POST /api/garage/{id}/regenerate-sprite` (owner-only): re-forges the sprite from the stored original photo through the corrected keying, preserving the current background. Handles both data-URL and remote-URL originals. Verified end-to-end (HTTP 200, fresh sprite).
-- Added a **Re-forge** button on the scan Results page, alongside Scan Again / Collect / Collect & Scan Another (non-guest, with a confirm). (Initially placed on the vehicle-info overlay, then moved per user preference.)
-
-
-## 2026-07-19 — Snap sharing polish
-- `/s/:id` share landing page now renders the branded Snap (Polaroid) as its hero image instead of the raw sprite (OG already used it).
-- Tightened the frame's branding block: `pixelgarage.net` tucked directly under the logo/wordmark, sitting close to the card bottom.
-- Share menu item renamed "Download Polaroid" → "Download Snap" (avoid the trademarked term in user-facing copy).
-
-
-- NEW branded pixel-art "Polaroid" for shared sprites: the sprite (on its background) framed in a cream instant-film card with dark edge + coral hairline, pixel corner blocks, caption (make/model in Fredoka, year·type in VT323), the real header logo + "PixelGarage" wordmark, and `pixelgarage.net` beneath — with a subtle tilt + soft shadow on warm paper. Rendered server-side with PIL (`_render_polaroid` in routes/share.py). Bundled Fredoka + VT323 TTFs and the header logo in backend/assets.
-- Endpoint `GET /api/s/{share_id}/polaroid.png`; the OG/Twitter preview on the share page now uses the Polaroid (996-based → 1140×1420).
-- Share flow upgraded (`ShareSpriteButton`): native share sheet WITH the Polaroid image file on mobile; a desktop menu with Copy link / Download Polaroid / Share on X / Facebook / WhatsApp. Wired into the scan Result screen and the vehicle detail overlay (existing share buttons replaced).
-- Verified: Polaroid renders (screenshot approved by user), OG dimensions updated, desktop share menu opens on vehicle detail (screenshot).
-
-
-## 2026-07-19 — Fuzzy radius circles + drawer-swipe fix
-- FUZZY RADIUS CIRCLE: obscured locations now render a dashed ~500m theme-colored circle around the pin so the approximate-area intent is obvious. Added on the event-creation map (`EventLocationPicker`, event-pin color), the scan capture map (`LocationPicker`, primary color), and the main `MapPage` for both obscured scans and obscured events. `/events/map` now returns `precision`; added shared `themeColor()` helper in mapUtils (resolves CSS var → concrete hsl for Leaflet SVG paths).
-- DRAWER SWIPE FIX: the event-creation map inside the mobile bottom Drawer no longer closes the drawer when you pan the map — added `data-vaul-no-drag` to the map container (vaul 1.1.2 honors it via `.closest('[data-vaul-no-drag]')`).
-- Verified: fuzzy circle renders on the event form (screenshot); `/events/map` returns precision + fuzzed coords via curl. Drawer fix uses the canonical vaul mechanism (mobile-gesture, not exercised by desktop automation).
-
-
-## 2026-07-19 — Consolidated event Location box + Exact/Fuzzy precision
-- Merged the two location inputs into a SINGLE "Location" box. The one search field is a typeahead that doubles as the disambiguation chooser (rich rows: bold city/state label + full address, viewport-biased), places the map pin on select, shows the picked place + address line, and supports "drop a pin on the map" + drag (reverse-geocoded). Removed the old separate "Exact address" box + Find button.
-- NEW Exact/Fuzzy public-location toggle (like scans). Default seeded from Settings `defaultPrecision` (then event value on edit). Backend `_apply_precision()` in events.py: obscured → `fuzz_coord` (~500m offset, 3-dp round) + drops the street address; exact → verbatim. `EventLocation.precision` added to schema; create + update apply it.
-- Verified: backend via curl (exact verbatim, obscured fuzzed + address null); frontend 7/7 via testing_agent (iteration_77) incl. settings default, WYSIWYG persistence, and fuzzy hiding the address in UI + storage.
-
-
-## 2026-07-19 — Viewport-biased geocoding
-- `/geo/search` now accepts optional `viewbox` ("west,north,east,south") + `bounded` (0=prefer, 1=restrict), forwarded to Nominatim. The event map reports its current bounds (`ViewportReporter` on moveend/zoomend) up to EventForm, which passes them as a soft viewbox on BOTH the place search and the address "Find". Result: matches near the visible map area / last-picked city float to the top of the chooser. Verified: "350 Fifth Avenue" top hit moves from Ottawa (unbiased) to a NY-area match when biased to an NYC viewport.
-
-
-## 2026-07-19 — Address disambiguation chooser
-- The event-form "Find" now shows a **match chooser** when the geocoder returns several results: each row shows a bold City/State/Country label (via `placeLabelFromAddress`) with the full address beneath, so users pick the exact place instead of an auto-chosen (possibly wrong) top hit. Single match auto-pins; zero shows the not-found toast. Selecting a match places the pin (WYSIWYG). Testids: `event-address-results`, `event-address-result-<i>`.
-
-
-## 2026-07-19 — Event location entry: WYSIWYG map picker + robust address lookup
-- ROOT CAUSE of "exact location not persisting": `EventForm.submit()` silently re-ran `/geo/search` on the typed address and overwrote the chosen coords with `hits[0]` — for ambiguous addresses this landed the pin in the wrong city with no way to see/fix it.
-- FIX: submit now saves the exact pin coordinates shown on the map (WYSIWYG) — no re-geocode, no fallback. Verified: POST response coords == GET detail coords bit-exact across search-pick and address-find flows (iteration_76, 6/6 PASS).
-- NEW: interactive Leaflet map in the event form (`EventLocationPicker.jsx`) — click to drop / drag to fine-tune the event pin; drag/click reverse-geocodes (zoom=18) to keep name+address in sync. "Or drop a pin on the map" reveals the map without searching.
-- ROBUST ADDRESS: exact-address field gets a "Find" button (or Enter) that geocodes with clear feedback — success on 1 hit, "closest match, drag the pin" on multiple, error on none. `/geo/reverse` now takes an optional `zoom` (3-18, default 10) so existing city-label callers are unaffected.
-- Added an sr-only DialogDescription to silence a pre-existing Radix a11y warning.
-
-
-## 2026-07-19 — "Starting soon" check-in reminder
-- New fast (5-min) engagement loop `_checkin_reminders()` in `core/digest.py`: ~15 min before an event's next occurrence, everyone who marked Interested gets a "Starting soon — check in!" notification (type `event`, icon `MapPinCheck`, link to the event). Dedupe per event+occurrence-minute; recurrence-aware. Runs alongside the existing daily engagement scheduler via a second asyncio task.
-- Added `notify_event_starting()` in `services/notifications.py`; registered `MapPinCheck` icon in NotificationBell.
-- Verified: fires once (dedupe), skips far-future events (direct DB test).
-
-
-## 2026-07-19 — Event Check-ins V1 + event-creation badges + "Happening Now"
-- CHECK-INS V1: New `event_checkins` collection. `POST /api/events/{id}/checkin` (window: 1h before start → end; geofence 1km → `verified:true`, out-of-range still allowed as `verified:false`; dedupe by event_id + occurrence_date) and `DELETE /api/events/{id}/checkin`. `GET /api/events/{id}` + list now return `can_checkin`, `is_happening`, `occurrence_date`, `checkin_count`, `is_checked_in`, and up to 8 `checkins[]` avatars. Social feed surfacing intentionally excluded per user.
-- GAMIFICATION: added tiered badges — hosting (`host_1/5/10`) and check-ins (`checkin_1/5/15`). `evaluate_badges()` now takes `events_created` + `checkins`; `apply_badges()` counts them. Host badge awarded on event creation, check-in badge on first check-in (both sticky). New lucide icons registered in BadgeCard.
-- UI: EventDetail check-in section ("I'm here"/"You're here", verified shield on avatars, live count). EventsPanel "Happening Now" strip pinned atop Upcoming (deduped from grid). EventCard "Live" pill when `is_happening`.
-- Verified: backend via curl (verified/unverified/dedupe/uncheckin/cleanup); frontend 8/8 via testing_agent (iteration_75).
-
-
-## 2026-06-18 — Route visibility toggle + real-street demo routes
-- ROUTE VISIBILITY TOGGLE: the Public/Unlisted pill on RouteDetailPage is now an owner-only switch (`route-visibility-toggle`) with optimistic update + toast. New backend `PUT /api/routes/{id}/visibility` (owner-scoped, Literal public|unlisted → 422 on invalid). Non-owners/guests see a static pill.
-- REAL-STREET DEMO/PERSONA ROUTES: replaced the straight diagonal point generator (seed_personas.py + recover_demo_garage.py) with street-following geometry from OSRM. 7 diverse routes in distinct cities (SF Ocean Beach→Presidio, Chicago Loop, Tail of the Dragon NC, LA Sunset Blvd, Barcelona Gothic, Malibu PCH→Santa Monica, Lower Manhattan loop), 49 pts each with real distances. Stored as static `backend/demo_route_paths.py` (generated by `scripts_gen_routes.py`) so seeds reproduce them; DB updated in place (personas + demo account + stale guest clones).
-- Verified: toggle flips Public↔Unlisted and persists; Pacific Coast Cruise renders along the actual PCH on the Leaflet map.
-
-## 2026-06-18 — New notification types (P0/P1/P2) + notification preferences
-- P0 REACTION notifications: when someone reacts (heart/rock/eyes) to your vehicle or route, the owner gets a rolling, batched notification ("N people reacted to your Porsche 911 GT3"). Triggered in `POST /api/community/react` (only on add/change, not removal). Excludes self, guest & persona owners. Upserts one notification per item (dedupe `reaction:{type}:{id}`). Icon Heart; links to /garage (vehicle) or /routes/{id} (route). Verified e2e.
-- P0 LEADERBOARD standings: weekly notification to top-10 users of the quest leaderboard ("You're #N on the leaderboard!"). Verified generates correctly.
-- P1 PRO lifecycle: welcome on paid session (`services/payments.process_paid_session`, dedupe per session), plus scheduled "expiring soon" (pro_until within 3 days) and "expired" reminders. (Pro is a time-limited pass, not a Stripe subscription — so reminders are time-based, not webhook-based.)
-- P2 WEEKLY RECAP digest: "This week: N new rides, N routes, N km on the road." Verified.
-- SCHEDULER `core/digest.py` (`start_engagement_scheduler` in server.py): daily tick; dedupe keys keep weekly items (digest/leaderboard by ISO week) and pro reminders (by date) to once each. Mirrors the backup scheduler pattern.
-- NOTIFICATION PREFERENCES: `SettingsUpdate.notifPrefs` (Dict[str,bool]) stored in `user.preferences.notifPrefs`; `notify()` gates every type via `PREF_KEY` + `_allowed()` (reaction has its own gate). Settings page has a "Notifications" section (8 toggles: reactions, spotlight, leaderboard, badges, quests, streaks, digest, pro; `setting-notif-{key}`), account-synced, hidden for guests. Verified: muting reactions blocks the notification; toggles persist to /auth/me.
-- SKIPPED collection-milestone notifications per user (already covered by badges).
-- FILTER PILLS updated to cover all types: All / Reactions / Spotlights / Leaderboard / Badges / Quests / Streaks / Recap / Pro (`notif-filter-{key}`), each with live unread counts; bar scrolls horizontally. Verified each pill filters correctly.
-
-## 2026-06-18 — Notification drawer: filters + date grouping + load-more
-- Enhanced the existing NotificationBell (drawer on mobile / popover on desktop) instead of building a separate activity page (would have duplicated the drawer).
-- FILTER CHIPS: All / Badges / Quests / Spotlights / Streaks (`notif-filter-{key}`). Streaks maps to types `streak,streak_risk`. Changing a filter reloads page 1.
-- DATE GROUPING: items bucketed into Today / This week / Earlier with sticky subheaders (`notif-group-{today|week|earlier}`).
-- LOAD MORE: paginated (`notif-load-more`, PAGE=20) with a "Load more (N)" button that appends the next page; disappears when exhausted.
-- UNREAD COUNT BADGES on chips (`notif-filter-count-{key}`): `GET /notifications/count` now returns `by_type` (unread grouped by type); each chip shows its unread count (Streaks = streak+streak_risk). Live-updates on read/mark-all/clear via optimistic byType + count refresh. Verified: All 11 / Badges 4 / Quests 2 / Spotlights 3 / Streaks 2.
-- PER-ROW READ/UNREAD TOGGLE (`notif-toggle-{id}`): a right-side circle button on each notification (filled CircleDot = unread, hollow Circle = read) flips read state IN PLACE without navigating (stopPropagation). New backend `POST /notifications/{id}/unread` mirrors `/read`. Row changed from `<button>` to `role=button` div so the toggle isn't a nested button. Badge + chip counts update live. Verified: read 3→2, unread 2→3, no navigation, panel stays open.
-- SWIPE GESTURES (mobile, `NotificationRow`): swipe RIGHT = dismiss (delete), swipe LEFT = toggle read/unread. Native non-passive touch listeners (attached always; only fire on touch devices) with a horizontal/vertical direction lock so vertical scroll still works. Reveals a destructive "Dismiss" layer (left) and primary "Read/Unread" layer (right) behind the row; rows made fully opaque (dropped translucent bg-primary/5 → unread now shown via left accent border) so layers don't bleed. New backend `DELETE /notifications/{id}`. Post-swipe click is suppressed for 350ms so a swipe never triggers navigation.
-- FIRST-OPEN SWIPE HINT: on the first mobile drawer open (localStorage `pg-notif-swipe-hint-seen`), the top row plays a one-shot wiggle (CSS `@keyframes notif-swipe-hint`, respects prefers-reduced-motion) revealing both action layers to teach the gesture.
-- FIX (title overlap): notification titles used `truncate` (nowrap) and overflowed into the toggle; changed to `block break-words` so long titles/long unbroken words wrap. Verified: 3-line + 100-char single-word titles wrap with no overlap.
-- FIX (layer bleed on mobile): row `hover:bg-muted/60` was translucent and `:hover` sticks after tap on touch devices, so the Dismiss/Read layers bled through. Changed to opaque `hover:bg-muted`; sticky group header `bg-card/95`→`bg-card`. Verified hovered row bg is fully opaque (rgb, no alpha).
-- Verified (desktop harness, synthetic touch): swipe-left toggles read (badge 4→3, no nav), swipe-right dismisses (removed, count 4→3, no nav), opaque rows. NOTE: bottom-sheet Drawer + hint render only <768px which the screenshot harness (fixed 1920px) can't emulate — those mobile-only visuals verified by code, to be confirmed on-device.
-- BACKEND `GET /notifications` now accepts `offset` + `type` (comma list → `$in`) and returns `total` alongside `items`/`unread`. Default limit 50→20.
-- Mark-all-read disabled keys off global `unread`; Clear-all off `total`.
-- Verified on demo (26 seeded notifs): Badges filter=13, Streaks=3, load-more 20→26 reveals Earlier group and hides the button. Seed data cleaned up after.
-
-
-## 2026-06-18 — Notification deep-link edge cases (badge on profile + rarest/loved disambiguation)
-- BUG 1: Tapping a badge notification while ALREADY on /profile didn't open the vault/center the badge — ProfilePage deep-link effect had `[]` deps. Fixed: effect now keys off the `?badge=` param value so it re-runs on client-side navigation. (BadgeVault's own `[open, focusId]` centering already handled re-focus.)
-- BUG 2: A vehicle in BOTH Rarest Finds and Most Loved always centered on Rarest — `querySelector("rarest-X, top-heart-X")` returns the first DOM match (rarest renders first). Fixed: spotlight link now carries `focusKind` (rarest|loved); `services/notifications.py notify_spotlight` emits it, and CommunityPanel prefers that section's selector (falls back to the other if absent).
-- Verified on mobile (390x844): badge-notif-from-bell while on /profile opens vault + centers badge at 0px; focusKind=rarest centers Rarest Finds (0px, loved off 154px); focusKind=loved centers Most Loved (0px, rarest off -154px). User confirmed tested.
-
-
-## 2026-06-18 — Spotlight notification centering fix + admin notification seed
-- Seeded admin account (darkeyedjunco510@icloud.com) with 9 notifications (7 unread / 2 read) across 5 types (badge, quest, streak, streak_risk, spotlight) incl. 2 long-body entries for wrapping/centering stress tests.
-- ROOT CAUSE of "spotlight doesn't center on Community": two issues —
-  1. CODE: tapping a spotlight notification while ALREADY on the Community page (Feed view) didn't switch to Discover — `view` was read from `?view=` only once on mount. Added a `useEffect` in FeedPage.jsx to sync `view` whenever the `?view=` param changes.
-  2. CODE: CommunityPanel focus effect had `[]` deps (ran once on mount) so a new `?focusTile=` after mount was ignored, and it tried to center while the panel could be `display:none`. Changed deps to `[focusTile]` (re-runs per param change) and added an `el.offsetParent !== null` visibility guard so it keeps polling until the tile is visible, then centers.
-- SEED DATA: added real heart reactions to demo cars (Porsche 5♥, Skyline 3♥, Tesla 2♥) so the "Most Loved" section populates for real viewers (previously only personas had hearts, which real users can't see) — otherwise a Most-Loved spotlight had no tile to center on. Re-seeded the admin's 3 spotlight notifications with valid `focusTile` ids matching their bodies.
-- Verified on mobile (390x844): fresh-load deep-link centers at 0px; tapping the spotlight notification from the bell while already on the Community page switches to Discover and centers the tile at 0px, visible + highlighted.
-
-
-## 2026-06-18 — Geo-proxy location labels fixed (was broken on frontend)
-- BUG: Gallery.jsx, FeedPage.jsx, ProfileEditor.jsx called `${API}/api/geo/...` but `API` already = `${BACKEND_URL}/api` → requests hit `/api/api/geo/...` → 404. Location labels NEVER resolved on cards/feed/profile search; they silently fell back to raw coordinates. Fixed to `${API}/geo/...`.
-- Forced English Nominatim responses (`Accept-Language: en` header in `backend/routes/geo.py`) so labels aren't localized (e.g. Tokyo was "杉並区, 13" → now "Suginami, Japan").
-- Centralized label formatting in `lib/mapUtils.js placeLabelFromAddress()` (used by all 3 call sites): US → "City, CA" (ISO state code); non-US → "City, State/Country" (no more meaningless numeric subdivision codes).
-- Verified in demo garage: cards show "Los Angeles, CA", "Suginami, Japan", "New York, NY".
-
-
-## 2026-06-18 — Demo garage sprites re-rendered to match user-sprite style
-- Regenerated all 10 demo-account garage sprites (Porsche 911 GT3, Toyota Supra, Ford F-150, Jeep Wrangler, Ducati Panigale V4, VW Beetle, Tesla Model S, Land Rover Defender, Piaggio Vespa, Nissan Skyline R34).
-- Old sprites were SIDE-PROFILE with gradient/two-tone backgrounds + text (e.g. "SUPRA", tire branding) — did NOT match how real user sprites render.
-- New sprites mirror the exact `services/ai.py generate_sprite` prompt: 3/4 FRONT angle viewed slightly from ABOVE, flat solid dark background, cel-shaded, NO text/watermark. Generated via Gemini Nano Banana (image_generation_tool).
-- Updated demo cars' `sprite_image` + `original_image` in DB, then re-ran `backend/seed_personas.py` to propagate the new sprites onto the 5 personas' vehicles.
-- Note: demo SCAN car ("Sunset Cruiser" Honda Civic, `demo_assets.py`) was already correct-style — left unchanged.
-- Verified via screenshot (demo-mode garage renders new front-angle sprites).
-
-
-## 2026-06 — UI polish
-- Replaced app branding icon with a new cute pixel-art retro garage icon.
-  - Regenerated icon (previous session URL expired).
-  - Overwrote PWA icons: `frontend/public/icon-192.png`, `icon-512.png`, `icon-180.png`.
-  - Added `frontend/public/logo-header.png` and used it in `Layout.jsx` header (replaced Gauge lucide icon).
-- Verified UI text: footer ("...powered by Gemini Vision + Nano Banana"), scan page copy, "Capture & Analyze" button, and no vehicle summary sentence on ResultView.
-- Replaced app icon on the login/AuthPage too (was still the old Gauge icon).
-
-## 2026-06 — Scan flow + mobile nav overhaul
-- Header: nav tabs + Pro + logout collapse into a hamburger dropdown menu on mobile (<md); full nav on desktop. Fixes crowded mobile header.
-- Scan page copy: "Scan and collect any ride" / "you scan it, we identify it, you collect it in your PixelGarage" / button "Scan & Analyze".
-- Processing overlay: title now "Analyzing…", vehicle-agnostic non-repeating log lines, added a cozy retro striped progress bar along the bottom of the box. Removed the "SCANNING CHASSIS // IDENTIFYING VEHICLE" loading toast.
-- Decoupled recognition from saving (backend `collected` flag):
-  - `/recognize` now creates an uncollected record (not shown in garage/feed/map/profile). Still counts toward the monthly scan limit.
-  - New `POST /api/garage/{id}/collect` marks it collected and awards badges.
-  - Garage/feed/map/profile/public-scan queries filter `collected != false`.
-- ResultView now shows 3 actions: **Scan Again** (no save), **Collect** (save -> garage), **Collect & Scan Another** (save -> new scan). Verified e2e (Audi TT RS scan -> collect -> appears in garage).
-
-## 2026-06 — Auto-delete uncollected scans
-- Uncollected scans are now deleted immediately: on "Scan Again" (frontend DELETE) and defensively at the start of every `/recognize` (delete_many uncollected for the user). At most one transient uncollected record exists.
-- Decoupled monthly scan-limit counting from records: added `scan_events` collection logged on each `/recognize`; `scans_this_month` now counts `scan_events` (so deleting uncollected records doesn't let users bypass the free-scan cap). Note: this reset historical usage counts (pre-existing users start fresh this month).
-- Renamed location label "Tag capture location" -> "Tag scan location".
-
-## 2026-06 — Sprite angle & style
-- Changed `generate_sprite` prompt in server.py from flat side-profile to a 3/4 FRONT angle viewed slightly from above, with stronger cel-shaded pixel-art styling (bold outlines, flat color bands, crisp aliased edges). Verified live e2e (Audi TT RS scan renders new angle/style).
-
-## 2026-06 — Per-card media toggle (garage + feed)
-- New reusable `CardMediaToggle` component (Sprite/Photo segmented pill) added to each vehicle card.
-- Garage (`Gallery.jsx`): removed hover-to-show-sprite; each card now has its own toggle (defaults to Sprite). Delete button is now always visible (mobile-friendly).
-- Feed (`FeedPage.jsx`): removed the global `MediaToggle`; each card toggles independently (defaults to Sprite).
-- `MediaToggle` retained (still used on Map page). Verified live on both pages.
-
-## 2026-06 — Toggle animation, map default, garage cutoff
-- Sprite/Photo toggle now cross-fades the image (`animate-in fade-in duration-300`, keyed on mode) on garage + feed cards.
-- Map page: removed the Sprite/Photo toggle; popups always show the sprite (fallback to photo). Deleted unused `MediaToggle.jsx`.
-- Garage cutoff fix: cards changed from `aspect-[4/3]` to `aspect-square` so square sprites fit without `object-cover` cropping. Verified live.
-- Follow-up: garage cards now fully match the feed — `aspect-video` image area + `lg:grid-cols-3` grid (dropped the 4-col layout). Resolves remaining perceived cutoff by making garage render identically to feed.
-
-## 2026-06 — Feed card flip
-- Feed cards now flip on click/tap (CSS 3D flip, no library). Front keeps sprite/photo + make/model/year/color and a "FLIP" hint; removed driver/date from front.
-- Back layout: driver name+icon top-left, date/time underneath, mini Leaflet map on the right, location coords underneath the map. When no location: a box with a pin + "No location available".
-- Mini map renders lazily only when a card is flipped (perf); `InvalidateSize` refreshes Leaflet after the flip. Verified live (located + no-location cases).
-
-## 2026-06 — Feed card back: place names + richer content
-- Added lazy client-side reverse geocoding (OpenStreetMap Nominatim, zoom=10 city-level) to show a friendly place name (e.g., "East Marlborough Township, PA") instead of raw coords; falls back to coords if geocoding fails.
-- Back now shows: larger circular driver avatar + "Spotted by [name]", date/time, the AI one-sentence vehicle description, mini map, and city-level place name. Verified live.
-- AI `description` prompt changed to a general make/model summary (typical characteristics/reputation), not the specific pictured vehicle. Applies to new scans only.
-
-## 2026-06 — Tap mini map -> Map page
-- Clicking/tapping a located feed card's mini map opens `/map?lat&lng&id` (click-capture overlay stops the flip).
-- MapPage reads focus params (`useSearchParams`): centers + zooms (15) on the scan and auto-opens that marker's popup via `markerRefs`. Verified live (MSC World America -> Longwood Gardens).
-
-## 2026-06 — Located flag on garage cards
-- Added the same "located"/"approx" MapPin flag (from feed) to garage cards, positioned bottom-right of the image so it doesn't collide with the delete button or Sprite/Photo toggle. Verified live.
-
-## 2026-06 — Profile editor
-- New Edit button on Profile page opens a `ProfileEditor` dialog (`/app/frontend/src/components/ProfileEditor.jsx`).
-- Avatar: 10 pre-made pixel-art avatars (`/frontend/public/avatars/av1..10.png`, themed like the app icon) + custom upload (downscaled to 256px, stored as base64 in user.picture).
-- Driver name: editable; on save propagates to all the user's scans via `update_many` on car_records (feed "Spotted by", etc.).
-- Bio: max 250 chars (Pydantic-validated, 422 on overflow) with live counter.
-- Dream car: dependent Make -> Model dropdowns from `/frontend/src/lib/carData.js`.
-- Garage/home location: generalized city search via Nominatim (city/state only, no exact address).
-- Backend: `PUT /api/profile` (update_profile) + `public_user` now returns bio/dream_car/home_location. Tested end-to-end (iteration_11.json, 10/10 frontend pass, backend verified by curl). No bugs.
-
-## 2026-06 — Profile v2 (email, avatars, public profiles)
-- Email change: editor has email + current-password fields (email accounts only). `PUT /api/profile` verifies bcrypt password (403 wrong, 409 taken, 400 for google accounts) against full user doc.
-- Avatars: regenerated 10 borderless pixel-art avatars; all avatar displays now circular & borderless (header, profile, editor, feed, map). Custom upload still supported.
-- Avatar propagation: added `user_picture` to CarRecord; set on /recognize; propagated to records on profile save; Feed/Map show driver avatar. Backfilled legacy records (linked user_id + user_picture by matching user_name -> users; 0 orphans remain).
-- Map cards: added "Spotted by" + small circular avatar (mirrors feed).
-- Public profiles: new `GET /api/users/{id}/public` + `/u/:userId` page (avatar, name, collected count, dream car, garage location [name only], badges as a ROW). Clicking a driver avatar/name on Feed or Map opens it. Frontend guards against missing user_id (no broken /u/undefined).
-- Profile page: "Garage Location:" label prefix.
-- Verified: backend via curl (email flow + public endpoint) + live (map->public profile, avatar propagation, spotted-by). iteration_12 flagged legacy user_id=None which is now fixed & re-verified live.
-
-## 2026-06 — Fixes: garage card location + feed flip overlays
-- Garage cards: removed the "Located" chip; located scans now show date/time above the reverse-geocoded location (city, region + pin) in the bottom-right.
-- Feed flip bug: the Sprite/Photo toggle and located chip persisted (mirrored) through the flip animation. Fixed by gating both on an `overlayVisible` state — hidden on flip start, restored only via `onTransitionEnd` when back on the front face. Verified by testing_agent (iteration_13, 100%, no mirrored flash, regressions pass). Added data-testid to CardMediaToggle wrapper.
-
-## 2026-06 — Vehicle info pages (Garage)
-- Clicking a garage card opens a full-screen overlay (`VehicleInfoOverlay.jsx`, rendered via React portal to document.body so it sits above the header).
-- Contents: full uncut image (object-contain) with Sprite/Photo toggle; chunky two-color make+model; year/range; AI spec chips (styled like scan stat cards); one-paragraph Wikipedia-style summary; 2-3 fun facts under "Garage Lore".
-- Backend: `POST /api/vehicle-info` (Gemini via existing LlmChat pattern, `generate_vehicle_info`) returns {specs[], summary, fun_facts[]} adapted to vehicle type; cached in `db.vehicle_info` by make|model (generate-once). Client also caches per make/model per session.
-- Carousel: infinite prev/next arrows + swipe + keyboard (←/→), Escape/X to close. Gallery cards get onOpen; toggle/delete stopPropagation.
-- Verified by testing_agent (iteration_14, 100%, all flows incl. wrap-around + portal hit-test). Backend curl-verified (Porsche 911 -> 7 specs).
-- Mobile fix: carousel arrows were vertically-centered (top-1/2) and overlapped the info content on narrow screens. Now responsive — bottom-left/right corners on mobile (bottom-5), vertically-centered sides on desktop (sm:top-1/2); content gets pb-28 on mobile. Verified by testing_agent (iteration_15, 100%, mobile + desktop).
-- Mobile arrows v2: user wanted them PINNED to the viewport bottom. Root cause: overlay's `backdrop-blur` created a containing block trapping `position:fixed` children (they scrolled with content). Fix: render the mobile nav as a SIBLING of the blurred overlay inside the same portal to document.body, so `fixed` anchors to the viewport. `pointer-events-none` on the row + `pointer-events-auto` on buttons keeps taps/scroll passing through the gap. Verified by testing_agent (iteration_16, 100%, Δy=0 after scroll; desktop unchanged).
-
-## 2026-06 — Backend refactor for maintainability
-- Split monolithic `backend/server.py` (931 lines) into a clean package layout:
-  - `core/`: `config.py` (env/constants), `db.py` (Mongo client), `deps.py` (`current_user`)
-  - `models/schemas.py`: all Pydantic request/response models
-  - `services/`: `ai.py` (recognize/sprite/vehicle-info + image helpers), `users.py` (pro/quota/public_user), `payments.py` (grant_pro/process_paid_session)
-  - `routes/`: `auth.py`, `scan.py`, `garage.py`, `profile.py`, `vehicle.py`, `community.py`, `payments.py` (each an APIRouter)
-  - `server.py` is now a 77-line bootstrap: app, CORS, router includes, startup indexes + demo seed, shutdown.
-- API surface unchanged (all `/api/*` paths identical). Verified via curl: root, badges(12), no-auth 401, login/me/profile/garage/feed. Existing pytest suite untouched and compatible.
-
-## 2026-06 — Routes feature (track & share drives)
-- New backend module `routes/trips.py` + `services/geo.py`:
-  - `POST /api/routes` (name, notes, points[], source live|manual|gpx, vehicle_id?, visibility public|unlisted, driven_at) — server computes haversine distance, attaches Open-Meteo weather at start (free, no key, 5-min cache), denormalizes owned vehicle.
-  - `GET /api/routes` (my routes), `GET /api/routes/feed` (public only), `GET /api/routes/{id}` (full, unlisted = link-only), `DELETE /api/routes/{id}` (owner only), `GET /api/weather`.
-  - Pydantic Literal validation on source/visibility (422 on bad values). New `db.routes` collection + indexes.
-- Frontend: nav "Routes" tab; `RoutesPage` (My Routes / Explore tabs + New Route chooser), `RouteRecordPage` (Live GPS watchPosition record / Manual map-draw / GPX import), `RouteSaveDialog`, `RouteDetailPage` (map, stats, weather, vehicle, driver, share link, delete). `RouteMap` (Leaflet polyline) + `routeUtils` (haversine, GPX parse, formatters, weather icons).
-- Note: browser background GPS tracking is not possible; Live mode records only while the app is foregrounded (documented in UI).
-- Verified: testing_agent iteration_18 — 17/17 backend pytest + all frontend flows pass, no regressions from the earlier server.py refactor.
-
-## 2026-06 — Garage scaling (server-side pagination, Option A)
-- `GET /api/garage?type=&sort=&skip=&limit=` now filters/sorts server-side and paginates (page size 24, max 50). Removes the old 500-record cap. `sort=make|type` uses case-insensitive collation; `type=Car` includes legacy records with missing vehicle_type.
-- New `GET /api/garage/type-counts` -> {total, counts{}} powers the filter chips accurately across the whole collection (declared before /garage/{id} so it isn't captured as a record id).
-- Frontend GaragePage: loads counts once, loads list per-page, reloads page 0 on filter/sort change, "Load more" (garage-load-more) appends. Delete refreshes counts.
-- Verified: backend curl (type-counts, pagination, case-insensitive make sort, Car filter, route ordering) + frontend screenshots (filter + sort). Load-more logic mirrors the already-tested Feed pattern.
-
-## 2026-06 — Search on Garage & Feed
-- Backend: `GET /api/garage?q=` and `GET /api/garage/type-counts?q=` + `GET /api/feed?q=` — case-insensitive regex match. Garage searches make/model/year/color/body_type; feed also matches user_name. Search combines with the garage type filter via $and; type-counts reflect the searched subset.
-- Frontend: debounced (350ms) search boxes on GaragePage (garage-search-input) and FeedPage (feed-search-input) with clear buttons; chips/counts update to the searched subset; grandTotal preserved for empty-garage detection. Added a request-id guard so a stale response can't overwrite a newer search.
-- Bug fix: AdSense async TagError ("adsbygoogle.push ... already have ads") on Feed — caused by AdSlot remounting when search reset items to null. Fixed by mounting AdSlot once above the results branch.
-- Verified: testing_agent iteration_19 — 24/24 backend pytest + all frontend search flows + AdSense regression (7 sequential searches, 0 errors/overlays). No regressions.
-
-## 2026-06 — Search now index-backed ($text)
-- Replaced the O(N) case-insensitive regex search with a MongoDB `$text` index on car_records (make, model, color, body_type, user_name), created in server.py startup (name record_text). Serves both Garage and Feed search.
-- Search uses quoted PHRASE queries ($search: '"<q>"') to keep all-terms-adjacent semantics and avoid $text's default OR-tokenization (which had matched a no-match hyphenated query on the global feed).
-- Behavior change: whole-word matching now (e.g. "porsche", "911", multi-word "911 gt3 rs" work; partial fragments like "porsch" no longer match). `year` dropped from search fields ($text indexes strings only; numeric years never matched the old regex either).
-- Verified: pytest tests/test_search_feature.py 24/24 pass; curl confirms porsche(7)/911(2)/"911 gt3 rs"(1)/panamera(5)/boeing(1)/audi(1), feed porsche(11).
-
-## 2026-06 — Search autocomplete
-- New shared SearchBox component with a suggestion dropdown + keyboard nav (Arrow/Enter/Escape), clear button, and suppress-after-pick. Used on Garage and Feed.
-- Backend: services/search.py suggest_terms + GET /api/garage/suggest & GET /api/feed/suggest — SUBSTRING (partial) match on make/model, returns distinct makes then 'make model' combos ranked by frequency (top 8). Bridges the whole-word $text gap: typing 'porsch' suggests 'Porsche', picking it runs the fast $text search.
-- Placeholders set to "Search make or model…" to match what suggestions cover; blurTimer cleanup on unmount; route-ordering guard comment added.
-- Verified: testing_agent iteration_20 — 48/48 backend pytest (new test_suggest_feature.py + prior search tests) + all frontend autocomplete/keyboard/clear/feed/AdSense flows. Zero bugs.
-
-## 2026-06 — Optional notes on scans
-- Added an optional `notes` field to car_records + `PUT /api/garage/{id}/notes` (owner-only, max 1000 chars, blank clears to null).
-- Frontend: new "My Notes" section in the Garage VehicleInfoOverlay, rendered below Garage Lore (fun facts). Editable textarea with char counter + Save (disabled unless changed); shows toast on save; parent garage items update so notes persist across carousel navigation/reopen.
-- Verified: curl (set/persist/clear/404) + screenshots (renders below fun facts, save → "Notes saved" toast, button disables). Demo test note cleaned up.
-
-## 2026-06 — Mark vehicles as "Owned"
-- Backend: added `owned` bool to car_records. POST /api/garage/{id}/collect accepts optional {owned} (backward compatible). New PUT /api/garage/{id}/owned toggle (owner-only). GET /api/users/{id}/public now returns owned_vehicles (collected+owned+sprite, newest 60, sprite_image $nin [None,'']).
-- Frontend: "I own this vehicle" toggle in scan ResultView (sent on collect); "OWNED" chip on garage cards (Gallery); owned toggle in the garage info overlay; public profile "OWNED RIDES" section with small sprite thumbnails.
-- Public profile sprites: new lib/spriteBg.js removes the baked-in solid dark background via an edge flood-fill (preserves dark vehicle bodies) → sprites render transparent with no card, just vehicle + name.
-- Verified: testing_agent iteration_21 (17/17 backend owned tests + all frontend flows, 0 bugs) + screenshots of the transparent OWNED RIDES row across varied sprites (red/white/black/green).
-
-## 2026-06 — Owned chip + flood-fill fixes
-- Moved the garage "OWNED" chip out of the image into the card footer's bottom-right (stacked above location when present) so it no longer clutters the sprite/photo.
-- Fixed public-profile sprite background removal eating dark car bodies: lowered flood-fill tolerance 46→34 in lib/spriteBg.js. Verified on black Panamera (body preserved) plus red/white/green sprites (bg fully removed) via magenta-composite inspection.
-
-## 2026-06 — Sprite background: matte-fringe fix
-- The tolerance-34 flood fill left a grey anti-aliased halo around each sprite on the public profile. Added a hysteresis pass to lib/spriteBg.js: after the safe flood (tol 34), erode up to 2px into pixels still near the bg color (tolHigh 90). Removes the fringe without eroding the (differently colored) car body. Verified on red/white/black/green sprites — halo gone, black Panamera body intact.
-
-## 2026-06 — Reverted sprite background removal
-- Per user request, removed the client-side sprite background-removal feature (deleted lib/spriteBg.js). Public profile "OWNED RIDES" sprites now render in their card-cozy frames with original backgrounds, as before. Rest of the Owned feature unchanged.
-
-## 2026-06 — Additional AdSense placements
-- Injected AdSlot units: Feed (top/mid/end), Garage (mid interleaved after first half when >6 items, end), Scan/Map/Routes (bottom).
-- Fixed missing `AdSlot` import in pages/RoutesPage.jsx (would crash the Routes page).
-- Verified via authenticated screenshots: all slots render, no adsbygoogle TagError in console. Ads hidden for Pro users.
-
-## 2026-06 — Unified Filter & Sort menus
-- New reusable `FilterSortMenu` popover (components/FilterSortMenu.jsx) with an active-filter count badge.
-- Garage: removed the vehicle-type pills and standalone sort dropdown; replaced with the unified menu (type + sort).
-- Feed: added the menu (vehicle type + sort). Backend `/api/feed` now accepts `type` & `sort`; added `/api/feed/type-counts`.
-- Routes: added a routes-specific menu — "Recorded via" (all/live/manual/gpx) + sort (newest/oldest/longest/shortest). Backend `/api/routes` and `/api/routes/feed` now accept `sort` & `source`.
-- Verified: curl (feed type-counts/filter/sort, routes sort/source) + screenshots (Boat filter → 2 cards, active badge, all popovers render).
-
-## 2026-06 — Reset filters link
-- FilterSortMenu now shows a "Reset filters" link (top of popover) whenever any section differs from its default; clicking resets all sections to defaults. Sections pass `defaultId` (type/source="all", sort="newest"). Applied on Garage, Feed, Routes. Verified via screenshots.
-
-## 2026-06 — Vehicle-sprite background pattern
-- Replaced the radial-gradient dot background texture (body::before) with a tiled SVG data-URI of chunky 16-bit vehicle silhouettes (car, truck, motorcycle, plane, boat), small enough to read as an allover pattern. Kept the original subtle tinting: foreground-tone + coral primary-tone sprites at ~5-7% alpha; separate light/dark tiles. 260x180 repeating tile. Applies app-wide. Verified both themes via screenshot.
-
-## 2026-06 — Background: legible line-art sprites + parallax
-- Replaced the chunky pixel silhouettes with crisp Lucide line-art vehicle icons (car, truck, bike, plane, sailboat) for much better legibility; kept subtle foreground + coral-primary tinting, separate light/dark tiles, 260x180 repeat.
-- Added gentle scroll parallax: App.js scroll listener sets --bg-shift = -scrollY*0.15 (rAF-throttled); body::before uses background-position: 0 var(--bg-shift). Verified: shift updates 0 -> -180px on scroll; both themes render.
-
-## 2026-06 — Background grid + subtler tint
-- Rearranged the vehicle-sprite background into a regular 3x3 grid (60px cells, 180px repeating tile) with an alternating foreground/coral checkerboard tint (mirrors the old two-layer dot spacing).
-- Reduced icon alpha to ~0.045-0.055 to minimize interference with foreground text. Parallax drift retained. Verified both themes.
-
-## 2026-06 — Non-vehicle rejection rules
-- Tightened recognize_car AI prompt with an eligibility rule: a subject qualifies only if a person can ride/board it AND it has multiple moving parts. Bicycles/scooters/surreys/skateboards/golf carts etc. -> classified (Other if no specific type). Push mowers, skis, snowboards, sleds, hand tools, appliances -> rejected (vehicle_type="None", no sprite, not collectible).
-- Verified live: skateboard -> Other (sprite made); push mower -> None; skis -> None.
-
-## 2026-06 — Friendly non-vehicle rejection UI
-- Scan toast for rejected items now reads "That's not something you can ride!" with description "Try a car, bike, boat, plane, or other vehicle with moving parts."
-- ResultView unknown-state redesigned: eyebrow "not a rideable vehicle", heading "Hmm, can't add that one", plus an explanatory line; sprite placeholder text updated. Collect is still disabled for rejected scans.
-
-## 2026-06 — Contextual rejection nudge
-- recognize_car now returns a "hint" field: on rejection, a short playful sentence naming what was seen and suggesting a related rideable (e.g. horse -> carriage/surrey). Added hint to CarRecord schema; scan.py stores it only for rejected scans.
-- ResultView rejection message and Scan toast now show the AI hint when present (fallback to generic copy). Verified live: horse -> None + hint "That's a horse — try a horse-drawn carriage or a surrey instead!".
-
-## 2026-06 — Settings page
-- New Settings page (/settings) + SettingsContext (localStorage): theme (light/dark), reduced motion (a11y), default card view (sprite/photo), default scan location precision (exact/approx), distance units (km/mi).
-- Nav: Settings added as last item (rightmost horizontal / bottom vertical); removed the header light/dark toggle.
-- Wired prefs: Gallery & FeedCard initial media, ScanPage precision init, routeUtils.formatDistance units; reduced-motion adds html.reduce-motion class (disables parallax + minimizes animations), reset immediately on toggle.
-- Tested by testing agent (iteration_22): 100% frontend pass after fixing a missing useSettings import in FeedPage.jsx.
-
-## 2026-06 — Settings sync + temp units + delete account
-- Settings now sync to the account (server-side): added `preferences` on user doc, `PUT /api/settings`, and `/auth/me`/login/register return preferences. SettingsProvider moved inside AuthProvider; hydrates from server on login (server wins), still localStorage-backed for logged-out/offline. Theme also synced (ThemeContext exposes setTheme; SettingsContext.setThemeSynced persists it).
-- Temperature units (C/F): new tempUnit pref + formatTemp() in routeUtils reading pg-temp-unit; RouteDetailPage weather uses it. Distance + Temperature combined into one "Units" card in Settings.
-- Delete account: DELETE /api/account purges car_records, routes, scan_events, user_sessions, payment_transactions, login_attempts (by email), and the user doc, then clears the session cookie. Settings page has a danger section + confirmation dialog; on confirm clears user and routes to /login. Verified via curl (register temp user -> PUT settings -> me returns prefs -> DELETE -> me 401 + login 401).
-
-## 2026-06 — Export my data
-- GET /api/account/export now returns a ZIP (data.json with metadata + scans/ folder of separate photo - GET /api/account/export returns full JSON dump (account + all scans incl. photos/sprites + all routes + counts). Settings page "Export my data" row downloads it as pixelgarage-export-<date>.json client-side. Verified: 200, ~9.4MB for 12 scans, fast. (Fixed a transient profile.py corruption during edit.) sprite image files; each scan has a "files" map). Settings "Export my data" downloads pixelgarage-export-<date>.zip. Verified: 200 application/zip, 7MB / 23 entries for 12 scans.
-
-## 2026-06 — Badge Vault overlay + mystery badges
-- Removed the inline Badge Vault from the profile page; it now opens as an overlay (BadgeVault.jsx Dialog) when the "Badges" stat tile is clicked/tapped.
-- Overlay sorts earned badges first (full detail); unearned badges render as mystery cards (dashed blank shape + "?", "?????", no name/description) to spark discovery. Public profile badge display unchanged (uses its own markup, earned-only).
-
-## 2026-06 — Badge unlock celebration
-- Added canvas-confetti. On collect, if new_badges returned: fire a two-sided confetti burst (skipped under reduced-motion) + a celebratory toast featuring the badge name(s) — single: "Badge unlocked: {name}!"; multiple: "N badges unlocked!" with names in the description.
-- New badge ids stored in localStorage (lib/badges.js); Profile "Badges" tile shows an "N new" indicator, cleared when the vault overlay opens. Verified indicator + clear e2e via injected localStorage.
-
-## 2026-06 — Routes across Feed, Map & Garage
-- Backend: /routes & /routes/feed now return a downsampled `path` (<=50 pts); new GET /map/routes returns public routes (start pin + path + driver info).
-- Route page is now recording-only (live / draw / GPX option cards); removed Explore + My Routes tabs and filter menu.
-- New components: RoutePreview (SVG minimap), RouteFlipCard (flip: preview→details+Driven by+View route), RoutesGrid (self-contained fetch+filter+paginate), CategoryToggle.
-- Feed & Garage: Vehicles/Routes toggle; per-category filter/sort (vehicles: type+sort; routes: source+sort). Feed routes = public (with driver); Garage routes = the user's own.
-- Map: public routes as teal square pins (vs coral scan dots) + Scan/Route legend; route popup shows minimap, name, distance/duration, date/time, and "Driven by" driver + avatar.
-- Tested (iteration_23): 100% backend (24/24) + 100% frontend, no bugs. Vehicle regressions intact ("Spotted by" kept for scans).
-
-## Trim surfaced across app + blurb on Scan Results (2026-07-19)
-- AI already returned `trim` in `recognize_car`; now persisted and displayed end-to-end.
-- Backend: added `CarRecord.trim` (models/schemas.py); `scan.py` persists `trim` from the AI response (hidden when blank/unknown). `demo_assets.py DEMO_SCAN_CAR` now includes `trim:"GT"` + a `vehicle_blurb` so the demo scan showcases both.
-- Frontend: new `formatTrim(item)` helper in `lib/mapUtils.js` (filters unknown/n-a/none/null/empty).
-  - `ResultView.jsx`: Trim stat tile in the stat grid (between Model and Year) + renders the vehicle-specific `vehicle_blurb` as an italic left-border blockquote (`data-testid=result-vehicle-blurb`).
-  - `VehicleInfoOverlay.jsx`: trim segment (`info-trim`) appended to the year · color/livery line, only when present.
-  - `Gallery.jsx` (`gallery-trim-<id>`) & `FeedCard.jsx` (`feed-trim-<id>`): trim appended to the sub-line, only when present.
-- User choices: trim HIDDEN when blank; Trim shown as a tile alongside existing tiles.
-- Verified: testing agent iter63 — backend 2/2, frontend 7/7 PASS (demo endpoint returns trim=GT + blurb; overlay/gallery/feed correctly hide trim when absent across 8 garage vehicles + 10 feed cards; 0 console errors). Fixed a transient ResultView JSX/ReferenceError during dev.
-
-## Trim filter facet — Garage + Community feed (2026-07-19)
-- Added a "Trim" filter facet (Award icon) to the vehicle tab of BOTH My Garage and Community feed, mirroring the existing Traits/Livery-Color facets. Appears only when ≥1 in-scope vehicle has a trim; includes an "Any trim" option; combines with search + other filters; active-filter chip + reset supported.
-- Backend garage.py: `GET /garage` now accepts `trim` param (exact match; `__any__` = has any trim); new `GET /garage/trim-counts` (declared before `/garage/{record_id}`).
-- Backend community.py: `GET /feed` now accepts `trim` param; new `GET /feed/trim-counts`.
-- Frontend GaragePage.jsx & FeedPage.jsx: filterTrim/trimCounts/trimTotal state, trim-counts fetch, trim param threaded through load()/loadMore, Trim section in the filter-sort menu, activeCount includes trim.
-- Seed: set trims on 5 demo@pixelgarage.app vehicles (911 GT3=GT3, Supra=GT, F-150=Raptor, Wrangler=Rubicon, Model S=Plaid) so the facet is visible in garage, demo clones, and community feed.
-- Verified: testing agent iter64 — backend 4/4 + frontend 6/6 PASS (section renders on both pages, filtering narrows to correct vehicle, chip shows/clears, 0 console errors). Absence path is code-guarded by `trimEntries.length > 0`.
-
-## 4 new vehicle types: Bicycle, Scooter, Utility, Recreation (2026-07-19)
-- Promoted 4 categories out of "Other" into first-class vehicle types with full support (existing "Other" records left as-is, no migration).
-  - Bicycle (pedal cycles), Scooter (kick/electric scooters + mopeds/Vespa), Utility (forklifts, excavators, bulldozers, loaders, skid-steers/Toro, cranes), Recreation (golf carts, side-by-sides/UTVs, ATVs, snowmobiles, jet skis, go-karts).
-- Recognition (`services/ai.py`): `vehicle_type` enum expanded to 15 values + explicit classification rules per new type; farm Tractor stays distinct from Utility.
-- Badges (`badges.py`): added tiered per-type badges (bicycle/scooter/utility/recreation → Spotter/Collector/Fanatic at 1/5/15). `types_all` now requires all 15 types; `_secret_badges` land set updated. Total badges 131.
-- Traits (`vehicleTraits.js`): distinct trait sets for scooter (Electric/Moped/Kick/Commuter/Retro…), utility (Industrial/Heavy-Duty/Construction…), recreation (Off-Road/Snow/Water/Sporty…); bicycle set already existed. `normalizeType()` maps new type strings + keyword synonyms (forklift/excavator→utility, golf cart/UTV/snowmobile/jet ski→recreation, scooter/moped/vespa→scooter, chopper→motorcycle).
-- Icons: TYPE_ICONS on GaragePage + FeedPage → Bicycle:Bike, Scooter:Zap, Utility:Forklift, Recreation:Mountain; BadgeCard ICONS gained Forklift + Mountain. Type filters on Garage & Community feed pick up new types automatically (generic vehicle_type filter).
-- Seed: 4 on-brand pixel sprites generated + 4 sample vehicles seeded on demo@pixelgarage.app (Pinarello Dogma, Segway Ninebot, Toyota Forklift 8-Series, Club Car Onward) so the types/badges/traits/filters are visible in garage, demo clones, and community feed.
-- Verified: testing agent iter65 — backend 7/7 + frontend 9/9 PASS (labels, sprites, filter menus on both pages, profile badges earned/locked, scooter/utility trait sets, trim-facet regression, 0 console errors).
-
-## Type Explorer (Garage tab + Profile chip + Community breakdown) (2026-07-19)
-- Option A — New "Types" tab in My Garage: a checklist grid of all 15 canonical vehicle types (caught = lit + count badge; missing = greyed). Tapping a tile opens a short SPOTLIGHT modal (type blurb, your count, next-badge progress, sprite thumbnails of your catches, "View all in garage" → filters Vehicles tab to that type; empty-state "Scan one" CTA when 0). New: lib/vehicleTypes.js (canonical catalogue + caughtTypeCount/nextThreshold), components/TypeExplorer.jsx. CategoryToggle now takes an optional `options` prop.
-- Profile summary chip: "Types Collected" tile shows X/15 (from /garage/type-counts) and links to /garage?tab=types.
-- Option C — Community Discover: "Vehicle types across the community" breakdown (per-type counts from /feed/type-counts, rarest type highlighted); clicking a chip switches to Feed view + filters the vehicle feed to that type.
-- Verified: testing agent iter66 — 7/7 frontend scenarios PASS, no regressions on /garage (Vehicles/Routes/Types), /feed, /profile.
-
-## Terminology: "Style" → "Type" consistency (2026-07-19)
-- Discover "Top Style" pulse tile relabeled to "Top Type" (it aggregates vehicle_type). testid stat-top-style → stat-top-type. Verified on Discover ("TOP TYPE · Car").
-- Left unchanged (genuinely different meanings): ProPage "sprite styles" (art style), AI-prompt "body style"/"graphic style"/"video-game style", CSS RANK_STYLE constants.
-
-## Type-aware sprite rendering + framing + text allowed (2026-07-19)
-- generate_sprite (services/ai.py) camera angle is now TYPE-AWARE via _sprite_angle_clause():
-  - Default (car/truck/van/bus/motorcycle/scooter/tractor/utility/recreation/train): 3/4 FRONT-from-above (unchanged).
-  - Side-profile 3/4 for bicycle/boat/airplane/helicopter (emphasize full length/silhouette + front).
-  - Top-down hero angle for "other" (flat/oddball rides).
-- Standardized framing clause: subject "fills roughly 85% of the frame, centered" for consistent thumbnails.
-- Removed the "No text" rule entirely (user OK with text given copyright protections); kept "No watermark, single vehicle." for both livery and non-livery paths. Dropped the old text_rule branch.
-- Verified by re-rendering the 5 affected types with the new prompt — bicycle/boat/airplane/helicopter/other all frame better and read more clearly. Prompt-only change; no schema/API impact; affects future scans.
-
-## Demo garage: improved sprites + boat/airplane/helicopter added (2026-07-19)
-- Swapped seeded new-type sprites to the improved high-quality renders: Pinarello Dogma (side-profile bicycle), Segway Ninebot (scooter, re-rendered), Toyota Forklift (utility), Club Car Onward (recreation).
-- Added 3 new demo vehicles to demo@pixelgarage.app so the Types explorer showcases more variety: Sea Ray Sundancer (Boat), Airbus A320 (Airplane), Airbus Helicopters H145 (Helicopter) — using the type-aware side-profile renders. Demo account now at 10/15 types caught; new type badges earned (boat/airplane/helicopter tier 1).
-- Fix: initial sprite-swap matched by make='Toyota' and accidentally overwrote the Toyota Supra (Car) sprite; restored the Supra's original sprite + pexels photo from recover_demo_garage.py.
-
-## Secret-theme overlays consistency + persistence fix (2026-07-19)
-- All 6 secret themes now hide the default car-pattern (body::before) and render their own distinctive body::after overlay (previously only gameboy/trailblazer/blueprint did):
-  - Neon Cruise: synthwave perspective grid + magenta horizon glow.
-  - Pit Lane: subtle racing checkered-flag weave (repeating-conic-gradient).
-  - Arcade Noir: amber arcade dot-matrix.
-  - Trailblazer: replaced the concentric-circle gradient with an AI-generated authentic topographic contour-line texture (terracotta lines, transparent PNG, cover) per user reference.
-  - (gameboy scanlines + blueprint grid unchanged.)
-- CRITICAL FIX (from testing iter67): SettingsUpdate Pydantic model rejected the 6 secret theme ids in the theme/lightTheme/darkTheme Literals → PUT /api/settings 422 → secret theme reverted on reload. Added the 6 ids to all three Literals; verified PUT now returns 200 for gameboy/neon → persists across reload.
-- Verified via screenshots: all 4 overlays render and replace the vehicle background; theme applies + persists.
-
-## Supporter tier + Manage Membership (2026-07-19)
-- New recurring-style **Supporter** pass: custom server-validated amount (min $9.99 / 30 days) via the Emergent Stripe BYOK flow. Renewable pass like Pro (one-time payment, no auto-charge). `POST /api/payments/checkout` now accepts `package_id: "supporter_monthly"` + `amount`; validates >= $9.99 (400 otherwise); Stripe session confirmed.
-- Backend: `services.users.user_is_supporter()`; `user_is_pro()` now returns True for supporters and admins (Supporter includes all Pro perks). `public_user` + public-profile endpoint expose `is_supporter`, `supporter_until`, `supporter_renew`. `services.payments`: `grant_supporter()` extends `supporter_until` by 30d; `process_paid_session` branches on metadata `purpose` (supporter vs pro_upgrade); new `supporter_welcome` notification copy.
-- `POST /api/membership/renewal {renew}` — toggles Supporter renewal reminders (downgrade path). Passes never auto-charge, so turning it off just stops reminders and lets perks lapse at `supporter_until` (current period preserved). Verified 200.
-- Frontend: `ManageMembership.jsx` in Settings (new "Membership" section) — renders per-tier: Free (Pro + Supporter cards), Pro (status + Upgrade to Supporter), Supporter (thank-you + renewal toggle + top-up), Admin (all-perks note). Single custom amount input, $9.99 min.
-- Flair: `TierPills.jsx` (Admin/Supporter/Pro badges, redundant-lower-tier hiding) + `lib/tier.js` `ringClass()`. New CSS `.avatar-ring-supporter` (gold) / `.avatar-ring-admin` (teal) applied on ProfilePage + PublicProfilePage avatars. Supporter Heart pill in gold.
-- Avatars: generated + stored `/avatars/av_supporter.png` (Golden Cruiser) and `/avatars/av_admin.png` (Chrome Warden); ProfileEditor shows an unlockable "Special avatars" row — Golden Cruiser for supporters+admins, Chrome Warden admin-only (unlock-only, user opts in). ProPage success toast is supporter-aware.
-- Verified via curl (validation, Stripe session, renewal) + screenshots (free/supporter/pro membership cards, gold ring, Supporter pill, special-avatar unlock gating).
-
-## Train preset + 4 Easter-egg special avatars (2026-07-19)
-- New standard preset avatar: Train (`/avatars/av11.png`, pixel-art locomotive matching preset style). PRESET_AVATARS 10 → 11 in ProfileEditor.
-- Re-rendered the Supporter (Golden Cruiser, now with a crown on the roof) and Admin (Chrome Warden) avatars as proper pixel-art vehicle sprites to match presets (earlier cartoon/robot versions replaced).
-- New unlockable Easter-egg avatars (mirror the secret-theme system): `prism` (Prism Racer — collect all 15 vehicle types), `monster` (Trailhog — log 100 km), `phantom` (Night Phantom — collect 25 vehicles), `duck` (Lucky Duck — give 25 reactions). Sprites: `/avatars/av_{prism,monster,phantom,duck}.png`.
-- Backend `routes/avatars.py`: `GET /api/avatars/unlocked` + `POST /api/avatars/sync` (server-verifiable evaluation; admins auto-unlock all, guests none; per-account `unlocked_avatars`; celebratory `avatar`-type notification on unlock). Registered in server.py.
-- Frontend `lib/avatars.js` (SPECIAL_AVATARS registry w/ gate: supporter|admin|unlock + hints). SettingsContext now tracks `unlockedAvatars`, syncs on session start and on every fireThemeEvent (any activity re-evaluates), toasts newly unlocked. ProfileEditor renders the "Special avatars" row gated by tier OR unlock list (data-testid `avatar-special-{id}`).
-- Verified: /avatars/sync correctly unlocked `duck` after 25 reactions (end-to-end); editor shows 11 presets + all 4 easter-egg avatars; temporary demo-account test data reverted.
-
-## Founder prestige status (2026-07-19)
-- New top-tier **Founder** status (prestige, not unlockable). The bootstrap-admin (app owner) is ALWAYS a Founder via `services.users.user_is_founder`; the creator can grant/revoke Founder on other accounts from the Admin → Users panel (`POST /api/admin/users/grant-founder` + `/revoke-founder`; owner cannot be revoked).
-- Founder is cosmetic (does NOT auto-grant Pro/Supporter perks): unique avatar, ring, and pill.
-- Avatar: `/avatars/av_founder.png` — "Founder's Roadster", an obsidian art-deco roadster with amethyst-violet trim + violet headlight glow on a royal-violet bg (pixel-art style). Gated `gate: "founder"` in lib/avatars.js; shown in ProfileEditor Special avatars for Founders (and admins).
-- Ring: `.avatar-ring-founder` — amethyst (#8b5cf6) with an **animated pulsing halo** (only avatar with motion; respects reduced-motion). Ring priority: Founder > Admin > Supporter (lib/tier.js).
-- Pill: violet Founder pill (Gem icon) rendered FIRST, stacks with other pills (e.g. Founder + Admin). Added to TierPills; ProfilePage/PublicProfilePage guards + public-profile & admin `_user_row` now expose `is_founder`.
-- Admin Users list: violet Founder badge + Make/Revoke Founder buttons (testids `admin-{grant,revoke}-founder-{uid}`); "Owner" badge retained as the immutable-owner marker.
-- Verified: grant-founder endpoint (200, is_founder=true), profile shows violet ring + Founder pill first then Admin; temporary demo test data reverted. Bug caught & fixed during build: an admin.py edit had dropped the `class ItemUpdate` line (NameError) — restored.
-
-## Driver's License profile header redesign (2026-07-19)
-- Redesigned the top of BOTH own (`ProfilePage`) and public (`PublicProfilePage`) profiles into a cozy retro pixel-art "PixelGarage State Driver License" via a new shared `components/LicenseCard.jsx`.
-- Card: amber state banner ("PIXELGARAGE / STATE DRIVER LICENSE") with app-logo seal + Edit button (own only) or DL tag (public); framed license PHOTO (avatar keeps its tier ring); field grid — Driver name, Class (Founder/Admin/Supporter/Pro/Driver), License No. (stable hash of user_id → "PG XXXX XXXX"), Dream Car, Garage; quoted bio; footer "endorsements" (Vehicles/Routes/Badges) + faux barcode. App logo (`/icon-192.png`) used as a faint rotated watermark + diagonal line texture.
-- Preserved testids: `{profile,public}-name`, `-dream-car`, `-home`, `-avatar`, `-bio`, tier pill ids, `edit-profile-btn`; added `{profile,public}-license`. Removed the old `public-routes-logged` chip (route count now in footer).
-- Uses theme tokens so it adapts to light/dark + all secret themes. Verified on own profile (empty dream/garage → "—") and public Founder profile (pills + violet ring + populated fields).
-
-## Events system — backend + data model (2026-07-19)
-- New real-world vehicle events feature (backend only; UI to be designed next). Any signed-in user creates events (guests blocked by demo-readonly middleware); RSVP is a single "Interested" toggle; admins moderate.
-- Models (`schemas.py`): EventCreate/Update/Report/StatusUpdate + EventLocation. Types: Cars & Coffee / Show / Meet / Track Day / Auction / Cruise / Other.
-- `routes/events.py`: POST /events, GET /events (scope=upcoming|past|all|mine, type filter, near-me via lat/lng/radius_km haversine sort), GET /events/map (lightweight pins), GET/PUT/DELETE /events/{id} (owner or admin), POST /events/{id}/interested (toggle + rolling creator notification), POST /events/{id}/report. Admin: GET /admin/events (+report_count/interested_count), POST /admin/events/status (active|hidden|cancelled), GET /admin/event-reports. Public reads use optional auth; hidden events 404 to non-owner/non-admin.
-- Collections: `events`, `event_interest` (unique event_id+user_id), `event_reports`. Indexes added in server.py startup.
-- Notifications: `notify_event_interest` (rolling "N interested in X" to creator, icon Calendar) + `notify_event_reminder`; daily `_event_reminders` scheduler tick (core/digest.py) pings Interested users for events starting within 24h (dedupe per event+day). Added `Calendar` to NotificationBell ICONS.
-- Verified via curl: create + time validation (400), list/upcoming/near-me/map, get, update, interested on/off, report, admin list/hide/reports, hidden→404 for anon. Test data reverted.
-- PENDING (next): frontend UI — Events tab (list + create dialog reusing place picker), diamond map pin + legend entry, event detail, admin moderation panel. RSVP decided as "Interested"-only; event map marker = diamond.
-
-## Events: exact-address pin + search (2026-07-19)
-- `EventForm.submit()` now geocodes the optional **exact address** via `/geo/search` and uses those precise coords for `location.lat/lng`, so the map pin and the detail "View on map" land on the exact spot (falls back to the picked place if the address can't be resolved). Added a helper hint under the field. Verified: geocode of "1600 Pennsylvania Ave NW" → 38.8976/-77.0366; testing agent iter74 confirmed the pin lands there.
-- **Events search**: `EventsPanel` gained an `events-search` box (with clear button) that filters the loaded events client-side across title / location name / address / type / description. Verified iter74 (4/4 PASS).
-- Replaced the 10 generic backgrounds with **3 subtle, type-inspired patterns per vehicle type** (15 types × 3 = 45), generated deterministically with PIL (`scripts/make_type_backgrounds.py`) in 3 neutral cozy palettes (cream / sage-grey / blue-grey), low-contrast so they never compete with sprites or themes. Motifs are type-themed (car=tread/lanes/wheels, airplane=clouds/contrails/planes, boat=waves/portholes, train=tracks, etc.). Old `bg_grad_*`/`bg_pat_*` deleted.
-- `services/sprites.py`: `BACKGROUNDS_BY_TYPE` + `backgrounds_for_type(vtype)` (with synonym map incl. SUV→car); `composite_on_background(..., vtype=, exclude=)` and `finalize_sprite(green, vtype)` now pick from the recognized type's set. `generate_sprite` passes `car['vehicle_type']`.
-- **Shuffle now stays within the type's 3 backgrounds** — `POST /garage/:id/shuffle-bg` uses the record's `vehicle_type`; `GET /demo/shuffle-bg` uses Car. Verified via curl (truck→only bg_truck_*, demo→only bg_car_*).
-- Migrated all 17 demo vehicles (re-composited from stored cutouts, **no AI**) onto type-appropriate backgrounds and re-seeded the 5 personas; demo scan (`/demo/recognize`) composites the Car cutout on a Car background. Old baked backgrounds replaced.
-- Verified visually (airplane sprite on airplane pattern, clean keying) and via curl across live + demo.
-- **Shuffle Background** button (`shuffle-bg-btn`) on the Scan RESULTS page re-rolls the sprite's background from the stored transparent cutout — no AI call. Real users: `POST /garage/:id/shuffle-bg` (updates the uncollected record; `exclude` avoids repeating the current bg; **409 once collected — backgrounds lock on collect**). Guests: `GET /demo/shuffle-bg`.
-- **Demo scan now uses the new flow**: pre-seeded transparent cutout (`backend/assets/demo/demo_cutout.png`, generated once offline) composited on a random cozy background at request time via `GET /demo/recognize` — still zero AI at runtime. `composite_demo()` + `composite_on_background(exclude=)` added to `services/sprites.py`.
-- Verified: curl (demo recognize/shuffle vary + exclude, real shuffle re-composite, collected→409) and testing agent iter72 (5/5 guest E2E PASS).
-- **Nano Banana (gemini-3.1-flash-image-preview) can't output true alpha** (returns JPEG); verified empirically. So `generate_sprite` now prompts for a solid chroma-GREEN background, and `services/sprites.py` chroma-keys it out (numpy greenness key + green-spill despill + autocrop) into a transparent PNG cutout.
-- The cutout is composited (centered, ~82% of a 1024² canvas) onto a **random 1-of-10 pre-made background**: 5 soft gradients (cream-peach, sage-cream, dusty-blue-lavender, sand-terracotta, grey-off-white) + 5 subtle patterns (sunburst, graph-grid, checkerboard, diagonal-stripes, polka-dots), stored in `/app/backend/assets/sprite_bgs/`. All neutral/low-contrast, cozy-retro, theme-safe.
-- `generate_sprite` now returns `{sprite (composited), sprite_transparent, sprite_bg}`; `CarRecord` gained `sprite_transparent` + `sprite_bg`. `scan.py`, `seed_admin_generations.py`, `seed_personas.py` updated accordingly.
-- **Migrated all 17 demo vehicles** (regenerated from their original photos) and **re-seeded the 5 personas**. Verified visually (clean keying, no green fringe, wheel-gaps show bg) and via a live end-to-end scan (BMW 3 Series → cream-peach gradient).
-- Scripts: `scripts/make_patterns.py` (PIL diagonal/polka), `scripts/migrate_demo_sprites.py`, `scripts/preview_sprites.py`, `scripts/test_transparency.py`.
-- **Recurring events**: hosts pick None/Daily/Weekly/Biweekly/Monthly with an optional "Repeats until" date. Backend `routes/events.py` computes the NEXT occurrence (recurrence-aware `_occurrence`/`_advance` using dateutil.relativedelta for monthly); `_public` now returns `next_start_at`/`next_end_at`/`is_recurring`/`is_past`; `list_events` + `events_map` filter/sort by the computed next occurrence (recurring events roll forward and stay "Upcoming" until `recurrence_until`). Reminder scheduler (`core/digest._event_reminders`) is recurrence-aware (dedupe per occurrence day).
-- **Calendar export**: `GET /api/events/{id}/ics` returns a VCALENDAR (RRULE for recurring: FREQ + INTERVAL=2 for biweekly + UNTIL; LOCATION uses exact address). Frontend "Add to calendar" button (`event-detail-calendar`) on the detail page opens it.
-- **Exact address (optional)**: `EventLocation.address`; `event-address-input` in the form (prefilled from the picked place's full display name); shown on cards (under place name) and detail; used as ICS LOCATION.
-- **Admin moderation UI**: new "Events" tab in `AdminPage.jsx` (`admin-tab-events`) — status filter (all/active/hidden/cancelled), event rows with interested count + red report badge + listed report reasons, and Hide/Cancel/Restore actions (POST /admin/events/status). Uses existing GET /admin/events + /admin/event-reports.
-- **Mobile form drawer**: `EventForm.jsx` is now responsive — bottom Drawer on ≤767px, centered Dialog on desktop (both `event-form`).
-- **Time-input fit**: global CSS `input[type=datetime-local]/[type=date] { max-width:100%; min-width:0; box-sizing:border-box }` + `grid-cols-1 sm:grid-cols-2` — verified via bounding boxes at 390/900/1440px (no overflow/overlap).
-- **Type icons**: event card + detail headers use a type-specific lucide icon (Coffee/Trophy/Users/Flag/Gavel/Route/Calendar) via `eventTypeIcon`; map pins/popup keep the diamond.
-- **Host avatar/link**: detail "Hosted by" line (`event-detail-host`) shows host avatar + name, navigates to `/u/<creator_id>`.
-- Verified: curl (recurrence rolls forward, upcoming inclusion, .ics RRULE, admin hide/restore) + testing agent iter69 (9/9) & iter70 (7/7), 0 bugs. Demo account admin flag was temporarily set for admin-UI testing then reverted.
-- Integrated the already-built Event components into the app (user choices: Events tab in Community + diamond map pins; detail view RESPONSIVE like Routes — mobile bottom drawer, desktop dedicated `/events/:id` page; Host button only in the Events tab; default landing filter "Near me").
-- **Community page** (`FeedPage.jsx`): added a 3rd view tab "Events" (`community-view-events`) next to Feed & Discover; handles `?view=events`. Renders new `components/EventsPanel.jsx` — scope toggle (Upcoming/Past/Mine), event-type filter chips, "Near me" (auto-on when location available), "Host an event" button (opens `EventForm`; guests get a sign-up toast), grid of `EventCard`s with interested-toggle.
-- **Responsive detail**: new `context/EventDrawerContext.jsx` (`openEvent(id,{from,onChanged})`) mirrors RouteDrawerContext — mobile (≤767px) opens a bottom `event-drawer` with `EventDetail`; desktop navigates to new `pages/EventDetailPage.jsx` at `/events/:id`. `EventDetail` updated to accept `onClose` (closes drawer on delete instead of navigating) and its "View on map" now deep-links `/map?lat&lng&eid=`.
-- **Map page** (`MapPage.jsx`): added "Events" filter toggle (`map-filter-events`, diamond swatch), renders diamond event pins (`eventIcon`) from `GET /events/map` with an `EventPopup` (type/title/date + View details → `openEvent`), includes events in the "Near me" nearest list (labeled Event), and auto-opens the event popup on arrival via `?eid=`. Intro copy updated to mention diamonds.
-- `App.js`: added `/events/:id` route + `EventDrawerProvider`.
-- Verified: testing agent iter68 — 12/13 spec bullets PASS (Community tab, cards, interested toggle, desktop page nav, EventForm create, mobile drawer, map toggle/pins/popup, view-on-map round-trip, guest read-only), 0 critical bugs. 1 env-limited (near-me nearest list needs real geolocation) + 1 minor (guest host-btn toast capture flake; write correctly blocked, handler code-identical to the verified-working interested toast). Seed events created via demo account.
-
-## Garage collage share — "No background" option (2026-06)
-- Added a background on/off option to the "Share your garage" collage (parity with the single-sprite share). `ShareGarageDialog.jsx`: new `share-garage-nobg-toggle` pill (only shown when at least one shareable vehicle has a `sprite_transparent` cutout); picker thumbnails reflect the toggle; toggling clears any minted link so a fresh collage is generated. `POST /garage/share-collage` now takes `no_bg`.
-- Backend (`routes/share.py`): `GarageShareRequest.no_bg`; persists `garage_share_no_bg` on the user; `_collage_src(rec,no_bg)` picks `sprite_transparent` when off (falls back to composited if a record has no cutout). `GET /garage-share/{id}` returns `no_bg` + the chosen sprite src; `GET /gs/{id}/collage.png` OG image uses the same source. `GET /garage/shareable` now also returns `sprite_transparent` for the picker preview.
-- Verified via curl (demo account): no_bg=true → transparent sprite (len 909382), no_bg=false → composited (len 1604070); collage.png renders 200 in both modes. Showcase sprite re-render remains PAUSED per user. Demo test collage cleaned up. UI toggle NOT self-verified (user will test).
-
-## BG toggle consistency + stable sprite framing (2026-06)
-- Fixed 3 items: (1) Garage collage share BG pill was inverted — now highlights primary when background is ON ("With background") and greys when OFF, matching the garage-overlay/feed toggles. (2) Scan-results "Hide/Show background" button had no toggle color — converted to the same primary-fill pill (`result-bg-toggle`), showing "Background"/"No Background". (3) Removing the background no longer resizes the sprite window.
-- Root cause of #3: `sprite_transparent` was the tight autocropped rembg cutout (arbitrary aspect), while `sprite_image` is a 1024² composited canvas. `services/sprites.py`: added `_place_cutout` + `frame_cutout`; `finalize_sprite` now stores the transparent sprite framed on a 1024² canvas at the same scale/position as the composite. Migrated all existing records via `backend/reframe_transparent.py` (idempotent; scanned=77 updated=77). Verified both sprites are 1024×1024 and the vehicle sits in the identical frame on toggle (screenshot).
-
-## Share-snap wordmark font match (2026-06)
-- Fixed the Polaroid "share snap" PixelGarage wordmark rendering thinner than the header. Root cause: `_brand_font` in `routes/share.py` called `set_variation_by_axes([100, weight])`, but the Fredoka variable font axes are ordered [Weight, Width] — so 100 landed in Weight (clamped to 300/thin) and the intended weight landed in Width. Corrected to `set_variation_by_axes([weight, 100])` and bumped the wordmark call to `_brand_font(38, 700)` to match the header's Fredoka `font-bold` (700).
-- Verified: font-render comparison (300/600/700) confirms 700 is properly bold; backend import + Polaroid endpoint 200. User to confirm on their share snap.
-
-## Admin Users tab — stats grid, Founder-only pill, profile links (2026-06)
-- Combined the "Founder"/"Owner" pills into a single "Founder" pill (founder reserved for bootstrap admin only via services/users.py user_is_founder). No "Owner" pill remains anywhere in the Users list.
-- Added a user-statistics summary grid to the Admin > Users tab backed by GET /api/admin/user-stats: {total_users, active_7d, active_30d, new_7d, new_30d, admins, pro, guests_online}. Active counts intersect active sessions with existing real (non-guest) user IDs so orphaned sessions can't inflate the number beyond total_users.
-- User avatars and driver names in the Users list are now clickable and navigate to the public profile (/u/:userId).
-- Authorization: /api/admin/user-stats returns 401 (unauthenticated), 403 (non-admin), 200 (admin) — verified.
-- Verified: testing agent iter79 — backend 100% (new tests/test_admin_users_and_stats.py, 9 pass), frontend 100% (stats grid renders, single Founder pill, avatar+name -> /u/:userId). No bugs.
-- Cleanup done: reverted the temporary demo-account admin elevation used for testing; purged all 80 stale guest/demo accounts + sessions; removed throwaway test_*@pixelgarage.io accounts. DB now holds exactly 2 real users (demo + founder/bootstrap admin) and 0 guests.
-
-## Admin Users stats — sparklines + Supporters tile (2026-06)
-- GET /api/admin/user-stats now returns a 14-day `trend` {days, signups, active, registered} and a `supporters` count (users with supporter_until in the future).
-- AdminPage.jsx: new SVG `Sparkline` component; StatCard accepts an optional `trend`. Sparklines added to Registered (cumulative), Active·7d (daily distinct actives) and New·30d (daily signups). Added a "Supporters" tile (Heart) and a "Guests online" tile; grid relaid to lg:grid-cols-4 (8 tiles). testids: admin-stat-supporters, admin-stat-guests, admin-stat-{registered|active-7d|new-30d}-spark.
-- Verified: backend curl returns trend arrays + supporters; screenshot confirms sparklines render on the 3 tiles + Supporters tile shows. Temporary demo admin elevation reverted after; DB clean (2 real users, 0 guests).
-
-## Admin stats — clickable segment filters (2026-06)
-- Admins / Pro / Supporters stat tiles are now clickable to filter the Users list to that segment (toggle off / Registered tile / Clear-filter button resets to all). Active tile shows a primary ring.
-- Backend GET /admin/users accepts `segment` (all|admins|pro|supporters); role segments fetch the full set then filter on computed flags (is_admin/is_pro/is_supporter). Added is_supporter to the user row.
-- Verified: curl (admins/pro return both seed admins, supporters empty) + screenshot (active ring + "Filtered to Admins" indicator + Clear filter). testids: admin-segment-active, admin-segment-clear. Temp demo admin reverted; DB clean.
-
-## Fix — non-canonical vehicle_type ("SUV") normalization (2026-06)
-- Root cause: the app supports exactly 15 canonical vehicle types (Car, Motorcycle, Scooter, Bicycle, Truck, Van, Bus, Utility, Tractor, Recreation, Boat, Airplane, Helicopter, Train, Other). The recognition model occasionally ignored the enum and returned a body-style/synonym (e.g. "SUV", "Crossover", "Pickup", "Sedan"), and scan.py stored it verbatim — creating orphan categories that don't match the Garage/Community type filters, Profile breakdown, or badge counting.
-- Fix: new services/vehicle_types.py `normalize_vehicle_type()` (canonical set + synonym/body-style map, unknown-vehicle fallback -> "Other"); wired into routes/scan.py so the recognized vehicle_type is coerced onto the canonical set before persisting (body_type still keeps the specific style e.g. "SUV"). Strengthened the ai.py recognition prompt to explicitly classify SUVs/crossovers/sedans/coupes as "Car" and put the body style in body_type.
-- Verified: unit checks (SUV/Crossover/Sedan->Car, Pickup->Truck, Yacht->Boat, Jet->Airplane, Golf Cart/Snowmobile->Recreation, unknown->Other), backend imports OK. No DB migration needed (car_records currently empty).
-
-## Body Type on scan results + vehicle overlay (2026-06)
-- Scan results (ResultView) already showed a "Body Type" stat tile — unchanged.
-- VehicleInfoOverlay: reverted the added body_type display. It briefly lived on the meta line, then as a dedicated spec tile, but that duplicated the AI-generated "Body Style" spec tile already shown in the grid. Final state: overlay keeps only the existing AI "Body Style" tile (no custom body_type tile). Scan results (ResultView) still shows its own "Body Type" stat tile — unchanged.
-- Verified via screenshot with a temp seeded Jeep Grand Cherokee (body_type "SUV"); temp record removed after.
-
-## Sprite glass — reverted opaque-window safeguard (2026-06)
-- The sprite prompt (services/ai.py generate_sprite) forced ALL glass to render as OPAQUE tinted panels. That was a legacy safeguard for the OLD chroma-key background removal, where see-through windows let the studio background show through and got punched into transparent holes.
-- The current flow uses rembg neural segmentation (BiRefNet), which keeps the whole vehicle as one connected subject regardless of window transparency — so see-through glass no longer risks holes. Relaxed the clause to render realistic stylized see-through glass (tinted, reflective, subtle interior/sky hint) instead of flat opaque panels, while still forbidding the plain studio background from showing through (to keep cutouts clean).
-- Prompt-only change; ai.py imports OK. NOT visually verified — requires a live sprite generation (Universal Key credits) to confirm the look.
-
-## Photo-based values authoritative in overlay + trim/generation-aware encyclopedia (2026-06)
-- User report: info on the scan-results tiles vs the vehicle info overlay could disagree. Root cause: scan-results tiles come from the photo RECOGNITION record; the overlay spec grid came from a separate generic /vehicle-info encyclopedia call keyed only on make/model/year. Overlapping fields (Body style, generation, year_range) diverged.
-- Fix (overlay = photo authoritative): VehicleInfoOverlay now renders the recognized body_type as the single "Body Style" tile (data-testid info-body-style), strips any encyclopedia "body style"/"body type" spec, and the info-generation chip prefers the recognized generation/year_range over the encyclopedia's.
-- Fix (encyclopedia relevance): POST /api/vehicle-info now accepts trim, generation, year_range; generate_vehicle_info targets that specific generation/trim in its prompt (and no longer requests a generic Body style spec); cache is now trim- AND generation-aware (key mm|range|gen|trim; year-window fallback only when generation unknown). Frontend sends trim/generation/year_range and keys its in-memory cache on them.
-- Verified: testing agent iter80 — backend 100% (5/5, tests/test_vehicle_info_trim_gen.py: new fields accepted, trim/gen produce distinct cache entries, same params hit cache), frontend 100% (Body Style tile shows recognized "Coupe", info-generation shows "S550 · 2015-2023", no duplicate tile, encyclopedia specs/summary still load). Added a small hardening (drop year-window from cache query when generation known). QA seed + ford|mustang test cache cleaned up. Note: an uncollected founder test-scan record was removed during testing (no user-facing impact — uncollected recognitions never enter the garage/feed).
-
-## Overlay specs caption — photo vs generation-typical (2026-06)
-- Added an italic caption below the VehicleInfoOverlay spec grid (data-testid info-specs-caption): "Reference figures typical for the {generation} generation — Body Style is read from your photo." (falls back to "this model" when no generation). Shown only once the encyclopedia specs load, so users clearly see which values are photo-specific (Body Style) vs generation-general reference figures.
-- Verified via screenshot (Ford Mustang GT / S550): caption renders, Body Style tile shows recognized "Coupe" first, no duplicate body-style spec, encyclopedia summary is generation-specific. QA seed + cache cleaned up.
-
-## Photo-specific tile — camera icon + theme-aware accent (2026-06)
-- VehicleInfoOverlay Spec tile gained optional `Icon` + `accent` props. The recognized "Body Style" tile now shows a lucide Camera icon top-right (data-testid info-body-style-icon) plus an accent: thicker left border (border-l-4 border-primary) and a ring (ring-2 ring-primary/25), marking it as read-from-your-photo vs the generation-typical reference tiles.
-- Accent is THEME-AWARE: uses Tailwind primary tokens (border-primary/ring-primary/text-primary → hsl(var(--primary))), so it recolors across all 10 themes; nothing hardcoded.
-- Verified via screenshot (default theme): camera icon + gold ring/left-border on the Body Style tile, distinct from neighbors. Removed the temporary /public/icon-preview.html mockup and cleaned up QA seed + cache.
-
-## Web Push Notifications (PWA) — Feature F (2026-06)
-- Self-hosted VAPID web push (no external provider). VAPID keys in backend/.env (VAPID_PUBLIC_KEY/PRIVATE_KEY/SUBJECT); pywebpush 2.3.0.
-- Backend: services/push.py (send_push_to_user, fire_push fire-and-forget, 404/410 subscription cleanup); routes/push.py (GET /push/vapid-public-key, POST /push/subscribe, POST /push/unsubscribe, GET /push/status, POST /push/test). push_subscriptions collection + unique (user_id,endpoint) index.
-- Delivery layer on notify(): fire_push() called inside services/notifications.notify() AND the rolling reaction/event-interest inserts, so ALL existing notification types (badge/quest/streak/spotlight/pro/digest/leaderboard/reaction/event) also push when the tab is closed. Respects existing notifPrefs (notify() already gates).
-- Frontend: public/sw.js (push + notificationclick handlers), lib/push.js (register SW, subscribe/unsubscribe, permission), components/PushToggle.jsx (device-level toggle in Settings > Notifications, denied/unsupported states). SW registered on login via NotificationBell.
-- Verified: testing agent iter81, 12/12 backend + frontend. NOTE: real browser push DELIVERY can't be automated (needs real permission grant); API contract + graceful failure + toggle rendering all verified.
-
-## Per-vehicle Rarity Score — Feature C (2026-06)
-- Rarity tier per vehicle relative to community make+model counts (rarer = fewer) + marque boost (exotic +38, German/JDM +10, EV +8, livery +6). Tiers: Common/Uncommon/Rare/Epic/Legendary.
-- Backend: services/rarity.py (compute_rarity); routes/community.py — spotlight-flags now returns a 'rarity' object per id, new GET /community/rarity-lookup?make=&model=&vehicle_type=&livery= (single, used on scan reveal), _mm_counts helper (community make+model counts via $toLower aggregation).
-- Frontend: lib/rarity.js (tier config, semantic fixed colors like medals), components/RarityBadge.jsx. Rendered on Gallery card image (gallery-rarity-<id>), VehicleInfoOverlay (info-rarity-badge, with blurb), and ResultView scan reveal (result-rarity-badge, fetches rarity-lookup). GaragePage already batch-fetches spotlight-flags → rarity flows through the existing spotlight map (no new fetch).
-- Verified: testing agent iter81 — Ferrari 488 → Legendary, 6× Honda Civic → common-ish.
-
-## Weekly Community Challenge — Feature G (2026-06)
-- One shared, rotating community goal per ISO week (deterministic by week number, 10-challenge catalogue in services/challenge.py). Scan challenges (marque/type/color) and route challenges (count/distance/tag). Communal complement to Daily Quests.
-- Backend: services/challenge.py (active_challenge, challenge_progress with community total, personal 'me' contribution, top-5 contributors, percent, completed, ends_at); GET /community/challenge (readable by real users AND guests). Week bounds = Monday 00:00 UTC.
-- Frontend: components/WeeklyChallenge.jsx (progress bar, countdown, your-contribution pill, contributor avatars, completed state). Rendered on HomePage (below Daily Quests) and FeedPage Discover view (above Community Pulse).
-- Verified: testing agent iter81 — endpoint shape, guest-readable, contributor/total/me aggregation, UI renders on Home + Discover.
-
-## Follow/Following system + Rarity badges + Epic/Legendary reveal (2026-06)
-- FOLLOW (one-way, Twitter-style, no approval): follows collection (unique follower_id+following_id). routes/social.py: POST /users/{id}/follow (self-follow 400, guest/missing 404, notify_follow on new), POST /users/{id}/unfollow (idempotent), GET /users/{id}/followers, GET /users/{id}/following (hydrated: name/picture/is_following/is_me). public_profile now returns followers_count, following_count, is_following (viewer-aware).
-- FEED "Following" filter: GET /feed?following=true and GET /routes/feed?following=true restrict to user_ids the viewer follows (short-circuit [] when following nobody). FeedPage 'Following' toggle (data-testid feed-following-toggle) for real users, wired to vehicles feed + RoutesGrid (following prop).
-- Follow notification: services/notifications.notify_follow (type 'follow', UserPlus icon, link /u/{followerId}); flows through notify() -> also web push. PREF_KEY['follow']='follows' (default on); Settings 'New followers' category. NotificationBell 'Followers' filter chip + UserPlus icon.
-- Frontend PublicProfilePage: Follow/Following button (optimistic, guest nudge), Followers/Following count chips opening a FollowList dialog (aria-describedby added).
-- RARITY BADGES (4): rarity_legendary_1 'First Legend', rarity_legendary_3 'Rarity Royalty', rarity_epic_5 'Epic Collector', rarity_only_one 'Treasure Hunter'. badges.py _rarity_badges + evaluate_badges rarities arg; gamification._record_rarities computes per-record rarity from community counts and passes to evaluate_badges (recomputed on collect/delete/route change). Added Gem icon to BadgeCard.
-- EPIC/LEGENDARY SCAN REVEAL: ResultView fetches /community/rarity-lookup and fires celebrate() confetti + toast.success only when tier is epic/legendary.
-- Verified: testing agent iter82 — 19/19 backend, 100% frontend, 0 bugs, all seeded data + demo badges cleaned/restored. Regression pack: /app/backend/tests/test_follow_rarity_badges.py (run without xdist).
-
-## Driver XP + Level system & Badge progress bars (2026-06)
-- XP/LEVELS (deterministic, recompute-from-state like badges — idempotent, abuse-proof): services/leveling.py (compute_xp, level_from_xp = floor(sqrt(xp/50)) min 1, level_info, title_for, TIER_XP, RARITY_XP). XP sources: +20/collected vehicle, +15/distinct make, rarity bonus (+10 rare/+25 epic/+50 legendary), routes (+15 +1/km cap +30), +25/quest, +30/event host, +15/checkin, badge XP by tier. Titles: Rookie(1-4)/Enthusiast(5-9)/Collector(10-14)/Veteran(15-19)/Ace(20-29)/Legend(30+).
-- apply_badges now also computes+stores xp/level, returns 3-tuple (earned, new_badges, level_up), and fires notify_level_up (type 'level', web push) ONLY when level increases AND xp was already initialized (had_xp guard prevents backfill spam). Updated all call sites (garage/trips/events).
-- One-time XP backfill for existing users in GET /profile (uses data already fetched). /profile returns 'level' object; collect + route responses return 'level_up'; public_profile returns 'level'.
-- BADGE PROGRESS BARS: badges.py badge_progress + _badge_metrics + _PROGRESS_SPECS (32 count-based badges -> {current,target}). /profile badges each carry 'progress'. BadgeCard reveals in-progress locked badges (name + bar, data-testid badge-progress-<id>) instead of the '?????' mystery card; untouched badges stay mystery.
-- Frontend: components/LevelProgress.jsx (level ring + title + XP bar, on ProfilePage), lib/badges.js announceLevelUp (confetti + toast) wired into ScanPage collect + RouteSaveDialog; PublicProfilePage public-level-pill; NotificationBell TrendingUp icon for 'level'.
-- Verified: testing agent iter83 — 11/11 backend, 100% frontend, 0 bugs; deterministic XP confirmed stable across recomputes; demo baseline restored. Regression pack: /app/backend/tests/test_xp_levels_progress.py (run serially -n 0).
-
-## Cozy-retro polish — Sound FX + retro loaders + mascot empty states (2026-06)
-- SOUND (A): frontend/src/lib/sfx.js — Web Audio API chiptune engine (no asset files). setSfxEnabled/isSfxEnabled/playSfx/initSfxUnlock. AudioContext resumes on first user gesture. SFX: click/toggle/scan/collect/xp/quest/badge/levelup/react/error. SettingsContext DEFAULTS.sound=true (ON by default), pg-sound localStorage key, server-persist for real users. Settings 'Sound effects' Row + Switch (data-testid=setting-sound). Wired into ScanPage (scan/collect), ReactionBar (react), lib/badges.js (badge/levelup). Click SFX RESTRICTED to primary/major action buttons only (submit, .bg-primary, or opt-in .sfx-click) — not every tap.
-- LOADERS (E): components/RetroLoader.jsx (bouncing pixel Car + blinking LOADING, data-testid=retro-loader, role=status, reduced-motion aware via CSS). Replaced spinners in ProcessingOverlay (hero scan, retro-bounce Car + Recognizing + striped progress bar), Garage, Profile, ProfileStandings, Map, RoutesGrid, DailyQuests, WeeklyChallenge, ProtectedRoute, CommunityPanel (Pulse/boards/preview dialog). Submit-button spinners intentionally left standard.
-- EMPTY STATES (D): components/EmptyState.jsx uses /mascot-car.png (FACELESS pixel-art hatchback, transparent PNG via rembg). Used in Garage + Routes empty states. Guest garage keeps its bespoke Warehouse card by design.
-- CSS: retro-bounce / retro-loader-slide / retro-dots keyframes in index.css with prefers-reduced-motion opt-outs.
-- Verified: testing agent iter84 (86% — found /profile crash: RetroLoader used but not imported) → fixed import → iter85 retest 100%, /profile loads clean in both demo + logged-in modes, sound toggle default-ON + persistence PASS, mascot image valid faceless PNG, retro loaders render (no blank UI), demo browsing OK.
-
-## Navigation IA refactor — Home replaces Routes + route launcher relocated (2026-06)
-- NAV: lib/nav.js CORE_LINKS is now Home · Map · Scan(center) · Community · Garage (removed top-level Routes, added Home). Keeps mobile bottom bar balanced 2·center·2 and gives Home a real nav entry (was logo-only). Shared by Layout desktop nav + BottomTabBar.
-- ROUTE CREATION relocated into Garage → Routes tab: new components/NewRouteButton.jsx (primary 'New route' button [data-testid=new-route-btn] → ResponsiveModal [data-testid=new-route-dialog] with 3 options: new-route-live/manual/gpx + hidden gpx-file-input). autoOpen prop opens it once (ref-guarded) when ?new=1. Guests are gated (button hidden; entry shows signup nudge via goSignup). GaragePage renders it when category==='routes' && !guest.
-- App.js: /routes now <Navigate to='/garage?tab=routes' replace/>; /routes/new (RouteRecordPage) + /routes/:id unchanged. Deleted pages/RoutesPage.jsx (launcher relocated).
-- HOME (HomePage.jsx): Daily Quests moved ABOVE the action tiles. Tiles now 3-up (sm:grid-cols-2 lg:grid-cols-3): Scan a ride, Track a route (→ /garage?tab=routes&new=1 auto-opens new-route dialog), Host an event ([data-testid=home-host-event-card] → /feed?view=events&host=1).
-- HOST EVENT: EventsPanel gained autoHost prop (opens host form once via ref guard); FeedPage passes autoHost={?host===1}. Community Events 'Host an event' button unchanged.
-- Verified: testing agent iter87 — 11/11 acceptance criteria PASS on desktop (1920) + mobile (390, bottom bar balance confirmed), logged-in + guest; 0 console errors.
-- DEFERRED (design_guidelines.json backlog, not yet done): standardize ALL empty states on <EmptyState> variants (locked/filtered), <PageHeader> component w/ 1-line subtitle, demo-mode nudge consolidation, Community tab flattening (Vehicles/Routes into toolbar), CountBadge contrast, AdSlot height constraints.
-
-## UI standardization pass — P0/P1/P2 from design review (2026-06)
-- P1 PageHeader: new components/PageHeader.jsx (icon chip + H1 + single ≤80-char subtitle + optional action). Applied to Community(FeedPage, testid community-header), Map(map-header), Garage(garage-header, Share btn as action). Long multi-line descriptions removed.
-- P1 EmptyState: rewrote components/EmptyState.jsx → chunky card-cozy wrapper + mascot, variants: default / locked (mascot + lock badge) / filtered (compact mascot). Applied: Garage guest empty (locked, garage-empty) + filtered (garage-filter-empty); Community feed-empty + feed-search-empty; Map map-empty (filtered, compact overlay card); RoutesGrid routes-empty (filtered when searching).
-- P0 nudge consolidation: new context/SignupPromptContext.jsx → useSignupPrompt().promptSignup(msg) shows ONE reusable signup interception modal (signup-prompt-modal, mascot + Create free account + Keep exploring). Provider wired in App.js. Replaced scattered toasts/inline nudges: Layout guestIntercept + dropdown Profile/Settings, NewRouteButton guest, EventsPanel host guest, Garage guest empty CTA, Feed empty guest CTA. Removed the inline dashed community-sample-flag nudge (top demo-banner is now the only persistent guest prompt). NewRouteButton mounted for guests too so guest route-create entries (incl. /garage?tab=routes&new=1 autoOpen) fire the modal.
-- P2 CountBadge: CategoryToggle count pills now have 2px border + higher-contrast bg + text-xs VT323.
-- P2 AdSlot: ins capped at maxHeight 280; ad-feed-top only renders when feed has items (never above the empty-state CTA).
-- Verified: testing agent iter88 (10/11) → fixed guest new-route modal → iter89 100% (4/4). Desktop 1440 + mobile 390, guest + logged-in, 0 console errors.
-
-## Copy / naming consistency pass — review findings A–E (2026-06)
-- A (stale text): RouteRecordPage + RouteDetailPage back link 'Back to Routes' → 'Back to routes' (no top-level Routes page exists post-refactor).
-- B (header standardization): migrated ScanPage, SettingsPage, SupportPage, ProPage to the shared <PageHeader> (icon + H1 + single-line subtitle). Support keeps the email contact link (support-contact-email) just beneath. Pro gained a subtitle 'Unlimited scans, no ads, and members-only perks.'
-- C (page names): Garage page title 'My Garage' → 'Garage' (matches nav + other plain-noun titles).
-- D (action verbs): NewRouteButton dialog title 'Add a route' → 'New route' (matches the trigger button). Home tile CTAs made parallel: 'Start scanning' / 'Start a route' / 'Start planning' (event CTA no longer duplicates its title).
-- E (vocabulary): kept the intentional layered vocabulary (vehicle = canonical noun, sprite = pixel-art form, ride = casual flavor, catch/caught = gamified) — no mass rename.
-- Verified: testing agent iter90 — 8/8 frontend checks pass, 0 UI bugs, 0 console errors (logged-in + guest). Smoke-screenshot confirmed Scan header + Home parallel CTAs render.
-
-## Post-scan Go Pro conversion nudge (2026-06)
-- ScanPage: after a successful scan, FREE (non-guest, non-Pro) users see [data-testid=scan-limit-nudge] above the ResultView — Crown icon + 'N free scans left this month' (or 'That was your last free scan this month' at 0) + subtext + [data-testid=scan-nudge-pro-btn] 'Go Pro' → /pro. Prominent primary tint when scansLeft<=2, subtle card otherwise.
-- Top usage bar [data-testid=scan-usage] now hidden on the result screen (status==='done') so only ONE quota indicator shows at a time. Derived showScanCount + scansLeft added.
-- Guests/Pro users never see the nudge. Verified: testing agent iter91 — 7/7 pass, real scan (Porsche Panamera), 0 console errors, test scan discarded (not collected).
-
-## Theming consistency review + fix (2026-06)
-- Reviewed theming: all structural UI uses HSL CSS-variable tokens (background/foreground/card/primary/secondary/muted/accent/border/destructive) defined per [data-theme] in index.css — adapts across all 30+ themes (light/dark/secret/seasonal).
-- FIXED (real bug): EmptyState.jsx mascot backdrop used hardcoded cream bg-[hsl(40_38%_94%)] (no dark variant) → changed to bg-muted (theme-aware). Verified in dark theme via screenshot.
-- Reviewed all non-token colors — the rest are INTENTIONAL semantic/brand palettes that correctly stay constant for recognizability and already carry dark: variants where needed: rarity tiers (lib/rarity.js), leaderboard medals gold/silver/bronze (MapPage/CommunityPanel), role/tier badges Founder-purple/Pro-gold (TierPills/AdminPage/ManageMembership), brand logos Discord #5865F2 + Google G (AuthPage), map start/end/current markers green/red/blue (RouteMap/RoutePreview/mapUtils), holiday particle palettes (HolidayEffects), and image scrims bg-black/xx over photos. Route pins already tokenized via hsl(var(--route-pin)). No action needed on these.
-
-## Dynamic cozy pixel-art Home banner (2026-06)
-- Feature: full-width welcome HERO at top of Home that changes by local TIME OF DAY (dawn 5-8 / day 8-17 / sunset 17-20 / night 20-5) and swaps to a holiday-specific scene when a recognized holiday is active. Greeting ('Rev up, <name>!' + Welcome-back pill + subtitle) overlaid on the banner with legibility scrims. Gentle scroll parallax (disabled under reduced motion). Holiday particle effects layer around/behind + in front.
-- Art: cozy Japanese street-corner AUTO GARAGE (wood siding, noren, Japanese signage 自動車整備/モーターズ, paper lanterns, string lights, complementary warm-pink/teal NEON — lit at dawn/sunset/night, off in day). One locked master scene relit via image-to-image editing so all times of day share the identical building/street; each of the 15 holidays edited from those 4 bases to add decor while preserving building + time-of-day lighting + neon state.
-- Assets: /public/banners/{dawn,day,sunset,night}.webp (4 base) + /public/banners/holidays/<id>/<bucket>.webp for 15 holidays x 4 = 60. Total 64 webp (1264x848). Holiday ids: lunar, diwali, muertos, christmas, eid, hanami, carnival, oktoberfest, kwanzaa, halloween, holi, midautumn, midsummer, nye, stpatricks.
-- Code: components/HomeBanner.jsx (h-72/sm:h-80/lg:h-96, object-position center 80% bottom-biased crop, data-testid=home-banner + data-bucket), lib/homeBanner.js (timeBucket + HOLIDAY_BANNERS set + resolveBanner), HolidayEffects.jsx gained scoped+place props, index.css .holiday-fx-scoped override, HomePage.jsx renders <HomeBanner/> replacing old text greeting.
-- Verified: testing agent iter92 — 7/7 frontend outcomes pass (guest + logged-in), all base+holiday assets 200, reduced-motion safe, 0 console errors. Christmas & Halloween holiday overrides visually confirmed by main agent.
-
-## Daily Quests + Weekly Challenges expansion (2026-06)
-- Daily Quests: catalogue grown 35 -> 50 (now 28 scan + 22 route). New scan quests: Golden Hour (yellow), Zest (orange), British Steel (British marque), K-Wave (Korean marque), High Rider (SUV body), Drop the Top (convertible body), Timeless (classic 25+ yrs), Plug In (EV). New route quests: Century Ride (>=50km), Long Hauler (>=100km), Round Trip (loop, start/end within 0.5km), Weekend Warrior (UTC weekend), Dawn Patrol (UTC <9am), Storyteller (route notes present), Time Trial (>=30min duration_sec — replaces the requested "Double Feature" since routes hold only ONE attached vehicle).
-- Weekly Community Challenges: catalogue grown 10 -> 30. New scan: Supercharged(EV), Kei Craze(kei), British Invasion, Bonjour(French), K-Wave(Korean), Scandi Style(Swedish), Muscle Up(American), Set Sail(Boat), Sky High(Airplane), SUV Surge(body), Long-Roof Love(wagon body), Vintage Vault(classic age), Livery Hunt(livery). New route: Coastal Cruise, Summit Seekers(twisty), City Sprints, Marathon Miles(distance), GPX Gurus(source=gpx), Scenic Society, Live & Direct(source=live).
-- Impl: services/quests.py reuses spotlights._BODY_KEYWORDS + is_classic + badges marque/EV sets; new _check_scan kinds (scan_body/scan_age/scan_ev) and _check_route kinds (route_loop via core.feeds.distance_km, route_weekend/route_dawn via _parse_dt UTC, route_notes via description, route_duration). services/challenge.py _scan_criteria_stages gained body(regex)/age_min(regexFind+$toInt year, guards _yr>0)/kei($or make+model regex)/livery matchers; _route_total/_route_contrib gained source filter; active_challenge already uses len(CHALLENGES). WeeklyChallenge.jsx ICONS map extended with 15 new lucide icons (fallback Trophy).
-- Decisions: Double Feature -> Time Trial; Storyteller checks notes (stored as description, already unified + labeled "Notes" in UI at creation); Dawn Patrol/Weekend Warrior use UTC.
-- Verified: testing agent iter93 100% — 18 new tests (catalogue counts, all 15 quest matchers, all 20 challenge ids, both endpoint wire contracts, rotation determinism, guest read-only) + 22/22 regression green. Frontend renders both quest tiles + weekly card, 0 console errors. Main agent also live-tested aggregation matchers against seeded DB (vintage_vault/kei_craze/suv_surge/livery_hunt/british_invasion all correct) and cleaned up. No seed data left behind.
-
-## Quest rewards, reroll, streak milestones, more hunts + native camera (2026-06)
-- **Streak Milestones**: new keepsake badges quest_streak_7 "Streak Keeper" (gold) + quest_streak_30 "Streak Legend" (diamond), awarded from persistent `quest_streak_best` (survives a broken streak). Hitting a 7/30-day quest streak fires a bigger multi-stage confetti (lib/badges.js celebrateBig) + distinct toast via announceQuests(completed, streakMilestone).
-- **Quest Rewards**: 13 rarer quests (classic, EV, exotic/italian marque, convertible, yellow/orange, 50/100km, loop, dawn, duration, gpx) grant +15 bonus XP each on completion. Tracked via `rare_quests_completed` counter fed into deterministic compute_xp (idempotent).
-- **Quest Reroll**: one reroll/day. POST /api/quests/reroll {cat} swaps a single incomplete quest for a fresh one (deterministic seed avoids repeat), sets quest_state.reroll_used. GET /api/quests/today now returns reroll_used. DailyQuests.jsx shows a RefreshCw swap button (sibling of the row button — valid HTML) + hint; hidden once used or on completed quests. Errors: guest/bad_cat/used/done -> friendly 400.
-- **3 new Holiday Hunts** (5 -> 8, half of 16 holidays): Lunar New Year "Lunar Parade" (2 red + any 3), Oktoberfest "Autobahn Fest" (2 German marques + any 3), New Year's Eve "Countdown Cruise" (2 white/silver + any 3).
-- **Native camera (mobile)**: CapturePanel detects mobile (UA) and defaults the Camera tab to an "Open Camera" CTA that triggers the OS camera via a hidden `<input type=file accept=image/* capture=environment>` (real zoom/flash/focus). Desktop keeps the in-app react-webcam + Capture Frame. data-testid native-camera-input / open-native-camera.
-- Contract change: evaluate_quests now returns {completed, streak_milestone} (was a bare list); garage.py + trips.py updated to return quest_streak_milestone.
-- Verified: testing agent iter94 100% (18 new tests + regression) — reroll endpoint edge cases, live UI reroll swap+toast+hide, streak badge award, rare XP delta, 8 hunts, off-season null, desktop CapturePanel intact, 0 console errors. Main agent also verified streak-7 milestone -> Streak Keeper award and all 3 hunts resolve. Cleaned all test data. NOTE: pre-existing test_daily_quests collect-array test fails only because the demo garage is empty from a prior DB reset — unrelated to this batch.
-
-## Scalability hardening (2026-06)
-- **Compound indexes** (server.py startup): car_records feed_recent [guest,collected,created_at], garage_recent [user_id,collected,created_at], user_created [user_id,created_at]; routes routes_user_recent [user_id,created_at], routes_feed_recent [guest,created_at]. Matches the hot feed/garage/challenge/seasonal query shapes.
-- **In-process async TTL cache** (core/cache.py, 60s) applied to viewer-independent hot reads: community leaderboards (_leaderboard_rows split into cached wrapper + _compute_leaderboard_rows), community stats (_compute_community_stats, ~13 aggregations), and quests leaderboard (cached ranked list). Per-user rank ('me') is still computed live from cached rows, so correctness is preserved; boards no longer re-run full-collection scans on every Community visit.
-- **Nearest-sort feed memory fix** (get_feed): distance sort previously pulled up to 2000 FULL docs (incl. base64 images) into memory to paginate in Python. Now loads only {id,lat,lng} to rank/paginate, then fetches full docs (with images) for just the returned page (≤50). Response shape unchanged. Verified ordering + images present for the page via seeded data.
-- Quest leaderboard hard cap raised 5000->20000 (cached, so cost is amortized).
-- Verified: all affected endpoints (/api/community/leaderboards, /api/community/stats, /api/quests/leaderboard, /api/feed?sort=nearest) return 200 with unchanged shapes; indexes confirmed created; seeded test data cleaned up.
-- DEFERRED (need dedicated, tested efforts): (a) move base64 images (original_image/sprite_image/sprite_transparent) out of Mongo to object storage — biggest win but touches the AI/sprite pipeline + needs data migration; (b) per-card feed image lazy-load — couples to the per-card photo/no-bg toggle UX.
-
-## Object storage migration — images out of MongoDB (2026-06) [Scalability item A]
-- **New services/storage.py**: Emergent object storage wrapper (init once, put/get, 403 key-refresh retry). store_value()/store_bytes() upload and return a compact media URL '/api/media/pixelgarage/...'; load_bytes_sync()/load_bytes_mime_sync() are backward-compatible readers (resolve data URL | media URL/path | http | bare base64).
-- **New routes/media.py**: GET /api/media/{path} public proxy — streams stored bytes, only under the 'pixelgarage/' prefix, long Cache-Control.
-- **Writes migrated**: scan.py (recognize) uploads original+sprite+transparent in parallel (asyncio.gather) and stores media URLs instead of base64; garage.py regenerate-sprite + shuffle-bg upload results to storage.
-- **Readers made URL-aware**: services/sprites.py _decode, routes/share.py (_decode_data_url + _resolve_sprite_bytes), routes/profile.py _decode_data_url (export). Old base64 records still work via the compat loader.
-- **server.py**: init_storage() best-effort at startup; media_router registered.
-- No data migration needed — DB confirmed EMPTY of images (0 car_records, 0 base64 avatars, 0 events) at migration time, so every new scan writes straight to object storage. Backward-compat loader is a zero-risk safety net (also covers the demo scan flow which uses inline/static images).
-- Verified: storage round-trip (upload PNG -> /api/media serves valid image); shuffle-bg composites from a media-URL sprite; account/export decodes both media-URL and legacy base64 records. FULL end-to-end real AI scan confirmed: recognized 'Honda Civic', all 3 image fields stored as /api/media URLs (not base64), and each media URL served valid bytes (jpeg 1.2MB original, png 1.35MB sprite). Test record + orphan cleanup done.
-- INFRA NOTE: preview k8s ingress overrides Cache-Control to no-store on /api responses, so browser caching of /api/media isn't active in preview. In production, front /api/media with a CDN / allow Cache-Control passthrough so repeat image views are cached (media paths are immutable UUIDs). Also: object store has no delete API — deleted/uncollected records leave harmless orphan objects; a periodic prefix-scan cleanup can be added later.
-- FOLLOW-UP (not done): migrate user avatar pictures + event cover_image to object storage too (smaller/fewer than car images).
-
-## Media caching + orphan prevention + avatar/cover migration (2026-06)
-- **Caching (routes/media.py)**: added ETag (derived from the immutable UUID path) + If-None-Match -> 304 revalidation, `Cache-Control: public, max-age=31536000, immutable`, and a bounded in-process LRU byte cache (256 items / 96MB) so hot images serve from memory without re-hitting the object store. Verified: 304 works even though the preview ingress still overrides Cache-Control to no-store (ETag passes through; a production CDN gets full caching).
-- **Orphan prevention**: confirmed the object store has NO delete API (DELETE -> 405), so orphans can't be reclaimed. Fix = prevention: images now upload to storage at COLLECT time (garage.py collect_record), not at recognize. Pre-collect scans keep inline base64 (transient, replaced on next scan) and never create storage objects. shuffle-bg reverted to inline (pre-collect only); regenerate-sprite uses storage only when the record is already collected (services/storage.store_if). Verified end-to-end: pre-collect fields = BASE64, post-collect = /api/media URLs serving valid images.
-- **Avatars + event covers migrated**: profile.py update_profile pushes base64 data-URL avatar uploads to object storage (keeps the denormalized user_picture on every scan tiny); events.py create/update pushes base64 cover_image via _store_cover. Preset avatar paths / plain URLs pass through untouched.
-- Remaining rare orphans (deleting a collected car, re-forging a post-collect sprite) can't be reclaimed via API — documented; low frequency.
-
-## Scalability batch — caching/recompute/queue/TTL (2026-06)
-- **[2] Pluggable shared cache (core/cache.py)**: cached() now uses Redis when REDIS_URL is set (shared across workers/replicas), else falls back to the per-process store — same API, no caller changes. Redis client added to requirements (redis==8.0.1). Graceful degradation on any Redis error. Verified: in-process fallback coalesces misses; Redis inactive without REDIS_URL. Set REDIS_URL at deploy once running >1 replica. (Media byte LRU stays in-process by design.)
-- **[3] Badge/XP recompute cap raised 2000 -> 20000** (records + routes) in apply_badges, with lean no-image projections — removes the practical correctness cliff for power users. NOTE: still an O(n)-per-action full recompute; a fully incremental badge/XP engine remains the long-term fix (documented, deferred).
-- **[5] AI concurrency guard (services/ai.py)**: module-level asyncio.Semaphore (AI_MAX_CONCURRENCY, default 6) wraps recognize_car + generate_sprite LLM calls so a burst of scans can't overwhelm the backend or blow provider rate limits. Full async job-queue + status polling remains the heavier future option.
-- **[6] scan_events TTL**: insert now writes a BSON Date `ts`; added TTL index (expireAfterSeconds=100 days) so the quota-tracking collection can't grow unbounded. Verified index present.
-- **[4] Leaderboard/stats materialization — analysis, deferred**: the cost is the $group scan over all records on cache miss; $limit on output is cosmetic (doesn't reduce the scan) and would regress tail-rank behavior. The 60s cache already covers current + near-term scale. TRUE fix = a periodically-refreshed materialized leaderboard collection; recommend building when the community is large rather than now (premature for current scale, adds a background-job failure surface).
-- Verified: backend healthy, storage init OK, /api/community/leaderboards + /stats + /quests/leaderboard all 200 through the rewritten cache.
-
-## Async scan jobs (2026-06) [scaling: unblock workers during AI scans]
-- POST /api/recognize now enqueues a background job (asyncio.create_task) and returns {job_id, status:"processing"} immediately (~0.24s) instead of holding the worker for the ~40s AI recognize+sprite work. Quota check + validation + prior-uncollected cleanup happen synchronously before enqueue; scan_events (usage) is still logged only after recognize succeeds (unchanged quota semantics).
-- New GET /api/recognize/status/{job_id}: returns processing | {done, record, new_badges} | {error, detail}. Job state persists in a scan_jobs collection so any worker/replica can serve the poll (DB-backed, replica-safe). scan_jobs has a unique id index + 24h TTL.
-- Frontend ScanPage: POST -> poll status every 2s (150s cap) -> render result; same toasts/theme events/quota refresh as before. Guest/demo flow unchanged (separate synchronous /demo/recognize, no AI credits).
-- Verified end-to-end: POST latency 0.24s (was ~40s), job completed via 12 polls (~42s bg), recognized 'Honda Civic', pre-collect images inline base64 (orphan prevention intact). Test record/job cleaned up. Frontend polling logic compiled clean; not exercised through the browser (to avoid burning a scan credit) but mirrors the verified backend contract.
-- NOTE: the background task runs on the worker that accepted the POST; if that worker restarts mid-job the job stays 'processing' and the frontend times out with a retry message (24h TTL prunes the stuck doc). A true distributed queue (Celery/RQ/Arq) is the next step only if you need cross-replica worker distribution / restart durability.
+## 2026-07-24 — Unified content reporting + Admin Reports tab
+- REPORTING: any logged-in non-owner can flag a vehicle (FeedCard back), route (RouteDetailContent) or event (EventDetail) via a reusable reason-picker ReportDialog (Spam/Inappropriate/Wrong info/Offensive/Other) -> POST /api/report {target_type,target_id,reason}. Own-content blocked (400); missing content 404; guests read-only (403). Dedupe: one report per reporter+item (upsert refreshes reason/resurfaces).
+- ADMIN: old "Events" moderation tab REMOVED, replaced by unified "Reports" tab (AdminPage.jsx). GET /api/admin/reports returns items grouped by content (type, title/summary, owner, count, reasons, last_reported). Actions: View, Clear reports (POST /api/admin/reports/clear -> archives), Delete content (DELETE /garage|/routes|/events/{id} admin override + auto-clear, hold-to-confirm). require_admin -> 403 for non-admins. Legacy POST /api/events/{id}/report removed (404).
+- data-testids: report-dialog, report-reason-{spam|inappropriate|wrong-info|offensive|other}; admin-reports-list, admin-report-{type}-{id}, admin-report-view/clear/delete-{id}.
+- VERIFIED: testing-agent iteration_105 — 15/15 backend pytest PASS + frontend UI flows 100% (dialog opens/submits, own-content 400, non-admin 403 + /admin redirect, legacy route 404). No issues found.
+- SEED: tester@pixelgarage.app vehicle recreated (id car_6dc0e6721e1d, cloned "2011 Boeing 747", public) so the user can test non-owner vehicle reporting; tester still owns route "Coastal Sunset Cruise" + event "Saturday Cars & Coffee".
+
+## 2026-07-24 (cont.) — Pending-report badges
+- ADMIN COUNTS: GET /api/admin/counts now returns `reports` (distinct open flagged content items) and includes it in `total` (admin.py).
+- NAV MENU: the existing Admin nav badge + always-visible avatar dot (Layout.jsx, fed by /admin/counts total) now reflect pending reports automatically — admins see a count without opening the Reports tab.
+- REPORTS TAB: AdminPage.jsx tab strip shows a per-tab count badge (data-testid admin-tab-badge-{id}); Reports tab shows its open-report count. Clearing/deleting a report refreshes counts + pokes the nav badge (pokeBadge).
+- VERIFIED: aggregation returns distinct open groups; screenshot confirmed avatar red dot + "Admin 1" in the user menu + "Reports 1" tab badge. Test data cleaned up (no throwaway admin / test reports remain).
+
+## 2026-07-24 (cont.) — Report history (reopen cleared reports)
+- BACKEND: new POST /api/admin/reports/reopen (un-archives all reports for a target). GET /api/admin/reports?archived=true lists cleared reports.
+- ADMIN UI: Reports tab now has an Open/Cleared toggle (data-testid admin-reports-filter-active / admin-reports-filter-archived). Cleared items show a "Reopen" button (data-testid admin-report-reopen-{id}) instead of "Clear reports"; Delete content still available. Reopen refreshes counts + nav badge.
+- VERIFIED: curl (reopen moves cleared→open, counts reflect it) + screenshots of both Open and Cleared views. Test data cleaned up.
+
+## 2026-07-24 (cont.) — Admin: grant Pro + delete user
+- GRANT PRO: POST /api/admin/users/grant-pro — sets/extends pro_until by 30 days (extends from current expiry if the user already has active Pro, so paid subs are never shortened). No revoke action (auto-expires). Guests blocked (400). Admin UI: amber "Grant Pro" button (data-testid admin-grant-pro-{user_id}) on non-admin, non-guest user rows.
+- DELETE USER: POST /api/admin/users/delete — permanently deletes the account AND all their content (vehicles, routes, events + reactions/reports targeting that content, event check-ins/interest/reports, notifications, sessions, follows, payments, scan events, push subs, and reports they filed). Founder/bootstrap and the acting admin's own account are protected (400). Admin UI: red "Delete" button (data-testid admin-delete-user-{user_id}), hold-to-confirm; hidden for founder + self.
+- VERIFIED: curl — grant extends 30→60d across two grants; self-delete & founder-delete rejected (400); victim delete returns counts and DB confirms full cascade purge; grant isolation (granting A leaves B untouched). Screenshot confirmed buttons render with correct gating (self-row Delete hidden, founder row shows no destructive actions). Test accounts cleaned up.
+
+## 2026-07-24 (cont.) — Admin: Pro expiry column
+- _user_row now returns pro_until + supporter_until. Users list shows the Pro end-date next to the Pro badge ("until MMM D, YYYY", data-testid admin-pro-until-{user_id}); auto-Pro accounts show "(admin)"/"(supporter)" instead of a date.
+- VERIFIED: screenshot — granted user shows "Pro · until Aug 22, 2026"; admins/founder show "(admin)". Test data cleaned up.
+
+## 2026-07-24 (cont.) — Scalability pass (indexes for recent features)
+- Added missing indexes exposed by the reporting + admin user-management features (all verified via explain → IXSCAN):
+  - content_reports: report_dedupe (target_type,target_id,reporter_id UNIQUE), report_open (archived,created_at desc), report_target (target_id), report_reporter (reporter_id). Previously only _id → every report create/list/count/clear/reopen/cascade-delete was a full scan.
+  - car_records/routes/events: single-field `id` index. find_one({id}) is used everywhere (report create, admin report summaries, detail pages); routes/events had no id index → full scans (the admin summary fires up to 500 id lookups per load).
+  - user_sessions.user_id (sessions_user): lock/delete-user delete_many({user_id}) on a fast-growing collection.
+  - reactions.user_id (reaction_user): delete-user/demo-cleanup remove a user's reactions by user_id — the (target_type,target_id,user_id) index couldn't serve it.
+  - payment_transactions.user_id, event_checkins.user_id: delete-user cascade.
+- NOTES (acceptable, not changed): admin_list_reports does one indexed id-lookup per grouped report (bounded to 500, admin-only, now O(log n)); admin small-collection count queries (dmca/contact/bug unread) are low-volume; user_sessions has no TTL (pre-existing — sessions rely on session_token checks, orphans cleaned on user delete).
+
+## 2026-07-24 (cont.) — Session TTL (auto-expire old sessions)
+- auth.create_session now also writes expires_at_ts (a BSON Date mirror of the ISO expires_at string). SESSION_DAYS=7 unchanged.
+- server.py startup: backfills expires_at_ts on legacy sessions via $toDate pipeline, then creates a TTL index `sessions_ttl` on expires_at_ts with expireAfterSeconds=0 — MongoDB now auto-deletes sessions once expired (~60s TTL-monitor granularity). App-level lazy expiry in get_current_user() is unchanged and remains authoritative (per integration_expert playbook).
+- VERIFIED: TTL index present ({expires_at_ts:1}, expireAfterSeconds 0); new session doc stores expires_at_ts as a real datetime 7d out; all 5 existing sessions backfilled (0 legacy missing the field). Auth flow untouched. Probe/test data cleaned up.
+
+## 2026-07-24 (cont.) — Security audit of recent features + fixes
+- Audit (recent additions: reporting, admin reports/user-mgmt, session TTL, indexes): CONDITIONAL PASS. Authorization/injection/data-exposure/session-TTL all sound (require_admin everywhere; target_type is a pydantic Literal so no NoSQL-op injection/KeyError; founder+self delete-guards; grant-pro server-derived + guest-blocked; TTL uses future date so active sessions safe; cookies HttpOnly/Secure/SameSite=lax).
+- FIXED SEC-001 (MEDIUM, report-bombing): /report now explicitly rejects guests (403; middleware already blocked, now defense-in-depth) AND enforces a per-reporter throttle (max 30 reports/60min → 429). Dedupe already caps 1 report per (reporter,item).
+- FIXED SEC-002 (LOW, dedupe race): create_report wraps the upsert in try/except DuplicateKeyError → treated as success (no 500 on concurrent first-time report against the unique index).
+- VERIFIED via curl: normal report 200; guest 403; invalid target_type 422 (no 500); at-cap report 429. Test data cleaned up.
+- NOT CHANGED (accepted P3): report `reason` (fixed picker, 500-char cap, admin-only + React-escaped) not run through moderate_user_text; /report existence signal (404/400/200) low-impact given random UUIDs; any admin can lock/delete another non-founder admin (all admins trusted).
+
+## 2026-07-24 (cont.) — Code review of recent features + fixes
+- Code review verdict: READY WITH FIXES (1 MEDIUM + 2 LOW; no High/Critical). All fixed:
+  - MEDIUM (orphaned reports inflating admin badge): vehicle/route/event DELETE handlers (garage.py, trips.py, events.py) now also content_reports.delete_many({target_type,target_id}), so deleting flagged content via ANY path (owner, FeedCard admin-delete, detail admin-delete) clears its reports. Verified: report count 1→0 after owner delete.
+  - LOW (stale tab badges): AdminPage now listens for the `admin:refresh-counts` event → loadCounts(), so DMCA/Messages/Bug tab badges refresh after read/archive/mark-all-read (previously only report handlers refreshed them).
+  - LOW (dead code / missing validation): removed duplicate ReportClearRequest (plain str) in admin.py; clear/reopen now use the shared models.schemas.ReportClear (Literal target_type). Unused ReportClear import wired up.
+- VERIFIED: frontend parses; backend healthy; delete-clears-reports curl test passes. Test data cleaned up.
+
+## 2026-07-24 (cont.) — Removed scan limit for free users (Pro = ad removal only)
+- BACKEND: routes/scan.py no longer enforces the free-tier monthly quota (removed the 402 "used all free scans" gate). scan_events are still recorded for stats/monthly counting. auth.py /auth/me now always returns scan_limit=null (unlimited for everyone). Removed now-unused imports (FREE_SCAN_LIMIT, user_is_pro, scans_this_month) from scan.py.
+- FRONTEND messaging (Pro = ads off): ProPage perks drop "Unlimited scans" (now: Remove all ads / Support running costs / Priority for future sprite styles); subtitle "An ad-free garage and members-only perks."; success + active-state copy reference ads only. ManageMembership: free plan shows "· unlimited scans", upgrade blurb "Go ad-free and back the app with Pro", active perk "An ad-free garage." ScanPage's scan-count/nudge UI is now inert (gated on scan_limit!=null, always null).
+- VERIFIED: /auth/me for a free (non-pro) user returns scan_limit=null, scans_used=0; backend healthy; ProPage screenshot shows ad-focused perks with no scan-limit copy. (Live AI scan not re-run — gate removal is a pure deletion + null-limit, confirmed via response.)
+
+## 2026-07-24 (cont.) — Guest copy cleanup + rarity badge legibility + ad review
+- GUEST COPY: guest accounts are created empty (no seeded vehicles), so "pre-loaded/sample garage" wording was inaccurate. Reworded DemoTour step 1 ("live, read-only demo … sign up to build your own garage"), AuthPage demo blurb ("Browse the live community feed, map & routes. Read-only preview."), and ProfilePage guest nudge ("read-only demo profile"). Code comments describing the demo sample sprite/photo left as-is (accurate, non-user-facing).
+- RARITY BADGE LEGIBILITY: lib/rarity.js tiers now use solid fills + white text (slate/emerald/sky/violet/amber-600ish) instead of 15%-opacity tints with colored text; RarityBadge adds shadow-md + ring-1 ring-black/10. Reads clearly over busy scene/photo backgrounds (Gallery cards) and still looks good in content. Verified via screenshot (RARE chip on Boeing 747 scene).
+- AD REVIEW: see finish summary. Key finding: all AdSlot usages pass slot="" (no REACT_APP_ADSENSE_SLOT), so manual <ins> units can't fill — needs real ad-unit IDs (or Auto Ads) before adding more placements.
+
+## 2026-07-24 (cont.) — Expanded ad placements + sticky anchor ad
+- New AdSlot placements (all hidden for Pro, all currently slot="" pending real ad-unit IDs):
+  - Community page (FeedPage): ad-community after the CommunityPanel/leaderboards block (nudge).
+  - Public profile (PublicProfilePage): ad-profile at page end.
+  - Route detail (RouteDetailPage): ad-route-detail at page end (page variant only, not the mobile drawer).
+  - Event detail (EventDetailPage): ad-event-detail at page end.
+- STICKY ANCHOR AD: new components/StickyAd.jsx — dismissible fixed bottom bar (data-testid sticky-ad, close=sticky-ad-close, unit=sticky-ad-slot), sits above the mobile bottom nav (bottom-20) / bottom-3 on desktop, z-40. Hidden for Pro / when no ADSENSE client / once dismissed (sessionStorage pg-sticky-ad-dismissed). Mounted globally in Layout. Includes the "Remove ads — Go Pro" nudge.
+- VERIFIED: all files compile; screenshot confirms community ad + sticky anchor render and the sticky ad dismisses (count 1→0) and stays gone for the session.
+- PENDING: user will supply AdSense ad-unit slot IDs; then wire real slot ids (env-driven) into every AdSlot so units actually fill.
+
+## 2026-07-24 (cont.) — Ad placement finalization
+- SLIM STICKY AD: AdSlot gained a `slim` prop (fixed 50px horizontal banner, tighter padding, no min/max stretch). StickyAd now uses slim + label={false} and is repositioned to bottom-[calc(6rem+safe-area)] on mobile so it clears the raised Scan button / bottom nav (previously bottom-20 was partly hidden behind the nav); bottom-3 on desktop.
+- DISCOVER DOUBLE-AD FIX: ad-feed-end (FeedPage) was rendered outside the feed-view div, so it showed on Discover alongside ad-community (two bottom ads). Moved ad-feed-end inside the feed-view div — Discover now shows a single bottom ad (ad-community).
+- GARAGE ROUTES AD: added ad-garage-routes-end after the RoutesGrid (the vehicles grid already had mid+end ads; the Routes tab had none). Verified via screenshot on the Routes tab.
+- Full ad slot inventory (all slot="" pending real IDs, all hidden for Pro): feed top/mid/end, ad-community, scan-bottom, garage mid/end, ad-garage-routes-end, map-bottom, ad-profile, ad-route-detail, ad-event-detail, sticky-ad-slot.
+
+## 2026-07-24 (cont.) — Pre-publish security audit + fixes
+- Audit verdict: CONDITIONAL PASS. Core model sound (require_admin on all admin routes, founder/self delete guards w/ normalized email, Stripe webhook sig + server pricing, IDOR/owner scoping, coord fuzzing, path-traversal/SSRF guards, report throttle). No critical/high.
+- FIXED (SEC-001, Medium — was launch-relevant): removed scan quota left AI endpoints unthrottled. Added core/ratelimit.py enforce_ai_rate (per-user 20 / per-IP 40 per rolling 10min → 429 "doing that too fast"); events in ai_rate_events with TTL (1800s) + user/ip indexes. Wired into POST /recognize, POST /vehicle-info, GET /garage/{id}/blurb (after cache/guest early-return, only when it would call AI), POST /garage/{id}/regenerate-sprite. This is an ABUSE throttle, not the removed monthly quota — normal use never hits it.
+- FIXED (P3): /public/scan/{id} (community.py) now 404s a collected record whose owner is locked/guest for non-owners (matches feed/map exclusions). Verified: other→404, normal→200.
+- FIXED (P3): share.py _base_url now sanitizes the X-Forwarded-Host to valid host chars (falls back to request netloc), neutralizing Host reflection into share HTML/OG tags without pinning to an allowlist (avoids breaking prod share URLs).
+- NOT changed (accepted P3): support/bug/DMCA intake anonymous+unthrottled (add captcha later); registration 409 email enumeration.
+- VERIFIED via curl: AI 429 at cap; locked-owner scan hidden; normal scan 200. Test data cleaned (founder-only DB).
+- FIXED (UI, 2026-06): RouteSaveDialog Time started input rendered wider than Date on iOS Safari. First attempt (`!block`) did NOT fix iOS. Real root cause: iOS Safari native date/time controls impose an intrinsic width that ignores width:100%. Correct fix (scoped to RouteSaveDialog.jsx date & time inputs only): `-webkit-appearance:none; appearance:none;` + `min-width:0` + `box-sizing:border-box` (via `appearance-none w-full min-w-0` class + inline style for the webkit prefix). Global Input.jsx untouched. Parse-checked. Chromium cannot reproduce the iOS-specific bug, so user must confirm on their iPhone after deploy.
+- CHANGED (Settings UI, 2026-06): (1) Timezone row desc now clarifies auto-detect reads "your device's clock (not GPS)" — decoupled from the Location toggle by design (Intl timezone is not geolocation). (2) Location card control relabeled "Default scan location" -> "Default location accuracy" (covers scans + events). (3) Appearance card: theme swatch grid is now collapsed by default behind a compact summary row (current theme mini-swatch + name + "Choose theme"/"Done" disclosure, ChevronDown); Follow-system + Holiday-themes toggles stay visible. Frontend-only (SettingsPage.jsx + THEME_MAP import), parse-checked, verified via demo-mode screenshots (collapsed + expanded). No theme logic changed.
+- CHANGED (Settings UI, 2026-06): Holiday-theme toggle now renders ONLY while a holiday window is active (gated on `holiday` from useTheme / /api/holidays/active) so users are surprised by the auto-applied seasonal theme but can opt out during the window; toggle disappears when no holiday is active. Title -> "Holiday theme"; helper text made generic (no specific holidays named): "A seasonal theme is dressing up the app right now. Turn this off to use your own theme instead." Frontend-only (SettingsPage.jsx), parse-checked. Not visually verifiable currently (no active holiday window).
+- CHANGED (AI models, 2026-06): Migrated ALL Gemini calls from emergentintegrations (Emergent Universal Key) to the official google-genai SDK using the USER'S OWN Gemini API key. New `services/gemini_client.py` exposes provider-routed `generate_text` / `generate_image` helpers gated by `AI_PROVIDER` env: "google" (own key, google-genai) or "emergent" (original Universal Key path, kept for one-flip revert). Refactored all 5 call sites in services/ai.py (recognize_car, generate_sprite, generate_vehicle_info, generate_vehicle_blurb, moderate_scene_prompt relevance). OpenAI omni-moderation UNCHANGED (separate key).
+  - Models (AI_PROVIDER=google): vision/text = `gemini-flash-latest` (NOTE: user asked for gemini-3.5-flash, but that model returns persistent 503 UNAVAILABLE for this key; gemini-flash-latest works and currently resolves to Gemini 3.6 Flash). Image/sprite = `gemini-3.1-flash-lite-image` (Nano Banana Lite, 1K). Overridable via GOOGLE_VISION_MODEL / GOOGLE_TEXT_MODEL / GOOGLE_IMAGE_MODEL env.
+  - env added to backend/.env: AI_PROVIDER=google, GEMINI_API_KEY. Installed google-genai==2.14.0 (requirements frozen).
+  - Verified end-to-end against the real Google API with the user's key: text OK, vision-JSON OK, image-gen OK; full pipeline on a real photo recognized Audi TT 2018 (High conf) + produced a clean pixel-art sprite. Backend healthy.
+  - REVERT: set AI_PROVIDER=emergent in .env + restart backend → back to Pro vision (gemini-3.1-pro-preview) + Nano Banana (gemini-3.1-flash-image-preview) on the Universal Key.
+  - DEPLOY NOTE: AI_PROVIDER + GEMINI_API_KEY must be added to the production deploy environment before this takes effect on pixelgarage.net.
+- ADDED (2026-07-24): AdSense/login-crawl support. Login form inputs (AuthPage.jsx) now have name + autocomplete attributes (email / current-password|new-password) so password managers and Google's login crawler can drive the form. Created a non-Pro review account adsense.review@pixelgarage.net / PixelAds2026! in PREVIEW (must be re-registered on PRODUCTION for the live AdSense review — DBs are separate; see test_credentials.md). Auth is POST /api/auth/login (JSON → HttpOnly session cookie); no GET login.
+- VERIFIED (testing agent iter111): AI_PROVIDER=google migration end-to-end (1 real scan → recognize + sprite OK, vehicle-info + blurb OK, auth/garage/feed regression 200). Backend 8/8, frontend smoke 100%, no issues.
+- CHANGED (AI cost, 2026-07-24): Removed the sprite/scene re-render capability. Deleted POST /api/garage/{id}/regenerate-sprite (routes/garage.py) — the only path that called generate_sprite outside a fresh scan. Now the ONLY way to (re)generate a sprite is to start a brand-new scan (POST /api/recognize); background/scene is chosen at scan time via the Scan page BackgroundPicker. Frontend had no UI calling the endpoint (no visible change). Removed dead imports (generate_sprite, store_if, load_bytes_sync from garage.py). Verified: endpoint now 404, backend healthy, generate_sprite referenced only in scan.py.
+
+## 2026-07-24 — Removed the login wall (anonymous guest browsing, option B)
+- Removed AdSense crawler account (adsense.review). DB is founder-only.
+- All visitors now land on /home and browse as an ANONYMOUS guest — client-side sentinel user {is_guest:true, is_anonymous:true}, NO DB row, NO cookie, NO /auth/demo call (chosen: option B, the industry-standard anonymous pattern; no per-visitor DB churn).
+- Backend (integration_expert-guided, default-deny): added core/deps.optional_user (synthetic anon principal on no session), applied ONLY to public READ endpoints — community.py GETs, trips.py public route reads (routes_feed/suggest/count, trending, map_routes, routes_for_vehicle, get_route), profile.public_profile. Writes stay on current_user. HARDENED demo_readonly middleware to hard-block ANY non-allowlisted write unless a valid NON-GUEST session exists (403 code=demo_readonly) — safety net so a missed read-conversion can't open an anon write hole.
+- Added GET /api/auth/session (optional_user) returning 200 {authenticated, user} so the homepage detects logged-out visitors without the noisy /auth/me 401 on every load. AuthContext.checkAuth now uses it. /auth/me kept strict (401).
+- Login/Register moved into the account menu: guests see "Sign in" (nav-signin -> /login) + "Create account" (nav-signup -> /login?mode=register); Log out hidden for guests. handleLogout -> /home. AuthPage redirects to /home only when user && !is_guest; supports ?mode=register. DemoBanner "Create free account" -> /login?mode=register.
+- Reused existing guest UX (DemoBanner, DemoTour, sign-up nudges, guest scan = local sample sprite / no AI). NotificationBell already guards !is_guest.
+- VERIFIED: testing agent iter112 (backend 12/12, frontend 100%, no bugs) + curl (anon /auth/session 200 authenticated:false; authenticated 200 true; anon reads 200; anon writes & scan 403; login bad-creds 401; real-user write 200; account delete cleanup). Frontend smoke: anon lands /home, only /auth/session 200, zero /auth/me 401 noise.
+- DEPLOY NOTE: reaches pixelgarage.net only after redeploy. This directly unblocks the AdSense "behind a login" failure — no login wall + Auto Ads render for anon (non-Pro).
+
+## 2026-07-23 — Security audit (focus: sensitive user data storage)
+- AUDIT: read-only security_audit_agent run. Location privacy CONFIRMED SOUND — server-side coordinate fuzzing (~0.5km) on "approx"; exact coords never stored or returned. Passwords bcrypt+salt; session cookies HttpOnly/Secure/SameSite; account export scoped to session user only; ownership checks on all garage/route/event mutations; Stripe server-priced + webhook-signed + idempotent; CORS explicit allowlist.
+- FIX (SEC-001, HIGH): owner-private `notes` field was returned to all viewers via /api/feed, /api/map/points, and /api/public/scan/{id}. Now excluded from all cross-user projections in routes/community.py; public/scan returns notes only to the owner (user_id match). Owner still sees/edits notes via /garage endpoints (scoped by user_id, unaffected).
+- Verified via curl+DB seed: notes absent from feed/map-points and from public/scan for non-owner; garage owner path unchanged.
+- OPEN (P3, not fixed — awaiting user decision): SEC-002 unlisted-route GPS track readable by anyone with the random uuid link (by-design link-share; no `private` visibility exists); moderation fails-open on API error; seeded demo login present in prod; no CSRF token (mitigated by SameSite=Lax); /api/media proxy is public (safe via random UUID paths — don't store truly private media there).
+
+## 2026-07-23 — Private routes, notes privacy badges, demo/account cleanup
+- ROUTE PRIVACY: added third visibility "private" (owner-only). New routes now DEFAULT to Private. Backend GET /routes/{id} returns 404 to non-owners (non-admin) for private routes so the GPS track never leaks; private/unlisted already excluded from all feeds/maps. Files: models/schemas.py (RouteCreate default="private", RouteVisibilityUpdate Literal +private), routes/trips.py (owner/admin gate).
+- FRONTEND: RouteSaveDialog 3-way toggle (Private/Unlisted/Public, private preselected) + per-option helper + route-notes helper ("visible when shared/public"); RouteDetailContent cycle Private→Unlisted→Public→Private with EyeOff/Lock/Globe; RouteCard 3-state badge; VehicleInfoOverlay "Only you can see this" pill above the vehicle notes field.
+- VERIFIED: backend curl (default=private, owner 200, non-owner private=404, public/unlisted=200) + testing agent iter103 frontend 100% (7/7 flows). Vehicle notes pill code-reviewed (no collected vehicle on throwaway acct to runtime-check).
+- ACCOUNT CLEANUP (PREVIEW): deleted seeded demo@pixelgarage.app + 9 guest accounts and all their data via /app/scripts/cleanup_demo_accounts.py — only the founder admin remains. Blanked ADMIN_EMAIL/ADMIN_PASSWORD in backend/.env so the demo account no longer respawns on startup (demo login now 401). Guest demo-mode feature KEPT (guests auto-prune after 24h).
+- PRODUCTION cleanup steps (must be done by user; preview changes don't touch prod DB):
+  1. In DEPLOY env vars, remove or blank ADMIN_EMAIL and ADMIN_PASSWORD (else prod re-seeds the demo account on each restart), then redeploy.
+  2. Run the cleanup script against the PROD database: from /app/backend, set MONGO_URL + DB_NAME to the PROD values and run `python /app/scripts/cleanup_demo_accounts.py --dry-run` first, then without --dry-run. It only removes demo@pixelgarage.app + guest accounts; real users + founder are preserved.
+
+## 2026-07-23 (cont.) — Admin cleanup endpoint + permanent demo de-seed
+- SERVER: removed the demo-account startup seeding block entirely from server.py (kept BOOTSTRAP_ADMIN_EMAIL founder logic). The demo account can NO LONGER respawn regardless of ADMIN_EMAIL/ADMIN_PASSWORD env values. (integration_expert consulted before the auth-seeding change.)
+- NEW ENDPOINT: POST /api/admin/cleanup-demo-accounts?dry_run=true|false (routes/admin.py, require_admin). Deletes demo@pixelgarage.app + all guest accounts and their data across all user_id collections; NEVER touches the founder or real users. Returns accounts list + per-collection counts + remaining_users. Same logic as scripts/cleanup_demo_accounts.py.
+- ADMIN UI: "Maintenance" card at the bottom of the Users tab (AdminPage.jsx) — data-testid admin-maintenance / admin-cleanup-preview / admin-cleanup-run / admin-cleanup-result. Preview (dry-run) shows exactly what will be deleted; the destructive "Delete demo & guest accounts" button uses a hold-to-confirm dialog and is disabled until a preview shows >0 accounts.
+- VERIFIED: curl — non-admin/guest gets 403; dry-run previews without deleting; real run deletes; user verified the admin UI. Preview DB now holds only the founder.
+- REVISED PROD STEPS (simpler — no DB shell needed):
+  1. Redeploy production (ships the de-seed + the new admin endpoint/button).
+  2. Log in as the founder on the live site, go to /admin -> Users tab -> Maintenance -> "Preview cleanup", review, then "Delete demo & guest accounts".
+  3. (Optional/no longer required) blanking ADMIN_EMAIL/ADMIN_PASSWORD in deploy env is no longer necessary since the seed block was removed, but harmless to do.
+
+## 2026-07-23 (cont.) — Self-service reset options in Settings
+- NEW: POST /api/account/reset-data — deletes the user's vehicles, routes and events (+ cascades: scan_events, event_interest/checkins/reports for own events, reactions targeting deleted items). Keeps account + progress. (routes/profile.py)
+- NEW: POST /api/account/reset-progress — zeroes earned_badges, xp, level, total_quests_completed, rare_quests_completed, hunts_completed, spotlight_hits, quest_streak(+best); unsets quest_state & secret_progress; deletes user's event_checkins. Keeps vehicles/routes/events. Note: badges/XP derived from kept content may re-accrue with future activity.
+- UI: SettingsPage.jsx "Reset options" card (secondary/amber styling) above the red Delete-account danger zone — data-testid reset-data-btn / reset-progress-btn, each hold-to-confirm (5s). Guests blocked (disabled + backend demo_readonly 403).
+- VERIFIED: curl — reset-data cleared all content+cascades; reset-progress zeroed all fields & unset quest_state/secret_progress; guest calls → 403. Frontend compiles.
+
+## 2026-07-23 (cont.) — Admin account controls + moderation deletes
+- LOCK ACCOUNTS: admin lock/unlock per user (POST /api/admin/users/lock|unlock). Locked = login blocked (403), sessions killed, content hidden from community (owner_locked flag on records/routes/events + is_locked in feeds.py filters), public profile 404. Founder can't be locked. Enforced in auth.py get_current_user + login (integration_expert consulted). Admin UI: Lock/Unlock button + "Locked" badge per user row.
+- ADMIN DELETE ANY CONTENT: backend DELETE /garage/{id} & /routes/{id} allow admin override (events already did). Frontend "Delete (admin)" buttons (hold-to-confirm), gated STRICTLY on user.is_admin: vehicles = on the BACK of the flip card below the description (FeedCard.jsx, data-testid feed-admin-delete-<id>); routes = RouteDetailContent (route-admin-delete-btn); events = EventDetail (event-detail-admin-delete). Non-admins never see these. Removed the earlier unreachable overlay admin-delete.
+- MAINTENANCE: /api/admin/cleanup-demo-accounts now also purges orphaned data (records/routes/events/sessions/notifications/reactions/checkins/interest whose owning user or target content no longer exists), in addition to guest accounts. UI relabeled "Clean up now".
+- START FRESH: POST /api/account/start-fresh (delete all content + reset progress + onboarded=false) wired to Settings "Start fresh" button (6s hold-to-confirm) -> navigates /home to replay welcome flow.
+- VERIFIED: backend curl all green (lock/unlock/hide/founder-protect, admin-delete 200 vs non-admin 404, start-fresh, orphan cleanup). Frontend flows testing-agent iter104 (lock, start-fresh, route/event admin-delete, maintenance all pass); vehicle admin-delete moved to card back per user request. Frontend compiles.
+- SEED: test user tester@pixelgarage.app / Test1234! with 1 vehicle + 1 route + 1 event (see test_credentials.md).
 
 ## Sprite vignette polish + old-background remnant sweep (2026-07-22)
 - New neutral-grey sprites now get a subtle premium framing via `components/SpriteVignette.jsx` (a pointer-events-none overlay, CSS `.sprite-vignette-overlay` in index.css: soft radial edge-darkening + faint 1px inner ring + inner glow). It's a CSS overlay on top of the <img>, so it applies to ALL sprites (existing + new) without touching the image itself. Shown only in sprite mode (`mode === "sprite" && hasSprite`).
@@ -2688,6 +2089,1209 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - Verified end-to-end: recognize returns valid JSON + correct plate box; scene mod allows clean / rejects nsfw (OpenAI) + off-topic (Flash); blurb quality intact on Flash; vehicle_info returns 8 specs/summary/3 facts. Backend healthy.
 - P3 (sprite prompt length/priority) intentionally deferred per user — to revisit next.
 
+## 2026-07-21 — Vehicle of the Week: expanded to 33 categories (+ body-type support)
+- `backend/spotlights.py` catalogue grown 10 → 33. New matcher kinds: `body` (matches the free-text `body_type` field) and `age` (year-band, min/max years old).
+- Marques (9): JDM, German, Italian, Supercar/exotic, + American, British, French, Korean, Swedish (imported from badges.py sets).
+- Vehicle types — one per canonical type (13): Motorcycle, Scooter, Bicycle, Truck, Van, Bus, Boat, Utility (Heavy Machinery), Tractor, Recreation (Powersport), Airplane (Aircraft), Helicopter, Train. (Car is represented via the body/marque/fuzzy categories.)
+- Body styles (6, via `body_type`): SUV, Coupe, Drop-Top/convertible, Hot Hatch, Wagon, Pickup.
+- Fuzzy/age (5): EV, Kei (curated models), Classic (≥25y), + Youngtimer (15–24y), Fresh Off the Lot (≤1y).
+- Verified: 16-case matcher unit test all-pass; `/spotlight/active` serves correctly. No frontend change needed (card reads label/blurb/progress). Deterministic weekly rotation `week % 33`.
+
+## 2026-07-21 — Home reorg: grouped Seasonal + Daily/Weekly sections
+- Restructured Home per design blueprint (`/app/design_guidelines.json`). Order: StreakRiskBanner → HomeBanner → **Seasonal** section → **Daily & Weekly** section → CTA tiles (WeeklyChallenge moved up from below the tiles).
+- New `SectionHeading` + `RevealSection` (`components/SectionHeading.jsx`): VT323 eyebrow + Fredoka title + lucide icon; reduced-motion-safe fade/slide-up via framer-motion `whileInView`.
+- `SeasonalSection.jsx` ("What's in Season"): owns the `/hunts/active` fetch; renders a 2-col grid (HolidayHunt primary + Spotlight secondary) when a hunt is active, else the always-present Spotlight full-width. `HolidayHunt.jsx` refactored to presentational (`{hunt}` prop, `h-full`). `SpotlightCard.jsx` → icon-left responsive layout, `h-full`.
+- `DailyWeeklySection.jsx` ("Daily & Weekly", logged-in only): 2-col grid of DailyQuests + WeeklyChallenge (added `className` passthrough to WeeklyChallenge for `h-full`).
+- Semantic tokens only; amber(primary)/teal(secondary) balanced across the two seasonal cards. Verified both states via screenshots (off-season full-width spotlight; Christmas override → 2-up hunt+spotlight).
+
+## 2026-07-21 — Seasonal engagement suite: Hunts, Seasonal Leaderboards, Vehicle of the Week
+All three hook the single collect-evaluation site in `routes/garage.py` (guarded by newly-collected), exclude guests, and thread new XP terms through `services/leveling.py:compute_xp` + `services/gamification.py:apply_badges`.
+
+**Seasonal Leaderboards** (ephemeral)
+- `holidays.py`: `active_window_range()` + `_window_dt()` resolve concrete UTC start/end for the active window (handles wrap); `SEASONAL_METRIC` maps holiday→"hauls"/"miles".
+- `GET /api/community/seasonal-leaderboard` → `{active:{id,label,metric,ends_at,board[5],me}}` or `{active:null}`. Aggregates car_records (count) or routes ($sum distance_km) filtered by `created_at` in-window. Resets automatically (only queries current window).
+- Frontend: festive board card in `CommunityPanel.jsx` above Leaderboards (only when active). Verified via override + seeded record ("Halloween Hauls").
+
+**Holiday Hunts**
+- `hunts.py` (HUNT_DEFS for halloween/christmas/stpatricks/holi/diwali) + `services/hunts.py` (`get_active_hunt`, `evaluate_hunt`, per-step counters, `hunt_state` on user, `hunts_completed` bump on completion). `GET /api/hunts/active`.
+- Reward: reusable `holiday_hunter` badge (badges.py) + 75 XP/completion. Completion notification.
+- Frontend: `HolidayHunt.jsx` multi-step card on Home. Verified full flow via override + seeded collects (badge + progress + Complete state).
+
+**Vehicle of the Week**
+- `spotlights.py`: deterministic weekly rotation by ISO week (`active_spotlight`), 10 categories incl. fuzzy **Kei** (curated `KEI_MODELS` make+model keywords) and **Classic** (earliest year ≥25 yrs old). `matches_spotlight`.
+- `services/spotlights.py`: `get_active_spotlight` (weekly progress), `evaluate_spotlight` (weekly `spotlight_progress` + all-time `spotlight_hits`). `GET /api/spotlight/active`.
+- Reward: reusable `spotlight_spotter` badge + 30 XP/matching collect.
+- Frontend: `SpotlightCard.jsx` on Home. Verified via live "EV of the Week" + seeded Tesla collect (badge + "1 spotted").
+
+New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo account test data cleaned + badges recomputed after each verification.
+
+## 2026-07-21 — Garage Whisperer badge + secret-theme renames
+- New badge `garage_whisperer` ("Garage Whisperer", Wrench icon, gold) — earned by warming up the garage (banner tap easter egg). `evaluate_badges` now takes `secret_progress` and awards it from the `garage_warmed` flag; `apply_badges` passes it and is invoked right after a `warm_garage` event so the badge (and XP) land immediately. Added `Wrench` to `BadgeCard` icon map.
+- Secret-theme label renames (ids unchanged, so unlock state/CSS intact): Japanese Garage → **Cozy Garage** (`jgarage`), Game Boy DMG → **Retro Ride** (`gameboy`), Arcade Noir → **Getaway Car** (`noir`). Updated `lib/themes.js` labels + backend `THEME_META`.
+- Verified: warm_garage now grants `garage_whisperer` (checked in DB); renamed labels render in Settings → Secret. Demo account restored to clean state.
+
+## 2026-07-21 — New secret theme "Japanese Garage" (banner-tap unlock)
+- New secret theme `jgarage` (dark) inspired by the Tanaka Motors banner: warm charcoal-brown bg, amber-lantern primary, neon-teal accent, cozy lantern-glow backdrop. Added to `lib/themes.js` (secret) + `[data-theme="jgarage"]` block & `body::after` backdrop in `index.css`.
+- Unlock: **tap the Home banner 5× ("warm up the garage")** — each tap plays a new `rev` chiptune SFX + a subtle shake (reduced-motion safe); the 5th fires `fireThemeEvent("warm_garage")`. Implemented in `HomeBanner.jsx`.
+- Backend `routes/themes.py`: added `jgarage` to `SECRET_THEMES` + `THEME_META`; new `warm_garage` event sets `secret_progress.garage_warmed`; `_evaluate` unlocks `jgarage` from that flag (guests excluded, admins auto-unlocked).
+- Verified: API unlock idempotent; full UI flow (5 taps → unlock toast → selectable in Settings → theme renders). Demo account state restored to clean afterward.
+
+## 2026-07-21 — Time/holiday-responsive Home greeting + April Fools prank gag
+- `lib/homeBanner.js`: added `resolveGreeting({holidayId,holidayLabel,firstName,now})`. Holidays win with ONE message for the whole window (16 holiday greetings incl. aprilfools); otherwise copy follows the time bucket (dawn/day/sunset/night) with distinct badge + title + subtitle.
+- `HomeBanner.jsx`: badge/title/subtitle now driven by `resolveGreeting` (was hardcoded "Rev up / Welcome back").
+- `ScanPage.jsx`: subtle one-day April Fools gag (`data-testid="april-fools-gag"`) — dismissible "Rubber Duck Protocol" callout, shown only while the `aprilfools` holiday is active (respects `PG_HOLIDAY_OVERRIDE`) and once per year via localStorage `pg-april-gag`.
+- Verified via override screenshots: holiday greeting + gag render on Apr-1 sim; time-of-day greeting ("Rev up") shows when no holiday active; override removed after.
+
+## 2026-07-21 — Added April Fools' Day holiday (full parity)
+- New holiday `aprilfools`, active only **April 1** (`_FIXED (4,1,4,1)`), added to `HOLIDAYS` (effect confetti, region Global) in `backend/holidays.py`.
+- Badge `hol_aprilfools` ("Prankster's Parade", PartyPopper, gold) in `backend/badges.py` — counts toward Globetrotter.
+- Theme `aprilfools` (light, season) in `lib/themes.js` (playful magenta/cyan/yellow) + `HOLIDAY_EFFECT: confetti`; CSS `[data-theme="aprilfools"]` variable block + festive tiled app background in `index.css`.
+- Banner set: `public/banners/holidays/aprilfools/{dawn,day,sunset,night}.webp`, generated as **edits of the exact base Tanaka Motors scene** (per requirement) with prank decorations (googly-eyed lanterns, jester bunting, rubber chicken, "SALE ¥1" gag, jester-hatted mechanic, confetti); registered in `HOLIDAY_BANNERS`.
+- Verified via `PG_HOLIDAY_OVERRIDE=aprilfools` (temporary): theme, confetti, background pattern, and banner all render; override removed afterward. Auto-applies on Apr 1 like other holidays.
+
+## 2026-07-21 — Admin Holiday Calendar tab + Mid-Autumn priority fix
+- Added `holiday_calendar(year)` to `backend/holidays.py`: chronological windows for a given year, resolving variable holidays from the per-year tables so the calendar auto-refreshes annually; entries whose tables have run out are flagged `known:false` (TBD).
+- New admin endpoint `GET /api/admin/holiday-calendar?year=` (require_admin) returns holidays (with date labels, region, effect, priority, active flag), `active_id`, and coverage status.
+- New AdminPage "Holidays" tab (`data-testid="admin-holidays"`): year prev/next + "This year", coverage-refresh warning banner, and per-holiday cards (dates, region, effect, priority, "Live now" badge). Chronological order.
+- Reordered HOLIDAYS priority so **Mid-Autumn (priority 12) wins over Oktoberfest (13)** on the Sep 23–27 overlap (was reversed).
+- Verified: endpoint tested via cookie-auth curl (2026 + out-of-table 2031 → TBD), screenshot of tab confirmed.
+
+## 2026-07-20 — Personas fully retired (dead code removed)
+- User confirmed personas will never be used again. Removed all persona logic from live code:
+  - `core/feeds.py`: dropped `persona` from known/route/user filters (kept guest exclusion).
+  - `routes/events.py`: deleted `_persona_scope()` (the unused-`user`-arg helper) and its usages; `/events` + `/events/map` now query `{status:active}`; removed the persona 404 guard in `get_event`.
+  - `core/digest.py`, `services/notifications.py`, `routes/community.py` (maybe_notify_rarest, _resolve_spotlight_owner), `routes/trips.py` (trending notify): removed `persona` projections/guards, kept `is_guest`/`guest`.
+  - Deleted obsolete persona tests `tests/test_demo_personas.py` and `tests/test_trending_route.py`; trimmed old persona assertions in `tests/test_get_route_trending_rank.py` (guest now sees the same live public routes as real users).
+- Only unrelated "personal"/"personal watercraft" strings and leakage-guard comments remain. Verified: backend healthy, 39 passed / 3 skipped (empty-DB trending skips).
+
+## 2026-07-20 — Guest persona-gating audit + /map/routes fix (testing_agent verified)
+- Audited events + scans + routes for lingering guest persona-gating. Found ONE: `routes/trips.py` `/map/routes` still filtered guests to `persona:True` (also cleaned `_trending_ranked` earlier). Fixed → both use `route_filter(user, {"visibility":"public"})` for all viewers.
+- Confirmed clean: events (`/events`, `/events/map`, `/events/{id}` via `_persona_scope` = non-persona for all) and scans (`/feed`, `/map/points`, `/public/scan` via `known_filter`). Dummy scan (`/demo/recognize`) preserved.
+- testing_agent (iteration_78): created a real public route + event as the demo user, verified a guest sees them identically across all endpoints, then deleted them (live DB untouched). 15/15 parity + 22/22 regression pass, no issues. New test file `tests/test_guest_live_parity.py`.
+- Note: "demo mode" and "guest mode" are the SAME feature (is_guest=true, auth_provider="demo") — no functional difference; "Demo Mode" is just the user-facing name.
+
+## 2026-07-20 — Guest mode follow-up: empty-community states + cleanup
+- **Fixed** `routes/trips.py`: `map_routes` and `_trending_ranked` still gated guests to `persona:True` routes (would show nothing). Guests now see live public routes/trending like everyone.
+- **Empty-community welcome states** (guests/early visitors no longer hit blank pages): Feed `feed-empty` hero ("The community garage is just getting started" + guest signup nudge / real-user "Scan the first ride"); Garage guest empty-state (added earlier); Map `map-empty` overlay copy. Feed guest banner rewritten from misleading "Sample Community — demo drivers" to honest "You're browsing the live community in read-only demo mode."
+- **Cleanup** — deleted obsolete one-off scripts tied to the retired personas/old-guest/demo-showcase flows: `seed_personas.py`, `scripts_gen_routes.py`, `recover_demo_garage.py`, `rerender_showcase.py`, `recomposite_showcase.py`, `demo_route_paths.py`. None were imported at runtime. Kept `demo_assets.py` (live dummy scan), `reframe_transparent.py` (generic sprite migration) and admin QA seeders (`seed_admin_test.py`, `seed_admin_generations.py`).
+- **Rewrote** `tests/test_demo_mode.py` for the new model (guest holds no data, reads live community, writes → 403 demo_readonly, dummy scan preserved, real-user writes unblocked). 22/22 pass.
+
+## 2026-07-20 — Guest mode reworked: read-only view of the LIVE app (no personas/clones)
+- **New model:** guests browse the SAME real community data every signed-in user sees. No persona data, no demo-account cloning. Write attempts nudge to register.
+- Backend `core/feeds.py`: `known_filter`/`route_filter`/`user_filter` now filter identically for ALL viewers (real, non-guest, non-persona). Removed guest `persona:True` special-casing.
+- Backend `routes/community.py` `map/points`: removed guest persona+own-scan special case; guests use `known_filter` like everyone.
+- Backend `routes/events.py`: `_persona_scope` returns live (non-persona) events for all; `get_event` hides only legacy persona events.
+- Backend `routes/auth.py`: removed `_seed_guest` (demo-car/route cloning) + `DEMO_SOURCE_EMAIL`. Guest accounts now hold no data; still `is_guest=True`, read-only via the existing `demo_readonly` middleware (unchanged), and 24h-pruned.
+- Frontend `Layout.jsx`: guest clicks on **Profile**/**Settings** (nav menu, desktop + mobile) fire a toast nudge instead of navigating.
+- Frontend `GaragePage.jsx`: guest empty-state ("Your garage starts here") with a Create-free-account nudge + "Try the demo scan" link.
+- **Preserved:** static dummy scan (`demo_assets.py` + `/demo/recognize`) used only in guest mode; persistent Demo Mode banner; existing write-nudges (reacts, host event, save route, edit profile) which already show toasts.
+- Verified: guest feed/map/stats/leaderboards/events → 200; guest write (react) → 403 `demo_readonly`→toast; guest Garage empty-state + Profile nav nudge render; real user (demo@pixelgarage.app) reads + writes unaffected (422 validation, not 403).
+
+## 2026-07-20 — Reverted interrupted guest-demo rebuild (cleanup)
+- The prior guest-demo rebuild seed (`seed_guest_demo.py`) was interrupted mid-run; it had written exactly ONE persona set before stopping: user "Pixel Pete" (`persona_afa9ccf58d`) + 1 vehicle + 1 route + 1 event. No rogue seed process was running.
+- **Cleanup (user-approved):** deleted all `persona: true` artifacts (0 reactions, 1 event, 1 route, 1 car_record, 1 user) in dependency-safe order. Verified 0 dependents in event_interest/checkins/reports/scan_events/notifications/user_sessions.
+- Deleted the attempted-rebuild source file `/app/backend/seed_guest_demo.py`. Kept `demo_route_paths.py` (shared by seed_personas/recover_demo_garage/scripts_gen_routes).
+- **Kept** the event persona-gating edits in `routes/events.py` per user (option a) — harmless with no persona data, hides persona events from real users.
+- **Final DB baseline:** 2 users only (Demo Driver `demo@pixelgarage.app`, Founder `darkeyedjunco510@icloud.com`); 0 car_records, 0 routes, 0 events, 0 persona users. Static `demo_assets.py` guest scan untouched.
+- Verified: `/api/events`, demo login, guest demo session all 200; landing page loads.
+
+## 2026-07-20 — Chroma key switched to magenta (fixes green cars + window bleed)
+- ROOT CAUSE of two real-world failures: the chroma-GREEN key erased green car bodies (subject shares the key colour) and let green foliage bleed through glass survive as enclosed blobs. Switched the whole pipeline to a **magenta (RGB 255,0,255) chroma key** — vehicles/reflections are never magenta.
+  - Prompt (services/ai.py): render on flat magenta bg AND render all glass as OPAQUE tinted panels (never see-through), so no key colour leaks through windows.
+  - Keying (services/sprites.py `green_screen_cutout`): per-pixel key on `min(R,B)-G` with despill — strips the backdrop and any leaked key colour, while sparing every common car colour (green, blue, red, white, silver, purple). Verified via synthetic tests (all bodies preserved; magenta window-bleed removed) and one real re-forge (HTTP 200).
+- Existing green/blue sprites can be repaired with the Re-forge button (re-runs the magenta pipeline).
+
+
+- Added an auto "suspect sprite" detector (`_sprite_suspect` in services/sprites.py): flags a cutout when its largest border-disconnected transparent hole exceeds 35% of the vehicle bbox (i.e. an erased body). Small enclosed gaps (bike wheels, windows) stay well under, avoiding false alarms. Stored as `sprite_suspect` on the record and returned by scan + regenerate. Results page shows a nudge banner ("This sprite looks incomplete — try re-forging") with an inline Re-forge when flagged.
+- Removed the duplicate "Download Sprite" button from the scan Results page (Share Sprite covers it).
+- BUG FIX (green vehicles rendering blank/white): `green_screen_cutout` (services/sprites.py) keyed out *every* green-dominant pixel, so a genuinely green car body was erased along with the chroma background. Rewrote it to remove only green **connected to the image border** (border-seeded PIL flood fill) — a vehicle's dark cel outline encloses interior paint, so green cars keep their colour. Color-agnostic; non-green subjects unaffected. Also fixed a latent read-only `Image.fromarray` bug (needs `.copy()` for floodfill). Verified with synthetic green + red tests.
+- NEW `POST /api/garage/{id}/regenerate-sprite` (owner-only): re-forges the sprite from the stored original photo through the corrected keying, preserving the current background. Handles both data-URL and remote-URL originals. Verified end-to-end (HTTP 200, fresh sprite).
+- Added a **Re-forge** button on the scan Results page, alongside Scan Again / Collect / Collect & Scan Another (non-guest, with a confirm). (Initially placed on the vehicle-info overlay, then moved per user preference.)
+
+## 2026-07-19 — Snap sharing polish
+- `/s/:id` share landing page now renders the branded Snap (Polaroid) as its hero image instead of the raw sprite (OG already used it).
+- Tightened the frame's branding block: `pixelgarage.net` tucked directly under the logo/wordmark, sitting close to the card bottom.
+- Share menu item renamed "Download Polaroid" → "Download Snap" (avoid the trademarked term in user-facing copy).
+
+
+- NEW branded pixel-art "Polaroid" for shared sprites: the sprite (on its background) framed in a cream instant-film card with dark edge + coral hairline, pixel corner blocks, caption (make/model in Fredoka, year·type in VT323), the real header logo + "PixelGarage" wordmark, and `pixelgarage.net` beneath — with a subtle tilt + soft shadow on warm paper. Rendered server-side with PIL (`_render_polaroid` in routes/share.py). Bundled Fredoka + VT323 TTFs and the header logo in backend/assets.
+- Endpoint `GET /api/s/{share_id}/polaroid.png`; the OG/Twitter preview on the share page now uses the Polaroid (996-based → 1140×1420).
+- Share flow upgraded (`ShareSpriteButton`): native share sheet WITH the Polaroid image file on mobile; a desktop menu with Copy link / Download Polaroid / Share on X / Facebook / WhatsApp. Wired into the scan Result screen and the vehicle detail overlay (existing share buttons replaced).
+- Verified: Polaroid renders (screenshot approved by user), OG dimensions updated, desktop share menu opens on vehicle detail (screenshot).
+
+## 2026-07-19 — Fuzzy radius circles + drawer-swipe fix
+- FUZZY RADIUS CIRCLE: obscured locations now render a dashed ~500m theme-colored circle around the pin so the approximate-area intent is obvious. Added on the event-creation map (`EventLocationPicker`, event-pin color), the scan capture map (`LocationPicker`, primary color), and the main `MapPage` for both obscured scans and obscured events. `/events/map` now returns `precision`; added shared `themeColor()` helper in mapUtils (resolves CSS var → concrete hsl for Leaflet SVG paths).
+- DRAWER SWIPE FIX: the event-creation map inside the mobile bottom Drawer no longer closes the drawer when you pan the map — added `data-vaul-no-drag` to the map container (vaul 1.1.2 honors it via `.closest('[data-vaul-no-drag]')`).
+- Verified: fuzzy circle renders on the event form (screenshot); `/events/map` returns precision + fuzzed coords via curl. Drawer fix uses the canonical vaul mechanism (mobile-gesture, not exercised by desktop automation).
+
+## 2026-07-19 — Consolidated event Location box + Exact/Fuzzy precision
+- Merged the two location inputs into a SINGLE "Location" box. The one search field is a typeahead that doubles as the disambiguation chooser (rich rows: bold city/state label + full address, viewport-biased), places the map pin on select, shows the picked place + address line, and supports "drop a pin on the map" + drag (reverse-geocoded). Removed the old separate "Exact address" box + Find button.
+- NEW Exact/Fuzzy public-location toggle (like scans). Default seeded from Settings `defaultPrecision` (then event value on edit). Backend `_apply_precision()` in events.py: obscured → `fuzz_coord` (~500m offset, 3-dp round) + drops the street address; exact → verbatim. `EventLocation.precision` added to schema; create + update apply it.
+- Verified: backend via curl (exact verbatim, obscured fuzzed + address null); frontend 7/7 via testing_agent (iteration_77) incl. settings default, WYSIWYG persistence, and fuzzy hiding the address in UI + storage.
+
+## 2026-07-19 — Viewport-biased geocoding
+- `/geo/search` now accepts optional `viewbox` ("west,north,east,south") + `bounded` (0=prefer, 1=restrict), forwarded to Nominatim. The event map reports its current bounds (`ViewportReporter` on moveend/zoomend) up to EventForm, which passes them as a soft viewbox on BOTH the place search and the address "Find". Result: matches near the visible map area / last-picked city float to the top of the chooser. Verified: "350 Fifth Avenue" top hit moves from Ottawa (unbiased) to a NY-area match when biased to an NYC viewport.
+
+## 2026-07-19 — Address disambiguation chooser
+- The event-form "Find" now shows a **match chooser** when the geocoder returns several results: each row shows a bold City/State/Country label (via `placeLabelFromAddress`) with the full address beneath, so users pick the exact place instead of an auto-chosen (possibly wrong) top hit. Single match auto-pins; zero shows the not-found toast. Selecting a match places the pin (WYSIWYG). Testids: `event-address-results`, `event-address-result-<i>`.
+
+## 2026-07-19 — Event location entry: WYSIWYG map picker + robust address lookup
+- ROOT CAUSE of "exact location not persisting": `EventForm.submit()` silently re-ran `/geo/search` on the typed address and overwrote the chosen coords with `hits[0]` — for ambiguous addresses this landed the pin in the wrong city with no way to see/fix it.
+- FIX: submit now saves the exact pin coordinates shown on the map (WYSIWYG) — no re-geocode, no fallback. Verified: POST response coords == GET detail coords bit-exact across search-pick and address-find flows (iteration_76, 6/6 PASS).
+- NEW: interactive Leaflet map in the event form (`EventLocationPicker.jsx`) — click to drop / drag to fine-tune the event pin; drag/click reverse-geocodes (zoom=18) to keep name+address in sync. "Or drop a pin on the map" reveals the map without searching.
+- ROBUST ADDRESS: exact-address field gets a "Find" button (or Enter) that geocodes with clear feedback — success on 1 hit, "closest match, drag the pin" on multiple, error on none. `/geo/reverse` now takes an optional `zoom` (3-18, default 10) so existing city-label callers are unaffected.
+- Added an sr-only DialogDescription to silence a pre-existing Radix a11y warning.
+
+## 2026-07-19 — "Starting soon" check-in reminder
+- New fast (5-min) engagement loop `_checkin_reminders()` in `core/digest.py`: ~15 min before an event's next occurrence, everyone who marked Interested gets a "Starting soon — check in!" notification (type `event`, icon `MapPinCheck`, link to the event). Dedupe per event+occurrence-minute; recurrence-aware. Runs alongside the existing daily engagement scheduler via a second asyncio task.
+- Added `notify_event_starting()` in `services/notifications.py`; registered `MapPinCheck` icon in NotificationBell.
+- Verified: fires once (dedupe), skips far-future events (direct DB test).
+
+## 2026-07-19 — Event Check-ins V1 + event-creation badges + "Happening Now"
+- CHECK-INS V1: New `event_checkins` collection. `POST /api/events/{id}/checkin` (window: 1h before start → end; geofence 1km → `verified:true`, out-of-range still allowed as `verified:false`; dedupe by event_id + occurrence_date) and `DELETE /api/events/{id}/checkin`. `GET /api/events/{id}` + list now return `can_checkin`, `is_happening`, `occurrence_date`, `checkin_count`, `is_checked_in`, and up to 8 `checkins[]` avatars. Social feed surfacing intentionally excluded per user.
+- GAMIFICATION: added tiered badges — hosting (`host_1/5/10`) and check-ins (`checkin_1/5/15`). `evaluate_badges()` now takes `events_created` + `checkins`; `apply_badges()` counts them. Host badge awarded on event creation, check-in badge on first check-in (both sticky). New lucide icons registered in BadgeCard.
+- UI: EventDetail check-in section ("I'm here"/"You're here", verified shield on avatars, live count). EventsPanel "Happening Now" strip pinned atop Upcoming (deduped from grid). EventCard "Live" pill when `is_happening`.
+- Verified: backend via curl (verified/unverified/dedupe/uncheckin/cleanup); frontend 8/8 via testing_agent (iteration_75).
+
+## Trim surfaced across app + blurb on Scan Results (2026-07-19)
+- AI already returned `trim` in `recognize_car`; now persisted and displayed end-to-end.
+- Backend: added `CarRecord.trim` (models/schemas.py); `scan.py` persists `trim` from the AI response (hidden when blank/unknown). `demo_assets.py DEMO_SCAN_CAR` now includes `trim:"GT"` + a `vehicle_blurb` so the demo scan showcases both.
+- Frontend: new `formatTrim(item)` helper in `lib/mapUtils.js` (filters unknown/n-a/none/null/empty).
+  - `ResultView.jsx`: Trim stat tile in the stat grid (between Model and Year) + renders the vehicle-specific `vehicle_blurb` as an italic left-border blockquote (`data-testid=result-vehicle-blurb`).
+  - `VehicleInfoOverlay.jsx`: trim segment (`info-trim`) appended to the year · color/livery line, only when present.
+  - `Gallery.jsx` (`gallery-trim-<id>`) & `FeedCard.jsx` (`feed-trim-<id>`): trim appended to the sub-line, only when present.
+- User choices: trim HIDDEN when blank; Trim shown as a tile alongside existing tiles.
+- Verified: testing agent iter63 — backend 2/2, frontend 7/7 PASS (demo endpoint returns trim=GT + blurb; overlay/gallery/feed correctly hide trim when absent across 8 garage vehicles + 10 feed cards; 0 console errors). Fixed a transient ResultView JSX/ReferenceError during dev.
+
+## Trim filter facet — Garage + Community feed (2026-07-19)
+- Added a "Trim" filter facet (Award icon) to the vehicle tab of BOTH My Garage and Community feed, mirroring the existing Traits/Livery-Color facets. Appears only when ≥1 in-scope vehicle has a trim; includes an "Any trim" option; combines with search + other filters; active-filter chip + reset supported.
+- Backend garage.py: `GET /garage` now accepts `trim` param (exact match; `__any__` = has any trim); new `GET /garage/trim-counts` (declared before `/garage/{record_id}`).
+- Backend community.py: `GET /feed` now accepts `trim` param; new `GET /feed/trim-counts`.
+- Frontend GaragePage.jsx & FeedPage.jsx: filterTrim/trimCounts/trimTotal state, trim-counts fetch, trim param threaded through load()/loadMore, Trim section in the filter-sort menu, activeCount includes trim.
+- Seed: set trims on 5 demo@pixelgarage.app vehicles (911 GT3=GT3, Supra=GT, F-150=Raptor, Wrangler=Rubicon, Model S=Plaid) so the facet is visible in garage, demo clones, and community feed.
+- Verified: testing agent iter64 — backend 4/4 + frontend 6/6 PASS (section renders on both pages, filtering narrows to correct vehicle, chip shows/clears, 0 console errors). Absence path is code-guarded by `trimEntries.length > 0`.
+
+## 4 new vehicle types: Bicycle, Scooter, Utility, Recreation (2026-07-19)
+- Promoted 4 categories out of "Other" into first-class vehicle types with full support (existing "Other" records left as-is, no migration).
+  - Bicycle (pedal cycles), Scooter (kick/electric scooters + mopeds/Vespa), Utility (forklifts, excavators, bulldozers, loaders, skid-steers/Toro, cranes), Recreation (golf carts, side-by-sides/UTVs, ATVs, snowmobiles, jet skis, go-karts).
+- Recognition (`services/ai.py`): `vehicle_type` enum expanded to 15 values + explicit classification rules per new type; farm Tractor stays distinct from Utility.
+- Badges (`badges.py`): added tiered per-type badges (bicycle/scooter/utility/recreation → Spotter/Collector/Fanatic at 1/5/15). `types_all` now requires all 15 types; `_secret_badges` land set updated. Total badges 131.
+- Traits (`vehicleTraits.js`): distinct trait sets for scooter (Electric/Moped/Kick/Commuter/Retro…), utility (Industrial/Heavy-Duty/Construction…), recreation (Off-Road/Snow/Water/Sporty…); bicycle set already existed. `normalizeType()` maps new type strings + keyword synonyms (forklift/excavator→utility, golf cart/UTV/snowmobile/jet ski→recreation, scooter/moped/vespa→scooter, chopper→motorcycle).
+- Icons: TYPE_ICONS on GaragePage + FeedPage → Bicycle:Bike, Scooter:Zap, Utility:Forklift, Recreation:Mountain; BadgeCard ICONS gained Forklift + Mountain. Type filters on Garage & Community feed pick up new types automatically (generic vehicle_type filter).
+- Seed: 4 on-brand pixel sprites generated + 4 sample vehicles seeded on demo@pixelgarage.app (Pinarello Dogma, Segway Ninebot, Toyota Forklift 8-Series, Club Car Onward) so the types/badges/traits/filters are visible in garage, demo clones, and community feed.
+- Verified: testing agent iter65 — backend 7/7 + frontend 9/9 PASS (labels, sprites, filter menus on both pages, profile badges earned/locked, scooter/utility trait sets, trim-facet regression, 0 console errors).
+
+## Type Explorer (Garage tab + Profile chip + Community breakdown) (2026-07-19)
+- Option A — New "Types" tab in My Garage: a checklist grid of all 15 canonical vehicle types (caught = lit + count badge; missing = greyed). Tapping a tile opens a short SPOTLIGHT modal (type blurb, your count, next-badge progress, sprite thumbnails of your catches, "View all in garage" → filters Vehicles tab to that type; empty-state "Scan one" CTA when 0). New: lib/vehicleTypes.js (canonical catalogue + caughtTypeCount/nextThreshold), components/TypeExplorer.jsx. CategoryToggle now takes an optional `options` prop.
+- Profile summary chip: "Types Collected" tile shows X/15 (from /garage/type-counts) and links to /garage?tab=types.
+- Option C — Community Discover: "Vehicle types across the community" breakdown (per-type counts from /feed/type-counts, rarest type highlighted); clicking a chip switches to Feed view + filters the vehicle feed to that type.
+- Verified: testing agent iter66 — 7/7 frontend scenarios PASS, no regressions on /garage (Vehicles/Routes/Types), /feed, /profile.
+
+## Terminology: "Style" → "Type" consistency (2026-07-19)
+- Discover "Top Style" pulse tile relabeled to "Top Type" (it aggregates vehicle_type). testid stat-top-style → stat-top-type. Verified on Discover ("TOP TYPE · Car").
+- Left unchanged (genuinely different meanings): ProPage "sprite styles" (art style), AI-prompt "body style"/"graphic style"/"video-game style", CSS RANK_STYLE constants.
+
+## Type-aware sprite rendering + framing + text allowed (2026-07-19)
+- generate_sprite (services/ai.py) camera angle is now TYPE-AWARE via _sprite_angle_clause():
+  - Default (car/truck/van/bus/motorcycle/scooter/tractor/utility/recreation/train): 3/4 FRONT-from-above (unchanged).
+  - Side-profile 3/4 for bicycle/boat/airplane/helicopter (emphasize full length/silhouette + front).
+  - Top-down hero angle for "other" (flat/oddball rides).
+- Standardized framing clause: subject "fills roughly 85% of the frame, centered" for consistent thumbnails.
+- Removed the "No text" rule entirely (user OK with text given copyright protections); kept "No watermark, single vehicle." for both livery and non-livery paths. Dropped the old text_rule branch.
+- Verified by re-rendering the 5 affected types with the new prompt — bicycle/boat/airplane/helicopter/other all frame better and read more clearly. Prompt-only change; no schema/API impact; affects future scans.
+
+## Demo garage: improved sprites + boat/airplane/helicopter added (2026-07-19)
+- Swapped seeded new-type sprites to the improved high-quality renders: Pinarello Dogma (side-profile bicycle), Segway Ninebot (scooter, re-rendered), Toyota Forklift (utility), Club Car Onward (recreation).
+- Added 3 new demo vehicles to demo@pixelgarage.app so the Types explorer showcases more variety: Sea Ray Sundancer (Boat), Airbus A320 (Airplane), Airbus Helicopters H145 (Helicopter) — using the type-aware side-profile renders. Demo account now at 10/15 types caught; new type badges earned (boat/airplane/helicopter tier 1).
+- Fix: initial sprite-swap matched by make='Toyota' and accidentally overwrote the Toyota Supra (Car) sprite; restored the Supra's original sprite + pexels photo from recover_demo_garage.py.
+
+## Secret-theme overlays consistency + persistence fix (2026-07-19)
+- All 6 secret themes now hide the default car-pattern (body::before) and render their own distinctive body::after overlay (previously only gameboy/trailblazer/blueprint did):
+  - Neon Cruise: synthwave perspective grid + magenta horizon glow.
+  - Pit Lane: subtle racing checkered-flag weave (repeating-conic-gradient).
+  - Arcade Noir: amber arcade dot-matrix.
+  - Trailblazer: replaced the concentric-circle gradient with an AI-generated authentic topographic contour-line texture (terracotta lines, transparent PNG, cover) per user reference.
+  - (gameboy scanlines + blueprint grid unchanged.)
+- CRITICAL FIX (from testing iter67): SettingsUpdate Pydantic model rejected the 6 secret theme ids in the theme/lightTheme/darkTheme Literals → PUT /api/settings 422 → secret theme reverted on reload. Added the 6 ids to all three Literals; verified PUT now returns 200 for gameboy/neon → persists across reload.
+- Verified via screenshots: all 4 overlays render and replace the vehicle background; theme applies + persists.
+
+## Supporter tier + Manage Membership (2026-07-19)
+- New recurring-style **Supporter** pass: custom server-validated amount (min $9.99 / 30 days) via the Emergent Stripe BYOK flow. Renewable pass like Pro (one-time payment, no auto-charge). `POST /api/payments/checkout` now accepts `package_id: "supporter_monthly"` + `amount`; validates >= $9.99 (400 otherwise); Stripe session confirmed.
+- Backend: `services.users.user_is_supporter()`; `user_is_pro()` now returns True for supporters and admins (Supporter includes all Pro perks). `public_user` + public-profile endpoint expose `is_supporter`, `supporter_until`, `supporter_renew`. `services.payments`: `grant_supporter()` extends `supporter_until` by 30d; `process_paid_session` branches on metadata `purpose` (supporter vs pro_upgrade); new `supporter_welcome` notification copy.
+- `POST /api/membership/renewal {renew}` — toggles Supporter renewal reminders (downgrade path). Passes never auto-charge, so turning it off just stops reminders and lets perks lapse at `supporter_until` (current period preserved). Verified 200.
+- Frontend: `ManageMembership.jsx` in Settings (new "Membership" section) — renders per-tier: Free (Pro + Supporter cards), Pro (status + Upgrade to Supporter), Supporter (thank-you + renewal toggle + top-up), Admin (all-perks note). Single custom amount input, $9.99 min.
+- Flair: `TierPills.jsx` (Admin/Supporter/Pro badges, redundant-lower-tier hiding) + `lib/tier.js` `ringClass()`. New CSS `.avatar-ring-supporter` (gold) / `.avatar-ring-admin` (teal) applied on ProfilePage + PublicProfilePage avatars. Supporter Heart pill in gold.
+- Avatars: generated + stored `/avatars/av_supporter.png` (Golden Cruiser) and `/avatars/av_admin.png` (Chrome Warden); ProfileEditor shows an unlockable "Special avatars" row — Golden Cruiser for supporters+admins, Chrome Warden admin-only (unlock-only, user opts in). ProPage success toast is supporter-aware.
+- Verified via curl (validation, Stripe session, renewal) + screenshots (free/supporter/pro membership cards, gold ring, Supporter pill, special-avatar unlock gating).
+
+## Train preset + 4 Easter-egg special avatars (2026-07-19)
+- New standard preset avatar: Train (`/avatars/av11.png`, pixel-art locomotive matching preset style). PRESET_AVATARS 10 → 11 in ProfileEditor.
+- Re-rendered the Supporter (Golden Cruiser, now with a crown on the roof) and Admin (Chrome Warden) avatars as proper pixel-art vehicle sprites to match presets (earlier cartoon/robot versions replaced).
+- New unlockable Easter-egg avatars (mirror the secret-theme system): `prism` (Prism Racer — collect all 15 vehicle types), `monster` (Trailhog — log 100 km), `phantom` (Night Phantom — collect 25 vehicles), `duck` (Lucky Duck — give 25 reactions). Sprites: `/avatars/av_{prism,monster,phantom,duck}.png`.
+- Backend `routes/avatars.py`: `GET /api/avatars/unlocked` + `POST /api/avatars/sync` (server-verifiable evaluation; admins auto-unlock all, guests none; per-account `unlocked_avatars`; celebratory `avatar`-type notification on unlock). Registered in server.py.
+- Frontend `lib/avatars.js` (SPECIAL_AVATARS registry w/ gate: supporter|admin|unlock + hints). SettingsContext now tracks `unlockedAvatars`, syncs on session start and on every fireThemeEvent (any activity re-evaluates), toasts newly unlocked. ProfileEditor renders the "Special avatars" row gated by tier OR unlock list (data-testid `avatar-special-{id}`).
+- Verified: /avatars/sync correctly unlocked `duck` after 25 reactions (end-to-end); editor shows 11 presets + all 4 easter-egg avatars; temporary demo-account test data reverted.
+
+## Founder prestige status (2026-07-19)
+- New top-tier **Founder** status (prestige, not unlockable). The bootstrap-admin (app owner) is ALWAYS a Founder via `services.users.user_is_founder`; the creator can grant/revoke Founder on other accounts from the Admin → Users panel (`POST /api/admin/users/grant-founder` + `/revoke-founder`; owner cannot be revoked).
+- Founder is cosmetic (does NOT auto-grant Pro/Supporter perks): unique avatar, ring, and pill.
+- Avatar: `/avatars/av_founder.png` — "Founder's Roadster", an obsidian art-deco roadster with amethyst-violet trim + violet headlight glow on a royal-violet bg (pixel-art style). Gated `gate: "founder"` in lib/avatars.js; shown in ProfileEditor Special avatars for Founders (and admins).
+- Ring: `.avatar-ring-founder` — amethyst (#8b5cf6) with an **animated pulsing halo** (only avatar with motion; respects reduced-motion). Ring priority: Founder > Admin > Supporter (lib/tier.js).
+- Pill: violet Founder pill (Gem icon) rendered FIRST, stacks with other pills (e.g. Founder + Admin). Added to TierPills; ProfilePage/PublicProfilePage guards + public-profile & admin `_user_row` now expose `is_founder`.
+- Admin Users list: violet Founder badge + Make/Revoke Founder buttons (testids `admin-{grant,revoke}-founder-{uid}`); "Owner" badge retained as the immutable-owner marker.
+- Verified: grant-founder endpoint (200, is_founder=true), profile shows violet ring + Founder pill first then Admin; temporary demo test data reverted. Bug caught & fixed during build: an admin.py edit had dropped the `class ItemUpdate` line (NameError) — restored.
+
+## Driver's License profile header redesign (2026-07-19)
+- Redesigned the top of BOTH own (`ProfilePage`) and public (`PublicProfilePage`) profiles into a cozy retro pixel-art "PixelGarage State Driver License" via a new shared `components/LicenseCard.jsx`.
+- Card: amber state banner ("PIXELGARAGE / STATE DRIVER LICENSE") with app-logo seal + Edit button (own only) or DL tag (public); framed license PHOTO (avatar keeps its tier ring); field grid — Driver name, Class (Founder/Admin/Supporter/Pro/Driver), License No. (stable hash of user_id → "PG XXXX XXXX"), Dream Car, Garage; quoted bio; footer "endorsements" (Vehicles/Routes/Badges) + faux barcode. App logo (`/icon-192.png`) used as a faint rotated watermark + diagonal line texture.
+- Preserved testids: `{profile,public}-name`, `-dream-car`, `-home`, `-avatar`, `-bio`, tier pill ids, `edit-profile-btn`; added `{profile,public}-license`. Removed the old `public-routes-logged` chip (route count now in footer).
+- Uses theme tokens so it adapts to light/dark + all secret themes. Verified on own profile (empty dream/garage → "—") and public Founder profile (pills + violet ring + populated fields).
+
+## Events system — backend + data model (2026-07-19)
+- New real-world vehicle events feature (backend only; UI to be designed next). Any signed-in user creates events (guests blocked by demo-readonly middleware); RSVP is a single "Interested" toggle; admins moderate.
+- Models (`schemas.py`): EventCreate/Update/Report/StatusUpdate + EventLocation. Types: Cars & Coffee / Show / Meet / Track Day / Auction / Cruise / Other.
+- `routes/events.py`: POST /events, GET /events (scope=upcoming|past|all|mine, type filter, near-me via lat/lng/radius_km haversine sort), GET /events/map (lightweight pins), GET/PUT/DELETE /events/{id} (owner or admin), POST /events/{id}/interested (toggle + rolling creator notification), POST /events/{id}/report. Admin: GET /admin/events (+report_count/interested_count), POST /admin/events/status (active|hidden|cancelled), GET /admin/event-reports. Public reads use optional auth; hidden events 404 to non-owner/non-admin.
+- Collections: `events`, `event_interest` (unique event_id+user_id), `event_reports`. Indexes added in server.py startup.
+- Notifications: `notify_event_interest` (rolling "N interested in X" to creator, icon Calendar) + `notify_event_reminder`; daily `_event_reminders` scheduler tick (core/digest.py) pings Interested users for events starting within 24h (dedupe per event+day). Added `Calendar` to NotificationBell ICONS.
+- Verified via curl: create + time validation (400), list/upcoming/near-me/map, get, update, interested on/off, report, admin list/hide/reports, hidden→404 for anon. Test data reverted.
+- PENDING (next): frontend UI — Events tab (list + create dialog reusing place picker), diamond map pin + legend entry, event detail, admin moderation panel. RSVP decided as "Interested"-only; event map marker = diamond.
+
+## Events: exact-address pin + search (2026-07-19)
+- `EventForm.submit()` now geocodes the optional **exact address** via `/geo/search` and uses those precise coords for `location.lat/lng`, so the map pin and the detail "View on map" land on the exact spot (falls back to the picked place if the address can't be resolved). Added a helper hint under the field. Verified: geocode of "1600 Pennsylvania Ave NW" → 38.8976/-77.0366; testing agent iter74 confirmed the pin lands there.
+- **Events search**: `EventsPanel` gained an `events-search` box (with clear button) that filters the loaded events client-side across title / location name / address / type / description. Verified iter74 (4/4 PASS).
+- Replaced the 10 generic backgrounds with **3 subtle, type-inspired patterns per vehicle type** (15 types × 3 = 45), generated deterministically with PIL (`scripts/make_type_backgrounds.py`) in 3 neutral cozy palettes (cream / sage-grey / blue-grey), low-contrast so they never compete with sprites or themes. Motifs are type-themed (car=tread/lanes/wheels, airplane=clouds/contrails/planes, boat=waves/portholes, train=tracks, etc.). Old `bg_grad_*`/`bg_pat_*` deleted.
+- `services/sprites.py`: `BACKGROUNDS_BY_TYPE` + `backgrounds_for_type(vtype)` (with synonym map incl. SUV→car); `composite_on_background(..., vtype=, exclude=)` and `finalize_sprite(green, vtype)` now pick from the recognized type's set. `generate_sprite` passes `car['vehicle_type']`.
+- **Shuffle now stays within the type's 3 backgrounds** — `POST /garage/:id/shuffle-bg` uses the record's `vehicle_type`; `GET /demo/shuffle-bg` uses Car. Verified via curl (truck→only bg_truck_*, demo→only bg_car_*).
+- Migrated all 17 demo vehicles (re-composited from stored cutouts, **no AI**) onto type-appropriate backgrounds and re-seeded the 5 personas; demo scan (`/demo/recognize`) composites the Car cutout on a Car background. Old baked backgrounds replaced.
+- Verified visually (airplane sprite on airplane pattern, clean keying) and via curl across live + demo.
+- **Shuffle Background** button (`shuffle-bg-btn`) on the Scan RESULTS page re-rolls the sprite's background from the stored transparent cutout — no AI call. Real users: `POST /garage/:id/shuffle-bg` (updates the uncollected record; `exclude` avoids repeating the current bg; **409 once collected — backgrounds lock on collect**). Guests: `GET /demo/shuffle-bg`.
+- **Demo scan now uses the new flow**: pre-seeded transparent cutout (`backend/assets/demo/demo_cutout.png`, generated once offline) composited on a random cozy background at request time via `GET /demo/recognize` — still zero AI at runtime. `composite_demo()` + `composite_on_background(exclude=)` added to `services/sprites.py`.
+- Verified: curl (demo recognize/shuffle vary + exclude, real shuffle re-composite, collected→409) and testing agent iter72 (5/5 guest E2E PASS).
+- **Nano Banana (gemini-3.1-flash-image-preview) can't output true alpha** (returns JPEG); verified empirically. So `generate_sprite` now prompts for a solid chroma-GREEN background, and `services/sprites.py` chroma-keys it out (numpy greenness key + green-spill despill + autocrop) into a transparent PNG cutout.
+- The cutout is composited (centered, ~82% of a 1024² canvas) onto a **random 1-of-10 pre-made background**: 5 soft gradients (cream-peach, sage-cream, dusty-blue-lavender, sand-terracotta, grey-off-white) + 5 subtle patterns (sunburst, graph-grid, checkerboard, diagonal-stripes, polka-dots), stored in `/app/backend/assets/sprite_bgs/`. All neutral/low-contrast, cozy-retro, theme-safe.
+- `generate_sprite` now returns `{sprite (composited), sprite_transparent, sprite_bg}`; `CarRecord` gained `sprite_transparent` + `sprite_bg`. `scan.py`, `seed_admin_generations.py`, `seed_personas.py` updated accordingly.
+- **Migrated all 17 demo vehicles** (regenerated from their original photos) and **re-seeded the 5 personas**. Verified visually (clean keying, no green fringe, wheel-gaps show bg) and via a live end-to-end scan (BMW 3 Series → cream-peach gradient).
+- Scripts: `scripts/make_patterns.py` (PIL diagonal/polka), `scripts/migrate_demo_sprites.py`, `scripts/preview_sprites.py`, `scripts/test_transparency.py`.
+- **Recurring events**: hosts pick None/Daily/Weekly/Biweekly/Monthly with an optional "Repeats until" date. Backend `routes/events.py` computes the NEXT occurrence (recurrence-aware `_occurrence`/`_advance` using dateutil.relativedelta for monthly); `_public` now returns `next_start_at`/`next_end_at`/`is_recurring`/`is_past`; `list_events` + `events_map` filter/sort by the computed next occurrence (recurring events roll forward and stay "Upcoming" until `recurrence_until`). Reminder scheduler (`core/digest._event_reminders`) is recurrence-aware (dedupe per occurrence day).
+- **Calendar export**: `GET /api/events/{id}/ics` returns a VCALENDAR (RRULE for recurring: FREQ + INTERVAL=2 for biweekly + UNTIL; LOCATION uses exact address). Frontend "Add to calendar" button (`event-detail-calendar`) on the detail page opens it.
+- **Exact address (optional)**: `EventLocation.address`; `event-address-input` in the form (prefilled from the picked place's full display name); shown on cards (under place name) and detail; used as ICS LOCATION.
+- **Admin moderation UI**: new "Events" tab in `AdminPage.jsx` (`admin-tab-events`) — status filter (all/active/hidden/cancelled), event rows with interested count + red report badge + listed report reasons, and Hide/Cancel/Restore actions (POST /admin/events/status). Uses existing GET /admin/events + /admin/event-reports.
+- **Mobile form drawer**: `EventForm.jsx` is now responsive — bottom Drawer on ≤767px, centered Dialog on desktop (both `event-form`).
+- **Time-input fit**: global CSS `input[type=datetime-local]/[type=date] { max-width:100%; min-width:0; box-sizing:border-box }` + `grid-cols-1 sm:grid-cols-2` — verified via bounding boxes at 390/900/1440px (no overflow/overlap).
+- **Type icons**: event card + detail headers use a type-specific lucide icon (Coffee/Trophy/Users/Flag/Gavel/Route/Calendar) via `eventTypeIcon`; map pins/popup keep the diamond.
+- **Host avatar/link**: detail "Hosted by" line (`event-detail-host`) shows host avatar + name, navigates to `/u/<creator_id>`.
+- Verified: curl (recurrence rolls forward, upcoming inclusion, .ics RRULE, admin hide/restore) + testing agent iter69 (9/9) & iter70 (7/7), 0 bugs. Demo account admin flag was temporarily set for admin-UI testing then reverted.
+- Integrated the already-built Event components into the app (user choices: Events tab in Community + diamond map pins; detail view RESPONSIVE like Routes — mobile bottom drawer, desktop dedicated `/events/:id` page; Host button only in the Events tab; default landing filter "Near me").
+- **Community page** (`FeedPage.jsx`): added a 3rd view tab "Events" (`community-view-events`) next to Feed & Discover; handles `?view=events`. Renders new `components/EventsPanel.jsx` — scope toggle (Upcoming/Past/Mine), event-type filter chips, "Near me" (auto-on when location available), "Host an event" button (opens `EventForm`; guests get a sign-up toast), grid of `EventCard`s with interested-toggle.
+- **Responsive detail**: new `context/EventDrawerContext.jsx` (`openEvent(id,{from,onChanged})`) mirrors RouteDrawerContext — mobile (≤767px) opens a bottom `event-drawer` with `EventDetail`; desktop navigates to new `pages/EventDetailPage.jsx` at `/events/:id`. `EventDetail` updated to accept `onClose` (closes drawer on delete instead of navigating) and its "View on map" now deep-links `/map?lat&lng&eid=`.
+- **Map page** (`MapPage.jsx`): added "Events" filter toggle (`map-filter-events`, diamond swatch), renders diamond event pins (`eventIcon`) from `GET /events/map` with an `EventPopup` (type/title/date + View details → `openEvent`), includes events in the "Near me" nearest list (labeled Event), and auto-opens the event popup on arrival via `?eid=`. Intro copy updated to mention diamonds.
+- `App.js`: added `/events/:id` route + `EventDrawerProvider`.
+- Verified: testing agent iter68 — 12/13 spec bullets PASS (Community tab, cards, interested toggle, desktop page nav, EventForm create, mobile drawer, map toggle/pins/popup, view-on-map round-trip, guest read-only), 0 critical bugs. 1 env-limited (near-me nearest list needs real geolocation) + 1 minor (guest host-btn toast capture flake; write correctly blocked, handler code-identical to the verified-working interested toast). Seed events created via demo account.
+
+## 2026-07 — Full 22-category security posture re-audit + fixes
+Independent re-audit of the whole app against memory/SECURITY_CHECKLIST.md (not just a diff),
+using parallel read-only sweeps (BOLA/ownership across every route, injection/XSS, SSRF,
+file-upload/moderation ordering) plus manual verification of headers, webhook, crypto, deps,
+and admin gating. Checklist claims held up; fixed what didn't:
+1. **MFA bypass via Google OAuth** — `/auth/google-session` issued a full session without ever
+   checking `mfa_enabled`, so an MFA-enabled admin could skip 2FA entirely by signing in with
+   Google instead of a password. Extracted the MFA-challenge logic from `/auth/login` into a
+   shared `_mfa_challenge_or_none()` helper and call it from both session-issuing routes.
+   Frontend: `AuthCallback.jsx` now redirects to `/login?mfa=1` on an `mfa_required` response
+   instead of treating it as a logged-in user; `AuthPage.jsx` reads that param to show its
+   existing MFA-code step.
+2. **Silent moderation blackout, no alert** — `OPENAI_API_KEY` going missing (dropped/rotated
+   key, env var typo) silently disables content moderation with no page, only a passive admin
+   panel line. `services/integrations_health.py`'s `_evaluate_and_alert` now fires a warning on
+   any `ok/configured → not_configured` regression, not just `down`/`degraded`.
+3. **Credential leak via subprocess logging** — `core/backup.py` logged raw `mongodump` stderr
+   and exception text on failure, either of which can embed the Mongo URI's `user:pass@`. Added
+   a `_redact()` helper and applied it to both logging sites.
+4. **Unused dependency** — removed `passlib` from `requirements.txt` (never imported; `bcrypt`
+   is used directly).
+5. **BOLA hardening** — `routes/garage.py`'s `vehicle_blurb` update now filters by
+   `{id, user_id}` like every other mutation in the file, instead of relying solely on an
+   earlier find in the same handler (not currently exploitable, but inconsistent).
+
+Verified: `py_compile`/`ast.parse` on all touched Python files; manual trace of the redaction
+regex against realistic mongodump failure strings; manual read-through of both changed JSX
+files (no frontend build tooling available in this sandbox to run a real lint/build).
+
+Follow-up (same day): added `backend/tests/test_ssrf_remote_image_fetch.py` — 20 pure unit
+tests against `services/storage.py`'s SSRF guard (`_ip_is_public`, `_resolve_public_ip`,
+`fetch_remote_image_sync`), no live backend/network required. Ran the full suite locally
+(20/20 pass) and validated it actually catches regressions via 3 mutation checks (filter-not-
+refuse on a mixed public/private DNS response, and re-enabling redirects both correctly failed
+the suite before being reverted).
+
+## 2026-07 — Review follow-ups on the admin MFA / backup hardening below
+Independent security review of the 2026-06 MFA + backup work below found 6 issues; fixed all:
+1. An encrypted DB backup had been committed to git; `.gitignore` only excluded specific old
+   filenames, not the directory. Untracked the file and switched to a blanket
+   `backups/*.archive.gz*` pattern.
+2. `/auth/mfa/setup` and `/auth/mfa/disable` re-verified the admin's password without
+   consulting the `/auth/login` account lockout — a stolen session cookie was an unthrottled
+   password-guessing oracle. Both now check/record against the same `acct:<email>` counter.
+3. A correct password always minted a fresh 5-guess MFA challenge, so the 5-attempt cap didn't
+   bound total TOTP guesses over time. Added an account-level `mfa:<email>` failure counter
+   (same thresholds as password lockout) and reuse of a still-valid challenge instead of
+   replacing it on every `/auth/login` call.
+4. `mfa_challenges` had no TTL index (every other single-use token collection in this codebase
+   does) — abandoned login challenges were never cleaned up. Added `expires_at` TTL index.
+5. `MFA_RECOVERY_PEPPER` defaulted to `""` instead of gating MFA like `MFA_FERNET_KEY` does —
+   an operator who forgot to set it would silently get unpeppered recovery-code hashes. Now
+   disables MFA with a logged error if the pepper is missing.
+6. The TOTP replay guard (`mfa_last_step`) was check-then-write, allowing two concurrent
+   requests with the same valid code to both succeed. Made the claim atomic via
+   `find_one_and_update`.
+
+Verified: `python3 -m py_compile` + `ast.parse` on all touched files. No live Mongo/backend
+available in this session to re-run the e2e suite — flagging for a follow-up manual pass
+before merge.
+
+## 2026-07 — Sprite framing + mirror-material fixes — user-verified
+- **Square framing restored.** `services/sprites.py::finalize_sprite` now centers each AI render on a square canvas, padding with the render's own studio-grey (sampled from the corners). Fixes non-square renders getting cropped by the `object-cover` square card containers. Vehicle rendering untouched.
+- **Side mirrors no longer rendered as tinted glass.** The sprite prompt (`services/ai.py`) previously told the model to render "windshield, windows and mirrors" all as glass; removed mirrors from the glass clause and added: "Render the side mirrors as solid body-coloured housings (at most a small reflective mirror face) — NOT as tinted window glass." Only mirror material changes; framing/angle/style unchanged.
+- User tested and verified both on preview.
+
+## 2026-07 — Sprite background system redesign (fixes production OOM) — agent-tested (iter 96, 0 issues)
+The scan/sprite pipeline used to render the car on a plain grey studio background, then run the **rembg / BiRefNet neural model (~224 MB, onnxruntime)** to key it out and composite it onto a pre-made "cozy" background. That model OOM-killed the production pod on scan (Cloudflare 520). Per user direction, the whole background system was removed and the AI render is now used **as-is on its neutral studio-grey background** — sprite generation (model, prompt, framing, angle) is UNCHANGED.
+- **Removed rembg + onnxruntime** (uninstalled; dropped from requirements) → fixes the production OOM/520 and slims the image.
+- `services/sprites.py` reduced to `finalize_sprite(render_src) -> {"sprite": <png data url>}` — no segmentation, no compositing. Deleted `composite_on_background`, `segment_cutout`, `frame_cutout`, `composite_demo`, background loaders.
+- Deleted assets: all 45 `assets/sprite_bgs/*.png` (~60 MB), `assets/demo/demo_cutout.png`, and 5 dead bg scripts (`make_type_backgrounds.py`, `make_patterns.py`, `reframe_transparent.py`, `migrate_demo_sprites.py`, `preview_sprites.py`).
+- Removed `sprite_transparent` / `sprite_bg` population (scan/garage), the `/garage/{id}/shuffle-bg` and `/demo/shuffle-bg` endpoints (now 405), and `no_bg` from share flows (`share.py`, ShareSpriteButton, ShareGarageDialog).
+- Frontend: removed all background toggles + "Shuffle Background" from `ResultView.jsx`, `FeedCard.jsx`, `VehicleInfoOverlay.jsx`, `ShareGarageDialog.jsx`; kept the Sprite/Photo `CardMediaToggle`. `/demo/recognize` returns the static `DEMO_SCAN_CAR` sprite.
+- Investigated gpt-image-1 as an alt (to keep transparency): the Emergent `OpenAIImageGeneration` wrapper is **text-to-image only** (no reference-image input, no `background=transparent`), so it cannot reproduce the image-to-image sprites — rejected in favour of this simpler neutral-background approach.
+- Verified: real scan produces `sprite_image` (data URL) with null `sprite_bg`/`sprite_transparent`; removed endpoints 405; guest demo sprite present; 0 console errors; quota refund intact. Report `/app/test_reports/iteration_96.json`.
+
+## 2026-06-18 — Route visibility toggle + real-street demo routes
+- ROUTE VISIBILITY TOGGLE: the Public/Unlisted pill on RouteDetailPage is now an owner-only switch (`route-visibility-toggle`) with optimistic update + toast. New backend `PUT /api/routes/{id}/visibility` (owner-scoped, Literal public|unlisted → 422 on invalid). Non-owners/guests see a static pill.
+- REAL-STREET DEMO/PERSONA ROUTES: replaced the straight diagonal point generator (seed_personas.py + recover_demo_garage.py) with street-following geometry from OSRM. 7 diverse routes in distinct cities (SF Ocean Beach→Presidio, Chicago Loop, Tail of the Dragon NC, LA Sunset Blvd, Barcelona Gothic, Malibu PCH→Santa Monica, Lower Manhattan loop), 49 pts each with real distances. Stored as static `backend/demo_route_paths.py` (generated by `scripts_gen_routes.py`) so seeds reproduce them; DB updated in place (personas + demo account + stale guest clones).
+- Verified: toggle flips Public↔Unlisted and persists; Pacific Coast Cruise renders along the actual PCH on the Leaflet map.
+
+## 2026-06-18 — New notification types (P0/P1/P2) + notification preferences
+- P0 REACTION notifications: when someone reacts (heart/rock/eyes) to your vehicle or route, the owner gets a rolling, batched notification ("N people reacted to your Porsche 911 GT3"). Triggered in `POST /api/community/react` (only on add/change, not removal). Excludes self, guest & persona owners. Upserts one notification per item (dedupe `reaction:{type}:{id}`). Icon Heart; links to /garage (vehicle) or /routes/{id} (route). Verified e2e.
+- P0 LEADERBOARD standings: weekly notification to top-10 users of the quest leaderboard ("You're #N on the leaderboard!"). Verified generates correctly.
+- P1 PRO lifecycle: welcome on paid session (`services/payments.process_paid_session`, dedupe per session), plus scheduled "expiring soon" (pro_until within 3 days) and "expired" reminders. (Pro is a time-limited pass, not a Stripe subscription — so reminders are time-based, not webhook-based.)
+- P2 WEEKLY RECAP digest: "This week: N new rides, N routes, N km on the road." Verified.
+- SCHEDULER `core/digest.py` (`start_engagement_scheduler` in server.py): daily tick; dedupe keys keep weekly items (digest/leaderboard by ISO week) and pro reminders (by date) to once each. Mirrors the backup scheduler pattern.
+- NOTIFICATION PREFERENCES: `SettingsUpdate.notifPrefs` (Dict[str,bool]) stored in `user.preferences.notifPrefs`; `notify()` gates every type via `PREF_KEY` + `_allowed()` (reaction has its own gate). Settings page has a "Notifications" section (8 toggles: reactions, spotlight, leaderboard, badges, quests, streaks, digest, pro; `setting-notif-{key}`), account-synced, hidden for guests. Verified: muting reactions blocks the notification; toggles persist to /auth/me.
+- SKIPPED collection-milestone notifications per user (already covered by badges).
+- FILTER PILLS updated to cover all types: All / Reactions / Spotlights / Leaderboard / Badges / Quests / Streaks / Recap / Pro (`notif-filter-{key}`), each with live unread counts; bar scrolls horizontally. Verified each pill filters correctly.
+
+## 2026-06-18 — Notification drawer: filters + date grouping + load-more
+- Enhanced the existing NotificationBell (drawer on mobile / popover on desktop) instead of building a separate activity page (would have duplicated the drawer).
+- FILTER CHIPS: All / Badges / Quests / Spotlights / Streaks (`notif-filter-{key}`). Streaks maps to types `streak,streak_risk`. Changing a filter reloads page 1.
+- DATE GROUPING: items bucketed into Today / This week / Earlier with sticky subheaders (`notif-group-{today|week|earlier}`).
+- LOAD MORE: paginated (`notif-load-more`, PAGE=20) with a "Load more (N)" button that appends the next page; disappears when exhausted.
+- UNREAD COUNT BADGES on chips (`notif-filter-count-{key}`): `GET /notifications/count` now returns `by_type` (unread grouped by type); each chip shows its unread count (Streaks = streak+streak_risk). Live-updates on read/mark-all/clear via optimistic byType + count refresh. Verified: All 11 / Badges 4 / Quests 2 / Spotlights 3 / Streaks 2.
+- PER-ROW READ/UNREAD TOGGLE (`notif-toggle-{id}`): a right-side circle button on each notification (filled CircleDot = unread, hollow Circle = read) flips read state IN PLACE without navigating (stopPropagation). New backend `POST /notifications/{id}/unread` mirrors `/read`. Row changed from `<button>` to `role=button` div so the toggle isn't a nested button. Badge + chip counts update live. Verified: read 3→2, unread 2→3, no navigation, panel stays open.
+- SWIPE GESTURES (mobile, `NotificationRow`): swipe RIGHT = dismiss (delete), swipe LEFT = toggle read/unread. Native non-passive touch listeners (attached always; only fire on touch devices) with a horizontal/vertical direction lock so vertical scroll still works. Reveals a destructive "Dismiss" layer (left) and primary "Read/Unread" layer (right) behind the row; rows made fully opaque (dropped translucent bg-primary/5 → unread now shown via left accent border) so layers don't bleed. New backend `DELETE /notifications/{id}`. Post-swipe click is suppressed for 350ms so a swipe never triggers navigation.
+- FIRST-OPEN SWIPE HINT: on the first mobile drawer open (localStorage `pg-notif-swipe-hint-seen`), the top row plays a one-shot wiggle (CSS `@keyframes notif-swipe-hint`, respects prefers-reduced-motion) revealing both action layers to teach the gesture.
+- FIX (title overlap): notification titles used `truncate` (nowrap) and overflowed into the toggle; changed to `block break-words` so long titles/long unbroken words wrap. Verified: 3-line + 100-char single-word titles wrap with no overlap.
+- FIX (layer bleed on mobile): row `hover:bg-muted/60` was translucent and `:hover` sticks after tap on touch devices, so the Dismiss/Read layers bled through. Changed to opaque `hover:bg-muted`; sticky group header `bg-card/95`→`bg-card`. Verified hovered row bg is fully opaque (rgb, no alpha).
+- Verified (desktop harness, synthetic touch): swipe-left toggles read (badge 4→3, no nav), swipe-right dismisses (removed, count 4→3, no nav), opaque rows. NOTE: bottom-sheet Drawer + hint render only <768px which the screenshot harness (fixed 1920px) can't emulate — those mobile-only visuals verified by code, to be confirmed on-device.
+- BACKEND `GET /notifications` now accepts `offset` + `type` (comma list → `$in`) and returns `total` alongside `items`/`unread`. Default limit 50→20.
+- Mark-all-read disabled keys off global `unread`; Clear-all off `total`.
+- Verified on demo (26 seeded notifs): Badges filter=13, Streaks=3, load-more 20→26 reveals Earlier group and hides the button. Seed data cleaned up after.
+
+## 2026-06-18 — Notification deep-link edge cases (badge on profile + rarest/loved disambiguation)
+- BUG 1: Tapping a badge notification while ALREADY on /profile didn't open the vault/center the badge — ProfilePage deep-link effect had `[]` deps. Fixed: effect now keys off the `?badge=` param value so it re-runs on client-side navigation. (BadgeVault's own `[open, focusId]` centering already handled re-focus.)
+- BUG 2: A vehicle in BOTH Rarest Finds and Most Loved always centered on Rarest — `querySelector("rarest-X, top-heart-X")` returns the first DOM match (rarest renders first). Fixed: spotlight link now carries `focusKind` (rarest|loved); `services/notifications.py notify_spotlight` emits it, and CommunityPanel prefers that section's selector (falls back to the other if absent).
+- Verified on mobile (390x844): badge-notif-from-bell while on /profile opens vault + centers badge at 0px; focusKind=rarest centers Rarest Finds (0px, loved off 154px); focusKind=loved centers Most Loved (0px, rarest off -154px). User confirmed tested.
+
+## 2026-06-18 — Spotlight notification centering fix + admin notification seed
+- Seeded admin account (darkeyedjunco510@icloud.com) with 9 notifications (7 unread / 2 read) across 5 types (badge, quest, streak, streak_risk, spotlight) incl. 2 long-body entries for wrapping/centering stress tests.
+- ROOT CAUSE of "spotlight doesn't center on Community": two issues —
+  1. CODE: tapping a spotlight notification while ALREADY on the Community page (Feed view) didn't switch to Discover — `view` was read from `?view=` only once on mount. Added a `useEffect` in FeedPage.jsx to sync `view` whenever the `?view=` param changes.
+  2. CODE: CommunityPanel focus effect had `[]` deps (ran once on mount) so a new `?focusTile=` after mount was ignored, and it tried to center while the panel could be `display:none`. Changed deps to `[focusTile]` (re-runs per param change) and added an `el.offsetParent !== null` visibility guard so it keeps polling until the tile is visible, then centers.
+- SEED DATA: added real heart reactions to demo cars (Porsche 5♥, Skyline 3♥, Tesla 2♥) so the "Most Loved" section populates for real viewers (previously only personas had hearts, which real users can't see) — otherwise a Most-Loved spotlight had no tile to center on. Re-seeded the admin's 3 spotlight notifications with valid `focusTile` ids matching their bodies.
+- Verified on mobile (390x844): fresh-load deep-link centers at 0px; tapping the spotlight notification from the bell while already on the Community page switches to Discover and centers the tile at 0px, visible + highlighted.
+
+## 2026-06-18 — Geo-proxy location labels fixed (was broken on frontend)
+- BUG: Gallery.jsx, FeedPage.jsx, ProfileEditor.jsx called `${API}/api/geo/...` but `API` already = `${BACKEND_URL}/api` → requests hit `/api/api/geo/...` → 404. Location labels NEVER resolved on cards/feed/profile search; they silently fell back to raw coordinates. Fixed to `${API}/geo/...`.
+- Forced English Nominatim responses (`Accept-Language: en` header in `backend/routes/geo.py`) so labels aren't localized (e.g. Tokyo was "杉並区, 13" → now "Suginami, Japan").
+- Centralized label formatting in `lib/mapUtils.js placeLabelFromAddress()` (used by all 3 call sites): US → "City, CA" (ISO state code); non-US → "City, State/Country" (no more meaningless numeric subdivision codes).
+- Verified in demo garage: cards show "Los Angeles, CA", "Suginami, Japan", "New York, NY".
+
+## 2026-06-18 — Demo garage sprites re-rendered to match user-sprite style
+- Regenerated all 10 demo-account garage sprites (Porsche 911 GT3, Toyota Supra, Ford F-150, Jeep Wrangler, Ducati Panigale V4, VW Beetle, Tesla Model S, Land Rover Defender, Piaggio Vespa, Nissan Skyline R34).
+- Old sprites were SIDE-PROFILE with gradient/two-tone backgrounds + text (e.g. "SUPRA", tire branding) — did NOT match how real user sprites render.
+- New sprites mirror the exact `services/ai.py generate_sprite` prompt: 3/4 FRONT angle viewed slightly from ABOVE, flat solid dark background, cel-shaded, NO text/watermark. Generated via Gemini Nano Banana (image_generation_tool).
+- Updated demo cars' `sprite_image` + `original_image` in DB, then re-ran `backend/seed_personas.py` to propagate the new sprites onto the 5 personas' vehicles.
+- Note: demo SCAN car ("Sunset Cruiser" Honda Civic, `demo_assets.py`) was already correct-style — left unchanged.
+- Verified via screenshot (demo-mode garage renders new front-angle sprites).
+
+## 2026-06 — Security hardening: admin MFA + login-lockout tune + encrypted backups
+Consulted integration_expert before any auth code (MFA). All three user-approved.
+
+### (a) Login brute-force lockout tuned
+- `ACCOUNT_MAX_FAILED` 50 → 15 (per-account across all IPs; env-overridable). Bounds a single account to ~60 failed tries/hr regardless of IP while keeping victim-DoS surface small.
+- Did NOT default the IP auto-block on: per OWASP guidance from integration_expert, defaulting it risks shared-NAT/proxy false positives + DoS. Kept opt-in (admin can enable). This revises my earlier suggestion.
+
+### (b) Admin TOTP MFA (2FA)
+- New `services/mfa.py` (pyotp TOTP + Fernet-encrypted secret at rest; recovery codes stored as peppered SHA-256 hashes). Optional: disabled gracefully if MFA_FERNET_KEY unset.
+- `routes/auth.py`: login gate — admins with mfa_enabled get {mfa_required:true} + short-lived HttpOnly `mfa_pending` cookie instead of a session; endpoints GET/POST /api/auth/mfa/{status,setup,activate,verify,disable}. verify accepts a single-use-per-step TOTP or a one-time recovery code; 5 wrong attempts/challenge → 429. `/api/auth/mfa/verify` added to guest-write allowlist (pre-session). Shared `_issue_login_session` helper.
+- Enrollment is OPT-IN (admins log in normally until they enable; enforced once enabled) — safe rollout, won't lock out the founder. Can be made mandatory later.
+- Frontend: AuthPage MFA step (data-testid mfa-step), AuthContext.mfaVerify, SecurityTab MfaCard (enable via password → QR + 10 recovery codes → activate; inline disable form).
+- Env added (backend/.env, gitignored): MFA_ISSUER, MFA_FERNET_KEY, MFA_RECOVERY_PEPPER.
+- Fixes during build: motor returns naive datetimes → added `_expired()` tz-coercion; don't consume the TOTP step at activation (replay guard is login-only) so an immediate first login works.
+- Verified: backend e2e (requests+pyotp, 6/6: setup/activate wrong+right, login→mfa_required, verify wrong+right, recovery once+reuse-blocked). Frontend testing_agent iter131 = 7/7 flows PASS incl. non-admin regression (no MFA prompt).
+
+### (c) Encrypted DB backups + checklist Category 22
+- `core/backup.py`: nightly mongodump now Fernet-encrypted at rest (BACKUP_ENCRYPTION_KEY) → *.archive.gz.enc (0600), plaintext deleted post-encryption; /app/backups chmod 0700; retention handles both .gz/.enc. Falls back to gzip + WARNING if key unset. Purged 6 legacy plaintext snapshots. Verified: new backup encrypts + decrypts to valid gzip.
+- Added SECURITY_CHECKLIST.md "Category 22 — Backup Security" (notes /app is ephemeral → not durable DR; ship .enc off-container for real DR).
+
+### Deploy note
+Set MFA_ISSUER, MFA_FERNET_KEY, MFA_RECOVERY_PEPPER, BACKUP_ENCRYPTION_KEY in the Deploy UI for production (they're gitignored). Env keys were generated fresh for preview.
+
+## 2026-06 — Paddle SANDBOX smoke test (preview) — PASS
+- Webhook secret corrected to the real signing secret (pdl_ntfset_..._<random>). API key scopes updated by user.
+- Verified: (1) backend in sandbox mode (PADDLE_ENV=sandbox, base https://sandbox-api.paddle.com); (2) sandbox API key authenticates and now has transactions/subscriptions/customers read+write scopes (all GET probes 200) — the endpoints the app calls (portal-sessions, subscription PATCH); prices:read not granted but the app never calls /prices; (3) webhook signature verification correct with the new secret — against the app directly: wrong secret→401 "Invalid signature", correct secret→403 "Source IP not allowed" (signature passed, then IP allowlist blocks the non-Paddle test IP; real Paddle IPs will reach 200); (4) frontend on sandbox (test_ client token + sandbox price IDs), /pro page renders plans with no Paddle.js init errors.
+- NOT exercised (needs a human in a browser): full end-to-end paid checkout via the Paddle sandbox overlay (test card 4242…) → webhook → entitlement grant; and portal/change-plan against a real active sandbox subscription (none exists yet). Recommend one manual sandbox checkout to confirm the entire loop.
+
+## 2026-06 — Preview switched to Paddle SANDBOX (preview .env only; production unaffected)
+- Repointed PREVIEW Paddle from live → sandbox in backend/.env (PADDLE_ENV=sandbox, sandbox API key, sandbox product/price IDs, PADDLE_API_BASE=https://sandbox-api.paddle.com) and frontend/.env (REACT_APP_PADDLE_ENV=sandbox, test_ client token, sandbox price IDs). Restarted both services. Config verified: PADDLE_ENV=sandbox, API base sandbox, price→tier map loads. .env is gitignored → production deploy (Deploy UI env vars) is NOT affected; production must keep live Paddle values.
+- OPEN ITEM (user action, not code): the sandbox API key is UNDER-SCOPED — authenticates (GET /event-types 200) but 403 "forbidden" on /transactions, /subscriptions, /customers, which the app calls (POST /transactions checkout, PATCH /subscriptions, POST /customers/{id}/portal-sessions). Paid flows will 403 until the sandbox key is granted transactions + subscriptions + customers (read+write) scopes in Paddle sandbox → Developer Tools → Authentication.
+- OPEN ITEM (verify): PADDLE_WEBHOOK_SECRET was set to the provided value `ntfset_...` which looks like a notification-destination ID, not the signing secret (live one was `pdl_ntfset_..._<random>`). If webhook signature verification fails, replace with the destination's actual signing secret and point the sandbox notification destination at https://web-review-36--8740drk2.preview.emergentagent.com/api/webhook/paddle.
+
+## 2026-06 — Code review of session changes + fixes
+- **Functional code review** of the session's changes (bcrypt 5 auth path, Tier-1 requirements pins, weekly dep-report email, integrations heartbeat retry+persistence, admin endpoint, CORS guard, DependenciesTab UI). Verdict: READY WITH FIXES.
+- **Fixed MEDIUM — motor pin drift**: `requirements.txt` still read `motor==3.3.1` while the tested/running env had `3.7.1` (the earlier edit was rolled back by the pre-existing whole-file install-check). A fresh deploy would have installed motor 3.3.1 against pymongo 4.17.0 (untested combo). Corrected to `motor==3.7.1`; verified all 22 other pins match the installed versions.
+- **Fixed LOW — weekly report claim-before-build**: `send_weekly_dep_report` claimed the ISO-week before building the report, so a network blip during `build_report` burned that week's digest. Reordered to check inbox → build report → atomic weekly claim → enqueue, so a failed build never burns the week while the claim still dedupes across replicas right before send. Verified: first send works, same-week second call deduped.
+- **Closed test-adequacy gap**: added `backend/tests/test_dep_report_and_health.py` (4 tests, all pass) covering weekly-claim dedup, force-bypass-no-claim, retry-before-alert (transient suppressed / persistent alerted), and status-persists-across-restart recovery-note firing. Note for future test authors: repo runs async via asyncio.run() per test, so the module-global motor client must be rebound to the current loop (see `_db()` helper) — reusing the app's import-time client across asyncio.run() loops raises "Event loop is closed".
+
+## 2026-06 — Security audit (21-category checklist) + 2 P3 hardening fixes
+- **Full read-only security audit** against /app/memory/SECURITY_CHECKLIST.md (21 categories) + the 3 recent changes (bcrypt 5 password path, weekly dep-report admin email, integrations heartbeat Mongo persistence). **Result: PASS — no Critical/High/Medium findings.** Verified: bcrypt 72-byte truncation symmetric on hash+verify (no bypass/entropy loss), dep-report endpoint admin-gated + all email data `_esc()`-escaped + no secrets rendered, health probes never log/store/return OPENAI_API_KEY (persisted state is name→status only). Core auth/authz/CSRF/payment-HMAC/injection/SSRF/secrets controls all intact.
+- **Fixed both P3 hardening notes:**
+  - `core/config.py`: production boot guard now also rejects `CORS_ORIGINS='*'` (credentialed CORS with wildcard is unsafe) in addition to the existing localhost/dev-default rejection.
+  - `services/dependency_report.py`: advisory `href` URL in the weekly report email now wrapped in `_esc()` (defense-in-depth; source is trusted OSV.dev and email is admin-only, but consistent escaping prevents any attribute-breakout).
+- Verified: py_compile OK, backend restarted clean, `GET /api/` 200.
+
+## 2026-06 — Integrations heartbeat: persist status across restarts (recovery-note pairing)
+- **Problem:** `_last_status` was in-memory only, so if a provider went down and the process restarted, the new process had no memory of the outage and never emitted the paired "recovered" note — leaving a lone "DOWN" alert with no "back up" follow-up.
+- **Fix (services/integrations_health.py):** best-effort Mongo persistence in `integration_health_state` (`_id="integration_last_status"`). `_hydrate_last_status()` loads the map on the first evaluation after boot; `_persist_last_status()` upserts it after every heartbeat evaluation. Recovery detection now works across restarts. Safe by design: writes/reads are best-effort (a Mongo hiccup never breaks the heartbeat), and existing alert throttling (throttle_key/throttle_sec) dedupes across replicas so last-write-wins on the shared doc is harmless. Storage-pressure level left in-memory (out of scope).
+- Verified: py_compile OK; unit test simulates down→persist→restart(in-memory wiped)→ok and confirms the recovery note fires from persisted state; test doc cleaned up; backend restarted clean.
+
+
+- **Investigated a critical "OpenAI moderation DOWN" alert**: root cause was a single transient `ConnectTimeout` at 11:23:24 UTC during a backend restart (from the dependency-upgrade work). Not a real outage — key valid, api.openai.com reachable, live probe ok 3/3, real moderation call works, all 8 integrations healthy. Moderation is fail-closed so no unmoderated content could slip through during the ~1s blip.
+- **Fix (services/integrations_health.py)** so restart-time blips don't page:
+  - (a) `_evaluate_and_alert` now re-verifies any down/degraded result via `_confirm_status` (up to 2 retries, 2s apart) BEFORE alerting — a failure must persist across retries to fire. The admin panel's on-demand `check_all()` stays retry-free/fast.
+  - (b) `_check_openai` HTTP timeout 6→10s; `_run_one` wrapper cap 8→13s so the slowest probe's own timeout isn't cut short (a premature cap looked like an outage).
+  - Added `_CHECK_MAP` (name→fn) to support targeted re-probes.
+- Verified: py_compile OK; unit test confirms a transient (fails once, ok on retry) is suppressed with NO alert while a persistent failure still fires a critical alert; live OpenAI probe ok in 432ms; backend restarted clean, heartbeat running.
+
+## 2026-06 — Weekly dependency-report admin email + pydantic assessment
+- **Weekly dependency report email** (user request): every Monday 09:00 UTC the backend emails the admin inbox (ADMIN_INBOX, default info@pixelgarage.net) a summary of outdated backend/frontend packages + any open OSV advisories. Vulnerable packages are highlighted (red box, severity + advisory links) and the subject line is prefixed with ⚠ + count when any exist.
+  - `services/dependency_report.py`: `send_weekly_dep_report(force=False)` (atomic per-ISO-week claim in `dep_report_state` so restarts/replicas send at most once/week; force bypasses for testing), `_dep_report_email_html()` (reuses services/email `_shell`/`_esc`), `_report_loop()`/`start_weekly_dep_report()`/`stop_weekly_dep_report()` (hourly wake, weekday+hour gate).
+  - Wired into `server.py` startup/shutdown alongside the existing dep-vuln monitor.
+  - Admin endpoint `POST /api/admin/dependencies/send-report` (admin-gated, force=True) for on-demand test sends.
+  - Frontend `DependenciesTab.jsx`: "Email report" button (data-testid `deps-email-report`) + note that the report auto-sends every Monday.
+  - Verified: direct function call built a 15.9KB HTML email and enqueued it to the durable outbox (info@pixelgarage.net, vulnerable=0); test doc cleaned up. Endpoint returns 403 unauthenticated. py_compile OK, frontend compiled (1 pre-existing warning).
+- **Pydantic bump — NO-OP (already latest)**: pydantic is at 2.13.4, which is the newest release on PyPI. It hard-pins `pydantic-core==2.46.4`; the standalone pydantic-core 2.47.0 has no matching pydantic release yet, so forcing it breaks the pin (the Rust core is version-locked to pydantic). Left as-is — the stack is already fully modern.
+- **Remaining outdated packages — advised HOLD**: openai (2.x major, constrained by emergentintegrations), litellm (custom emergent wheel pin, ledger #24/#30), protobuf 7.x + grpcio/grpcio-status (major, transitive via google/grpc), google-ai-generativelanguage 0.12 (pinned by google-generativeai 0.8.6), huggingface_hub 1.25 (touches rembg AI-segmentation stack). These form an interdependent AI/LLM cluster pinned by emergentintegrations; bumping one risks breaking the others. tqdm 4.70.0 / google-api-core 2.33 / s5cmd are trivial/low-value and can wait.
+
+## 2026-06 — Tier-1 dependency upgrades + bcrypt 5.0.0 (user-approved 1a/2a/3a/4a)
+- **Backend upgraded** (same-major patch/minor): aiohttp 3.14.3, annotated-types 0.8.0, boto3/botocore 1.43.56, certifi 2026.7.22, filelock 3.32.0, google-auth 2.56.2, hf-xet 1.5.2, ImageIO 2.37.4, pandas 3.0.5, platformdirs 4.11.0, proto-plus 1.28.2, regex 2026.7.19, s3transfer 0.19.2, tqdm 4.69.1, typer 0.27.0, websockets 16.1.1, yarl 1.24.5. DB drivers (large same-major jumps, user chose 1a): **motor 3.3.1→3.7.1, pymongo 4.6.3→4.17.0**.
+- **bcrypt 4.1.3 → 5.0.0** (MAJOR, auth-critical). Consulted integration_expert first. bcrypt 5 raises `ValueError` on >72-byte passwords (bcrypt 4 silently truncated). Fix in `backend/auth.py`: `_hash_password_sync`/`_verify_password_sync` now `password.encode('utf-8')[:72]` before `bcrypt.hashpw`/`checkpw` — preserves historical truncation-equivalence so old hashes still verify and long passwords never 500.
+- **pydantic_core reverted to 2.46.4**: pydantic 2.13.4 hard-pins it; upgrading to 2.47.0 broke the pin (upgrading pydantic itself is out of Tier-1 scope).
+- **Deliberately EXCLUDED** (majors / parent-constrained / ledger cautions): openai (2.x, emergentintegrations-constrained), protobuf 7.x, litellm, grpcio/grpcio-status, google-ai-generativelanguage, huggingface_hub. Frontend majors skipped: eslint 10, @eslint/js, eslint-plugin-react-hooks 7, globals, framer-motion 12, dotenv 17.
+- **Frontend upgraded** (via yarn, same-major): ~27 @radix-ui/* minor bumps, @tanstack/react-query 5.101.4, @hookform/resolvers 5.5.7, date-fns 4.4.0, dayjs 1.11.21, eslint-plugin-react 7.37.5, autoprefixer 10.5.4.
+- **requirements.txt**: edited targeted pins only (NOT full pip freeze) to preserve the custom litellm wheel URL line. The whole-file install-check ResolutionImpossible (emergentintegrations vs litellm-custom-pin, stripe-not-installed) is a PRE-EXISTING conflict (ledger #23/#30/#40), not caused by these edits; the running env installed cleanly via direct pip install.
+- **Verified**: py_compile OK; direct auth unit test (normal + >72-byte no-raise + truncation-equivalence); HTTP register(98-byte pw)→verify→login-correct 200 / login-wrong 401; backend clean startup; feed 200; testing_agent iter130 = 100% backend (4/4) + 100% frontend (Radix Dialog/DropdownMenu open clean); OSV re-scan = 0 vulnerable (Python 159 / Node 78). Regression suite: `backend/tests/test_iter130_dep_upgrade_regression.py`.
+- **Note**: a cleanup script inadvertently ran `db.user_sessions.delete_many({})` (ledger #43) — harmless but all preview users incl. founder must re-login. Do NOT repeat; delete only the target user's own sessions.
+
+## 2026-06 — Fixed production deployment failure (readiness timeout)
+- **Symptom:** production deploy failed with "deployment failed to become ready: timeout waiting for the condition"; preview was healthy.
+- **Root cause:** `.gitignore` (lines 131-133) contained `.env`, `.env.*`, `*.env`, which excluded `backend/.env` + `frontend/.env` from the deploy. The production container started with no env config → `os.environ['MONGO_URL']` KeyError on import → the uvicorn worker crash-looped → the container never became ready → K8s readiness timeout.
+- **Fix:** removed the three `.env` patterns from `.gitignore`. `git check-ignore` now returns nothing for the env files and `git status` shows them tracked, so they ship with the deploy (Emergent injects/overrides platform values like the Atlas `MONGO_URL` and `REACT_APP_BACKEND_URL`). Other secret patterns (`*.pem`, `*.key`, `*token.json*`, `*credentials.json*`, `memory/test_credentials.md`) remain ignored.
+- Confirmed the code itself boots under production config: `backend/.env` has all boot-guard-required keys (PADDLE_ENV=production, PADDLE_* keys + 4 price IDs, SECRET_KEY, non-localhost CORS_ORIGINS) and preview runs healthy. Re-ran deployment agent → PASS, no blockers.
+
+## 2026-06 — Removed legacy Stripe integration (pre-publish cleanup)
+- Payments run entirely on Paddle; the old Stripe path was already retired (`/payments/checkout` returns 410). Removed the remaining dead Stripe references:
+  - `core/config.py`: deleted the unused `STRIPE_API_KEY` (never referenced anywhere).
+  - `backend/.env`: removed `STRIPE_API_KEY=sk_test_emergent`.
+  - `server.py`: removed the dead `/api/webhook/stripe` entry from the CSRF/guest-write bypass allowlist (no handler existed for it).
+  - `requirements.txt`: uninstalled the `stripe` package and re-froze.
+  - Tests: deleted the Stripe-only `tests/test_iter113_price_and_guest_flows.py`, removed the obsolete `TestStripeCheckout` class + docstring mention from `tests/test_monetization.py`, and cleaned a Stripe comment in `test_starlette_upgrade_regression.py`.
+- Verified: config + server import clean, backend restart health 200, Paddle webhook still routes (401 on bad signature), retired checkout still guarded. No frontend Stripe usage (only unrelated "pixel-art stripes" copy).
+- Note: `STRIPE_API_KEY` should NOT be set in the production deployment env (it's now unused).
+
+## 2026-06 — Code-review fixes (functional hardening)
+- **Email send timeout (MEDIUM):** `services/email.py` send now wraps `resend.Emails.send` in `asyncio.wait_for(..., timeout=20)`, so a stalled/half-open connection fails + re-queues instead of blocking the sequential outbox worker (which gates verification/reset emails).
+- **Scan orphan guard (LOW/MED):** `routes/scan.py` `_process_scan` now claims the job first (`status processing→done`) and only inserts the `car_records` doc when the claim matched — so a scan finishing right after the reaper timed it out no longer leaves an uncollected orphan record. Verified: reaped-job claim no-ops, live-job claim succeeds.
+- **Media byte-counter (LOW):** `routes/media.py` `_cache_put` recomputes `_cache_bytes` from cache contents each write, so the LRU size counter can't drift under concurrent same-path misses.
+- **Geo cache LRU (LOW):** `services/geo.py` re-keys a refreshed entry (pop+set) so bounded eviction is a proper oldest-first LRU.
+- **Graceful shutdown (LOW):** added `stop_email_worker()` / `stop_scan_reaper()` and call them (plus pool/executor shutdown) in `server._run_shutdown`, cancelling background loops cleanly on reload.
+- **UsersTab deps comment (LOW):** documented the intentional `search` omission from the segment effect's deps.
+- Verified: backend imports + health 200, media 200, frontend compiles, orphan-guard claim logic unit-checked.
+
+## 2026-06 — P3 hardening: allowlist notifPrefs keys
+- Post-audit hardening (audit P3 #2): `SettingsUpdate.notifPrefs` (`models/schemas.py`) now has a `field_validator` that filters to the 9 known notification-category keys (reactions, follows, spotlight, leaderboard, badges, quests, streaks, digest, pro). Arbitrary / dotted / `$`-prefixed keys are silently dropped before they can be merged into the user's stored `preferences` (defense-in-depth; only ever affected the user's own prefs). Unit-verified: `evil.$key`/`preferences.is_admin`/unknown dropped, legit keys pass. No behavior change for real clients.
+
+## 2026-06 — Post-audit hardening + Launch checklist panel (tested, iteration_128)
+- **Share/OG URL hardening (P3):** `routes/share.py` `_base_url` now returns the trusted `APP_URL` and ignores the client `X-Forwarded-Host`/`-Proto` headers, so a crafted header can't rewrite share links or point OG image URLs at another host. Verified via curl: forged `X-Forwarded-Host: evil.example` → OG/canonical still use APP_URL. (Removed now-unused `re` import.)
+- **Reset Referrer Guard:** new `frontend/src/lib/useNoReferrer.js` injects `<meta name="referrer" content="no-referrer">` while mounted (removed on unmount); called by `ResetPasswordPage` + `VerifyEmailPage` so the single-use token in the URL can't leak via the Referer header to ads/images/analytics. Verified meta present on those pages and removed after navigating away.
+- **Webhook Watch:** `services/ops_alerts.alert()` gained a `severity` field (persisted to `ops_events`); the Paddle webhook IP-allowlist fail-open now records `severity="critical"`. The admin System panel shows a prominent red banner (`admin-ops-critical-banner`) + red-styled event rows when any critical ops event exists, so a silent control-degradation is impossible to miss.
+- **Launch Checklist panel:** new admin `Launch` tab (`admin/LaunchTab.jsx`) — a server-owned 18-item go-live checklist (`LAUNCH_CHECKLIST` in `routes/admin.py`, grouped: Payments / Config & env / Security & infra / Ops & legal) with a progress bar. `GET /admin/launch-checklist` + `POST /admin/launch-checklist/toggle` (admin-only, item_id validated against `_LAUNCH_IDS`, persisted in `launch_checklist` with updated_by/at). Optimistic toggle with server persistence.
+- Testing agent iteration_128: backend 6/6 (admin-only gating, 18 items/4 groups, toggle round-trip persistence, unknown-id 400, severity in system-health), frontend all flows pass (Launch CRUD + persistence, no-referrer meta inject/remove, System severity, anon /admin redirect, all 9 tabs load), zero issues.
+
+## 2026-06 — Comprehensive security audit (pre-launch) + P1 fix
+- Ran a full read-only security audit (14 categories: IDOR/BOLA, mass-assignment, client-side enforcement, rate limiting, session/CSRF, SSRF, NoSQL injection, enumeration, password hashing, OWASP Top 10, XSS, secret exposure, payments/webhook integrity, headers/CORS). Verdict: **CONDITIONAL PASS** — broadly strong, one HIGH finding fixed before launch.
+- **FIXED (HIGH/P1) — email-link Origin poisoning → account takeover:** `routes/auth.py` built verification & password-reset links from the attacker-controllable `Origin` header (`request.headers.get("origin") or APP_URL`) in register, login-verify, forgot-password, and resend flows. An attacker could trigger a real reset email carrying a valid token but pointing at their own site. **Fix (per integration_expert):** all four sites now build links from the trusted `APP_URL` only — never from request headers, not even validated against CORS. Verified live: a forged `Origin: https://evil.example` produced a verification link on the `APP_URL` host, not the attacker host.
+- **Remaining P3 hardening (not launch-blocking, not yet applied):** (1) `share.py` `_base_url` honors client `X-Forwarded-Host` (char-validated only, no allowlist) for OG/share URLs — no tokens exposed; pin to APP_URL/allowlist if desired. (2) Paddle webhook IP allowlist intentionally fails open if Paddle's `/ips` endpoint is unreachable — accepted risk (HMAC signature + 5-min freshness are primary controls; ops alert fires).
+- Audit verified-good controls: opaque hashed session tokens + CSRF double-submit, all `/api/admin/*` gated by require_admin, Paddle webhook HMAC + freshness + server-derived tier from paid price ID, IP-pinned no-redirect SSRF fetch, media proxy prefix/`..` guards, owner-scoped IDOR across garage/routes/events/profile/social, strict Pydantic (no protected-field mass-assignment), escaped Mongo regex + sort/field allowlists, non-spoofable right-anchored XFF, escaped email/share HTML with nonce-CSP, no dangerouslySetInnerHTML, only publishable keys in the frontend bundle, prod boot guard.
+
+## 2026-06 — Scaling hardening before launch (P1/P2)
+- **Dedicated I/O thread pool** (`core/executors.py`, `run_io`): object-storage uploads, `/api/media` reads and remote-image fetches now run on a separate `ThreadPoolExecutor` (size via `STORAGE_POOL_WORKERS`, default 32) instead of the shared default executor. Image-traffic bursts can no longer starve the CPU work on the default pool (bcrypt on login/register, image validate/blur). Wired into `storage.store_value/store_bytes/fetch_remote_image` and `routes/media._get`; shut down in the server lifespan.
+- **Scan-job stale reaper** (`routes/scan._scan_reaper_loop`, started in lifespan): proactively fails + refunds scans orphaned by a mid-flight worker restart whose client stopped polling (the status poll already handled the lazy case). Runs every 60s over jobs `processing` longer than `SCAN_JOB_TIMEOUT_SEC`, mirroring the email-outbox durability pattern.
+- **Geo weather cache cap** (`services/geo.py`): the in-process weather cache now prunes expired entries and caps at `_WEATHER_CACHE_MAX` (2000) so distinct coordinates can't grow it unbounded.
+- Verified: backend restarts clean, `/api/media` 200 (+ in-proc cache hit), `/feed` 200, email worker + scan reaper both log "started".
+
+## 2026-06 — AdminPage split into per-tab components + System 30s auto-refresh (tested)
+- **Why**: the ~1,565-line `frontend/src/pages/AdminPage.jsx` was a monolith where a new tab could easily miss its own data loader (flagged by testing agent).
+- **Frontend**: extracted every tab into `frontend/src/pages/admin/` — `shared.jsx` (TABS, Badge, StatCard, Sparkline, ItemActions, InboxToolbar, `useInbox` hook, `pokeBadge`) + `UsersTab / ReportsTab / HolidaysTab / DmcaTab / ContactTab / BugTab / SecurityTab / SystemTab`. Each tab self-loads its data on mount, so no tab can miss a loader.
+- `AdminPage.jsx` is now a slim orchestrator: auth guard, tab nav, badge counts (`/admin/counts` + `admin:refresh-counts` window event), renders the active tab from a `TAB_COMPONENTS` map.
+- **System auto-refresh**: `SystemTab` polls `/admin/system-health` + `/admin/email-outbox` every 30s **only while mounted** (interval cleared on unmount). A `filterRef` keeps the poll reading the current outbox filter; `setFilter` helper keeps state + ref in sync so the selected filter persists across auto-refresh. Manual Refresh button retained.
+- All existing `data-testid`s and handlers/API calls preserved. Verified in `test_reports/iteration_127.json`: all 8 tabs load their own data, rapid tab switching + logout redirect OK, selected outbox filter persists across a full 32s auto-refresh cycle, zero console errors.
+
+## 2026-06 — Custom branded 404 page
+- Replaced the silent `*` → `/home` redirect with a friendly branded 404 (`frontend/src/pages/NotFoundPage.jsx`): PixelGarage logo (via `LOGO_SRC`), a big pixel-font "404", "This road leads nowhere" copy, and "Back home" (/home) + "Explore the community" (/feed) CTAs. Public route so logged-out visitors see it too.
+- **Playful sprite**: fetches a batch of public sprites from `/feed` (public `optional_user` endpoint) and shows a random one in a card with a "You found a wild {make} {model} instead" caption. **Tap the sprite** (or the "Roll another" button) to roll a new random car — picks from the cached batch (no re-fetch), always different from the current one. Graceful no-op if the feed is empty/unreachable. `data-testid`s: notfound-page, notfound-logo-img, notfound-sprite-img, notfound-sprite-btn, notfound-shuffle-btn, notfound-home-btn, notfound-explore-btn. Verified on screen (tap changed Morgan Aero 8 → Jeep Wrangler).
+
+## 2026-06 — Brand consistency sweep (single logo source)
+- Audited every branded screen: login, reset-password, verify-email, share (sprite + garage), app header, and legal pages already pulled the logo from `@/lib/appEnv` `LOGO_SRC` (auto-switches production ↔ TEST-badged preview logo).
+- **Only drift**: the share "not found" (404) branches in `SharePage.jsx` and `GarageSharePage.jsx` showed no logo — added `<img src={LOGO_SRC}>` (data-testids `share-notfound-logo` / `garage-share-notfound-logo`). Verified on screen.
+- No dedicated global 404 page exists; the `*` route redirects to `/home` by design.
+
+## 2026-06 — Correct logo on legal pages + email headers
+- **Bug**: Privacy / Terms / Refund pages showed a generic `Gauge` lucide icon instead of the real PixelGarage logo.
+- **Fix**: all three now render `<img src={LOGO_SRC}>` (from `@/lib/appEnv`, same source the app header uses) so they auto-switch between the production logo and the TEST-badged preview logo.
+- **Email headers** (`backend/services/email.py` `_shell`): logo now derived via new `LOGO_URL` — mirrors the frontend logic (preview/localhost → `test-logo-header.png`, production → `logo-header.png`) instead of hardcoding `logo-header.png`. Both assets verified reachable (200).
+
+## 2026-06 — Payments migrated Stripe → Paddle (Merchant of Record) — sandbox-verified
+- **Why**: global digital-goods sales; Paddle (MoR) handles tax/VAT/GST + is legal reseller. Chosen over self-filing.
+- **Backend**:
+  - `core/config.py` + `backend/.env`: `PADDLE_ENV`, `PADDLE_API_BASE`, `PADDLE_API_KEY` (`pdl_sdbx_apikey_…`), `PADDLE_WEBHOOK_SECRET` (`pdl_ntfset_…`), `PADDLE_PRO_PRODUCT_ID`, `PADDLE_SUPPORTER_PRODUCT_ID`. (Secrets in git-ignored .env only.)
+  - `routes/payments.py`: `create_checkout` creates a Paddle transaction (httpx) with inline non-catalog price (amount fixed server-side: Pro $5.99, Supporter custom ≥$9.99), `custom_data`={user_id,session_id,purpose}; returns `{transaction_id, session_id}`. `POST /webhook/paddle` verifies `Paddle-Signature` HMAC over `ts:rawbody`, grants on `transaction.completed`, and **auto-revokes on refund/chargeback** (`adjustment.created/updated`, action refund|chargeback). `/payments/status/{id}` reads our webhook-driven row (IDOR-scoped). Membership renewal unchanged.
+  - `services/payments.py`: `process_paid_session` (idempotent CAS grant) + new `revoke_grant`/`process_refunded_transaction` (reduces pro/supporter window by granted days, floored to now; idempotent).
+  - `server.py`: added `/api/webhook/paddle` to guest-write allowlist (server-to-server, HMAC-authed, bypasses CSRF/demo_readonly).
+  - Stripe code fully removed from payments route.
+- **Frontend**: `@paddle/paddle-js` + `lib/paddle.js` (singleton init, overlay open, client callback is UI-only — grants are webhook-only). ProPage + ManageMembership open the Paddle **overlay** with the returned transaction_id (no redirect). Terms/Privacy updated: payments processed by **Paddle (Merchant of Record)**; legal entity now **PixelGarage, LLC**. `frontend/.env`: `REACT_APP_PADDLE_ENV`, `REACT_APP_PADDLE_CLIENT_TOKEN`.
+- **Paddle dashboard setup done**: products created, Default Payment Link set to preview `/pro` (sandbox), webhook destination → `/api/webhook/paddle` with transaction.completed + adjustment.* events.
+- **Verified (sandbox)**: real transaction creation for Pro + Supporter via our endpoint; Paddle.js overlay opens live; webhook grant / idempotency / bad-signature 401 / refund→auto-revoke / min-amount 400 all pass. (Couldn't drive a card payment in headless automation — Paddle's iframe crashes on the automation's `en-US@posix` locale; not a real-user issue. Webhook grant path verified independently with signed payloads.)
+- **GO-LIVE TODO (user)**: create LIVE Paddle keys + product/price + webhook destination (`https://pixelgarage.net/api/webhook/paddle`), set LIVE Default Payment Link to `https://pixelgarage.net/pro`, approve the domain, then swap `.env` values (backend `PADDLE_*` to live, `PADDLE_API_BASE=https://api.paddle.com`, frontend `REACT_APP_PADDLE_ENV=production` + live client token) and deploy.
+
+## 2026-06 — Unified contact email to info@pixelgarage.net — self-tested
+- SupportPage.jsx: `SUPPORT_EMAIL` and the bug-modal description changed `dev@pixelgarage.net` → `info@pixelgarage.net` (covers the two "Prefer email?" mailto links + modal copy).
+- backend/core/config.py `REPLY_TO` default and backend/.env `REPLY_TO` changed `dev@pixelgarage.net` → `info@pixelgarage.net` (so all outbound transactional emails reply-to info@). ADMIN_INBOX already info@.
+- Left the technical sender `RESEND_FROM = noreply@notifications.pixelgarage.net` unchanged (verified Resend domain — must not be info@).
+- Verified: config loads REPLY_TO/ADMIN_INBOX=info@; grep shows no remaining dev@/support@/contact@ in non-test source; Support page screenshot shows info@pixelgarage.net.
+
+## 2026-06 — Auto-block threshold (auto-block offenders) — tested
+- Failed logins from an IP now auto-block it once a configurable threshold is crossed, so admins don't have to watch the panel.
+- `core/ip_blocklist.py`: `security_settings` singleton doc (`auto_block_enabled`, `auto_block_threshold`, `auto_block_window_min`, `auto_block_hours`) with `get_security_settings` / `update_security_settings` (values clamped: threshold 2–1000, window 1–1440m, hours 1–168). `maybe_auto_block(ip)` counts `login_failed` security_events for the IP within the window and blocks via `block_ip(...,"system","auto",...)` when the count ≥ threshold.
+- `routes/auth.py` login: after logging `login_failed`, calls `maybe_auto_block(ip)` (best-effort, wrapped) and logs `login_ip_blocked` scope=auto if it fires.
+- `routes/admin.py`: `GET`/`POST /admin/security/settings` (require_admin).
+- AdminPage Security tab: "Auto-block offenders" card at top — a Switch toggle + (when enabled) Failed-logins / Within-minutes / Block-for-hours inputs + Save.
+- **Default is DISABLED** (opt-in) so it never blocks real traffic unexpectedly.
+- Verified: helper logic (below/at threshold, clamp, disabled short-circuit) + live end-to-end through the real `/api/auth/login` (3 fails → auto-block → next login 403) + UI screenshot. All temp data reset to disabled default.
+
+## 2026-06 — Lifespan migration + Auto-block offenders (admin IP blocklist) — tested
+- **Lifespan migration**: server.py moved from deprecated `@app.on_event("startup"/"shutdown")` to a FastAPI `@asynccontextmanager lifespan` (calls `_run_startup()` / `_run_shutdown()`). Transparent — object storage init, all index creation, and schedulers still run. Verified live + testing_agent iteration_124.
+- **Admin IP blocklist ("Auto-block Offenders")** — designed via integration_expert (Mongo-only, no 3rd party):
+  - `core/ip_blocklist.py`: `blocked_ips` collection (unique `ip`, TTL on `expires_at`); `is_ip_blocked` checks `expires_at>now` (defensive vs TTL lag); `block_ip` upsert (idempotent), `unblock_ip`, `list_blocked_ips`. Startup creates the indexes.
+  - `routes/auth.py` login: `is_ip_blocked(ip)` guard at the TOP (before lockout/find_user/bcrypt) → 403 "temporarily blocked" + logs `login_ip_blocked` security_event.
+  - `routes/admin.py`: `GET /admin/security/blocked-ips`, `POST /admin/security/block-ip` (hours clamped 1–168; self-lockout guard → 400 code=`self_lockout` unless `confirm_self_lockout`), `POST /admin/security/unblock-ip`. All require_admin.
+  - AdminPage Security tab: "Block 24h"/"Unblock" per Top-Offending-IP row, a "Currently blocked IPs" panel (expiry + unblock), and an "IP blocked" stat card. Self-lockout confirmed via dialog.
+  - Verified: testing_agent iteration_124.json → **14/14 backend pass**, zero issues. UI screenshot-verified.
+
+## 2026-06 — Suspicious IP insights + FastAPI/Starlette dependency upgrade — tested
+- **Top offending IPs panel** in Admin → Security: `GET /api/admin/security-events` now also returns `top_ips` (aggregates `login_failed`+`login_lockout` by IP → failed/lockout counts, distinct targeted accounts, last-seen; top 8, sorted). New panel in AdminPage renders it above the event list; clicking a row filters to failed logins. UI screenshot-verified (6→3→1 ordering, "2 accounts" grouping, lockout badge).
+- **Dependency upgrade (staged)**: FastAPI 0.110.1 → 0.140.0, Starlette 0.37.2 → 1.3.1 (major), uvicorn 0.25.0 → 0.51.0. Pydantic unchanged (2.13.4, already ≥2.9). requirements.txt pins updated.
+  - Baseline smoke captured before upgrade; post-upgrade smoke identical (health 200, anon session 200, admin unauth 401, me unauth 401, weak register 422).
+  - Backend boots clean; deprecated `@app.on_event` startup/shutdown still run under Starlette 1.3 (object storage + schedulers confirmed).
+  - Regression: testing_agent iteration_123.json → **16/16 backend pass**, zero issues. Covered middleware order, cookie Set-Cookie attrs, CSRF double-submit, auth lifecycle, admin security-events/top_ips, payments IDOR, demo_readonly.
+  - Security: `pip-audit` now shows **0 advisories** for fastapi/starlette/uvicorn (was ~22). Remaining litellm/ecdsa advisories are transitive via the emergent-managed litellm wheel (mostly proxy-server CVEs, not used here) — intentionally not bumped.
+  - NOTE: full `pip install -r requirements.txt` still hits a pre-existing litellm-wheel resolver conflict (fails identically on the pre-upgrade backup) — handled by the platform's emergentintegrations install flow; unrelated to this upgrade.
+  - FUTURE: migrate `@app.on_event` → FastAPI lifespan before the next major Starlette bump (works now, but deprecated).
+
+- New `GET /api/admin/security-events?event=&limit=` (admin-gated) returns recent entries from the 90-day-TTL `security_events` collection + per-type summary counts. Verified end-to-end via temp-admin session: 200 + summary + event filter works, unauth → 401.
+- AdminPage.jsx: added a "Security" tab (Activity icon) with 4 stat cards (Failed login / Lockout / Sessions revoked / Password changed), event-type filter pills, and a scrollable audit list showing event badge, timestamp, email/user_id/scope/ip/agent. UI smoke-tested via screenshot (5 seeded events rendered correctly).
+- Untracked existing test reports: `git rm --cached test_reports/*.json test_reports/pytest/*.xml` (files remain on disk; car.jpg/.gitkeep/setup_pro_user.py kept tracked). `test_reports/` added to .gitignore so future reports aren't committed.
+
+## 2026-06 — Test-source credential hygiene + test_reports gitignore — self-tested
+- Removed all hardcoded account-password literals (`Demo1234!`, `Test1234!`, `PixelAds2026!`) from backend test fixtures (conftest.py + ~14 test files). Tests now read from env vars (`DEMO_PASSWORD`, `TEST_USER_PASSWORD`, `ADSENSE_REVIEW_PASSWORD`) with empty/random-strong fallbacks — no plaintext secrets in tracked source.
+- Added `test_reports/` to `.gitignore` going forward.
+- Verified: all test files compile, conftest imports clean. Did NOT recreate the purged demo/AdSense accounts.
+
+## 2026-06 — Dream Ride: free-text + moderation — agent-tested
+- **Frontend** (`ProfileEditor.jsx`): replaced the two make/model dropdowns with a single free-text "Dream ride" input (`dream-ride-input`, 60 char max). Pre-fills from legacy `dream_car` for existing users. `LicenseCard.jsx` now prefers a new `dreamRide` prop (falls back to legacy `dream_car`); passed from ProfilePage + PublicProfilePage. Removed unused `CAR_MAKES` import.
+- **Backend**: `ProfileUpdate.dream_ride: Optional[str]` (max 60). `PUT /api/profile` moderates it via new `services/ai.py::moderate_profile_text` (OpenAI omni-moderation, safety-only, fails open, no relevance check so any real/fictional dream vehicle is fine) → HTTP 400 on unsafe text. `dream_ride` added to profile serializers (`services/users.py::public_user`, `routes/profile.py` public profile).
+- Verified via curl: safe value ("1967 Shelby GT500") saves; unsafe text rejected with 400; UI shows the text field (no dropdowns) and the value renders on the license card.
+
+## 2026-06 — "car"→"ride" terminology + full emoji removal — applied
+- **Terminology**: replaced generic user-facing "car"/"cars" with "ride"/"rides" — ProfilePage & LicenseCard & ProfileEditor ("Dream Car"→"Dream Ride"), ProfileStandings & CommunityPanel (leaderboard unit "cars"→"rides"), WelcomeTour ("cars you spot", "Scan your first car"), SupportPage placeholder. **Kept "Car"** where it's the specific vehicle TYPE (VehicleInfoOverlay default type, "car, bike, boat, plane" type enumerations in Scan/Home/ResultView, "kei cars" category, "Cars & Coffee" event name, and the `Car` lucide icon / `dream-car` testids).
+- **Emoji removal**: eliminated ALL user-facing pictographic emoji app-wide — frontend toasts/copy (🔓 unlocks, 💛 supporter, 🦆 April Fools, 🎉 collage/event/checkin, 👑/✨ rarity finds) and backend notification templates (🎉💛🔥🥇🏆👑). Typographic arrows (→) left as-is (not emoji). Verified zero remaining across frontend (jsx/js) and backend (py).
+- Both services healthy (200/200).
+
+## 2026-06 — App-wide text/language consistency audit — applied
+Audited user-facing copy (toasts, placeholders, empty states, headings, terminology, brand, emoji) across all pages/components.
+- **Clean already**: no "Forge/Forging" leftovers (all "Render"), support email consistent (dev@pixelgarage.net), brand consistent ("PixelGarage"), no stale "AI Scene" (now "Scenes"), no orphaned removed-feature copy.
+- **Fixed — error toast pattern** normalized to the dominant "Couldn't …. Please try again." across AdminPage ("Action failed"→descriptive), GaragePage ("Delete failed"), RoutesGrid + RouteDetailContent (route delete), EventsPanel + EventDetail ("Try again."→"Please try again."), VehicleInfoOverlay (notes/traits/ownership).
+- **Fixed — success toast punctuation**: "Event deleted." → "Event deleted" to match the no-trailing-period short-confirmation style ("Notes saved", "Traits saved", "Route deleted", "Profile updated").
+- **Left intentionally** (flagged for user): emoji appear only on celebratory/milestone toasts (👑 legendary, ✨ epic, 🎉 published/checked-in, 💛 supporter, 🔓 unlock) — a consistent "delight" pattern, not on mundane confirmations. Terminology "drivers" (people) / "rides"/"cars" (casual) / "vehicles" (system/technical) is largely context-appropriate.
+
+## 2026-06 — Vibe thumbnails + Custom background tab — agent-tested
+- **Vibe thumbnails**: replaced the CSS vibe tiles with 11 generated pixel-art mood thumbnails (`/frontend/public/bg-thumbs/vibe-*.jpg`, ~176KB) matching the setting tiles' polish.
+- **"AI Scene" renamed to "Scenes"** in the picker.
+- **New "Custom" background tab**: moved the free-text entry out of Scenes' "More options" into its own tab. Backend adds `mode="custom"` (`services/backgrounds.py`): `validate_background` requires a non-empty prompt; `build_background_clause` renders the described background whether it's a scene, colour, gradient, or pattern (fills frame edge-to-edge for non-scene descriptions, places vehicle naturally for scenes). Scenes mode no longer sends a prompt.
+- **Safety moderation** now runs for BOTH scene and custom prompts (`routes/scan.py` trigger broadened); `moderate_scene_prompt` relevance wording broadened to allow colours/gradients/patterns/textures (still rejects NSFW/unsafe/off-topic). Verified: gradient + pattern descriptions allowed, explicit text rejected.
+- Verified UI: Scenes tab label, Custom tab textarea + helper + char counter, vibe thumbnails load (naturalWidth>0), trigger summary reflects "Custom"/"Scenes".
+
+## 2026-06 — Background picker redesign — testing-agent verified (19/19 frontend checks)
+Redesigned the Scan-page "Sprite background" element (design blueprint via design agent) to stop it dominating the page.
+- **Collapsed by default**: a compact summary trigger (`customize-background-trigger`, shows e.g. "AI Scene · Duotone") opens an overlay — Dialog on desktop, Drawer on mobile (`background-overlay`). Scan button is no longer pushed far down.
+- **Background vs Finish split**: `services/backgrounds.py` refactored so Duotone/Card are now a separate **finish** (post-effect) composable on top of ANY background mode, not standalone modes. `validate_background` accepts modes default|color|gradient|scene|photo|pattern + finish none|duotone|card (duotone needs palette). `sprites.py::finalize_sprite` applies the finish; scan worker computes card rarity when `finish=="card"`. `ScanPage.jsx` now sends the background when mode≠default OR a finish is set.
+- **Progressive disclosure**: AI Scene keeps Popular + Setting + Vibe primary; Time of day, Weather and free-text are behind a "More options" Collapsible (`bg-more-options`).
+- **Visual thumbnails**: 12 generated cohesive pixel-art SETTING thumbnails in `/frontend/public/bg-thumbs/*.jpg` (~224KB total); Vibe/Pattern/Duotone use CSS tiles.
+- A11y: added sr-only Dialog/Drawer descriptions (silences Radix warning).
+- Verified by testing agent: all 19 checks pass (collapse, overlay, 6 tabs, 12 settings + 11 vibes, progressive disclosure, composable finish, summary reflection, persist on reopen, Surprise me, all thumbnails load). Mobile Drawer variant not explicitly tested by agent (self-verified via media-query path).
+
+## 2026-06 — New background modes + scene modifiers — agent-tested (real renders)
+Added three new background modes and three scene enhancements.
+- **Pattern mode** (`services/backgrounds.py::PATTERNS`): flat pixel-art patterns — carbon fiber, checkered, halftone, retro grid, camo, blueprint. Prompt-based.
+- **Duotone mode** (`DUOTONES`): a two-colour luminance map (synthwave, blueprint, sepia, noir) applied to the WHOLE render in post via `services/sprites.py::_apply_duotone` (AI renders on neutral bg, then filtered).
+- **Card mode**: AI renders on a neutral bg, then `sprites.py::_render_card` wraps it in a PixelGarage trading-card frame (terracotta border, cream matte, nameplate with year/make/model + rarity pill). Rarity computed in the scan worker via `services/rarity.py::compute_rarity` (community count of make+model) and passed as `card_meta` through `generate_sprite` → `finalize_sprite`. Output stays square.
+- **Scene modifiers**: optional **Time of day** (`TOD`: day/dusk/night) and **Weather** (`WEATHER`: rain/snow/fog) layer onto any setting/vibe in the scene clause. **Surprise me** button (frontend) picks a random setting+vibe.
+- `models/schemas.py`/`routes/scan.py`: `validate_background` handles the new modes/modifiers; scan worker computes card rarity.
+- `components/BackgroundPicker.jsx`: new mode tabs (Pattern, Duotone with swatches, Card note), Time-of-day + Weather chip rows, and Surprise-me button.
+- Verified: backend validation/rejection + clause generation for all new modes; real AI renders for pattern (checkered), duotone (synthwave), and card (nameplate + EPIC pill); and UI renders/interacts (screenshots).
+
+## 2026-06 — Popular scene presets (one-tap) — agent-tested
+Surface the most-used setting+vibe combos as one-tap presets in the AI Scene picker.
+- `models/schemas.py` + `routes/scan.py`: scans now persist `bg_setting` / `bg_vibe` on the CarRecord (scene mode only) so combos are aggregatable.
+- `routes/scan.py`: new `GET /api/backgrounds/popular` — Mongo aggregation over scene scans grouped by (setting, vibe), sorted by count, holiday scenes excluded; fills up to 5 with curated defaults (`services/backgrounds.py::DEFAULT_SCENE_PRESETS`) when usage is thin. `preset_is_valid` drops combos referencing removed keys.
+- `components/BackgroundPicker.jsx`: fetches `/backgrounds/popular` and renders a "Popular" chip row (flame icon) above Setting; tapping a preset applies its setting+vibe in one tap.
+- Verified: endpoint returns defaults cold, real combos rank by usage ahead of defaults with holiday excluded + dedup (temp-record test), and the row renders + applies in the UI (screenshot).
+
+## 2026-06 — More scene presets — agent-tested
+Expanded AI Scene background presets in `services/backgrounds.py` (SETTINGS/VIBES) and mirrored the keys/labels in `components/BackgroundPicker.jsx`.
+- **New settings:** forest_road, parking_garage, gas_station, industrial, alpine_village, countryside (now 12 total).
+- **New vibes:** blue_hour, rainy, foggy, autumn, cyberpunk_rain (now 11 total).
+- Verified: new keys validate, inject into the scene clause, and render as chips (screenshot).
+
+## 2026-06 — Holiday vibe (seasonal AI Scene theming) — agent-tested
+Added a special **Holiday** vibe to the AI Scene background picker that only appears during an active holiday window and injects that holiday's theming into the sprite scene. **Uses the canonical `backend/holidays.py` registry** (the app-wide source of truth for windows/labels/badges/effects) rather than a private table, so it stays in sync with the rest of the app (badges, hunts, themes, seasonal leaderboards) and honors `PG_HOLIDAY_OVERRIDE` for founder preview.
+- `services/backgrounds.py`: `get_active_holiday()` now wraps `holidays.active_holiday()`. Added `HOLIDAY_SCENE_THEMES` keyed by canonical holiday id (nye, christmas, kwanzaa, lunar, carnival, eid, holi, stpatricks, hanami, aprilfools, diwali, muertos, midautumn, oktoberfest, midsummer, halloween) — pixel-art scene wording only; unlisted ids get a generic festive fallback. `validate_background` accepts `vibe="holiday"`, resolves the active holiday and stores its canonical id (`holiday`), or drops the vibe if the window has closed. `build_background_clause` injects the resolved theme.
+- `routes/scan.py`: new public `GET /api/backgrounds/active-holiday` → `{holiday:{key,label}|null}`.
+- `components/BackgroundPicker.jsx`: fetches the active holiday on mount and renders a Holiday chip (party-popper icon) after the standard vibes ONLY when one is active; selecting it sets `vibe="holiday"`.
+- Verified: canonical detection + override (Halloween/Diwali) inject correct theming into the scene clause, endpoint returns null out-of-window, and the chip renders + selects (screenshot with simulated window).
+
+## 2026-06 — Sprite prompt restructured by priority (fixes AI ignoring rules) — agent-tested (real renders)
+The sprite prompt in `services/ai.py::generate_sprite` was one long paragraph; the image model (Nano Banana) dropped rules buried in the middle. Rebuilt it as an explicit **numbered priority list** in the user's chosen order, with the top constraints reinforced in a closing "ABOVE ALL" line.
+- **Priority order:** 1 EXACT VEHICLE/fidelity · 2 PIXEL-ART STYLE · 3 ANGLE & FACING · 4 BACKGROUND · 5 FRAMING · 6 LICENSE PLATE (conditional) · 7 NO PEOPLE · 8 GLASS & MIRRORS · 9 HOUSEKEEPING (single vehicle, no watermark/text, square 1:1 edge-to-edge).
+- **Glass + mirrors combined** into one rule (#8).
+- **Livery clause removed** — redundant with fidelity (#1) and plate (#6) per user.
+- **Trimmed duplicated wording** in `services/backgrounds.py::build_background_clause`: removed the repeated "SQUARE 1:1 / no letterbox bars / no watermark / single vehicle" phrasing from every mode clause since rule #9 now covers it globally. Color/gradient modes keep "colour/gradient reaches every edge" (the bar-fix intent).
+- Verified with real renders: plate car (BMW M2) → faithful sprite + branded PixelGarage plate, no people, front-facing; no-plate bike → coastal golden-hour scene, no invented plate, left-facing to match source. Preview only; not yet user-confirmed on device.
+
+## 2026-06 — No-plate sprite fix — user-verified on real scan
+Branded PixelGarage plate instruction was unconditional, so the model invented plates on vehicles with none. Gated plate/logo prompt on `sanitize_plate_boxes(car['plate_boxes'])`: plate detected → branded PixelGarage plate; none detected → explicit "do NOT add/invent any plate". User confirmed fixed via a real scan.
+
+## 2026-06 — Code-review fixes (payment race, stuck-scan refund, toasts, cleanup) — self-tested
+- **MEDIUM: Pro/Supporter double-grant race fixed.** `services/payments.py::process_paid_session` now uses an atomic compare-and-swap (`update_one({session_id, payment_status:{$ne:"paid"}}, ...)`) and only grants the tier when `modified_count == 1`. Prevents the Stripe webhook + browser status-poll from both passing the old non-atomic check-then-act guard and stacking `_extend_window` (2× purchased days). Verified: two concurrent `process_paid_session` calls extend `pro_until` by exactly `PRO_DAYS` (30, not 60).
+- **LOW: stuck scan job now refunds its reserved quota.** New `SCAN_JOB_TIMEOUT_SEC` (default 130, < the 150s frontend poll cap). `routes/scan.py::recognize_status` fails any job stuck `processing` past the timeout (atomic `processing→error` CAS) and deletes the job_id-keyed `scan_events` reservation — so a worker restart mid-scan no longer silently burns a free-tier scan until the 100-day TTL. Worker's success/failure transitions are also `status:"processing"`-guarded to avoid resurrecting a timed-out job. Verified via poll on a seeded stale job (status→error, reservation deleted).
+- **LOW: friendlier API error toasts.** Wrapped raw `err.response.data.detail` in `formatApiError` in `EventForm.jsx`, `DailyQuests.jsx`, `EventDetail.jsx`, `ShareGarageDialog.jsx`, `ScanPage.jsx` so FastAPI 422 validation arrays render as readable text instead of `[object Object]`.
+- **LOW: removed unused imports** (`os` in `auth.py`; `base64` in `routes/profile.py`, `routes/scan.py`, `routes/share.py`) via ruff.
+
+## 2026-06 — Register throttle + confirmed proxy hop count (follow-up hardening) — self-tested
+- **Registration rate limit (per client IP).** `POST /api/auth/register` (`routes/auth.py`) now throttles sign-ups: reservation-first insert into a new `register_attempts` collection, then count within a rolling window; over the cap → HTTP 429 ("Too many sign-ups from this network…"). Config in `core/config.py`: `REGISTER_MAX_PER_IP` (default 10), `REGISTER_WINDOW_MIN` (default 60). TTL index (`ts`, window+10min) auto-cleans; `ip` index for counts. Closes the top residual cost-abuse vector (scripts minting many accounts for free AI). Verified: 10 succeed, 11th+ → 429; cleaned up after.
+- **TRUSTED_PROXY_HOPS default 1 → 3 (empirically confirmed).** Diagnosed the Emergent ingress XFF chain: `X-Forwarded-For = "<real-client>,<cloudflare-node>,<gcp-lb>"` — the true client is the 3rd entry from the right (stable), `CF-Connecting-IP` is NOT forwarded to origin, and Cloudflare rejects spoofed CF headers (error 1000). With the old default of 1, `_client_ip` returned the CONSTANT gcp-lb IP for every request, making login lockout effectively global-per-email — a lockout-DoS vector (anyone could lock any account by email). Now keyed to the real client IP; still spoof-proof (injected leftmost XFF entries never reach position -3). Verified: 5×401→429, spoofed leftmost XFF still 429. Override via `TRUSTED_PROXY_HOPS` env if production topology differs.
+
+## 2026-06 — Security hardening pass (SEC-001/002/003 + P3) — agent-tested 15/15
+Post-audit remediation. No Critical/High existed; closed the Medium + P3 findings.
+- **SEC-001 — paid AI endpoint (vehicle-info) capped by account.** `POST /api/vehicle-info` (`routes/vehicle.py`) now returns `{guest_locked: true, specs:[], summary:'', fun_facts:[]}` (HTTP 200, **no AI call**) for guests on a cache miss; guests still receive already-cached entries. Only signed-in (non-guest) accounts trigger `generate_vehicle_info`. Frontend `VehicleInfoOverlay.jsx` renders a friendly locked message (`data-testid="info-guest-locked"`) explaining specs/lore are for signed-in drivers. User decision: policy = require account (option 1).
+- **SEC-002 — free-scan quota race closed.** `POST /api/recognize` (`routes/scan.py`) now uses a **reservation-first** pattern: insert a `scan_events` row keyed to `job_id`, then re-count; if `used > FREE_SCAN_LIMIT` delete the reservation and 402. Worker `_process_scan` no longer inserts `scan_events` and **refunds** (deletes the job_id-keyed reservation) on failure. Verified: 8 concurrent requests at 19/20 → exactly 1×200 + 7×402, count converges to exactly 20.
+- **SEC-003 — bounded/validated image ingestion.** New `services/images.py::validate_image()` — base64 decode (`validate=True`) + Pillow `verify()`, format allowlist (JPEG/PNG/WEBP), 12 MB base64 / 9 MB raw / 40 MP caps, `Image.MAX_IMAGE_PIXELS` decompression-bomb guard; raises 400/413. Applied to scan `image_base64`, profile avatar data URLs (`routes/profile.py`), and event cover data URLs (`routes/events.py`).
+- **P3 — admin search regex escape.** `routes/admin.py list_users` now `re.escape()`s the 80-char-capped search across both email+name `$regex` clauses (prevents injection/ReDoS). `.*` → literal, 0 results.
+- **P3 — login-lockout IP hardening.** `routes/auth.py::_client_ip()` reads X-Forwarded-For from the **RIGHT** by `TRUSTED_PROXY_HOPS` (default 1, `core/config.py`), so a client-injected leftmost XFF can't spoof/bypass the `{ip}:{email}` brute-force key. Verified: spoofed leftmost XFF still 429.
+- **P3 — profile picture validation.** `routes/profile.py::_validate_picture_ref()` allows only `/avatars/` presets, our media URLs (`/api/media/`, `pixelgarage/`), the unchanged existing value, or empty; rejects arbitrary external URLs. Data-URL avatars are `validate_image`'d before object-storage upload.
+- **P3 — storage SSRF guard.** `services/storage.py::_is_safe_remote_url()` blocks loopback/link-local/private/reserved/multicast/unspecified hosts on the (dormant) http(s) fetch in `load_bytes_mime_sync`.
+- Tests: `backend/tests/test_iter95_security_hardening.py` (15/15). Report: `/app/test_reports/iteration_95.json`. Guest-locked overlay frontend check marked not-testable (community has 0 collected records post 2026-07-20 reset).
+
+## 2026-06 — Holiday date-table refresh reminder
+- Added a self-reminder in `backend/holidays.py`: `COVERAGE_UNTIL` (=2030), `table_needs_refresh()` and `coverage_status()`. From **2029** it logs a startup WARNING nagging to extend `_VARIABLE`, and `GET /api/holidays/active` returns a `coverage` object.
+- Added a **Founder-only in-app banner** (`HolidayTableReminder.jsx`, mounted in `Layout`) shown when `coverage.needs_refresh` is true — amber notice naming the exact file/holidays to update. Gated on `user.is_admin`; invisible to everyone else and non-blocking. `ThemeContext` now exposes `coverage`. Verified render via temporary force, then reverted.
+
+## 2026-06 — Holiday themes v2: illustrated backgrounds, extended dates, effects moved behind content
+- **Date tables extended through 2030** (`holidays.py` `_VARIABLE`) for lunar/variable holidays, using verified dates (web-checked): Lunar NY, Diwali (fixed a bad 2028 date: Oct 17 not Nov), Eid al-Fitr, Holi, Mid-Autumn, Carnival (Mardi Gras). 2030 is the practical horizon (Eid gets moon-sighting-uncertain beyond ~5 yrs). TODO note to extend yearly remains.
+- **Illustrated per-holiday app backgrounds**: replaced the CSS-gradient backdrops with 15 generated cozy pixel-art scenes (decorated edges/corners, calm low-contrast centers), hosted on the CDN and referenced in `index.css` `body::after` with a subtle light/dark scrim for text readability.
+- **Particle effects moved behind content**: `.holiday-fx` z-index 20 → -1 and the festive `body::after` → -2, so the layering is background image (-2) < particles (-1) < app content. Particles now drift between the elements and the background instead of over the UI.
+- Verified live (Halloween override): illustrated scene renders behind readable content cards, banner + auto-apply intact, fx z-index -1 confirmed.
+
+## 2026-06 — Holiday themes, badges & festive effects (15 holidays)
+- Holidays: Lunar New Year, Diwali, Día de los Muertos, Christmas, Eid al-Fitr, Cherry Blossom (Hanami), Rio Carnival, Oktoberfest, Kwanzaa, Halloween, Holi, Mid-Autumn, Midsummer, New Year's Eve, St. Patrick's Day.
+- **Backend** `holidays.py` (single source of truth): activation windows (fixed + per-year variable tables through 2028 — TODO extend yearly), `active_holiday()` with priority ordering, `GET /api/holidays/active` (public), and `PG_HOLIDAY_OVERRIDE=<id>` env hook for founder testing / scheduled promos.
+- **Badges** (`badges.py`): 15 `hol_*` gold badges (awarded for any scan whose `created_at` falls in that window, via `_holiday_badges`) + `hol_globetrotter` diamond meta-badge (5 holiday badges). New lucide icons (Flower, PartyPopper, Beer, Ghost, Clover, Sun) added to `BadgeCard.jsx` + `PublicProfilePage.jsx` icon maps. Unit-verified: Halloween/Christmas-dated scans earn the right badges; June earns none.
+- **Themes** (`themes.js` + `index.css`): 15 `season:true` palettes, each with a festive app background (`body::after` replacing the vehicle-grid `body::before`).
+- **Effects** (`HolidayEffects.jsx` + CSS keyframes): parameterized falling/rising particle engine (snow, confetti, petals, embers, stars, clovers, lanterns, bats); hidden under reduced-motion.
+- **Auto-apply model (per user spec):** NOT permanent. Off-window the themes don't exist. When a window opens the theme auto-applies for ALL users (guests included); users can disable via Settings → Appearance "Holiday themes" toggle, or override by manually picking another theme (per-holiday dismiss). Founder/admin sees all 15 in a Settings "Seasonal" section year-round for testing; regular users see only the currently-active one. `ThemeContext` handles the override; `HolidayBanner` announces it (dismiss stored per holiday+year).
+- Verified end-to-end via `PG_HOLIDAY_OVERRIDE=halloween`: theme auto-applied for demo user, festive bg, 26 bat particles, banner, and Settings seasonal section all correct.
+
+## 2026-06 — Discord community links
+- Added a community Discord invite (`lib/discord.js` → `DISCORD_URL`, official brand glyph in `components/DiscordIcon.jsx`, blurple #5865F2) with label "Join the Discord" in three spots per user choice:
+  - **Community/Feed page** (`FeedPage.jsx`): a CTA banner card below the intro (`discord-cta-feed`).
+  - **Support page** (`SupportPage.jsx`): first item in the action list as an alt help channel (`discord-cta-support`).
+  - **Onboarding** (`WelcomeTour.jsx`): a "Join the Discord" link on the final Community step (`welcome-tour-discord`).
+  - All open `https://discord.gg/F58Q7HkkB8` in a new tab. Verified Feed + Support render with correct href/icon.
+
+## 2026-06 — "Share my profile" on own Profile page
+- Added a **Share my profile** button (top-right of `/profile`, non-guests only) that shares the user's public profile URL `/u/{userId}` via the unified `ShareMenu` (native sheet on mobile → Copy link + X/Facebook/WhatsApp/Instagram on desktop). No backend needed — the public profile page already exists. Verified on desktop.
+- Dropped Events V2 from the roadmap per user request.
+
+## 2026-06 — Unified share menus + Instagram option
+- Introduced a shared share system so every surface behaves/looks the same:
+  - `lib/socialShare.js`: `openSocialShare(network,{url,text})` for X / Facebook / WhatsApp (web intents) + **Instagram** (no web intent exists → copies link and toasts "paste it into your Instagram story/bio/DM").
+  - `components/ShareOptions.jsx`: the unified list (Copy link → optional extra items → X / Facebook / WhatsApp / Instagram), plus reusable `ShareMenuItem`.
+  - `components/ShareMenu.jsx`: generic link-share control (native share sheet on mobile → unified dropdown on desktop); supports `disabled`/`tooltip`.
+- Wired in:
+  - **Events** (`EventDetail.jsx`) and **Routes** (`RouteDetailContent.jsx`): removed their bespoke inline `share()` (link-only) and now use `<ShareMenu>` — so both gained the full Copy-link + social menu (incl. Instagram) on desktop.
+  - **Sprite share** (`ShareSpriteButton.jsx`): menu now rendered via `ShareOptions` (keeps native image share + Download Snap), gaining Instagram.
+  - **Garage collage** (`ShareGarageDialog.jsx`): after "Create & share link" it now reveals an inline `ShareOptions` panel (Copy link + Open preview + socials incl. Instagram) instead of only native-share/clipboard.
+- Verified on desktop (headless): Garage dialog ready-panel and Route detail dropdown both show Copy link + X/Facebook/WhatsApp/Instagram (Instagram item present). Frontend compiled clean.
+
+## 2026-06 — Scan Results page reordered (ResultView.jsx)
+- New top-to-bottom order per user request: (1) car name + action buttons (Scan Again / Collect / Collect & Scan Another / Re-forge*), (2) photo/sprite viewer with Shuffle Background + Share Sprite buttons and the fan-art disclaimer, (3) "I own this vehicle" toggle, (4) vehicle info tiles, (5) vehicle paragraph (blurb), (6) trait pills, (7) notes entry. Demo sign-up nudge sits right below the sprite viewer for guests. Margins normalised to `mt-6` for moved blocks. User verified correct.
+
+## 2026-06 — Background removal switched from chroma-key to neural segmentation (rembg / BiRefNet)
+- ROOT CAUSE (permanent): colour chroma-keying can NEVER be reliable — any key colour collides with vehicles of that colour (green key → green cars erased; magenta key → magenta/pink cars erased). This was a whack-a-mole with no winning colour.
+- FIX: replaced colour keying with **content-based neural subject segmentation** using `rembg` + the `birefnet-general-lite` model (highest-quality edges that fit the container; `birefnet-general` at ~1GB OOMs). The model identifies the vehicle as the salient foreground regardless of paint colour, so cutouts are clean for EVERY colour (green, magenta, white, black, etc.).
+  - `services/sprites.py`: new `segment_cutout(img)` (lazy-loaded, reused rembg session `birefnet-general-lite`, `post_process_mask=True`, autocrop). Old `green_screen_cutout` (magenta keying) removed. `finalize_sprite` now uses `segment_cutout`.
+  - `services/ai.py` sprite prompt: render on a plain uniform neutral light-grey studio background (no longer magenta); glass still rendered OPAQUE so no interior holes. Removed the "no magenta on the vehicle" constraint.
+  - Added deps to requirements.txt: rembg==2.0.77, onnxruntime==1.27.0, pymatting, scikit-image, scipy, numba, llvmlite, imageio, networkx, tifffile, pooch, lazy-loader, flatbuffers.
+- VERIFIED end-to-end: real scan of a **lime green Lamborghini Gallardo** → `sprite_suspect: False`, full green body preserved, opaque windows, clean edges (the exact reported failure case). Also validated finalize_sprite on a black car (no artifacts). ~11s CPU inference per sprite (model loaded once at first use).
+- The `sprite_suspect`/Re-forge feature remains as a safety net but rarely triggers now.
+
+## 2026-06 — UI polish
+- Replaced app branding icon with a new cute pixel-art retro garage icon.
+  - Regenerated icon (previous session URL expired).
+  - Overwrote PWA icons: `frontend/public/icon-192.png`, `icon-512.png`, `icon-180.png`.
+  - Added `frontend/public/logo-header.png` and used it in `Layout.jsx` header (replaced Gauge lucide icon).
+- Verified UI text: footer ("...powered by Gemini Vision + Nano Banana"), scan page copy, "Capture & Analyze" button, and no vehicle summary sentence on ResultView.
+- Replaced app icon on the login/AuthPage too (was still the old Gauge icon).
+
+## 2026-06 — Scan flow + mobile nav overhaul
+- Header: nav tabs + Pro + logout collapse into a hamburger dropdown menu on mobile (<md); full nav on desktop. Fixes crowded mobile header.
+- Scan page copy: "Scan and collect any ride" / "you scan it, we identify it, you collect it in your PixelGarage" / button "Scan & Analyze".
+- Processing overlay: title now "Analyzing…", vehicle-agnostic non-repeating log lines, added a cozy retro striped progress bar along the bottom of the box. Removed the "SCANNING CHASSIS // IDENTIFYING VEHICLE" loading toast.
+- Decoupled recognition from saving (backend `collected` flag):
+  - `/recognize` now creates an uncollected record (not shown in garage/feed/map/profile). Still counts toward the monthly scan limit.
+  - New `POST /api/garage/{id}/collect` marks it collected and awards badges.
+  - Garage/feed/map/profile/public-scan queries filter `collected != false`.
+- ResultView now shows 3 actions: **Scan Again** (no save), **Collect** (save -> garage), **Collect & Scan Another** (save -> new scan). Verified e2e (Audi TT RS scan -> collect -> appears in garage).
+
+## 2026-06 — Auto-delete uncollected scans
+- Uncollected scans are now deleted immediately: on "Scan Again" (frontend DELETE) and defensively at the start of every `/recognize` (delete_many uncollected for the user). At most one transient uncollected record exists.
+- Decoupled monthly scan-limit counting from records: added `scan_events` collection logged on each `/recognize`; `scans_this_month` now counts `scan_events` (so deleting uncollected records doesn't let users bypass the free-scan cap). Note: this reset historical usage counts (pre-existing users start fresh this month).
+- Renamed location label "Tag capture location" -> "Tag scan location".
+
+## 2026-06 — Sprite angle & style
+- Changed `generate_sprite` prompt in server.py from flat side-profile to a 3/4 FRONT angle viewed slightly from above, with stronger cel-shaded pixel-art styling (bold outlines, flat color bands, crisp aliased edges). Verified live e2e (Audi TT RS scan renders new angle/style).
+
+## 2026-06 — Per-card media toggle (garage + feed)
+- New reusable `CardMediaToggle` component (Sprite/Photo segmented pill) added to each vehicle card.
+- Garage (`Gallery.jsx`): removed hover-to-show-sprite; each card now has its own toggle (defaults to Sprite). Delete button is now always visible (mobile-friendly).
+- Feed (`FeedPage.jsx`): removed the global `MediaToggle`; each card toggles independently (defaults to Sprite).
+- `MediaToggle` retained (still used on Map page). Verified live on both pages.
+
+## 2026-06 — Toggle animation, map default, garage cutoff
+- Sprite/Photo toggle now cross-fades the image (`animate-in fade-in duration-300`, keyed on mode) on garage + feed cards.
+- Map page: removed the Sprite/Photo toggle; popups always show the sprite (fallback to photo). Deleted unused `MediaToggle.jsx`.
+- Garage cutoff fix: cards changed from `aspect-[4/3]` to `aspect-square` so square sprites fit without `object-cover` cropping. Verified live.
+- Follow-up: garage cards now fully match the feed — `aspect-video` image area + `lg:grid-cols-3` grid (dropped the 4-col layout). Resolves remaining perceived cutoff by making garage render identically to feed.
+
+## 2026-06 — Feed card flip
+- Feed cards now flip on click/tap (CSS 3D flip, no library). Front keeps sprite/photo + make/model/year/color and a "FLIP" hint; removed driver/date from front.
+- Back layout: driver name+icon top-left, date/time underneath, mini Leaflet map on the right, location coords underneath the map. When no location: a box with a pin + "No location available".
+- Mini map renders lazily only when a card is flipped (perf); `InvalidateSize` refreshes Leaflet after the flip. Verified live (located + no-location cases).
+
+## 2026-06 — Feed card back: place names + richer content
+- Added lazy client-side reverse geocoding (OpenStreetMap Nominatim, zoom=10 city-level) to show a friendly place name (e.g., "East Marlborough Township, PA") instead of raw coords; falls back to coords if geocoding fails.
+- Back now shows: larger circular driver avatar + "Spotted by [name]", date/time, the AI one-sentence vehicle description, mini map, and city-level place name. Verified live.
+- AI `description` prompt changed to a general make/model summary (typical characteristics/reputation), not the specific pictured vehicle. Applies to new scans only.
+
+## 2026-06 — Tap mini map -> Map page
+- Clicking/tapping a located feed card's mini map opens `/map?lat&lng&id` (click-capture overlay stops the flip).
+- MapPage reads focus params (`useSearchParams`): centers + zooms (15) on the scan and auto-opens that marker's popup via `markerRefs`. Verified live (MSC World America -> Longwood Gardens).
+
+## 2026-06 — Located flag on garage cards
+- Added the same "located"/"approx" MapPin flag (from feed) to garage cards, positioned bottom-right of the image so it doesn't collide with the delete button or Sprite/Photo toggle. Verified live.
+
+## 2026-06 — Profile editor
+- New Edit button on Profile page opens a `ProfileEditor` dialog (`/app/frontend/src/components/ProfileEditor.jsx`).
+- Avatar: 10 pre-made pixel-art avatars (`/frontend/public/avatars/av1..10.png`, themed like the app icon) + custom upload (downscaled to 256px, stored as base64 in user.picture).
+- Driver name: editable; on save propagates to all the user's scans via `update_many` on car_records (feed "Spotted by", etc.).
+- Bio: max 250 chars (Pydantic-validated, 422 on overflow) with live counter.
+- Dream car: dependent Make -> Model dropdowns from `/frontend/src/lib/carData.js`.
+- Garage/home location: generalized city search via Nominatim (city/state only, no exact address).
+- Backend: `PUT /api/profile` (update_profile) + `public_user` now returns bio/dream_car/home_location. Tested end-to-end (iteration_11.json, 10/10 frontend pass, backend verified by curl). No bugs.
+
+## 2026-06 — Profile v2 (email, avatars, public profiles)
+- Email change: editor has email + current-password fields (email accounts only). `PUT /api/profile` verifies bcrypt password (403 wrong, 409 taken, 400 for google accounts) against full user doc.
+- Avatars: regenerated 10 borderless pixel-art avatars; all avatar displays now circular & borderless (header, profile, editor, feed, map). Custom upload still supported.
+- Avatar propagation: added `user_picture` to CarRecord; set on /recognize; propagated to records on profile save; Feed/Map show driver avatar. Backfilled legacy records (linked user_id + user_picture by matching user_name -> users; 0 orphans remain).
+- Map cards: added "Spotted by" + small circular avatar (mirrors feed).
+- Public profiles: new `GET /api/users/{id}/public` + `/u/:userId` page (avatar, name, collected count, dream car, garage location [name only], badges as a ROW). Clicking a driver avatar/name on Feed or Map opens it. Frontend guards against missing user_id (no broken /u/undefined).
+- Profile page: "Garage Location:" label prefix.
+- Verified: backend via curl (email flow + public endpoint) + live (map->public profile, avatar propagation, spotted-by). iteration_12 flagged legacy user_id=None which is now fixed & re-verified live.
+
+## 2026-06 — Fixes: garage card location + feed flip overlays
+- Garage cards: removed the "Located" chip; located scans now show date/time above the reverse-geocoded location (city, region + pin) in the bottom-right.
+- Feed flip bug: the Sprite/Photo toggle and located chip persisted (mirrored) through the flip animation. Fixed by gating both on an `overlayVisible` state — hidden on flip start, restored only via `onTransitionEnd` when back on the front face. Verified by testing_agent (iteration_13, 100%, no mirrored flash, regressions pass). Added data-testid to CardMediaToggle wrapper.
+
+## 2026-06 — Vehicle info pages (Garage)
+- Clicking a garage card opens a full-screen overlay (`VehicleInfoOverlay.jsx`, rendered via React portal to document.body so it sits above the header).
+- Contents: full uncut image (object-contain) with Sprite/Photo toggle; chunky two-color make+model; year/range; AI spec chips (styled like scan stat cards); one-paragraph Wikipedia-style summary; 2-3 fun facts under "Garage Lore".
+- Backend: `POST /api/vehicle-info` (Gemini via existing LlmChat pattern, `generate_vehicle_info`) returns {specs[], summary, fun_facts[]} adapted to vehicle type; cached in `db.vehicle_info` by make|model (generate-once). Client also caches per make/model per session.
+- Carousel: infinite prev/next arrows + swipe + keyboard (←/→), Escape/X to close. Gallery cards get onOpen; toggle/delete stopPropagation.
+- Verified by testing_agent (iteration_14, 100%, all flows incl. wrap-around + portal hit-test). Backend curl-verified (Porsche 911 -> 7 specs).
+- Mobile fix: carousel arrows were vertically-centered (top-1/2) and overlapped the info content on narrow screens. Now responsive — bottom-left/right corners on mobile (bottom-5), vertically-centered sides on desktop (sm:top-1/2); content gets pb-28 on mobile. Verified by testing_agent (iteration_15, 100%, mobile + desktop).
+- Mobile arrows v2: user wanted them PINNED to the viewport bottom. Root cause: overlay's `backdrop-blur` created a containing block trapping `position:fixed` children (they scrolled with content). Fix: render the mobile nav as a SIBLING of the blurred overlay inside the same portal to document.body, so `fixed` anchors to the viewport. `pointer-events-none` on the row + `pointer-events-auto` on buttons keeps taps/scroll passing through the gap. Verified by testing_agent (iteration_16, 100%, Δy=0 after scroll; desktop unchanged).
+
+## 2026-06 — Backend refactor for maintainability
+- Split monolithic `backend/server.py` (931 lines) into a clean package layout:
+  - `core/`: `config.py` (env/constants), `db.py` (Mongo client), `deps.py` (`current_user`)
+  - `models/schemas.py`: all Pydantic request/response models
+  - `services/`: `ai.py` (recognize/sprite/vehicle-info + image helpers), `users.py` (pro/quota/public_user), `payments.py` (grant_pro/process_paid_session)
+  - `routes/`: `auth.py`, `scan.py`, `garage.py`, `profile.py`, `vehicle.py`, `community.py`, `payments.py` (each an APIRouter)
+  - `server.py` is now a 77-line bootstrap: app, CORS, router includes, startup indexes + demo seed, shutdown.
+- API surface unchanged (all `/api/*` paths identical). Verified via curl: root, badges(12), no-auth 401, login/me/profile/garage/feed. Existing pytest suite untouched and compatible.
+
+## 2026-06 — Routes feature (track & share drives)
+- New backend module `routes/trips.py` + `services/geo.py`:
+  - `POST /api/routes` (name, notes, points[], source live|manual|gpx, vehicle_id?, visibility public|unlisted, driven_at) — server computes haversine distance, attaches Open-Meteo weather at start (free, no key, 5-min cache), denormalizes owned vehicle.
+  - `GET /api/routes` (my routes), `GET /api/routes/feed` (public only), `GET /api/routes/{id}` (full, unlisted = link-only), `DELETE /api/routes/{id}` (owner only), `GET /api/weather`.
+  - Pydantic Literal validation on source/visibility (422 on bad values). New `db.routes` collection + indexes.
+- Frontend: nav "Routes" tab; `RoutesPage` (My Routes / Explore tabs + New Route chooser), `RouteRecordPage` (Live GPS watchPosition record / Manual map-draw / GPX import), `RouteSaveDialog`, `RouteDetailPage` (map, stats, weather, vehicle, driver, share link, delete). `RouteMap` (Leaflet polyline) + `routeUtils` (haversine, GPX parse, formatters, weather icons).
+- Note: browser background GPS tracking is not possible; Live mode records only while the app is foregrounded (documented in UI).
+- Verified: testing_agent iteration_18 — 17/17 backend pytest + all frontend flows pass, no regressions from the earlier server.py refactor.
+
+## 2026-06 — Garage scaling (server-side pagination, Option A)
+- `GET /api/garage?type=&sort=&skip=&limit=` now filters/sorts server-side and paginates (page size 24, max 50). Removes the old 500-record cap. `sort=make|type` uses case-insensitive collation; `type=Car` includes legacy records with missing vehicle_type.
+- New `GET /api/garage/type-counts` -> {total, counts{}} powers the filter chips accurately across the whole collection (declared before /garage/{id} so it isn't captured as a record id).
+- Frontend GaragePage: loads counts once, loads list per-page, reloads page 0 on filter/sort change, "Load more" (garage-load-more) appends. Delete refreshes counts.
+- Verified: backend curl (type-counts, pagination, case-insensitive make sort, Car filter, route ordering) + frontend screenshots (filter + sort). Load-more logic mirrors the already-tested Feed pattern.
+
+## 2026-06 — Search on Garage & Feed
+- Backend: `GET /api/garage?q=` and `GET /api/garage/type-counts?q=` + `GET /api/feed?q=` — case-insensitive regex match. Garage searches make/model/year/color/body_type; feed also matches user_name. Search combines with the garage type filter via $and; type-counts reflect the searched subset.
+- Frontend: debounced (350ms) search boxes on GaragePage (garage-search-input) and FeedPage (feed-search-input) with clear buttons; chips/counts update to the searched subset; grandTotal preserved for empty-garage detection. Added a request-id guard so a stale response can't overwrite a newer search.
+- Bug fix: AdSense async TagError ("adsbygoogle.push ... already have ads") on Feed — caused by AdSlot remounting when search reset items to null. Fixed by mounting AdSlot once above the results branch.
+- Verified: testing_agent iteration_19 — 24/24 backend pytest + all frontend search flows + AdSense regression (7 sequential searches, 0 errors/overlays). No regressions.
+
+## 2026-06 — Search now index-backed ($text)
+- Replaced the O(N) case-insensitive regex search with a MongoDB `$text` index on car_records (make, model, color, body_type, user_name), created in server.py startup (name record_text). Serves both Garage and Feed search.
+- Search uses quoted PHRASE queries ($search: '"<q>"') to keep all-terms-adjacent semantics and avoid $text's default OR-tokenization (which had matched a no-match hyphenated query on the global feed).
+- Behavior change: whole-word matching now (e.g. "porsche", "911", multi-word "911 gt3 rs" work; partial fragments like "porsch" no longer match). `year` dropped from search fields ($text indexes strings only; numeric years never matched the old regex either).
+- Verified: pytest tests/test_search_feature.py 24/24 pass; curl confirms porsche(7)/911(2)/"911 gt3 rs"(1)/panamera(5)/boeing(1)/audi(1), feed porsche(11).
+
+## 2026-06 — Search autocomplete
+- New shared SearchBox component with a suggestion dropdown + keyboard nav (Arrow/Enter/Escape), clear button, and suppress-after-pick. Used on Garage and Feed.
+- Backend: services/search.py suggest_terms + GET /api/garage/suggest & GET /api/feed/suggest — SUBSTRING (partial) match on make/model, returns distinct makes then 'make model' combos ranked by frequency (top 8). Bridges the whole-word $text gap: typing 'porsch' suggests 'Porsche', picking it runs the fast $text search.
+- Placeholders set to "Search make or model…" to match what suggestions cover; blurTimer cleanup on unmount; route-ordering guard comment added.
+- Verified: testing_agent iteration_20 — 48/48 backend pytest (new test_suggest_feature.py + prior search tests) + all frontend autocomplete/keyboard/clear/feed/AdSense flows. Zero bugs.
+
+## 2026-06 — Optional notes on scans
+- Added an optional `notes` field to car_records + `PUT /api/garage/{id}/notes` (owner-only, max 1000 chars, blank clears to null).
+- Frontend: new "My Notes" section in the Garage VehicleInfoOverlay, rendered below Garage Lore (fun facts). Editable textarea with char counter + Save (disabled unless changed); shows toast on save; parent garage items update so notes persist across carousel navigation/reopen.
+- Verified: curl (set/persist/clear/404) + screenshots (renders below fun facts, save → "Notes saved" toast, button disables). Demo test note cleaned up.
+
+## 2026-06 — Mark vehicles as "Owned"
+- Backend: added `owned` bool to car_records. POST /api/garage/{id}/collect accepts optional {owned} (backward compatible). New PUT /api/garage/{id}/owned toggle (owner-only). GET /api/users/{id}/public now returns owned_vehicles (collected+owned+sprite, newest 60, sprite_image $nin [None,'']).
+- Frontend: "I own this vehicle" toggle in scan ResultView (sent on collect); "OWNED" chip on garage cards (Gallery); owned toggle in the garage info overlay; public profile "OWNED RIDES" section with small sprite thumbnails.
+- Public profile sprites: new lib/spriteBg.js removes the baked-in solid dark background via an edge flood-fill (preserves dark vehicle bodies) → sprites render transparent with no card, just vehicle + name.
+- Verified: testing_agent iteration_21 (17/17 backend owned tests + all frontend flows, 0 bugs) + screenshots of the transparent OWNED RIDES row across varied sprites (red/white/black/green).
+
+## 2026-06 — Owned chip + flood-fill fixes
+- Moved the garage "OWNED" chip out of the image into the card footer's bottom-right (stacked above location when present) so it no longer clutters the sprite/photo.
+- Fixed public-profile sprite background removal eating dark car bodies: lowered flood-fill tolerance 46→34 in lib/spriteBg.js. Verified on black Panamera (body preserved) plus red/white/green sprites (bg fully removed) via magenta-composite inspection.
+
+## 2026-06 — Sprite background: matte-fringe fix
+- The tolerance-34 flood fill left a grey anti-aliased halo around each sprite on the public profile. Added a hysteresis pass to lib/spriteBg.js: after the safe flood (tol 34), erode up to 2px into pixels still near the bg color (tolHigh 90). Removes the fringe without eroding the (differently colored) car body. Verified on red/white/black/green sprites — halo gone, black Panamera body intact.
+
+## 2026-06 — Reverted sprite background removal
+- Per user request, removed the client-side sprite background-removal feature (deleted lib/spriteBg.js). Public profile "OWNED RIDES" sprites now render in their card-cozy frames with original backgrounds, as before. Rest of the Owned feature unchanged.
+
+## 2026-06 — Additional AdSense placements
+- Injected AdSlot units: Feed (top/mid/end), Garage (mid interleaved after first half when >6 items, end), Scan/Map/Routes (bottom).
+- Fixed missing `AdSlot` import in pages/RoutesPage.jsx (would crash the Routes page).
+- Verified via authenticated screenshots: all slots render, no adsbygoogle TagError in console. Ads hidden for Pro users.
+
+## 2026-06 — Unified Filter & Sort menus
+- New reusable `FilterSortMenu` popover (components/FilterSortMenu.jsx) with an active-filter count badge.
+- Garage: removed the vehicle-type pills and standalone sort dropdown; replaced with the unified menu (type + sort).
+- Feed: added the menu (vehicle type + sort). Backend `/api/feed` now accepts `type` & `sort`; added `/api/feed/type-counts`.
+- Routes: added a routes-specific menu — "Recorded via" (all/live/manual/gpx) + sort (newest/oldest/longest/shortest). Backend `/api/routes` and `/api/routes/feed` now accept `sort` & `source`.
+- Verified: curl (feed type-counts/filter/sort, routes sort/source) + screenshots (Boat filter → 2 cards, active badge, all popovers render).
+
+## 2026-06 — Reset filters link
+- FilterSortMenu now shows a "Reset filters" link (top of popover) whenever any section differs from its default; clicking resets all sections to defaults. Sections pass `defaultId` (type/source="all", sort="newest"). Applied on Garage, Feed, Routes. Verified via screenshots.
+
+## 2026-06 — Vehicle-sprite background pattern
+- Replaced the radial-gradient dot background texture (body::before) with a tiled SVG data-URI of chunky 16-bit vehicle silhouettes (car, truck, motorcycle, plane, boat), small enough to read as an allover pattern. Kept the original subtle tinting: foreground-tone + coral primary-tone sprites at ~5-7% alpha; separate light/dark tiles. 260x180 repeating tile. Applies app-wide. Verified both themes via screenshot.
+
+## 2026-06 — Background: legible line-art sprites + parallax
+- Replaced the chunky pixel silhouettes with crisp Lucide line-art vehicle icons (car, truck, bike, plane, sailboat) for much better legibility; kept subtle foreground + coral-primary tinting, separate light/dark tiles, 260x180 repeat.
+- Added gentle scroll parallax: App.js scroll listener sets --bg-shift = -scrollY*0.15 (rAF-throttled); body::before uses background-position: 0 var(--bg-shift). Verified: shift updates 0 -> -180px on scroll; both themes render.
+
+## 2026-06 — Background grid + subtler tint
+- Rearranged the vehicle-sprite background into a regular 3x3 grid (60px cells, 180px repeating tile) with an alternating foreground/coral checkerboard tint (mirrors the old two-layer dot spacing).
+- Reduced icon alpha to ~0.045-0.055 to minimize interference with foreground text. Parallax drift retained. Verified both themes.
+
+## 2026-06 — Non-vehicle rejection rules
+- Tightened recognize_car AI prompt with an eligibility rule: a subject qualifies only if a person can ride/board it AND it has multiple moving parts. Bicycles/scooters/surreys/skateboards/golf carts etc. -> classified (Other if no specific type). Push mowers, skis, snowboards, sleds, hand tools, appliances -> rejected (vehicle_type="None", no sprite, not collectible).
+- Verified live: skateboard -> Other (sprite made); push mower -> None; skis -> None.
+
+## 2026-06 — Friendly non-vehicle rejection UI
+- Scan toast for rejected items now reads "That's not something you can ride!" with description "Try a car, bike, boat, plane, or other vehicle with moving parts."
+- ResultView unknown-state redesigned: eyebrow "not a rideable vehicle", heading "Hmm, can't add that one", plus an explanatory line; sprite placeholder text updated. Collect is still disabled for rejected scans.
+
+## 2026-06 — Contextual rejection nudge
+- recognize_car now returns a "hint" field: on rejection, a short playful sentence naming what was seen and suggesting a related rideable (e.g. horse -> carriage/surrey). Added hint to CarRecord schema; scan.py stores it only for rejected scans.
+- ResultView rejection message and Scan toast now show the AI hint when present (fallback to generic copy). Verified live: horse -> None + hint "That's a horse — try a horse-drawn carriage or a surrey instead!".
+
+## 2026-06 — Settings page
+- New Settings page (/settings) + SettingsContext (localStorage): theme (light/dark), reduced motion (a11y), default card view (sprite/photo), default scan location precision (exact/approx), distance units (km/mi).
+- Nav: Settings added as last item (rightmost horizontal / bottom vertical); removed the header light/dark toggle.
+- Wired prefs: Gallery & FeedCard initial media, ScanPage precision init, routeUtils.formatDistance units; reduced-motion adds html.reduce-motion class (disables parallax + minimizes animations), reset immediately on toggle.
+- Tested by testing agent (iteration_22): 100% frontend pass after fixing a missing useSettings import in FeedPage.jsx.
+
+## 2026-06 — Settings sync + temp units + delete account
+- Settings now sync to the account (server-side): added `preferences` on user doc, `PUT /api/settings`, and `/auth/me`/login/register return preferences. SettingsProvider moved inside AuthProvider; hydrates from server on login (server wins), still localStorage-backed for logged-out/offline. Theme also synced (ThemeContext exposes setTheme; SettingsContext.setThemeSynced persists it).
+- Temperature units (C/F): new tempUnit pref + formatTemp() in routeUtils reading pg-temp-unit; RouteDetailPage weather uses it. Distance + Temperature combined into one "Units" card in Settings.
+- Delete account: DELETE /api/account purges car_records, routes, scan_events, user_sessions, payment_transactions, login_attempts (by email), and the user doc, then clears the session cookie. Settings page has a danger section + confirmation dialog; on confirm clears user and routes to /login. Verified via curl (register temp user -> PUT settings -> me returns prefs -> DELETE -> me 401 + login 401).
+
+## 2026-06 — Export my data
+- GET /api/account/export now returns a ZIP (data.json with metadata + scans/ folder of separate photo - GET /api/account/export returns full JSON dump (account + all scans incl. photos/sprites + all routes + counts). Settings page "Export my data" row downloads it as pixelgarage-export-<date>.json client-side. Verified: 200, ~9.4MB for 12 scans, fast. (Fixed a transient profile.py corruption during edit.) sprite image files; each scan has a "files" map). Settings "Export my data" downloads pixelgarage-export-<date>.zip. Verified: 200 application/zip, 7MB / 23 entries for 12 scans.
+
+## 2026-06 — Badge Vault overlay + mystery badges
+- Removed the inline Badge Vault from the profile page; it now opens as an overlay (BadgeVault.jsx Dialog) when the "Badges" stat tile is clicked/tapped.
+- Overlay sorts earned badges first (full detail); unearned badges render as mystery cards (dashed blank shape + "?", "?????", no name/description) to spark discovery. Public profile badge display unchanged (uses its own markup, earned-only).
+
+## 2026-06 — Badge unlock celebration
+- Added canvas-confetti. On collect, if new_badges returned: fire a two-sided confetti burst (skipped under reduced-motion) + a celebratory toast featuring the badge name(s) — single: "Badge unlocked: {name}!"; multiple: "N badges unlocked!" with names in the description.
+- New badge ids stored in localStorage (lib/badges.js); Profile "Badges" tile shows an "N new" indicator, cleared when the vault overlay opens. Verified indicator + clear e2e via injected localStorage.
+
+## 2026-06 — Routes across Feed, Map & Garage
+- Backend: /routes & /routes/feed now return a downsampled `path` (<=50 pts); new GET /map/routes returns public routes (start pin + path + driver info).
+- Route page is now recording-only (live / draw / GPX option cards); removed Explore + My Routes tabs and filter menu.
+- New components: RoutePreview (SVG minimap), RouteFlipCard (flip: preview→details+Driven by+View route), RoutesGrid (self-contained fetch+filter+paginate), CategoryToggle.
+- Feed & Garage: Vehicles/Routes toggle; per-category filter/sort (vehicles: type+sort; routes: source+sort). Feed routes = public (with driver); Garage routes = the user's own.
+- Map: public routes as teal square pins (vs coral scan dots) + Scan/Route legend; route popup shows minimap, name, distance/duration, date/time, and "Driven by" driver + avatar.
+- Tested (iteration_23): 100% backend (24/24) + 100% frontend, no bugs. Vehicle regressions intact ("Spotted by" kept for scans).
+
+## Garage collage share — "No background" option (2026-06)
+- Added a background on/off option to the "Share your garage" collage (parity with the single-sprite share). `ShareGarageDialog.jsx`: new `share-garage-nobg-toggle` pill (only shown when at least one shareable vehicle has a `sprite_transparent` cutout); picker thumbnails reflect the toggle; toggling clears any minted link so a fresh collage is generated. `POST /garage/share-collage` now takes `no_bg`.
+- Backend (`routes/share.py`): `GarageShareRequest.no_bg`; persists `garage_share_no_bg` on the user; `_collage_src(rec,no_bg)` picks `sprite_transparent` when off (falls back to composited if a record has no cutout). `GET /garage-share/{id}` returns `no_bg` + the chosen sprite src; `GET /gs/{id}/collage.png` OG image uses the same source. `GET /garage/shareable` now also returns `sprite_transparent` for the picker preview.
+- Verified via curl (demo account): no_bg=true → transparent sprite (len 909382), no_bg=false → composited (len 1604070); collage.png renders 200 in both modes. Showcase sprite re-render remains PAUSED per user. Demo test collage cleaned up. UI toggle NOT self-verified (user will test).
+
+## BG toggle consistency + stable sprite framing (2026-06)
+- Fixed 3 items: (1) Garage collage share BG pill was inverted — now highlights primary when background is ON ("With background") and greys when OFF, matching the garage-overlay/feed toggles. (2) Scan-results "Hide/Show background" button had no toggle color — converted to the same primary-fill pill (`result-bg-toggle`), showing "Background"/"No Background". (3) Removing the background no longer resizes the sprite window.
+- Root cause of #3: `sprite_transparent` was the tight autocropped rembg cutout (arbitrary aspect), while `sprite_image` is a 1024² composited canvas. `services/sprites.py`: added `_place_cutout` + `frame_cutout`; `finalize_sprite` now stores the transparent sprite framed on a 1024² canvas at the same scale/position as the composite. Migrated all existing records via `backend/reframe_transparent.py` (idempotent; scanned=77 updated=77). Verified both sprites are 1024×1024 and the vehicle sits in the identical frame on toggle (screenshot).
+
+## Share-snap wordmark font match (2026-06)
+- Fixed the Polaroid "share snap" PixelGarage wordmark rendering thinner than the header. Root cause: `_brand_font` in `routes/share.py` called `set_variation_by_axes([100, weight])`, but the Fredoka variable font axes are ordered [Weight, Width] — so 100 landed in Weight (clamped to 300/thin) and the intended weight landed in Width. Corrected to `set_variation_by_axes([weight, 100])` and bumped the wordmark call to `_brand_font(38, 700)` to match the header's Fredoka `font-bold` (700).
+- Verified: font-render comparison (300/600/700) confirms 700 is properly bold; backend import + Polaroid endpoint 200. User to confirm on their share snap.
+
+## Admin Users tab — stats grid, Founder-only pill, profile links (2026-06)
+- Combined the "Founder"/"Owner" pills into a single "Founder" pill (founder reserved for bootstrap admin only via services/users.py user_is_founder). No "Owner" pill remains anywhere in the Users list.
+- Added a user-statistics summary grid to the Admin > Users tab backed by GET /api/admin/user-stats: {total_users, active_7d, active_30d, new_7d, new_30d, admins, pro, guests_online}. Active counts intersect active sessions with existing real (non-guest) user IDs so orphaned sessions can't inflate the number beyond total_users.
+- User avatars and driver names in the Users list are now clickable and navigate to the public profile (/u/:userId).
+- Authorization: /api/admin/user-stats returns 401 (unauthenticated), 403 (non-admin), 200 (admin) — verified.
+- Verified: testing agent iter79 — backend 100% (new tests/test_admin_users_and_stats.py, 9 pass), frontend 100% (stats grid renders, single Founder pill, avatar+name -> /u/:userId). No bugs.
+- Cleanup done: reverted the temporary demo-account admin elevation used for testing; purged all 80 stale guest/demo accounts + sessions; removed throwaway test_*@pixelgarage.io accounts. DB now holds exactly 2 real users (demo + founder/bootstrap admin) and 0 guests.
+
+## Admin Users stats — sparklines + Supporters tile (2026-06)
+- GET /api/admin/user-stats now returns a 14-day `trend` {days, signups, active, registered} and a `supporters` count (users with supporter_until in the future).
+- AdminPage.jsx: new SVG `Sparkline` component; StatCard accepts an optional `trend`. Sparklines added to Registered (cumulative), Active·7d (daily distinct actives) and New·30d (daily signups). Added a "Supporters" tile (Heart) and a "Guests online" tile; grid relaid to lg:grid-cols-4 (8 tiles). testids: admin-stat-supporters, admin-stat-guests, admin-stat-{registered|active-7d|new-30d}-spark.
+- Verified: backend curl returns trend arrays + supporters; screenshot confirms sparklines render on the 3 tiles + Supporters tile shows. Temporary demo admin elevation reverted after; DB clean (2 real users, 0 guests).
+
+## Admin stats — clickable segment filters (2026-06)
+- Admins / Pro / Supporters stat tiles are now clickable to filter the Users list to that segment (toggle off / Registered tile / Clear-filter button resets to all). Active tile shows a primary ring.
+- Backend GET /admin/users accepts `segment` (all|admins|pro|supporters); role segments fetch the full set then filter on computed flags (is_admin/is_pro/is_supporter). Added is_supporter to the user row.
+- Verified: curl (admins/pro return both seed admins, supporters empty) + screenshot (active ring + "Filtered to Admins" indicator + Clear filter). testids: admin-segment-active, admin-segment-clear. Temp demo admin reverted; DB clean.
+
+## Fix — non-canonical vehicle_type ("SUV") normalization (2026-06)
+- Root cause: the app supports exactly 15 canonical vehicle types (Car, Motorcycle, Scooter, Bicycle, Truck, Van, Bus, Utility, Tractor, Recreation, Boat, Airplane, Helicopter, Train, Other). The recognition model occasionally ignored the enum and returned a body-style/synonym (e.g. "SUV", "Crossover", "Pickup", "Sedan"), and scan.py stored it verbatim — creating orphan categories that don't match the Garage/Community type filters, Profile breakdown, or badge counting.
+- Fix: new services/vehicle_types.py `normalize_vehicle_type()` (canonical set + synonym/body-style map, unknown-vehicle fallback -> "Other"); wired into routes/scan.py so the recognized vehicle_type is coerced onto the canonical set before persisting (body_type still keeps the specific style e.g. "SUV"). Strengthened the ai.py recognition prompt to explicitly classify SUVs/crossovers/sedans/coupes as "Car" and put the body style in body_type.
+- Verified: unit checks (SUV/Crossover/Sedan->Car, Pickup->Truck, Yacht->Boat, Jet->Airplane, Golf Cart/Snowmobile->Recreation, unknown->Other), backend imports OK. No DB migration needed (car_records currently empty).
+
+## Body Type on scan results + vehicle overlay (2026-06)
+- Scan results (ResultView) already showed a "Body Type" stat tile — unchanged.
+- VehicleInfoOverlay: reverted the added body_type display. It briefly lived on the meta line, then as a dedicated spec tile, but that duplicated the AI-generated "Body Style" spec tile already shown in the grid. Final state: overlay keeps only the existing AI "Body Style" tile (no custom body_type tile). Scan results (ResultView) still shows its own "Body Type" stat tile — unchanged.
+- Verified via screenshot with a temp seeded Jeep Grand Cherokee (body_type "SUV"); temp record removed after.
+
+## Sprite glass — reverted opaque-window safeguard (2026-06)
+- The sprite prompt (services/ai.py generate_sprite) forced ALL glass to render as OPAQUE tinted panels. That was a legacy safeguard for the OLD chroma-key background removal, where see-through windows let the studio background show through and got punched into transparent holes.
+- The current flow uses rembg neural segmentation (BiRefNet), which keeps the whole vehicle as one connected subject regardless of window transparency — so see-through glass no longer risks holes. Relaxed the clause to render realistic stylized see-through glass (tinted, reflective, subtle interior/sky hint) instead of flat opaque panels, while still forbidding the plain studio background from showing through (to keep cutouts clean).
+- Prompt-only change; ai.py imports OK. NOT visually verified — requires a live sprite generation (Universal Key credits) to confirm the look.
+
+## Photo-based values authoritative in overlay + trim/generation-aware encyclopedia (2026-06)
+- User report: info on the scan-results tiles vs the vehicle info overlay could disagree. Root cause: scan-results tiles come from the photo RECOGNITION record; the overlay spec grid came from a separate generic /vehicle-info encyclopedia call keyed only on make/model/year. Overlapping fields (Body style, generation, year_range) diverged.
+- Fix (overlay = photo authoritative): VehicleInfoOverlay now renders the recognized body_type as the single "Body Style" tile (data-testid info-body-style), strips any encyclopedia "body style"/"body type" spec, and the info-generation chip prefers the recognized generation/year_range over the encyclopedia's.
+- Fix (encyclopedia relevance): POST /api/vehicle-info now accepts trim, generation, year_range; generate_vehicle_info targets that specific generation/trim in its prompt (and no longer requests a generic Body style spec); cache is now trim- AND generation-aware (key mm|range|gen|trim; year-window fallback only when generation unknown). Frontend sends trim/generation/year_range and keys its in-memory cache on them.
+- Verified: testing agent iter80 — backend 100% (5/5, tests/test_vehicle_info_trim_gen.py: new fields accepted, trim/gen produce distinct cache entries, same params hit cache), frontend 100% (Body Style tile shows recognized "Coupe", info-generation shows "S550 · 2015-2023", no duplicate tile, encyclopedia specs/summary still load). Added a small hardening (drop year-window from cache query when generation known). QA seed + ford|mustang test cache cleaned up. Note: an uncollected founder test-scan record was removed during testing (no user-facing impact — uncollected recognitions never enter the garage/feed).
+
+## Overlay specs caption — photo vs generation-typical (2026-06)
+- Added an italic caption below the VehicleInfoOverlay spec grid (data-testid info-specs-caption): "Reference figures typical for the {generation} generation — Body Style is read from your photo." (falls back to "this model" when no generation). Shown only once the encyclopedia specs load, so users clearly see which values are photo-specific (Body Style) vs generation-general reference figures.
+- Verified via screenshot (Ford Mustang GT / S550): caption renders, Body Style tile shows recognized "Coupe" first, no duplicate body-style spec, encyclopedia summary is generation-specific. QA seed + cache cleaned up.
+
+## Photo-specific tile — camera icon + theme-aware accent (2026-06)
+- VehicleInfoOverlay Spec tile gained optional `Icon` + `accent` props. The recognized "Body Style" tile now shows a lucide Camera icon top-right (data-testid info-body-style-icon) plus an accent: thicker left border (border-l-4 border-primary) and a ring (ring-2 ring-primary/25), marking it as read-from-your-photo vs the generation-typical reference tiles.
+- Accent is THEME-AWARE: uses Tailwind primary tokens (border-primary/ring-primary/text-primary → hsl(var(--primary))), so it recolors across all 10 themes; nothing hardcoded.
+- Verified via screenshot (default theme): camera icon + gold ring/left-border on the Body Style tile, distinct from neighbors. Removed the temporary /public/icon-preview.html mockup and cleaned up QA seed + cache.
+
+## Web Push Notifications (PWA) — Feature F (2026-06)
+- Self-hosted VAPID web push (no external provider). VAPID keys in backend/.env (VAPID_PUBLIC_KEY/PRIVATE_KEY/SUBJECT); pywebpush 2.3.0.
+- Backend: services/push.py (send_push_to_user, fire_push fire-and-forget, 404/410 subscription cleanup); routes/push.py (GET /push/vapid-public-key, POST /push/subscribe, POST /push/unsubscribe, GET /push/status, POST /push/test). push_subscriptions collection + unique (user_id,endpoint) index.
+- Delivery layer on notify(): fire_push() called inside services/notifications.notify() AND the rolling reaction/event-interest inserts, so ALL existing notification types (badge/quest/streak/spotlight/pro/digest/leaderboard/reaction/event) also push when the tab is closed. Respects existing notifPrefs (notify() already gates).
+- Frontend: public/sw.js (push + notificationclick handlers), lib/push.js (register SW, subscribe/unsubscribe, permission), components/PushToggle.jsx (device-level toggle in Settings > Notifications, denied/unsupported states). SW registered on login via NotificationBell.
+- Verified: testing agent iter81, 12/12 backend + frontend. NOTE: real browser push DELIVERY can't be automated (needs real permission grant); API contract + graceful failure + toggle rendering all verified.
+
+## Per-vehicle Rarity Score — Feature C (2026-06)
+- Rarity tier per vehicle relative to community make+model counts (rarer = fewer) + marque boost (exotic +38, German/JDM +10, EV +8, livery +6). Tiers: Common/Uncommon/Rare/Epic/Legendary.
+- Backend: services/rarity.py (compute_rarity); routes/community.py — spotlight-flags now returns a 'rarity' object per id, new GET /community/rarity-lookup?make=&model=&vehicle_type=&livery= (single, used on scan reveal), _mm_counts helper (community make+model counts via $toLower aggregation).
+- Frontend: lib/rarity.js (tier config, semantic fixed colors like medals), components/RarityBadge.jsx. Rendered on Gallery card image (gallery-rarity-<id>), VehicleInfoOverlay (info-rarity-badge, with blurb), and ResultView scan reveal (result-rarity-badge, fetches rarity-lookup). GaragePage already batch-fetches spotlight-flags → rarity flows through the existing spotlight map (no new fetch).
+- Verified: testing agent iter81 — Ferrari 488 → Legendary, 6× Honda Civic → common-ish.
+
+## Weekly Community Challenge — Feature G (2026-06)
+- One shared, rotating community goal per ISO week (deterministic by week number, 10-challenge catalogue in services/challenge.py). Scan challenges (marque/type/color) and route challenges (count/distance/tag). Communal complement to Daily Quests.
+- Backend: services/challenge.py (active_challenge, challenge_progress with community total, personal 'me' contribution, top-5 contributors, percent, completed, ends_at); GET /community/challenge (readable by real users AND guests). Week bounds = Monday 00:00 UTC.
+- Frontend: components/WeeklyChallenge.jsx (progress bar, countdown, your-contribution pill, contributor avatars, completed state). Rendered on HomePage (below Daily Quests) and FeedPage Discover view (above Community Pulse).
+- Verified: testing agent iter81 — endpoint shape, guest-readable, contributor/total/me aggregation, UI renders on Home + Discover.
+
+## Follow/Following system + Rarity badges + Epic/Legendary reveal (2026-06)
+- FOLLOW (one-way, Twitter-style, no approval): follows collection (unique follower_id+following_id). routes/social.py: POST /users/{id}/follow (self-follow 400, guest/missing 404, notify_follow on new), POST /users/{id}/unfollow (idempotent), GET /users/{id}/followers, GET /users/{id}/following (hydrated: name/picture/is_following/is_me). public_profile now returns followers_count, following_count, is_following (viewer-aware).
+- FEED "Following" filter: GET /feed?following=true and GET /routes/feed?following=true restrict to user_ids the viewer follows (short-circuit [] when following nobody). FeedPage 'Following' toggle (data-testid feed-following-toggle) for real users, wired to vehicles feed + RoutesGrid (following prop).
+- Follow notification: services/notifications.notify_follow (type 'follow', UserPlus icon, link /u/{followerId}); flows through notify() -> also web push. PREF_KEY['follow']='follows' (default on); Settings 'New followers' category. NotificationBell 'Followers' filter chip + UserPlus icon.
+- Frontend PublicProfilePage: Follow/Following button (optimistic, guest nudge), Followers/Following count chips opening a FollowList dialog (aria-describedby added).
+- RARITY BADGES (4): rarity_legendary_1 'First Legend', rarity_legendary_3 'Rarity Royalty', rarity_epic_5 'Epic Collector', rarity_only_one 'Treasure Hunter'. badges.py _rarity_badges + evaluate_badges rarities arg; gamification._record_rarities computes per-record rarity from community counts and passes to evaluate_badges (recomputed on collect/delete/route change). Added Gem icon to BadgeCard.
+- EPIC/LEGENDARY SCAN REVEAL: ResultView fetches /community/rarity-lookup and fires celebrate() confetti + toast.success only when tier is epic/legendary.
+- Verified: testing agent iter82 — 19/19 backend, 100% frontend, 0 bugs, all seeded data + demo badges cleaned/restored. Regression pack: /app/backend/tests/test_follow_rarity_badges.py (run without xdist).
+
+## Driver XP + Level system & Badge progress bars (2026-06)
+- XP/LEVELS (deterministic, recompute-from-state like badges — idempotent, abuse-proof): services/leveling.py (compute_xp, level_from_xp = floor(sqrt(xp/50)) min 1, level_info, title_for, TIER_XP, RARITY_XP). XP sources: +20/collected vehicle, +15/distinct make, rarity bonus (+10 rare/+25 epic/+50 legendary), routes (+15 +1/km cap +30), +25/quest, +30/event host, +15/checkin, badge XP by tier. Titles: Rookie(1-4)/Enthusiast(5-9)/Collector(10-14)/Veteran(15-19)/Ace(20-29)/Legend(30+).
+- apply_badges now also computes+stores xp/level, returns 3-tuple (earned, new_badges, level_up), and fires notify_level_up (type 'level', web push) ONLY when level increases AND xp was already initialized (had_xp guard prevents backfill spam). Updated all call sites (garage/trips/events).
+- One-time XP backfill for existing users in GET /profile (uses data already fetched). /profile returns 'level' object; collect + route responses return 'level_up'; public_profile returns 'level'.
+- BADGE PROGRESS BARS: badges.py badge_progress + _badge_metrics + _PROGRESS_SPECS (32 count-based badges -> {current,target}). /profile badges each carry 'progress'. BadgeCard reveals in-progress locked badges (name + bar, data-testid badge-progress-<id>) instead of the '?????' mystery card; untouched badges stay mystery.
+- Frontend: components/LevelProgress.jsx (level ring + title + XP bar, on ProfilePage), lib/badges.js announceLevelUp (confetti + toast) wired into ScanPage collect + RouteSaveDialog; PublicProfilePage public-level-pill; NotificationBell TrendingUp icon for 'level'.
+- Verified: testing agent iter83 — 11/11 backend, 100% frontend, 0 bugs; deterministic XP confirmed stable across recomputes; demo baseline restored. Regression pack: /app/backend/tests/test_xp_levels_progress.py (run serially -n 0).
+
+## Cozy-retro polish — Sound FX + retro loaders + mascot empty states (2026-06)
+- SOUND (A): frontend/src/lib/sfx.js — Web Audio API chiptune engine (no asset files). setSfxEnabled/isSfxEnabled/playSfx/initSfxUnlock. AudioContext resumes on first user gesture. SFX: click/toggle/scan/collect/xp/quest/badge/levelup/react/error. SettingsContext DEFAULTS.sound=true (ON by default), pg-sound localStorage key, server-persist for real users. Settings 'Sound effects' Row + Switch (data-testid=setting-sound). Wired into ScanPage (scan/collect), ReactionBar (react), lib/badges.js (badge/levelup). Click SFX RESTRICTED to primary/major action buttons only (submit, .bg-primary, or opt-in .sfx-click) — not every tap.
+- LOADERS (E): components/RetroLoader.jsx (bouncing pixel Car + blinking LOADING, data-testid=retro-loader, role=status, reduced-motion aware via CSS). Replaced spinners in ProcessingOverlay (hero scan, retro-bounce Car + Recognizing + striped progress bar), Garage, Profile, ProfileStandings, Map, RoutesGrid, DailyQuests, WeeklyChallenge, ProtectedRoute, CommunityPanel (Pulse/boards/preview dialog). Submit-button spinners intentionally left standard.
+- EMPTY STATES (D): components/EmptyState.jsx uses /mascot-car.png (FACELESS pixel-art hatchback, transparent PNG via rembg). Used in Garage + Routes empty states. Guest garage keeps its bespoke Warehouse card by design.
+- CSS: retro-bounce / retro-loader-slide / retro-dots keyframes in index.css with prefers-reduced-motion opt-outs.
+- Verified: testing agent iter84 (86% — found /profile crash: RetroLoader used but not imported) → fixed import → iter85 retest 100%, /profile loads clean in both demo + logged-in modes, sound toggle default-ON + persistence PASS, mascot image valid faceless PNG, retro loaders render (no blank UI), demo browsing OK.
+
+## Navigation IA refactor — Home replaces Routes + route launcher relocated (2026-06)
+- NAV: lib/nav.js CORE_LINKS is now Home · Map · Scan(center) · Community · Garage (removed top-level Routes, added Home). Keeps mobile bottom bar balanced 2·center·2 and gives Home a real nav entry (was logo-only). Shared by Layout desktop nav + BottomTabBar.
+- ROUTE CREATION relocated into Garage → Routes tab: new components/NewRouteButton.jsx (primary 'New route' button [data-testid=new-route-btn] → ResponsiveModal [data-testid=new-route-dialog] with 3 options: new-route-live/manual/gpx + hidden gpx-file-input). autoOpen prop opens it once (ref-guarded) when ?new=1. Guests are gated (button hidden; entry shows signup nudge via goSignup). GaragePage renders it when category==='routes' && !guest.
+- App.js: /routes now <Navigate to='/garage?tab=routes' replace/>; /routes/new (RouteRecordPage) + /routes/:id unchanged. Deleted pages/RoutesPage.jsx (launcher relocated).
+- HOME (HomePage.jsx): Daily Quests moved ABOVE the action tiles. Tiles now 3-up (sm:grid-cols-2 lg:grid-cols-3): Scan a ride, Track a route (→ /garage?tab=routes&new=1 auto-opens new-route dialog), Host an event ([data-testid=home-host-event-card] → /feed?view=events&host=1).
+- HOST EVENT: EventsPanel gained autoHost prop (opens host form once via ref guard); FeedPage passes autoHost={?host===1}. Community Events 'Host an event' button unchanged.
+- Verified: testing agent iter87 — 11/11 acceptance criteria PASS on desktop (1920) + mobile (390, bottom bar balance confirmed), logged-in + guest; 0 console errors.
+- DEFERRED (design_guidelines.json backlog, not yet done): standardize ALL empty states on <EmptyState> variants (locked/filtered), <PageHeader> component w/ 1-line subtitle, demo-mode nudge consolidation, Community tab flattening (Vehicles/Routes into toolbar), CountBadge contrast, AdSlot height constraints.
+
+## UI standardization pass — P0/P1/P2 from design review (2026-06)
+- P1 PageHeader: new components/PageHeader.jsx (icon chip + H1 + single ≤80-char subtitle + optional action). Applied to Community(FeedPage, testid community-header), Map(map-header), Garage(garage-header, Share btn as action). Long multi-line descriptions removed.
+- P1 EmptyState: rewrote components/EmptyState.jsx → chunky card-cozy wrapper + mascot, variants: default / locked (mascot + lock badge) / filtered (compact mascot). Applied: Garage guest empty (locked, garage-empty) + filtered (garage-filter-empty); Community feed-empty + feed-search-empty; Map map-empty (filtered, compact overlay card); RoutesGrid routes-empty (filtered when searching).
+- P0 nudge consolidation: new context/SignupPromptContext.jsx → useSignupPrompt().promptSignup(msg) shows ONE reusable signup interception modal (signup-prompt-modal, mascot + Create free account + Keep exploring). Provider wired in App.js. Replaced scattered toasts/inline nudges: Layout guestIntercept + dropdown Profile/Settings, NewRouteButton guest, EventsPanel host guest, Garage guest empty CTA, Feed empty guest CTA. Removed the inline dashed community-sample-flag nudge (top demo-banner is now the only persistent guest prompt). NewRouteButton mounted for guests too so guest route-create entries (incl. /garage?tab=routes&new=1 autoOpen) fire the modal.
+- P2 CountBadge: CategoryToggle count pills now have 2px border + higher-contrast bg + text-xs VT323.
+- P2 AdSlot: ins capped at maxHeight 280; ad-feed-top only renders when feed has items (never above the empty-state CTA).
+- Verified: testing agent iter88 (10/11) → fixed guest new-route modal → iter89 100% (4/4). Desktop 1440 + mobile 390, guest + logged-in, 0 console errors.
+
+## Copy / naming consistency pass — review findings A–E (2026-06)
+- A (stale text): RouteRecordPage + RouteDetailPage back link 'Back to Routes' → 'Back to routes' (no top-level Routes page exists post-refactor).
+- B (header standardization): migrated ScanPage, SettingsPage, SupportPage, ProPage to the shared <PageHeader> (icon + H1 + single-line subtitle). Support keeps the email contact link (support-contact-email) just beneath. Pro gained a subtitle 'Unlimited scans, no ads, and members-only perks.'
+- C (page names): Garage page title 'My Garage' → 'Garage' (matches nav + other plain-noun titles).
+- D (action verbs): NewRouteButton dialog title 'Add a route' → 'New route' (matches the trigger button). Home tile CTAs made parallel: 'Start scanning' / 'Start a route' / 'Start planning' (event CTA no longer duplicates its title).
+- E (vocabulary): kept the intentional layered vocabulary (vehicle = canonical noun, sprite = pixel-art form, ride = casual flavor, catch/caught = gamified) — no mass rename.
+- Verified: testing agent iter90 — 8/8 frontend checks pass, 0 UI bugs, 0 console errors (logged-in + guest). Smoke-screenshot confirmed Scan header + Home parallel CTAs render.
+
+## Post-scan Go Pro conversion nudge (2026-06)
+- ScanPage: after a successful scan, FREE (non-guest, non-Pro) users see [data-testid=scan-limit-nudge] above the ResultView — Crown icon + 'N free scans left this month' (or 'That was your last free scan this month' at 0) + subtext + [data-testid=scan-nudge-pro-btn] 'Go Pro' → /pro. Prominent primary tint when scansLeft<=2, subtle card otherwise.
+- Top usage bar [data-testid=scan-usage] now hidden on the result screen (status==='done') so only ONE quota indicator shows at a time. Derived showScanCount + scansLeft added.
+- Guests/Pro users never see the nudge. Verified: testing agent iter91 — 7/7 pass, real scan (Porsche Panamera), 0 console errors, test scan discarded (not collected).
+
+## Theming consistency review + fix (2026-06)
+- Reviewed theming: all structural UI uses HSL CSS-variable tokens (background/foreground/card/primary/secondary/muted/accent/border/destructive) defined per [data-theme] in index.css — adapts across all 30+ themes (light/dark/secret/seasonal).
+- FIXED (real bug): EmptyState.jsx mascot backdrop used hardcoded cream bg-[hsl(40_38%_94%)] (no dark variant) → changed to bg-muted (theme-aware). Verified in dark theme via screenshot.
+- Reviewed all non-token colors — the rest are INTENTIONAL semantic/brand palettes that correctly stay constant for recognizability and already carry dark: variants where needed: rarity tiers (lib/rarity.js), leaderboard medals gold/silver/bronze (MapPage/CommunityPanel), role/tier badges Founder-purple/Pro-gold (TierPills/AdminPage/ManageMembership), brand logos Discord #5865F2 + Google G (AuthPage), map start/end/current markers green/red/blue (RouteMap/RoutePreview/mapUtils), holiday particle palettes (HolidayEffects), and image scrims bg-black/xx over photos. Route pins already tokenized via hsl(var(--route-pin)). No action needed on these.
+
+## Dynamic cozy pixel-art Home banner (2026-06)
+- Feature: full-width welcome HERO at top of Home that changes by local TIME OF DAY (dawn 5-8 / day 8-17 / sunset 17-20 / night 20-5) and swaps to a holiday-specific scene when a recognized holiday is active. Greeting ('Rev up, <name>!' + Welcome-back pill + subtitle) overlaid on the banner with legibility scrims. Gentle scroll parallax (disabled under reduced motion). Holiday particle effects layer around/behind + in front.
+- Art: cozy Japanese street-corner AUTO GARAGE (wood siding, noren, Japanese signage 自動車整備/モーターズ, paper lanterns, string lights, complementary warm-pink/teal NEON — lit at dawn/sunset/night, off in day). One locked master scene relit via image-to-image editing so all times of day share the identical building/street; each of the 15 holidays edited from those 4 bases to add decor while preserving building + time-of-day lighting + neon state.
+- Assets: /public/banners/{dawn,day,sunset,night}.webp (4 base) + /public/banners/holidays/<id>/<bucket>.webp for 15 holidays x 4 = 60. Total 64 webp (1264x848). Holiday ids: lunar, diwali, muertos, christmas, eid, hanami, carnival, oktoberfest, kwanzaa, halloween, holi, midautumn, midsummer, nye, stpatricks.
+- Code: components/HomeBanner.jsx (h-72/sm:h-80/lg:h-96, object-position center 80% bottom-biased crop, data-testid=home-banner + data-bucket), lib/homeBanner.js (timeBucket + HOLIDAY_BANNERS set + resolveBanner), HolidayEffects.jsx gained scoped+place props, index.css .holiday-fx-scoped override, HomePage.jsx renders <HomeBanner/> replacing old text greeting.
+- Verified: testing agent iter92 — 7/7 frontend outcomes pass (guest + logged-in), all base+holiday assets 200, reduced-motion safe, 0 console errors. Christmas & Halloween holiday overrides visually confirmed by main agent.
+
+## Daily Quests + Weekly Challenges expansion (2026-06)
+- Daily Quests: catalogue grown 35 -> 50 (now 28 scan + 22 route). New scan quests: Golden Hour (yellow), Zest (orange), British Steel (British marque), K-Wave (Korean marque), High Rider (SUV body), Drop the Top (convertible body), Timeless (classic 25+ yrs), Plug In (EV). New route quests: Century Ride (>=50km), Long Hauler (>=100km), Round Trip (loop, start/end within 0.5km), Weekend Warrior (UTC weekend), Dawn Patrol (UTC <9am), Storyteller (route notes present), Time Trial (>=30min duration_sec — replaces the requested "Double Feature" since routes hold only ONE attached vehicle).
+- Weekly Community Challenges: catalogue grown 10 -> 30. New scan: Supercharged(EV), Kei Craze(kei), British Invasion, Bonjour(French), K-Wave(Korean), Scandi Style(Swedish), Muscle Up(American), Set Sail(Boat), Sky High(Airplane), SUV Surge(body), Long-Roof Love(wagon body), Vintage Vault(classic age), Livery Hunt(livery). New route: Coastal Cruise, Summit Seekers(twisty), City Sprints, Marathon Miles(distance), GPX Gurus(source=gpx), Scenic Society, Live & Direct(source=live).
+- Impl: services/quests.py reuses spotlights._BODY_KEYWORDS + is_classic + badges marque/EV sets; new _check_scan kinds (scan_body/scan_age/scan_ev) and _check_route kinds (route_loop via core.feeds.distance_km, route_weekend/route_dawn via _parse_dt UTC, route_notes via description, route_duration). services/challenge.py _scan_criteria_stages gained body(regex)/age_min(regexFind+$toInt year, guards _yr>0)/kei($or make+model regex)/livery matchers; _route_total/_route_contrib gained source filter; active_challenge already uses len(CHALLENGES). WeeklyChallenge.jsx ICONS map extended with 15 new lucide icons (fallback Trophy).
+- Decisions: Double Feature -> Time Trial; Storyteller checks notes (stored as description, already unified + labeled "Notes" in UI at creation); Dawn Patrol/Weekend Warrior use UTC.
+- Verified: testing agent iter93 100% — 18 new tests (catalogue counts, all 15 quest matchers, all 20 challenge ids, both endpoint wire contracts, rotation determinism, guest read-only) + 22/22 regression green. Frontend renders both quest tiles + weekly card, 0 console errors. Main agent also live-tested aggregation matchers against seeded DB (vintage_vault/kei_craze/suv_surge/livery_hunt/british_invasion all correct) and cleaned up. No seed data left behind.
+
+## Quest rewards, reroll, streak milestones, more hunts + native camera (2026-06)
+- **Streak Milestones**: new keepsake badges quest_streak_7 "Streak Keeper" (gold) + quest_streak_30 "Streak Legend" (diamond), awarded from persistent `quest_streak_best` (survives a broken streak). Hitting a 7/30-day quest streak fires a bigger multi-stage confetti (lib/badges.js celebrateBig) + distinct toast via announceQuests(completed, streakMilestone).
+- **Quest Rewards**: 13 rarer quests (classic, EV, exotic/italian marque, convertible, yellow/orange, 50/100km, loop, dawn, duration, gpx) grant +15 bonus XP each on completion. Tracked via `rare_quests_completed` counter fed into deterministic compute_xp (idempotent).
+- **Quest Reroll**: one reroll/day. POST /api/quests/reroll {cat} swaps a single incomplete quest for a fresh one (deterministic seed avoids repeat), sets quest_state.reroll_used. GET /api/quests/today now returns reroll_used. DailyQuests.jsx shows a RefreshCw swap button (sibling of the row button — valid HTML) + hint; hidden once used or on completed quests. Errors: guest/bad_cat/used/done -> friendly 400.
+- **3 new Holiday Hunts** (5 -> 8, half of 16 holidays): Lunar New Year "Lunar Parade" (2 red + any 3), Oktoberfest "Autobahn Fest" (2 German marques + any 3), New Year's Eve "Countdown Cruise" (2 white/silver + any 3).
+- **Native camera (mobile)**: CapturePanel detects mobile (UA) and defaults the Camera tab to an "Open Camera" CTA that triggers the OS camera via a hidden `<input type=file accept=image/* capture=environment>` (real zoom/flash/focus). Desktop keeps the in-app react-webcam + Capture Frame. data-testid native-camera-input / open-native-camera.
+- Contract change: evaluate_quests now returns {completed, streak_milestone} (was a bare list); garage.py + trips.py updated to return quest_streak_milestone.
+- Verified: testing agent iter94 100% (18 new tests + regression) — reroll endpoint edge cases, live UI reroll swap+toast+hide, streak badge award, rare XP delta, 8 hunts, off-season null, desktop CapturePanel intact, 0 console errors. Main agent also verified streak-7 milestone -> Streak Keeper award and all 3 hunts resolve. Cleaned all test data. NOTE: pre-existing test_daily_quests collect-array test fails only because the demo garage is empty from a prior DB reset — unrelated to this batch.
+
+## Scalability hardening (2026-06)
+- **Compound indexes** (server.py startup): car_records feed_recent [guest,collected,created_at], garage_recent [user_id,collected,created_at], user_created [user_id,created_at]; routes routes_user_recent [user_id,created_at], routes_feed_recent [guest,created_at]. Matches the hot feed/garage/challenge/seasonal query shapes.
+- **In-process async TTL cache** (core/cache.py, 60s) applied to viewer-independent hot reads: community leaderboards (_leaderboard_rows split into cached wrapper + _compute_leaderboard_rows), community stats (_compute_community_stats, ~13 aggregations), and quests leaderboard (cached ranked list). Per-user rank ('me') is still computed live from cached rows, so correctness is preserved; boards no longer re-run full-collection scans on every Community visit.
+- **Nearest-sort feed memory fix** (get_feed): distance sort previously pulled up to 2000 FULL docs (incl. base64 images) into memory to paginate in Python. Now loads only {id,lat,lng} to rank/paginate, then fetches full docs (with images) for just the returned page (≤50). Response shape unchanged. Verified ordering + images present for the page via seeded data.
+- Quest leaderboard hard cap raised 5000->20000 (cached, so cost is amortized).
+- Verified: all affected endpoints (/api/community/leaderboards, /api/community/stats, /api/quests/leaderboard, /api/feed?sort=nearest) return 200 with unchanged shapes; indexes confirmed created; seeded test data cleaned up.
+- DEFERRED (need dedicated, tested efforts): (a) move base64 images (original_image/sprite_image/sprite_transparent) out of Mongo to object storage — biggest win but touches the AI/sprite pipeline + needs data migration; (b) per-card feed image lazy-load — couples to the per-card photo/no-bg toggle UX.
+
+## Object storage migration — images out of MongoDB (2026-06) [Scalability item A]
+- **New services/storage.py**: Emergent object storage wrapper (init once, put/get, 403 key-refresh retry). store_value()/store_bytes() upload and return a compact media URL '/api/media/pixelgarage/...'; load_bytes_sync()/load_bytes_mime_sync() are backward-compatible readers (resolve data URL | media URL/path | http | bare base64).
+- **New routes/media.py**: GET /api/media/{path} public proxy — streams stored bytes, only under the 'pixelgarage/' prefix, long Cache-Control.
+- **Writes migrated**: scan.py (recognize) uploads original+sprite+transparent in parallel (asyncio.gather) and stores media URLs instead of base64; garage.py regenerate-sprite + shuffle-bg upload results to storage.
+- **Readers made URL-aware**: services/sprites.py _decode, routes/share.py (_decode_data_url + _resolve_sprite_bytes), routes/profile.py _decode_data_url (export). Old base64 records still work via the compat loader.
+- **server.py**: init_storage() best-effort at startup; media_router registered.
+- No data migration needed — DB confirmed EMPTY of images (0 car_records, 0 base64 avatars, 0 events) at migration time, so every new scan writes straight to object storage. Backward-compat loader is a zero-risk safety net (also covers the demo scan flow which uses inline/static images).
+- Verified: storage round-trip (upload PNG -> /api/media serves valid image); shuffle-bg composites from a media-URL sprite; account/export decodes both media-URL and legacy base64 records. FULL end-to-end real AI scan confirmed: recognized 'Honda Civic', all 3 image fields stored as /api/media URLs (not base64), and each media URL served valid bytes (jpeg 1.2MB original, png 1.35MB sprite). Test record + orphan cleanup done.
+- INFRA NOTE: preview k8s ingress overrides Cache-Control to no-store on /api responses, so browser caching of /api/media isn't active in preview. In production, front /api/media with a CDN / allow Cache-Control passthrough so repeat image views are cached (media paths are immutable UUIDs). Also: object store has no delete API — deleted/uncollected records leave harmless orphan objects; a periodic prefix-scan cleanup can be added later.
+- FOLLOW-UP (not done): migrate user avatar pictures + event cover_image to object storage too (smaller/fewer than car images).
+
+## Media caching + orphan prevention + avatar/cover migration (2026-06)
+- **Caching (routes/media.py)**: added ETag (derived from the immutable UUID path) + If-None-Match -> 304 revalidation, `Cache-Control: public, max-age=31536000, immutable`, and a bounded in-process LRU byte cache (256 items / 96MB) so hot images serve from memory without re-hitting the object store. Verified: 304 works even though the preview ingress still overrides Cache-Control to no-store (ETag passes through; a production CDN gets full caching).
+- **Orphan prevention**: confirmed the object store has NO delete API (DELETE -> 405), so orphans can't be reclaimed. Fix = prevention: images now upload to storage at COLLECT time (garage.py collect_record), not at recognize. Pre-collect scans keep inline base64 (transient, replaced on next scan) and never create storage objects. shuffle-bg reverted to inline (pre-collect only); regenerate-sprite uses storage only when the record is already collected (services/storage.store_if). Verified end-to-end: pre-collect fields = BASE64, post-collect = /api/media URLs serving valid images.
+- **Avatars + event covers migrated**: profile.py update_profile pushes base64 data-URL avatar uploads to object storage (keeps the denormalized user_picture on every scan tiny); events.py create/update pushes base64 cover_image via _store_cover. Preset avatar paths / plain URLs pass through untouched.
+- Remaining rare orphans (deleting a collected car, re-forging a post-collect sprite) can't be reclaimed via API — documented; low frequency.
+
+## Scalability batch — caching/recompute/queue/TTL (2026-06)
+- **[2] Pluggable shared cache (core/cache.py)**: cached() now uses Redis when REDIS_URL is set (shared across workers/replicas), else falls back to the per-process store — same API, no caller changes. Redis client added to requirements (redis==8.0.1). Graceful degradation on any Redis error. Verified: in-process fallback coalesces misses; Redis inactive without REDIS_URL. Set REDIS_URL at deploy once running >1 replica. (Media byte LRU stays in-process by design.)
+- **[3] Badge/XP recompute cap raised 2000 -> 20000** (records + routes) in apply_badges, with lean no-image projections — removes the practical correctness cliff for power users. NOTE: still an O(n)-per-action full recompute; a fully incremental badge/XP engine remains the long-term fix (documented, deferred).
+- **[5] AI concurrency guard (services/ai.py)**: module-level asyncio.Semaphore (AI_MAX_CONCURRENCY, default 6) wraps recognize_car + generate_sprite LLM calls so a burst of scans can't overwhelm the backend or blow provider rate limits. Full async job-queue + status polling remains the heavier future option.
+- **[6] scan_events TTL**: insert now writes a BSON Date `ts`; added TTL index (expireAfterSeconds=100 days) so the quota-tracking collection can't grow unbounded. Verified index present.
+- **[4] Leaderboard/stats materialization — analysis, deferred**: the cost is the $group scan over all records on cache miss; $limit on output is cosmetic (doesn't reduce the scan) and would regress tail-rank behavior. The 60s cache already covers current + near-term scale. TRUE fix = a periodically-refreshed materialized leaderboard collection; recommend building when the community is large rather than now (premature for current scale, adds a background-job failure surface).
+- Verified: backend healthy, storage init OK, /api/community/leaderboards + /stats + /quests/leaderboard all 200 through the rewritten cache.
+
+## Async scan jobs (2026-06) [scaling: unblock workers during AI scans]
+- POST /api/recognize now enqueues a background job (asyncio.create_task) and returns {job_id, status:"processing"} immediately (~0.24s) instead of holding the worker for the ~40s AI recognize+sprite work. Quota check + validation + prior-uncollected cleanup happen synchronously before enqueue; scan_events (usage) is still logged only after recognize succeeds (unchanged quota semantics).
+- New GET /api/recognize/status/{job_id}: returns processing | {done, record, new_badges} | {error, detail}. Job state persists in a scan_jobs collection so any worker/replica can serve the poll (DB-backed, replica-safe). scan_jobs has a unique id index + 24h TTL.
+- Frontend ScanPage: POST -> poll status every 2s (150s cap) -> render result; same toasts/theme events/quota refresh as before. Guest/demo flow unchanged (separate synchronous /demo/recognize, no AI credits).
+- Verified end-to-end: POST latency 0.24s (was ~40s), job completed via 12 polls (~42s bg), recognized 'Honda Civic', pre-collect images inline base64 (orphan prevention intact). Test record/job cleaned up. Frontend polling logic compiled clean; not exercised through the browser (to avoid burning a scan credit) but mirrors the verified backend contract.
+- NOTE: the background task runs on the worker that accepted the POST; if that worker restarts mid-job the job stays 'processing' and the frontend times out with a retry message (24h TTL prunes the stuck doc). A true distributed queue (Celery/RQ/Arq) is the next step only if you need cross-replica worker distribution / restart durability.
+
 ## Moderation across remaining text-entry fields (2026-06 fork)
 - Extended the existing safety-moderation pattern (OpenAI `omni-moderation-latest`, fails OPEN on outage/missing key) — previously only on Dream Ride + custom scene/background — to ALL remaining public/persistent user-authored free text.
 - New generic helper `services/ai.py:moderate_user_text(text, reject_message)` (safety-only; `moderate_profile_text` now delegates to it). Each call site guards on non-empty stripped text and returns HTTP 400 with a FIELD-SPECIFIC message on rejection.
@@ -2806,372 +3410,6 @@ New routers registered in `server.py`: `hunts_router`, `spotlights_router`. Demo
 - Verified: testing agent iter102 — backend 23/23, frontend 100%, no regressions. Keyset pages have no duplicate ids; $geoNear orders near-before-far; export returns valid zip.
 - DEPLOYMENT NOTE: set REDIS_URL in the deploy env before running multiple backend pods (cache.py falls back to process-local otherwise; correct but not shared across replicas).
 
-## 2026-07-23 — Security audit (focus: sensitive user data storage)
-- AUDIT: read-only security_audit_agent run. Location privacy CONFIRMED SOUND — server-side coordinate fuzzing (~0.5km) on "approx"; exact coords never stored or returned. Passwords bcrypt+salt; session cookies HttpOnly/Secure/SameSite; account export scoped to session user only; ownership checks on all garage/route/event mutations; Stripe server-priced + webhook-signed + idempotent; CORS explicit allowlist.
-- FIX (SEC-001, HIGH): owner-private `notes` field was returned to all viewers via /api/feed, /api/map/points, and /api/public/scan/{id}. Now excluded from all cross-user projections in routes/community.py; public/scan returns notes only to the owner (user_id match). Owner still sees/edits notes via /garage endpoints (scoped by user_id, unaffected).
-- Verified via curl+DB seed: notes absent from feed/map-points and from public/scan for non-owner; garage owner path unchanged.
-- OPEN (P3, not fixed — awaiting user decision): SEC-002 unlisted-route GPS track readable by anyone with the random uuid link (by-design link-share; no `private` visibility exists); moderation fails-open on API error; seeded demo login present in prod; no CSRF token (mitigated by SameSite=Lax); /api/media proxy is public (safe via random UUID paths — don't store truly private media there).
-
-## 2026-07-23 — Private routes, notes privacy badges, demo/account cleanup
-- ROUTE PRIVACY: added third visibility "private" (owner-only). New routes now DEFAULT to Private. Backend GET /routes/{id} returns 404 to non-owners (non-admin) for private routes so the GPS track never leaks; private/unlisted already excluded from all feeds/maps. Files: models/schemas.py (RouteCreate default="private", RouteVisibilityUpdate Literal +private), routes/trips.py (owner/admin gate).
-- FRONTEND: RouteSaveDialog 3-way toggle (Private/Unlisted/Public, private preselected) + per-option helper + route-notes helper ("visible when shared/public"); RouteDetailContent cycle Private→Unlisted→Public→Private with EyeOff/Lock/Globe; RouteCard 3-state badge; VehicleInfoOverlay "Only you can see this" pill above the vehicle notes field.
-- VERIFIED: backend curl (default=private, owner 200, non-owner private=404, public/unlisted=200) + testing agent iter103 frontend 100% (7/7 flows). Vehicle notes pill code-reviewed (no collected vehicle on throwaway acct to runtime-check).
-- ACCOUNT CLEANUP (PREVIEW): deleted seeded demo@pixelgarage.app + 9 guest accounts and all their data via /app/scripts/cleanup_demo_accounts.py — only the founder admin remains. Blanked ADMIN_EMAIL/ADMIN_PASSWORD in backend/.env so the demo account no longer respawns on startup (demo login now 401). Guest demo-mode feature KEPT (guests auto-prune after 24h).
-- PRODUCTION cleanup steps (must be done by user; preview changes don't touch prod DB):
-  1. In DEPLOY env vars, remove or blank ADMIN_EMAIL and ADMIN_PASSWORD (else prod re-seeds the demo account on each restart), then redeploy.
-  2. Run the cleanup script against the PROD database: from /app/backend, set MONGO_URL + DB_NAME to the PROD values and run `python /app/scripts/cleanup_demo_accounts.py --dry-run` first, then without --dry-run. It only removes demo@pixelgarage.app + guest accounts; real users + founder are preserved.
-
-## 2026-07-23 (cont.) — Admin cleanup endpoint + permanent demo de-seed
-- SERVER: removed the demo-account startup seeding block entirely from server.py (kept BOOTSTRAP_ADMIN_EMAIL founder logic). The demo account can NO LONGER respawn regardless of ADMIN_EMAIL/ADMIN_PASSWORD env values. (integration_expert consulted before the auth-seeding change.)
-- NEW ENDPOINT: POST /api/admin/cleanup-demo-accounts?dry_run=true|false (routes/admin.py, require_admin). Deletes demo@pixelgarage.app + all guest accounts and their data across all user_id collections; NEVER touches the founder or real users. Returns accounts list + per-collection counts + remaining_users. Same logic as scripts/cleanup_demo_accounts.py.
-- ADMIN UI: "Maintenance" card at the bottom of the Users tab (AdminPage.jsx) — data-testid admin-maintenance / admin-cleanup-preview / admin-cleanup-run / admin-cleanup-result. Preview (dry-run) shows exactly what will be deleted; the destructive "Delete demo & guest accounts" button uses a hold-to-confirm dialog and is disabled until a preview shows >0 accounts.
-- VERIFIED: curl — non-admin/guest gets 403; dry-run previews without deleting; real run deletes; user verified the admin UI. Preview DB now holds only the founder.
-- REVISED PROD STEPS (simpler — no DB shell needed):
-  1. Redeploy production (ships the de-seed + the new admin endpoint/button).
-  2. Log in as the founder on the live site, go to /admin -> Users tab -> Maintenance -> "Preview cleanup", review, then "Delete demo & guest accounts".
-  3. (Optional/no longer required) blanking ADMIN_EMAIL/ADMIN_PASSWORD in deploy env is no longer necessary since the seed block was removed, but harmless to do.
-
-## 2026-07-23 (cont.) — Self-service reset options in Settings
-- NEW: POST /api/account/reset-data — deletes the user's vehicles, routes and events (+ cascades: scan_events, event_interest/checkins/reports for own events, reactions targeting deleted items). Keeps account + progress. (routes/profile.py)
-- NEW: POST /api/account/reset-progress — zeroes earned_badges, xp, level, total_quests_completed, rare_quests_completed, hunts_completed, spotlight_hits, quest_streak(+best); unsets quest_state & secret_progress; deletes user's event_checkins. Keeps vehicles/routes/events. Note: badges/XP derived from kept content may re-accrue with future activity.
-- UI: SettingsPage.jsx "Reset options" card (secondary/amber styling) above the red Delete-account danger zone — data-testid reset-data-btn / reset-progress-btn, each hold-to-confirm (5s). Guests blocked (disabled + backend demo_readonly 403).
-- VERIFIED: curl — reset-data cleared all content+cascades; reset-progress zeroed all fields & unset quest_state/secret_progress; guest calls → 403. Frontend compiles.
-
-## 2026-07-23 (cont.) — Admin account controls + moderation deletes
-- LOCK ACCOUNTS: admin lock/unlock per user (POST /api/admin/users/lock|unlock). Locked = login blocked (403), sessions killed, content hidden from community (owner_locked flag on records/routes/events + is_locked in feeds.py filters), public profile 404. Founder can't be locked. Enforced in auth.py get_current_user + login (integration_expert consulted). Admin UI: Lock/Unlock button + "Locked" badge per user row.
-- ADMIN DELETE ANY CONTENT: backend DELETE /garage/{id} & /routes/{id} allow admin override (events already did). Frontend "Delete (admin)" buttons (hold-to-confirm), gated STRICTLY on user.is_admin: vehicles = on the BACK of the flip card below the description (FeedCard.jsx, data-testid feed-admin-delete-<id>); routes = RouteDetailContent (route-admin-delete-btn); events = EventDetail (event-detail-admin-delete). Non-admins never see these. Removed the earlier unreachable overlay admin-delete.
-- MAINTENANCE: /api/admin/cleanup-demo-accounts now also purges orphaned data (records/routes/events/sessions/notifications/reactions/checkins/interest whose owning user or target content no longer exists), in addition to guest accounts. UI relabeled "Clean up now".
-- START FRESH: POST /api/account/start-fresh (delete all content + reset progress + onboarded=false) wired to Settings "Start fresh" button (6s hold-to-confirm) -> navigates /home to replay welcome flow.
-- VERIFIED: backend curl all green (lock/unlock/hide/founder-protect, admin-delete 200 vs non-admin 404, start-fresh, orphan cleanup). Frontend flows testing-agent iter104 (lock, start-fresh, route/event admin-delete, maintenance all pass); vehicle admin-delete moved to card back per user request. Frontend compiles.
-- SEED: test user tester@pixelgarage.app / Test1234! with 1 vehicle + 1 route + 1 event (see test_credentials.md).
-
-## 2026-07-24 — Unified content reporting + Admin Reports tab
-- REPORTING: any logged-in non-owner can flag a vehicle (FeedCard back), route (RouteDetailContent) or event (EventDetail) via a reusable reason-picker ReportDialog (Spam/Inappropriate/Wrong info/Offensive/Other) -> POST /api/report {target_type,target_id,reason}. Own-content blocked (400); missing content 404; guests read-only (403). Dedupe: one report per reporter+item (upsert refreshes reason/resurfaces).
-- ADMIN: old "Events" moderation tab REMOVED, replaced by unified "Reports" tab (AdminPage.jsx). GET /api/admin/reports returns items grouped by content (type, title/summary, owner, count, reasons, last_reported). Actions: View, Clear reports (POST /api/admin/reports/clear -> archives), Delete content (DELETE /garage|/routes|/events/{id} admin override + auto-clear, hold-to-confirm). require_admin -> 403 for non-admins. Legacy POST /api/events/{id}/report removed (404).
-- data-testids: report-dialog, report-reason-{spam|inappropriate|wrong-info|offensive|other}; admin-reports-list, admin-report-{type}-{id}, admin-report-view/clear/delete-{id}.
-- VERIFIED: testing-agent iteration_105 — 15/15 backend pytest PASS + frontend UI flows 100% (dialog opens/submits, own-content 400, non-admin 403 + /admin redirect, legacy route 404). No issues found.
-- SEED: tester@pixelgarage.app vehicle recreated (id car_6dc0e6721e1d, cloned "2011 Boeing 747", public) so the user can test non-owner vehicle reporting; tester still owns route "Coastal Sunset Cruise" + event "Saturday Cars & Coffee".
-
-## 2026-07-24 (cont.) — Pending-report badges
-- ADMIN COUNTS: GET /api/admin/counts now returns `reports` (distinct open flagged content items) and includes it in `total` (admin.py).
-- NAV MENU: the existing Admin nav badge + always-visible avatar dot (Layout.jsx, fed by /admin/counts total) now reflect pending reports automatically — admins see a count without opening the Reports tab.
-- REPORTS TAB: AdminPage.jsx tab strip shows a per-tab count badge (data-testid admin-tab-badge-{id}); Reports tab shows its open-report count. Clearing/deleting a report refreshes counts + pokes the nav badge (pokeBadge).
-- VERIFIED: aggregation returns distinct open groups; screenshot confirmed avatar red dot + "Admin 1" in the user menu + "Reports 1" tab badge. Test data cleaned up (no throwaway admin / test reports remain).
-
-## 2026-07-24 (cont.) — Report history (reopen cleared reports)
-- BACKEND: new POST /api/admin/reports/reopen (un-archives all reports for a target). GET /api/admin/reports?archived=true lists cleared reports.
-- ADMIN UI: Reports tab now has an Open/Cleared toggle (data-testid admin-reports-filter-active / admin-reports-filter-archived). Cleared items show a "Reopen" button (data-testid admin-report-reopen-{id}) instead of "Clear reports"; Delete content still available. Reopen refreshes counts + nav badge.
-- VERIFIED: curl (reopen moves cleared→open, counts reflect it) + screenshots of both Open and Cleared views. Test data cleaned up.
-
-## 2026-07-24 (cont.) — Admin: grant Pro + delete user
-- GRANT PRO: POST /api/admin/users/grant-pro — sets/extends pro_until by 30 days (extends from current expiry if the user already has active Pro, so paid subs are never shortened). No revoke action (auto-expires). Guests blocked (400). Admin UI: amber "Grant Pro" button (data-testid admin-grant-pro-{user_id}) on non-admin, non-guest user rows.
-- DELETE USER: POST /api/admin/users/delete — permanently deletes the account AND all their content (vehicles, routes, events + reactions/reports targeting that content, event check-ins/interest/reports, notifications, sessions, follows, payments, scan events, push subs, and reports they filed). Founder/bootstrap and the acting admin's own account are protected (400). Admin UI: red "Delete" button (data-testid admin-delete-user-{user_id}), hold-to-confirm; hidden for founder + self.
-- VERIFIED: curl — grant extends 30→60d across two grants; self-delete & founder-delete rejected (400); victim delete returns counts and DB confirms full cascade purge; grant isolation (granting A leaves B untouched). Screenshot confirmed buttons render with correct gating (self-row Delete hidden, founder row shows no destructive actions). Test accounts cleaned up.
-
-## 2026-07-24 (cont.) — Admin: Pro expiry column
-- _user_row now returns pro_until + supporter_until. Users list shows the Pro end-date next to the Pro badge ("until MMM D, YYYY", data-testid admin-pro-until-{user_id}); auto-Pro accounts show "(admin)"/"(supporter)" instead of a date.
-- VERIFIED: screenshot — granted user shows "Pro · until Aug 22, 2026"; admins/founder show "(admin)". Test data cleaned up.
-
-## 2026-07-24 (cont.) — Scalability pass (indexes for recent features)
-- Added missing indexes exposed by the reporting + admin user-management features (all verified via explain → IXSCAN):
-  - content_reports: report_dedupe (target_type,target_id,reporter_id UNIQUE), report_open (archived,created_at desc), report_target (target_id), report_reporter (reporter_id). Previously only _id → every report create/list/count/clear/reopen/cascade-delete was a full scan.
-  - car_records/routes/events: single-field `id` index. find_one({id}) is used everywhere (report create, admin report summaries, detail pages); routes/events had no id index → full scans (the admin summary fires up to 500 id lookups per load).
-  - user_sessions.user_id (sessions_user): lock/delete-user delete_many({user_id}) on a fast-growing collection.
-  - reactions.user_id (reaction_user): delete-user/demo-cleanup remove a user's reactions by user_id — the (target_type,target_id,user_id) index couldn't serve it.
-  - payment_transactions.user_id, event_checkins.user_id: delete-user cascade.
-- NOTES (acceptable, not changed): admin_list_reports does one indexed id-lookup per grouped report (bounded to 500, admin-only, now O(log n)); admin small-collection count queries (dmca/contact/bug unread) are low-volume; user_sessions has no TTL (pre-existing — sessions rely on session_token checks, orphans cleaned on user delete).
-
-## 2026-07-24 (cont.) — Session TTL (auto-expire old sessions)
-- auth.create_session now also writes expires_at_ts (a BSON Date mirror of the ISO expires_at string). SESSION_DAYS=7 unchanged.
-- server.py startup: backfills expires_at_ts on legacy sessions via $toDate pipeline, then creates a TTL index `sessions_ttl` on expires_at_ts with expireAfterSeconds=0 — MongoDB now auto-deletes sessions once expired (~60s TTL-monitor granularity). App-level lazy expiry in get_current_user() is unchanged and remains authoritative (per integration_expert playbook).
-- VERIFIED: TTL index present ({expires_at_ts:1}, expireAfterSeconds 0); new session doc stores expires_at_ts as a real datetime 7d out; all 5 existing sessions backfilled (0 legacy missing the field). Auth flow untouched. Probe/test data cleaned up.
-
-## 2026-07-24 (cont.) — Security audit of recent features + fixes
-- Audit (recent additions: reporting, admin reports/user-mgmt, session TTL, indexes): CONDITIONAL PASS. Authorization/injection/data-exposure/session-TTL all sound (require_admin everywhere; target_type is a pydantic Literal so no NoSQL-op injection/KeyError; founder+self delete-guards; grant-pro server-derived + guest-blocked; TTL uses future date so active sessions safe; cookies HttpOnly/Secure/SameSite=lax).
-- FIXED SEC-001 (MEDIUM, report-bombing): /report now explicitly rejects guests (403; middleware already blocked, now defense-in-depth) AND enforces a per-reporter throttle (max 30 reports/60min → 429). Dedupe already caps 1 report per (reporter,item).
-- FIXED SEC-002 (LOW, dedupe race): create_report wraps the upsert in try/except DuplicateKeyError → treated as success (no 500 on concurrent first-time report against the unique index).
-- VERIFIED via curl: normal report 200; guest 403; invalid target_type 422 (no 500); at-cap report 429. Test data cleaned up.
-- NOT CHANGED (accepted P3): report `reason` (fixed picker, 500-char cap, admin-only + React-escaped) not run through moderate_user_text; /report existence signal (404/400/200) low-impact given random UUIDs; any admin can lock/delete another non-founder admin (all admins trusted).
-
-## 2026-07-24 (cont.) — Code review of recent features + fixes
-- Code review verdict: READY WITH FIXES (1 MEDIUM + 2 LOW; no High/Critical). All fixed:
-  - MEDIUM (orphaned reports inflating admin badge): vehicle/route/event DELETE handlers (garage.py, trips.py, events.py) now also content_reports.delete_many({target_type,target_id}), so deleting flagged content via ANY path (owner, FeedCard admin-delete, detail admin-delete) clears its reports. Verified: report count 1→0 after owner delete.
-  - LOW (stale tab badges): AdminPage now listens for the `admin:refresh-counts` event → loadCounts(), so DMCA/Messages/Bug tab badges refresh after read/archive/mark-all-read (previously only report handlers refreshed them).
-  - LOW (dead code / missing validation): removed duplicate ReportClearRequest (plain str) in admin.py; clear/reopen now use the shared models.schemas.ReportClear (Literal target_type). Unused ReportClear import wired up.
-- VERIFIED: frontend parses; backend healthy; delete-clears-reports curl test passes. Test data cleaned up.
-
-## 2026-07-24 (cont.) — Removed scan limit for free users (Pro = ad removal only)
-- BACKEND: routes/scan.py no longer enforces the free-tier monthly quota (removed the 402 "used all free scans" gate). scan_events are still recorded for stats/monthly counting. auth.py /auth/me now always returns scan_limit=null (unlimited for everyone). Removed now-unused imports (FREE_SCAN_LIMIT, user_is_pro, scans_this_month) from scan.py.
-- FRONTEND messaging (Pro = ads off): ProPage perks drop "Unlimited scans" (now: Remove all ads / Support running costs / Priority for future sprite styles); subtitle "An ad-free garage and members-only perks."; success + active-state copy reference ads only. ManageMembership: free plan shows "· unlimited scans", upgrade blurb "Go ad-free and back the app with Pro", active perk "An ad-free garage." ScanPage's scan-count/nudge UI is now inert (gated on scan_limit!=null, always null).
-- VERIFIED: /auth/me for a free (non-pro) user returns scan_limit=null, scans_used=0; backend healthy; ProPage screenshot shows ad-focused perks with no scan-limit copy. (Live AI scan not re-run — gate removal is a pure deletion + null-limit, confirmed via response.)
-
-## 2026-07-24 (cont.) — Guest copy cleanup + rarity badge legibility + ad review
-- GUEST COPY: guest accounts are created empty (no seeded vehicles), so "pre-loaded/sample garage" wording was inaccurate. Reworded DemoTour step 1 ("live, read-only demo … sign up to build your own garage"), AuthPage demo blurb ("Browse the live community feed, map & routes. Read-only preview."), and ProfilePage guest nudge ("read-only demo profile"). Code comments describing the demo sample sprite/photo left as-is (accurate, non-user-facing).
-- RARITY BADGE LEGIBILITY: lib/rarity.js tiers now use solid fills + white text (slate/emerald/sky/violet/amber-600ish) instead of 15%-opacity tints with colored text; RarityBadge adds shadow-md + ring-1 ring-black/10. Reads clearly over busy scene/photo backgrounds (Gallery cards) and still looks good in content. Verified via screenshot (RARE chip on Boeing 747 scene).
-- AD REVIEW: see finish summary. Key finding: all AdSlot usages pass slot="" (no REACT_APP_ADSENSE_SLOT), so manual <ins> units can't fill — needs real ad-unit IDs (or Auto Ads) before adding more placements.
-
-## 2026-07-24 (cont.) — Expanded ad placements + sticky anchor ad
-- New AdSlot placements (all hidden for Pro, all currently slot="" pending real ad-unit IDs):
-  - Community page (FeedPage): ad-community after the CommunityPanel/leaderboards block (nudge).
-  - Public profile (PublicProfilePage): ad-profile at page end.
-  - Route detail (RouteDetailPage): ad-route-detail at page end (page variant only, not the mobile drawer).
-  - Event detail (EventDetailPage): ad-event-detail at page end.
-- STICKY ANCHOR AD: new components/StickyAd.jsx — dismissible fixed bottom bar (data-testid sticky-ad, close=sticky-ad-close, unit=sticky-ad-slot), sits above the mobile bottom nav (bottom-20) / bottom-3 on desktop, z-40. Hidden for Pro / when no ADSENSE client / once dismissed (sessionStorage pg-sticky-ad-dismissed). Mounted globally in Layout. Includes the "Remove ads — Go Pro" nudge.
-- VERIFIED: all files compile; screenshot confirms community ad + sticky anchor render and the sticky ad dismisses (count 1→0) and stays gone for the session.
-- PENDING: user will supply AdSense ad-unit slot IDs; then wire real slot ids (env-driven) into every AdSlot so units actually fill.
-
-## 2026-07-24 (cont.) — Ad placement finalization
-- SLIM STICKY AD: AdSlot gained a `slim` prop (fixed 50px horizontal banner, tighter padding, no min/max stretch). StickyAd now uses slim + label={false} and is repositioned to bottom-[calc(6rem+safe-area)] on mobile so it clears the raised Scan button / bottom nav (previously bottom-20 was partly hidden behind the nav); bottom-3 on desktop.
-- DISCOVER DOUBLE-AD FIX: ad-feed-end (FeedPage) was rendered outside the feed-view div, so it showed on Discover alongside ad-community (two bottom ads). Moved ad-feed-end inside the feed-view div — Discover now shows a single bottom ad (ad-community).
-- GARAGE ROUTES AD: added ad-garage-routes-end after the RoutesGrid (the vehicles grid already had mid+end ads; the Routes tab had none). Verified via screenshot on the Routes tab.
-- Full ad slot inventory (all slot="" pending real IDs, all hidden for Pro): feed top/mid/end, ad-community, scan-bottom, garage mid/end, ad-garage-routes-end, map-bottom, ad-profile, ad-route-detail, ad-event-detail, sticky-ad-slot.
-
-## 2026-07-24 (cont.) — Pre-publish security audit + fixes
-- Audit verdict: CONDITIONAL PASS. Core model sound (require_admin on all admin routes, founder/self delete guards w/ normalized email, Stripe webhook sig + server pricing, IDOR/owner scoping, coord fuzzing, path-traversal/SSRF guards, report throttle). No critical/high.
-- FIXED (SEC-001, Medium — was launch-relevant): removed scan quota left AI endpoints unthrottled. Added core/ratelimit.py enforce_ai_rate (per-user 20 / per-IP 40 per rolling 10min → 429 "doing that too fast"); events in ai_rate_events with TTL (1800s) + user/ip indexes. Wired into POST /recognize, POST /vehicle-info, GET /garage/{id}/blurb (after cache/guest early-return, only when it would call AI), POST /garage/{id}/regenerate-sprite. This is an ABUSE throttle, not the removed monthly quota — normal use never hits it.
-- FIXED (P3): /public/scan/{id} (community.py) now 404s a collected record whose owner is locked/guest for non-owners (matches feed/map exclusions). Verified: other→404, normal→200.
-- FIXED (P3): share.py _base_url now sanitizes the X-Forwarded-Host to valid host chars (falls back to request netloc), neutralizing Host reflection into share HTML/OG tags without pinning to an allowlist (avoids breaking prod share URLs).
-- NOT changed (accepted P3): support/bug/DMCA intake anonymous+unthrottled (add captcha later); registration 409 email enumeration.
-- VERIFIED via curl: AI 429 at cap; locked-owner scan hidden; normal scan 200. Test data cleaned (founder-only DB).
-- FIXED (UI, 2026-06): RouteSaveDialog Time started input rendered wider than Date on iOS Safari. First attempt (`!block`) did NOT fix iOS. Real root cause: iOS Safari native date/time controls impose an intrinsic width that ignores width:100%. Correct fix (scoped to RouteSaveDialog.jsx date & time inputs only): `-webkit-appearance:none; appearance:none;` + `min-width:0` + `box-sizing:border-box` (via `appearance-none w-full min-w-0` class + inline style for the webkit prefix). Global Input.jsx untouched. Parse-checked. Chromium cannot reproduce the iOS-specific bug, so user must confirm on their iPhone after deploy.
-- CHANGED (Settings UI, 2026-06): (1) Timezone row desc now clarifies auto-detect reads "your device's clock (not GPS)" — decoupled from the Location toggle by design (Intl timezone is not geolocation). (2) Location card control relabeled "Default scan location" -> "Default location accuracy" (covers scans + events). (3) Appearance card: theme swatch grid is now collapsed by default behind a compact summary row (current theme mini-swatch + name + "Choose theme"/"Done" disclosure, ChevronDown); Follow-system + Holiday-themes toggles stay visible. Frontend-only (SettingsPage.jsx + THEME_MAP import), parse-checked, verified via demo-mode screenshots (collapsed + expanded). No theme logic changed.
-- CHANGED (Settings UI, 2026-06): Holiday-theme toggle now renders ONLY while a holiday window is active (gated on `holiday` from useTheme / /api/holidays/active) so users are surprised by the auto-applied seasonal theme but can opt out during the window; toggle disappears when no holiday is active. Title -> "Holiday theme"; helper text made generic (no specific holidays named): "A seasonal theme is dressing up the app right now. Turn this off to use your own theme instead." Frontend-only (SettingsPage.jsx), parse-checked. Not visually verifiable currently (no active holiday window).
-- CHANGED (AI models, 2026-06): Migrated ALL Gemini calls from emergentintegrations (Emergent Universal Key) to the official google-genai SDK using the USER'S OWN Gemini API key. New `services/gemini_client.py` exposes provider-routed `generate_text` / `generate_image` helpers gated by `AI_PROVIDER` env: "google" (own key, google-genai) or "emergent" (original Universal Key path, kept for one-flip revert). Refactored all 5 call sites in services/ai.py (recognize_car, generate_sprite, generate_vehicle_info, generate_vehicle_blurb, moderate_scene_prompt relevance). OpenAI omni-moderation UNCHANGED (separate key).
-  - Models (AI_PROVIDER=google): vision/text = `gemini-flash-latest` (NOTE: user asked for gemini-3.5-flash, but that model returns persistent 503 UNAVAILABLE for this key; gemini-flash-latest works and currently resolves to Gemini 3.6 Flash). Image/sprite = `gemini-3.1-flash-lite-image` (Nano Banana Lite, 1K). Overridable via GOOGLE_VISION_MODEL / GOOGLE_TEXT_MODEL / GOOGLE_IMAGE_MODEL env.
-  - env added to backend/.env: AI_PROVIDER=google, GEMINI_API_KEY. Installed google-genai==2.14.0 (requirements frozen).
-  - Verified end-to-end against the real Google API with the user's key: text OK, vision-JSON OK, image-gen OK; full pipeline on a real photo recognized Audi TT 2018 (High conf) + produced a clean pixel-art sprite. Backend healthy.
-  - REVERT: set AI_PROVIDER=emergent in .env + restart backend → back to Pro vision (gemini-3.1-pro-preview) + Nano Banana (gemini-3.1-flash-image-preview) on the Universal Key.
-  - DEPLOY NOTE: AI_PROVIDER + GEMINI_API_KEY must be added to the production deploy environment before this takes effect on pixelgarage.net.
-- ADDED (2026-07-24): AdSense/login-crawl support. Login form inputs (AuthPage.jsx) now have name + autocomplete attributes (email / current-password|new-password) so password managers and Google's login crawler can drive the form. Created a non-Pro review account adsense.review@pixelgarage.net / PixelAds2026! in PREVIEW (must be re-registered on PRODUCTION for the live AdSense review — DBs are separate; see test_credentials.md). Auth is POST /api/auth/login (JSON → HttpOnly session cookie); no GET login.
-- VERIFIED (testing agent iter111): AI_PROVIDER=google migration end-to-end (1 real scan → recognize + sprite OK, vehicle-info + blurb OK, auth/garage/feed regression 200). Backend 8/8, frontend smoke 100%, no issues.
-- CHANGED (AI cost, 2026-07-24): Removed the sprite/scene re-render capability. Deleted POST /api/garage/{id}/regenerate-sprite (routes/garage.py) — the only path that called generate_sprite outside a fresh scan. Now the ONLY way to (re)generate a sprite is to start a brand-new scan (POST /api/recognize); background/scene is chosen at scan time via the Scan page BackgroundPicker. Frontend had no UI calling the endpoint (no visible change). Removed dead imports (generate_sprite, store_if, load_bytes_sync from garage.py). Verified: endpoint now 404, backend healthy, generate_sprite referenced only in scan.py.
-
-## 2026-07-24 — Removed the login wall (anonymous guest browsing, option B)
-- Removed AdSense crawler account (adsense.review). DB is founder-only.
-- All visitors now land on /home and browse as an ANONYMOUS guest — client-side sentinel user {is_guest:true, is_anonymous:true}, NO DB row, NO cookie, NO /auth/demo call (chosen: option B, the industry-standard anonymous pattern; no per-visitor DB churn).
-- Backend (integration_expert-guided, default-deny): added core/deps.optional_user (synthetic anon principal on no session), applied ONLY to public READ endpoints — community.py GETs, trips.py public route reads (routes_feed/suggest/count, trending, map_routes, routes_for_vehicle, get_route), profile.public_profile. Writes stay on current_user. HARDENED demo_readonly middleware to hard-block ANY non-allowlisted write unless a valid NON-GUEST session exists (403 code=demo_readonly) — safety net so a missed read-conversion can't open an anon write hole.
-- Added GET /api/auth/session (optional_user) returning 200 {authenticated, user} so the homepage detects logged-out visitors without the noisy /auth/me 401 on every load. AuthContext.checkAuth now uses it. /auth/me kept strict (401).
-- Login/Register moved into the account menu: guests see "Sign in" (nav-signin -> /login) + "Create account" (nav-signup -> /login?mode=register); Log out hidden for guests. handleLogout -> /home. AuthPage redirects to /home only when user && !is_guest; supports ?mode=register. DemoBanner "Create free account" -> /login?mode=register.
-- Reused existing guest UX (DemoBanner, DemoTour, sign-up nudges, guest scan = local sample sprite / no AI). NotificationBell already guards !is_guest.
-- VERIFIED: testing agent iter112 (backend 12/12, frontend 100%, no bugs) + curl (anon /auth/session 200 authenticated:false; authenticated 200 true; anon reads 200; anon writes & scan 403; login bad-creds 401; real-user write 200; account delete cleanup). Frontend smoke: anon lands /home, only /auth/session 200, zero /auth/me 401 noise.
-- DEPLOY NOTE: reaches pixelgarage.net only after redeploy. This directly unblocks the AdSense "behind a login" failure — no login wall + Auto Ads render for anon (non-Pro).
-
-## 2026-07-24 (b) — Guest-flow fixes + Pro price
-- (1) Removed Demo-mode button/language from AuthPage; added "Back to browsing" link + ?mode=register support.
-- (2) Fixed guest "Track a route" opening /login behind a drawer: root cause was leftover login-wall code — SignupPromptContext.goSignup (was logout+redirect) now closes the modal then navigates to /login?mode=register; and the stale handle401 setUser(false)+navigate('/login') pattern was removed from FeedPage/MapPage/GaragePage/ProfilePage/RoutesGrid/RouteDetailContent (anon 401 now shows empty, no redirect). SettingsPage delete -> logout()+/home. AuthCallback no longer setUser(false). (Note: setUser(false) is now an invalid state under the anon model — all removed.)
-- (3) Fixed demo scan for anon: routes/scan.py /demo/recognize now uses optional_user (was current_user -> 401).
-- (4) Pro price $3.99 -> $5.99 (core/config PRO_PACKAGES source of truth; ProPage + ManageMembership display).
-- (5) Guest Pro presentation: relabeled 'Go Pro' -> 'Pro perks' for guests (header pill + account menu); ProPage guest upgrade nudges signup (promptSignup) instead of a blocked Stripe checkout; guest CTA copy 'Create a free account to go Pro'.
-- (6) Landing: HomeBanner shows a guest value line + 'Create your free garage' CTA (home-guest-signup -> /login?mode=register).
-- Polish: guest /profile shows a signup-nudge empty state instead of a network-error card.
-- VERIFIED testing agent iter113: backend 5/5 (anon demo-recognize 200, anon react 403, PRO_PACKAGES==5.99, real-user Stripe checkout amount 5.99 server-side, account cleanup), frontend 7/7. No bugs; retest_needed false. (Console /auth/me 401 noise already eliminated by the earlier /auth/session change — no code calls /auth/me anymore.)
-
-## 2026-07-24 (c) — Guest empty-state fixes (Garage + Map)
-- (1) Garage "blank cards" for guests: personal endpoints (/garage, /garage/type-counts, /routes, /routes/count) correctly 401 for anon, but the frontend handle401 swallowed the error leaving loading state null -> infinite skeletons. Fixed: GaragePage loadCounts catch now sets grandTotal/total/counts to empty on any error; load() catch always setItems([]). This lets the already-built guest EmptyState CTA render. Vehicles tab -> garage-empty ("Your garage starts here" + garage-guest-signup 'Create free account' + garage-scan-cta 'Try the demo scan'). Types tab -> greyed checklist (fine).
-- (2) RoutesGrid: catch now always setItems([]) on 401/error; added guest branch rendering EmptyState variant='locked' (routes-empty "Your routes start here") with routes-guest-signup 'Create free account' -> promptSignup.
-- (3) Map empty-state floating over sticky filter bar: the z-[400] map-empty overlay escaped the map wrapper's stacking context and painted over the z-30 map-sticky-controls. Fixed by adding Tailwind 'isolate' to the map wrapper (MapPage.jsx ~L536) so the overlay stays trapped below the sticky bar.
-- VERIFIED testing agent iter114: 6/6 guest flows PASS (Vehicles/Routes/Types empty CTAs, both signup prompts open, Map sticky bar painted above empty overlay via elementFromPoint at multiple points incl. after scroll). Founder logged-in regression NOT executed (password intentionally not stored); logged-in path is the same code receiving 200 data.
-
-## 2026-07-24 (d) — Security hardening (post-audit P3 items)
-Addressed 4 items from the security audit (SEC-001 email-verification deferred by user). Auth changes routed through integration_expert first.
-- (1) CSRF double-submit protection on all cookie-auth state-changing requests. auth.py issues a non-HttpOnly `csrf_token` cookie (Secure, SameSite=Lax, 7d) on login/register/google-session/demo via set_csrf_cookie(); frontend/src/lib/api.js axios request interceptor reads it and sends `X-CSRF-Token` on post/put/patch/delete. server.py demo_readonly middleware validates header==cookie (hmac.compare_digest) for non-allowlisted /api writes, but ONLY for cookie auth (Bearer requests exempt — not a CSRF vector). Returns 403 code=csrf_failed on mismatch. login/register/logout/google-session/demo/support/webhook are naturally exempt (in _GUEST_WRITE_ALLOW).
-- (2) Session tokens hashed at rest: auth.py hash_token() = sha256 hex. create_session stores the hash; get_current_user + logout + demo_readonly middleware hash the incoming raw token before find_one/delete. clear_session_cookie clears both cookies. NOTE: existing plaintext sessions are invalidated on deploy — users re-login once (expected, per playbook).
-- (3) Public support endpoints (bug/dmca/contact) now rate-limited: core/ratelimit.py enforce_support_rate() = 10/hr per IP, backed by support_rate_events (TTL index in server.py startup). Fires 429 at the 11th request.
-- (4) SSRF guard: garage.py vehicle_blurb now checks services.storage._is_safe_remote_url() before httpx.get on a stored http image URL (was the one un-guarded fetch flagged by the audit).
-- Also: added /api/webhook/stripe to _GUEST_WRITE_ALLOW so the signature-verified Stripe webhook isn't blocked by the guest-write default-deny (it was previously blocked; payments relied on status polling).
-- VERIFIED: backend curl (register sets both cookies; write w/o X-CSRF-Token -> 403 csrf_failed; with -> 200; wrong -> 403; guest no-cookie -> 403 demo_readonly; session stored as 64-char sha256 hex; support rate-limit 429 at #11) + testing agent iter115 (8/8 frontend flows + backend regression PASS, CSRF transparent for real UI writes, guest writes blocked, logout/re-login cycle OK, retest_needed=false).
-- DEPLOY NOTE: reaches pixelgarage.net only after redeploy; on deploy all users are logged out once (session-hash migration).
-
-## 2026-07-25 — Resend email: verification, admin forwarding, digests
-Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_INBOX/APP_URL in backend/.env; from=noreply@notifications.pixelgarage.net verified & delivering).
-- (1) EMAIL VERIFICATION (hard gate + magic link, fixes SEC-001): register no longer creates a session — creates user email_verified=false and emails a 24h single-use link (token stored hashed in email_verifications, TTL). New endpoints /auth/verify-email (verifies + logs in) and /auth/resend-verification (generic 200, 90s throttle). Login rejects unverified email accounts with 403 {code:email_unverified} and auto-resends. Google logins are email_verified=true; when Google matches a pre-existing UNVERIFIED password account it takes ownership + wipes password_hash (no silent merge). Existing accounts grandfathered verified on startup. Frontend: AuthPage 'Check your inbox' pending screen + resend; new /verify-email page (deep-link); AuthContext register no longer setUser.
-- (2) ADMIN FORWARDING: bug/DMCA/contact (support.py) and content reports (community.py) fire-and-forward to info@pixelgarage.net with reply-to = submitter.
-- (3) EMAIL DIGESTS: opt-in Settings→Notifications control (preferences.emailDigest off|daily|weekly). New core/digest._email_digests scheduler (30-min loop) sends unread-notification summaries at 6pm local (weekly=Sunday), deduped per local day, with List-Unsubscribe + manage-prefs link.
-- VERIFIED: backend curl (register→verification_sent no cookies; login unverified→403; token-injected verify→200+cookies; login after verify→200; Resend real send returns message id) + digest pipeline direct test + testing agent iter116 (backend 8/8, frontend 6/6, no bugs, retest_needed=false; regression file backend/tests/test_iter116_email_verify.py).
-- DEPLOY NOTE: set RESEND_API_KEY/RESEND_FROM/ADMIN_INBOX and APP_URL=https://pixelgarage.net in the production deploy env. On deploy, session-hash migration (prev change) logs everyone out once.
-
-## 2026-07-25 (b) — Password reset, welcome email, digest preview, Reply-To
-- PASSWORD RESET (magic link, via integration_expert/OWASP): POST /auth/forgot-password (generic {ok:true}, no enumeration; only email-provider accounts with a password get a link) + POST /auth/reset-password (collection password_resets, hashed single-use 1h token, TTL; atomic consume via find_one_and_update; sets new bcrypt hash + email_verified=true; invalidates ALL sessions + clears lockout; no auto-login). Frontend: "Forgot password?" inline screen on AuthPage + new /reset-password?token= page (ResetPasswordPage, deep-link); AuthContext forgotPassword/resetPassword. Both routes added to CSRF/guest-write allow-list; password_resets indexes in server.py.
-- WELCOME EMAIL: send_welcome_email (first-scan tips) fired after email verification succeeds and on new Google account creation (best-effort, asyncio.create_task).
-- DIGEST PREVIEW: POST /profile/digest-preview (authenticated + CSRF) sends a sample digest to the user's email, returns {sent,email} (200 even on send failure). Settings "Send me a test digest now" button (send-test-digest) with success/error toast.
-- REPLY-TO: services/email.send_email now defaults reply_to → info@pixelgarage.net (ADMIN_INBOX); admin-forward emails still reply-to the submitter.
-- VERIFIED: backend curl (forgot generic; reset happy/single-use/expired; new-pass login 200 + old-pass 401; digest-preview auth+CSRF) + testing agent iter117 (backend 11/11, frontend 100%, no bugs, retest_needed=false; regression file backend/tests/test_iter117_password_reset.py).
-
-## 2026-07-25 (c) — Email logo header, Change password, Reply-To → dev@
-- EMAIL BRANDING: services/email.py _shell header now embeds the PixelGarage logo (<img src={APP_URL}/logo-header.png>, publicly reachable) alongside the wordmark, so inbox messages are on-brand (alt/wordmark fallback if images blocked).
-- CHANGE PASSWORD (via integration_expert/OWASP): POST /profile/change-password (authenticated + CSRF; NOT in allow-list). Verifies current password, rejects google-only + same-as-current, sets new bcrypt hash + password_changed_at, then ROTATES the current device's session (delete all user_sessions → create_session + re-set cookies) so this browser stays logged in while all other devices are revoked. Settings → new "Account Security" section (data-testid settings-section-security) with a reveal form (cp-current/cp-new/cp-confirm), shown only for !isGuest && auth_provider==='email'.
-- REPLY-TO: default outbound Reply-To changed from info@ to dev@pixelgarage.net (config REPLY_TO; backend/.env). Admin-forward emails still reply-to the submitter; forwarding destination stays info@pixelgarage.net.
-- VERIFIED: backend curl (change-password wrong/same/valid/no-csrf-403; new-pass login 200 + old-pass 401; email header contains logo img + reachable URL) + testing agent iter118 (backend+frontend 100%, session rotation keeps current device logged in, guest gating hides the section, no bugs, retest_needed=false).
-- DEPLOY NOTE: set REPLY_TO=dev@pixelgarage.net and APP_URL=https://pixelgarage.net in the production env (APP_URL makes the email logo resolve to the live site).
-
-## 2026-07-25 (d) — Email footer: Privacy + one-click Unsubscribe
-- services/email.py _shell footer now always shows small Privacy ({APP_URL}/privacy), Unsubscribe, and pixelgarage.net links on EVERY email.
-- Functional login-free unsubscribe: HMAC(email) token (verify_unsub_token / _unsub_token, secret = RESEND_API_KEY). Footer + List-Unsubscribe header link to GET /api/email/unsubscribe?token=... which sets preferences.emailDigest='off' and returns a small branded confirmation page (200 valid / 400 invalid). GET so no CSRF/middleware conflict.
-- build_digest_html signature changed (manage_url → email) so it embeds the per-recipient unsubscribe link; digest.py + profile.py digest_preview callers updated; List-Unsubscribe headers now use the functional URL.
-- VERIFIED via curl: footer contains Privacy + /api/email/unsubscribe links; token verifies + rejects tampering; valid link 200 sets emailDigest=off; invalid link 400. Backend-only change (no frontend); no regressions.
-
-## 2026-07-25 (e) — Home area on public profile is now opt-in
-- Public profile (GET /users/{id}/public) now shows the home-area NAME only when preferences.showHomeOnProfile is true. Privacy by default: DEFAULT OFF (previously the name always showed if set). Coordinates were never exposed and still aren't.
-- SettingsUpdate gained showHomeOnProfile (bool); persists via PUT /settings preferences merge.
-- Settings → Data & Privacy: new "Show home area on public profile" toggle (data-testid setting-show-home; non-guests only), optimistic with rollback on failure.
-- VERIFIED via curl: default → home_location null; toggle true → {name:'Portland'} with no lat/lng. Frontend compiles (Switch pattern matching existing notif/emailDigest toggles).
-- NOTE: existing users who previously had a home area visible will have it hidden until they enable the toggle (intended privacy-by-default).
-
-## 2026-07-25 (f) — Privacy Center + Profile Visibility
-- PRIVACY CENTER: new Settings "Privacy" section (data-testid settings-section-privacy) grouping Profile visibility, "Show home area on public profile", and "Default location accuracy" (moved out of the Location card; the old "Data & Privacy" header renamed to "Your Data").
-- PROFILE VISIBILITY (public/private): SettingsUpdate.profileVisibility Literal[public,private]. public_profile (GET /users/{id}/public): when private and viewer is not the owner and not an admin, returns only {user_id,name,picture,is_private:true}; otherwise full payload + is_private:false + profile_visibility. Owner & admins always see full. Scope = profile page only (content still shows in feed/leaderboard/spotlight). PublicProfilePage renders a minimal "This profile is private" card (data-testid public-profile-private) for restricted viewers.
-- VERIFIED: backend curl + pytest (anon private->minimal no bio/badges; owner->full; admin bypass via user_is_admin; public->full) + testing agent iter119 (backend 6/6, frontend 6/6, all scenarios, no bugs, retest_needed=false; tests at backend/tests/test_privacy.py). Cleaned up duplicate viewer_id.
-
-## 2026-07-25 (g) — Social links/icons
-- Added app social accounts as monochrome brand icons (react-icons Simple Icons) that tint brand-orange on hover, open in a new tab (mobile opens native app when installed).
-- Config-driven: frontend/src/lib/social.js (single source) → SocialLinks component (data-testid social-links; per-icon social-{name}). Accounts: Discord (reused src/lib/discord.js URL), Instagram (instagram.com/pixelgarage_app), Reddit (reddit.com/user/pixelgarage_app), Bluesky (bsky.app/profile/pixelgarage.bsky.social — corrected user typo "blsky"→"bsky", please confirm handle).
-- Placement: site-wide footer (components/Layout.jsx) + every email footer ("Follow along:" text links in services/email.py _shell, since icons don't render reliably in email clients). NOTE: per user, the Home-screen social row was REMOVED (footer only on web).
-- Added dependency: react-icons@5.7.0. Compiles clean; email footer render verified (Discord/Instagram/Reddit/Bluesky present).
-
-## 2026-07-25c — Security audit follow-ups: forgot-password throttle, security headers, unsubscribe confirm (current session)
-- FORGOT-PASSWORD THROTTLE (P1): `POST /api/auth/forgot-password` now per-IP throttled (`enforce_forgot_password_rate` in core/ratelimit.py — FORGOT_PW_MAX_PER_IP=8 / 60min, collection `forgot_pw_rate_events` with TTL). Throttle applied BEFORE any DB lookup so response/timing is identical for existing vs unknown emails (no enumeration); still returns generic {ok:true}, 429 once the cap is hit. Added a 90s per-email cooldown in `_send_password_reset` (mirrors the verification-email cooldown) to stop bombing a single known address.
-- SECURITY HEADERS (P3): new `security_headers` middleware in server.py sets on ALL responses (via setdefault, won't clobber Set-Cookie): X-Content-Type-Options nosniff, X-Frame-Options DENY, Referrer-Policy strict-origin-when-cross-origin, Strict-Transport-Security max-age=31536000; includeSubDomains, X-Permitted-Cross-Domain-Policies none, and a conservative CSP (default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'). Crawler share pages fall back to <meta refresh> since inline script is blocked.
-- UNSUBSCRIBE CONFIRM (P3): the emailed link no longer mutates on GET (email scanners/prefetchers can't auto-unsubscribe). `GET /api/email/unsubscribe` now renders a confirmation page with a "Yes, unsubscribe" button; `POST /api/email/unsubscribe` performs the mutation (preferences.emailDigest='off'). Both authorised by the signed HMAC token only (login-free) — endpoint added to `_GUEST_WRITE_ALLOW` so it bypasses demo_readonly/CSRF. Emails now send RFC 8058 headers (`List-Unsubscribe` + `List-Unsubscribe-Post: List-Unsubscribe=One-Click`) via new `unsub_headers()` in services/email.py (digest.py + profile.py digest-preview updated).
-- Verified: curl end-to-end (headers present incl. on JSON; GET stays non-mutating, POST flips 'daily'→'off'; 429 at request 9) + testing agent iter120 backend 11/11 PASS, no issues. Regression: register hard-gate + unverified-login 403 unaffected.
-
-## 2026-07-25d — Enumeration hardening, new-device login alerts, reset-link rescue (current session)
-- ENUMERATION HARDENING (register): POST /api/auth/register now ALWAYS returns the same generic {status:'verification_sent', email} whether the email is new or already exists — no more 409 leak. Existing accounts get a "you already have an account" email (send_account_exists_email) instead of a verification link; DuplicateKeyError race is caught and treated identically. Display-name moderation still runs up-front for everyone (not an enumeration signal). Login unchanged (already generic; the verify prompt only appears with a correct password). routes/auth.py register().
-- LOGIN ALERTS (new device): on successful login/verify-email/google-session, maybe_alert_new_device() (services/security_alerts.py) recognises the device via a long-lived HMAC-signed 'pg_device' cookie (HttpOnly/Secure/SameSite=Lax, 365d). First-ever device is trusted silently; any later sign-in from an unrecognised device records a known_devices row, sets the cookie, and (background, fire-and-forget) emails a "New sign-in detected" alert (send_new_device_alert) with time, device (parsed UA), coarse location (keyless ipwho.is geo-IP), and IP. Fast path runs inline (low login latency); geo+email are backgrounded.
-- "THAT WASN'T ME" (login-free): GET /api/auth/security/not-me?token= renders a NON-mutating confirmation page; POST consumes the single-use signed token (alert_tokens nonce), deletes ALL user_sessions + known_devices, and emails a password-reset link. Replay → "Already handled". Endpoint added to _GUEST_WRITE_ALLOW (authorised by the signed token, not session/CSRF). Signed tokens use auth.py issue_action_token/verify_action_token.
-- SIGNING SECRET FIX: auth.py previously read RESEND_API_KEY from os.environ at import (before core.config's load_dotenv ran) and silently used the weak fallback constant. Now imports RESEND_API_KEY from core.config so device cookies + action tokens are signed with the real key consistently.
-- RESET LINK RESCUE (frontend): AuthPage.jsx forgot-sent screen now has a "Didn't get it? Resend" button; tapping within a 60s cooldown shows "We already sent a link to {email} — check your inbox (it can take a minute)" (data-testid forgot-resend, forgot-again-msg). Safe — based on the user's own recent action, reveals nothing.
-- New collections + indexes (server.py startup): known_devices (unique user_id+device_id, user_id), alert_tokens (nonce, user_id, TTL on expires_at_ts). Account-delete cascade (profile.py) now purges known_devices + alert_tokens.
-- Verified: curl end-to-end (register no-409 identical body; not-me GET non-mutating, POST revokes sessions+devices, replay handled) + screenshot (resend cooldown note) + testing agent iter121 backend 9/9 PASS, no issues. Regressions (iter120 headers/throttle/unsubscribe, verified login) intact.
-
-## 2026-07-25e — Password strength meter + weak-password blocking (current session)
-- SERVER GATE (authoritative): new core/passwords.py check_password()/enforce_password_strength() blocks min<8, common/breached list, all-same-char, simple sequences, and passwords containing the user's email local-part/full email/display-name (NFKC+casefold comparison only — raw password still hashed untouched by bcrypt). Applied to POST /api/auth/register, /api/auth/reset-password, and /api/profile/change-password.
-- register: strength check runs BEFORE the existence lookup (weak attempts never create a user; message is about the password so no enumeration leak). RegisterRequest.password min_length bumped 6→8 (models/schemas.py).
-- reset-password: PEEKS the single-use token (find_one), runs the strength check, THEN atomically consumes — so a weak password does NOT burn the reset link (user can retry with the same email).
-- change-password: strength check after current-password verify + 'must differ'.
-- FRONTEND METER (UX only): new components/PasswordStrength.jsx (lightweight, no dependency) — 4-segment bar + label, mirrors server rules via exported passwordWeakReason(). Wired into AuthPage (register), ResetPasswordPage, and SettingsPage change-password; each also gates submit client-side for instant feedback. Colors: red/orange/yellow/green.
-- Verified: curl (register: common/repetitive/sequence/email-substring → 400, strong → 200) + screenshot (meter weak-reason vs green 'Strong password') + testing agent iter122 backend 4/4 PASS incl. reset-token-not-burned + change-password gate; frontend meters render on reset + register.
-
-## 2026-07-25f — IDOR tidy-up on payments status (current session)
-- GET /api/payments/status/{session_id} now verifies the session belongs to the caller (find_one payment_transactions {session_id, user_id}) and returns 404 otherwise, BEFORE any Stripe call. Defense-in-depth: crediting was already server-authoritative (bound to txn.user_id, server-defined amounts, idempotent), so this was not exploitable — the check just stops polling arbitrary session ids. routes/payments.py.
-- Context: full IDOR/RLS review (this session) confirmed all object-addressed endpoints scope by {id, user_id} (or explicit creator/admin checks) and return 404 on mismatch; MongoDB has no native RLS so isolation is app-enforced (correct for Mongo), backstopped by the demo_readonly default-deny write middleware + CSRF. No other gaps found.
-- Verified: curl (authed poll of bogus session → 404 'Checkout session not found'; unauth → 401; backend healthy 200).
-
-## 2026-07-25g — Signing-secret hardening + per-account login throttle (current session)
-- SIGNING SECRET (auth-token hardening): added dedicated SECRET_KEY to backend/.env and a fail-fast core.config.SIGNING_SECRET (= SECRET_KEY or RESEND_API_KEY; raises RuntimeError if neither set). Removed the hardcoded guessable fallbacks ('pixelgarage-signing' in auth.py, 'pixelgarage' in services/email.py) — a misconfigured deploy can no longer sign device cookies / 'that wasn't me' action tokens / unsubscribe tokens with a predictable value. Both auth.py._SIGN_SECRET and email.py._UNSUB_SECRET now use SIGNING_SECRET. NOTE: this rotates the signing key, so pre-existing device cookies + unsub links from before this change are invalidated (harmless; at most a one-time new-device alert on next login).
-- PER-ACCOUNT LOGIN THROTTLE: login() now enforces a per-email lock ACROSS all IPs (ACCOUNT_MAX_FAILED=50 / ACCOUNT_LOCKOUT_MIN=15, configurable) in addition to the existing per-(ip,email) lock (5/15min). Blunts distributed/botnet brute force against a single account. Threshold kept high + window short to keep the victim-DoS surface small. Failed logins increment BOTH keys; a successful login clears BOTH (login_attempts identifier 'acct:<email>').
-- Verified via curl: backend fail-fast intact + healthy 200; unsub/action token sign+verify roundtrip with new SECRET_KEY; seeded acct count=50 → login 429 (account lock) while a different account → 401 (unaffected); wrong pw increments both keys; correct pw → 200 + session cookie and both attempt keys cleared. Throwaway test data cleaned.
-- Context: answered the user's rate-limit/JWT review — app uses opaque hashed session cookies (no JWT; alg-confusion/none N/A). These two changes close the only real items flagged (guessable-fallback signing secret; no distributed-brute-force throttle).
-
-## 2026-07-25h — SSRF hardening of remote image fetch (current session)
-- services/storage.py: replaced the check-then-fetch remote image loader with fetch_remote_image_sync()/fetch_remote_image() that (1) only fetch http(s) hosts resolving EXCLUSIVELY to public IPs (_resolve_public_ip, incl. IPv4-mapped IPv6 unwrap), (2) PIN the connection to the vetted resolved IP via urllib3 HTTP(S)ConnectionPool → defeats DNS rebinding (no second lookup), (3) disable redirects (redirect=False) → can't be bounced to an internal host, (4) still verify TLS cert+hostname (server_hostname/assert_hostname + certifi). Both call sites now use it: storage.load_bytes_mime_sync and routes/garage.py vehicle_blurb (was raw httpx). _is_safe_remote_url kept as a back-compat boolean guard.
-- Verified (direct): public https image → 200 image/png; localhost/127.0.0.1/10.0.0.5/169.254.169.254(metadata)/mongo:27017 → None; httpbin redirect-to internal → None (redirects off). Backend healthy.
-- Context (analysis answered this session): storage objects are public-by-exact-URL (unauth /api/media proxy) but NON-enumerable — no list op anywhere, UUID paths, proxy rejects non-'pixelgarage/' prefixes and '..'. No user endpoint accepts an arbitrary fetch URL (avatar refs restricted, event covers rendered client-side, original_image server-set), so SSRF was already not user-reachable; this closes the theoretical redirect/rebinding gaps as defense-in-depth.
-
-## 2026-07-25i — Comprehensive Privacy Policy (current session)
-- Rewrote frontend/src/pages/PrivacyPage.jsx (route /privacy already existed and is linked from email footers + the cookie-consent banner) into a full, app-accurate policy: data collected (account, scans w/ plate-blur, location w/ ~500m fuzz + home-area hidden by default, content, technical/security incl. device cookie, payments), how it's used, sharing/visibility, sub-processors (Gemini, OpenAI moderation, Stripe, Resend, Google AdSense, object storage/DB, ipwho.is), advertising & cookies (AdSense opt-out links), retention (guest auto-prune ~24h; storage image persistence note), user rights (GDPR/CCPA, no data sale, opt-outs), security, children (<13), international transfer, changes, contact (info@pixelgarage.net). Effective date July 25, 2026.
-- Added a "Privacy Policy" link to the site-wide footer (components/Layout.jsx, data-testid footer-privacy-link) for AdSense discoverability.
-- Verified: /privacy renders (12 sections, on-brand); frontend compiled.
-- NOTE: this is a solid template accurate to the implementation — recommend a legal review + confirming the legal entity name & governing-law jurisdiction before production.
-
-## 2026-07-25j — Terms of Service page (current session)
-- Created frontend/src/pages/TermsPage.jsx (16 sections): eligibility (13+), accounts, acceptable use, Your Content + license, sprites/recognition IP disclaimer (matches footer fan-art disclaimer), Pro/Supporter payments (accurately: ONE-TIME $5.99 charge granting 30 days, NOT auto-renewing; Stripe; non-refundable except as required by law), advertising, privacy cross-link, third parties, termination, disclaimers (AS-IS), limitation of liability, indemnification, GOVERNING LAW = Commonwealth of Pennsylvania, USA (venue in PA courts), changes, contact info@pixelgarage.net.
-- Wired route /terms in App.js; added "Terms" link to site footer (Layout.jsx, data-testid footer-terms-link) alongside the Privacy Policy link.
-- Legal entity confirmed by user as "PixelGarage"; jurisdiction = Pennsylvania, USA.
-- Verified: /terms renders (16 sections, mentions Pennsylvania, Privacy cross-link works); frontend compiled.
-- NOTE: template accurate to implementation — recommend a legal review before production.
-
-## 2026-07-25k — Terms/Privacy acceptance at sign-up + Pro checkout links (current session)
-- Sign-up consent: AuthPage register mode now has a REQUIRED "I agree to the Terms of Service and Privacy Policy" checkbox (links open /terms + /privacy in new tab). Email submit is blocked client-side until checked; the "Continue with Google" button is disabled in register mode until checked (so all sign-up paths capture consent). data-testids: agree-terms-checkbox, agree-terms-label.
-- Server-side: RegisterRequest.accepted_terms (bool); register() now REJECTS 400 if not accepted and RECORDS terms_accepted_at (UTC ISO) + terms_version "2026-07-25" on the user doc. AuthContext.register passes accepted_terms.
-- Pro checkout: ProPage now shows a legal line under the upgrade button — "One-time purchase for 30 days of Pro (does not auto-renew). By continuing you agree to our Terms and Privacy Policy." with links. data-testid pro-legal-links.
-- Verified: curl (register without accepted_terms → 400; with → 200 and terms_accepted_at/version persisted); screenshots (register checkbox blocks submit with error; Pro legal links present with correct text). Footer shows Privacy Policy · Terms.
-- KNOWN GAP (minor): Google OAuth sign-ups don't yet persist terms_accepted_at server-side (only email registration does); the checkbox gate covers the UI but google-session could record it too if desired.
-
-## 2026-07-25l — Record terms acceptance for Google sign-ups (current session)
-- routes/auth.py google_session(): new Google account creation now also persists terms_accepted_at (UTC ISO) + terms_version "2026-07-25", closing the audit-trail gap so ALL account creation paths (email register + Google) record consent. Existing-account Google logins are unchanged (no re-consent). The register-mode UI already gates the Google button on the agreement checkbox.
-- Verified: auth.py parses; backend healthy 200.
-
-## 2026-07-25m — Dependency audit + security-event logging (current session)
-- DEP AUDIT (report only, no risky pinned-core upgrades per env rules):
-  * Backend pip-audit: 22 advisories in litellm 1.80.0 (proxy-server CVEs — app doesn't run litellm proxy; Emergent-pinned wheel), starlette 0.37.2 (8 — coupled to pinned FastAPI, needs coordinated bump), ecdsa 0.19.2 (1 — wontfix timing side-channel). None runtime-exploitable here.
-  * Frontend yarn audit: 87 (58 high) — essentially all transitive react-scripts BUILD/dev deps, not shipped in prod bundle. Fix = migrate off CRA (deferred).
-  * Recommendation: only a planned, tested FastAPI+starlette bump is worth doing later; left deps as-is.
-- SECURITY-EVENT LOGGING (new): core/security_log.py log_security_event() → Python 'security' logger + best-effort db.security_events collection (TTL 90d, index on event). Instrumented: login_failed + login_lockout (scope ip/account) in routes/auth.login; security_revoke_all in not_me_confirm; password_changed in profile.change_password. Never raises into the request path.
-- server.py startup creates security_events indexes (event, created_at TTL 90d).
-- Verified: failed login writes a login_failed doc with IP; TTL index present; backend healthy 200.
-
-## Subscription Pricing Page — Paddle recurring (2026-07-25c)
-- 2-tier recurring subscription pricing page (`/subscribe`; `/pro` now REDIRECTS here via <Navigate replace>). Files: `frontend/src/pages/SubscribePage.jsx`, `WelcomePage.jsx`, `lib/paddle.js`, `config/tiers.js`; backend `routes/payments.py`, `services/payments.py`, `core/config.py`.
-- Tiers: Pro + Supporter (highlight), each with month/year Paddle catalog price IDs (4 total, created via sandbox API; IDs in tiers.js + backend .env, and MATCH each other). Monthly/Yearly toggle.
-- Prices are country-localized & tax-inclusive via `Paddle.PricePreview()` — displayed EXACTLY as Paddle's `formattedTotals.total` (no frontend currency math). `GET /api/payments/geo/country` reads only valid 2-letter edge headers, returns null → client omits country → Paddle auto-detects. Internal sentinel `OTHERS` never sent to Paddle.
-- Checkout: `Paddle.Checkout.open` with `settings.displayMode:"overlay"` + `variant:"one-page"`, signed-in email prefilled (`customer.email`), `customData:{user_id,tier}`, success → `/welcome` (polls /auth/me up to 8× to reflect webhook grant).
-- Entitlements granted SERVER-SIDE ONLY by verified webhook (`POST /api/webhook/paddle`, HMAC-SHA256 over `ts:rawbody`). `transaction.completed`→grant/renew (idempotent per txn id; tier from custom_data or PADDLE_PRICE_TO_TIER fallback for auto-renewals); `subscription.canceled`→stop renew (access kept until period end); `adjustment` refund/chargeback→auto-revoke.
-- Emoji removed: "Most love ♥" badge → lucide <Heart> icon + "Most loved" (user: no emojis anywhere).
-- Verified this session:
-  * Backend signed-webhook fixtures: 17/17 (invalid-sig 401, pro/supporter grant, idempotent replay, cancel keeps access, refund+chargeback revoke).
-  * Frontend render: localized prices ($6.35/mo Pro, $10.59/mo Supporter; $63.49/yr, $105.89/yr), toggle, redirect /pro→/subscribe, no emoji.
-  * Signed-in overlay OPENS (3 Paddle iframes, email prefill wired). NOTE: headless automation hits Paddle's own checkout bug `Invalid language tag: en-US@posix` (from checkout-CmP3dF1s.js Number.toLocaleString) — an automation-locale artifact, NOT reproducible on real browsers. Real sandbox CARD completion left for MANUAL testing (user choice).
-- PRODUCTION still needs: live Paddle API key/client token/webhook secret, approved live domain + Default Payment Link, deploy, and live checkout validation.
-- Yearly savings badge: "Save N mo" pill on the Yearly toggle, computed dynamically from PricePreview raw totals ((monthly*12 - yearly)/monthly, avg across tiers, rounded); shows "Save 2 mo". Testid: yearly-savings-badge.
-- FIX: /subscribe is now membership-aware (was showing subscribe options to active members). Supporter + admin → status-only panel (member-status-panel, no subscribe buttons: "You're a Supporter · active until {date}" / "All perks included"). Pro-only → "You're Pro · active until {date}" banner (pro-active-banner) + Pro tier shows "Current plan" disabled while Supporter stays subscribable as an upgrade. Guest/free unchanged (both tiers subscribable). Verified via screenshot for all 4 states.
-
-## Paddle SANDBOX → LIVE migration (2026-07-26) — Part 1 done
-- Frontend price IDs moved from hardcoded tiers.js into env (REACT_APP_PADDLE_*_PRICE_ID) + fail-loud config, so preview=sandbox / prod=live switch needs no code edit.
-- Created LIVE catalog via live API (script /app/scripts/paddle_go_live.py, reads key from .env, no secrets committed): 2 products + 4 prices mirroring sandbox ($5.99/$59.90 Pro, $9.99/$99.90 Supporter, USD, tax account_setting). Live IDs: pro prod pro_01kydvnjm0..., supp prod pro_01kydvnjqre..., prices pri_01kydvnjvw../yz06../k12f../k3gq...
-- Created LIVE webhook destination → https://pixelgarage.net/api/webhook/paddle with the 4 handled events (transaction.completed, subscription.canceled, adjustment.created, adjustment.updated); live signing secret written to backend/.env.
-- Switched env to live: backend PADDLE_ENV=production (base derives to api.paddle.com), live API key + webhook secret; frontend REACT_APP_PADDLE_ENV=production + live client token. (No Paddle.Environment.set to remove — init is env-driven.)
-- Retain: store paddle_customer_id from subscription webhook, expose in /auth/me, pass pwCustomer:{id} to initializePaddle via setPaddleCustomer() wired in AuthContext.
-- Webhook IP allowlist (core/paddle_ips.py): fetch {base}/ips (cached 6h), enforce in /webhook/paddle after signature (PADDLE_ENFORCE_IP_ALLOWLIST, default true, fail-open if list unreachable). Uses core.ratelimit.client_ip.
-- Verified: live auth 200; live-secret signature verify/reject OK; IP allowlist (live IP allowed, random/localhost blocked); PricePreview renders LIVE prices on preview ($6.41/$10.69 inc tax). Checkout overlay needs approved domain (expected to not load until pixelgarage.net approved).
-
-## Paddle live — Part 2/3 (verification readiness) (2026-07-26)
-- FIX Terms §6: rewritten for auto-renewing monthly/yearly subscriptions + cancel-anytime (Paddle portal) + 30-day money-back; links to /refund.
-- NEW /refund page (RefundPage.jsx) — Refund & Cancellation Policy (30-day money-back guarantee + 14-day statutory withdrawal note + how refunds issue). Route added; footer "Refunds" link (footer-refund-link) added in Layout.
-- ManageMembership.jsx rewritten: removed legacy one-time/PWYW checkout + amount input + prepaid renewal toggle. Now shows plan status (Admin/Supporter/Pro/Free), "Change plan"→/subscribe, and "Manage / cancel subscription" (membership-manage-btn) opening the Paddle customer portal (only when paddle_customer_id exists).
-- NEW backend POST /api/payments/portal → creates Paddle customer-portal session (POST /customers/{id}/portal-sessions), returns data.urls.general.overview. 404 if no paddle_customer_id; 502 on Paddle error. Verified: 404 (no customer), 502 wiring to LIVE Paddle (bogus id).
-- Verified: /refund + Terms §6 render; Settings membership shows status + manage/cancel + change-plan; footer Refunds link on app pages.
-- Audit result: Ready = HTTPS site + Terms/Privacy/Refund pages linked, PixelGarage LLC named, contact <=2 clicks, product desc + live pricing (auto-matches live catalog). Pending USER dashboard actions: submit pixelgarage.net under Checkout>Website approval; set Default Payment Link on approved domain; complete business/KYC verification; then deploy + one real live purchase + cancel/refund test.
-
-## Security & privacy audit remediation (2026-07-26)
-- SEC-001 (HIGH, FIXED): subscription webhook now derives the granted tier SOLELY from the paid price id (PADDLE_PRICE_TO_TIER); client-supplied custom_data.tier is IGNORED. Prevents paying the Pro price but claiming Supporter. services/payments.py process_subscription_transaction. Verified: Pro price->Pro even when client says supporter; Supporter price->Supporter; unknown price->no grant.
-- Webhook replay hardening: _verify_paddle_signature now rejects deliveries whose ts is >5 min old. Verified fresh accepted / stale rejected.
-- Retired legacy one-time /payments/checkout -> now 410 Gone (was unused dead code; only referenced by unrouted ProPage.jsx). Removes a live one-time-charge surface + the unthrottled Paddle-transaction-creation concern.
-- PII log scrub: Paddle error responses no longer logged raw (may contain email); log status + parsed error.code only (_paddle_error_code).
-- CORS: added https://pixelgarage.net + www to CORS_ORIGINS, removed http://localhost:3000. Verified app echoes specific allowed origin with allow-credentials and rejects unknown origins (the `*` seen via preview URL is the ingress, not the app).
-- Audit PASS items (no change needed): payment endpoints all auth'd + user-scoped (no IDOR); no secrets in frontend bundle/responses (client uses only REACT_APP_PADDLE_CLIENT_TOKEN + price IDs); SSRF-hardened image fetch; HttpOnly/Secure/SameSite sessions + double-submit CSRF + HSTS/CSP; Paddle is MoR so no card data touches our servers.
-- Accepted as-is (defense-in-depth, signature is primary): Paddle IP allowlist fails open if /ips unreachable.
-- Open low-priority follow-ups (not confirmed issues): full NoSQL-injection trace on non-payment routes; deeper admin BFLA review.
-
-## Security follow-ups: NoSQL sweep, admin BFLA, auto-block (2026-07-26)
-- NoSQL injection sweep (non-payment routes): NO vulnerabilities found, no changes needed. Verified pattern across garage/community/trips/events/notifications/social/admin/auth: Pydantic scalar-typed inputs (no Any/dict request fields reach queries), all sort fields allowlisted via dict lookups (_SORTS/_FEED_SORTS/_ROUTE_SORTS), all user regex re.escape()'d, CSV inputs split into string lists for $in, and every user-data query scoped by user_id/ownership.
-- Admin object-level authorization (BFLA) review: SOLID, no changes. Every /admin/* endpoint gated by Depends(require_admin) (403 for non-admins); founder/bootstrap account cannot be revoked/locked/deleted; admin cannot delete self; grant-pro extends (never shortens) paid access.
-- ENABLED auto IP-block: security_settings.auto_block_enabled=True (threshold 10 failed logins / 15 min from one IP -> 24h temp block). Wired in auth.py login path via maybe_auto_block after each failed login. Verified: 9 failures no block, 10th triggers block, is_ip_blocked True; admins can unblock in Security tab. Runtime-read (no restart needed).
-
-## FIX: Pro->Supporter upgrade double-billing (2026-07-26)
-- Root cause: upgrading opened a NEW Paddle checkout -> a SECOND active subscription (double billing), orphaning the old one.
-- Fix: existing active subscribers now change plan IN-PLACE. New backend POST /api/payments/change-plan validates target price is a known catalog price, requires user.paddle_subscription_id + subscription_status=="active", then PATCH /subscriptions/{id} with items=[new price] + proration_billing_mode=prorated_immediately + on_payment_failure=prevent_change. Entitlement still updated server-side by the resulting transaction.completed webhook (tier derived from paid price). Friendly errors for canceled/locked subs.
-- Exposed paddle_subscription_id + subscription_status in /auth/me (public_user). SubscribePage.subscribe() branches: active subscriber -> change-plan (then /welcome); otherwise new checkout. Non-subscribers (incl. admin-granted Pro without a Paddle sub) still use fresh checkout.
-- Verified: unknown price->400, no-active-sub->409, active+bogus sub-> reaches Paddle->friendly 502; frontend compiles.
-- ACTION NEEDED: live API key currently lacks subscription scope (GET /subscriptions -> 403). Add subscription.write (+ subscription.read) to the live key for the in-place change to work in production.
-
-## Upgrade preview + Supporter->Pro downgrade (2026-07-26)
-- Live key subscription scope confirmed active (GET /subscriptions 200).
-- Upgrade preview: new POST /api/payments/change-plan/preview -> PATCH /subscriptions/{id}/preview; returns net amount due now (update_summary.result: action/amount_minor/currency). Frontend shows a confirm dialog ("You'll be charged {amount} now, prorated...") before applying the in-place change. Currency formatted via Intl using the currency's own decimal rules (no hardcoded divisor).
-- Downgrade Supporter->Pro: change-plan now picks proration_billing_mode by direction — upgrade/lateral = prorated_immediately; downgrade (supporter->pro) = do_not_bill (no immediate credit; plan switches at next renewal, user keeps Supporter until supporter_until lapses; next renewal's transaction.completed at the Pro price flips the tier). Downgrade uses the Pro price matching the user's stored subscription_interval.
-- Captured subscription_interval (month/year) from webhook price billing_cycle; exposed subscription_interval + paddle_subscription_id + subscription_status in /auth/me.
-- UI: SubscribePage Supporter panel has "Switch to Pro at next renewal" (downgrade-to-pro-btn) with a scheduled-change confirm; Settings Supporter card gained a "Change plan" link to /subscribe. Confirmations use ConfirmContext.
-- Verified: preview/apply guards (400 unknown price, 409 no active sub), upgrade & downgrade both reach Paddle with correct mode (bad_request on bogus sub confirms subscription scope active); Supporter downgrade UI renders. Real proration/amount is testable with a live subscription.
-
-## Scalability fixes: offload CPU-bound work off the event loop (2026-07-26)
-- #1 bcrypt: auth.py hash_password/verify_password are now async, offloading bcrypt to asyncio.to_thread (kept _hash_password_sync/_verify_password_sync). Updated all 6 call sites in routes/auth.py + routes/profile.py to await. Verified: bcrypt round-trip correct (right pw True, wrong/garbage False); no un-awaited call sites remain. No change to hashing algorithm/cost — behavior identical, just non-blocking.
-- #2 PIL image processing offloaded via asyncio.to_thread in the hot paths: routes/scan.py (validate_image, downscale_for_llm, blur_plate_regions) and services/ai.py (get_pg_logo_b64, finalize_sprite, downscale_for_llm in generate_vehicle_blurb). Low-frequency validate_image in events/profile left inline (lightweight format verify).
-- Both verified via compile + backend health + auth round-trip. Feed enrichment already batched (no N+1); rate limits already Mongo-backed (multi-worker safe).
-
-## Redis caching wired (2026-07-26)
-- REDIS_URL set in backend/.env as rediss:// (Upstash, TLS). cache.py now uses shared Redis (verified: 2nd cached() call served from Redis, key present, factory ran once). Falls back to in-process if Redis unreachable.
-- IMPORTANT (per Emergent support): preview .env does NOT auto-carry to production. All prod env vars (REDIS_URL, PADDLE_* live keys/secret/price IDs, REACT_APP_PADDLE_*, CORS_ORIGINS, MONGO_URL, DB_NAME, etc.) must be set SEPARATELY in the Emergent deployment settings at deploy time.
-- Production DB: Emergent preview uses a managed dev DB; production requires the user to provision their own MongoDB (Atlas recommended) and set MONGO_URL/DB_NAME in the deploy env. Data is isolated preview vs prod (preview users/entitlements won't exist in prod).
-
 ## Security P3 hardening + scaling improvements (2026-06)
 - Security audit (12 vuln classes) PASSED: no Critical/High/Medium; only 3 P3 items.
 - P3 #1 DONE: login/register user-enumeration TIMING fixed — added auth.DUMMY_PASSWORD_HASH ($2b$12$); login runs bcrypt even for missing/passwordless accounts, register runs dummy bcrypt on existing-account branch. Verified: non-existent vs existing-wrong-pw login medians both ~0.09s. Response messages already generic (confirmed: no "wrong password" vs "no account" distinction anywhere).
@@ -3275,316 +3513,3 @@ Added Resend integration (services/email.py; RESEND_API_KEY/RESEND_FROM/ADMIN_IN
 - Added launch-checklist item "storage_quota" (Security & infra group): confirm real object-storage + DB quotas and set OBJSTORE_QUOTA_MB / DB_QUOTA_MB (currently placeholder). Checklist now 19 items.
 - Note: object-storage pressure alert NOT enabled yet — would false-fire against the placeholder quota; enable once the real number is set.
 - Verified: quota applied (endpoint total_capacity 5 GB, 0.6%), checklist item present; screenshot confirmed capacity bar. Temp admin cleaned up.
-
-## 2026-12 (fork) — Native mobile app (Expo/React Native) added — Phase 1
-Added a real native mobile app in /app/mobile reusing the SAME FastAPI+MongoDB backend. User chose: real native app (not WebView), closest-possible replication of the web app, and Admin on mobile. Product spans web + backend + mobile.
-
-Backend (additive, non-breaking):
-- routes/auth.py: mobile clients send header `X-Client-Platform: mobile`; login / demo / verify-email / mfa-verify now ALSO return the raw `session_token` in the body for the app to store in the device keychain and send as `Authorization: Bearer`. Web (no header) is unchanged — token stays HttpOnly cookie. MFA challenge id also returned in body + accepted via `X-MFA-Pending` header for mobile. Bearer requests were already CSRF-exempt.
-- server.py: CORSMiddleware gained `allow_origin_regex` for `*.preview.emergentagent.com` GATED to preview only (IS_LOCAL_DEV True in preview via APP_URL, False in prod). Production CORS stays locked to pixelgarage.net. Fixes the Expo web preview + browser testing being CORS-blocked; native apps aren't subject to CORS.
-- tests/test_mobile_auth.py: 10 passing regression tests (mobile token echo, web non-leak, bearer on session/garage/profile/admin, admin gating, invalid token).
-
-Mobile (Expo SDK 58, expo-router, @tanstack/react-query, expo-secure-store, expo-image-picker, react-native-maps, lucide-react-native):
-- Design system mirrors web: theme.ts (warm "sunset" light + "midnight" dark palettes), fonts Fredoka (headings) / VT323 (eyebrow/pixel) / Nunito (body) bundled in assets/fonts, shared UI primitives (Text, Button, Input, Card, Screen/Loading/Empty/Error, AppHeader).
-- Auth: Bearer-token AuthContext + fetch client (src/api/client.ts); screens login/register/verify/forgot/mfa; guest browsing (no login wall) matching web.
-- Tabs (custom raised-center Capture bar, router.navigate hrefs): Home (greeting, capture CTA, stats, today's quests, recent garage), Map (react-native-maps native + list fallback on web), Capture (AI scan via /recognize poll + BYOK Gemini-key prompt, Manual entry, then collect to garage), Community feed (hearts via /community/react), Garage (grid + All/Owned filter).
-- Stack screens: vehicle/[id] (details, owned toggle, notes, delete), profile (hub), settings, gemini-key (BYOK save/remove), change-password, badges (level + grid), admin (Overview stats/inbox/health + Users list with lock/unlock/grant/revoke, admin-gated).
-- iOS permission strings added to app.json for expo-image-picker (camera + photos).
-
-Status: Phase 1 complete and tested (testing_agent GREEN on all 11 mobile flows + 10/10 backend). Seeded preview test accounts in test_credentials.md.
-
-Phase 2 backlog (remaining for full web parity): Routes/drive recording + live GPS tracking, Encyclopedia, Events (+RSVP/ICS), Hunts, Quests reroll & leaderboards, public profiles + follow/unfollow, notifications center, share cards, remaining Admin tabs (News sources, Security/blocked-IPs, Reports, Holidays, Dependencies, Inbox, Launch checklist, System email outbox), themes unlock/switch UI, onboarding, push notifications (needs Firebase google-services.json + build).
-
-## 2026-12 (fork) — Mobile Phase 2: Drives, Discover, Social
-Extended the native mobile app (/app/mobile) toward full web parity. All reuse the shared backend via Bearer auth; tested GREEN (testing_agent iteration_3, zero errors).
-
-Drive tracking (Routes):
-- `app/routes/index.tsx` My Drives list; `app/routes/record.tsx` live-GPS recording (expo-location watchPositionAsync → live polyline, distance/time/points, start/stop, save with name + public/private) → POST /api/routes; `app/route/[id].tsx` detail (map, stats, delete).
-- Reusable `src/components/MapCanvas.tsx` (react-native-maps Polyline+markers on native, labelled placeholder on web preview) and `src/utils/geo.ts` (haversine/format) + `src/utils/location.ts` (permission-contract location helper).
-- expo-location installed; iOS perms via plugin.
-
-Discover (browse/explore hub):
-- `app/discover.tsx` hub (Encyclopedia / Events / Hunts / My Drives), reachable from Home header compass + Profile menu.
-- Encyclopedia `app/encyclopedia/index.tsx` (search + grid, GET /api/encyclopedia) + `[key].tsx` detail (image, generation/years, fun facts).
-- Events `app/events/index.tsx` (GET /api/events) + `app/event/[id].tsx` detail with map, Interested toggle (POST /interested) and Check-in (POST /checkin with geolocation).
-- Hunts `app/hunts.tsx` (GET /api/hunts/active) with per-step progress bars.
-
-Social:
-- `app/user/[id].tsx` public profile (GET /api/users/{id}/public): avatar, bio, level, Cars/Drives/Followers/Following, owned-vehicle grid, badges, Follow/Unfollow (POST /follow|/unfollow, optimistic). Private profiles show a locked card.
-- Community feed card user header now taps through to the collector's public profile.
-- Home stat cards got testIDs (stat-vehicles/drives/quests); Drives stat → /routes.
-
-Notes: live GPS + native maps only run on a device/build (web preview shows placeholders). Encyclopedia/Events are empty in the preview DB (data condition). Seeded test member has 1 demo route.
-
-Phase 3 remaining for full parity: quests reroll + leaderboards, notifications center, share cards (polaroid/collage), themes unlock/switch UI, onboarding, remaining Admin tabs (News, Security/blocked-IPs, Reports, Holidays, Dependencies, Inbox, Launch checklist, email outbox), followers/following lists, push notifications (needs Firebase + build).
-
-## 2026-12 (fork) — Mobile Phase 3: Share Cards, Notifications, Theme Switcher
-Tested GREEN (testing_agent iteration_4: themes + notifications + regression pass; share buttons verified after seed fix).
-
-Theme Switcher:
-- Rewrote `src/theme.ts` → `src/theme.tsx` into a full theme engine mirroring web lib/themes.js: THEMES registry (10 base + 8 secret), `buildPalette()` derives a full ThemeColors from a theme's {bg,primary,accent,mode} swatch (HSL parse + contrast). `ThemeProvider` (in theme.tsx, mounted in app/_layout inside AuthProvider) holds the selected theme, persists it on-device (AsyncStorage key `pg_theme_id`), and fetches GET /api/themes/unlocked. `useTheme()` now reads context (was useColorScheme); added `useThemeController()`.
-- `app/themes.tsx` swatch grid (base themes + unlocked secrets + locked secrets with lock icon); applies app-wide instantly. Entry via Settings > Appearance.
-
-Notifications Center:
-- `app/notifications.tsx`: GET /api/notifications list with lucide icon-by-name, unread dots, relative time, Mark-all (POST /notifications/read-all), tap → mark read (POST /notifications/{id}/read) + route mapping (web link → mobile route). Home header bell (`home-notifications`) shows unread badge from GET /notifications/count.
-
-Share Cards:
-- `src/components/ShareCard.tsx`: fixed-palette PolaroidCard (single car) + CollageCard (garage grid) rendered off-screen; `src/utils/share.ts` captures via react-native-view-shot → expo-sharing OS share sheet (Instagram/Messages). Web preview shows an "open on your phone" info alert (native-only) instead of crashing.
-- Share buttons: vehicle detail header (`vehicle-share`) and Garage header (`garage-share`, shown when non-empty).
-- Installed react-native-view-shot, expo-sharing, expo-media-library.
-
-Backend: no product changes. (Note: CarRecord.original_image is required str — real records always carry an image; a test seed with null images 500'd /garage until back-filled with real URLs.)
-Test seeds: scripts/seed_mobile_test.py (accounts), scripts/seed_mobile_vehicle.py (1 collected Mazda MX-5 for the member).
-
-Phase 4 remaining for full parity: quests reroll + leaderboards, onboarding, followers/following lists, remaining Admin tabs (News, Security/blocked-IPs, Reports, Holidays, Dependencies, Inbox, Launch checklist, email outbox), save-share-to-camera-roll, push notifications (needs Firebase + build).
-
-## 2026-12 (fork) — Mobile Phase 4: backlog cleared (reroll, leaderboards, follows, onboarding, save-to-photos, full Admin)
-Tested GREEN (testing_agent iteration_5: 6/7 pass; fixed the 1 reported bug + seeded follow data).
-
-- Quest reroll: Home quest rows show a reroll icon (quest-reroll-<cat>) when incomplete & reroll unused → POST /api/quests/reroll.
-- Leaderboards: app/leaderboard.tsx — 6 boards (collectors/explorers/spotters/diverse/badges/quests) from GET /api/community/leaderboards; rows tap to public profile; "my rank" banner. Linked from Discover hub.
-- Followers/Following: app/connections.tsx (query params userId+tab) using GET /api/users/{id}/followers|/following with inline follow/unfollow; public profile Followers/Following stats now tap through.
-- Onboarding: app/onboarding.tsx 3-slide intro (on-device flag pg_onboarded); app/index.tsx routes first-time signed-out visitors here.
-- Save-to-Photos: src/utils/share.ts now offers Share… OR Save to Photos (expo-media-library) via an action alert; app.json gained expo-media-library + expo-location permission plugins.
-- Admin: app/admin.tsx expanded from 2 → 6 scrollable tabs. New — Inbox (content reports clear + contact + bug), Security (block/unblock IP + recent events), News (35 sources: enable toggle, delete, add), System (13-item launch checklist toggles + email-outbox counts/retry). Fixed Overview Database health dot precedence bug (backend db has no `ok` key).
-
-Installed earlier this fork: expo-location, react-native-view-shot, expo-sharing, expo-media-library, react-native-maps, expo-image-picker, lucide-react-native, react-native-svg, expo-haptics.
-
-Remaining (not built — needs your action): PUSH NOTIFICATIONS require Firebase google-services.json + a native build (Publish); cannot be validated in Expo Go / web preview.
-
-## 2026-12-08 — Style Leaderboard (Popular art styles this week)
-- Added `GET /api/community/style-trends` (routes/community.py): ranks art styles by rendered-artwork count over the last 7 days, falling back to all-time when the week is empty; 60s cached, respects community visibility and requires a sprite.
-- Added a "Popular art styles this week" section to the Community > Discover panel (CommunityPanel.jsx) showing each style ranked with a proportional bar, swatch, label and count (reuses ART_STYLES from StylePicker).
-- Verified by testing_agent: 11/11 backend pytest passed, frontend section renders and matches payload, no regression to other Discover sections.
-
-## 2026-12-08 — Clickable style leaderboard rows
-- Style-leaderboard rows in Community > Discover are now buttons; tapping one jumps to the Feed view with that art style applied as the active filter (new onStyleClick handler in FeedPage, following the existing onVibeClick/onTraitClick/onTypeClick pattern).
-- Verified end-to-end in the browser: clicking "Pixel Art" switches to Feed, shows the "ART STYLE: Pixel Art" active chip, and filters the grid to matching artwork.
-
-## 2026-12-08 — Rebrand: PixelGarage → Art Garage (web)
-- Renamed the app brand app-wide (header wordmark, titles/meta, manifest, PWA, emails, notifications, share OG pages + polaroid/collage stamps, digests). Domain pixelgarage.net, info@pixelgarage.net, storage path prefixes, password blocklist and MFA issuer were intentionally left unchanged.
-- Full style-neutral copy pass: every user-facing "pixel-art sprite"/"sprite" string now reads "artwork/art"; "Pixel Art" kept only as the style name. Internal identifiers (sprite_image, sprite_status, mode="sprite", API routes, testids, download tokens) unchanged.
-- Swapped the label/accent font VT323 → Space Mono (index.html load + tailwind token + the index.css override that was forcing VT323).
-- New logo + app icons (favicon/32/180/192/512 + header + backend share badge) = cozy garage-with-easel mark; new empty-state illustration = blank canvas with a question mark on an easel. De-pixelated non-pixel imagery.
-- AI render prompt: branded license plate now reads "ART GARAGE" (stacked ART/GARAGE) and every style draws the garage emblem in its own style (dropped the stale pixel-logo reference image). NOTE: actual Gemini image output was NOT tested (no member Gemini key in preview).
-- Verified by testing_agent (iterations 19-20) + screenshots: backend 11/11, Space Mono effective, logo/empty-state load, no visible PixelGarage/sprite leaks on guest surfaces, style leaderboard + art-style filters still work.
-
-## 2026-12-08 — Info-only Home hero (replaces pixel-art banner)
-- Replaced the image/scene Home hero with an info-only hero: a warm brand-gradient card (border + chunky shadow) with a large faint time-of-day glyph (Sunrise/Sun/Sunset/Moon), the greeting, progress strip, holiday particles, and guest CTA. Removed the <img> background + scroll parallax.
-- Greeting still changes by local time of day and active holiday (resolveGreeting unchanged); removed the now-dead resolveBanner/HOLIDAY_BANNERS helpers. The 68 pixel-art banner webp files under /public/banners are now unused (left in place, not referenced).
-- Verified via screenshot: no image, night greeting + moon glyph, guest CTA present, compiles clean.
-
-## 2026-12-08 — Tidy banners + holiday hero tint
-- Deleted the 68 unused pixel-art Home banner images (/public/banners, ~15M freed).
-- Home info-hero now tints its gradient + time-of-day glyph with the active festivals palette during a holiday window (from themes.js swatch), matching the greeting. Verified via mocked /api/holidays/active (Christmas -> red→green gradient, Seasons greetings copy, snow particles).
-- DISCOVERED (not yet actioned): each seasonal theme still paints a full-screen PIXEL-ART scene via body::after from /public/theme-backgrounds/<holiday>.(png|jpeg) — 16 images, ~20M. This is the other holiday pixel art; flagged to user for a decision.
-
-## 2026-12-08 — Removed holiday scene backgrounds
-- Removed the festive body::before/body::after CSS block in index.css that painted a full-screen pixel-art scene per seasonal theme. Holiday themes now use their palette colours + the normal subtle backdrop + existing particles only (no scene image).
-- Deleted all 16 /public/theme-backgrounds images (~20M freed). No code references remain.
-- Verified via mocked Christmas holiday: data-theme=christmas, body::after has no image, snow particles present, red/green palette + tinted hero intact.
-
-## 2026-12-08 — Hero cleanup + particles behind spotlight
-- Removed the time-of-day glyph and all gradient (incl. holiday tint) from the Home info-hero; it is now a plain card. Dropped the unused TimeIcon/THEME_MAP/tint helpers.
-- Added the same scoped HolidayEffects particle layer behind the SpotlightCard content, so holiday particles now render behind BOTH the hero and the "this week's spotlight" box.
-- Verified via mocked Christmas holiday: hero bg none + no glyph, 40 particles in hero and 40 in the spotlight card.
-
-## 2026-12-08 — Particles behind the cards (not over them)
-- Removed the scoped HolidayEffects layers from the Home hero and SpotlightCard; both now rely on the global full-screen particle layer (z-index -1) that renders behind all content, so holiday particles sit BEHIND both cards and never over their faces.
-- Verified via mocked Christmas: 0 particles inside the hero, 0 inside the spotlight card, 40 in the global background layer.
-
-## 2026-12-08 — Spotlight card matches other cards
-- Changed the "this week's spotlight" card from the translucent bg-secondary/5 + border-b-4 surface to the standard card-cozy surface (opaque bg-card, border-border, chunky shadow), keeping its accent icon/text. Now consistent with every other card.
-
-## 2026-12-08 — Right-sized Space Mono labels
-- Space Mono renders ~1px larger than the old VT323 at the same size, so reduced the label tiers wherever font-vt323 is used (56 files, scoped to those elements only): text-base→14px, text-sm→13px, text-xs→11px, text-[11px]→10px; left text-[10px] and smaller alone.
-- Verified via screenshots (Home + Community Discover): labels read comfortably, no wrapping/layout breakage, hierarchy preserved.
-
-## 2026-12-08 — Art style selector: 10 options + custom reference upload
-- Added 4 presets (Pencil Sketch, Papercraft, Low-Poly 3D, Pop Art) → 9 presets; removed all colour swatches from the picker and the ArtStyleTag/leaderboard (text-only now; leaderboard bars use the primary colour).
-- New "Custom" tile: upload a reference image whose ARTISTIC STYLE ONLY the AI mimics (strict prompt clause forbids copying any content/subjects). Reference is downscaled in-browser and sent one-off (NOT stored); these artworks tag art_style="custom" (label "Custom", filterable).
-- Backend: styles.py 10-id registry incl custom; SpriteRegenRequest.style_ref; /garage/{id}/sprite forces+persists custom when a ref is present; generate_sprite passes the ref as a 2nd image with has_style_ref, falls back to pixel_art if custom w/o ref. Wired into RenderStep, SpriteControls regenerate, and the garage photo-only render controls.
-- Verified by testing_agent iteration_21 (17/17 backend, frontend picker/upload/clear + no-swatch + no regressions). NOTE: actual Gemini render of a custom reference is UNTESTED (no member Gemini key in preview).
-
-### 2026-12-08 — Reference-style fidelity rework + "Fully painted" render mode
-Reported: custom reference renders came out as the plain photo (no style) or, after fixes, as a painterly filter sitting on top of the photo rather than a true painting. Root cause: Nano Banana treats a sharp photo input as an edit base and preserves photographic detail; passing the reference as a 2nd image made it anchor to realism even harder.
-- Reference handling rewritten (services/ai.py): a vision pass `describe_style_from_reference()` writes a CONCISE style/texture/palette directive from the reference; the reference IMAGE is NO LONGER sent to the generator (only its text description) — stronger stylisation AND guarantees zero content leak. Custom now behaves like an on-the-fly preset.
-- Reference render prompt reframed as an "artistic interpretation": style-led, vehicle stays recognisable, and (per user) the vehicle keeps its TRUE PAINT COLOUR — the reference palette tints only light/shadow/ambience, not the bodywork. Presets (faithful path) untouched.
-- NEW per-render choice for ALL styles (presets + custom): `render_mode` "faithful" (default; edits the photo) vs "painted" (paints the vehicle FROM SCRATCH from a written brief — generate_sprite sends NO photo to the model, so it reads as a genuine painting not a stylised photo). Trade-off: painted mode is truer to style but fidelity is make/model/colour/angle, not pixel-exact; it uses a 3/4 front view and the app's clean background.
-- Backend: SpriteRegenRequest.render_mode; threaded through routes/garage.py (make_sprite_later + regen) and routes/scan.py; build_sprite_prompt + generate_sprite take render_mode. Frontend: StylePicker gains a "Render" toggle (renderMode/onRenderModeChange props, testids `<idPrefix>-mode-faithful|painted`); wired into RenderStep, SpriteControls regen drawer, VehicleInfoOverlay, and MakeSpriteButton (sends render_mode:"painted").
-- Verified: main agent ran REAL Gemini renders (TEST_GEMINI_API_KEY) confirming true-colour + painterly output in both modes; testing_agent iteration_22 (5/5 backend render_mode acceptance, live payload capture faithful vs painted, toggle UI + no regressions).
-
-### 2026-12-08 — Style strength slider + custom palette toggle + 'Scene from reference'
-Three render controls added (user-approved: default palette = keep original; scene-from-reference recreates the reference setting WITH reference-image moderation).
-- STYLE STRENGTH slider (0-100, Subtle→Bold) for ALL styles incl custom. Maps to intensity buckets (Very subtle/Subtle/Balanced(default 60)/Strong/Maximum) woven into the style rule. Frontend emits style_strength only when ≠60.
-- PALETTE toggle (custom only, shown once a reference is uploaded): 'Keep car's colour' (original, default — vehicle keeps true paint; reference palette tints only light/shadow) vs 'Use reference palette' (reference colours may recolour the vehicle). Sends palette_source.
-- 'FROM REFERENCE' background mode (custom only, shown only when a style reference is present): new describe_scene_from_reference() vision pass describes the reference's SETTING (not its subject); build_sprite_prompt recreates that scene as the background redrawn in the art style — mirrors the existing 'From Photo' mode. Reference image is moderated (moderate_image_or_raise, fail-closed) in the route BEFORE dispatch when ref_scene is chosen; the reference is still never stored.
-- Backend: SpriteRegenRequest.style_strength (ge0/le100) + palette_source; validate_background allows mode 'ref_scene'; generate_sprite + build_sprite_prompt take style_strength/palette_source/ref_scene_desc; threaded through routes/garage.py (+ reference moderation) and routes/scan.py (style_strength). Frontend: StylePicker gains the strength slider (all styles) + palette toggle (custom); BackgroundPicker gains the gated 'From reference' tab (hasStyleRef prop, auto-reset on ref clear); wired through RenderStep, SpriteControls, VehicleInfoOverlay, MakeSpriteButton.
-- Verified: main agent REAL renders (TEST_GEMINI_API_KEY) — scene-from-reference recreated Monet's harbour as an impressionist background with the true-colour truck in it; reference-palette recoloured the truck to the Monet palette. testing_agent iteration_23 (11/11 backend accept/moderation, live payload capture for strength/palette/ref_scene, UI gating + fallbacks, no regressions).
-
-### 2026-12-08 — Accent/label font: Space Mono → Share Tech Mono
-User wanted an accent font closer to the ORIGINAL VT323 (pixel/terminal) than Space Mono. Picked Share Tech Mono (clean terminal monospace — VT323's techy character without pixelation). Swapped in public/index.html (Google Fonts), src/index.css (.font-vt323), tailwind.config.js (vt323 family), and a stale comment in SectionHeading.jsx. Kept the `font-vt323` class name as the alias. SIZING: measured cap-heights — Share Tech Mono's cap-height == Space Mono's (and ~12% narrower), so the existing (post-shrink) label sizes are already correct; no resize needed (pre-shrink VT323-era sizes would have been 25% too tall). Backend trading-card plate still uses the original VT323-Regular.ttf (unchanged). Verified: computed font-family on .font-vt323 = Share Tech Mono + home-page screenshot.
-
-### 2026-12-09 — Trading-card accent font matched to UI
-Updated the trading-card rarity pill (the card's accent-label role) from VT323-Regular.ttf to ShareTechMono-Regular.ttf so cards match the new web UI accent font. Added /app/backend/assets/fonts/ShareTechMono-Regular.ttf (Google Fonts, OFL); services/sprites.py pill_font now loads it at ~0.26·plate_h (down from 0.3 — Share Tech Mono's caps are ~25% taller than VT323's) and centres via the glyph bounding box (font-agnostic). Vehicle name stays Fredoka. (The "ART GARAGE" text on the vehicle's plate is painted by the AI image model in each art style — not a font — so unchanged.) Verified by rendering a sample card.
-
-### 2026-12-09 — Multi-step render progress screen + smaller progress-screen font
-Mirrored the scan progress screen for the render flow, with steps that show/hide by selection.
-- Backend: generate_sprite takes an on_stage async callback and emits real stages — reading_style (only with a custom reference), reading_scene (only with 'Scene from reference'), painting, finishing. _make_sprite_later persists each to car_records.sprite_stage; dispatch seeds 'preparing'; completion unsets it. Added sprite_stage to the CarRecord response model so GET /garage/{id} exposes it to the poller. Verified real stage order: reading_style→reading_scene→painting→finishing.
-- Frontend: new RenderProgressOverlay.jsx mirrors ProcessingOverlay (same cozy card + stepper + progress bar). MakeSpriteButton now shows it while rendering, reading the live sprite_stage from its existing poll and computing the visible steps from the user's selections (reference style / reference scene steps appear only when used). Used by the scan Render step and the garage photo-only render.
-- Fixed: the progress-screen accent font felt too big under Share Tech Mono — reduced the title text-3xl→text-2xl and steps text-xl→text-base on both the scan ProcessingOverlay and the new RenderProgressOverlay.
-- Verified: backend real stage-order test (TEST_GEMINI_API_KEY), eslint clean, app loads, and a standalone visual preview confirming sizing + conditional steps. ### 2026-12-09 — Map filter row restyle
-- Reformatted the map filter pills (Scans/Routes/Events/Mine/Near me) into a single rounded-2xl bordered segmented control matching the community Feed/Discover/Events toggle, with a right-edge scroll-fade hint; kept the colored legend dots.
-- Added `overscroll-x-contain` + `touch-pan-x` to the row so horizontal scrolling no longer triggers vertical page scroll or pull-to-refresh.
-
-### 2026-12-09 — Home page audit tweaks
-- Daily Quest box: the two reminder lines (reroll hint + streak footer) were different sizes (`text-[11px]` vs `text-xs`) with an awkward `mt-1`. Unified both to `text-[11px]` and grouped them with even `space-y-1` spacing.
-- Home CTA cards (Scan a ride / Track a route / Host an event): moved the icon onto the same row as the tag + title (was stacked above) to save vertical space.
-
-### 2026-12-09 — UI audit: general fixes
-- Back-to-top arrow now gently fades out as it nears the footer (opacity ramps 1→0 over the last ~220→48px of the page) on every page, instead of hard-cutting; replaces the old binary show/hide. Verified opacity 1 mid-page, ~0.48 near footer, 0 at bottom.
-- Empty-state illustration: the checkerboard was baked into `public/mascot-car.png` as opaque pixels (showed on the muted panel and in the sign-up prompt). Rebuilt the easel sticker with a true transparent background (chroma-keyed) so it sits cleanly on any surface.
-- Back-to-top arrow overlapped the footer "Terms"/legal line on desktop: footer bottom padding raised to `md:pb-24` (mobile already `pb-32`), clearing the floating button.
-
-
-- Community "Rarest Finds" no longer ranks by least-common make+model count. `_rarest_rows` now returns the top 5 vehicles by AI `rarity_score` DESC, ties broken by recency (`created_at` DESC); diecast + unrated excluded. Each row carries `rarity{tier,score,reason}` (no `count`). `/community/rarest` default limit 5; cache key bumped to `community:rarest:v2:*`.
-- `/community/spotlight-flags` now returns `rarest` + `rarest_rank` (1..5) instead of `rarest_count`. `/community/standings/{id}` spotlights.rarest rows carry `{rarity, rank}`.
-- Frontend: CommunityPanel "Rarest finds" grid shows a `RarityBadge` tier pill per tile (not "N spotted"), 5-up; SpotlightPills shows "Rarest · #N" (FeedCard + VehicleInfoOverlay); ProfileStandings rarest chip shows "#N". Panel requests limit=5.
-- Verified: testing_agent iteration_28 (backend shapes — ≤5 rows, no count/rarest_count, rank 1..N, regressions pass; web — tier pills + "Rarest · #N" rendered, no "spotted" text, 0 console errors) + main-agent seeded self-test of ordering/tiebreak/exclusions.
-
-
-- "Rarest find" card on BOTH the member's own profile and public profiles: each shows the member's highest AI-rated collected vehicle (excludes diecast + unrated) with image, name, rarity tier pill and the AI reason. Backend: `GET /api/profile` and `GET /api/users/{id}/public` now return `rarest_vehicle` ({id, make, model, year, sprite_image, original_image, rarity{tier,score,reason}} or null) via `profile._rarest_vehicle`. Frontend: new `components/RarestFindCard.jsx` used by ProfilePage (below hero stats) and PublicProfilePage (above owned rides).
-- Tap-to-reveal rarity explanation on the vehicle info page: `RarityBadge` gained an `explain` prop that adds an Info button; tapping opens a popover with a "Rarity X/100" meter bar and the AI reason. Wired in `VehicleInfoOverlay` (`info-rarity` block); the RarestFindCard badge uses it too.
-- Verified: testing_agent iteration_27 (8/8 backend — rarest pick, diecast exclusion, null handling, both endpoints incl. anon viewer, no regressions; web UI — both profiles render the card, both popovers open/close and aren't clipped, 0 console errors).
-
-
-- Rarity no longer comes from community make+model counts. `recognize_car` now returns `rarity_score` (0-100, how rare AND collectible the real vehicle is) + `rarity_reason` (short phrase); stored on the record (`CarRecord.rarity_score/rarity_reason`). Tier derived from score in `services/rarity.py` (`tier_from_score`: legendary≥82, epic≥62, rare≥42, uncommon≥24). Diecast toys and never-AI-rated vehicles have no tier (per user choice: unrated until AI identifies — no community heuristic fallback).
-- Consumers switched to the stored AI rarity: `badges._rarity_badges` (Treasure Hunter / `rarity_only_one` repointed to "collect an ultra-rare real-world vehicle" = score≥95); `gamification._record_rarities` + `_REC_FIELDS` and the profile projection carry `rarity_score/reason`; community `spotlight-flags` per-vehicle rarity; `/community/rarity-lookup` deprecated → `{rarity:null}`. Frontend `ResultView` derives rarity from the recognition result (no lookup call); `rarityBlurb` now shows the AI reason instead of "N in the community".
-- Migration guard: `_STICKY_RARITY_BADGES` — previously-earned rarity badges are kept on recompute so the data-source change never revokes a member's achievement even though their older vehicles are unrated until re-scanned.
-- Verified: main-agent live recognition (1994 Ford F-150 → score 30, "uncommon"); in-process badge-recompute self-tests (tier thresholds, ultra≥95, diecast/unrated excluded, sticky-guard preserves earned badges); rarity-lookup returns null; frontend lint clean + bundle compiles. (testing_agent iter27 did a static review — all LGTM — but ran out of tokens before live runs, so the above was self-tested.)
-
-
-- Added a text field under the style picker so members can render a vehicle in a named artist or art movement's style (e.g. "Van Gogh", "Art Deco") — an additional custom option alongside the reference-image upload (both can be combined).
-- Backend: `SpriteRegenRequest.style_prompt` (max 120 chars, transient/not stored). `routes/garage.py` moderates it (`moderate_user_text`, fail-closed → 400), sets `style='custom'`, and threads it through `_make_sprite_later` → `generate_sprite` → `build_sprite_prompt`, which injects the typed style as the custom directive. Vehicle's true paint colour is kept unless `palette_source='reference'`. The reference image is still never sent to the model; `art_style` stays `custom` (so the `style_custom` badge applies).
-- Frontend: `StylePicker` shows the input (`<idPrefix>-prompt-input`); typing selects Custom and reveals the Palette toggle (now generic "Keep car's colour" / "Use style palette"); selecting a preset or clearing the field reverts cleanly. Wired through SpriteControls (regen drawer), RenderStep + VehicleInfoOverlay via MakeSpriteButton.
-- Verified: testing_agent iteration_26 (7/7 backend — accepts field, moderation 400, over-length 422, keyless 403, prompt injection + palette clauses; 6/6 web UI assertions, 0 console errors).
-
-
-- Added 14 badges in `/app/backend/badges.py` (catalogue now 181):
-  - `first_art` "First Brushstroke" — render your first AI artwork.
-  - One per style (bronze): `style_pixel_art`…`style_pop_art` plus `style_custom` "Through Your Lens" (doubles as the custom-reference badge).
-  - Variety milestones: `styles_3` (bronze), `styles_5` (silver), `styles_all` (diamond, all 10 styles incl. custom).
-- Earned from a user's COLLECTED car_records that have finished artwork (`sprite_status=='ok'` or a `sprite_image`), keyed off the record's `art_style`. `styles_3/5/all` expose a progress bar via a new `art_styles` metric.
-- Wiring: `_art_style_badges()` + `evaluate_badges`/`badge_progress` in badges.py; added `art_style`/`sprite_status`/`sprite_image` to the record projections in `services/gamification.py` and `routes/profile.py`; `garage._make_sprite_later` now calls `apply_badges` after a successful render (guarded by the generation token) so a style badge unlocks as soon as the art lands. New Lucide icons registered in `BadgeCard.jsx` (Grid3x3, Droplet, Brush, Pencil, Scissors, Triangle, LayoutGrid, Wand2).
-- Verified: testing_agent iteration_25 (8/8 backend — catalogue/count, per-style + first_art on recompute, variety milestones at 3/5/10, photo-only records excluded, no regressions; web smoke clean) + main-agent synthetic evaluate_badges/progress checks.
-
-### 2026-12-09 — Render progress polish
-- Fixed the animated "…" on the render/scan progress screens reflowing the line on narrow mobile: `.retro-dots::after` now occupies a fixed `3ch` inline-block. Dropped both progress titles one step (`text-2xl`→`text-xl`).
-
-
-
-### 2026-12-09 — Regen-drawer progress + cancel render
-- The multi-step RenderProgressOverlay now also shows in the regenerate drawer (SpriteControls) while redrawing — consistent progress across the scan Render step, garage Make-art, and regen.
-- Cancel render: RenderProgressOverlay has a Cancel button (POST /api/garage/{id}/sprite/cancel) on all three surfaces. Backend uses a per-render generation token (sprite_gen_id, set on dispatch): the stage callback and the final write are conditional on it, so cancelling (which clears the token) makes the running task abort before the costly image gen (verified it skips generate_image) and discard any result; the vehicle returns to photo-only (or keeps an existing sprite as 'ok'). Cancel endpoint: 404 unknown / {status:'not_generating'} idle / {status:'cancelled'} generating.
-- Verified: testing_agent iteration_24 (6/6 backend — cancel branches, sprite_stage exposure, regen payload regression; frontend overlay testids + cancel wiring parity; no regressions) + main-agent real-render tests (stage order; cancel-before-painting skips image gen).
-
-## 2026-12-12 — Docs refresh
-- Rewrote README (Art Garage overview, setup, Handoff & operations: read order, all env vars, encryption-key warning, tests, hosting needs, first-admin steps) and rebuilt CODE_ATLAS from the current tree. PRD: git rule corrected (owner saves direct to main) + standing docs-upkeep rule.
-- 2026-12-12: Garage toolbar layout fix for wide phones/tablets (tabs own row, search + Filter & Sort + Types row below until lg; button labels no-wrap).
-- 2026-12-12: Community feed toolbar now matches Garage layout (tabs row, search + Filter & Sort row on sm–lg; single row on lg+).
-- 2026-12-12: Garage vehicle info overlay: removed left/right swipe navigation; overlay locked to vertical scrolling (touch-pan-y, overflow-x hidden). Arrow buttons still navigate.
-- 2026-12-12: Garage vehicle info overlay is single-vehicle only: removed desktop + mobile prev/next arrows and ArrowLeft/ArrowRight keys (Escape still closes).
-- 2026-12-12: Garage info screen zooms open from the tapped card (clip-path) and shrinks back on X/Escape; swipe down from top closes it on touch devices (snaps back under 110px, flick >50px closes; ignores inputs/sliders; reduced-motion = fade). hooks/useOverlayMotion.js.
-- 2026-12-12: Garage info screen: full render form replaced by a compact "Render artwork" pill that opens a full-screen render screen (RenderSheet wrapping the post-scan RenderStep; no Collect, no step-2 wording; Back/Escape return to info).
-- 2026-12-12: Garage render screen renders a private draft: Regenerate / Cancel / Save (Back & Escape = Cancel). New routes/sprite_drafts.py (start/poll/cancel/save/discard), shared parse_render_opts, drafts hidden from feed/map/public scan and deleted with vehicle/account; badges + Technical look progress apply on Save. Fixes Remove artwork leaving stale art in the garage view (Remove no longer shown there).
-- 2026-12-12: Rarity confetti + Epic/Legendary toast now fire once per scan (session Set in ResultView) — no repeat when returning from the render step to details.
-- 2026-12-12: Garage render Save/Cancel restyled to standard btn-primary-cozy / btn-ghost-cozy (matching Regenerate). Standing button-style rule added to PRD + Code Atlas.
-- 2026-12-12: Button style sweep — new standard btn-danger-cozy + btn-toggle-cozy (index.css). ~35 one-off buttons moved onto standard classes (deletes/remove/stop -> danger; load-more, route actions, render cancel, admin refresh/view, tour key guide etc. -> ghost; streak Scan now + admin news Add -> primary; Follow / Interested (detail + cards) / I am here / Owned / location choices / route Public -> toggle). Follow now plain until following, then filled.
-- 2026-12-12: Rarity pills are tappable everywhere they show a score/reason (RarityBadge opens a portal popover; separate info button + `explain` prop removed). Works inside clickable cards (stops the card opening) and from the keyboard.
-- 2026-12-12: Fix — background editor (and other pop-ups) opened hidden behind the garage render screen. Shared shadcn layers raised: dialog/drawer/alert-dialog/sheet z-[2600], popover/select/dropdown/tooltip/hover-card/context-menu/menubar z-[2700] (above info overlay 2000 / render screen 2300; ConfirmContext stays 3000). Escape now closes one layer at a time (lib/openDialog.js guard in VehicleInfoOverlay + RenderSheet).
-- 2026-12-12: Fix — "Background from photo" in Fully painted mode: the photo is never sent in painted mode, so the background prompt pointed at a missing image. Now the photo setting is described in words first (describe_scene_from_reference on the vehicle photo, stage reading_scene) and woven into the prompt; empty description falls back to a plain backdrop. Faithful mode unchanged.
-- 2026-12-12: "Reading the scene" progress step now listed whenever Background from photo is selected (both render modes; in Follow-my-photo mode the scene is read as part of painting, so the step ticks off when painting starts).
-- 2026-12-12: Garage + Community feed sort by spot date: new Newest/Oldest spotted sorts (spot_sort_at = spot date, else upload date; CarRecord validator + startup backfill + indexes garage_spotted/feed_spotted). Existing sorts relabelled Newest/Oldest uploaded.
-- 2026-12-12: Fix — runtime crash after saving a route (route/event drawers rendered ReactionBar outside SignupPrompt/Reactions providers; providers reordered in App.js). Also fixed z-index regressions from the pop-up layer raise: route/event drawers, event form and three Select dropdowns had low z overrides (120/130) that put them behind their own backdrops — overrides removed.
-- 2026-12-12: No self-reactions — POST /community/react returns 403 "You can't react to your own posts." for the owner; ReactionBar takes ownerId (FeedCard, MediaPopout, RouteCard, RouteDetailContent) and shows owners counts read-only with a hint. Reaction error toasts now show the server reason. Existing self-reactions left as-is. (Events have no reactions.)
-- 2026-12-12: What's New (patch notes). routes/whats_new.py: public GET /api/whats-new; admin list/create/update/delete-draft/publish + POST /admin/whats-new/draft (AI via the admin's own saved Gemini key: drafts from memory/CHANGELOG.md entries since the last published note, or from typed rough notes; "suggested edits" revises the current draft). Publish notifies all members (type app_update, pref appUpdates, bell + web push, link /whats-new). Frontend: pages/WhatsNewPage.jsx (/whats-new), admin tab pages/admin/WhatsNewTab.jsx, Support card + footer link, Settings "App updates" toggle, bell filter. Briefly installed then removed emergentintegrations (owner switched to BYOK).
-- 2026-12-12: What's New: automatic version numbers on publish (first 1.0.0; any New item bumps minor, else patch) shown on page/popup/notification; one-time WhatsNewPopup (GET /api/whats-new/unseen = newest release after max(user.whats_new_seen_at, joined); POST /api/whats-new/seen on Got it / See all / visiting /whats-new). AI drafting uses each admin's own saved Gemini key.
-- 2026-12-12: Artwork/Photo toggle (CardMediaToggle) is now a single 32px round flip button showing the icon of the other view ("Show photo"/"Show artwork") — used on Garage cards, feed cards, media popout and the Garage info screen.
-- 2026-12-12: Artwork/photo flip animation — .media-flip (340ms rotateY, index.css) applied via lib/useFlipClass.js only after the member toggles (first show keeps the fade; reduced-motion = fade). Gallery, FeedCard, MediaPopout, VehicleInfoOverlay.
-- 2026-12-12: Removed admin Art Styles (style prompt preview) and Launch (go-live checklist) tabs + Overview launch card/alert; deleted GET /admin/style-prompt-preview, GET/POST /admin/launch-checklist and their test. launch_checklist collection left untouched (no longer used).
-- 2026-12-12: New top rarity tier Mythic (AI score 95–100; Legendary now 82–94). Rose pill + Flame icon, card accent, +75 XP. Mythic counts toward First Legend / Rarity Royalty / Epic Collector; Treasure Hunter now "Collect a Mythic-rarity vehicle"; new badge Mythic Collector (3 Mythic). Epic/Legendary/Mythic scan celebrations share one burst size, confetti coloured to the tier's pill, "<Tier> find!" message.
-- 2026-12-12: Rarity guide — shared RarityLadder (six levels, score ranges, bonus XP). Rarity pill popover has "See all levels" (highlights this vehicle's level) + "How rarity works" link to the new Support section /support#rarity (hash scrolls into view).
-- 2026-12-12: Rarity filter in Garage and Community feed Filter & Sort (multi-select Mythic→Common, live counts, only levels present shown; diecast/unrated excluded). New GET /api/garage/rarity-counts + /api/feed/rarity-counts; `rarity` param on /garage, /feed and all facet-count endpoints.
-- 2026-12-12: Guest mode — demo tour's last button is now "Try the demo scan" (opens /capture; Skip still just closes). Sign-up prompt modal lists 5 account benefits (garage, artwork in 11 styles, badges/quests/leaderboards, routes & meetups, community).
-- 2026-12-12: Welcome tour — added "Make art & check rarity" and "You're in control" (privacy: community/map visibility, exact vs ~500 m location + Settings default, GPS metadata stripped, routes start private) slides. Support page "Replay welcome tour" card (lib/tours.js replayTour event) reopens the welcome tour for members / demo tour for guests without changing onboarding state.
-- 2026-12-12: First-use guides — one-time dismissible tip cards (components/FirstUseTip.jsx, copy in lib/tips.js) on the render screen (scan + garage), Log a route picker, Map, garage vehicle info screen and Host a meetup. Remembered per account: users.tips_seen via POST /api/auth/tips/{id}/seen (ids: render, route, map, vehicle_info, meetup); returned on /auth/me; cleared by the account reset. Members only.
-- 2026-12-12: First-use guides for scanning — "Your first scan" on the capture screen and "Check and collect" on the scan results step (render/rarity bullets only shown when available). Tip ids scan, scan_result added to FIRST_USE_TIPS.
-- 2026-12-13: Fix (preview): account deletion and other writes failing with 403 csrf_failed when the browser held a stale duplicate csrf_token cookie (old unpartitioned copy alongside the partitioned one, so the JS-read token disagreed with the server-read one). Preview CSRF set now expires the unpartitioned copy first (auth.py _append_cross_site_csrf); api.js retries a csrf_failed write once using the token echoed by /auth/me.
-- 2026-12-13: Scan results — Render artwork button now primary colour (btn-primary-cozy), Collect now theme secondary colour (new btn-secondary-cozy in index.css).
-- 2026-12-13: Scan results — Abandon button now red (btn-danger-cozy).
-- 2026-12-13: Render results — Collect button now theme secondary colour (btn-secondary-cozy), matching scan results.
-- 2026-12-13: Render results — Collect switched to primary colour (btn-primary-cozy), owner choice: it's the main action there.
-- 2026-12-13: Unified share buttons — Share artwork / Share photo (scan capture, scan results, render results, garage info screen), Share garage and Share my profile all use SHARE_BTN (lib/shareButton.js: btn-pill-cozy gap-2 px-4 py-2 text-sm); default in ShareSpriteButton/ShareImageButton. Info-screen Render artwork pill resized to match its row.
-- 2026-12-13: Render results — share buttons row centred to match the other buttons.
-- 2026-12-13: Gemini key guide opened from the welcome tour now shows "Back to tour" (header) and "Back to welcome tour" (bottom) buttons that reopen the tour at the step the member left (router state tourStep; replayTour(step)). Not shown when the guide is opened elsewhere.
-- 2026-12-13: Daily quests — one reroll per quest per day (scan and route each get their own), instead of one shared reroll. Per-quest `rerolled` flag in quest_state; `reroll_used` now means all unfinished quests rerolled. Hint text updated.
-- 2026-12-13: Empty states (member, not search/filter results) now show three standard buttons — Capture a vehicle, Log a route, Host an event — via CreateButtons in CreateMenu.jsx: Garage vehicles, Community feed, Routes (garage + community), Events (not Past), Map. Replaces the single scan button. Guest empty states unchanged.
-- 2026-12-13: Empty-state CTAs changed to one highlighted (btn-primary-cozy) button matching the screen: Capture a vehicle (garage vehicles, community feed, map), Log a route (routes), Host an event (events). CreateButton({id}) in CreateMenu.jsx replaces CreateButtons.
-- 2026-12-13: Map empty state — helper text "Pins appear when you tag a location on a scan, share a public route, or host a meetup." with three compact buttons: Capture a vehicle (highlighted), Log a route, Host an event (standard). Illustration hidden on phones so the card fits the map. CreateButton gained highlight/compact props; EmptyState gained artClassName.
-- 2026-12-13: Map empty state on phones now sits below the (short, 45vh) map instead of over it, so it always fits; larger screens keep the over-map card. Shared MapEmptyState in MapPage.jsx (testids map-empty / map-empty-mobile); illustration shown again on phones.
-- 2026-12-13: Map empty state back on top of the map on all screens. On phones the map grows to at least 400px while empty and the card drops its illustration + tighter padding (EmptyState compactOnPhone) so it fits; Leaflet re-measures on the height change.
-- 2026-12-13: Map empty card — Capture a vehicle on its own line, Log a route + Host an event side by side below it (tighter button/card padding on phones so the pair fits from 360px wide).
-- 2026-12-13: Event form — "Use my location" button beside the location search (browser GPS -> pin + map + place name via reverse lookup); existing Exact / Approx. toggle then applies. Friendly toast if permission is denied or unsupported.
-- 2026-12-13: Fix — GPX import: removed the file-type filter on the picker (phones don't recognise the .gpx type and greyed those files out). Any file can be picked; non-GPX files get "Couldn't find a route in that file. Please choose a .gpx file."
-- 2026-12-13: GPX import picker accept=".gpx,application/gpx+xml,application/octet-stream": octet-stream maps to iOS public.data so .gpx files stay selectable, while the photo/video/camera options are no longer offered. Content still validated after picking.
-- 2026-12-13: Owner confirmed on phone: GPX import opens straight to files and .gpx files in Downloads are selectable.
-- 2026-12-13: Native image shares (Share artwork / Share photo) now send the image file only — no title/caption text — for better iOS app compatibility. Desktop share menu (link sharing) unchanged.
-- 2026-12-13: Encyclopedia grouping (Option 1, on preview for owner review) — browse list shows one card per model (make+model, diecast kept separate) with an "N versions" pill; models with 2+ versions open a new model page (/encyclopedia/model/:modelKey, GET /api/encyclopedia/models/{model_key}) listing versions grouped by generation (newest production first), each linking to its entry (entry back link returns to the model). Type/make filter counts now count models. Seeded 5 SAMPLE Ford Mustang entries in preview vehicle_info (seed_demo: true) for review — remove with delete_many({seed_demo: true}).
-- 2026-12-13: Encyclopedia model page — each version card now has a thumbnail: the viewer's own newest artwork of that exact version (same trim + generation, or same trim within the version's years when no generation is recorded); vehicle-type icon otherwise. Same privacy rule as encyclopedia images (only your own artwork).
-- 2026-12-13: Encyclopedia community images — list cards and model-page version thumbnails show the newest community artwork for that model / exact version, falling back to the newest photo (only vehicles already visible in the Community feed: known_filter). Model and version pages' top frame is now a full-bleed (object-cover, 16:10) shuffled carousel of community artwork + photos with swipe/drag, prev/next arrows, keyboard arrows, Artwork/Photo label and counter (EncyclopediaMediaCarousel, GET /api/encyclopedia/models/{model_key}/media?toy=&version=). Replaces the per-viewer-only image rule; tests updated.
-- 2026-12-13: Encyclopedia carousel frame is now square (aspect-square, padded, max 62vh tall, centred) like the garage info screen; artwork fills it exactly and photos are cropped around their centre.
-- 2026-12-13: Encyclopedia carousel — removed the inner padding so images fill the square frame edge to edge.
-- 2026-12-13: Encyclopedia carousel — one slide per vehicle with its artwork and photo paired (artwork first) and the standard round flip button (CardMediaToggle + flip animation + vignette); Artwork/Photo labels removed. Position counter always visible; prev/next arrows hidden unless hovering the image, keyboard-focused, or while the carousel is moving (fade ~1.2s after it settles). Media endpoint now returns {sprite, photo} per vehicle.
-- 2026-12-13: Removed the 5 SAMPLE Ford Mustang encyclopedia entries from preview (delete_many seed_demo + ford|mustang, owner-approved). Encyclopedia grouping kept.
-- 2026-12-13: New vehicle type Spacecraft (17th type): real space hardware, crewed or uncrewed — rockets/launch vehicles, capsules, shuttles/spaceplanes, stations/modules, landers, rovers, probes, satellites (originals, full-size replicas, museum displays). AI eligibility rule gained a space-only exception to the ride + moving-parts test; make = building/operating agency or company; missiles/weapons rejected; spacecraft toys/models stay Diecast. Rocket icon, type filters, collection badges (Spacecraft Spotter 1 / Collector 3), normaliser synonyms. Master of All Machines now needs all 17 types; existing holders keep it (types_all made sticky). No Spacecraft weekly spotlight (too rare).
-- 2026-12-13: Vehicle types reshuffle (16 types) — Airplane + Helicopter merged into Aircraft (planes, helicopters, military & consumer drones, hot air balloons, airships, gliders, hang gliders, paragliders; RC scale models = Diecast). Existing Airplane/Helicopter records, encyclopedia entries and news sources migrated to Aircraft at startup (idempotent). Aircraft badges 1/5/15 (type_aircraft_*) replace airplane/helicopter badges; Aircraft of the Week spotlight replaces the two; Sky High challenge, scan quest, art layer group and traits updated. AI rules: animal-drawn sleighs/sleds and delivery/robot vehicles eligible as Other; cable cars + funiculars = Train; chairlifts, gondola lifts, theme-park rides, elevators, escalators rejected. Wheelchairs/mobility scooters and trailers unchanged. Master of All Machines = all 16 types (holders keep it).
-- 2026-12-13: Recognition now rejects 2D depictions (vehicles on screens, posters, billboards, printed photos, magazine pages, paintings, drawings, murals, stickers/decals) with a friendly 'go find the real thing' hint. Physical toys/scale models still count as Diecast.
-- 2026-12-13: Diecast type replaced by Toy and Fictional labels (is_toy / is_fictional) on top of 15 real types. Toy rarity judged on the toy (half XP), own badge tracks (Toy, Fictional, Chase Piece, Super Treasure), excluded from type/diversity/real-rarity badges, challenges and spotlights. Encyclopedia toy/fictional versions grouped inside the real model. New Real/Toy/Fictional filter in Garage + Community. Startup migration of existing Diecast data.
-- 2026-12-13: Scan result "Edit details" now also edits Type and the toy/fictional labels (changing a label clears the AI rarity). Fictional toys' encyclopedia entries also cover the fictional vehicle. Event "Use my location"/pin moves clear the old address and ignore stale lookups. What's New: unique version per release (retry on clash), public list capped at 20, status/date index. Encyclopedia search matches multi-word names ("Dodge Viper") incl. suggestions; community images/media match make/model case-insensitively.
-- 2026-12-13: Toy/fictional switch changes on the scan result now re-rate rarity with AI (member's Gemini key, same photo; services/ai.py rate_rarity, routes/garage.py _type_and_kind_edits) on Continue to render or Collect; no key or AI failure = rarity cleared. Collect now also saves Type/toy/fictional edits (previously only the render path did).
-- 2026-12-13: Visibility controls. Vehicles: Public (default) / Unlisted (link only) / Private (owner only) — picker on scan result + vehicle view (PUT /api/garage/{id}/visibility); known_filter(listed=True) hides Unlisted/Private and private-profile vehicles from feed, map, search, leaderboards, rarest, scenes, encyclopedia images; weekly challenge totals still count them (listed=False) but contributors list doesn't; share/public scan links 404 for Private. Events: Public / Unlisted (hidden from list + map, link works). Private profile umbrella: owner_private flag on the member's records + routes (set on Settings change, collect and route save) = listed as Unlisted; Following feed still shows their vehicles. Existing data unchanged (missing visibility = public).
-- 2026-12-13: Routes hide an attached vehicle from other viewers while that vehicle is Private (vehicle_private flag on routes, set at route save and on visibility change). Fixes from review: vehicle blurb route restored, garage returns stored visibility, existing private-profile members flagged at startup, public-profile rarest card skips hidden vehicles.
-- 2026-12-13: Two visibility levels only — Public / Private, where Private = the old Unlisted (hidden from feeds, map, leaderboards; link still works). Owner-only privacy removed for vehicles, routes and events; startup migrates "unlisted" -> "private" (old owner-only Private routes/vehicles are now link-viewable). Fixes: private-profile members off badge/quest leaderboards; Garage "Who can see it" filter (/api/garage/visibility-counts, vis param); private-profile routes still count toward own/total weekly route challenge; re-rate failure toast (rarity_rerate_failed); collect re-rates with corrected make/model; failed corrections stop the render step; event Publish disabled while location/address resolves (pin move resets venue name); What's New version claimed via compare-and-swap counter (app_meta.whats_new_version). Collect now asks to confirm that details lock in (CollectConfirmDialog).
-- 2026-12-13: Events need a real address: if the pin/Use-my-location lookup finds none, the form shows an error under Location and Publish is refused (client + server _require_address on create and location edits).
-- 2026-12-13: Weekly route challenge names contributors from Public routes only; collect re-rate honours cleared year/trim; event 'Use my location' cancelled by a later search pick, pin move or clear; Filter & Sort 'All' options never show icons or counts.
-- 2026-12-13: Render and Collect are disabled while scan-result corrections save (one save and one AI re-rating at a time); edits made during the save are kept. Preview sample fixtures (toy Dodge Viper, fictional X-wing, toy encyclopedia entry) removed. README + Code Atlas updated for vehicle types, toy/fictional labels, visibility and collect lock-in.
-- 2026-12-13: Card revamp. Images carry only the photo/artwork flip button. Community card front: title, summary line, pill row (rarity, toy/fictional, one spotlight), footer with member credit (left) and reactions (right). Back: spotter + date, details (colour, trim, generation, year, place), traits, Scanned + Located/Approx, View on map, Encyclopedia entry, Report (map and description removed). Garage cards match (rarity, toy/fictional, Owned, Private, one spotlight; footer date + Scanned/Located). Route cards: driver left, reactions right; event cards: host left, interested right. Art style pill moved to the full-size artwork view. Vehicle screen: Scanned moved off the image. Encyclopedia: "See all in Community" link and "Spotted by N members" on model and entry pages; Community search matches every word ("Dodge Viper") and accepts ?q=.
-- 2026-12-13: Review fixes — Approx-location events no longer need an address to save (only Exact does); event search picks never use the full address as the public place name; Garage cards show the art style pill again; members can react to Private (link-visible) vehicles and to private-profile members' vehicles they see in Following.
-- 2026-12-13: Vehicle info screen order now matches the encyclopedia: description (vehicle blurb + summary) first, then the spec cards, then Garage Lore.
-- 2026-12-13: Card follow-ups — route cards: map only on the image, summary line (distance · time · date), pill row (Private, vehicle, weather, Map), tags, driver/reactions footer; event cards: title, summary line (date · time · type), pill row (Ended/Live, Recurring, Private), place, host/interested footer. Community card back drops the spotter credit (it's on the front); Encyclopedia entry link only shows when an entry exists (feed has_encyclopedia). Garage cards no longer show the art style. Keyboard: Enter/Space on buttons inside a Community card no longer flip the card. Vehicle screen order: header (title, year line, generation, spotted, pills) → media → description/specs/lore → traits/routes/notes → owner controls (visibility, owned, map, delete) at the bottom.
-- 2026-12-13: Review fixes — editing an Approx event without moving its pin no longer shifts the fuzzed location again; route-card Map and reaction buttons work with Enter/Space; event Interested toggle works with Space; the Encyclopedia link also finds older entries saved before make_model_key existed.
-- 2026-12-13: Info/card polish — vehicle info: image first, art-style pill on artwork, red Delete (event style); Garage vehicle + route cards: trash removed (delete lives at bottom of info); route info: map first, "Driven <date>" line, owner Who-can-see picker + red Delete at bottom, Map action for owners of private routes; card back "Spotted <date>" together; colour scheme — summary-line lead value in secondary, icons/links/title highlight in primary, event type no longer pink; event title enlarged. Approx events publish a nearby-area name (server reverse-geocode, fallback "Approximate area"), incl. on unchanged edits. Encyclopedia media works for legacy entries without make_model_key.
-- 2026-12-13: Vehicle info opens as a bottom drawer on phones (≤767px: handle, dim backdrop tap/swipe-down to close; desktop unchanged). Route info: separate Vibes (own Save vibes button, shown only when changed) and Notes (Save notes) sections, matching vehicles; both use PUT /routes/{id}/notes sending the saved value of the other field.
-- 2026-12-13: Route notes show a reminder pill: 'Public unless this route is set to Private'.
-- 2026-12-13: Vehicle card fronts: type line back to muted (no highlight colour).
-- 2026-12-13: Card type line: year keeps the secondary highlight (TypeLine in lib/kind.js).
-- 2026-12-13: Card-back detail labels and values baseline-aligned.
-- 2026-12-13: Route info shows distance, duration (if recorded) and weather pills under the Driven line.
-- 2026-12-13: Event cover photos — optional cover in the event form (EventCoverInput; downscaled to 1600px JPEG via lib/image.js), stored in R2 via _store_cover with moderation; only an uploaded image or the event's current cover is accepted (no arbitrary URLs); cards lead with the cover (or a type-icon placeholder), event page shows it on top. Route cards update instantly after visibility/vibes/notes changes from the route drawer (pg:route-updated event in RoutesGrid). Sample event given an Unsplash cover.
-- 2026-12-13: Smaller fixes — events with no end time stay Upcoming/Live for 2h (LIVE_WINDOW, incl. recurring); map event pop-ups use the event's time zone and show the place ("Near …" for Approx); existing Approx events renamed to their nearby area at startup (background, retries); /public/scan now carries reactions + has_encyclopedia; vehicle info shows "Couldn't load… Try again" when specs/lore fail (backend load_failed, not cached); Events/Routes lists and route detail show a retry error instead of empty/not-found on load failures; encyclopedia existence check uses the make_model_key index (legacy entries backfilled at startup); owners see the Map pill on private route cards.
-- 2026-12-13: Review fixes — owner's private route now appears on the map when opened via Map (/map/routes?focus=); event covers accept iPhone HEIC photos (converted to JPEG); vehicle drawer on phones has a Close button; route Save vibes/Save notes disabled while the other is saving.
-- 2026-12-13: Vehicle drawer close button removed (handle/backdrop/swipe close). Repeating events step on the event's local time (_advance with event_tz) so they keep the same local start across DST; .ics exports for repeating events use DTSTART;TZID. Event cover files are deleted from storage when replaced, removed, or the event is deleted.
-- 2026-12-13: Map event pop-ups show the full when line (date · start – end, in the event's time zone) and a Live chip while happening (events/map returns end_at + is_happening).
-- 2026-12-13: Event attendee photos — 'Photos from the meet' on event pages (EventPhotos.jsx; routes/event_photos.py, collection event_photos). Host anytime; checked-in members until 7 days after the event; 10 per member; HEIC converted, downscaled, image moderation fail-closed; R2 storage; viewer with uploader/date, Report (target_type event_photo, admin Reports shows 'Photo on <event>') and Delete (uploader/host/admin; file removed). Photos follow event visibility; deleted with the event and on account erasure. Event cards show a photo count.
-- 2026-12-13: Photo badges (Shutterbug / Meet Photographer / Scene Lens at 1/5/10 meets with shared photos; photo_meets metric, progress shown); host gets one rolling 'New photos from your meet!' notification + push per event (notify_event_photos); photo viewer swipes / arrow keys / prev-next buttons with 1/N counter. Fixed: owner notifications for reactions, event interest and photos were skipped for members whose user doc lacked is_guest/preferences (projection returned {} → treated as missing).
-- 2026-12-13: Meet Recap — past event cards show a 'Recap' strip of the 4 best-loved photos (+N overlay); Photo hearts — members heart others' event photos (POST /event-photos/{id}/heart, event_photo_hearts with unique index, heart_count on photo), galleries sort by hearts then newest, counts shown on thumbnails and in the viewer.
-- 2026-12-13: Event info: 'View on map' sits on its own line under the place/address.
-- 2026-12-13: COMMENTS — flat comments (500 chars, no replies) on Community vehicle view (MediaPopout), route info, event page and event-photo viewer (CommentsSection.jsx; routes/comments.py; services/comments.py; collections comments [soft-removed via status], comment_hearts, user_blocks). Newest first, 3 shown + Show all; Owner/Host labels; edit own for 15 min ("edited"); delete own; owners/hosts/admins remove; hearts on comments; @mentions (suggestions: item owner, thread participants, follows/followers) notify the member; hosts post/pin one "Host update" per event which notifies Interested members; text moderation fail-closed; 10/min + 200/day limits and 10-min duplicate guard; Report (target_type comment → admin Reports + new Recent comments list); block/unblock members (Settings → Blocked members) hides their comments and stops them commenting on your posts. Owner notifications roll up per item ("New comments", pref key comments + push). Comment counts on vehicle/route/event cards. Badges: Conversation Starter (1), Regular (25), Community Voice (100 hearts on comments). Community → "Most discussed this week" + "Most loved event photo" (GET /community/activity). Comments follow item visibility.
-- 2026-12-13: Heart is the only reaction app-wide (REACTIONS=["heart"]; startup folds existing rock/eyes reactions into hearts; notification copy "hearted"). Settings: "Hearts" + "Comments & mentions" switches; App updates switch now actually saves (was missing from the backend allowlist).
-- 2026-12-13: Comment review fixes — duplicate guard is per item (same text allowed on different posts); Most discussed hides private-profile members' routes; vehicle comment/mention notifications open the Community full view (/feed?focus=<id>&comments=1) with comments.
-- 2026-12-13: Photo comment/mention alerts open the event page with that photo's viewer + comments (NotificationBell navigates for ?photo= links; EventPhotos reacts to ?photo= changes). Card comment counts update live (CommentsSection broadcasts pg:comments-changed; CommentCount listens).
-- 2026-12-13: Review follow-ups — mentions capped at 5 with a notice, keyboard-selectable (arrows/Enter/Tab/Esc), stale suggestion responses ignored; guests get a 'Sign up to join the conversation' prompt box; own route cards show comment counts; removing a comment withdraws its mention/host-update alerts and archives its reports; repeat reports say 'already reported'; Edit hides after 15 min; safety-check outages show a distinct 'try again in a few minutes' message (code moderation_unavailable); admins can remove comments on locked vehicles; name/avatar changes propagate to comments and event photos; account deletion/Reset data purge attendee photos on the member's events, remove notifications naming them (actor_id) and recount hearts they gave; data export includes event photos; Most loved event photo ranks photos hearted this week by total hearts; monthly events no longer drift after short months; cover photo picks block Save while preparing and ignore stale picks; photo gallery / Blocked members / Recent comments show load errors with Try again; every drawer has a screen-reader/keyboard Close (sr-only until focused) and the vehicle drawer is a labelled dialog; new indexes for comments, photos, hearts and rolling notifications.
-- 2026-12-13: Fixes — mention and host-update alerts store actor_id so account deletion removes them; ended monthly series report the correct last date; mention suggestions exclude blocked members (either direction) and return at most 5; Garage route cards show the first comment count live.
-- 2026-12-13: Fixed comment three-dot menus inside pop-ups/drawers (menu was layered behind the photo viewer, vehicle full view and route drawer). Report dialog now sits above every pop-up and no longer closes the pop-up underneath (data-keep-parent-open guard in ui/dialog + ui/drawer).
-- 2026-12-14: Community vehicle cards no longer flip — tapping opens the Garage vehicle info page (CommunityVehicleInfo → VehicleInfoOverlay), read-only for visitors with driver credit, hearts, comments, Report and admin delete. Vehicle comments now live on the info page in both Community and Garage (removed from MediaPopout). Vehicle notes follow vehicle visibility and are moderated; older owner-only notes were moved to `vehicle_private_notes` (one-time migration `_move_private_vehicle_notes`, flag `legacy_note`) and stay hidden until the owner saves them again. `/routes/for-vehicle` shows visitors only the owner's public routes. Spotlight vehicles open the info page directly. Fixes from review: owner edits persist on the card, comment alerts open while already on the feed, private notes removed on admin delete and on Reset data.
-- 2026-12-14: Vehicle info image opens full size (MediaPopout) on tap; Garage list now includes reactions/comment_count so owners see their heart total on the info page.

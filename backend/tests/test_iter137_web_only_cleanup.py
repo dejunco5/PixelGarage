@@ -18,7 +18,7 @@ import time
 import pytest
 import requests
 
-BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://web-review-36--8740drk2.preview.emergentagent.com").rstrip("/")
+BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://doc-review-66--03qlpjha.preview.emergentagent.com").rstrip("/")
 API = f"{BASE_URL}/api"
 
 MEMBER = {"email": "mobiletester@example.com", "password": "Mobile1234!"}

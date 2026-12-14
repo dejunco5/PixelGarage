@@ -11,7 +11,8 @@ routes and events are Public or Private (Private = hidden from the community, op
 link); a private profile lists everything as Private. Collecting a vehicle locks in its
 details.
 Admins publish release notes on the What's New page (`/whats-new`). AI drafts them
-from `memory/CHANGELOG.md`, so add an entry there for every change members can see.
+from `memory/CHANGELOG.md`, so add a dated entry there (newest first) for every change
+members can see.
 
 Web only — there is no mobile app in this repo.
 
@@ -75,8 +76,8 @@ Everything a new developer/agent needs to take over. Keep this section current
    (e.g. web-only, no unsolicited edge-case fixes, ask preview vs production for bug reports).
 3. `memory/CODE_ATLAS.md` — map of the code, data model, preview vs production.
 4. `memory/SECURITY_CHECKLIST.md` — required before touching auth, uploads, admin or secrets.
-5. `memory/CHANGELOG.md` — dated history (search it; don't read it end to end).
-6. `memory/REDIS_SETUP.md`, `design_guidelines.json` — as needed.
+5. `memory/CHANGELOG.md` — dated history, newest first (search it; don't read it end to end).
+6. `memory/REDIS_SETUP.md`, `design_guidelines.json`, `auth_testing.md` — as needed.
 
 ### 2. Settings (environment variables)
 
@@ -115,6 +116,14 @@ Optional tuning (sensible defaults): `MONGO_*_POOL_SIZE`, `MONGO_MAX_IDLE_MS`,
 sessions and push subscriptions unusable. Preview and production use separate values,
 databases and storage prefixes — never copy preview data into production.
 
+**Preview status (2026-12-14):** preview-only `SECRET_KEY`, `BYOK_FERNET_KEY`,
+`MFA_FERNET_KEY`, `MFA_RECOVERY_PEPPER`, `BACKUP_ENCRYPTION_KEY` and the VAPID pair were
+generated fresh for preview (preview DB had 0 users). **Pending owner, preview:**
+`STORAGE_*`, `REDIS_URL`, `RESEND_API_KEY`, `OPENAI_API_KEY` — to be added through the
+secure secrets form. Until then preview boots and browses fine, but image uploads, email
+(so real sign-up and password reset return "email unavailable") and moderation-gated
+writes (fail closed) don't work. Test accounts: `memory/test_credentials.md`.
+
 ### 3. Running the tests
 
 - Backend: `cd backend && pytest tests/ -n 0` against a running backend + test
@@ -146,6 +155,8 @@ No admin password is ever seeded. Register on the live site with the
 sign-in when prompted (required for admins). Admin rights apply as soon as that
 email is verified (checked live; startup also records the flag). Nobody else can
 claim that address via registration or email change.
+
+### 6. Feature notes
 
 - **Vehicle info page** — the same page opens from the Garage and from Community cards/spotlights (`VehicleInfoOverlay` via `CommunityVehicleInfo`). Visitors get a read-only view with the driver, hearts, comments and Report; owners get editing controls. Tap the image to see it full size. Vehicle comments live here, so the same thread shows in Community and the Garage.
 - **Vehicle notes** follow the vehicle's visibility (Public / Private-by-link) and are moderated. Notes written while they were owner-only stay private (`vehicle_private_notes`) until the owner saves them again.

@@ -94,7 +94,7 @@ def _changelog_since(since: str) -> str:
         day = m.group(1) if m else section
         if day and day >= (since or "0000"):
             out.append(line.strip())
-    return "\n".join(out)[-12000:]
+    return "\n".join(out)[:12000]  # CHANGELOG is newest-first: keep the newest lines
 
 
 @router.get("/whats-new")

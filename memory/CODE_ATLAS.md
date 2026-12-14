@@ -7,7 +7,7 @@ A structural map of the codebase: where things live and what they do. It describ
 route file, service, page, context, top-level folder, DB collection, art style, or a
 preview-vs-production behaviour. Tables, not prose.
 
-Last verified against the tree: 2026-12-12.
+Last verified against the tree: 2026-12-14.
 
 ---
 
@@ -18,16 +18,17 @@ Last verified against the tree: 2026-12-12.
 ├── backend/                 FastAPI + Motor (async MongoDB) API server
 ├── frontend/                Create React App (craco) + shadcn/Radix + Tailwind
 ├── memory/                  Living project docs (this file, PRD, CHANGELOG, …)
-├── scripts/                 One-off maintenance scripts (paddle_go_live.py is obsolete: Paddle removed)
-├── tests/, test_reports/    Test output / older test notes (real suite: backend/tests)
-├── backups/                 Local backup artifacts (git-ignored)
+├── scripts/                 One-off maintenance scripts (cleanup_demo_accounts.py)
+├── tests/                   Placeholder package (real suite: backend/tests); test_reports/ created by test runs
+├── backups/                 Local backup artifacts when present (git-ignored)
 ├── design_guidelines.json   Design-system tokens/reference
 ├── .github/workflows/       CI: backend-tests, frontend-checks, frontend-e2e
 ├── auth_testing.md, image_testing.md, test_result.md   Testing-agent notes
 └── README.md                Overview + local setup
 ```
 
-Web-only app. There is no mobile/Expo code and none should be added.
+Web-only app. There is no mobile/Expo code or `/mobile` folder and none should be added
+(the supervisor `mobile` program failing in preview is expected).
 
 ---
 
@@ -77,9 +78,11 @@ Endpoint counts from a 2026-12-12 grep (scale only).
 | `auth.py` | 21 | Register/login/logout, guest session, email verify, password reset, MFA, CSRF token echo (`/auth/session`, `/auth/me`) |
 | `avatars.py` | 2 | Unlocked avatar sync |
 | `capture.py` | 2 | Photo capture/upload step of a scan |
+| `comments.py` | 12 | Flat comments, hearts, pins/host updates, mention suggestions, blocks, admin recent comments, community activity |
 | `community.py` | 23 | Public feed, search/suggest, counts, style trends, public scan view, reports |
 | `encyclopedia.py` | 5 | Vehicle encyclopedia entries |
 | `events.py` | 10 | Meetups CRUD, map, ICS, check-ins |
+| `event_photos.py` | 4 | Attendee photos on events (list/add/delete/heart) |
 | `garage.py` | 19 | Own collection, notes/details, artwork render/redraw/cancel (keeps previous art until success); `parse_render_opts` shared option validation/moderation |
 | `whats_new.py` | 9 | What's New patch notes: public list; admin drafts (AI with admin's own Gemini key, reads memory/CHANGELOG.md since last release), edit, publish (auto version: New → minor, else patch) → app_update notifications; unseen/seen for the one-time `components/WhatsNewPopup.jsx` |
 | `sprite_drafts.py` | 5 | Private draft renders for the garage render screen: start/poll/cancel/save/discard (`sprite_draft`, `draft_*` fields, hidden from feed/map/public scan) |
@@ -114,6 +117,7 @@ Endpoint counts from a 2026-12-12 grep (scale only).
 | `email.py` | Durable Resend outbox + templates; skips reserved test domains (example.com, .test…) |
 | `email_change.py`, `mfa.py`, `security_alerts.py` | Email change flow, TOTP MFA, new-device alerts |
 | `notifications.py`, `push.py` | In-app notifications (dedupe ledger), web push |
+| `comments.py` | Comment target resolution/visibility, counts |
 | `gamification.py`, `leveling.py`, `quests.py`, `challenge.py`, `rarity.py`, `reactions.py`, `spotlights.py`, `hunts.py` | XP/badges, levels, quests, weekly challenge, rarity, reactions, spotlights, hunts |
 | `news.py` | RSS/Atom fetch (public-address-only, DNS-pinned) |
 | `search.py`, `geo.py`, `vehicle_types.py`, `users.py` | Search/suggest, geocoding, vehicle taxonomy, user helpers |
@@ -121,7 +125,7 @@ Endpoint counts from a 2026-12-12 grep (scale only).
 
 ### 2.5 Other backend files
 
-- `models/schemas.py` — all Pydantic request/response models (33 classes).
+- `models/schemas.py` — all Pydantic request/response models (34 classes).
 - `auth.py` (top-level) — session/cookie/CSRF primitives used by middleware and `routes/auth.py`.
 - `badges.py` — badge catalog + evaluation (art-style badges, Technical look badges, Technical Virtuoso; Technical counts as one style for variety badges).
 - `holidays.py`, `hunts.py`, `spotlights.py`, `demo_assets.py`, `_sub_ui.py` — static data / demo seed / helper.
@@ -141,6 +145,7 @@ Public: `/login` (`/register`, `/signup`), `/verify-email`, `/confirm-email-chan
 `/reset-password`, `/privacy`, `/terms`, `/s/:shareId`, `/gs/:shareId`.
 App (guests get a read-only demo session): `/home`, `/capture` (`/scan`), `/garage`,
 `/feed`, `/map`, `/routes`, `/routes/new`, `/routes/:id`, `/encyclopedia/:key`,
+`/encyclopedia/model/:modelKey`,
 `/events/new`, `/events/:id`, `/settings`, `/guide/gemini-key`, `/profile`,
 `/u/:userId`, `/support`, `/whats-new`, `/admin`.
 
@@ -148,8 +153,8 @@ App (guests get a read-only demo session): `/home`, `/capture` (`/scan`), `/gara
 
 | Folder | Contents |
 |---|---|
-| `pages/` | One file per route; `pages/admin/` tabs (Overview, Users, Reports, Inbox, Holidays, News sources, What's New, Security, System + KeyGenerator, Dependencies) |
-| `components/` | ~118 feature components (flat) + `ui/` (46 shadcn primitives, treat as vendored) + `legal/` |
+| `pages/` | One file per route; `pages/admin/` tabs (Overview, Users, Reports, Inbox, Holidays, News sources, What's New, Security, System + KeyGenerator, Dependencies; Recent comments) |
+| `components/` | ~130 feature components (flat) + `ui/` (46 shadcn primitives, treat as vendored) + `legal/` |
 | `context/` | Auth, Theme (`appliedTheme`), Settings, Confirm, Route/Event drawers, Reactions, SignupPrompt |
 | `lib/` | Domain helpers: `api`, `frames` (`FRAME_CLASS`), `themes`, `social` (social links, currently empty), `share`, `rarity`, `badges`, `vehicleTypes`, `routeUtils`, `mapUtils`, … |
 | `hooks/`, `constants/`, `assets/` | Small hooks, e2e test ids, static assets |
@@ -181,14 +186,25 @@ App (guests get a read-only demo session): `/home`, `/capture` (`/scan`), `/gara
 
 ### 3.4 Testing
 
-- `frontend/e2e/*.spec.js` — Playwright (admin-news-sources, auth, encyclopedia, guest-browsing, news, routes, scan-and-garage, subscribe); helpers in `e2e/helpers/` (uses the `mongodb` dev dependency).
+- `frontend/e2e/*.spec.js` — Playwright (admin-news-sources, auth, encyclopedia, guest-browsing, news, routes, scan-and-garage; the old Paddle `subscribe.spec.js` was removed 2026-12-14); helpers in `e2e/helpers/` (uses the `mongodb` dev dependency).
 - ESLint flat config `eslint.config.js` (run separately in CI; the CRA build ignores it).
+
+
+### 3.5 More feature notes
+
+- Info screens: media first; owner controls + red Delete at bottom. Approx events: `_public_location` (routes/events.py) names the area via `routes/geo.area_label`.
+- VehicleInfoOverlay: `asDrawer` (phone) renders a bottom sheet instead of full screen. RouteDetailContent: `saveRoute(patch)` saves vibes or notes independently.
+- Events: `cover_image` set via EventCoverInput → PUT/POST /events; backend `_store_cover(user, value, existing)`. Route list sync: window events `pg:route-deleted` / `pg:route-updated` handled in RoutesGrid.
+- Event photos: `routes/event_photos.py` (GET/POST /events/{id}/photos, DELETE /event-photos/{id}, `can_add_photos`, `purge_event_photos`), UI `components/EventPhotos.jsx` in EventDetail.
+- Comments: `routes/comments.py` (GET/POST /comments, PATCH/DELETE /comments/{id}, /heart, /pin, /comments/mention-suggestions, /users/{id}/block, /me/blocks, /admin/comments/recent, /community/activity), `services/comments.py` (resolve_target visibility, counts via reactions.attach). UI: `CommentsSection.jsx`, `CommentCount.jsx`, `CommunityActivity.jsx`, `BlockedMembers.jsx`, `pages/admin/RecentComments.jsx`.
+- Vehicle notes: `car_records.notes` is visible to whoever can see the vehicle. Notes written before 2026-12-14 were moved once (`server.py` `_move_private_vehicle_notes`, marker `app_meta` `vehicle_notes_public_v1`) to `vehicle_private_notes` {record_id, user_id, notes} with `car_records.legacy_note=true`; cleared on note save, vehicle delete, Reset data and account erasure; included in data export as `private_notes`.
+- `GET /api/garage` attaches `reactions`, `my_reaction`, `comment_count` (CarRecord fields) so the owner's info page shows the heart total.
 
 ---
 
 ## 4. Data model (MongoDB)
 
-Indexes are declared in `server.py` startup. Collections in use (2026-12-12):
+Indexes are declared in `server.py` startup (and a few route files' `ensure_indexes`). Collections in use (2026-12-14):
 `users`, `user_sessions`, `car_records`, `routes`, `events`, `event_checkins`,
 `event_interest`, `event_reports`, `follows`, `reactions`, `notifications`,
 `notification_log`, `push_subscriptions`, `vehicle_info`, `news_sources`,
@@ -200,7 +216,9 @@ Indexes are declared in `server.py` startup. Collections in use (2026-12-12):
 `security_settings`, `blocked_ips`, `ai_rate_events`, `geo_rate_events`,
 `support_rate_events`, `forgot_pw_rate_events`, `resend_verify_rate_events`,
 `ops_events`, `integration_health_state`, `dep_vuln_seen`, `dep_report_state`,
-`launch_checklist` (unused since 2026-12-12), `spotlight_state`, `whats_new`, `app_meta`.
+`launch_checklist` (unused since 2026-12-12), `spotlight_state`, `whats_new`, `app_meta`,
+`comments`, `comment_hearts`, `user_blocks`, `event_photos`, `event_photo_hearts`,
+`vehicle_private_notes`.
 
 Notable fields: `car_records.spot_sort_at` (spotted_at else created_at; set by CarRecord validator, backfilled at startup; drives the Newest/Oldest spotted sorts), `car_records.art_style`, `sprite_image`, `sprite_prev`/`art_style_prev`
 (during a redraw), 2dsphere `geo` + text index; `users.avatar_frame`,
@@ -236,18 +254,7 @@ Notable fields: `car_records.spot_sort_at` (spotted_at else created_at; set by C
 ## 7. Related living docs
 
 - [PRD.md](PRD.md) — product requirements, decisions, owner preferences (the "why").
-- [CHANGELOG.md](CHANGELOG.md) — dated history of changes and causes.
+- [CHANGELOG.md](CHANGELOG.md) — dated history of changes and causes, newest first (What's New drafts read it; `routes/whats_new.py` `_changelog_since`).
 - [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md) — mandatory security gate.
 - [REDIS_SETUP.md](REDIS_SETUP.md) — Redis runbook.
 - `README.md` (repo root) — overview + local setup.
-
-
-- Info screens: media first; owner controls + red Delete at bottom. Approx events: `_public_location` (routes/events.py) names the area via `routes/geo.area_label`.
-- VehicleInfoOverlay: `asDrawer` (phone) renders a bottom sheet instead of full screen. RouteDetailContent: `saveRoute(patch)` saves vibes or notes independently.
-- Events: `cover_image` set via EventCoverInput → PUT/POST /events; backend `_store_cover(user, value, existing)`. Route list sync: window events `pg:route-deleted` / `pg:route-updated` handled in RoutesGrid.
-- Event photos: `routes/event_photos.py` (GET/POST /events/{id}/photos, DELETE /event-photos/{id}, `can_add_photos`, `purge_event_photos`), UI `components/EventPhotos.jsx` in EventDetail.
-- Comments: `routes/comments.py` (GET/POST /comments, PATCH/DELETE /comments/{id}, /heart, /pin, /comments/mention-suggestions, /users/{id}/block, /me/blocks, /admin/comments/recent, /community/activity), `services/comments.py` (resolve_target visibility, counts via reactions.attach). UI: `CommentsSection.jsx`, `CommentCount.jsx`, `CommunityActivity.jsx`, `BlockedMembers.jsx`, `pages/admin/RecentComments.jsx`.
-
-- Vehicle notes: `car_records.notes` is visible to whoever can see the vehicle. Notes written before 2026-12-14 were moved once (`server.py` `_move_private_vehicle_notes`, marker `app_meta` `vehicle_notes_public_v1`) to `vehicle_private_notes` {record_id, user_id, notes} with `car_records.legacy_note=true`; cleared on note save, vehicle delete, Reset data and account erasure; included in data export as `private_notes`.
-
-- `GET /api/garage` attaches `reactions`, `my_reaction`, `comment_count` (CarRecord fields) so the owner's info page shows the heart total.
