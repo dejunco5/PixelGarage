@@ -13,7 +13,7 @@ async def main():
     Image.new("RGB", (400, 300), (40, 90, 200)).save(buf, "JPEG")
     img = base64.b64encode(buf.getvalue()).decode()
     async with httpx.AsyncClient(base_url=B, timeout=60) as c:
-        r = await c.post("/auth/login", json={"email": "tester@pixelgarage.app", "password": "Garage#Run2026"})
+        r = await c.post("/auth/login", json={"email": "tester@example.com", "password": "Garage#Run2026"})
         print("login", r.status_code)
         csrf = c.cookies.get("csrf_token")
         h = {"X-CSRF-Token": csrf} if csrf else {}

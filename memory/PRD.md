@@ -41,7 +41,7 @@ It has since grown into the multi-style collecting and community app described b
   password strength rules, lockouts and rate limits. Bearer tokens are not accepted.
 - **Admin:** `BOOTSTRAP_ADMIN_EMAIL` becomes admin once registered and verified; no admin
   password is ever seeded.
-- **Preview vs production:** separate databases and security keys (SECRET_KEY, Fernet keys, MFA pepper, VAPID pair); shared R2 / Redis / Resend / OpenAI credentials with a per-environment R2 folder and Redis key prefix. Preview sends real email and runs real moderation, so test with example.com addresses only. See README §2.
+- **Preview vs production:** separate databases and security keys (SECRET_KEY, Fernet keys, MFA pepper, VAPID pair); shared R2 / Redis / Resend / OpenAI credentials with a per-environment R2 folder and Redis key prefix. Preview sends real email and runs real moderation, so test with example.com addresses only. In preview, mail only goes to `@resend.dev`, `PREVIEW_EMAIL_ALLOWLIST` (default `BOOTSTRAP_ADMIN_EMAIL`) and `ADMIN_INBOX`; all else is suppressed. See README §2.
 - **Payments:** none. Paddle, Pro/Supporter subscriptions and AdSense were removed
   (CHANGELOG 2026-12-05). "Supporter" is now only an admin-granted badge.
 
@@ -109,6 +109,7 @@ It has since grown into the multi-style collecting and community app described b
 - PREVIEW vs PRODUCTION are separate: own databases, R2 prefixes and secret values. Never copy preview data into production. When the owner reports a bug, ask whether it's in preview or production.
 - DATA SAFETY (lesson from the 2026-07-18 data incident, see CHANGELOG/history): never mass-delete by a guessed id field. Users key on the string `user_id`; `car_records`, `routes`, `reactions`, `notifications` etc. reference `user_id`. Match the exact field and dry-run counts first.
 - Domain is `artgarage.app` (www → apex). Don't reintroduce `pixelgarage.net`.
+- PREVIEW EMAIL (owner, 2026-12-14): preview only delivers to `@resend.dev` test addresses, `PREVIEW_EMAIL_ALLOWLIST` (default: `BOOTSTRAP_ADMIN_EMAIL` — "just me") and `ADMIN_INBOX` (admin alerts allowed). Everything else is suppressed (logged by subject, outbox status `suppressed`). Production unchanged. Tests use `@example.com` or `delivered+label@resend.dev` only; never put a personal address in the repo.
 
 **Product decisions**
 - AI spec estimates are kept but labelled "estimated" (owner, 2026-12-14); entries without the flag count as known facts.

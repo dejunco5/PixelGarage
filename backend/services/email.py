@@ -3,6 +3,7 @@ raise into the request path — a failed send is logged and swallowed so it can'
 block registration, a form submit, or a digest tick."""
 import asyncio
 import logging
+import os
 import hmac
 import hashlib
 import base64
@@ -11,9 +12,41 @@ from datetime import datetime, timezone, timedelta
 
 import resend
 
-from core.config import RESEND_API_KEY, RESEND_FROM, APP_URL, ADMIN_INBOX, REPLY_TO, SIGNING_SECRET
+from core.config import (RESEND_API_KEY, RESEND_FROM, APP_URL, ADMIN_INBOX, REPLY_TO, SIGNING_SECRET,
+                         IS_LOCAL_DEV, BOOTSTRAP_ADMIN_EMAIL)
 
 logger = logging.getLogger("email")
+
+# Preview only: real mail goes just to @resend.dev test addresses, this allowlist and the admin inbox.
+PREVIEW_ALLOWLIST = {
+    a.strip().lower()
+    for a in f"{os.environ.get('PREVIEW_EMAIL_ALLOWLIST') or BOOTSTRAP_ADMIN_EMAIL},{ADMIN_INBOX or ''}".split(",")
+    if a.strip()
+}
+
+
+def _preview_allowed(recipients) -> list:
+    out = []
+    for r in recipients:
+        addr = str(r or "").strip().lower()
+        if addr.endswith("@resend.dev") or addr in PREVIEW_ALLOWLIST:
+            out.append(r)
+    return out
+
+
+async def _record_suppressed(to, subject: str, doc_id=None):
+    from core.db import db
+    logger.info("preview: email suppressed (not on allowlist): %s", subject)
+    now = datetime.now(timezone.utc)
+    fields = {"status": "suppressed", "suppressed_at": now, "html": None, "text": None,
+              "purge_at": now + timedelta(days=3)}
+    try:
+        if doc_id is not None:
+            await db.email_outbox.update_one({"_id": doc_id}, {"$set": fields})
+        else:
+            await db.email_outbox.insert_one({"to": to, "subject": subject, "created_at": now, **fields})
+    except Exception as e:
+        logger.warning("could not record suppressed email: %s", e)
 
 if RESEND_API_KEY:
     resend.api_key = RESEND_API_KEY
@@ -116,6 +149,12 @@ async def send_email(to, subject: str, html: str, text: str = None,
                      reply_to: str = None, headers: dict = None, idempotency_key: str = None) -> bool:
     """Best-effort send. Returns True on success, False otherwise (never raises).
     Reply-To defaults to the support inbox so replies to our no-reply address land somewhere real."""
+    if IS_LOCAL_DEV:
+        allowed = _preview_allowed(to if isinstance(to, (list, tuple)) else [to])
+        if not allowed:
+            await _record_suppressed(to, subject)
+            return True
+        to = allowed
     if not RESEND_API_KEY:
         logger.warning("RESEND_API_KEY not set — skipping email to %s (%s)", to, subject)
         return False
@@ -174,6 +213,12 @@ async def enqueue_email(to, subject: str, html: str, text: str = None,
         # Skip test-account mail: Resend rejects it, which would read as a provider failure.
         logger.info("skipping email to reserved test domain: %s", subject)
         return True
+    if IS_LOCAL_DEV:
+        allowed = _preview_allowed(recipients)
+        if not allowed:
+            await _record_suppressed(to, subject)
+            return True
+        to = allowed if isinstance(to, (list, tuple)) else allowed[0]
     now = datetime.now(timezone.utc)
     try:
         await db.email_outbox.insert_one({
@@ -207,6 +252,9 @@ async def _deliver_outbox_doc(doc):
     # Re-read right before sending: an account erasure may have blanked this message meanwhile.
     live = await db.email_outbox.find_one({"_id": doc["_id"]}, {"status": 1, "html": 1})
     if not live or live.get("status") == "erased" or not live.get("html"):
+        return
+    if IS_LOCAL_DEV and not _preview_allowed(doc["to"] if isinstance(doc["to"], list) else [doc["to"]]):
+        await _record_suppressed(doc["to"], doc["subject"], doc_id=doc["_id"])
         return
     ok = await send_email(doc["to"], doc["subject"], doc["html"],
                           text=doc.get("text"), reply_to=doc.get("reply_to"),

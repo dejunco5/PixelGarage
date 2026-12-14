@@ -18,9 +18,9 @@ async def main():
     from core.db import db
     from services import data_export
     async with httpx.AsyncClient(base_url=B, timeout=60) as c:
-        await c.post("/auth/login", json={"email": "tester@pixelgarage.app", "password": "Garage#Run2026"})
+        await c.post("/auth/login", json={"email": "tester@example.com", "password": "Garage#Run2026"})
         h = {"X-CSRF-Token": c.cookies.get("csrf_token") or ""}
-        uid = (await db.users.find_one({"email": "tester@pixelgarage.app"}, {"user_id": 1}))["user_id"]
+        uid = (await db.users.find_one({"email": "tester@example.com"}, {"user_id": 1}))["user_id"]
         reset = lambda: asyncio.gather(db.data_exports.delete_many({"user_id": uid}), db.users.update_one({"user_id": uid}, {"$unset": {"export_slot": ""}}))
         await reset()
         rid = str(uuid.uuid4())

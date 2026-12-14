@@ -114,7 +114,7 @@ Endpoint counts from a 2026-12-12 grep (scale only).
 | `frames.py` | `attach_live_frames` — owner's current avatar frame on feed/map/routes |
 | `account_erasure.py` | Shared deletion of a member's data (member + admin deletion) |
 | `data_export.py` | Member data export |
-| `email.py` | Durable Resend outbox + templates; skips reserved test domains (example.com, .test…) |
+| `email.py` | Durable Resend outbox + templates; skips reserved test domains (example.com, .test…); in preview only delivers to `@resend.dev`, `PREVIEW_EMAIL_ALLOWLIST` (default `BOOTSTRAP_ADMIN_EMAIL`) and `ADMIN_INBOX`, others recorded as outbox status `suppressed` |
 | `email_change.py`, `mfa.py`, `security_alerts.py` | Email change flow, TOTP MFA, new-device alerts |
 | `notifications.py`, `push.py` | In-app notifications (dedupe ledger), web push |
 | `comments.py` | Comment target resolution/visibility, counts |

@@ -11,10 +11,10 @@ async def main():
     buf = io.BytesIO(); Image.new("RGB", (300, 200), (20, 160, 60)).save(buf, "JPEG")
     img = base64.b64encode(buf.getvalue()).decode()
     async with httpx.AsyncClient(base_url=B, timeout=60) as c:
-        await c.post("/auth/login", json={"email": "tester@pixelgarage.app", "password": "Garage#Run2026"})
+        await c.post("/auth/login", json={"email": "tester@example.com", "password": "Garage#Run2026"})
         h = {"X-CSRF-Token": c.cookies.get("csrf_token") or ""}
         from core.db import db
-        u = await db.users.find_one({"email": "tester@pixelgarage.app"}, {"user_id": 1})
+        u = await db.users.find_one({"email": "tester@example.com"}, {"user_id": 1})
         await db.data_exports.delete_many({"user_id": u["user_id"]})
         r = await c.post("/capture/manual", headers=h, json={"image_base64": img, "vehicle_type": "Car", "make": "Volvo", "model": "240"})
         rid = r.json()["record"]["id"]; await c.post(f"/garage/{rid}/collect", headers=h, json={"owned": False})

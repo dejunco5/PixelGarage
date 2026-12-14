@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-14 — Preview email safety rule (internal, nothing member-visible)
+- Preview only (`IS_LOCAL_DEV`, same flag as the `pixelgarage-preview/` R2 folder): `services/email.py` — the single Resend send path (outbox, worker delivery and direct digest sends) — now only delivers to `@resend.dev` test addresses, `PREVIEW_EMAIL_ALLOWLIST` (comma-separated, default `BOOTSTRAP_ADMIN_EMAIL`) and `ADMIN_INBOX`. Any other recipient is not sent: logged as "preview: email suppressed (not on allowlist)" (subject only) and recorded in `email_outbox` as `suppressed` (no body; not counted as sent or failed). Reserved test domains are still skipped. Production behaviour unchanged.
+- Tests: `backend/tests/test_preview_email_allowlist.py`; old manual check scripts switched from `tester@pixelgarage.app` to `@example.com`.
+
 ## 2026-12-14 — Phase 4: keyboard & screen reader, speed, housekeeping
 - Keyboard: the vehicle info page (desktop and phone drawer) now takes keyboard focus when it opens, keeps Tab / Shift+Tab inside, and returns focus to the card that opened it (`hooks/useFocusTrap.js`). Escape with the Report dialog open closes only the Report dialog (it now registers with `lib/openDialog.js`). Hold-to-confirm buttons (e.g. delete) also work by holding Space or Enter; letting go early cancels.
 - Specs: opening cached vehicle specs no longer counts toward the AI rate cap — only real AI calls do (fixes "Couldn't load specs." / 429 after ~20 cached views).

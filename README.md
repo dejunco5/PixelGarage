@@ -99,6 +99,7 @@ Values are never stored in the repo. Read in `backend/core/config.py` (and a few
 | `STORAGE_ENDPOINT_URL`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY`, `STORAGE_REGION` | Cloudflare R2 image storage |
 | `REDIS_URL` | Upstash Redis (cache, rate limits, render concurrency) |
 | `RESEND_API_KEY`, `RESEND_FROM`, `ADMIN_INBOX`, `REPLY_TO` | Email (sender domain `notifications.artgarage.app`, inbox `info@artgarage.app`) |
+| `PREVIEW_EMAIL_ALLOWLIST` | Preview only (optional, comma-separated): the only addresses that get real mail in preview, besides any `@resend.dev` test address and `ADMIN_INBOX`. Defaults to `BOOTSTRAP_ADMIN_EMAIL`. Everything else is logged and recorded in the outbox as `suppressed`. Ignored in production |
 | `OPENAI_API_KEY` | Content moderation (fails closed when missing) |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Browser push notifications (must be a matching pair) |
 | `DB_QUOTA_MB`, `OBJSTORE_QUOTA_MB` | Storage gauges on the admin dashboard |
