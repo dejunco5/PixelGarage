@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-14 — Vehicle info page: Back closes it, "Try again" on load failures, comments cleaned up with deleted vehicles
+- Back button: the phone/browser Back button now closes a vehicle info page (Garage, Community feed, spotlights, comment-alert links) and leaves you where you were, at the same scroll position. Full-size image, Report and the render screen close one at a time with Back. Closing with X, Escape, swipe or the backdrop no longer leaves a "dead" Back press (`hooks/useBackClose.js`).
+- If a vehicle's routes or your earlier private note fail to load, the info page now says so with a "Try again" button instead of showing nothing; the notes editor stays read-only until the earlier note has loaded, so it can't be overwritten unseen (also fixes a late load replacing text you'd typed).
+- Deleting a vehicle (owner, admin, Reset data, account deletion) now also deletes its comments, their hearts and comment/mention alerts, and archives open reports on those comments. A startup sweep removes comments left behind by vehicles deleted earlier (`services/comments.py`). Route/event comments unchanged.
+- Preview/local only: API schema served at `/api/openapi.json` for testers (production unchanged).
+
 ## 2026-12-14 — Maintenance: preview boot repair + docs tidy (internal, nothing member-visible)
 - Restored `backend/core/config.py` `CSRF_CROSS_SITE` line corrupted by the preview-URL rewrite on import (backend SyntaxError crash-loop); reverted the rewritten historical preview URL in this changelog's 2026-06 Paddle sandbox entry. Frontend deps installed (`yarn install`; committed `frontend/yarn.lock` was out of sync with package.json and was updated).
 - Removed leftovers: `/app/mobile/` (stray yarn.lock only) and `scripts/paddle_go_live.py`.

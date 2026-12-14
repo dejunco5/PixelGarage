@@ -6,6 +6,7 @@ import RenderStep from "@/components/RenderStep";
 import { getLastStyle } from "@/lib/bgRecents";
 import { spriteUrls } from "@/lib/spriteUrls";
 import { openDialog } from "@/lib/openDialog";
+import useBackClose from "@/hooks/useBackClose";
 
 // Full-screen render screen opened from the garage info overlay. Renders are a
 // private draft until Save; Cancel / Back / Escape discard it.
@@ -27,6 +28,7 @@ export default function RenderSheet({ item, onClose, onSpriteSaved }) {
     api.delete(urls.discard).catch(() => {});
     onClose();
   }, [urls.discard, onClose]);
+  useBackClose(true, discard);
 
   const save = async () => {
     setSaving(true);

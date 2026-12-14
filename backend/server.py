@@ -52,7 +52,8 @@ async def lifespan(app: FastAPI):
     _run_shutdown()
 
 
-app = FastAPI(lifespan=lifespan)
+# Preview/local: schema under /api so testers reach it through the ingress; production unchanged.
+app = FastAPI(lifespan=lifespan, openapi_url="/api/openapi.json" if IS_LOCAL_DEV else "/openapi.json")
 api_router = APIRouter(prefix="/api")
 
 
@@ -277,6 +278,8 @@ async def _run_startup():
     await _migrate_diecast_type()
     await db.vehicle_private_notes.create_index([("record_id", 1), ("user_id", 1)])
     await _move_private_vehicle_notes()
+    from services.comments import purge_orphan_vehicle_comments
+    await purge_orphan_vehicle_comments()
     asyncio.create_task(_rename_approx_events())
     # Two visibility levels (owner 2026-12-13): old "unlisted" is now "private" (link-only).
     for coll in (db.car_records, db.routes, db.events):

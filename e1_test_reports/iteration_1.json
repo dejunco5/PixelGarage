@@ -1,0 +1,26 @@
+{
+  "passed": 11,
+  "failed": 0,
+  "bugs": [],
+  "action_items": [
+    {"type": "note", "severity": "low", "detail": "Browser checks run against preview_url (APP_URL): localhost:3000 frontend calls the preview backend and is CORS-blocked from the localhost origin."},
+    {"type": "note", "severity": "low", "detail": "Deep link /feed?focus=<id> WITHOUT &comments=1 did not open the info page (with &comments=1 it does, per JRN-6). Outside this phase's criteria; flagging for awareness."},
+    {"type": "note", "severity": "low", "detail": "Backend vehicle-delete cascade file failed on first combined run right after the restart test plus many browser logins (likely login 429 rate limit / backend warm-up); passed 3/3 on isolated rerun -> flaky, not an app bug."},
+    {"type": "note", "severity": "low", "detail": "Early backend fixture vehicles were created public and briefly appeared in the Community feed; removed by their tscheck- ids, and fixtures are now private. No seeded rows were modified (seed note not saved; Save only checked as enabled)."}
+  ],
+  "retest_needed": true,
+  "checks": [
+    {"criterion": "JRN-1: Back closes Community info page (desktop)", "name": "feed-back-closes-info", "lane": "browser", "status": "passed", "evidence": "Back closed overlay; path /feed; scrollY 534 -> 534"},
+    {"criterion": "JRN-7: Back closes drawer at 390px", "name": "mobile-feed-back-closes-drawer", "lane": "browser", "status": "passed", "evidence": "390x844: drawer closed on Back; path /feed; scrollY 1630 -> 1630"},
+    {"criterion": "JRN-2: Back closes info from Garage", "name": "garage-back-closes-info", "lane": "browser", "status": "passed", "evidence": "Overlay closed; garage-page visible; URL unchanged"},
+    {"criterion": "JRN-3: Back closes info from Discover spotlight (desktop)", "name": "discover-back-closes-info", "lane": "browser", "status": "passed", "evidence": "Rarest-finds tile opened info; Back closed it; rarest-finds still visible on /feed"},
+    {"criterion": "JRN-3 at 390px", "name": "mobile-discover-back-closes-drawer", "lane": "browser", "status": "passed", "evidence": "390px: drawer closed on Back; Discover still shown"},
+    {"criterion": "JRN-4: X/Escape close leaves no dead Back", "name": "close-x-escape-no-dead-back", "lane": "browser", "status": "passed", "evidence": "/garage -> /feed; opened+closed via X and Escape; single Back -> /garage"},
+    {"criterion": "JRN-5/JRN-6: layered Back + deep link", "name": "layered-back-and-deeplink", "lane": "browser", "status": "passed", "evidence": "/feed?focus=QA0&comments=1: Back closes media-popout only, then info -> feed cards; report-dialog closes first, then info"},
+    {"criterion": "JRN-8/JRN-9: routes load failure retry", "name": "routes-load-failure-retry", "lane": "browser", "status": "passed", "evidence": "Aborted /routes/for-vehicle: \"Couldn't load routes.\" + Try again; after restore + retry, 'QA test drive' shown"},
+    {"criterion": "JRN-10/JRN-11/JRN-12: legacy note failure retry + lock", "name": "legacy-note-failure-retry", "lane": "browser", "status": "passed", "evidence": "Aborted legacy-note: \"Couldn't load your earlier note.\" + Try again; textarea readonly, Save disabled; retry -> 'My earlier private note', editable, Save enabled after edit"},
+    {"criterion": "JRN-12: normal load regression", "name": "owner-normal-load-no-errors", "lane": "browser", "status": "passed", "evidence": "Routes + note shown; no routes/note error elements"},
+    {"criterion": "JRN-13/14/16: vehicle delete cascade (owner, admin, failed delete, route comments)", "name": "test_tscheck_vehicle_delete_cascade.py", "lane": "backend", "status": "flaky", "evidence": "Rerun 3 passed: DELETE /api/garage/{id} 200 {deleted:true}; comments/hearts 0; mention notif removed; comment report archived=true and absent from GET /api/admin/reports; non-owner DELETE 404 keeps 1 comment/1 heart; route comment untouched. First combined run errored (likely login rate limit after backend restart)."},
+    {"criterion": "JRN-15: startup orphan cleanup, idempotent", "name": "test_tscheck_restart_orphan_cleanup.py", "lane": "backend", "status": "passed", "evidence": "After 2x supervisorctl restart backend: orphan comment + heart count 0; live-vehicle comment kept (1)"}
+  ]
+}

@@ -90,3 +90,29 @@ async def badge_metrics(user_id) -> tuple[int, int]:
 
 def now_iso():
     return datetime.now(timezone.utc).isoformat()
+
+
+async def purge_vehicle_comments(vehicle_ids: list):
+    """Deleted vehicles take their comments along: hearts, comment/mention alerts and open reports too."""
+    if not vehicle_ids:
+        return
+    from core.config import APP_URL
+    ids = await db.comments.distinct("id", {"target_type": "vehicle", "target_id": {"$in": vehicle_ids}})
+    if ids:
+        await db.content_reports.update_many(
+            {"target_type": "comment", "target_id": {"$in": ids}, "archived": {"$ne": True}},
+            {"$set": {"archived": True, "read": True, "resolved_at": datetime.now(timezone.utc).isoformat()}})
+        await db.comment_hearts.delete_many({"comment_id": {"$in": ids}})
+        await db.comments.delete_many({"id": {"$in": ids}})
+    links = [f"{base}/feed?focus={v}&comments=1" for v in vehicle_ids for base in ("", APP_URL)]
+    await db.notifications.delete_many({"$or": [
+        {"dedupe_key": {"$in": [f"comments:vehicle:{v}" for v in vehicle_ids]}}, {"link": {"$in": links}}]})
+
+
+async def purge_orphan_vehicle_comments():
+    """Startup sweep (idempotent): comments left behind by vehicles deleted before the cascade existed."""
+    targets = await db.comments.distinct("target_id", {"target_type": "vehicle"})
+    if not targets:
+        return
+    alive = set(await db.car_records.distinct("id", {"id": {"$in": targets}}))
+    await purge_vehicle_comments([t for t in targets if t not in alive])
