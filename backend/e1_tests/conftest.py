@@ -1,19 +1,33 @@
 import datetime
+import os
 import uuid
 
+import bcrypt
 import httpx
 import pytest
 from dotenv import dotenv_values
 from pymongo import MongoClient
 
-API = "http://localhost:8001/api"
+# Self-contained: target backend/DB come from the environment (scripts/run_backend_tests.sh sets a
+# throwaway DB); .env is only a fallback for the tester's ad-hoc runs.
+_env = {**dotenv_values(os.path.join(os.path.dirname(__file__), "..", ".env")), **os.environ}
+API = _env.get("REACT_APP_BACKEND_URL", "http://localhost:8001").rstrip("/") + "/api"
 PW = "Velvet-Piston-48z"
-env = dotenv_values("/app/backend/.env")
-mdb = MongoClient(env.get("MONGO_URL", "mongodb://localhost:27017"))[env.get("DB_NAME", "pixelgarage")]
-MEMBER, ADMIN = "user_5dfc70fd48d3", "user_07cd492cc05f"
+mdb = MongoClient(_env["MONGO_URL"])[_env["DB_NAME"]]
+_RUN = uuid.uuid4().hex[:8]
+MEMBER, ADMIN = f"tscheck-member-{_RUN}", f"tscheck-admin-{_RUN}"
+MEMBER_EMAIL, ADMIN_EMAIL = f"tscheck-member-{_RUN}@example.com", f"tscheck-admin-{_RUN}@example.com"
 
 def now():
     return datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+def _seed_user(uid, email, admin=False):
+    mdb.users.insert_one({"user_id": uid, "email": email, "name": "tscheck user", "auth_provider": "email",
+        "password_hash": bcrypt.hashpw(PW.encode(), bcrypt.gensalt()).decode(), "email_verified": True,
+        "earned_badges": [], "onboarded": True, "created_at": now(), **({"is_admin": True} if admin else {})})
+
+_seed_user(MEMBER, MEMBER_EMAIL)
+_seed_user(ADMIN, ADMIN_EMAIL, admin=True)
 
 def login(email):
     r = httpx.post(f"{API}/auth/login", json={"email": email, "password": PW})
@@ -22,10 +36,34 @@ def login(email):
     return httpx.Client(base_url=API, headers={"X-CSRF-Token": csrf,
         "Cookie": f"session_token={tok}; csrf_token={csrf}"})
 
+def restart_backend():
+    """Restart the backend under test so its startup sweeps run (runner script or supervisor)."""
+    import shlex, subprocess, time
+    cmd = shlex.split(_env.get("BACKEND_RESTART_CMD") or "supervisorctl restart backend")
+    for _ in range(3):  # supervisor can refuse a restart while a prior one is still spawning
+        if subprocess.run(cmd, capture_output=True).returncode == 0: break
+        time.sleep(3)
+    else: raise RuntimeError(f"backend restart failed: {cmd}")
+    for _ in range(60):
+        try:
+            if httpx.get(f"{API}/openapi.json", timeout=2).status_code == 200: break
+        except Exception: pass
+        time.sleep(1)
+    time.sleep(3)
+
 @pytest.fixture(scope="session")
-def member(): return login("member.test@example.com")
+def member(): return login(MEMBER_EMAIL)
 @pytest.fixture(scope="session")
-def admin(): return login("admin.test@example.com")
+def admin(): return login(ADMIN_EMAIL)
+
+@pytest.fixture(scope="session", autouse=True)
+def _cleanup_tscheck_data():
+    yield
+    q = {"$regex": "^tscheck-"}
+    for col, field in (("users", "user_id"), ("user_sessions", "user_id"), ("car_records", "id"), ("routes", "id"),
+                       ("events", "id"), ("event_photos", "id"), ("comments", "id"), ("notifications", "id"),
+                       ("content_reports", "id"), ("comment_hearts", "comment_id")):
+        mdb[col].delete_many({field: q})
 
 def make_vehicle(slug, owner):
     vid = f"tscheck-{slug}-{uuid.uuid4().hex[:8]}"
@@ -41,7 +79,6 @@ def make_comment(slug, target_type, target_id, author):
     return cid
 
 # ---- phase 2 helpers (route/event/event_photo cascade) ----
-import bcrypt
 def tsuser(admin=False):
     uid = f"tscheck-u-{uuid.uuid4().hex[:10]}"; email = f"tscheck-{uuid.uuid4().hex[:8]}@example.com"
     mdb.users.insert_one({"user_id": uid, "email": email, "name": "tscheck user", "auth_provider": "email",

@@ -14,6 +14,7 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from conftest import run_app_coro  # noqa: E402
 
 import badges  # noqa: E402  pure-Python module; safe to import directly
 from badges import evaluate_badges  # noqa: E402
@@ -267,6 +268,8 @@ class TestApplyBadgesForwardsTimezone:
                 return None
             def aggregate(self, *a, **kw):
                 return _Cursor([])
+            async def distinct(self, *a, **kw):
+                return []
 
         class _DB:
             def __init__(self, user_doc):
@@ -275,6 +278,7 @@ class TestApplyBadgesForwardsTimezone:
                 self.routes = _Coll(user_doc)
                 self.events = _Coll(user_doc)
                 self.event_checkins = _Coll(user_doc)
+                self.event_photos = _Coll(user_doc)  # photo badges read event photos too
 
         user_doc = {
             "earned_badges": [],
@@ -295,7 +299,7 @@ class TestApplyBadgesForwardsTimezone:
             return orig_eval(*args, **kwargs)
         monkeypatch.setattr(gam, "evaluate_badges", _spy)
 
-        asyncio.run(gam.apply_badges({"user_id": "TEST_tz_user"}))
+        run_app_coro(lambda: gam.apply_badges({"user_id": "TEST_tz_user"}))  # fresh loop-safe app db handles
 
         assert captured.get("tz") == "America/New_York", \
             f"apply_badges did not forward timezone; captured={captured}"
@@ -318,6 +322,7 @@ class TestApplyBadgesForwardsTimezone:
             async def count_documents(self, *a, **kw): return 0
             async def update_one(self, *a, **kw): return None
             def aggregate(self, *a, **kw): return _Cursor([])
+            async def distinct(self, *a, **kw): return []
 
         class _DB:
             def __init__(self, user_doc):
@@ -326,6 +331,7 @@ class TestApplyBadgesForwardsTimezone:
                 self.routes = _Coll(user_doc)
                 self.events = _Coll(user_doc)
                 self.event_checkins = _Coll(user_doc)
+                self.event_photos = _Coll(user_doc)  # photo badges read event photos too
 
         user_doc = {"earned_badges": [], "total_quests_completed": 0, "xp": 0}
         monkeypatch.setattr(gam, "db", _DB(user_doc))
@@ -340,7 +346,7 @@ class TestApplyBadgesForwardsTimezone:
             return orig_eval(*args, **kwargs)
         monkeypatch.setattr(gam, "evaluate_badges", _spy)
 
-        asyncio.run(gam.apply_badges({"user_id": "TEST_tz_user_missing"}))
+        run_app_coro(lambda: gam.apply_badges({"user_id": "TEST_tz_user_missing"}))  # fresh loop-safe app db handles
         assert captured.get("tz") is None
 
 

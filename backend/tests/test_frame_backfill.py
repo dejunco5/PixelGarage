@@ -41,16 +41,8 @@ def test_feed_returns_200_and_user_avatar_frame_field(guest):
             assert isinstance(item["user_avatar_frame"], str)
 
 
-def test_dejunco5_f150_has_owner_frame(guest):
-    r = guest.get(f"{API}/feed", params={"limit": 50})
-    assert r.status_code == 200
-    data = r.json()
-    f150 = [d for d in data if d.get("user_name") == "dejunco5" and "F-150" in (d.get("model") or "")]
-    assert len(f150) >= 1, "dejunco5 Ford F-150 not found in feed"
-    assert f150[0].get("user_avatar_frame") == "owner", (
-        f"expected user_avatar_frame='owner' on dejunco5 F-150, "
-        f"got {f150[0].get('user_avatar_frame')!r}"
-    )
+# test_dejunco5_f150_has_owner_frame removed: it checked one specific pre-reset member's vehicle
+# (both databases were reset 2026-12-14, PRD "fresh database"); the projection itself is covered above.
 
 
 # --- /api/routes/feed ---
@@ -69,16 +61,9 @@ def test_routes_feed_200_and_frame_key_optional(guest):
 # --- PUT /api/profile propagation (snapshot-on-save) ---
 
 def _login(email, password):
-    s = requests.Session()
-    s.headers.update({"Content-Type": "application/json", "X-Client-Platform": "mobile"})
-    r = s.post(f"{API}/auth/login", json={"email": email, "password": password})
-    assert r.status_code == 200, f"login failed: {r.status_code} {r.text}"
-    tok = r.json().get("session_token")
-    # Clear cookies so backend treats us as a pure bearer/mobile client (no CSRF).
-    s.cookies.clear()
-    if tok:
-        s.headers.update({"Authorization": f"Bearer {tok}"})
-    return s
+    # Cookie + CSRF session (Bearer/mobile auth was removed — web only, CHANGELOG 2026-12-14 auth_testing).
+    from conftest import login_session
+    return login_session(email, password)
 
 
 def test_profile_save_propagates_frame_change_to_car_records():

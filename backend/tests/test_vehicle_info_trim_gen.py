@@ -12,6 +12,9 @@ Validates:
 
 These tests hit live Gemini (small number of calls) so are kept minimal.
 """
+import pytest
+
+from conftest import give_gemini_key
 
 
 def _post_info(client, base_url, **payload):
@@ -27,6 +30,11 @@ def _assert_shape(data):
     assert isinstance(data["specs"], list)
     assert isinstance(data["fun_facts"], list)
     assert isinstance(data["from_cache"], bool)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _own_key(demo_client):
+    give_gemini_key(demo_client)  # generating specs needs the member's own key (BYOK)
 
 
 class TestVehicleInfoTrimGen:

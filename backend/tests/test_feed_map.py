@@ -25,7 +25,7 @@ import requests
 from pymongo import MongoClient
 from datetime import datetime, timezone
 
-from conftest import register_and_verify, login_session, _run, _cleanup_user
+from conftest import register_and_verify, login_session, _run, _cleanup_user, give_gemini_key
 
 BASE_URL = os.environ['REACT_APP_BACKEND_URL'].rstrip('/')
 MONGO_URL = os.environ['MONGO_URL']
@@ -40,6 +40,7 @@ def demo_client():
     email = f"feedmap_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST Feed Map")
     s = login_session(email)
+    give_gemini_key(s)  # scans need the member's own key (BYOK)
     yield s
     _run(_cleanup_user(email))
 
@@ -85,6 +86,9 @@ def seeded_located_scans(demo_client):
             "year": "2024",
             "color": "Red",
             "body_type": "Coupe",
+            # Community lists only show real, collected vehicles (core/feeds.py known_filter).
+            "vehicle_type": "Car",
+            "collected": True,
             "confidence": "High",
             "description": "TEST seed",
             "original_image": "data:image/jpeg;base64,QUJD",

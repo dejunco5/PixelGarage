@@ -19,7 +19,8 @@ BASE_URL = os.environ['REACT_APP_BACKEND_URL'].rstrip('/')
 class TestCataloguesShipCorrectly:
     def test_scan_and_route_catalogue_sizes(self):
         from services.quests import SCAN_QUESTS, ROUTE_QUESTS
-        assert len(SCAN_QUESTS) == 28, f"expected 28 scan quests, got {len(SCAN_QUESTS)}: {[q['id'] for q in SCAN_QUESTS]}"
+        # 29 since the Toy/diecast scan quest was added (CHANGELOG 2026-12-13 "Diecast type replaced by Toy...").
+        assert len(SCAN_QUESTS) == 29, f"expected 29 scan quests, got {len(SCAN_QUESTS)}: {[q['id'] for q in SCAN_QUESTS]}"
         assert len(ROUTE_QUESTS) == 22, f"expected 22 route quests, got {len(ROUTE_QUESTS)}: {[q['id'] for q in ROUTE_QUESTS]}"
 
     def test_all_quest_defs_have_required_fields(self):

@@ -18,14 +18,25 @@ Last verified against the tree: 2026-12-14.
 ├── backend/                 FastAPI + Motor (async MongoDB) API server
 ├── frontend/                Create React App (craco) + shadcn/Radix + Tailwind
 ├── memory/                  Living project docs (this file, PRD, CHANGELOG, …)
-├── scripts/                 One-off maintenance scripts (cleanup_demo_accounts.py)
-├── tests/                   Placeholder package (real suite: backend/tests); test_reports/ created by test runs
+├── scripts/                 Maintenance scripts (cleanup_demo_accounts.py) + run_backend_tests.sh (full backend
+│                            suite on a throwaway DB) and backend_test_server.py (its test-only backend launcher)
+├── tests/                   Placeholder package (real suites: backend/tests, backend/e1_tests); test_reports/ created by test runs
 ├── backups/                 Local backup artifacts when present (git-ignored)
 ├── design_guidelines.json   Design-system tokens/reference
 ├── .github/workflows/       CI: backend-tests, frontend-checks, frontend-e2e
 ├── auth_testing.md, image_testing.md, test_result.md   Testing-agent notes
 └── README.md                Overview + local setup
 ```
+
+### Backend test suite
+
+| Piece | Role |
+|---|---|
+| `scripts/run_backend_tests.sh` | One command for the full suite: throwaway DB `artgarage_test_<run>`, moto S3 on :9021, backend on :8021, FAKE_AI, dummy Resend key, loose sign-up limits, per-run Fernet keys; runs `backend/tests` then `backend/e1_tests` (separate pytest runs: each folder has its own `conftest.py`); drops the DB. `__restart` sub-command restarts the backend for restart-sweep tests (`BACKEND_RESTART_CMD`). |
+| `scripts/backend_test_server.py` | Test-only launcher: points `services/storage.py` at the S3 stand-in, serves canned RSS for `.example` feed hosts (no live network), answers FAKE_AI's missing art-style relevance check, retries transient OpenAI moderation blips. |
+| `backend/tests/conftest.py` | `register_and_verify`, `login_session`, `seed_car_record`, `give_gemini_key` (fake BYOK key), `download_export` (async export job), `run_app_coro` (fresh-loop Motor handles for in-process app calls), session fixtures `_shared_accounts` (mobiletester/mobileadmin/owner) and `community_baseline` (+ `community_collector`). |
+| `backend/tests/fixtures/car.jpg` | Committed synthetic ~50 KB car photo for scan/upload tests. |
+| `backend/e1_tests/conftest.py` | Tester checks: env-driven API/DB, seeds its own `tscheck-` member/admin, cleans `tscheck-` data, `restart_backend()`. |
 
 Web-only app. There is no mobile/Expo code or `/mobile` folder and none should be added
 (the supervisor `mobile` program failing in preview is expected).

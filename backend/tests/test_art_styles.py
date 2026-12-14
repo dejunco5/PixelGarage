@@ -18,6 +18,9 @@ BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 EXPECTED_STYLE_IDS = {
     "pixel_art", "watercolour", "comic_ink", "oil_painting", "synthwave",
     "pencil_sketch", "papercraft", "low_poly", "pop_art", "custom",
+    # Technical looks added as separate style ids (CHANGELOG 2026-12-11 "Looks (separate style ids,
+    # "group": "technical" ...)").
+    "blueprint", "technical_cutaway", "exploded_view", "xray_view", "patent_drawing",
 }
 
 MEMBER_EMAIL = "mobiletester@example.com"
@@ -27,10 +30,10 @@ MEMBER_PASS = "Mobile1234!"
 # ------------------- styles registry (module-level) -------------------
 
 class TestStylesRegistry:
-    def test_registry_has_exact_10_ids(self):
+    def test_registry_has_exact_ids(self):
         from services.styles import STYLES, STYLE_IDS
         assert set(STYLES.keys()) == EXPECTED_STYLE_IDS
-        assert len(STYLE_IDS) == 10
+        assert len(STYLE_IDS) == len(EXPECTED_STYLE_IDS)
 
     def test_normalize_known_ids_passthrough(self):
         from services.styles import normalize_style_id

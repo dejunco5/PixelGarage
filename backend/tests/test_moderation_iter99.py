@@ -193,7 +193,7 @@ def test_route_create_clean_accepted(demo_session, _cleanup):
     r_bad = demo_session.put(f"{BASE_URL}/api/routes/{rid}/notes",
                              json={"notes": UNSAFE_TEXTS[0]})
     assert r_bad.status_code == 400, r_bad.text
-    assert "route notes" in r_bad.json().get("detail", "").lower()
+    assert "route notes" in str(r_bad.json().get("detail", "")).lower()
 
     r_ok = demo_session.put(f"{BASE_URL}/api/routes/{rid}/notes",
                             json={"notes": "Nice curves and coffee stop."})
@@ -247,13 +247,13 @@ def test_event_create_clean_and_update_moderation(demo_session, _cleanup):
     r_bad = demo_session.put(f"{BASE_URL}/api/events/{eid}",
                              json={"title": UNSAFE_TEXTS[0]})
     assert r_bad.status_code == 400, r_bad.text
-    assert "event title" in r_bad.json().get("detail", "").lower()
+    assert "event title" in str(r_bad.json().get("detail", "")).lower()
 
     # PUT unsafe description
     r_bad2 = demo_session.put(f"{BASE_URL}/api/events/{eid}",
                               json={"description": UNSAFE_TEXTS[1]})
     assert r_bad2.status_code == 400, r_bad2.text
-    assert "event details" in r_bad2.json().get("detail", "").lower()
+    assert "event details" in str(r_bad2.json().get("detail", "")).lower()
 
     # PUT clean title/description
     new_title = f"TEST_EVENT_UPD {uuid.uuid4().hex[:6]}"

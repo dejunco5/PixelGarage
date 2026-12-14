@@ -129,9 +129,16 @@ moderation — test only with example.com addresses (`memory/test_credentials.md
 
 ### 3. Running the tests
 
-- Backend: `cd backend && pytest tests/ -n 0` against a running backend + test
-  database. CI (`.github/workflows/backend-tests.yml`) shows the exact setup, the
-  excluded real-Gemini test and deselected seed-dependent tests.
+- Backend (full suite, `backend/tests` + `backend/e1_tests`): `scripts/run_backend_tests.sh`
+  (needs MongoDB on `localhost:27017` and `pip install pytest-timeout "moto[server]"`).
+  It creates a throwaway database, a local S3 stand-in (moto) and its own backend on
+  port 8021 (`scripts/backend_test_server.py`), with FAKE_AI, a dummy Resend key and
+  canned news feeds, so it never sends email or touches the shared R2 bucket. Fixtures
+  seed every account and the community data the tests need; the database is dropped
+  at the end. Takes about 4½ minutes. For a subset:
+  `scripts/run_backend_tests.sh tests/test_x.py -k name`. CI
+  (`.github/workflows/backend-tests.yml`) runs the same script; only the real-Gemini
+  test (`test_iter111_google_gemini_scan.py`) is excluded.
 - Frontend: `cd frontend && yarn lint && CI=false yarn build`.
 - Browser tests: `cd frontend && npx playwright install chromium && npx playwright test`
   (`E2E_BASE_URL` defaults to `http://localhost:3000`; see `frontend-e2e.yml`).

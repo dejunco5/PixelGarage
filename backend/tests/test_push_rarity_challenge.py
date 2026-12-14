@@ -105,6 +105,7 @@ def seeded_civics(mongo, demo_user_id):
             "vehicle_type": "Car",
             "color": "blue",
             "sprite_image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABAQMAAAAl21bKAAAAA1BMVEUAAACnej3aAAAAAXRSTlMAQObYZgAAAAtJREFUCJljYAAAAAIAAeIhvDMAAAAASUVORK5CYII=",
+            "rarity_score": 20,  # stored AI rarity (scored at recognition time)
             "collected": True,
             "created_at": now,
         })
@@ -113,45 +114,12 @@ def seeded_civics(mongo, demo_user_id):
 
 
 class TestRarity:
-    def test_rarity_lookup_exotic(self, demo_client, base_url):
-        r = demo_client.get(
-            f"{base_url}/api/community/rarity-lookup",
-            params={"make": "Ferrari", "model": "488", "vehicle_type": "Car"},
-        )
-        assert r.status_code == 200
-        rarity = r.json().get("rarity")
-        assert rarity is not None
-        assert rarity["tier"] in ("epic", "legendary"), f"Ferrari should be epic/legendary, got {rarity}"
-        assert isinstance(rarity["score"], int)
-        assert rarity["score"] >= 62
-
-    def test_rarity_lookup_common_marque(self, demo_client, base_url):
-        r = demo_client.get(
-            f"{base_url}/api/community/rarity-lookup",
-            params={"make": "Toyota", "model": "Corolla", "vehicle_type": "Car"},
-        )
-        assert r.status_code == 200
-        rarity = r.json().get("rarity")
-        assert rarity is not None
-        assert "tier" in rarity and "score" in rarity and "count" in rarity
-
+    # Identity rarity lookups removed: /community/rarity-lookup is deprecated (always None) since
+    # rarity is AI-assessed per scan (CHANGELOG "Consumers switched to the stored AI rarity").
     def test_rarity_lookup_empty_make(self, demo_client, base_url):
         r = demo_client.get(f"{base_url}/api/community/rarity-lookup", params={"make": ""})
         assert r.status_code == 200
         assert r.json() == {"rarity": None}
-
-    def test_rarity_lookup_seeded_common(self, demo_client, base_url, seeded_civics):
-        # After seeding 6 Civics they should not be legendary
-        r = demo_client.get(
-            f"{base_url}/api/community/rarity-lookup",
-            params={"make": "Honda", "model": "Civic", "vehicle_type": "Car"},
-        )
-        assert r.status_code == 200
-        rarity = r.json().get("rarity")
-        assert rarity is not None
-        assert rarity["count"] >= 6
-        # 6 items -> base 24 (uncommon), Honda gets JDM boost +10 -> 34 rare
-        assert rarity["tier"] in ("common", "uncommon", "rare"), f"got {rarity}"
 
     def test_spotlight_flags_returns_rarity(self, demo_client, base_url, seeded_civics):
         ids_csv = ",".join(seeded_civics)
@@ -162,7 +130,8 @@ class TestRarity:
             assert cid in data, f"missing id {cid} in spotlight-flags response"
             entry = data[cid]
             assert "rarity" in entry and entry["rarity"] is not None
-            assert entry["rarity"]["count"] >= 6
+            # Stored AI rarity (no per-identity counts any more).
+            assert entry["rarity"]["score"] == 20
             assert entry["rarity"]["tier"] in ("common", "uncommon", "rare")
 
 
@@ -244,6 +213,7 @@ class TestChallenge:
                     "user_id": demo_user_id,
                     "name": "TEST Route",
                     "distance_km": 20.0,
+                    "visibility": "public",  # named contributors = Public routes only
                     "created_at": now_iso,
                     "points": [],
                 }

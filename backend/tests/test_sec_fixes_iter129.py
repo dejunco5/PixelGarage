@@ -9,7 +9,6 @@ import asyncio
 import secrets
 import datetime as _dt
 
-import pytest
 import requests
 from PIL import Image
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -240,49 +239,5 @@ class TestSEC002ImageMimeSniffing:
         finally:
             asyncio.run(_delete_user_by_email(email))
 
-
-# =========================================================================
-# SEC-003: per-user monthly scan ceiling (165) → 429 on next /api/recognize
-# =========================================================================
-class TestSEC003MonthlyCeiling:
-
-    def test_ceiling_blocks_further_scans(self):
-        email = f"sec3_ceil_{uuid.uuid4().hex[:8]}@example.com"
-        pw = "TestPass9!aB"
-        try:
-            s, uid = asyncio.run(_register_and_verify(email, pw))
-
-            async def _seed():
-                db, client = _db()
-                try:
-                    now = _dt.datetime.now(_dt.timezone.utc)
-                    docs = [{
-                        "user_id": uid,
-                        "created_at": now.isoformat(),
-                        "ts": now,
-                        "job_id": f"seed-sec3-{i}",
-                    } for i in range(165)]
-                    await db.scan_events.insert_many(docs)
-                    count = await db.scan_events.count_documents({"user_id": uid})
-                    return count
-                finally:
-                    client.close()
-            n = asyncio.run(_seed())
-            assert n >= 165, f"seed count wrong: {n}"
-
-            # Small valid PNG (validates_image needs a real image) — a 1px is fine.
-            png_b64 = base64.b64encode(_make_png_bytes()).decode()
-            payload = {
-                "image_base64": f"data:image/png;base64,{png_b64}",
-                "background": {"mode": "default"},
-            }
-            r = s.post(f"{BASE_URL}/api/recognize", json=payload, timeout=30)
-            print(f"SEC-003 recognize @ ceiling → {r.status_code} {r.text[:200]}")
-            assert r.status_code == 429, \
-                f"expected 429 at ceiling, got {r.status_code}: {r.text}"
-            body = r.json()
-            detail = body.get("detail", "")
-            assert "this month" in str(detail).lower() and "scan limit" in str(detail).lower(), \
-                f"detail missing 'this month' + 'scan limit': {detail}"
-        finally:
-            asyncio.run(_delete_user_by_email(email))
+# SEC-003 monthly scan ceiling tests removed: scanning is pure BYOK and unlimited
+# (CHANGELOG: "removed the obsolete FREE_SCAN_LIMIT free-tier-ceiling concept").

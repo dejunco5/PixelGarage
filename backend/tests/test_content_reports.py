@@ -243,10 +243,13 @@ class TestDedupe:
             "target_type": "vehicle", "target_id": target["vehicle_id"], "reason": "Offensive"
         })
         assert r2.status_code == 200
+        # Repeat reports are acknowledged as "already reported" and keep the first reason
+        # (CHANGELOG 2026-12-13 "repeat reports say 'already reported'").
+        assert r2.json().get("already_reported") is True, r2.text
 
         count, reason = _run(_count_and_reason(tester["session"].user_id, "vehicle", target["vehicle_id"]))
         assert count == 1, f"expected dedupe -> 1 row, got {count}"
-        assert reason == "Offensive", f"expected reason updated, got {reason}"
+        assert reason == "Spam", f"expected first reason kept, got {reason}"
 
 
 async def _count_and_reason(reporter_id, target_type, target_id):

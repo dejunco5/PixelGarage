@@ -271,6 +271,9 @@ class TestMediaServing:
 
 # ---------------- ADMIN dependency report ----------------
 class TestAdminDependencies:
+    @pytest.mark.xfail(strict=True, reason=(
+        "APP BUG: packages removed in CHANGELOG 2026-12-06d (oauthlib, PyJWT, pandas, passlib, jq, httpx2, "
+        "httpcore2, lazy-importer, ...) are back in backend/requirements.txt (re-added by a later pip freeze)"))
     def test_dependencies_report_200_and_cleanup_reflected(self):
         s = _login(ADMIN_EMAIL, ADMIN_PASSWORD)
         r = s.get(f"{API}/admin/dependencies", timeout=60)

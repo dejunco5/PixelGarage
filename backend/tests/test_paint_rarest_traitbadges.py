@@ -152,13 +152,13 @@ class TestRarestFinds:
         assert len(data) <= 6
         if data:
             item = data[0]
-            for key in ("id", "make", "model", "sprite_image", "count"):
+            # Ranked by AI rarity score now, not by make+model count (CHANGELOG "Rarest Finds no longer
+            # ranks by least-common make+model count ... top 5 vehicles by AI rarity_score DESC").
+            for key in ("id", "make", "model", "sprite_image", "rarity"):
                 assert key in item, f"missing {key} in rarest item"
             assert item["sprite_image"]  # non-empty
-            assert isinstance(item["count"], int) and item["count"] >= 1
-            # Rarest ordering: counts should be non-decreasing
-            counts_seq = [x["count"] for x in data]
-            assert counts_seq == sorted(counts_seq), f"rarest not sorted asc: {counts_seq}"
+            scores = [x["rarity"]["score"] for x in data]
+            assert scores == sorted(scores, reverse=True), f"rarest not sorted by score desc: {scores}"
 
 
 # ---------- Trait Hunter badges ---------------------------------------------

@@ -34,7 +34,11 @@ NEW_BADGE_IDS = (
     + [f"style_{s}" for s in ART_STYLE_IDS]
     + ["styles_3", "styles_5", "styles_all"]
 )
-EXPECTED_BADGE_TOTAL = 182
+# The catalogue keeps growing (e.g. CHANGELOG 2026-12-13 Toy/Fictional badge tracks, technical looks), so
+# the API must expose exactly the server-side catalogue rather than a frozen count.
+from badges import BADGES as _CATALOGUE  # noqa: E402
+
+EXPECTED_BADGE_TOTAL = len(_CATALOGUE)
 
 
 @pytest.fixture(scope="module")

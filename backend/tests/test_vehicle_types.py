@@ -52,8 +52,10 @@ class TestFeedVehicleType:
         assert isinstance(items, list)
         for it in items:
             assert "vehicle_type" in it
-            # Feed uses KNOWN_FILTER (sprite_image != null) so all should have sprite
-            assert it.get("sprite_image") is not None
+            # Photo-only vehicles are listed too (core/feeds.py known_filter: "photo-only scans count
+            # too"; CHANGELOG 2026-12-14 "your own photo-only vehicle from Community"), so every item
+            # has an image of some kind.
+            assert it.get("sprite_image") or it.get("original_image")
 
     def test_feed_pagination_params(self, demo_client, base_url):
         r = demo_client.get(f"{base_url}/api/feed?limit=5&skip=0")

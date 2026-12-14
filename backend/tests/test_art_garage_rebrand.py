@@ -8,10 +8,29 @@ Verifies:
 """
 import os
 import re
+import uuid
+
 import pytest
 import requests
+from pymongo import MongoClient
+
+from conftest import DB_NAME, MONGO_URL, seed_car_record
 
 BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
+
+
+@pytest.fixture(scope="module")
+def shared():
+    """Self-seeded owner with one shared sprite and a one-vehicle shared garage."""
+    db = MongoClient(MONGO_URL)[DB_NAME]
+    uid, share_id, gshare = f"user_{uuid.uuid4().hex[:12]}", uuid.uuid4().hex[:11], uuid.uuid4().hex[:11]
+    db.users.insert_one({"user_id": uid, "email": f"rebrand_{uid}@example.com", "name": "TEST Rebrand",
+                         "email_verified": True, "garage_share_id": gshare})
+    rec = seed_car_record(uid, make="Mazda", model="MX-5", year="1990", share_id=share_id)
+    db.users.update_one({"user_id": uid}, {"$set": {"garage_share_records": [rec["id"]]}})
+    yield {"share_id": share_id, "garage_share_id": gshare}
+    db.car_records.delete_many({"user_id": uid})
+    db.users.delete_one({"user_id": uid})
 
 
 @pytest.fixture(scope="module")
@@ -35,20 +54,8 @@ class TestArtGarageBranding:
         data = r.json()
         assert data.get("message") == "Art Garage API", f"Got: {data}"
 
-    def test_share_sprite_og_html(self, session):
-        # Find an existing shared record via the public feed.
-        feed = session.get(f"{BASE_URL}/api/feed?limit=20").json()
-        # We need a share_id; the share route only returns 200 for records
-        # that have one, so we try /api/s/{id} after issuing a share only if
-        # we already see a record with a sprite_image & non-owner-locked flag.
-        # Prefer seed share id from DB fallback via known Mazda record.
-        # Instead, call the share endpoint for one of the owner's records.
-        # Grab the known share id via DB-independent path: use the feed and
-        # construct share by visiting /api/share/{share_id} after POST isn't
-        # possible without auth. So we rely on the already-seeded share id
-        # exposed via the garage share endpoint for mobiletester.
-        # Known share id from seed data (iteration context):
-        share_id = "1gMl6shd0mk"
+    def test_share_sprite_og_html(self, session, shared):
+        share_id = shared["share_id"]
         r = session.get(f"{BASE_URL}/api/s/{share_id}")
         assert r.status_code == 200, r.status_code
         html = r.text
@@ -56,8 +63,8 @@ class TestArtGarageBranding:
         assert "Art Garage" in html
         _assert_no_pixelgarage_visible(html)
 
-    def test_garage_share_og_html(self, session):
-        share_id = "UUJMjUJNwyg"
+    def test_garage_share_og_html(self, session, shared):
+        share_id = shared["garage_share_id"]
         r = session.get(f"{BASE_URL}/api/gs/{share_id}")
         assert r.status_code == 200, r.status_code
         html = r.text

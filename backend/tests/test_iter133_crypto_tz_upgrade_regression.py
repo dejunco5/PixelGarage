@@ -179,7 +179,8 @@ class TestTimezoneFinder9EventFlow:
             "title": "TEST_crypto_tz_upgrade_meet",
             "description": "Regression test event (timezonefinder 9).",
             "type": "Meet",
-            "location": {"lat": 40.758, "lng": -73.9855, "name": "TEST location"},
+            "location": {"lat": 40.758, "lng": -73.9855, "name": "TEST location",
+                         "address": "1 Test Street, New York"},  # exact pins need an address
             "start_at": "2027-01-01T18:00:00+00:00",
             "end_at":   "2027-01-01T20:00:00+00:00",
             "recurrence": "none",

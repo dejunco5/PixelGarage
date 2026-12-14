@@ -227,7 +227,8 @@ class TestAdminNewsSourcesCacheInvalidation:
         name = f"QA Live Source {uuid.uuid4().hex[:6]}"
         created = admin_session.post(
             f"{BASE_URL}/api/admin/news-sources",
-            json={"name": name, "url": "https://www.autoweek.com/rss/all.xml/", "vehicle_type": "Recreation"},
+            # Reserved .example host: the test backend serves it a canned feed (no live network).
+            json={"name": name, "url": "https://qa-live-source.example/rss", "vehicle_type": "Recreation"},
             timeout=15,
         ).json()
         try:

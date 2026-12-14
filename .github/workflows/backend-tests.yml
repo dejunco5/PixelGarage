@@ -1,28 +1,12 @@
 name: backend-tests
 
-# Scoped CI: runs the backend suite against a real MongoDB + a local MinIO
-# standing in for object storage. Gemini calls are replaced with deterministic
-# fake responses (services/gemini_client.py: FAKE_AI) since they cost real
-# money per call; OpenAI moderation calls are real (that endpoint is free) via
-# the OPENAI_API_KEY repo secret — set one under Settings > Secrets > Actions
-# before this workflow can pass test_moderation_iter99.py.
-# Only test_iter111_google_gemini_scan.py stays excluded: its entire purpose is
-# validating the REAL Gemini integration end-to-end, which fake mode would defeat.
-# Also deselected: 4 tests that assume a persistent, pre-populated dev database
-# (a real BOOTSTRAP_ADMIN_EMAIL "founder" account, seeded community/feed content)
-# that no fixture or script in this repo actually provisions — they only ever
-# passed against the maintainer's long-lived local Mongo, never a fresh one.
-# Plus 2 flaky tests (test_daily_quests.py's route-quest completion,
-# test_leaderboards_me_and_vehicle_routes.py's collector-standing check): both
-# assume conftest's plain, session-scoped demo_client already has a collected
-# garage vehicle, which its own fixture docstring explicitly says NOT to
-# assume ("callers are expected to be read-mostly / not assume a pristine
-# account... anything that needs seeded content should use its own local
-# fixture"). Whether it happens to have one by the time a given test runs
-# depends on execution order — this pattern may surface more instances as CI
-# runs accumulate; each is a genuine pre-existing test bug, not new breakage.
-# See memory/pixelgarage_ci_deferred.md for the full paid-API-call inventory
-# and this shared-state investigation.
+# Full backend suite (backend/tests + backend/e1_tests) via scripts/run_backend_tests.sh — the same
+# command used locally. The script creates a throwaway database, starts a local S3 stand-in (moto)
+# and the backend (scripts/backend_test_server.py points object storage at it), sets FAKE_AI, a
+# dummy Resend key and loose sign-up limits, runs both folders (two pytest runs: each folder has its
+# own conftest), then drops the database. Test accounts and community data are seeded by fixtures.
+# OpenAI moderation stays real (that endpoint is free) via the OPENAI_API_KEY repo secret.
+# Only test_iter111_google_gemini_scan.py is excluded: it exists to exercise the REAL Gemini API.
 
 on:
   push:
@@ -46,52 +30,10 @@ jobs:
           --health-retries 20
 
     env:
-      MONGO_URL: mongodb://localhost:27017
-      DB_NAME: pixelgarage_ci
-      REACT_APP_BACKEND_URL: http://localhost:8001
-      SECRET_KEY: ci-only-not-a-real-secret
-      CORS_ORIGINS: http://localhost:3000
-      PADDLE_ENV: sandbox
-      # core/config.py: APP_URL defaults to the production https:// domain when
-      # unset, which makes IS_LOCAL_DEV false and COOKIE_SECURE true. Tests run
-      # over plain http://localhost, and a Secure cookie is never sent back over
-      # non-HTTPS — every "logged in" session then 401s on the next request.
-      # Must contain "localhost"/"127.0.0.1" to flip COOKIE_SECURE off.
-      APP_URL: http://localhost:8001
-      STORAGE_ENDPOINT_URL: http://localhost:9000
-      STORAGE_BUCKET: pixelgarage-ci
-      STORAGE_ACCESS_KEY_ID: ciminioadmin
-      STORAGE_SECRET_ACCESS_KEY: ciminiosecret
-      STORAGE_REGION: us-east-1
-      # The whole suite registers far more throwaway accounts in one compressed
-      # burst than the per-IP signup limiter (routes/auth.py) was sized for —
-      # every test file runs from the same CI-runner IP, unlike normal manual/
-      # spread-out runs. Raising the ceiling here doesn't touch the real
-      # production default (10/hour); no test asserts on this specific value.
-      REGISTER_MAX_PER_IP: "1000"
-      # Same rationale as REGISTER_MAX_PER_IP — core/ratelimit.py made this
-      # env-configurable to match (it was previously hardcoded to 8).
-      FORGOT_PW_MAX_PER_IP: "1000"
-      # Throwaway keypair generated locally for this workflow only (no external
-      # account needed — see backend/.env.example), stored as repo secrets per
-      # the security checklist's "no VAPID keys in tracked source" rule (an
-      # earlier commit inlined them directly here — fixed). Just needs to be a
-      # valid, correctly-paired EC keypair so pywebpush doesn't error; nothing
-      # real ever gets pushed to a real browser endpoint in CI.
+      TEST_MONGO_URL: mongodb://localhost:27017
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
       VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
-      FAKE_AI: "1"
-      # Non-empty but never actually used for a real call — routes/scan.py checks
-      # GEMINI_API_KEY for truthiness before dispatch; FAKE_AI short-circuits
-      # every real network call before that key's value would matter.
-      GEMINI_API_KEY: fake-ci-key-not-real
-      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-      # Throwaway Fernet key generated for this workflow only (not a real
-      # secret — it only encrypts fake CI users' fake BYOK values, same
-      # rationale as SECRET_KEY above). Enables tests/test_byok_gemini_key.py's
-      # HTTP-level save/remove flow; services/byok.py's validate_gemini_key
-      # respects FAKE_AI so no real Gemini call is made even when set.
-      BYOK_FERNET_KEY: "VZyDoJEinluyrlyFy4PoNeGsdLKdVHSiB4gUok8X3vU="
 
     steps:
       - uses: actions/checkout@v4
@@ -102,66 +44,19 @@ jobs:
           cache: "pip"
           cache-dependency-path: backend/requirements.txt
 
-      - name: Start MinIO (free S3-compatible stand-in for object storage)
-        run: |
-          docker run -d --name minio -p 9000:9000 \
-            -e MINIO_ROOT_USER=$STORAGE_ACCESS_KEY_ID \
-            -e MINIO_ROOT_PASSWORD=$STORAGE_SECRET_ACCESS_KEY \
-            minio/minio server /data
-          for i in $(seq 1 30); do
-            curl -sf http://localhost:9000/minio/health/live && break
-            sleep 1
-          done
-
-      - name: Create MinIO bucket
-        run: |
-          docker run --rm --network host \
-            -e MC_HOST_ci=http://$STORAGE_ACCESS_KEY_ID:$STORAGE_SECRET_ACCESS_KEY@localhost:9000 \
-            minio/mc mb ci/$STORAGE_BUCKET --ignore-existing
-
       - name: Install backend dependencies
         working-directory: backend
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          # CI-diagnostic only — not in requirements.txt, which pins real app deps.
-          # Bounds each test individually so a hang fails fast with a traceback
-          # instead of the whole job silently running until the job timeout.
-          pip install pytest-timeout
+          pip install pytest-timeout "moto[server]"
 
-      - name: Start backend server
-        working-directory: backend
-        run: |
-          nohup python -m uvicorn server:app --host 0.0.0.0 --port 8001 > server.log 2>&1 &
-          for i in $(seq 1 30); do
-            curl -sf http://localhost:8001/api/feed && break
-            sleep 1
-          done
-
-      - name: Run backend test suite (real Gemini integration test excluded)
-        working-directory: backend
+      - name: Run full backend suite
         timeout-minutes: 15
-        run: |
-          # -n 0 overrides pytest.ini's addopts -n 2 (see pytest.ini's own comment
-          # on how to run serially) deliberately, not just for diagnosis: 2
-          # parallel workers doing real image-processing/network work on a
-          # standard runner caused both xdist workers to die simultaneously
-          # ("node down: Not properly terminated") at 85% through the suite.
-          # Serial mode reproduces none of that and still finishes in <4 min.
-          pytest tests/ -n 0 \
-            --timeout=90 --timeout-method=thread \
-            --ignore=tests/test_iter111_google_gemini_scan.py \
-            --deselect=tests/test_admin_users_and_stats.py::TestUserStatsValues::test_total_users_and_invariants \
-            --deselect=tests/test_admin_users_and_stats.py::TestListUsers::test_admin_lists_real_users \
-            --deselect=tests/test_community.py::TestCommunityLeaderboards::test_expected_seed_counts \
-            --deselect=tests/test_traits_spotters.py::TestFeedTraits::test_feed_records_expose_traits \
-            --deselect=tests/test_daily_quests.py::TestRouteQuestCompletion::test_complete_route_quest_returns_completed_quests_and_updates_total \
-            --deselect=tests/test_leaderboards_me_and_vehicle_routes.py::TestLeaderboardsMe::test_demo_has_collector_standing
+        run: scripts/run_backend_tests.sh
 
       - name: Show diagnostics on failure
         if: failure()
-        working-directory: backend
         run: |
           echo "--- free -h ---"; free -h || true
-          echo "--- dmesg (OOM-killer evidence) ---"; sudo dmesg 2>/dev/null | grep -iE "killed process|out of memory|oom" | tail -20 || true
-          echo "--- server.log ---"; cat server.log || true
+          echo "--- test backend log ---"; cat /tmp/artgarage_test_backend_*.log || true

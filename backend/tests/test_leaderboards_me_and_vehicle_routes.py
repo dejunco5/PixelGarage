@@ -71,13 +71,15 @@ class TestLeaderboardsMe:
             v = me[b]
             assert v is None or (isinstance(v, dict) and set(v.keys()) >= {"rank", "value"})
 
-    def test_demo_has_collector_standing(self, demo_client, base_url):
+    def test_demo_has_collector_standing(self, community_collector, base_url):
         """Regression guard for the rank/value mechanism itself. NOT asserting
         rank==1 anymore — that was only ever true against a static, single-
         tenant seeded DB; this suite now shares the DB with every other test's
         own throwaway accounts, so "must be #1 globally" is not a meaningful
         invariant."""
-        data = demo_client.get(f"{base_url}/api/community/leaderboards").json()
+        # A self-seeded collector (conftest community_baseline): boards are cached for 60s
+        # (Phase 4 stale-while-revalidate), so the account must exist before the first board build.
+        data = community_collector.get(f"{base_url}/api/community/leaderboards").json()
         collectors_me = data["me"]["collectors"]
         assert collectors_me is not None, "demo should have a collectors standing"
         assert isinstance(collectors_me["rank"], int) and collectors_me["rank"] >= 1

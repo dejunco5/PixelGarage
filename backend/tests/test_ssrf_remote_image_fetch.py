@@ -100,7 +100,9 @@ class TestFetchRemoteImageSyncGuards:
         assert fetch_remote_image_sync("http:///x.png") is None
 
     def test_unresolvable_or_private_host_never_opens_a_connection(self):
-        with patch("services.storage._resolve_public_ip", return_value=None) as mock_resolve, \
+        # The pinned fetch now resolves every public IP of the host (CHANGELOG "News: pinned fetch tries
+        # every public IP of the host") and streams a size-capped body.
+        with patch("services.storage._resolve_public_ips", return_value=[]) as mock_resolve, \
                 patch("services.storage.urllib3.HTTPSConnectionPool") as mock_pool, \
                 patch("services.storage.urllib3.HTTPConnectionPool") as mock_http_pool:
             result = fetch_remote_image_sync("https://169.254.169.254/latest/meta-data/")
@@ -115,10 +117,10 @@ class TestFetchRemoteImageSyncGuards:
         # this whole design exists to close. TLS verification must still target
         # the real hostname (SNI + cert hostname check).
         mock_pool_instance = MagicMock()
-        mock_pool_instance.urlopen.return_value = MagicMock(
-            status=200, data=b"\x89PNG\r\n\x1a\n", headers={"Content-Type": "image/png"}
-        )
-        with patch("services.storage._resolve_public_ip", return_value="93.184.216.34"), \
+        resp = MagicMock(status=200, headers={"Content-Type": "image/png"})
+        resp.read.return_value = b"\x89PNG\r\n\x1a\n"
+        mock_pool_instance.urlopen.return_value = resp
+        with patch("services.storage._resolve_public_ips", return_value=["93.184.216.34"]), \
                 patch("services.storage.urllib3.HTTPSConnectionPool", return_value=mock_pool_instance) as mock_pool_cls:
             result = fetch_remote_image_sync("https://example.com/car.png")
 

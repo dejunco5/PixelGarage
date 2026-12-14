@@ -9,6 +9,7 @@
 import io
 import zipfile
 import pytest
+from conftest import download_export
 
 
 # ---------- /feed newest keyset pagination ----------
@@ -146,9 +147,8 @@ class TestDiscoverAggregations:
 # ---------- Account export ----------
 class TestAccountExport:
     def test_export_returns_valid_zip(self, demo_client, base_url):
-        r = demo_client.get(f"{base_url}/api/account/export", stream=True)
-        assert r.status_code == 200, r.text[:400]
-        body = r.content
+        # Export is an async job now (start -> poll -> download).
+        body = download_export(demo_client, base_url)
         assert body, "empty export body"
         # Validate the returned bytes are a real zip file
         with zipfile.ZipFile(io.BytesIO(body)) as zf:

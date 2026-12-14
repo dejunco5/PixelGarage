@@ -20,7 +20,7 @@ from PIL import Image
 from pymongo import MongoClient
 from dotenv import load_dotenv
 
-from conftest import register_and_verify, login_session, _run, _cleanup_user
+from conftest import register_and_verify, login_session, _run, _cleanup_user, give_gemini_key
 from core.config import TRUSTED_PROXY_HOPS
 
 # --- config ------------------------------------------------------------------
@@ -45,12 +45,14 @@ def _tiny_png_b64(w=32, h=32) -> str:
     return base64.b64encode(buf.getvalue()).decode("ascii")
 
 
-def _new_session(name="TEST Security"):
+def _new_session(name="TEST Security", with_key=True):
     """Self-seeded throwaway account — the old demo@pixelgarage.app account
     was permanently removed. Returns (session, email)."""
     email = f"sechardening_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name=name)
     s = login_session(email)
+    if with_key:
+        give_gemini_key(s)  # scans need the member's own key (BYOK)
     return s, email
 
 
@@ -58,6 +60,9 @@ def _guest_session() -> requests.Session:
     s = requests.Session()
     r = s.post(f"{API}/auth/demo", timeout=15)
     assert r.status_code == 200, f"guest login failed: {r.status_code} {r.text[:200]}"
+    # Every state-changing request needs the CSRF double-submit header, guests included.
+    if s.cookies.get("csrf_token"):
+        s.headers.update({"X-CSRF-Token": s.cookies.get("csrf_token")})
     return s
 
 
@@ -138,7 +143,7 @@ class TestSEC002ScanGate:
 
     @classmethod
     def setup_class(cls):
-        cls.sess, cls.email = _new_session()
+        cls.sess, cls.email = _new_session(with_key=False)
         me = cls.sess.get(f"{API}/auth/me", timeout=10).json()
         cls.uid = me["user_id"]
         assert me.get("scan_limit") == 0

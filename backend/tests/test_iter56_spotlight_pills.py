@@ -1,7 +1,7 @@
 """Iter56 focused checks:
 - GET /api/community/spotlight-flags now returns per-id
-  {rarest, rarest_count, top_liked, loved_rank, hearts}.
-- rarest_count is int for flagged rarest items; None for non-rarest.
+  {rarest, rarest_rank, top_liked, loved_rank, hearts}.
+- rarest_rank is int (1..5) for flagged rarest items; None for non-rarest.
 - loved_rank / hearts are int for flagged top_liked; None for non-liked.
 """
 import os
@@ -43,7 +43,8 @@ class TestSpotlightFlagsNewSchema:
         data = r.json()
         # "rarity" (a per-vehicle rarity tier) was added after this test was
         # written — see routes/community.py::spotlight_flags.
-        expected_keys = {"rarest", "rarest_count", "top_liked", "loved_rank", "hearts", "rarity"}
+        # rarest_count -> rarest_rank (CHANGELOG: "/community/spotlight-flags now returns rarest + rarest_rank").
+        expected_keys = {"rarest", "rarest_rank", "top_liked", "loved_rank", "hearts", "rarity"}
         for i in ids:
             assert i in data
             row = data[i]
@@ -65,8 +66,8 @@ class TestSpotlightFlagsNewSchema:
         flagged = [data[i] for i in ids if data[i]["rarest"]]
         assert flagged, "expected at least one rarest to be flagged"
         for row in flagged:
-            assert isinstance(row["rarest_count"], int)
-            assert row["rarest_count"] >= 1
+            assert isinstance(row["rarest_rank"], int)
+            assert row["rarest_rank"] >= 1
 
     def test_loved_row_has_rank_and_hearts(self, demo_client):
         loved = demo_client.get(f"{BASE_URL}/api/community/top-hearts?limit=6").json() or []
@@ -96,7 +97,7 @@ class TestSpotlightFlagsNewSchema:
             row = data[i]
             assert row["rarest"] is False
             assert row["top_liked"] is False
-            assert row["rarest_count"] is None
+            assert row["rarest_rank"] is None
             assert row["loved_rank"] is None
             assert row["hearts"] is None
 

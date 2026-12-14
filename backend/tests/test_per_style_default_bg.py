@@ -189,12 +189,14 @@ class TestBuildSpritePromptIntegration:
         assert "neutral light-grey" in prompt
 
     def test_non_default_mode_regression_color(self):
+        # Blueprint is now a Technical look with a locked background (CHANGELOG 2026-12-11 "Looks ...
+        # all locked_bg"), so the colour regression uses a style that still takes custom backgrounds.
         prompt, _ = build_sprite_prompt(
-            self.CAR, {"mode": "color", "color": "#123456"}, style="blueprint"
+            self.CAR, {"mode": "color", "color": "#123456"}, style="pop_art"
         )
         assert "#123456" in prompt
-        # Should NOT carry the blueprint default clause
-        assert "blueprint-blue field" not in prompt
+        # Should NOT carry the pop-art default clause
+        assert "#FFD400" not in prompt
 
     def test_non_default_mode_regression_scene(self):
         prompt, _ = build_sprite_prompt(

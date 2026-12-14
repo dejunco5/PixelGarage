@@ -24,6 +24,7 @@ import requests
 from motor.motor_asyncio import AsyncIOMotorClient
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from conftest import run_app_coro  # noqa: E402
 
 BASE_URL = os.environ['REACT_APP_BACKEND_URL'].rstrip('/')
 MONGO_URL = os.environ['MONGO_URL']
@@ -160,7 +161,7 @@ class TestApplyBadgesStamps:
             finally:
                 c.close()
 
-        _run(_scenario())
+        run_app_coro(_scenario)
 
     def test_existing_stamp_is_not_overwritten(self, seeded_user):
         async def _scenario():
@@ -196,7 +197,7 @@ class TestApplyBadgesStamps:
             finally:
                 c.close()
 
-        _run(_scenario())
+        run_app_coro(_scenario)
 
 
 # ---------- 3. Streak-risk notification copy no longer says "midnight UTC" ----------
@@ -217,7 +218,7 @@ class TestStreakRiskCopy:
             finally:
                 c.close()
 
-        _run(_scenario())
+        run_app_coro(_scenario)
 
     def test_zero_streak_variant_also_updated(self, seeded_user):
         async def _scenario():
@@ -235,7 +236,7 @@ class TestStreakRiskCopy:
             finally:
                 c.close()
 
-        _run(_scenario())
+        run_app_coro(_scenario)
 
 
 # ---------- 4. _check_route("route_weekend") uses LOCAL weekday ----------

@@ -212,15 +212,22 @@ class TestQuestRerollRegression:
         body = r.json()
         if body.get("error") == "used":
             pytest.skip("reroll already used earlier in module")
-        assert body.get("reroll_used") is True, f"reroll not applied: {body}"
+        # One reroll per quest per day (CHANGELOG 2026-12-13): reroll_used only turns true once every
+        # unfinished quest has been rerolled, so after the scan reroll it's still false.
         new_scan = next(q for q in body["quests"] if q["cat"] == "scan")
+        assert new_scan.get("rerolled") is True, f"reroll not applied: {body}"
+        assert body.get("reroll_used") is False, body
         assert new_scan["id"] != original_id, "reroll returned same quest id"
 
     def test_reroll_only_once_per_day(self, user_client):
         """Depends on previous test having already rerolled today."""
         r2 = user_client.post(
-            f"{BASE_URL}/api/quests/reroll", json={"cat": "route"}
+            f"{BASE_URL}/api/quests/reroll", json={"cat": "scan"}
         )
         # Backend raises HTTPException 400 with 'already used' message
         assert r2.status_code == 400, f"expected 400 already-used, got {r2.status_code}: {r2.text}"
         assert "already" in (r2.json().get("detail") or "").lower()
+        # The route quest still has its own reroll; using it marks all rerolls used.
+        r3 = user_client.post(f"{BASE_URL}/api/quests/reroll", json={"cat": "route"})
+        assert r3.status_code == 200, r3.text
+        assert r3.json().get("reroll_used") is True, r3.text

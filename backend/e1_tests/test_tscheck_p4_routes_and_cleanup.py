@@ -1,5 +1,5 @@
 import uuid
-from conftest import mdb, now, MEMBER, make_vehicle, login
+from conftest import ADMIN_EMAIL, MEMBER, MEMBER_EMAIL, login, make_vehicle, mdb, now
 def test_vehicle_routes_list_loads(member):
     vid = make_vehicle("p4routes", MEMBER); rids = []
     for i in range(30):
@@ -17,4 +17,4 @@ def test_vehicle_routes_list_loads(member):
 def test_no_qa_seed_and_accounts_sign_in():
     for c in ("car_records", "routes", "users", "events"):
         assert mdb[c].count_documents({"qa_seed": True}) == 0, c
-    login("member.test@example.com"); login("admin.test@example.com")
+    login(MEMBER_EMAIL); login(ADMIN_EMAIL)

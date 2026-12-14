@@ -99,6 +99,10 @@ async def _force_prev_day(user_id: str, tzname: str):
             {"user_id": user_id},
             {"$set": {"quest_state.date": yday}},
         )
+        # Only quest_state's date is faked, so the regenerated state still carries today's date and
+        # its dedupe key; the permanent notification_log would (correctly) block that key. Drop it
+        # to stand in for the next real day's distinct key.
+        await c[DB_NAME].notification_log.delete_many({"user_id": user_id, "dedupe_key": {"$regex": "^streak_risk:"}})
     finally:
         c.close()
 

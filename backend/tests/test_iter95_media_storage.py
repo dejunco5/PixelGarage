@@ -18,13 +18,15 @@ import zipfile
 import pytest
 import requests
 
-from conftest import register_and_verify, login_session, _run, _cleanup_user
+from conftest import register_and_verify, login_session, _run, _cleanup_user, give_gemini_key, download_export
 
-MEDIA_PREFIX = "/api/media/pixelgarage/"
+# Preview/local runs write under `pixelgarage-preview/`, production under `pixelgarage/` (CHANGELOG
+# "services/storage.py: preview writes under pixelgarage-preview/").
+MEDIA_PREFIXES = ("/api/media/pixelgarage/", "/api/media/pixelgarage-preview/")
 
 
 def _is_media_url(v):
-    return isinstance(v, str) and v.startswith(MEDIA_PREFIX)
+    return isinstance(v, str) and v.startswith(MEDIA_PREFIXES)
 
 
 BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
@@ -82,6 +84,7 @@ def demo_session():
     register_and_verify(email, name="TEST Media Storage")
     s = login_session(email)
     s.base = BASE_URL  # type: ignore
+    give_gemini_key(s)  # scans need the member's own key (BYOK)
     yield s
     _run(_cleanup_user(email))
 
@@ -227,10 +230,8 @@ class TestAccountExport:
         try:
             demo_session.post(f"{demo_session.base}/api/garage/{rid}/collect",
                               json={"owned": False})
-            r = demo_session.get(f"{demo_session.base}/api/account/export")
-            assert r.status_code == 200
-            assert r.headers.get("Content-Type") == "application/zip"
-            z = zipfile.ZipFile(io.BytesIO(r.content))
+            # Export is an async job now (start -> poll -> download).
+            z = zipfile.ZipFile(io.BytesIO(download_export(demo_session, demo_session.base)))
             names = z.namelist()
             assert "data.json" in names
             # Some scans/... image files were extracted from media URLs (or legacy data URLs).

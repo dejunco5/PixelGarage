@@ -239,7 +239,7 @@ class TestAdminDependenciesReport:
         upgraded = {
             "pillow", "oauthlib", "filelock", "pyjwt", "certifi", "aiohttp",
             "urllib3", "pymongo", "dnspython", "msgpack", "pyasn1",
-            "cairosvg", "black",
+            "black",  # cairosvg was later removed entirely (CHANGELOG 2026-12-06d "REMOVED 28 backend packages")
         }
         hits = {p["name"].lower(): p for p in j["python"] if p.get("name", "").lower() in upgraded}
         missing = upgraded - set(hits.keys())

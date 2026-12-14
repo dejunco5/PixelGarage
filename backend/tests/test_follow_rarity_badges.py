@@ -319,19 +319,8 @@ class TestFeedFollowingFilter:
         demo_client.post(f"{base_url}/api/users/{OWNER_ID}/unfollow")
 
 
-# ---- Rarity reveal endpoint -------------------------------------------------
-
-class TestRarityReveal:
-    def test_ferrari_laferrari_high_tier(self, demo_client, base_url):
-        r = demo_client.get(
-            f"{base_url}/api/community/rarity-lookup",
-            params={"make": "Ferrari", "model": "LaFerrari", "vehicle_type": "Car"},
-        )
-        assert r.status_code == 200
-        rarity = r.json().get("rarity")
-        assert rarity is not None
-        assert rarity["tier"] in ("epic", "legendary"), rarity
-
+# ---- Rarity reveal endpoint: removed. /community/rarity-lookup is deprecated (always None) since rarity
+# is AI-assessed per scan (CHANGELOG "Consumers switched to the stored AI rarity").
 
 # ---- Rarity badges ----------------------------------------------------------
 
@@ -377,6 +366,8 @@ class TestRarityBadges:
                 "id": cid, "user_id": demo_user_id,
                 "make": "Koenigsegg", "model": "Jesko",
                 "vehicle_type": "Car", "color": "white",
+                # Rarity badges read the stored AI score (only-one = score >= 95).
+                "rarity_score": 98,
                 "sprite_image": tiny_png,
                 "original_image": tiny_png,
                 "collected": True,

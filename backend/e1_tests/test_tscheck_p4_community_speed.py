@@ -1,5 +1,4 @@
-import time, httpx
-from conftest import API
+import time
 def test_stats_and_leaderboards_fast(member):
     for p in ("/community/stats", "/community/leaderboards"):
         member.get(p, timeout=30)  # warm-up

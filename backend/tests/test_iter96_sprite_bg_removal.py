@@ -20,7 +20,7 @@ import pytest
 import requests
 from pymongo import MongoClient
 
-from conftest import register_and_verify, login_session, seed_car_record, _run, _cleanup_user
+from conftest import register_and_verify, login_session, seed_car_record, _run, _cleanup_user, give_gemini_key
 
 BASE_URL = os.environ['REACT_APP_BACKEND_URL'].rstrip('/')
 MONGO_URL = os.environ.get("MONGO_URL", "mongodb://localhost:27017")
@@ -51,6 +51,7 @@ def demo_client():
     email = f"spritebg_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST Sprite BG")
     s = login_session(email)
+    give_gemini_key(s)  # scans need the member's own key (BYOK)
     s.email = email  # type: ignore[attr-defined]
     yield s
     _run(_cleanup_user(email))
@@ -123,8 +124,7 @@ class TestRemovedEndpoints:
 # ---------------------------------------------------------------------------
 @pytest.fixture(scope="module")
 def real_scan_record(demo_client, mongo):
-    _repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    with open(os.path.join(_repo_root, "test_reports", "car.jpg"), "rb") as f:
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "car.jpg"), "rb") as f:
         b64 = base64.b64encode(f.read()).decode()
 
     r = demo_client.post(f"{BASE_URL}/api/recognize", json={"image_base64": b64})

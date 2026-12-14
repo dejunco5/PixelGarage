@@ -37,7 +37,12 @@ def _login(email, password):
 
 @pytest.fixture(scope="module")
 def admin():
-    return _login(ADMIN_EMAIL, ADMIN_PASS)
+    # Self-seeded: equip the admin-eligible "prism" frame for this module, then clear it.
+    s = _login(ADMIN_EMAIL, ADMIN_PASS)
+    r = s.put(f"{BASE_URL}/api/profile", json={"avatar_frame": "prism"})
+    assert r.status_code == 200, r.text
+    yield s
+    s.put(f"{BASE_URL}/api/profile", json={"avatar_frame": ""})
 
 
 @pytest.fixture(scope="module")
