@@ -48,5 +48,9 @@ None new.
 - Back from an info page opened by a deep link (notification / `?focus=` link) closes it and stays on the feed.
 - Inner layers (full-size image, report dialog, render screen) close one at a time with Back, same as Escape.
 
+## Do Not Suggest
+- Already exists: new-member onboarding / first-scan guide (WelcomeTour, first-use tips, Gemini key guide, empty-state create buttons, guest demo tour). Owner confirmed 2026-12-14.
+- See PRD "DECLINED" list and EDGE-CASE POLICY (no rare edge cases, races or hardening suggestions unless a true security risk).
+
 ## Seed Data
 Preview DB starts empty except the two test accounts in `/app/memory/test_credentials.md`. Builder/tester create vehicles, routes and comments as needed. Image upload storage is NOT configured in preview (pending owner keys).

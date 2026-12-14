@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-14 — Docs: PRD notes onboarding already exists (internal)
+- PRD standing rules: added "ALREADY EXISTS — do NOT suggest" for new-member onboarding / first-scan guidance (welcome tour, first-use tips, key guide, empty-state create buttons, guest demo tour).
+
 ## 2026-12-14 — Phase 6: cookie banner never covers anything
 - Cookie banner: while it shows, the page reserves space under it equal to its measured height (also on phones, above the tab bar and home indicator), so the last buttons on Home, Community, Garage and the encyclopedia scroll clear of it; the space goes away on "Got it". The phone back-to-top button rides above it, and every dialog, drawer and full-screen layer — vehicle info, the spotlight "Couldn't load this vehicle." card (now drawn above the page), Report, render screen, confirmations, media popout, the create menu and the save-route dialog — sits above the banner. "Got it" stays reachable by keyboard and touch.
 - Tests: the 3 scan tests skipped since scanning became a background job now start a scan, poll its status and use the result (FAKE_AI + `tests/fixtures/car.jpg`); the empty register-name moderation test is real (flagged display name → structured "name" error and no account; clean name registers). Full suite: 1146 passed, 0 skipped, 0 failed; e1 checks 21/21; about 3½ minutes.
