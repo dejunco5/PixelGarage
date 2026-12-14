@@ -38,7 +38,7 @@ def _fake_sprite_data_url(size=64):
 def demo_session():
     # Self-seeded throwaway account — the old demo@pixelgarage.app account was
     # permanently removed.
-    email = f"sharefeature_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"sharefeature_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST Share Feature")
     s = login_session(email)
     yield s

@@ -1,4 +1,4 @@
-from conftest import *
+from conftest import make_vehicle, mk_event, mk_route, plant, state, tsuser
 def test_plain_deletes_and_vehicle_cascade():
     a, b = tsuser(), tsuser()
     assert a.delete(f"/routes/{mk_route(a.user_id)}").status_code == 200

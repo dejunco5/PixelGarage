@@ -1,4 +1,4 @@
-from conftest import *
+from conftest import mk_route, plant, state, tsuser
 def test_owner_delete_route():
     a, b = tsuser(), tsuser()
     rid, other = mk_route(a.user_id), mk_route(a.user_id)

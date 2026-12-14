@@ -25,7 +25,7 @@ def demo_client(base_url):
     # account/seed rather than sharing one, and a fixed shared PORSCHE_ID would
     # risk a duplicate-key collision across the two classes' car_records.
     porsche_id = str(uuid.uuid4())
-    email = f"leaderboardtest_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"leaderboardtest_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST Leaderboards")
     s = login_session(email)
     s.porsche_id = porsche_id  # type: ignore[attr-defined]
@@ -39,7 +39,7 @@ def demo_client(base_url):
         "description": "TEST route for vehicle-linkage coverage",
         "points": [{"lat": 36.60, "lng": -121.90}, {"lat": 36.62, "lng": -121.92}],
         "source": "manual",
-        "visibility": "unlisted",
+        "visibility": "private",
     })
     assert r.status_code == 200, r.text
     route_id = r.json()["id"]

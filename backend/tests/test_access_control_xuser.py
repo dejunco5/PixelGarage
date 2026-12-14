@@ -67,7 +67,7 @@ def main():
               ev and ev.get("title") == "Owner meet")
     print("OWNER DATA INTACT:", bool(intact))
     owner = login("mobiletester@example.com", "Mobile1234!")
-    r = owner.put(f"{API}/routes/{route_id}/visibility", json={"visibility": "unlisted"})
+    r = owner.put(f"{API}/routes/{route_id}/visibility", json={"visibility": "private"})
     print("OWNER CAN EDIT OWN ROUTE:", r.status_code)
     r = owner.delete(f"{API}/events/{ev_id}")
     print("OWNER CAN DELETE OWN EVENT:", r.status_code)

@@ -1,6 +1,5 @@
 import logging
 import asyncio
-from datetime import datetime, timezone
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, APIRouter
@@ -225,16 +224,14 @@ async def _migrate_diecast_type():
 
 
 
-async def _move_private_vehicle_notes():
-    """Vehicle notes now follow the vehicle's visibility (owner 2026-12-14). Notes written
-    while they were owner-only move to a private store, shown only to the owner until re-saved. One-time."""
-    if await db.app_meta.find_one({"_id": "vehicle_notes_public_v1"}):
+async def _drop_private_vehicle_notes():
+    """The legacy owner-only note store is gone (fresh DB 2026-12-14); drop it if it's still there and empty."""
+    if "vehicle_private_notes" not in await db.list_collection_names():
         return
-    async for r in db.car_records.find({"notes": {"$nin": [None, ""]}}, {"_id": 1, "id": 1, "user_id": 1, "notes": 1}):
-        await db.vehicle_private_notes.update_one({"record_id": r["id"], "user_id": r["user_id"]},
-                                                  {"$set": {"notes": r["notes"]}}, upsert=True)
-        await db.car_records.update_one({"_id": r["_id"]}, {"$set": {"notes": None, "legacy_note": True}})
-    await db.app_meta.insert_one({"_id": "vehicle_notes_public_v1", "at": datetime.now(timezone.utc).isoformat()})
+    if await db.vehicle_private_notes.estimated_document_count():
+        logger.warning("vehicle_private_notes is not empty; left in place")
+        return
+    await db.vehicle_private_notes.drop()
 
 
 async def _rename_approx_events():
@@ -276,8 +273,7 @@ async def _run_startup():
         await coll.update_many({"vehicle_type": {"$in": ["Airplane", "Helicopter"]}}, {"$set": {"vehicle_type": "Aircraft"}})
     await db.news_sources.update_many({"vehicle_type": {"$in": ["Airplane", "Helicopter"]}}, {"$set": {"vehicle_type": "Aircraft"}})
     await _migrate_diecast_type()
-    await db.vehicle_private_notes.create_index([("record_id", 1), ("user_id", 1)])
-    await _move_private_vehicle_notes()
+    await _drop_private_vehicle_notes()
     from services.comments import purge_orphan_comments
     await purge_orphan_comments()
     asyncio.create_task(_rename_approx_events())
@@ -363,6 +359,8 @@ async def _run_startup():
     # report summaries, detail pages). Without these, find_one({id}) scans.
     await db.car_records.create_index("id", name="car_records_id")
     await db.routes.create_index("id", name="routes_id")
+    # Vehicle info page's routes list: owner + vehicle, newest drive first.
+    await db.routes.create_index([("user_id", 1), ("vehicle.id", 1), ("driven_at", -1)], name="routes_owner_vehicle_driven")
     await db.events.create_index("id", name="events_id")
     # Content reports (vehicles/routes/events). Empty at first, but every query
     # shape needs an index once flags accumulate:

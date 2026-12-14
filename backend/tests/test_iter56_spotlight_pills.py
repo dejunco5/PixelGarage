@@ -18,7 +18,7 @@ BASE_URL = os.environ['REACT_APP_BACKEND_URL'].rstrip('/')
 def demo_client():
     # Self-seeded: see test_iter55_spotlight_and_trending.py for why the
     # global /api/feed needs a seeded record for a fresh throwaway account.
-    email = f"spotlightpills_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"spotlightpills_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST Spotlight Pills")
     s = login_session(email)
     seed_car_record(s.user_id, make="Porsche", model="911")

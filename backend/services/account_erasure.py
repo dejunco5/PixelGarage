@@ -5,7 +5,7 @@ from core.db import db
 # Per-user records not covered by the main purge lists.
 _USER_ID_TRACES = (
     "notification_log", "moderation_appeals", "ai_rate_events", "email_changes",
-    "known_devices", "alert_tokens", "mfa_challenges", "event_interest", "event_checkins", "event_photos", "event_photo_hearts", "comments", "comment_hearts", "vehicle_private_notes",
+    "known_devices", "alert_tokens", "mfa_challenges", "event_interest", "event_checkins", "event_photos", "event_photo_hearts", "comments", "comment_hearts",
     "notifications", "push_subscriptions", "event_reports", "email_verifications", "password_resets",
 )
 

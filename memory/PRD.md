@@ -22,8 +22,9 @@ It has since grown into the multi-style collecting and community app described b
 - **Web only.** React (CRA via craco, Tailwind, shadcn/Radix, TanStack Query) + FastAPI
   (Motor/MongoDB). All API routes under `/api`. Background jobs run inside the single
   always-on backend process (email outbox, news, scan cleanup, health checks, digests, backups).
-- **Database:** MongoDB — production on the owner's Atlas (`DB_NAME=ArtGarage`), preview on
-  Emergent's preview MongoDB.
+- **Hosting:** production is published from this Emergent workspace to https://artgarage.app on a
+  fresh Atlas database `ArtGarage` (2026-12-14); preview runs on Emergent's preview MongoDB.
+  New-workspace publishing checklist: README §5b.
 - **Images:** Cloudflare R2 (S3 API), served through `/api/media`; prefix `pixelgarage/` in
   production, `pixelgarage-preview/` in preview. No images are stored in MongoDB.
 - **AI:** Google Gemini on each member's own saved key (BYOK, encrypted) for recognition,
@@ -40,7 +41,7 @@ It has since grown into the multi-style collecting and community app described b
   password strength rules, lockouts and rate limits. Bearer tokens are not accepted.
 - **Admin:** `BOOTSTRAP_ADMIN_EMAIL` becomes admin once registered and verified; no admin
   password is ever seeded.
-- **Preview environment (2026-12-14):** own preview-only security keys (SECRET_KEY, Fernet keys, MFA pepper, VAPID pair). Pending owner, preview: `STORAGE_*`, `REDIS_URL`, `RESEND_API_KEY`, `OPENAI_API_KEY` (added via the secure secrets form; until then uploads, email/sign-up and moderated writes are unavailable in preview). See README §2.
+- **Preview vs production:** separate databases and security keys (SECRET_KEY, Fernet keys, MFA pepper, VAPID pair); shared R2 / Redis / Resend / OpenAI credentials with a per-environment R2 folder and Redis key prefix. Preview sends real email and runs real moderation, so test with example.com addresses only. See README §2.
 - **Payments:** none. Paddle, Pro/Supporter subscriptions and AdSense were removed
   (CHANGELOG 2026-12-05). "Supporter" is now only an admin-granted badge.
 
@@ -62,8 +63,10 @@ It has since grown into the multi-style collecting and community app described b
 - Garage tabs for vehicles, routes and events; search, multi-select Filter & Sort with live counts (type, kind, rarity, art style, visibility, spot-date sorts…).
 - Rarity tiers Common → Mythic (AI score 0–100), tappable rarity pill and rarity guide.
 - One vehicle info page opens from both Garage and Community (`VehicleInfoOverlay`): image (tap for full size), description/specs/lore, traits, routes, notes, hearts, comments; read-only for visitors (driver credit, Report, admin delete), editing controls for the owner. Phones get a bottom drawer.
-- Vehicle notes follow the vehicle's visibility and are moderated; older owner-only notes stay private until re-saved.
-- Phone/browser Back closes the info page (and its full-size image, report or render screen one layer at a time); failed routes / earlier-note loads show "Try again" (editor read-only until the earlier note loads).
+- Vehicle notes follow the vehicle's visibility and are moderated; they live only on the vehicle (old owner-only note store removed 2026-12-14 — both databases started fresh).
+- Phone/browser Back closes the info page (and its full-size image, report or render screen one layer at a time); failed routes, specs (30s deadline) and spotlight vehicles show "Try again". `?focus=` links open the info page; Back from a route returns to Feed / Discover / Garage.
+- AI-estimated spec values carry an "estimated" label (vehicle info page + encyclopedia); signed-out visitors see cached specs and Garage Lore.
+- Owners can render artwork for their photo-only vehicles from Community too.
 - Deleting a vehicle, route, event or attendee photo (owner/host/uploader, admin, Reset data, account deletion, admin member deletion) removes its comments, comment hearts and comment/mention/host-update alerts and archives reports on them; a startup sweep removes any orphans.
 
 **Community**
@@ -108,6 +111,8 @@ It has since grown into the multi-style collecting and community app described b
 - Domain is `artgarage.app` (www → apex). Don't reintroduce `pixelgarage.net`.
 
 **Product decisions**
+- AI spec estimates are kept but labelled "estimated" (owner, 2026-12-14); entries without the flag count as known facts.
+- Production and preview both started on a fresh database 2026-12-14 (owner reset); no legacy-data migrations are needed for anything before that.
 - No self-reactions (owner, 2026-12-12): owners can't heart their own vehicles/routes (server 403, read-only counts). Existing self-reactions were left in place.
 - Heart is the only reaction; comments are flat (no replies).
 - Visibility is only Public / Private (Private = link-only, old "Unlisted"). Collecting locks a vehicle's details — intentional.

@@ -50,7 +50,7 @@ def _seed_vehicle(owner_id):
     vid = str(uuid.uuid4())
     _db_run(lambda db: db.car_records.insert_one({
         "id": vid, "user_id": owner_id, "make": "Test", "model": "Cleanup", "vehicle_type": "Car",
-        "collected": True, "visibility": "public", "created_at": _now()}))
+        "collected": True, "visibility": "public", "original_image": "", "created_at": _now()}))
     return vid
 
 

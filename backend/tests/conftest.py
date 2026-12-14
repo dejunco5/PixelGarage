@@ -121,7 +121,7 @@ def demo_client(base_url):
     pristine account; anything that needs isolation or specific seeded
     content should use `fresh_user_client` or its own local fixture instead.
     """
-    email = f"democlient_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"democlient_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email)
     s = login_session(email)
     yield s
@@ -134,7 +134,7 @@ def fresh_user_client(base_url):
     session. Semantically the same as `demo_client` now that neither carries
     pre-seeded history — kept as a separate fixture for tests that want to be
     explicit that they need a guaranteed-empty account."""
-    email = f"freshuser_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"freshuser_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST Fresh User")
     s = login_session(email)
     yield s

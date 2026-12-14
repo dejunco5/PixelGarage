@@ -17,10 +17,18 @@ Car spotters photograph vehicles, collect AI artwork of them and share them with
 | F-2 | "Try again" when a vehicle's routes or older private note fail to load (instead of showing nothing) | Member (owner for note) | 1 |
 | F-3 | Deleting a vehicle (owner or admin) removes its comments and related comment data; existing leftovers cleaned once | Member, Admin | 1 |
 | F-4 | Deleting a route, event or event photo (any path incl. Reset data, account/admin delete) removes its comments and related data; leftovers cleaned once | Member, Host, Admin | 2 |
+| F-5 | Remove obsolete legacy private-note migration (fresh DBs) | All | 3 |
+| F-6 | Visible fixes: render from Community, focus links, signed-out specs, route return, encyclopedia link, specs/spotlight retry, spotlight refresh | Member, Visitor, Admin | 3 |
+| F-7 | Accuracy & fairness: "estimated" spec labels, honest appeal status, admin delete recomputes owner's badges | Member, Admin | 3 |
+| F-8 | Keyboard & screen-reader fixes (focus trap, Escape layering, keyboard hold-confirm) | Member, Admin | 4 |
+| F-9 | Speed & rare cases (indexes, spotlight race, slow stats/leaderboards) | All | 4 |
+| F-10 | Housekeeping (docs for new deployment, remove preview QA data, full backend test run) | Owner | 4 |
 
 ## Phases
 - Phase 1 → fix the three open review items → F-1, F-2, F-3. [requirement](phase1/requirement.md) · [journeys](phase1/journeys.md)
 - Phase 2 → comment cleanup for routes, events, event photos → F-4. [requirement](phase2/requirement.md) · [journeys](phase2/journeys.md)
+- Phase 3 → legacy-note removal, visible fixes, accuracy & fairness → F-5, F-6, F-7. [requirement](phase3/requirement.md) · [journeys](phase3/journeys.md)
+- Phase 4 → keyboard/screen-reader, speed & rare cases, housekeeping → F-8, F-9, F-10. [requirement](phase4/requirement.md) · [journeys](phase4/journeys.md)
 
 ## UI/UX Rules
 - Follow PRD standing rules (button style classes, edge-case policy: skip rare edge cases unless a real security risk, no new features beyond the ask).

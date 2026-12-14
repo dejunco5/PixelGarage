@@ -1,16 +1,18 @@
+import logging
 import re
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Request
 
 from core.db import db
-from core.deps import current_user
+from core.deps import optional_user
 from core.ratelimit import enforce_ai_rate
 from models.schemas import VehicleInfoRequest
 from services.ai import MODERATION_UNAVAILABLE_MSG, generate_vehicle_info, moderate_user_text
 from services.byok import decrypt_user_key
 
 from services.vehicle_types import looks_toy, normalize_vehicle_type
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
@@ -47,8 +49,7 @@ def _payload(doc, from_cache):
 
 
 @router.post("/vehicle-info")
-async def vehicle_info(req: VehicleInfoRequest, request: Request, user: dict = Depends(current_user)):
-    await enforce_ai_rate(user["user_id"], request)
+async def vehicle_info(req: VehicleInfoRequest, request: Request, user: dict = Depends(optional_user)):
     make = (req.make or "").strip()
     model = (req.model or "").strip()
     mm_key = f"{make}|{model}".lower()
@@ -101,12 +102,18 @@ async def vehicle_info(req: VehicleInfoRequest, request: Request, user: dict = D
     if not user_key:
         return {**locked, "key_required": True}
 
-    info = await generate_vehicle_info(
-        make, model, req.year or "", normalize_vehicle_type(req.vehicle_type),
-        trim=trim, generation=generation, year_range=req_range,
-        api_key=user_key,
-        kind=("toy_fictional" if req.is_fictional else "toy") if type_key == "diecast" else type_key,
-    )
+    # Only a real AI call counts toward the AI rate cap; cached entries above are free.
+    await enforce_ai_rate(user["user_id"], request)
+    try:
+        info = await generate_vehicle_info(
+            make, model, req.year or "", normalize_vehicle_type(req.vehicle_type),
+            trim=trim, generation=generation, year_range=req_range,
+            api_key=user_key,
+            kind=("toy_fictional" if req.is_fictional else "toy") if type_key == "diecast" else type_key,
+        )
+    except Exception as e:  # timeout or Gemini error: the member gets "Try again"
+        logger.warning("vehicle-info generation failed: %s", type(e).__name__)
+        return {**locked, "load_failed": True}
     # The entry is shared with everyone (Garage info + Encyclopedia), so it must pass
     # the safety check before it's saved. Fails closed: nothing is cached on a block.
     if not info.get("specs") and not str(info.get("summary") or "").strip():

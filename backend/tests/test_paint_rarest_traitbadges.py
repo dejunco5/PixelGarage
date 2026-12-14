@@ -19,7 +19,7 @@ BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 
 @pytest.fixture(scope="module")
 def demo_client():
-    email = f"paintbadges_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"paintbadges_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST Paint Badges")
     s = login_session(email)
     colors = ["Red", "Blue", "Black"]

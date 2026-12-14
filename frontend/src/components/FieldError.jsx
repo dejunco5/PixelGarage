@@ -12,12 +12,14 @@ export function FieldError({ message, testid, className = "", appeal = null }) {
   const ref = useRef(null);
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
+  const [appealErr, setAppealErr] = useState(false);
 
   useEffect(() => {
     if (message && ref.current) {
       ref.current.scrollIntoView({ behavior: "smooth", block: "center" });
     }
     setSent(false);
+    setAppealErr(false);
   }, [message]);
 
   if (!message) return null;
@@ -26,6 +28,7 @@ export function FieldError({ message, testid, className = "", appeal = null }) {
 
   const submitAppeal = async () => {
     setSending(true);
+    setAppealErr(false);
     try {
       await api.post("/moderation/appeal", {
         field: appeal.field,
@@ -33,11 +36,11 @@ export function FieldError({ message, testid, className = "", appeal = null }) {
         reason: message,
         context: appeal.context || "",
       });
+      setSent(true);
     } catch {
-      // Non-critical: show the acknowledgement regardless.
+      setAppealErr(true);
     } finally {
       setSending(false);
-      setSent(true);
     }
   };
 
@@ -70,6 +73,11 @@ export function FieldError({ message, testid, className = "", appeal = null }) {
             <Flag className="h-3 w-3" /> Think this is a mistake? Request a review
           </button>
         ))}
+      {canAppeal && appealErr && !sent && (
+        <p data-testid={testid ? `${testid}-appeal-error` : undefined} className="mt-1 font-nunito text-[11px] text-destructive">
+          Couldn&apos;t send your review request. Please try again.
+        </p>
+      )}
     </div>
   );
 }

@@ -195,7 +195,6 @@ async def update_notes(record_id: str, req: NotesUpdate, user: dict = Depends(cu
             if not allowed:
                 raise moderation_error("notes", reason, code="note_rejected")
         update["notes"] = notes_val
-        update["legacy_note"] = False
     if req.traits is not None:
         update["traits"] = _clean_traits(req.traits)
     if not update:
@@ -205,16 +204,7 @@ async def update_notes(record_id: str, req: NotesUpdate, user: dict = Depends(cu
     )
     if res.matched_count == 0:
         raise HTTPException(status_code=404, detail="Record not found")
-    if req.notes is not None:
-        await db.vehicle_private_notes.delete_many({"record_id": record_id, "user_id": user["user_id"]})
     return {"id": record_id, "notes": update.get("notes"), "traits": update.get("traits")}
-
-
-@router.get("/garage/{record_id}/legacy-note")
-async def legacy_note(record_id: str, user: dict = Depends(current_user)):
-    """A note written while vehicle notes were owner-only; stays private until re-saved."""
-    doc = await db.vehicle_private_notes.find_one({"record_id": record_id, "user_id": user["user_id"]}, {"_id": 0})
-    return {"notes": (doc or {}).get("notes") or ""}
 
 
 @router.put("/garage/{record_id}/owned")
@@ -260,6 +250,8 @@ async def get_garage(
     docs = await cursor.sort(order).skip(skip).limit(limit).to_list(limit)
     from services.reactions import attach
     await attach("vehicle", docs, user["user_id"])  # heart totals for the owner's info page
+    from routes.community import _flag_encyclopedia
+    await _flag_encyclopedia(docs)  # info page's Encyclopedia link
     return docs
 
 
@@ -896,9 +888,9 @@ async def delete_record(record_id: str, user: dict = Depends(current_user)):
         await purge_share_renders({"key": {"$in": keys}})
     # Clear any open flags on the now-deleted vehicle so admin report counts stay accurate.
     await db.content_reports.delete_many({"target_type": "vehicle", "target_id": record_id})
-    await db.vehicle_private_notes.delete_many({"record_id": record_id})
     from services.comments import purge_comments
     await purge_comments("vehicle", [record_id])
-    # Recompute badges after deletion.
-    await apply_badges(user)
+    # Recompute badges + XP for the vehicle's owner (an admin deleting doesn't change their own).
+    owner_id = doc.get("user_id") or user["user_id"]
+    await apply_badges(user if owner_id == user["user_id"] else {"user_id": owner_id})
     return {"deleted": True}

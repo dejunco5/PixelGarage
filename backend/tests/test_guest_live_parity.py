@@ -37,7 +37,7 @@ def _guest_session():
 def _real_session():
     # Self-seeded throwaway account — the old demo@pixelgarage.app account was
     # permanently removed.
-    email = f"guestparity_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"guestparity_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST Guest Parity")
     s = login_session(email)
     return s, {"email": email, "user_id": s.user_id}
@@ -71,7 +71,7 @@ def seeded_live_data():
     event_payload = {
         "title": "TEST_GuestParity Meet",
         "type": "Meet",
-        "location": {"name": "TEST Meet Spot", "lat": 40.0, "lng": -74.0},
+        "location": {"name": "TEST Meet Spot", "lat": 40.0, "lng": -74.0, "address": "1 Test Street, Testville"},
         "start_at": start_at,
     }
     er = real.post(f"{API}/events", json=event_payload, timeout=30)

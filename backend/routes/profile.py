@@ -451,7 +451,6 @@ async def _reset_data(uid: str) -> dict:
     event_ids = [d["id"] async for d in db.events.find({"creator_id": uid}, {"_id": 0, "id": 1})]
 
     res_v = await db.car_records.delete_many({"user_id": uid})
-    await db.vehicle_private_notes.delete_many({"user_id": uid})
     from services.comments import purge_comments
     await purge_comments("vehicle", vehicle_ids)
     from services.storage import delete_values

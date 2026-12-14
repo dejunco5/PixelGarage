@@ -16,7 +16,7 @@ BASE_URL = os.environ['REACT_APP_BACKEND_URL'].rstrip('/')
 
 @pytest.fixture(scope="module")
 def demo_client():
-    email = f"traitstest_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"traitstest_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST Traits")
     s = login_session(email)
     seed_car_record(s.user_id, make="Porsche", model="911", traits=["pristine"])

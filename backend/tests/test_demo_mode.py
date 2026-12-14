@@ -28,7 +28,7 @@ def real_client():
     # Self-seeded throwaway account — the old demo@pixelgarage.app account was
     # permanently removed. Only used by the two "real (non-guest) user"
     # regression tests below; every other test in this file is guest-only.
-    email = f"demomode_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"demomode_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST Demo Mode")
     s = login_session(email)
     yield s

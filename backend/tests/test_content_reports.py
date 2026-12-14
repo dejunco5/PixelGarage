@@ -83,7 +83,7 @@ def owner(rand):
         "title": "QA Test Meet",
         "description": "qa event for report tests",
         "type": "Meet",
-        "location": {"name": "QA Park", "lat": 37.77, "lng": -122.42, "precision": "exact"},
+        "location": {"name": "QA Park", "lat": 37.77, "lng": -122.42, "precision": "exact", "address": "1 Test Street, Testville"},
         "start_at": start,
     })
     assert er.status_code == 200, f"create event failed: {er.status_code} {er.text}"
@@ -127,7 +127,7 @@ def tester(rand):
     start = (datetime.now(timezone.utc) + timedelta(days=2)).isoformat()
     er = s.post(f"{API}/events", json={
         "title": "Tester Own Meet", "type": "Meet",
-        "location": {"name": "Tester Spot", "lat": 40.0, "lng": -74.0, "precision": "exact"},
+        "location": {"name": "Tester Spot", "lat": 40.0, "lng": -74.0, "precision": "exact", "address": "1 Test Street, Testville"},
         "start_at": start,
     })
     assert er.status_code == 200, er.text

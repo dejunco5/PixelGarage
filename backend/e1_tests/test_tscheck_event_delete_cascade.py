@@ -1,4 +1,4 @@
-from conftest import *
+from conftest import mdb, mk_event, mk_photo, plant, state, tsuser
 def test_host_deletes_event():
     a, b = tsuser(), tsuser()
     eid = mk_event(a.user_id); p1, p2 = mk_photo(eid, b.user_id), mk_photo(eid, b.user_id)

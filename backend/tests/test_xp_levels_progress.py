@@ -39,7 +39,7 @@ def demo_client():
     # baseline via Mongo — a dedicated self-seeded throwaway account (not the
     # shared session-scoped conftest demo_client) so those destructive resets
     # can never race with or clobber other test files sharing that fixture.
-    email = f"xplevels_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"xplevels_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST XP Levels")
     s = login_session(email)
     yield s

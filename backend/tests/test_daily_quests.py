@@ -56,7 +56,7 @@ def _make_route_matching(quest_id: str, existing_vehicle_id: str = None):
         "points": [{"lat": 40.0 + i * 0.01, "lng": -73.0 + i * 0.01} for i in range(30)],
         "duration_sec": 900,
         "source": "manual",
-        "visibility": "unlisted",
+        "visibility": "private",
         "tags": [],
     }
     kind, _, param = quest_id.partition(":")
@@ -203,7 +203,7 @@ class TestScanQuestCompletion:
         specific (marque/body/age/EV) still falls through to the file's own
         existing pytest.skip."""
         from conftest import register_and_verify, login_session, seed_car_record, _run, _cleanup_user
-        email = f"scanquests_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+        email = f"scanquests_{uuid.uuid4().hex[:10]}@example.com"
         register_and_verify(email, name="TEST Scan Quests")
         s = login_session(email)
         seed_car_record(s.user_id, make="Porsche", model="911", vehicle_type="Car", color="Red")

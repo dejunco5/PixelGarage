@@ -125,7 +125,7 @@ class TestSEC001ResendVerification:
 
         # Also register one real unverified user so we can also exercise the
         # "real email" path (must be identical to the fake path).
-        real_email = f"sec1_real_{uuid.uuid4().hex[:8]}@pixelgarage.io"
+        real_email = f"sec1_real_{uuid.uuid4().hex[:8]}@example.com"
         s = requests.Session()
         s.headers.update({"Content-Type": "application/json"})
         rr = s.post(f"{BASE_URL}/api/auth/register",
@@ -204,7 +204,7 @@ class TestSEC002ImageMimeSniffing:
         return pic
 
     def test_spoofed_jpeg_label_on_png_serves_as_png(self):
-        email = f"sec2_spoof_{uuid.uuid4().hex[:8]}@pixelgarage.io"
+        email = f"sec2_spoof_{uuid.uuid4().hex[:8]}@example.com"
         pw = "TestPass9!aB"
         try:
             s, _uid = asyncio.run(_register_and_verify(email, pw))
@@ -223,7 +223,7 @@ class TestSEC002ImageMimeSniffing:
             asyncio.run(_delete_user_by_email(email))
 
     def test_genuine_jpeg_serves_as_jpeg(self):
-        email = f"sec2_true_{uuid.uuid4().hex[:8]}@pixelgarage.io"
+        email = f"sec2_true_{uuid.uuid4().hex[:8]}@example.com"
         pw = "TestPass9!aB"
         try:
             s, _uid = asyncio.run(_register_and_verify(email, pw))
@@ -247,7 +247,7 @@ class TestSEC002ImageMimeSniffing:
 class TestSEC003MonthlyCeiling:
 
     def test_ceiling_blocks_further_scans(self):
-        email = f"sec3_ceil_{uuid.uuid4().hex[:8]}@pixelgarage.io"
+        email = f"sec3_ceil_{uuid.uuid4().hex[:8]}@example.com"
         pw = "TestPass9!aB"
         try:
             s, uid = asyncio.run(_register_and_verify(email, pw))

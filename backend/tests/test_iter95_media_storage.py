@@ -78,7 +78,7 @@ def _recognize_and_wait(session, base_url, image_b64, timeout=90, retries=2):
 def demo_session():
     # Self-seeded throwaway account — the old demo@pixelgarage.app account was
     # permanently removed.
-    email = f"mediastorage_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"mediastorage_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST Media Storage")
     s = login_session(email)
     s.base = BASE_URL  # type: ignore

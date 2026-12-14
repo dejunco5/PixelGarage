@@ -22,7 +22,7 @@ def fresh_session():
     # Registration alone no longer issues a session (routes/auth.py: hard
     # email-verify gate) — must verify + log in separately, unlike the old
     # architecture this test predates.
-    email = f"proftest_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"proftest_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST Profile")
     s = login_session(email)
     yield s, email

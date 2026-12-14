@@ -1218,6 +1218,13 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
     return None
 
 
+VEHICLE_INFO_TIMEOUT_S = 25  # the info page gives up at 30s
+
+
+def _truthy(v) -> bool:
+    return v is True or str(v).strip().lower() in ("true", "yes", "1")
+
+
 async def generate_vehicle_info(make: str, model: str, year: str, vtype: str,
                                 trim: str = "", generation: str = "", year_range: str = "",
                                 api_key: Optional[str] = None, kind: str = "") -> dict:
@@ -1253,7 +1260,7 @@ async def generate_vehicle_info(make: str, model: str, year: str, vtype: str,
                if kind == "toy_fictional" else "")
             + 
             "Respond ONLY with a JSON object with exactly these keys: "
-            "'specs' (array of 5-8 objects, each {\"label\": <short label>, \"value\": <short value>}, "
+            "'specs' (array of 5-8 objects, each {\"label\": <short label>, \"value\": <short value>, \"estimated\": <true|false>}, "
             "about the DIECAST TOY, not the real vehicle. Prefer: Common Scales (e.g. '1:64, 1:18'), "
             "Material (e.g. 'Diecast metal body, plastic base'), Notable Manufacturers, Typical Length "
             "(toy dimensions, e.g. '3 in (1:64 scale)'), First Known Release (approx. year), Country of "
@@ -1271,7 +1278,8 @@ async def generate_vehicle_info(make: str, model: str, year: str, vtype: str,
             "'generation' (a SHORT generation label for that same real-vehicle range when well-known — "
             "e.g. '14th generation', 'Mk4', 'C8', 'W205', 'NA', 'F-body'; empty string \"\" if none). "
             "If uncertain about a diecast spec, give a reasonable typical estimate rather than omitting "
-            "it. Do not include markdown or any text outside the JSON."
+            "it, and set its 'estimated' to true; set 'estimated' to false only for well-documented facts. "
+            "Do not include markdown or any text outside the JSON."
         )
     elif kind == "fictional":
         system_message = (
@@ -1287,7 +1295,7 @@ async def generate_vehicle_info(make: str, model: str, year: str, vtype: str,
             "first appearance, role in the story, the real base vehicle (if any), who built the screen "
             "vehicles, how many were made, surviving originals and the replica scene. "
             "Respond ONLY with a JSON object with exactly these keys: "
-            "'specs' (array of 5-8 objects, each {\"label\": <short label>, \"value\": <short value>}; "
+            "'specs' (array of 5-8 objects, each {\"label\": <short label>, \"value\": <short value>, \"estimated\": <true|false>}; "
             "prefer: Franchise, First Appearance, Base Vehicle, Built By, Number Built, Notable Features, "
             "Surviving Originals), "
             "'summary' (ONE encyclopedic paragraph of about 4-6 sentences, Wikipedia-style), "
@@ -1295,7 +1303,8 @@ async def generate_vehicle_info(make: str, model: str, year: str, vtype: str,
             "'year_range' (the real base vehicle's production range formatted 'START-END', or the years the "
             "fictional vehicle appeared on screen if it has no real base), "
             "'generation' (a SHORT label such as the film or series era, or empty string \"\"). "
-            "Do not invent specifics you are unsure of. Do not include markdown or any text outside the JSON."
+            "Do not invent specifics you are unsure of; set a spec's 'estimated' to true when its value is "
+            "an approximation rather than a documented fact. Do not include markdown or any text outside the JSON."
         )
     else:
         system_message = (
@@ -1315,7 +1324,7 @@ async def generate_vehicle_info(make: str, model: str, year: str, vtype: str,
             f"Provide reference information about this {vtype.lower()}: {make} {model}{trim_str}{yr}. "
             f"{gen_clause}"
             "Respond ONLY with a JSON object with exactly these keys: "
-            "'specs' (array of 5-8 objects, each {\"label\": <short label>, \"value\": <short value>}, "
+            "'specs' (array of 5-8 objects, each {\"label\": <short label>, \"value\": <short value>, \"estimated\": <true|false>}, "
             "of the most relevant technical specifications for this kind of vehicle. For cars prefer: "
             "Horsepower, Top speed, 0-60 mph, Price (MSRP range), Engine, Drivetrain, Fuel economy or Range, "
             "Country of origin, Production years. Adapt sensibly for other vehicle types "
@@ -1331,7 +1340,8 @@ async def generate_vehicle_info(make: str, model: str, year: str, vtype: str,
             "'generation' (a SHORT generation label for that same range when the model has well-known "
             "generations — e.g. '14th generation', 'Mk4', 'C8', 'W205', 'NA', 'F-body'; use an empty string "
             "\"\" when the model has no distinct named/numbered generation). "
-            "If uncertain about a spec, give a reasonable typical estimate rather than omitting it. "
+            "If uncertain about a spec, give a reasonable typical estimate rather than omitting it, and set "
+            "its 'estimated' to true; set 'estimated' to false only for well-documented facts. "
             "Do not include markdown or any text outside the JSON."
         )
     resp = await generate_text(
@@ -1341,11 +1351,14 @@ async def generate_vehicle_info(make: str, model: str, year: str, vtype: str,
         temperature=0.2,
         json_mode=True,
         api_key=api_key,
+        timeout=VEHICLE_INFO_TIMEOUT_S,
     )
     data = extract_json(resp if isinstance(resp, str) else str(resp))
     specs = data.get("specs") or []
+    # Entries without the flag (older cache) are treated as known facts.
     clean_specs = [
-        {"label": str(s.get("label", "")).strip(), "value": str(s.get("value", "")).strip()}
+        {"label": str(s.get("label", "")).strip(), "value": str(s.get("value", "")).strip(),
+         **({"estimated": True} if _truthy(s.get("estimated")) else {})}
         for s in specs
         if isinstance(s, dict) and s.get("label") and s.get("value")
     ]

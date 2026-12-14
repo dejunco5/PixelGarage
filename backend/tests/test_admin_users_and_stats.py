@@ -3,7 +3,7 @@ Backend tests for the Admin > Users tab changes (iteration 79):
   - GET /api/admin/user-stats returns summary metrics with expected shape/values
   - Authorization: 401 unauth, 403 non-admin, 200 admin
   - GET /api/admin/users lists real users only (guests excluded) with
-    is_owner / is_admin / is_pro flags
+    is_owner / is_admin flags
 """
 import os
 import uuid
@@ -22,7 +22,7 @@ def demo_client():
     real bootstrap admin email and can't be faked for a test account — but
     is_admin is a separate, independently-settable flag that grants the same
     require_admin() access without touching the real Owner account."""
-    email = f"admintest_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"admintest_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST Admin")
     s = login_session(email)
 
@@ -54,7 +54,7 @@ class TestUserStatsAuth:
         assert r.status_code == 200, f"expected 200 got {r.status_code}: {r.text}"
         data = r.json()
         for k in ["total_users", "active_7d", "active_30d",
-                  "new_7d", "new_30d", "admins", "pro", "guests_online"]:
+                  "new_7d", "new_30d", "admins", "guests_online"]:
             assert k in data, f"missing key {k} in {data}"
             assert isinstance(data[k], int), f"{k} is not int: {type(data[k])}"
 
@@ -83,12 +83,7 @@ class TestUserStatsValues:
         assert data["new_7d"] <= total
         assert data["new_30d"] <= total
 
-        # admins <= total, pro >= admins (admins are implicitly Pro)
         assert data["admins"] <= total
-        assert data["pro"] >= data["admins"], (
-            f"pro ({data['pro']}) should be >= admins ({data['admins']})"
-        )
-        assert data["pro"] <= total
 
     def test_guests_online_is_nonnegative(self, demo_client):
         # This suite shares a live dev DB with real usage and other tests'
@@ -125,7 +120,7 @@ class TestListUsers:
         # Every returned user must NOT be a guest and must have expected flags
         for u in users:
             assert u.get("is_guest") is False, f"guest leaked in list: {u}"
-            for flag in ("is_admin", "is_owner", "is_pro", "is_bootstrap"):
+            for flag in ("is_admin", "is_owner", "is_bootstrap"):
                 assert flag in u, f"missing flag {flag} in {u}"
                 assert isinstance(u[flag], bool)
             assert "user_id" in u and "email" in u

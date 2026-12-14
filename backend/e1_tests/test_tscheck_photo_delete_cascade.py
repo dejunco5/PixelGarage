@@ -1,4 +1,4 @@
-from conftest import *
+from conftest import mk_event, mk_photo, plant, state, tsuser
 def test_delete_one_photo():
     a, b = tsuser(), tsuser()
     eid = mk_event(a.user_id); p1, p2 = mk_photo(eid, b.user_id), mk_photo(eid, b.user_id)

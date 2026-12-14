@@ -18,11 +18,16 @@ const TYPE_ICONS = {
   Utility: Forklift, Recreation: Mountain, Diecast: ToyBrick, Other: Layers,
 };
 
-function Spec({ label, value }) {
+const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+function Spec({ label, value, estimated }) {
   return (
     <div className="card-cozy p-3">
       <p className="font-vt323 text-[14px] uppercase tracking-wider text-primary">{label}</p>
-      <p className="mt-1 font-fredoka text-sm font-semibold text-foreground">{value}</p>
+      <p className="mt-1 font-fredoka text-sm font-semibold text-foreground">
+        {value}
+        {estimated && <span data-testid={`spec-estimated-${slug(label)}`} className="ml-1.5 font-nunito text-[11px] font-normal text-muted-foreground">estimated</span>}
+      </p>
     </div>
   );
 }
@@ -113,7 +118,7 @@ export default function EncyclopediaDetailPage() {
           {entry.specs?.length > 0 && (
             <div data-testid="encyclopedia-specs" className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
               {entry.specs.map((s) => (
-                <Spec key={s.label} label={s.label} value={s.value} />
+                <Spec key={s.label} label={s.label} value={s.value} estimated={s.estimated === true} />
               ))}
             </div>
           )}

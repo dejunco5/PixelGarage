@@ -30,7 +30,7 @@ def demo_client():
     """Overrides conftest's (empty, function-scoped) demo_client with a
     module-scoped one seeded with two collected+sprited records — one owned,
     one not — so the toggle/list tests below have something to operate on."""
-    email = f"ownedtest_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"ownedtest_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST Owned")
     s = login_session(email)
     seed_car_record(s.user_id, make="Porsche", model="911", owned=True)

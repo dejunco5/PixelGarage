@@ -1,4 +1,4 @@
-from conftest import *
+from conftest import make_vehicle, mk_event, mk_photo, mk_route, plant, state, tsuser
 def _setup(a, b):
     rid, eid = mk_route(a.user_id), mk_event(a.user_id); pid = mk_photo(eid, b.user_id)
     mine = [plant("route", rid, b.user_id), plant("event", eid, b.user_id), plant("event_photo", pid, b.user_id)]

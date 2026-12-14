@@ -77,9 +77,6 @@ async def _build(job_id: str, user: dict):
                     await run_io(z.writestr, zipfile.ZipInfo(name, date_time=_now().timetuple()[:6]), img[0])
                     files[label] = name
             meta["files"] = files
-            if s.get("legacy_note"):
-                ln = await db.vehicle_private_notes.find_one({"record_id": sid, "user_id": uid}, {"_id": 0, "notes": 1})
-                meta["private_notes"] = (ln or {}).get("notes")
             scans.append(meta)
             if count % HEARTBEAT_EVERY == 0:
                 await db.data_exports.update_one({"id": job_id}, {"$set": {"heartbeat_at": _now()}})

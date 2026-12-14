@@ -59,7 +59,7 @@ class TestFrameEntitlement:
             f"{BASE_URL}/api/profile", json={"avatar_frame": "owner"}, timeout=20
         )
         assert r.status_code == 400, r.text
-        assert "unlock" in r.json().get("detail", "").lower() or "haven" in r.json().get("detail", "").lower()
+        assert "unlock" in str(r.json().get("detail", "")).lower() or "haven" in str(r.json().get("detail", "")).lower()
 
     def test_member_cannot_equip_admin_frame(self, member_session):
         r = member_session.put(

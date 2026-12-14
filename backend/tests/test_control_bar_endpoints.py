@@ -14,7 +14,7 @@ def session():
     # Self-seeded throwaway account — the old demo@pixelgarage.app account was
     # permanently removed. These tests only assert 200/shape, not specific
     # pre-existing content, so a bare fresh account is sufficient.
-    email = f"controlbar_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"controlbar_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST Control Bar")
     s = login_session(email)
     yield s

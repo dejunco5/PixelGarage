@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { X, Loader2, BookOpen, PenLine, Globe, Flag, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert, Wand2 } from "lucide-react";
 import { toast } from "sonner";
@@ -38,8 +38,11 @@ import RenderSheet from "@/components/RenderSheet";
 import useFlipClass from "@/lib/useFlipClass";
 import { openDialog } from "@/lib/openDialog";
 import useBackClose from "@/hooks/useBackClose";
+import useFocusTrap from "@/hooks/useFocusTrap";
 
-function Spec({ label, value, testid, Icon, accent }) {
+const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+function Spec({ label, value, testid, Icon, accent, estimated }) {
   return (
     <div
       data-testid={testid}
@@ -47,13 +50,22 @@ function Spec({ label, value, testid, Icon, accent }) {
     >
       {Icon && <Icon data-testid={testid ? `${testid}-icon` : undefined} className="absolute right-3 top-3 h-4 w-4 text-primary/90" />}
       <p className="font-vt323 text-[14px] uppercase tracking-wider text-primary">{label}</p>
-      <p className="mt-1 font-fredoka text-sm font-semibold text-foreground">{value}</p>
+      <p className="mt-1 font-fredoka text-sm font-semibold text-foreground">
+        {value}
+        {estimated && <span data-testid={`spec-estimated-${slug(label)}`} className="ml-1.5 font-nunito text-[11px] font-normal text-muted-foreground">estimated</span>}
+      </p>
     </div>
   );
 }
 
+// Spec lookups give up after this long and offer "Try again".
+const SPECS_DEADLINE_MS = 30000;
+
 export default function VehicleInfoOverlay({ records, startId, originRect = null, spotlight = {}, focusComments = false, onClose: closeNow, onNotesSaved, onOwnedSaved, onTraitsSaved, onSpriteSaved, onRecordScanned, onDelete }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  // "Back" from a route opened here lands on the page this was opened from (feed / Discover / Garage).
+  const backTarget = `${location.pathname}${location.search}`;
   const { user, logout } = useAuth();
   const { fireThemeEvent } = useSettings();
   const confirm = useConfirm();
@@ -65,6 +77,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
   const [asDrawer] = useState(() => window.matchMedia("(max-width: 767px)").matches);
   const { ref: motionRef, close: onClose } = useOverlayMotion(asDrawer ? null : originRect, closeNow);
   useBackClose(true, onClose);
+  useFocusTrap(motionRef);
 
   // Reading a vehicle's info/specs is a signal toward the "Blueprint" secret theme.
   useEffect(() => {
@@ -147,11 +160,6 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
   const [noteText, setNoteText] = useState(item?.notes || "");
   const [savingNote, setSavingNote] = useState(false);
   const [noteErr, setNoteErr] = useState("");
-  // Notes written while they were owner-only stay private until the owner saves them again.
-  const [legacyNote, setLegacyNote] = useState(false);
-  // "idle" | "loading" | "failed": the editor stays read-only until the earlier note is shown.
-  const [legacyState, setLegacyState] = useState("idle");
-  const [legacyRetry, setLegacyRetry] = useState(0);
   const [savingOwned, setSavingOwned] = useState(false);
   const [savingVis, setSavingVis] = useState(false);
   const [traitDraft, setTraitDraft] = useState(item?.traits || []);
@@ -166,22 +174,6 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
     setNoteText(item?.notes || "");
     setTraitDraft(item?.traits || []);
   }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    setLegacyNote(false);
-    setLegacyState("idle");
-    if (!canEdit || !item?.legacy_note || item.notes) return undefined;
-    let cancelled = false;
-    setLegacyState("loading");
-    api.get(`/garage/${item.id}/legacy-note`).then(({ data }) => {
-      if (cancelled) return;
-      setLegacyState("idle");
-      if (!data.notes) return;
-      setLegacyNote(true);
-      setNoteText(data.notes);
-    }).catch(() => !cancelled && setLegacyState("failed"));
-    return () => { cancelled = true; };
-  }, [item?.id, item?.legacy_note, canEdit, legacyRetry]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Fetch (and cache) AI vehicle info for the current make/model/year.
   useEffect(() => {
@@ -206,7 +198,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
         trim: item.trim || "",
         generation: item.generation || "",
         year_range: item.year_range || "",
-      })
+      }, { timeout: SPECS_DEADLINE_MS })
       .then(({ data }) => {
         if (cancelled) return;
         if (!data?.safety_blocked && !data?.load_failed) cache.current[key] = data;
@@ -308,16 +300,13 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
     (s) => !["body style", "body type", "bodystyle"].includes(String(s?.label || "").trim().toLowerCase())
   );
 
-  const noteLocked = legacyState !== "idle";
-  const noteDirty = legacyNote || noteText.trim() !== (item.notes || "").trim();
+  const noteDirty = noteText.trim() !== (item.notes || "").trim();
   const saveNote = async () => {
-    if (noteLocked) return;
     setSavingNote(true);
     setNoteErr("");
     try {
       const { data } = await api.put(`/garage/${item.id}/notes`, { notes: noteText });
       onNotesSaved?.(item.id, data.notes);
-      setLegacyNote(false);
       toast.success("Notes saved");
     } catch (e) {
       const m = moderationReject(e);
@@ -380,6 +369,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
       data-testid="vehicle-info-overlay"
       role="dialog"
       aria-modal="true"
+      tabIndex={-1}
       aria-label={`${item.make || ""} ${item.model || ""} details`.trim()}
       data-no-ptr
       className={asDrawer
@@ -592,7 +582,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
             >
               {bodyType && <Spec testid="info-body-style" label="Body Style" value={bodyType} Icon={Camera} accent />}
               {filteredSpecs.map((s) => (
-                <Spec key={s.label} label={s.label} value={s.value} />
+                <Spec key={s.label} label={s.label} value={s.value} estimated={s.estimated === true} />
               ))}
             </div>
           )}
@@ -638,7 +628,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
           )}
           {info?.load_failed && (
             <div data-testid="info-load-failed" className={`card-cozy flex flex-col gap-3 border-l-4 border-primary/60 p-4 ${bodyType ? "mt-4" : ""}`}>
-              <p className="font-nunito text-sm leading-relaxed text-foreground">Couldn't load this vehicle's specs and Garage Lore just now.</p>
+              <p className="font-nunito text-sm leading-relaxed text-foreground">Couldn&apos;t load specs.</p>
               <button data-testid="info-load-retry" onClick={() => setInfoRetry((n) => n + 1)} className="btn-ghost-cozy self-start px-4 py-2 text-xs">Try again</button>
             </div>
           )}
@@ -744,7 +734,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
                   data-testid={`vehicle-route-${r.id}`}
                   onClick={() => {
                     closeNow();
-                    openRoute(r.id, { from: "/garage?tab=routes" });
+                    openRoute(r.id, { from: backTarget });
                   }}
                   className="flex items-center justify-between gap-3 rounded-xl border-2 border-border bg-card px-4 py-3 text-left transition-transform hover:-translate-y-0.5"
                 >
@@ -798,21 +788,9 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
             >
               <Globe className="h-3 w-3" /> Public unless this vehicle is set to Private
             </div>
-            {legacyState === "failed" && (
-              <div data-testid="info-notes-legacy-error" className="card-cozy mb-3 flex flex-col gap-3 border-l-4 border-primary/60 p-4">
-                <p className="font-nunito text-sm leading-relaxed text-foreground">Couldn&apos;t load your earlier note.</p>
-                <button type="button" data-testid="info-notes-legacy-retry" onClick={() => setLegacyRetry((n) => n + 1)} className="btn-ghost-cozy self-start px-4 py-2 text-xs">Try again</button>
-              </div>
-            )}
-            {legacyNote && (
-              <p data-testid="info-notes-legacy" className="mb-3 font-nunito text-xs text-muted-foreground">
-                You wrote this note when notes were only visible to you, so it stays hidden until you save it.
-              </p>
-            )}
             <textarea
               data-testid="info-notes-input"
               value={noteText}
-              readOnly={noteLocked}
               onChange={(e) => { setNoteText(e.target.value); setNoteErr(""); }}
               maxLength={1000}
               rows={4}
@@ -827,7 +805,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
               <button
                 data-testid="info-notes-save"
                 onClick={saveNote}
-                disabled={!noteDirty || savingNote || noteLocked}
+                disabled={!noteDirty || savingNote}
                 className="btn-primary-cozy flex items-center gap-2 px-5 py-2.5 disabled:opacity-50"
               >
                 {savingNote && <Loader2 className="h-4 w-4 animate-spin" />} Save notes

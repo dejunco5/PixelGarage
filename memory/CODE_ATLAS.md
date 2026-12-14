@@ -182,7 +182,7 @@ App (guests get a read-only demo session): `/home`, `/capture` (`/scan`), `/gara
 | Visibility (Public / Private; Private = hidden from listings, link still works) | `core/feeds.py` `known_filter(listed=)` / `route_filter(listed=)` + `HIDDEN_VISIBILITY`; vehicles `PUT /api/garage/{id}/visibility`, Garage filter `vis` + `/api/garage/visibility-counts`; events `visibility` in `routes/events.py`; Private profile umbrella = `owner_private` on records/routes (set in `routes/profile.py` settings, collect, route save; startup backfill); routes hide a Private attached vehicle via `vehicle_private` (`routes/trips.py` `_hide_private_vehicle`); UI `components/VisibilityPicker.jsx` |
 | Scan result corrections + Collect | `ResultView.jsx` edit form (type, toy/fictional toggles) → `PATCH /api/garage/{id}/details` or collect body; label change re-rates rarity via `services/ai.py` `rate_rarity` (`routes/garage.py` `_type_and_kind_edits`/`_rerate`, member's Gemini key; failure clears + `rarity_rerate_failed`); `components/CollectConfirmDialog.jsx` (details lock in on Collect) |
 | Card layout (unified) | Community `components/FeedCard.jsx` (no flip; title, `TypeLine`, pills, `CardCredit` + `CommentCount` + `ReactionBar` footer; tap opens the info page), Garage `components/Gallery.jsx` (same front, tap opens overlay), `RouteCard.jsx`, `EventCard.jsx`; shared `components/CardCredit.jsx`; art style shows in `MediaPopout.jsx` |
-| Vehicle info page (Garage + Community, single vehicle) | `components/VehicleInfoOverlay.jsx` + `hooks/useOverlayMotion.js` (zoom from tapped card; phone = bottom drawer). `isOwner`/`canEdit` decide owner controls vs read-only visitor view (credit, Report, admin delete). Sections: image (tap → `MediaPopout` full size) → title/year → blurb/summary/specs → Garage Lore → traits → routes (`/routes/for-vehicle`: visitors see owner's public routes) → Notes (follow vehicle visibility, moderated; legacy owner-only note via `GET /garage/{id}/legacy-note`) → hearts + `CommentsSection` (`info-comments`, scrolls into view on `?focus=&comments=1`) → owner controls. Back button: `hooks/useBackClose.js` — each open layer (info page, MediaPopout, ReportDialog, RenderSheet) pushes one history entry (`history.state.backLayer` depth); Back closes only the top layer, closing another way pops the entry. Routes / legacy-note load failures show "Try again" (`vehicle-routes-error`, `info-notes-legacy-error`; editor read-only until the note loads). Community entry: `components/CommunityVehicleInfo.jsx` (FeedCard, CommunityPanel spotlights; keeps owner edits on the card via `onChange`). Render: `components/RenderSheet.jsx` (draft mode; endpoints in `lib/spriteUrls.js`) |
+| Vehicle info page (Garage + Community, single vehicle) | `components/VehicleInfoOverlay.jsx` + `hooks/useOverlayMotion.js` (zoom from tapped card; phone = bottom drawer). `isOwner`/`canEdit` decide owner controls vs read-only visitor view (credit, Report, admin delete). Sections: image (tap → `MediaPopout` full size) → title/year → blurb/summary/specs → Garage Lore → traits → routes (`/routes/for-vehicle`: visitors see owner's public routes; index `routes_owner_vehicle_driven`) → Notes (follow vehicle visibility, moderated; editable at once) → hearts + `CommentsSection` (`info-comments`, scrolls into view on `?focus=&comments=1`) → owner controls. Back button: `hooks/useBackClose.js` — each open layer (info page, MediaPopout, ReportDialog, RenderSheet) pushes one history entry (`history.state.backLayer` depth); Back closes only the top layer, closing another way pops the entry. Load failures show "Try again": routes (`vehicle-routes-error`), specs (`info-load-failed`, "Couldn't load specs.", 30s deadline `SPECS_DEADLINE_MS`; backend Gemini call capped by `VEHICLE_INFO_TIMEOUT_S` in `services/ai.py` via `generate_text(timeout=)`), spotlight vehicle (`spotlight-load-failed` in CommunityPanel). Specs marked `estimated: true` (AI estimate; entries without the flag = known) show a muted "estimated" label (`spec-estimated-*`) here and on `EncyclopediaDetailPage`. Signed-out visitors get cached specs/Lore (`POST /vehicle-info` uses `optional_user`, never generates for them; cache hits never count toward `enforce_ai_rate`, only real AI calls). Spotlight picks use a request token so only the latest choice opens. `?focus=<id>` opens the info page (`comments=1` also scrolls to comments); FeedPage mirrors its view into `?view=` so Back from a route returns to Discover. Routes opened here get `from` = the current page. Community entry: `components/CommunityVehicleInfo.jsx` (FeedCard, CommunityPanel spotlights; keeps owner edits on the card via `onChange`, incl. Render artwork for the owner's photo-only vehicle; an admin delete removes it from Rarest finds / Most loved). Render: `components/RenderSheet.jsx` (draft mode; endpoints in `lib/spriteUrls.js`) |
 
 ### 3.4 Testing
 
@@ -197,7 +197,8 @@ App (guests get a read-only demo session): `/home`, `/capture` (`/scan`), `/gara
 - Events: `cover_image` set via EventCoverInput → PUT/POST /events; backend `_store_cover(user, value, existing)`. Route list sync: window events `pg:route-deleted` / `pg:route-updated` handled in RoutesGrid.
 - Event photos: `routes/event_photos.py` (GET/POST /events/{id}/photos, DELETE /event-photos/{id}, `can_add_photos`, `purge_event_photos`), UI `components/EventPhotos.jsx` in EventDetail.
 - Comments: `routes/comments.py` (GET/POST /comments, PATCH/DELETE /comments/{id}, /heart, /pin, /comments/mention-suggestions, /users/{id}/block, /me/blocks, /admin/comments/recent, /community/activity), `services/comments.py` (resolve_target visibility, counts via reactions.attach; `purge_comments(target_type, ids)` cascade — comments, hearts, `comments:{type}:{id}` rollups, `mention:`/`host_update:` alerts, alerts linking to the deleted item, reports archived — called after vehicle delete (`routes/garage.py`), route delete (`routes/trips.py`), event delete (`routes/events.py`), photo delete + `purge_event_photos` (`routes/event_photos.py`), Reset data / account deletion (`routes/profile.py` `_reset_data`, `services/account_erasure.py` for the member's photos on others' events), admin member delete (`routes/admin.py`); `purge_orphan_comments` startup sweep over vehicle/route/event/event_photo). UI: `CommentsSection.jsx`, `CommentCount.jsx`, `CommunityActivity.jsx`, `BlockedMembers.jsx`, `pages/admin/RecentComments.jsx`.
-- Vehicle notes: `car_records.notes` is visible to whoever can see the vehicle. Notes written before 2026-12-14 were moved once (`server.py` `_move_private_vehicle_notes`, marker `app_meta` `vehicle_notes_public_v1`) to `vehicle_private_notes` {record_id, user_id, notes} with `car_records.legacy_note=true`; cleared on note save, vehicle delete, Reset data and account erasure; included in data export as `private_notes`.
+- Vehicle notes: `car_records.notes` only, visible to whoever can see the vehicle. The old owner-only note store was removed 2026-12-14 (fresh databases); startup drops an empty `vehicle_private_notes` collection (`server.py` `_drop_private_vehicle_notes`, leaves it if not empty).
+- Vehicle delete (`DELETE /garage/{id}`, owner or admin) recomputes XP/badges for the vehicle's owner, never the admin. `GET /garage` items carry `has_encyclopedia`.
 - `GET /api/garage` attaches `reactions`, `my_reaction`, `comment_count` (CarRecord fields) so the owner's info page shows the heart total.
 
 ---
@@ -217,8 +218,7 @@ Indexes are declared in `server.py` startup (and a few route files' `ensure_inde
 `support_rate_events`, `forgot_pw_rate_events`, `resend_verify_rate_events`,
 `ops_events`, `integration_health_state`, `dep_vuln_seen`, `dep_report_state`,
 `launch_checklist` (unused since 2026-12-12), `spotlight_state`, `whats_new`, `app_meta`,
-`comments`, `comment_hearts`, `user_blocks`, `event_photos`, `event_photo_hearts`,
-`vehicle_private_notes`.
+`comments`, `comment_hearts`, `user_blocks`, `event_photos`, `event_photo_hearts`.
 
 Notable fields: `car_records.spot_sort_at` (spotted_at else created_at; set by CarRecord validator, backfilled at startup; drives the Newest/Oldest spotted sorts), `car_records.art_style`, `sprite_image`, `sprite_prev`/`art_style_prev`
 (during a redraw), 2dsphere `geo` + text index; `users.avatar_frame`,
@@ -231,9 +231,11 @@ Notable fields: `car_records.spot_sort_at` (spotted_at else created_at; set by C
 | Area | Preview | Production |
 |---|---|---|
 | Address | Emergent preview host (`APP_URL` runtime env) | https://artgarage.app (www → apex) |
-| Database | Emergent preview MongoDB | Owner's Atlas, `DB_NAME=ArtGarage` |
-| R2 prefix | `pixelgarage-preview/` | `pixelgarage/` |
-| Redis | same Upstash, keys namespaced per environment | same |
+| Publishing | Emergent preview of this workspace | Published from this workspace (2026-12-14) |
+| Database | Emergent preview MongoDB | Owner's Atlas, `DB_NAME=ArtGarage` (fresh 2026-12-14) |
+| Security keys | own preview values | own production values (README §5b to rotate) |
+| R2 / Resend / OpenAI | shared credentials; R2 folder `pixelgarage-preview/` | shared; R2 folder `pixelgarage/` |
+| Redis | same Upstash, keys prefixed per environment (`core/cache.py` `_NS`) | same |
 | CSRF cookie | Secure; SameSite=None; Partitioned + header echo | SameSite=Lax, same-site |
 | CORS | `CORS_ORIGINS` + runtime `APP_URL` only | `CORS_ORIGINS` (apex + www) |
 
@@ -241,6 +243,8 @@ Notable fields: `car_records.spot_sort_at` (spotted_at else created_at; set by C
 
 ## 6. Cross-cutting rules worth knowing before editing
 
+- Keyboard: modal layers use `hooks/useFocusTrap.js` (focus in, Tab trap, focus back to the opener; yields to pop-ups stacked on top); custom pop-ups must carry `role="dialog"` + `data-state="open"` so `lib/openDialog.js` Escape layering sees them (ReportDialog does). Hold-to-confirm (ConfirmContext) also works by holding Space/Enter.
+- Caches: `core/cache.py` `cached()` (TTL) and `cached_swr()` (stale-while-revalidate: Community stats + leaderboard rows refresh in the background after 60s).
 - Layer order (z-index): info overlay 2000, render screen 2300, shadcn dialogs/drawers 2600, popovers/menus/selects 2700, confirm dialog 3000. New full-screen layers must sit below 2600 or pop-ups opened from them hide behind. Escape handlers on custom overlays must check `lib/openDialog.js` first.
 - Guest writes are blocked in `demo_readonly` middleware; only `_GUEST_WRITE_ALLOW` bypasses it.
 - CSRF double-submit applies to cookie-authenticated requests.

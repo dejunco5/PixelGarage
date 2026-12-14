@@ -86,19 +86,23 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
   const [preview, setPreview] = useState(null);
   const [previewSpotlight, setPreviewSpotlight] = useState(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewFailed, setPreviewFailed] = useState(null); // id whose record failed to load
 
-  // Open a spotlight vehicle's info page (shown once its record loads).
+  // Open a spotlight vehicle's info page (shown once its record loads). Only the latest pick wins.
+  const previewReq = useRef(0);
   const openVehicle = (id) => {
+    const token = ++previewReq.current;
     setPreview(null);
     setPreviewSpotlight(null);
+    setPreviewFailed(null);
     setPreviewOpen(true);
     api
       .get(`/public/scan/${id}`)
-      .then(({ data }) => setPreview(data))
-      .catch(() => setPreviewOpen(false));
+      .then(({ data }) => token === previewReq.current && setPreview(data))
+      .catch(() => token === previewReq.current && setPreviewFailed(id));
     api
       .get(`/community/spotlight-flags?ids=${id}`)
-      .then(({ data }) => setPreviewSpotlight(data[id] || null))
+      .then(({ data }) => token === previewReq.current && setPreviewSpotlight(data[id] || null))
       .catch(() => {});
   };
 
@@ -659,8 +663,25 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
           item={preview}
           spotlight={previewSpotlight}
           onClose={() => setPreviewOpen(false)}
-          onDeleted={() => setPreviewOpen(false)}
+          onDeleted={(id) => {
+            setPreviewOpen(false);
+            setRarest((list) => list.filter((r) => r.id !== id));
+            setTopHearts((list) => list.filter((t) => t.kind === "route" || t.id !== id));
+          }}
         />
+      )}
+      {previewOpen && previewFailed && (
+        <div
+          data-testid="spotlight-load-failed"
+          role="alertdialog"
+          className="card-cozy fixed inset-x-4 bottom-24 z-[2000] mx-auto flex max-w-sm md:bottom-6 flex-col gap-3 border-l-4 border-primary/60 p-4 shadow-xl"
+        >
+          <p className="font-nunito text-sm leading-relaxed text-foreground">Couldn&apos;t load this vehicle.</p>
+          <div className="flex gap-2">
+            <button type="button" data-testid="spotlight-load-retry" onClick={() => openVehicle(previewFailed)} className="btn-ghost-cozy px-4 py-2 text-xs">Try again</button>
+            <button type="button" data-testid="spotlight-load-close" onClick={() => setPreviewOpen(false)} className="btn-ghost-cozy px-4 py-2 text-xs">Close</button>
+          </div>
+        </div>
       )}
     </section>
   );

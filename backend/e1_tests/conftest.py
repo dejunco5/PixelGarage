@@ -81,3 +81,16 @@ def state(cids):
         "alerts": mdb.notifications.count_documents({"id": {"$in": [c+s for c in cids for s in ("-men", "-hu", "-roll")]}}),
         "open_reports": mdb.content_reports.count_documents({"target_id": {"$in": cids}, "archived": {"$ne": True}}),
         "archived_reports": mdb.content_reports.count_documents({"target_id": {"$in": cids}, "archived": True})}
+
+# ---- phase 3: full-shape vehicle cloned from a seed's field layout (seed row itself untouched) ----
+def make_full_vehicle(slug, owner, **extra):
+    src = mdb.car_records.find_one({"qa_seed": True, "model": "Model 0"}, {"_id": 0}) or {
+        "make": "Tscheck", "model": "", "year": "2020", "color": "Red", "vehicle_type": "car",
+        "original_image": "", "sprite_url": None, "scanned": True, "visibility": "public",
+        "confidence": "high", "rarity_tier": "common"}
+    vid = f"tscheck-{slug}-{uuid.uuid4().hex[:8]}"
+    doc = {**src, "id": vid, "user_id": owner, "model": f"tscheck {slug}", "notes": "", "created_at": now(),
+           "spot_sort_at": now(), "reactions": {}, **extra}
+    doc.pop("qa_seed", None); doc.pop("share_id", None)
+    mdb.car_records.insert_one(doc)
+    return vid

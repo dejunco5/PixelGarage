@@ -44,7 +44,7 @@ def seeded_user():
     """Insert a bare user document directly in mongo, yield its user_id, then
     clean up. Avoids hitting the public /register rate limit (REGISTER_MAX_PER_IP)."""
     uid = f"TEST_iter135_{uuid.uuid4().hex[:10]}"
-    email = f"iter135_{uid}@pixelgarage.io"
+    email = f"iter135_{uid}@example.com"
 
     async def _setup():
         c = AsyncIOMotorClient(MONGO_URL)

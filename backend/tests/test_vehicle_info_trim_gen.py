@@ -1,3 +1,4 @@
+import uuid
 """Iteration 80 — /api/vehicle-info trim & generation aware caching.
 
 Validates:
@@ -11,8 +12,6 @@ Validates:
 
 These tests hit live Gemini (small number of calls) so are kept minimal.
 """
-import time
-import pytest
 
 
 def _post_info(client, base_url, **payload):
@@ -98,10 +97,13 @@ class TestVehicleInfoTrimGen:
             "different generation/year_range must be a fresh cache entry"
         )
 
-    def test_requires_authentication(self, api, base_url):
+    def test_signed_out_never_generates(self, api, base_url):
+        # Signed-out visitors read cached entries only (2026-12-14); an uncached
+        # vehicle returns the locked shape, never an AI call.
         r = api.post(
             f"{base_url}/api/vehicle-info",
-            json={"make": "Ford", "model": "Mustang", "year": "2016"},
+            json={"make": "Ford", "model": f"Uncached{uuid.uuid4().hex[:6]}", "year": "2016"},
             timeout=30,
         )
-        assert r.status_code in (401, 403), f"expected auth-required, got {r.status_code}"
+        assert r.status_code == 200, r.text
+        assert r.json().get("guest_locked") is True and r.json()["specs"] == []

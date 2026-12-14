@@ -99,10 +99,10 @@ class CarRecord(BaseModel):
     collected: bool = False  # only collected scans appear in garage/feed/map
     owned: bool = False  # user marks vehicles they personally own
     notes: Optional[str] = None  # owner notes; visible to whoever can see the vehicle
-    legacy_note: bool = False  # an older owner-only note waits in vehicle_private_notes
     reactions: Optional[dict] = None
     my_reaction: Optional[str] = None
     comment_count: Optional[int] = None
+    has_encyclopedia: Optional[bool] = None
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
     # User-chosen "spotted" date/time (from photo metadata or manual entry). Used
     # for display and the "spotted" sorts. None = use created_at.

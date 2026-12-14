@@ -38,7 +38,7 @@ def mongo():
 
 @pytest.fixture()
 def fresh_user():
-    email = f"test_byok_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"test_byok_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST BYOK")
     s = login_session(email)
     yield s, s.user_id, email

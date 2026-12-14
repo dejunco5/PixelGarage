@@ -48,7 +48,7 @@ def _tiny_png_b64(w=32, h=32) -> str:
 def _new_session(name="TEST Security"):
     """Self-seeded throwaway account — the old demo@pixelgarage.app account
     was permanently removed. Returns (session, email)."""
-    email = f"sechardening_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"sechardening_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name=name)
     s = login_session(email)
     return s, email
@@ -226,7 +226,7 @@ class TestAdminRegexEscape:
 class TestLoginLockoutXFF:
     def setup_method(self):
         _clear_lockout()
-        self.email = f"sechardening_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+        self.email = f"sechardening_{uuid.uuid4().hex[:10]}@example.com"
         register_and_verify(self.email, name="TEST Lockout XFF")
 
     def teardown_method(self):

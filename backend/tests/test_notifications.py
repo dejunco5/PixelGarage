@@ -63,7 +63,7 @@ def _make_10km_route():
         "points": [{"lat": 40.0 + i * 0.02, "lng": -73.0 + i * 0.02} for i in range(20)],
         "duration_sec": 900,
         "source": "manual",
-        "visibility": "unlisted",
+        "visibility": "private",
         "tags": [],
     }
 

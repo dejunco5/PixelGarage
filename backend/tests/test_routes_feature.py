@@ -33,7 +33,6 @@ class TestRegression:
         me = r.json()
         assert me["email"] == demo_client.email
         assert "user_id" in me
-        assert "is_pro" in me
         assert "scans_used" in me
 
     def test_garage_list(self, demo_client):
@@ -98,7 +97,7 @@ class TestRoutesCreate:
             "description": "Automated pytest route",
             "points": sample_points,
             "source": "manual",
-            "visibility": "unlisted",
+            "visibility": "private",
             "duration_sec": 1234,
         }
         r = demo_client.post(f"{base_url}/api/routes", json=payload)
@@ -106,7 +105,7 @@ class TestRoutesCreate:
         data = r.json()
         assert "id" in data
         assert data["name"] == "TEST_route_ok"
-        assert data["visibility"] == "unlisted"
+        assert data["visibility"] == "private"
         assert data["source"] == "manual"
         assert data["distance_km"] > 0
         assert data["duration_sec"] == 1234
@@ -125,7 +124,7 @@ class TestRoutesCreate:
                 "name": "TEST_bogus_vehicle",
                 "points": sample_points,
                 "vehicle_id": "does-not-exist-" + uuid.uuid4().hex,
-                "visibility": "unlisted",
+                "visibility": "private",
                 "source": "live",
             },
         )
@@ -145,7 +144,7 @@ class TestRoutesCreate:
                 "name": "TEST_with_vehicle",
                 "points": sample_points,
                 "vehicle_id": v["id"],
-                "visibility": "unlisted",
+                "visibility": "private",
                 "source": "manual",
             },
         )
@@ -164,7 +163,7 @@ class TestRoutesListing:
         # Demo user creates a route
         cr = demo_client.post(
             f"{base_url}/api/routes",
-            json={"name": "TEST_scope", "points": sample_points, "visibility": "unlisted"},
+            json={"name": "TEST_scope", "points": sample_points, "visibility": "private"},
         )
         assert cr.status_code == 200
         rid = cr.json()["id"]
@@ -193,7 +192,7 @@ class TestRoutesListing:
         ).json()
         unl = demo_client.post(
             f"{base_url}/api/routes",
-            json={"name": "TEST_feed_unl", "points": sample_points, "visibility": "unlisted"},
+            json={"name": "TEST_feed_unl", "points": sample_points, "visibility": "private"},
         ).json()
         try:
             r = demo_client.get(f"{base_url}/api/routes/feed")
@@ -213,7 +212,7 @@ class TestRouteDetail:
     def test_get_route_by_id_any_authed_user(self, demo_client, fresh_user_client, base_url, sample_points):
         cr = demo_client.post(
             f"{base_url}/api/routes",
-            json={"name": "TEST_detail_unlisted", "points": sample_points, "visibility": "unlisted"},
+            json={"name": "TEST_detail_unlisted", "points": sample_points, "visibility": "private"},
         ).json()
         try:
             # Owner can read
@@ -239,7 +238,7 @@ class TestRouteDelete:
     def test_delete_owner_only(self, demo_client, fresh_user_client, base_url, sample_points):
         cr = demo_client.post(
             f"{base_url}/api/routes",
-            json={"name": "TEST_delete", "points": sample_points, "visibility": "unlisted"},
+            json={"name": "TEST_delete", "points": sample_points, "visibility": "private"},
         ).json()
         rid = cr["id"]
 

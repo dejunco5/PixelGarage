@@ -31,7 +31,8 @@ export default function CommunityVehicleInfo({ item, spotlight, originRect, focu
       focusComments={focusComments}
       onClose={onClose}
       onDelete={remove}
-      onNotesSaved={(id, notes) => merge({ notes, legacy_note: false })}
+      onNotesSaved={(id, notes) => merge({ notes })}
+      onSpriteSaved={(id, sprite_image, art_style) => merge({ sprite_image, sprite_status: "ok", ...(art_style ? { art_style } : {}) })}
       onTraitsSaved={(id, traits) => merge({ traits })}
       onOwnedSaved={(id, owned) => merge({ owned })}
       onRecordScanned={(r) => merge(r)}

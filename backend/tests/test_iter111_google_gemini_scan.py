@@ -29,7 +29,7 @@ FALLBACK_URL = "https://images.pexels.com/photos/1149137/pexels-photo-1149137.jp
 
 @pytest.fixture(scope="module")
 def session():
-    email = f"qa_gemini_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"qa_gemini_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="QA Gemini Scan")
     s = login_session(email)
     s.email = email  # type: ignore[attr-defined]

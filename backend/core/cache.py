@@ -117,6 +117,39 @@ async def _fill(key, ttl, factory, r):
     return value
 
 
+_swr_tasks: set = set()
+
+
+async def cached_swr(key: str, ttl: float, factory, keep: float = None):
+    """Stale-while-revalidate: entries older than `ttl` are still served while one
+    background task recomputes them (kept up to `keep`, default 10x ttl). Only a
+    cold miss waits for `factory()`."""
+    keep = keep or ttl * 10
+    entry = await cache_get(key)
+    if isinstance(entry, dict) and "swr_at" in entry:
+        if time.time() - entry["swr_at"] > ttl and key not in _swr_tasks:
+            _swr_tasks.add(key)
+            task = asyncio.create_task(_swr_refresh(key, keep, factory))
+            task.add_done_callback(lambda _t: _swr_tasks.discard(key))
+        return entry["value"]
+    lock = _locks.setdefault("swr:" + key, asyncio.Lock())
+    async with lock:
+        entry = await cache_get(key)
+        if isinstance(entry, dict) and "swr_at" in entry:
+            return entry["value"]
+        return await _swr_refresh(key, keep, factory)
+
+
+async def _swr_refresh(key, keep, factory):
+    try:
+        value = await factory()
+    except Exception as e:
+        logger.warning(f"cache refresh failed ({key}): {e}")
+        raise
+    await cache_set(key, keep, {"swr_at": time.time(), "value": value})
+    return value
+
+
 def invalidate(prefix: str = ""):
     """Clear in-process entries by prefix (Redis entries expire via TTL)."""
     for k in [k for k in _store if k.startswith(prefix)]:

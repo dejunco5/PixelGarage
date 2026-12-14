@@ -48,7 +48,7 @@ def _fake_generate_text(prompt: str, system: str, json_mode: bool) -> str:
         return json.dumps({
             "specs": [
                 {"label": "Horsepower", "value": "158 hp"},
-                {"label": "Top speed", "value": "125 mph"},
+                {"label": "Top speed", "value": "125 mph", "estimated": True},
                 {"label": "0-60 mph", "value": "8.2 s"},
                 {"label": "Engine", "value": "2.0L I4"},
                 {"label": "Price (MSRP range)", "value": "$22,000-$28,000"},
@@ -106,9 +106,9 @@ def _google_contents(prompt: str, images: Optional[List[Image]]):
 async def generate_text(*, model_google: str, system: str, prompt: str,
                         images: Optional[List[Image]] = None,
                         temperature: Optional[float] = None, json_mode: bool = False,
-                        api_key: Optional[str] = None) -> str:
+                        api_key: Optional[str] = None, timeout: Optional[float] = None) -> str:
     """Text (or text+image) generation on the caller's own (BYOK) Gemini key.
-    Returns the model's text output."""
+    Returns the model's text output. `timeout` (seconds) bounds the outbound call."""
     if FAKE_AI:
         return _fake_generate_text(prompt, system, json_mode)
     from google.genai import types
@@ -119,6 +119,8 @@ async def generate_text(*, model_google: str, system: str, prompt: str,
         cfg["temperature"] = temperature
     if json_mode:
         cfg["response_mime_type"] = "application/json"
+    if timeout:
+        cfg["http_options"] = types.HttpOptions(timeout=int(timeout * 1000))
     # Use the SYNC client in a thread rather than `.aio` (aiohttp): google-genai's
     # aiohttp async transport crashes on retry ("assert self._connector is not
     # None") with the installed aiohttp, which intermittently broke BYOK scans.
@@ -126,10 +128,11 @@ async def generate_text(*, model_google: str, system: str, prompt: str,
     client = _client_for(api_key)
     contents = _google_contents(prompt, images)
     config = types.GenerateContentConfig(**cfg)
-    resp = await asyncio.to_thread(
+    call = asyncio.to_thread(
         client.models.generate_content,
         model=model_google, contents=contents, config=config,
     )
+    resp = await (asyncio.wait_for(call, timeout + 2) if timeout else call)
     return resp.text or ""
 
 

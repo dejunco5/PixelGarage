@@ -33,7 +33,7 @@ def mongo():
 
 @pytest.fixture(scope="module")
 def demo_client():
-    email = f"followtest_a_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"followtest_a_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST Follow A")
     s = login_session(email)
     yield s
@@ -49,7 +49,7 @@ def demo_user_id(demo_client):
 def owner_client():
     # Standing in for the "owner" role in these tests — a throwaway account,
     # NOT the real bootstrap admin (see module docstring).
-    email = f"followtest_b_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"followtest_b_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST Follow B")
     s = login_session(email)
     yield s

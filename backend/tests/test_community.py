@@ -29,7 +29,7 @@ def demo_client():
     # Self-seeded: the global leaderboards/stats boards need at least one real
     # user with qualifying data to guarantee non-empty boards — a bare fresh
     # account (or an empty shared DB, depending on test ordering) can't.
-    email = f"communitytest_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"communitytest_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST Community")
     s = login_session(email)
     seed_car_record(s.user_id, make="Porsche", model="911")

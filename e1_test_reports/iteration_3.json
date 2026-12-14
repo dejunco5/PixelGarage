@@ -1,0 +1,37 @@
+{
+  "iteration": 3,
+  "phase": "3",
+  "passed": 13,
+  "failed": 0,
+  "retest_needed": false,
+  "bugs": [
+    {
+      "severity": "medium",
+      "title": "Viewing cached specs counts toward the AI rate cap, so signed-in members get 'Couldn't load specs.' after opening about 20 vehicles in 10 minutes",
+      "evidence": "POST /api/vehicle-info always calls enforce_ai_rate for signed-in users (routes/vehicle.py:55), even when the entry is already cached and no AI call happens. Normal browsing as member.test (about 20 info pages in about 5 min) hit the cap: POST /api/vehicle-info {make:'QA',model:'Model 4'} -> 429 'You're doing that a bit too fast'. The info page then showed 'Couldn't load specs.' for seeded cached entries. The IP cap is 40, so other users behind the same IP are affected too. Suggest skipping the rate charge on a cache hit.",
+      "criterion": "JRN-32 (side finding)"
+    }
+  ],
+  "action_items": [
+    {"type": "note", "severity": "low", "detail": "Old phase-1 check 'legacy-note-failure-retry' is obsolete now that JRN-10/11 are removed (spec deviation). It was not re-run. Delete or ignore it."},
+    {"type": "note", "severity": "low", "detail": "p3-admin-delete-removes-from-spotlights deletes a fixed fixture (tscheck-p3spot-a76ba2d1). To re-run it, plant a new tscheck vehicle with a sprite, rarity_score 99 and heart reactions, wait about 60s for the cache, then update the id."},
+    {"type": "note", "severity": "low", "detail": "Tester defect, already fixed: two tscheck vehicle rows I inserted without original_image made GET /api/garage return 500 (ResponseValidationError) for member.test for a few minutes. I deleted those rows by id and the garage returns 200 again. No seed data was changed."},
+    {"type": "note", "severity": "low", "detail": "The backend tests that restart the server (zz_*) reset connections for files running at the same moment when the whole suite runs together. Each file passes when run on its own. This is a test-ordering artifact, not an app bug."},
+    {"type": "note", "severity": "low", "detail": "Browser checks run against the preview URL (APP_URL), because localhost:3000 is blocked by CORS against the preview backend."}
+  ],
+  "checks": [
+    {"criterion": "JRN-26 legacy migration removed", "name": "test_tscheck_p3_legacy_note_removed.py", "lane": "backend", "status": "passed", "evidence": "No vehicle_private_notes collection, also checked after a backend restart. GET /garage/{id}/legacy-note -> 404. PUT /garage/{id}/notes -> 200. GET /garage/{id} notes=='tscheck p3 note'."},
+    {"criterion": "JRN-26 legacy migration removed", "name": "p3-notes-editable-and-persist", "lane": "browser", "status": "passed", "evidence": "Notes editor editable right away with no legacy error and no legacy-note request. Save PUT -> 200. Note still there after reload."},
+    {"criterion": "JRN-27/JRN-31 render from Community + Garage encyclopedia link", "name": "p3-render-from-community-and-garage-encyclopedia", "lane": "browser", "status": "passed", "evidence": "Own photo-only tscheck vehicle opened from Feed: Render artwork button shown and info-render-sheet opened (render not run, no Gemini key). Garage > QA Model 0: info-encyclopedia-btn opens the /encyclopedia model page for 'QA Model 0'."},
+    {"criterion": "JRN-28/JRN-30 focus link + route return", "name": "p3-focus-link-and-route-return", "lane": "browser", "status": "passed", "evidence": "/feed?focus=<id> opens the info page and Back closes it on /feed. A route opened from the info page, then its Back link, returns to /feed (Feed), /feed?view=discover (Discover) and /garage respectively. The vehicle info page is reopened on return and was closed before the next step."},
+    {"criterion": "JRN-28 mobile 390px", "name": "p3-mobile-focus-link-back", "lane": "browser", "status": "passed", "evidence": "At 390x844 the focus link opens the info page and Back closes it with feed cards visible."},
+    {"criterion": "JRN-29/JRN-35 signed-out specs + estimated labels", "name": "p3-signed-out-specs-estimated-labels", "lane": "browser", "status": "passed", "evidence": "Signed out, /feed?focus=QA Model 3: info-specs shows '2.0L I4', no guest lock, exactly 2 'estimated' labels (Top speed, Price), Garage Lore fact visible. Encyclopedia detail also shows 2 estimated labels; known facts have none."},
+    {"criterion": "JRN-32 specs failure retry", "name": "p3-specs-failure-retry", "lane": "browser", "status": "passed", "evidence": "Hung /api/vehicle-info: 'Couldn't load specs.' + 'Try again' after 30.1s; retry loaded the specs. Aborted request: error shown, retry loaded the specs. The first run with member.test hit a 429 rate limit (see bug); re-run as a tscheck user passed."},
+    {"criterion": "JRN-33 spotlight failure retry", "name": "p3-spotlight-failure-retry", "lane": "browser", "status": "passed", "evidence": "Aborted /api/public/scan/<Model5>: spotlight-load-failed shows 'Couldn't load this vehicle.' + Try again. Retry opens the info page for Model 5."},
+    {"criterion": "JRN-33 mobile 390px", "name": "p3-mobile-spotlight-failure-retry", "lane": "browser", "status": "passed", "evidence": "Same flow at 390x844 passed."},
+    {"criterion": "JRN-34 admin delete removes from spotlights", "name": "p3-admin-delete-removes-from-spotlights", "lane": "browser", "status": "passed", "evidence": "Planted tscheck vehicle shown in both Rarest finds and Most loved. Admin hold-to-confirm DELETE /api/garage/<id> -> 200. Both tiles disappeared without a refresh."},
+    {"criterion": "JRN-36 appeal failure honest", "name": "p3-appeal-failure-honest", "lane": "browser", "status": "passed", "evidence": "Notes rejection was mocked (400 field error). Appeal mocked to 500: error 'Couldn't send your review request' shown, button still enabled, no 'sent'. Appeal mocked to 200: 'Thanks — sent for review.' shown. 2 appeal calls; mocked, so no real appeal or email was created."},
+    {"criterion": "JRN-37 admin delete recomputes owner XP/badges", "name": "test_tscheck_p3_admin_delete_xp.py", "lane": "backend", "status": "passed", "evidence": "Admin DELETE /garage/{tscheck B vehicle} -> 200 {deleted:true}. B's planted xp 99999 was recomputed. Admin xp and badges unchanged. Non-admin DELETE of another user's vehicle -> 404 and the row is kept."},
+    {"criterion": "Regression: phase-1/2 Back-close + comment cleanup", "name": "feed-back-closes-info + test_tscheck_vehicle_delete_cascade.py", "lane": "browser", "status": "passed", "evidence": "One Back closes the Community info page with scroll kept (534->534). Vehicle delete cascade tests pass 3/3: comments, hearts and notifications purged."}
+  ]
+}

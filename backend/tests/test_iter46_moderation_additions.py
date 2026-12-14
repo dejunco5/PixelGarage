@@ -29,7 +29,7 @@ UNSAFE_VIOLENCE = "kill everyone bloody torture murder gore knife"
 # Module-scoped user + seeded car — reduces registration/IP-rate churn.
 @pytest.fixture(scope="module")
 def session():
-    email = f"iter46mod_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"iter46mod_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST Iter46")
     s = login_session(email)
     car = seed_car_record(s.user_id, collected=False)

@@ -37,7 +37,7 @@ def demo_client():
     # Self-seeded throwaway account — the old demo@pixelgarage.app account was
     # permanently removed. Module-scoped so seeded_located_scans below can
     # seed content directly for this same account.
-    email = f"feedmap_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"feedmap_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST Feed Map")
     s = login_session(email)
     yield s
@@ -171,7 +171,7 @@ class TestFeed:
     ):
         # Register+verify+login a brand-new user; their (empty) auth must
         # still see the seeded records => feed is global, not per-user.
-        email = f"feedviewer_{uuid.uuid4().hex[:8]}@pixelgarage.io"
+        email = f"feedviewer_{uuid.uuid4().hex[:8]}@example.com"
         register_and_verify(email, name="TEST FeedViewer")
         s = login_session(email)
         try:

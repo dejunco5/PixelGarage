@@ -34,7 +34,7 @@ CLEAN_TEXT = "A fun sunny drive along the coast with friends."
 
 @pytest.fixture(scope="module")
 def demo_session():
-    email = f"modtest_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"modtest_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST Moderation")
     s = login_session(email)
     seed_car_record(s.user_id, notes=None)
@@ -76,7 +76,7 @@ def _cleanup(demo_session, original_profile):
 def test_profile_bio_unsafe_rejected(demo_session):
     r = demo_session.put(f"{BASE_URL}/api/profile", json={"bio": UNSAFE_TEXTS[0]})
     assert r.status_code == 400, f"expected 400, got {r.status_code}: {r.text}"
-    assert "bio" in (r.json().get("detail", "").lower())
+    assert "bio" in (str(r.json().get("detail", "")).lower())
 
 
 def test_profile_bio_clean_accepted(demo_session):
@@ -95,14 +95,14 @@ def test_profile_bio_clean_accepted(demo_session):
 def test_profile_name_unsafe_rejected(demo_session):
     r = demo_session.put(f"{BASE_URL}/api/profile", json={"name": UNSAFE_TEXTS[0]})
     assert r.status_code == 400, f"expected 400, got {r.status_code}: {r.text}"
-    detail = r.json().get("detail", "").lower()
+    detail = str(r.json().get("detail", "")).lower()
     assert "display name" in detail or "name" in detail
 
 
 def test_profile_name_empty_rejected(demo_session):
     r = demo_session.put(f"{BASE_URL}/api/profile", json={"name": "   "})
     assert r.status_code == 400
-    assert "empty" in r.json().get("detail", "").lower()
+    assert "empty" in str(r.json().get("detail", "")).lower()
 
 
 def test_profile_name_clean_accepted(demo_session, original_profile):
@@ -135,7 +135,7 @@ def test_vehicle_notes_moderation(demo_session):
     r = demo_session.put(f"{BASE_URL}/api/garage/{rid}/notes",
                          json={"notes": UNSAFE_TEXTS[1]})
     assert r.status_code == 400, r.text
-    assert "note" in r.json().get("detail", "").lower()
+    assert "note" in str(r.json().get("detail", "")).lower()
 
     # Clean -> 200 and persists
     clean = f"TEST_NOTE Great memory driving this {uuid.uuid4().hex[:6]}"
@@ -160,7 +160,7 @@ def _make_route_payload(name=CLEAN_TEXT, description=CLEAN_TEXT):
         "description": description,
         "points": [{"lat": 37.77, "lng": -122.41}, {"lat": 37.78, "lng": -122.42}],
         "source": "manual",
-        "visibility": "unlisted",
+        "visibility": "private",
     }
 
 
@@ -168,14 +168,14 @@ def test_route_create_unsafe_name_rejected(demo_session):
     payload = _make_route_payload(name=UNSAFE_TEXTS[0])
     r = demo_session.post(f"{BASE_URL}/api/routes", json=payload)
     assert r.status_code == 400, r.text
-    assert "route name" in r.json().get("detail", "").lower()
+    assert "route name" in str(r.json().get("detail", "")).lower()
 
 
 def test_route_create_unsafe_description_rejected(demo_session):
     payload = _make_route_payload(description=UNSAFE_TEXTS[1])
     r = demo_session.post(f"{BASE_URL}/api/routes", json=payload)
     assert r.status_code == 400, r.text
-    assert "route notes" in r.json().get("detail", "").lower()
+    assert "route notes" in str(r.json().get("detail", "")).lower()
 
 
 def test_route_create_clean_accepted(demo_session, _cleanup):
@@ -221,14 +221,14 @@ def test_event_create_unsafe_title_rejected(demo_session):
     r = demo_session.post(f"{BASE_URL}/api/events",
                           json=_make_event_payload(title=UNSAFE_TEXTS[0]))
     assert r.status_code == 400, r.text
-    assert "event title" in r.json().get("detail", "").lower()
+    assert "event title" in str(r.json().get("detail", "")).lower()
 
 
 def test_event_create_unsafe_description_rejected(demo_session):
     r = demo_session.post(f"{BASE_URL}/api/events",
                           json=_make_event_payload(description=UNSAFE_TEXTS[1]))
     assert r.status_code == 400, r.text
-    assert "event details" in r.json().get("detail", "").lower()
+    assert "event details" in str(r.json().get("detail", "")).lower()
 
 
 def test_event_create_clean_and_update_moderation(demo_session, _cleanup):

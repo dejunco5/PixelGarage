@@ -477,8 +477,8 @@ _UNKNOWN = ["", "Unknown", "unknown", None]
 
 @router.get("/community/stats")
 async def community_stats(user: dict = Depends(optional_user)):
-    from core.cache import cached
-    return await cached("community:stats", 60, lambda: _compute_community_stats(user))
+    from core.cache import cached_swr
+    return await cached_swr("community:stats", 60, lambda: _compute_community_stats(user))
 
 
 async def _compute_community_stats(user):
@@ -613,8 +613,8 @@ async def _leaderboard_rows(user):
     """Cached wrapper. Board rows are viewer-independent (known/route/user
     filters ignore identity), so they're cached globally for a short TTL; the
     per-user rank is computed from these cached rows by the caller."""
-    from core.cache import cached
-    return await cached("community:leaderboard_rows", 60, lambda: _compute_leaderboard_rows(user))
+    from core.cache import cached_swr
+    return await cached_swr("community:leaderboard_rows", 60, lambda: _compute_leaderboard_rows(user))
 
 
 async def _compute_leaderboard_rows(user):

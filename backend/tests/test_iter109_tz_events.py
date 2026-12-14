@@ -127,7 +127,7 @@ class TestEventTimezone:
             "title": f"TEST_LA Meet {_rand(4)}",
             "description": "Test LA event",
             "type": "Meet",
-            "location": {"name": "DTLA", "lat": 34.05, "lng": -118.24, "precision": "exact"},
+            "location": {"name": "DTLA", "lat": 34.05, "lng": -118.24, "precision": "exact", "address": "1 Test Street, Testville"},
             "start_at": self._future_iso(48),
             "end_at": self._future_iso(50),
         }
@@ -142,7 +142,7 @@ class TestEventTimezone:
             "title": f"TEST_London Meet {_rand(4)}",
             "description": "Test London event",
             "type": "Meet",
-            "location": {"name": "London", "lat": 51.50, "lng": -0.12, "precision": "exact"},
+            "location": {"name": "London", "lat": 51.50, "lng": -0.12, "precision": "exact", "address": "1 Test Street, Testville"},
             "start_at": self._future_iso(72),
             "end_at": self._future_iso(74),
         }
@@ -157,7 +157,7 @@ class TestEventTimezone:
         assert eid
         # Move it to Tokyo coords
         r = user_session.put(f"{API}/events/{eid}", json={
-            "location": {"name": "Tokyo", "lat": 35.68, "lng": 139.76, "precision": "exact"},
+            "location": {"name": "Tokyo", "lat": 35.68, "lng": 139.76, "precision": "exact", "address": "1 Test Street, Testville"},
         })
         assert r.status_code == 200, r.text
         assert r.json().get("event_tz") == "Asia/Tokyo"

@@ -19,7 +19,7 @@ def demo_client():
     # Self-seeded: the global /api/feed this file exercises is empty for a
     # bare freshly-registered account (no public car_records anywhere from
     # this account), unlike the old always-populated demo@pixelgarage.app.
-    email = f"spotlighttrend_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"spotlighttrend_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST Spotlight Trending")
     s = login_session(email)
     seed_car_record(s.user_id, make="Porsche", model="911")

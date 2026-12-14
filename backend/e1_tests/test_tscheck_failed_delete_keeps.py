@@ -1,4 +1,4 @@
-from conftest import *
+from conftest import mk_event, mk_photo, mk_route, plant, state, tsuser
 def test_non_owner_delete_rejected():
     a, b = tsuser(), tsuser()
     rid, eid = mk_route(a.user_id), mk_event(a.user_id); pid = mk_photo(eid, a.user_id)

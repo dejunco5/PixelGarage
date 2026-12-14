@@ -22,7 +22,7 @@ def demo_session():
     # Self-seeded throwaway account — the old demo@pixelgarage.app account was
     # permanently removed. Seed a public route so "demo's own routes"
     # assertions below have something to work with.
-    email = f"trendingrank_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"trendingrank_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST Trending Rank")
     s = login_session(email)
     r = s.post(f"{BASE_URL}/api/routes", json={

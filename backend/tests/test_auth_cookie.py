@@ -133,7 +133,7 @@ def _login(session: requests.Session, email: str, password: str):
 @pytest.fixture()
 def verified_user():
     """Register + DB-verify a disposable throwaway user; yield (email, password); clean up after."""
-    email = f"cookietest_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"cookietest_{uuid.uuid4().hex[:10]}@example.com"
     _register(email, TEST_PASSWORD)
     _run(_mark_verified(email))
     yield email, TEST_PASSWORD
@@ -186,7 +186,7 @@ class TestRegisterHardGate:
         """Registration only sends a verification email — no cookie until the
         link is used (routes/auth.py: 'Hard gate: no session/cookies until the
         email is verified')."""
-        email = f"reggate_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+        email = f"reggate_{uuid.uuid4().hex[:10]}@example.com"
         try:
             s = requests.Session()
             r = s.post(
@@ -267,22 +267,3 @@ class TestGuestReadableEndpoints:
     def test_returns_200_without_cookie(self, method, path):
         r = requests.request(method, f"{BASE_URL}{path}")
         assert r.status_code == 200, f"{method} {path} expected 200 (guest-readable), got {r.status_code}"
-
-
-class TestBearerFallback:
-    """The auth module also accepts Authorization: Bearer <token>."""
-
-    def test_bearer_token_from_login_works(self, verified_user):
-        email, password = verified_user
-        s = requests.Session()
-        r = _login(s, email, password)
-        assert r.status_code == 200
-        token = s.cookies.get("session_token")
-        assert token
-        # Use a fresh session (no cookie) with bearer header
-        r2 = requests.get(
-            f"{BASE_URL}/api/auth/me",
-            headers={"Authorization": f"Bearer {token}"},
-        )
-        assert r2.status_code == 200
-        assert r2.json()["email"] == email

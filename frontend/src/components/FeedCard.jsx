@@ -28,14 +28,15 @@ export default function FeedCard({ item: initial, hint = false, spotlight, onSpo
     hasSprite && settings.defaultMedia === "sprite" ? "sprite" : "photo"
   );
   const [tilt, setTilt] = useState(hint);
-  // Comment/mention notifications deep-link with ?focus=<id>&comments=1 to open the comments.
+  // ?focus=<id> links open the vehicle's info page; comment/mention alerts add comments=1.
   const q = new URLSearchParams(location.search);
-  const focusComments = q.get("comments") === "1" && q.get("focus") === item.id;
-  const [open, setOpen] = useState(focusComments ? { rect: null } : null);
-  // A comment alert tapped while already on the feed changes the URL, not the card.
+  const focused = q.get("focus") === item.id;
+  const focusComments = focused && q.get("comments") === "1";
+  const [open, setOpen] = useState(focused ? { rect: null } : null);
+  // A link tapped while already on the feed changes the URL, not the card.
   useEffect(() => {
-    if (focusComments) setOpen((o) => o || { rect: null });
-  }, [focusComments, location.key]);
+    if (focused) setOpen((o) => o || { rect: null });
+  }, [focused, location.key]);
   const img = mediaUrl(mode === "sprite" && hasSprite ? item.sprite_image : item.original_image);
   const flipCls = useFlipClass(mode);
   const rarity = item.rarity_score != null ? {

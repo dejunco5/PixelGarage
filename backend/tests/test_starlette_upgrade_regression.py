@@ -8,7 +8,6 @@ Covers the areas most likely to regress with the middleware/response-handling ch
   * CSRF double-submit enforcement on state-changing endpoints
   * public community reads (anonymous)
   * admin security-events endpoint + top_ips aggregation
-  * payments/status IDOR defense (401 unauth, 404 for non-owned session_id)
   * demo_readonly middleware still blocks guest writes with code 'demo_readonly'
 
 Cleanup: any TEST_ / qa_starlette_ user, session, security_event, throwaway registration
@@ -21,7 +20,6 @@ import uuid
 import secrets
 import asyncio
 from datetime import datetime, timezone, timedelta
-from http.cookies import SimpleCookie
 
 import pytest
 import requests
@@ -350,46 +348,6 @@ class TestAdminSecurityEvents:
         events = r.json().get("events", [])
         if events:
             assert all(e.get("event") == "login_failed" for e in events)
-
-
-# ---------------- 6. Payments IDOR ----------------
-
-class TestPaymentsIDOR:
-    def test_status_unauth_401(self):
-        r = requests.get(f"{BASE_URL}/api/payments/status/cs_bogus_123")
-        assert r.status_code == 401
-
-    def test_status_non_owned_returns_404(self, created_state):
-        # register + verify a throwaway user
-        email = f"qa_starlette_{uuid.uuid4().hex[:10]}@example.com"
-        created_state["emails"].add(email)
-        s = requests.Session()
-        r = s.post(f"{BASE_URL}/api/auth/register", json={
-            "email": email, "password": STRONG_PW, "name": "Pay User",
-            "accepted_terms": True,
-        })
-        assert r.status_code == 200
-        raw_token = "test_" + secrets.token_urlsafe(8)
-
-        async def _inject():
-            db = _mongo()
-            u = await db.users.find_one({"email": email})
-            created_state["user_ids"].add(u["user_id"])
-            now = datetime.now(timezone.utc)
-            await db.email_verifications.insert_one({
-                "user_id": u["user_id"], "email": email,
-                "token_hash": auth_mod.hash_token(raw_token),
-                "created_at": now.isoformat(),
-                "expires_at": (now + timedelta(hours=1)).isoformat(),
-                "expires_at_ts": now + timedelta(hours=1),
-            })
-        asyncio.run(_inject())
-        r = s.post(f"{BASE_URL}/api/auth/verify-email", json={"token": raw_token})
-        assert r.status_code == 200
-
-        # Non-owned/bogus session id — must be 404 (never reveals another user's session)
-        r = s.get(f"{BASE_URL}/api/payments/status/cs_test_bogus_{uuid.uuid4().hex[:12]}")
-        assert r.status_code == 404, r.text
 
 
 # ---------------- 7. demo_readonly middleware ----------------

@@ -5,12 +5,10 @@ Covers:
 - Timing-safe auth (login on nonexistent vs wrong password)
 - Anti-enumeration registration
 - Forgot-password generic response
-- Paddle webhook signature guard
 - Authenticated read via /api/auth/me
 - Cached/public community read
 """
 import os
-import time
 import asyncio
 import secrets
 import pytest
@@ -116,28 +114,6 @@ def test_forgot_password_generic_ok_unknown():
     })
     assert r.status_code == 200, r.text
     assert r.json().get("ok") is True
-
-
-# ---- Paddle webhook signature guard ----
-def test_paddle_webhook_bad_signature_401():
-    ts = str(int(time.time()))
-    r = requests.post(
-        f"{API}/webhook/paddle",
-        headers={"Paddle-Signature": f"ts={ts};h1=deadbeef",
-                 "Content-Type": "application/json"},
-        data='{"event_type":"transaction.completed","data":{}}',
-    )
-    assert r.status_code == 401, r.text
-    assert r.json().get("detail") == "Invalid signature"
-
-
-def test_paddle_webhook_missing_signature_401():
-    r = requests.post(
-        f"{API}/webhook/paddle",
-        headers={"Content-Type": "application/json"},
-        data='{"event_type":"transaction.completed","data":{}}',
-    )
-    assert r.status_code == 401, r.text
 
 
 # ---- Authenticated read via /api/auth/me ----

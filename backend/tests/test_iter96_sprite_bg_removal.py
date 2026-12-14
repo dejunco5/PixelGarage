@@ -48,7 +48,7 @@ def demo_client():
     # Self-seeded throwaway account — the old demo@pixelgarage.app account was
     # permanently removed. Module-scoped (not per-test) to conserve the
     # REGISTER_MAX_PER_IP budget across this file's several classes.
-    email = f"spritebg_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"spritebg_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST Sprite BG")
     s = login_session(email)
     s.email = email  # type: ignore[attr-defined]

@@ -81,7 +81,7 @@ const CATEGORY_OPTIONS = [
 
 
 export default function FeedPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [category, setCategory] = useState(() => {
     const tab = searchParams.get("tab");
     const v = searchParams.get("view");
@@ -108,6 +108,15 @@ export default function FeedPage() {
     else if (v === "events") { setView("feed"); setCategory("events"); }
     else if (v === "feed") setView("feed");
   }, [searchParams]);
+  // Mirror the view into ?view= so Back from a page opened here (e.g. a route) returns to it.
+  useEffect(() => {
+    const cur = searchParams.get("view") || "feed";
+    if (cur === view || (cur === "events" && view === "feed")) return;
+    const p = new URLSearchParams(searchParams);
+    ["view", "focus", "comments", "panel", "t", "focusTile", "focusScene"].forEach((k) => p.delete(k));
+    if (view !== "feed") p.set("view", view);
+    setSearchParams(p, { replace: true });
+  }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
   const [routeSearch, setRouteSearch] = useState("");
   const [routeSort, setRouteSort] = useState("newest");
   const [routeSource, setRouteSource] = useState([]);

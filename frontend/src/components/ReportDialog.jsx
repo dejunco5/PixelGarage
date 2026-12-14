@@ -52,7 +52,13 @@ export default function ReportDialog({ open, onClose, targetType, targetId, targ
     >
       {/* Stops clicks inside the dialog from bubbling to the backdrop above. */}
       <div
-        className="card-cozy w-full max-w-sm rounded-b-none rounded-t-2xl p-5 sm:rounded-2xl"
+        ref={(el) => el && !el.contains(document.activeElement) && el.focus({ preventScroll: true })}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Report"
+        data-state="open"
+        tabIndex={-1}
+        className="card-cozy w-full max-w-sm rounded-b-none rounded-t-2xl p-5 outline-none sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-1 flex items-center justify-between">

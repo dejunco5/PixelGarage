@@ -18,7 +18,7 @@ def demo_client():
     # Self-seeded: this file's search/type-counts assertions need a known
     # Porsche (Car) and Boeing (Airplane) in the garage — the old always-seeded
     # demo@pixelgarage.app account had these; a bare fresh account has neither.
-    email = f"searchtest_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"searchtest_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST Search")
     s = login_session(email)
     seed_car_record(s.user_id, make="Porsche", model="911", vehicle_type="Car")

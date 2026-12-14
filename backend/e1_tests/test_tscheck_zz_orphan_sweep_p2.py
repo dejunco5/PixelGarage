@@ -1,7 +1,10 @@
 import subprocess, time
-from conftest import *
+from conftest import API, httpx, mk_event, mk_photo, mk_route, plant, state, tsuser, uuid
 def _restart():
-    subprocess.run(["supervisorctl", "restart", "backend"], check=True, capture_output=True)
+    for _ in range(3):  # supervisor can refuse a restart while a prior one is still spawning
+        if subprocess.run(["supervisorctl", "restart", "backend"], capture_output=True).returncode == 0: break
+        time.sleep(3)
+    else: raise RuntimeError("supervisorctl restart backend failed")
     for _ in range(60):
         try:
             if httpx.get(f"{API}/openapi.json", timeout=2).status_code == 200: break

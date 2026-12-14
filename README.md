@@ -60,7 +60,9 @@ Runs at http://localhost:3000. All API routes are under `/api`.
 ## Development
 
 Development happens in Emergent (preview environment); changes reach GitHub via
-Emergent's "Save to GitHub" (direct to `main`), and production is deployed from Emergent.
+Emergent's "Save to GitHub" (direct to `main`). Production is published from this same
+Emergent workspace to `https://artgarage.app` (fresh Atlas database `ArtGarage` since
+2026-12-14).
 
 ---
 
@@ -113,16 +115,16 @@ Optional tuning (sensible defaults): `MONGO_*_POOL_SIZE`, `MONGO_MAX_IDLE_MS`,
 **Critical:** when moving hosts, copy `BYOK_FERNET_KEY`, `MFA_FERNET_KEY`,
 `MFA_RECOVERY_PEPPER`, `BACKUP_ENCRYPTION_KEY`, `SECRET_KEY` and the VAPID pair
 **unchanged**. New values make saved Gemini keys, two-factor setups, backups,
-sessions and push subscriptions unusable. Preview and production use separate values,
-databases and storage prefixes — never copy preview data into production.
+sessions and push subscriptions unusable (if they must change, follow the checklist in
+§5b). Never copy preview data into production.
 
-**Preview status (2026-12-14):** preview-only `SECRET_KEY`, `BYOK_FERNET_KEY`,
-`MFA_FERNET_KEY`, `MFA_RECOVERY_PEPPER`, `BACKUP_ENCRYPTION_KEY` and the VAPID pair were
-generated fresh for preview (preview DB had 0 users). **Pending owner, preview:**
-`STORAGE_*`, `REDIS_URL`, `RESEND_API_KEY`, `OPENAI_API_KEY` — to be added through the
-secure secrets form. Until then preview boots and browses fine, but image uploads, email
-(so real sign-up and password reset return "email unavailable") and moderation-gated
-writes (fail closed) don't work. Test accounts: `memory/test_credentials.md`.
+**Preview vs production (2026-12-14):** separate databases (preview: Emergent preview
+MongoDB; production: Atlas `ArtGarage`) and separate security keys (`SECRET_KEY`, the
+Fernet keys, MFA pepper, VAPID pair). They share the same Cloudflare R2, Upstash Redis,
+Resend and OpenAI credentials: images go to a per-environment R2 folder
+(`pixelgarage/` production, `pixelgarage-preview/` preview) and Redis keys are prefixed
+per environment (`core/cache.py`). Preview therefore sends real email and runs real
+moderation — test only with example.com addresses (`memory/test_credentials.md`).
 
 ### 3. Running the tests
 
@@ -156,7 +158,27 @@ sign-in when prompted (required for admins). Admin rights apply as soon as that
 email is verified (checked live; startup also records the flag). Nobody else can
 claim that address via registration or email change.
 
+### 5b. Publishing from a new workspace
+
+Secret values are entered only in Emergent's secure Secrets form — never in the repo or chat.
+
+1. On the old production site: turn off two-factor sign-in on the admin account (new
+   security keys make existing two-factor setups unreadable).
+2. Generate fresh security keys in the app: Admin → System → Key generator
+   (`SECRET_KEY`, `BYOK_FERNET_KEY`, `MFA_FERNET_KEY`, `MFA_RECOVERY_PEPPER`,
+   `BACKUP_ENCRYPTION_KEY`, VAPID pair).
+3. In the new workspace's deployment Secrets set those keys plus `MONGO_URL`, `DB_NAME`
+   (`ArtGarage`), `CORS_ORIGINS` (apex + www), `APP_URL` (`https://artgarage.app`),
+   `BOOTSTRAP_ADMIN_EMAIL`, the shared R2 / Redis / Resend / OpenAI values.
+   `STORAGE_REGION` must be `auto`; `REDIS_URL` is the Upstash **TLS redis URL**
+   (`rediss://…`), not the REST token.
+4. Save & Redeploy; check Admin → System integrations are green.
+5. Move the `artgarage.app` (and `www`) domain to the new deployment.
+6. Sign in, re-enable two-factor on the admin account, and re-save your Gemini key
+   (members' saved keys also need re-entering if `BYOK_FERNET_KEY` changed).
+7. Shut down the old deployment.
+
 ### 6. Feature notes
 
 - **Vehicle info page** — the same page opens from the Garage and from Community cards/spotlights (`VehicleInfoOverlay` via `CommunityVehicleInfo`). Visitors get a read-only view with the driver, hearts, comments and Report; owners get editing controls. Tap the image to see it full size. Vehicle comments live here, so the same thread shows in Community and the Garage.
-- **Vehicle notes** follow the vehicle's visibility (Public / Private-by-link) and are moderated. Notes written while they were owner-only stay private (`vehicle_private_notes`) until the owner saves them again.
+- **Vehicle notes** follow the vehicle's visibility (Public / Private-by-link) and are moderated; they live only on the vehicle record.

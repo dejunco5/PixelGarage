@@ -27,7 +27,7 @@ class TestRoutesListPath:
     def test_my_routes_returns_path_not_points(self, demo_client, base_url, sample_points_long):
         cr = demo_client.post(
             f"{base_url}/api/routes",
-            json={"name": "TEST_iter23_path", "points": sample_points_long, "visibility": "unlisted"},
+            json={"name": "TEST_iter23_path", "points": sample_points_long, "visibility": "private"},
         ).json()
         try:
             r = demo_client.get(f"{base_url}/api/routes")
@@ -74,7 +74,7 @@ class TestRoutesSortSource:
             ]:
                 r = demo_client.post(
                     f"{base_url}/api/routes",
-                    json={"name": name, "points": pts, "visibility": "unlisted", "source": source},
+                    json={"name": name, "points": pts, "visibility": "private", "source": source},
                 )
                 assert r.status_code == 200
                 created.append(r.json()["id"])
@@ -133,7 +133,7 @@ class TestMapRoutes:
         ).json()
         unl = demo_client.post(
             f"{base_url}/api/routes",
-            json={"name": "TEST_it23_map_unl", "points": sample_points_long, "visibility": "unlisted"},
+            json={"name": "TEST_it23_map_unl", "points": sample_points_long, "visibility": "private"},
         ).json()
         try:
             r = demo_client.get(f"{base_url}/api/map/routes")

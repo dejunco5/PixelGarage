@@ -31,7 +31,7 @@ def seeded_client():
     """One throwaway account, seeded once with the make/model mix these tests
     expect, reused across the module (also keeps registration count down —
     REGISTER_MAX_PER_IP is a real constraint when many tests each need auth)."""
-    email = f"suggesttest_{uuid.uuid4().hex[:10]}@pixelgarage.io"
+    email = f"suggesttest_{uuid.uuid4().hex[:10]}@example.com"
     register_and_verify(email, name="TEST Suggest")
     s = login_session(email)
     seed_car_record(s.user_id, make="Porsche", model="911")
