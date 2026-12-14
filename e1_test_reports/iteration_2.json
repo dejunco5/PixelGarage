@@ -1,0 +1,23 @@
+{
+  "iteration": 2,
+  "phase": "2",
+  "passed": 9,
+  "failed": 0,
+  "bugs": [],
+  "action_items": [
+    {"type": "note", "severity": "low", "detail": "Tests that restart the backend (test_tscheck_zz_*) were renamed so they run last. Run first, they made the next tests fail to connect while the server came back up. That was a problem in how the tests were ordered, not an app bug."},
+    {"type": "note", "severity": "low", "detail": "Comments, hearts, reports, photos and alerts were added directly in Mongo, because comment creation and photo upload don't work in preview (no OpenAI or storage keys). All test users and rows use the tscheck- prefix. No seeded data or test accounts were changed."}
+  ],
+  "retest_needed": false,
+  "checks": [
+    {"criterion": "JRN-17/JRN-18 route delete by owner and by admin", "name": "test_tscheck_route_delete_cascade.py", "lane": "backend", "status": "passed", "evidence": "DELETE /api/routes/{id} owner 200: comments, hearts, mention and rollup alerts all 0; comment on other route kept with its heart. Admin DELETE 200: report archived_reports=1, open=0"},
+    {"criterion": "JRN-19 host deletes event", "name": "test_tscheck_event_delete_cascade.py", "lane": "backend", "status": "passed", "evidence": "DELETE /api/events/{id} 200: event and 2 photos gone; 4 comments, hearts and alerts (mention, rollup, host_update to member) all 0"},
+    {"criterion": "JRN-20 delete one attendee photo", "name": "test_tscheck_photo_delete_cascade.py", "lane": "backend", "status": "passed", "evidence": "DELETE /api/event-photos/{p1} by uploader 200: p1 comment, heart and alert gone; other photo and event comments kept (2 comments, 2 hearts)"},
+    {"criterion": "JRN-21/JRN-22 Reset data and admin member deletion", "name": "test_tscheck_reset_and_admin_member_delete.py", "lane": "backend", "status": "passed", "evidence": "POST /api/account/reset-data 200 and POST /api/admin/users/delete 200: comments on member's route, event and attendee photo gone; other member's route and vehicle comments kept (first run's keep assertion was a test-design error, fixed)"},
+    {"criterion": "JRN-23 startup orphan sweep", "name": "test_tscheck_zz_orphan_sweep_p2.py", "lane": "backend", "status": "passed", "evidence": "After supervisorctl restart: route, event and event_photo orphans and hearts all 0; live-item comments kept 3/3; second restart unchanged"},
+    {"criterion": "JRN-24 failed non-owner delete", "name": "test_tscheck_failed_delete_keeps.py", "lane": "backend", "status": "passed", "evidence": "Non-owner DELETE route 404, event 403, photo 403; 3 comments and 3 hearts remain"},
+    {"criterion": "JRN-25 + phase-1 regression: plain deletes and vehicle cascade", "name": "test_tscheck_p2_regression.py", "lane": "backend", "status": "passed", "evidence": "Deleting a route or event with no comments returns 200; DELETE /api/garage/{vid} 200 removes the vehicle's comment and rollup alert"},
+    {"criterion": "Phase-1 regression: vehicle comment cascade and restart sweep (iteration 1 files)", "name": "test_tscheck_vehicle_delete_cascade.py + test_tscheck_zz_restart_orphan_cleanup.py", "lane": "backend", "status": "passed", "evidence": "Full suite 12 passed; the restart test failed once on connection timing and passed on rerun"},
+    {"criterion": "JRN-25 vehicle info page Back still closes it", "name": "feed-back-closes-info", "lane": "browser", "status": "passed", "evidence": "Re-run of saved check: one Back closes the Community info page, scroll restored (543 to 543)"}
+  ]
+}

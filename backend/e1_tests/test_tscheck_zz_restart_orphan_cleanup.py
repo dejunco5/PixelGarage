@@ -1,5 +1,9 @@
-import subprocess, time, httpx
-from conftest import *
+import subprocess
+import time
+
+import httpx
+from conftest import ADMIN, API, MEMBER, make_comment, make_vehicle, mdb, now, uuid  # noqa: F401
+
 
 def test_restart_purges_orphans_idempotent():
     ghost = "tscheck-orphan-ghost-" + uuid.uuid4().hex[:6] if False else None

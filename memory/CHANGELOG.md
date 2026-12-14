@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-14 — Comments cleaned up with deleted routes, events and event photos
+- Deleting a route (owner/admin), an event (host/admin — including the comments on its attendee photos) or a single attendee photo (uploader/host/admin) now also deletes the comments on it, their hearts and the comment / mention / host-update alerts, and archives open reports on those comments. Same for Reset data, account deletion (incl. the member's own photos on other people's events) and an admin deleting a member. Comments on items that still exist are untouched.
+- `services/comments.py`: phase-1 `purge_vehicle_comments` generalised to `purge_comments(target_type, ids)`; the startup sweep (`purge_orphan_comments`) now also removes route, event and event-photo comments whose item no longer exists.
+- Admin member deletion now also removes attendee photos on that member's events (via `purge_event_photos`, as Reset data/account deletion already did), so their comments can be cleaned up.
+
 ## 2026-12-14 — Vehicle info page: Back closes it, "Try again" on load failures, comments cleaned up with deleted vehicles
 - Back button: the phone/browser Back button now closes a vehicle info page (Garage, Community feed, spotlights, comment-alert links) and leaves you where you were, at the same scroll position. Full-size image, Report and the render screen close one at a time with Back. Closing with X, Escape, swipe or the backdrop no longer leaves a "dead" Back press (`hooks/useBackClose.js`).
 - If a vehicle's routes or your earlier private note fail to load, the info page now says so with a "Try again" button instead of showing nothing; the notes editor stays read-only until the earlier note has loaded, so it can't be overwritten unseen (also fixes a late load replacing text you'd typed).

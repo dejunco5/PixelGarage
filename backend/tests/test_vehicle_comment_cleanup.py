@@ -164,8 +164,8 @@ def test_orphan_sweep(members):
 
     async def go():
         sc.db = AsyncIOMotorClient(MONGO_URL)[DB_NAME]  # fresh client on this test's event loop
-        await sc.purge_orphan_vehicle_comments()
-        await sc.purge_orphan_vehicle_comments()  # idempotent
+        await sc.purge_orphan_comments()
+        await sc.purge_orphan_comments()  # idempotent
     asyncio.run(go())
     st = _state(ghost, cid)
     assert st["comments"] == 0 and st["hearts"] == 0

@@ -64,7 +64,7 @@ It has since grown into the multi-style collecting and community app described b
 - One vehicle info page opens from both Garage and Community (`VehicleInfoOverlay`): image (tap for full size), description/specs/lore, traits, routes, notes, hearts, comments; read-only for visitors (driver credit, Report, admin delete), editing controls for the owner. Phones get a bottom drawer.
 - Vehicle notes follow the vehicle's visibility and are moderated; older owner-only notes stay private until re-saved.
 - Phone/browser Back closes the info page (and its full-size image, report or render screen one layer at a time); failed routes / earlier-note loads show "Try again" (editor read-only until the earlier note loads).
-- Deleting a vehicle (owner, admin, Reset data, account deletion) removes its comments, comment hearts and comment/mention alerts and archives reports on them.
+- Deleting a vehicle, route, event or attendee photo (owner/host/uploader, admin, Reset data, account deletion, admin member deletion) removes its comments, comment hearts and comment/mention/host-update alerts and archives reports on them; a startup sweep removes any orphans.
 
 **Community**
 - Feed, Discover (spotlights, leaderboards, trends, Most discussed, Most loved event photo), News (RSS sources managed by admins), Following feed.
@@ -131,9 +131,9 @@ It has since grown into the multi-style collecting and community app described b
 
 ## 5. Open items
 
-- None open. Known, not fixed (reported 2026-12-14, owner to decide): deleting a route or event, or Reset data, still leaves that route's/event's comments behind (same gap vehicles had).
+- None open.
 
-Done 2026-12-14 (see CHANGELOG): Back closes the vehicle info page; routes / earlier-note load failures show "Try again"; deleted vehicles take their comments along.
+Done 2026-12-14 (see CHANGELOG): Back closes the vehicle info page; routes / earlier-note load failures show "Try again"; deleted vehicles, routes, events and attendee photos take their comments along.
 
 Done (owner confirmed 2026-12):
 - Admin registered with `BOOTSTRAP_ADMIN_EMAIL`, two-factor on.

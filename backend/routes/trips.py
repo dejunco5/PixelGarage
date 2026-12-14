@@ -437,6 +437,8 @@ async def delete_route(route_id: str, user: dict = Depends(current_user)):
         raise HTTPException(status_code=404, detail="Route not found")
     # Clear any open flags on the now-deleted route so admin report counts stay accurate.
     await db.content_reports.delete_many({"target_type": "route", "target_id": route_id})
+    from services.comments import purge_comments
+    await purge_comments("route", [route_id])
     await apply_badges(user)
     return {"deleted": True}
 

@@ -897,8 +897,8 @@ async def delete_record(record_id: str, user: dict = Depends(current_user)):
     # Clear any open flags on the now-deleted vehicle so admin report counts stay accurate.
     await db.content_reports.delete_many({"target_type": "vehicle", "target_id": record_id})
     await db.vehicle_private_notes.delete_many({"record_id": record_id})
-    from services.comments import purge_vehicle_comments
-    await purge_vehicle_comments([record_id])
+    from services.comments import purge_comments
+    await purge_comments("vehicle", [record_id])
     # Recompute badges after deletion.
     await apply_badges(user)
     return {"deleted": True}

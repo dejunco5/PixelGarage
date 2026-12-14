@@ -41,8 +41,11 @@ async def erase_account_traces(uid: str, email: str = ""):
     from core.config import ADMIN_INBOX
     addrs = await _member_addresses(uid, email)
     hearted_photos, hearted_comments = await _recount_hearts(uid)
+    own_photos = await db.event_photos.distinct("id", {"user_id": uid})
     for coll in _USER_ID_TRACES:
         await db[coll].delete_many({"user_id": uid})
+    from services.comments import purge_comments
+    await purge_comments("event_photo", own_photos)  # their attendee photos on others' events
     await db.content_reports.delete_many({"reporter_id": uid})
     await db.user_blocks.delete_many({"$or": [{"blocker_id": uid}, {"blocked_id": uid}]})
     await db.notifications.delete_many({"actor_id": uid})  # alerts naming this member in others' lists

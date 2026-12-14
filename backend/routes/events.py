@@ -566,6 +566,8 @@ async def delete_event(event_id: str, user: dict = Depends(current_user)):
     await db.content_reports.delete_many({"target_type": "event", "target_id": event_id})
     from services.account_erasure import purge_event_reminders
     await purge_event_reminders([event_id])
+    from services.comments import purge_comments
+    await purge_comments("event", [event_id])
     return {"deleted": True}
 
 

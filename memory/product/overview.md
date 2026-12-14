@@ -16,9 +16,11 @@ Car spotters photograph vehicles, collect AI artwork of them and share them with
 | F-1 | Phone/browser Back closes the vehicle info page and leaves the member on the page they came from | Member, Visitor | 1 |
 | F-2 | "Try again" when a vehicle's routes or older private note fail to load (instead of showing nothing) | Member (owner for note) | 1 |
 | F-3 | Deleting a vehicle (owner or admin) removes its comments and related comment data; existing leftovers cleaned once | Member, Admin | 1 |
+| F-4 | Deleting a route, event or event photo (any path incl. Reset data, account/admin delete) removes its comments and related data; leftovers cleaned once | Member, Host, Admin | 2 |
 
 ## Phases
 - Phase 1 → fix the three open review items → F-1, F-2, F-3. [requirement](phase1/requirement.md) · [journeys](phase1/journeys.md)
+- Phase 2 → comment cleanup for routes, events, event photos → F-4. [requirement](phase2/requirement.md) · [journeys](phase2/journeys.md)
 
 ## UI/UX Rules
 - Follow PRD standing rules (button style classes, edge-case policy: skip rare edge cases unless a real security risk, no new features beyond the ask).

@@ -587,9 +587,14 @@ async def delete_user(req: AdminEmailRequest, admin: dict = Depends(require_admi
     for coll in _CLEANUP_USER_ID_COLLECTIONS:
         if coll in existing:
             await db[coll].delete_many({"user_id": uid})
-    from services.comments import purge_vehicle_comments
-    await purge_vehicle_comments(car_ids)
     await db.events.delete_many({"creator_id": uid})
+    from services.comments import purge_comments
+    from routes.event_photos import purge_event_photos
+    for eid in event_ids:
+        await purge_event_photos(eid)  # attendees' photos (+ their comments) on this member's events
+    await purge_comments("vehicle", car_ids)
+    await purge_comments("route", route_ids)
+    await purge_comments("event", event_ids)
     if "follows" in existing:
         await db.follows.delete_many({"$or": [{"follower_id": uid}, {"following_id": uid}]})
     if "login_attempts" in existing and email:

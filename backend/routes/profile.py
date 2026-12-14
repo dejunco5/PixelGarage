@@ -452,8 +452,8 @@ async def _reset_data(uid: str) -> dict:
 
     res_v = await db.car_records.delete_many({"user_id": uid})
     await db.vehicle_private_notes.delete_many({"user_id": uid})
-    from services.comments import purge_vehicle_comments
-    await purge_vehicle_comments(vehicle_ids)
+    from services.comments import purge_comments
+    await purge_comments("vehicle", vehicle_ids)
     from services.storage import delete_values
     from routes.share import purge_share_renders
     await delete_values([v for d in vehicle_docs for v in (d.get("original_image"), d.get("sprite_image"), d.get("sprite_draft"), d.get("draft_prev"))] + event_covers)
@@ -467,6 +467,8 @@ async def _reset_data(uid: str) -> dict:
     for eid in event_ids:
         await purge_event_photos(eid)  # attendees' photos + files on this host's events
     res_e = await db.events.delete_many({"creator_id": uid})
+    await purge_comments("route", route_ids)
+    await purge_comments("event", event_ids)
     await db.scan_events.delete_many({"user_id": uid})
     if event_ids:
         await db.event_interest.delete_many({"event_id": {"$in": event_ids}})

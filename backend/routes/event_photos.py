@@ -138,6 +138,8 @@ async def delete_photo(photo_id: str, user: dict = Depends(current_user)):
     await db.event_photos.delete_one({"id": photo_id})
     await db.event_photo_hearts.delete_many({"photo_id": photo_id})
     await db.content_reports.delete_many({"target_type": "event_photo", "target_id": photo_id})
+    from services.comments import purge_comments
+    await purge_comments("event_photo", [photo_id])
     from services.storage import delete_values
     await delete_values([p.get("image")])
     return {"deleted": True}
@@ -151,5 +153,7 @@ async def purge_event_photos(event_id: str):
     await db.event_photos.delete_many({"event_id": event_id})
     await db.event_photo_hearts.delete_many({"photo_id": {"$in": [p["id"] for p in photos]}})
     await db.content_reports.delete_many({"target_type": "event_photo", "target_id": {"$in": [p["id"] for p in photos]}})
+    from services.comments import purge_comments
+    await purge_comments("event_photo", [p["id"] for p in photos])
     from services.storage import delete_values
     await delete_values([p.get("image") for p in photos])

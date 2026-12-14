@@ -92,27 +92,36 @@ def now_iso():
     return datetime.now(timezone.utc).isoformat()
 
 
-async def purge_vehicle_comments(vehicle_ids: list):
-    """Deleted vehicles take their comments along: hearts, comment/mention alerts and open reports too."""
-    if not vehicle_ids:
+_LINKS = {"vehicle": "/feed?focus={}&comments=1", "route": "/routes/{}", "event": "/events/{}"}
+_PARENTS = {"vehicle": "car_records", "route": "routes", "event": "events", "event_photo": "event_photos"}
+
+
+async def purge_comments(target_type: str, target_ids: list):
+    """Deleted items take their comments along: hearts, comment/mention/host-update alerts, open reports."""
+    if not target_ids:
         return
+    import re
     from core.config import APP_URL
-    ids = await db.comments.distinct("id", {"target_type": "vehicle", "target_id": {"$in": vehicle_ids}})
+    ids = await db.comments.distinct("id", {"target_type": target_type, "target_id": {"$in": target_ids}})
     if ids:
         await db.content_reports.update_many(
             {"target_type": "comment", "target_id": {"$in": ids}, "archived": {"$ne": True}},
             {"$set": {"archived": True, "read": True, "resolved_at": datetime.now(timezone.utc).isoformat()}})
         await db.comment_hearts.delete_many({"comment_id": {"$in": ids}})
+        for n in range(0, len(ids), 200):
+            alt = "|".join(re.escape(c) for c in ids[n:n + 200])
+            await db.notifications.delete_many({"dedupe_key": {"$regex": f"^(mention|host_update):({alt}):"}})
         await db.comments.delete_many({"id": {"$in": ids}})
-    links = [f"{base}/feed?focus={v}&comments=1" for v in vehicle_ids for base in ("", APP_URL)]
-    await db.notifications.delete_many({"$or": [
-        {"dedupe_key": {"$in": [f"comments:vehicle:{v}" for v in vehicle_ids]}}, {"link": {"$in": links}}]})
+    alerts = [{"dedupe_key": {"$in": [f"comments:{target_type}:{t}" for t in target_ids]}}]
+    if target_type in _LINKS:  # the item is gone, so every alert linking to it is dead
+        alerts.append({"link": {"$in": [base + _LINKS[target_type].format(t) for t in target_ids for base in ("", APP_URL)]}})
+    await db.notifications.delete_many({"$or": alerts})
 
 
-async def purge_orphan_vehicle_comments():
-    """Startup sweep (idempotent): comments left behind by vehicles deleted before the cascade existed."""
-    targets = await db.comments.distinct("target_id", {"target_type": "vehicle"})
-    if not targets:
-        return
-    alive = set(await db.car_records.distinct("id", {"id": {"$in": targets}}))
-    await purge_vehicle_comments([t for t in targets if t not in alive])
+async def purge_orphan_comments():
+    """Startup sweep (idempotent): comments whose vehicle, route, event or event photo no longer exists."""
+    for target_type, coll in _PARENTS.items():
+        targets = await db.comments.distinct("target_id", {"target_type": target_type})
+        if targets:
+            alive = set(await db[coll].distinct("id", {"id": {"$in": targets}}))
+            await purge_comments(target_type, [t for t in targets if t not in alive])

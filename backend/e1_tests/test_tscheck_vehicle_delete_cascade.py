@@ -1,5 +1,7 @@
 import uuid
-from conftest import *
+
+from conftest import ADMIN, API, MEMBER, make_comment, make_vehicle, mdb, now  # noqa: F401
+
 
 def _state(vid, cid):
     return (mdb.comments.count_documents({"target_id": vid}), mdb.comment_hearts.count_documents({"comment_id": cid}))
