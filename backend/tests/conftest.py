@@ -398,3 +398,25 @@ def demo_garage(demo_client):
                 "sprite_image": _TINY_PNG, "sprite_status": "ok", "art_style": "pixel_art",
                 "created_at": datetime.now(timezone.utc).isoformat()})
     return uid
+
+
+def recognize_and_wait(session: requests.Session, image_b64: str, base_url: str = BASE_URL,
+                       timeout: float = 60, **extra) -> dict:
+    """Background-job scan flow: POST /recognize -> {job_id}; poll /recognize/status/{job_id} until
+    done; returns the status body ({"status": "done", "record": ...}). FAKE_AI answers in the runner."""
+    import time
+    r = session.post(f"{base_url}/api/recognize", json={"image_base64": image_b64, **extra})
+    assert r.status_code == 200, f"/recognize: {r.status_code} {r.text[:300]}"
+    job_id = r.json().get("job_id")
+    assert job_id, f"no job_id in /recognize response: {r.text[:300]}"
+    deadline = time.time() + timeout
+    while True:
+        st = session.get(f"{base_url}/api/recognize/status/{job_id}")
+        assert st.status_code == 200, st.text[:300]
+        body = st.json()
+        if body.get("status") == "done":
+            assert body.get("record", {}).get("id"), body
+            return body
+        assert body.get("status") != "error", f"scan failed: {body}"
+        assert time.time() < deadline, f"scan not done in {timeout}s: {body}"
+        time.sleep(0.5)

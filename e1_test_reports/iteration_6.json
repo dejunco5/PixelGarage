@@ -1,0 +1,21 @@
+{
+  "iteration": 6,
+  "phase": "6",
+  "passed": 5,
+  "failed": 0,
+  "retest_needed": false,
+  "bugs": [],
+  "action_items": [
+    {"type": "note", "severity": "low", "detail": "The preview has no encyclopedia data, so JRN-60's encyclopedia page was the 'Model not found' state of /encyclopedia/model/tscheck|p6spota. Nothing was covered by the banner there, but a populated, long encyclopedia page was not tested."},
+    {"type": "note", "severity": "low", "detail": "The feed is too short to show back-to-top (it fades out near the footer by design). The check added a 4000px spacer in the test's own copy of the page to make it appear. At 390px it sat at y=554-602, above the banner starting at y=610."},
+    {"type": "note", "severity": "low", "detail": "Spec deviation: the banner only has 'Got it', so JRN-63's Decline step was not tested. The backend suite (JRN-64) is checked by the orchestrator."},
+    {"type": "note", "severity": "low", "detail": "Fixtures: tscheck-p6spotA..D were seeded as car_records owned by member.test and deleted afterwards. member.test still has xp 0 and no badges. No notifications were created."}
+  ],
+  "checks": [
+    {"criterion": "JRN-59 spotlight error card above banner (1440 + 390)", "name": "p6-spotlight-error-above-banner", "lane": "browser", "status": "passed", "evidence": "Loading the scan was made to fail and 'Couldn't load this vehicle.' appeared with the banner showing. elementFromPoint at the centre of the card and of Try again hit the card itself at 1440 and 390 (card bottom 876/900 and 748/844). Close was not covered. Try again and Close both worked."},
+    {"criterion": "JRN-60 no content hidden under banner", "name": "p6-no-content-under-banner", "lane": "browser", "status": "passed", "evidence": "Each page was scrolled to the bottom: landing (/login), Home, Community feed, Garage and encyclopedia, at 1440 and 390. Interactive elements covered by the banner: 0 on all 10 views. Body padding --consent-space was 118px."},
+    {"criterion": "JRN-61 vehicle info above banner (desktop modal, phone drawer)", "name": "p6-vehicle-info-above-banner", "lane": "browser", "status": "passed", "evidence": "12 info-* buttons were checked at each width and none were under the banner. Only the sr-only close button and the visually-styled info-toggle did not report as hit, and the banner was not over either. Closing (X on desktop, Back on phone) returned to /feed with the banner still showing."},
+    {"criterion": "JRN-62/63 banner keyboard + dismiss", "name": "p6-banner-keyboard-dismiss", "lane": "browser", "status": "passed", "evidence": "On /home, 2 Tabs reached consent-accept and Enter dismissed it. body.consent-open went true->false, --consent-space went 118px->'', and pg-consent became 'accepted'. After reload the banner count was 0."},
+    {"criterion": "Regression: create menu, back-to-top, Back closes info, preloading", "name": "p6-regression-create-backtotop-preload", "lane": "browser", "status": "passed", "evidence": "390px: 3 create-opt-* buttons were clickable over the banner and the menu toggled closed. Back-to-top was not covered and scrolled to y<50. 1440: hover sent 1 preload request, the click opened with no extra request, and Back closed the info page on /feed."}
+  ]
+}

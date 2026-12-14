@@ -38,7 +38,7 @@ export default function BackToTop() {
       aria-label="Back to top"
       onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
       style={{ opacity }}
-      className={`fixed right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full border-2 border-border bg-card/95 text-primary shadow-lg backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-primary hover:text-primary active:scale-95 md:right-6 bottom-32 md:bottom-6 ${
+      className={`lift-above-consent fixed right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full border-2 border-border bg-card/95 text-primary shadow-lg backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-primary hover:text-primary active:scale-95 md:right-6 bottom-32 md:bottom-6 ${
         hidden ? "pointer-events-none translate-y-3" : "translate-y-0"
       }`}
     >

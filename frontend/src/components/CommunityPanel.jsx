@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -679,18 +680,19 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
           }}
         />
       )}
-      {previewOpen && previewFailed && (
+      {previewOpen && previewFailed && createPortal(
         <div
           data-testid="spotlight-load-failed"
           role="alertdialog"
-          className="card-cozy fixed inset-x-4 bottom-24 z-[2000] mx-auto flex max-w-sm md:bottom-6 flex-col gap-3 border-l-4 border-primary/60 p-4 shadow-xl"
+          className="card-cozy fixed inset-x-4 bottom-24 z-layer mx-auto flex max-w-sm md:bottom-6 flex-col gap-3 border-l-4 border-primary/60 p-4 shadow-xl"
         >
           <p className="font-nunito text-sm leading-relaxed text-foreground">Couldn&apos;t load this vehicle.</p>
           <div className="flex gap-2">
             <button type="button" data-testid="spotlight-load-retry" onClick={() => openVehicle(previewFailed)} className="btn-ghost-cozy px-4 py-2 text-xs">Try again</button>
             <button type="button" data-testid="spotlight-load-close" onClick={() => setPreviewOpen(false)} className="btn-ghost-cozy px-4 py-2 text-xs">Close</button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </section>
   );

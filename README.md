@@ -141,7 +141,7 @@ moderation — test only with example.com addresses (`memory/test_credentials.md
   (that key is shared with production) and never touches the shared R2 bucket. Fixtures
   seed every account and the community data the tests need (incl. hearts, trending routes,
   encyclopedia entries, a demo-style garage); the database is dropped at the end. Takes
-  about 3–4 minutes; the only skips have non-data reasons. For a subset:
+  about 3–4 minutes and runs with 0 skipped. For a subset:
   `scripts/run_backend_tests.sh tests/test_x.py -k name`. CI
   (`.github/workflows/backend-tests.yml`) runs the same script; only the real-Gemini
   test (`test_iter111_google_gemini_scan.py`) is excluded.

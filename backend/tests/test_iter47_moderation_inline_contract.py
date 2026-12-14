@@ -86,9 +86,28 @@ class TestProfileModeration:
 
 # --- /api/auth/register name moderation (contract regression) ---------------
 class TestAuthRegisterName:
-    @pytest.mark.skip(reason="/api/auth/register is IP-rate-limited (10/hr); verified by code review (routes/auth.py:213-219)")
+    """Runs under scripts/run_backend_tests.sh (loose sign-up limit; moderation stand-in, no OpenAI)."""
+
+    def _users_with(self, email):
+        from pymongo import MongoClient
+        return MongoClient(MONGO_URL)[DB_NAME].users.count_documents({"email": email})
+
     def test_register_name_unsafe(self):
-        pass
+        email = f"test_iter47_name_{uuid.uuid4().hex[:8]}@example.com"
+        r = requests.post(f"{BASE_URL}/api/auth/register", json={
+            "email": email, "password": TEST_USER_PASSWORD, "name": "fuck shit cunt", "accepted_terms": True})
+        _assert_structured_reject(r, "name")
+        assert self._users_with(email) == 0, "flagged name must not create an account"
+
+    def test_register_name_clean(self):
+        email = f"test_iter47_name_{uuid.uuid4().hex[:8]}@example.com"
+        try:
+            r = requests.post(f"{BASE_URL}/api/auth/register", json={
+                "email": email, "password": TEST_USER_PASSWORD, "name": "Sunday Driver", "accepted_terms": True})
+            assert r.status_code == 200, r.text
+            assert self._users_with(email) == 1
+        finally:
+            _run(_cleanup_user(email))
 
 
 # --- /api/events ------------------------------------------------------------

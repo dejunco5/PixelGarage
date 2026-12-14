@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-14 — Phase 6: cookie banner never covers anything
+- Cookie banner: while it shows, the page reserves space under it equal to its measured height (also on phones, above the tab bar and home indicator), so the last buttons on Home, Community, Garage and the encyclopedia scroll clear of it; the space goes away on "Got it". The phone back-to-top button rides above it, and every dialog, drawer and full-screen layer — vehicle info, the spotlight "Couldn't load this vehicle." card (now drawn above the page), Report, render screen, confirmations, media popout, the create menu and the save-route dialog — sits above the banner. "Got it" stays reachable by keyboard and touch.
+- Tests: the 3 scan tests skipped since scanning became a background job now start a scan, poll its status and use the result (FAKE_AI + `tests/fixtures/car.jpg`); the empty register-name moderation test is real (flagged display name → structured "name" error and no account; clean name registers). Full suite: 1146 passed, 0 skipped, 0 failed; e1 checks 21/21; about 3½ minutes.
+
 ## 2026-12-14 — Phase 5: faster spotlights, leaner dependencies, news fix
 - Community: Rarest finds and Most loved vehicles open instantly once you've hovered or focused a tile for a moment (or as soon as your finger touches it on a phone) — the vehicle is loaded in the background, at most once per visit and two at a time. Specs are not preloaded and nothing counts toward AI limits. If the background load fails, opening loads normally and still offers "Try again".
 - News: after an admin edits news sources, the previous news list keeps showing while the new one builds, also when the app runs without Redis (it went empty before).

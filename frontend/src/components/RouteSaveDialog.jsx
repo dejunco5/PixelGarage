@@ -273,7 +273,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
     // (jsx-a11y/no-static-element-interactions disabled for this file in
     // eslint.config.js).
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[2600] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
       onMouseDown={() => !saving && onOpenChange(false)}
     >
       {/* Stops clicks inside the dialog from bubbling to the backdrop above. */}

@@ -86,20 +86,20 @@ export function CreateRadial({ label = "Create", testid = "nav-capture" }) {
               aria-label="Close create menu"
               data-testid="create-radial-backdrop"
               onClick={() => setOpen(false)}
-              className="fixed inset-0 z-[54] bg-transparent"
+              className="fixed inset-0 z-[1101] bg-transparent"
             />
           )}
 
           {open && (
             <div
               aria-hidden="true"
-              className="pointer-events-none fixed inset-x-0 bottom-0 z-[55] h-96 bg-background/35 backdrop-blur-lg"
+              className="pointer-events-none fixed inset-x-0 bottom-0 z-[1102] h-96 bg-background/35 backdrop-blur-lg"
               style={{ WebkitMaskImage: maskFade, maskImage: maskFade }}
             />
           )}
 
           <div
-            className={`fixed bottom-0 left-1/2 flex -translate-x-1/2 flex-col items-center transition-[z-index] ${open ? "z-[60]" : "z-50"}`}
+            className={`fixed bottom-0 left-1/2 flex -translate-x-1/2 flex-col items-center transition-[z-index] ${open ? "z-[1103]" : "z-50"}`}
             style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
           >
             <div className="relative -mt-6">

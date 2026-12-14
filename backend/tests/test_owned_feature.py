@@ -14,7 +14,8 @@ import os
 import uuid
 import pytest
 
-from conftest import register_and_verify, login_session, seed_car_record, _run, _cleanup_user
+from conftest import (register_and_verify, login_session, seed_car_record, _run, _cleanup_user,
+                      give_gemini_key, recognize_and_wait)
 
 BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 
@@ -142,33 +143,15 @@ class TestCollectWithOwned:
         r = demo_client.post(f"{BASE_URL}/api/garage/{rid}/collect", json={"owned": False})
         assert r.status_code == 200
 
-    @pytest.mark.skip(
-        reason="POST /api/recognize is now async (returns {job_id}, work happens "
-                "in the background — poll GET /recognize/status/{job_id}; see "
-                "routes/scan.py). This test predates that and expects a synchronous "
-                "{record} response. Needs real polling logic + accepts a real AI "
-                "cost/wait — deferred with the other AI-cost-touching tests rather "
-                "than rebuilt inline here."
-    )
     def test_collect_and_owned_flow_via_recognize(self, demo_client, car_image_b64):
         """
-        Full path: recognize -> collect with owned=true -> GET shows owned=true.
-        This uses a real Gemini call and consumes 1 scan credit.  Skipped if scans exhausted.
+        Full path: background scan (start -> poll status, FAKE_AI) -> collect with owned=true ->
+        GET shows owned=true. Scans are unlimited with the member's own key (BYOK).
         """
-        me = _me(demo_client)
-        # if free-tier user has no credits, skip.
-        if not me.get("is_pro") and me.get("scan_limit") is not None:
-            if (me.get("scans_used") or 0) >= me.get("scan_limit"):
-                pytest.skip("demo out of scan credits")
-
-        rec_r = demo_client.post(f"{BASE_URL}/api/recognize", json={"image_base64": car_image_b64})
-        if rec_r.status_code != 200:
-            pytest.skip(f"recognize unavailable: {rec_r.status_code}")
-        rec = rec_r.json()["record"]
+        give_gemini_key(demo_client)
+        rec = recognize_and_wait(demo_client, car_image_b64, BASE_URL)["record"]
         rid = rec["id"]
-        vt = (rec.get("vehicle_type") or "").lower()
-        if vt in ("", "none", "unknown", "n/a"):
-            pytest.skip("no vehicle detected on test image")
+        assert (rec.get("vehicle_type") or "").lower() not in ("", "none", "unknown", "n/a"), rec
 
         try:
             c = demo_client.post(f"{BASE_URL}/api/garage/{rid}/collect", json={"owned": True})

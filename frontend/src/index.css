@@ -495,6 +495,11 @@ select:focus-visible,
     border-radius: 0.5rem;
 }
 
+body.consent-open {
+    /* Space reserved under the page while the cookie banner shows (set by ConsentBanner). */
+    padding-bottom: var(--consent-space, 0px);
+}
+
 body {
     margin: 0;
     font-family: "Nunito", sans-serif;
@@ -1439,4 +1444,12 @@ input[type="date"]::-webkit-datetime-edit {
 @media (prefers-reduced-motion: reduce) {
     .media-flip { animation: fade-in-flip 200ms ease-out both; }
     @keyframes fade-in-flip { from { opacity: 0; } to { opacity: 1; } }
+}
+
+/* Outside @layer so it beats the bottom-* utility. */
+/* Floating phone buttons (back to top) ride above the full-width banner while it shows. */
+@media (max-width: 767px) {
+    body.consent-open .lift-above-consent {
+        bottom: calc(var(--consent-space, 0px) + 0.5rem);
+    }
 }

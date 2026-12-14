@@ -7,6 +7,13 @@ module.exports = {
   ],
   theme: {
     extend: {
+      // Layer scale: tab bar 50 < cookie banner 1000 < open create menu 1101-1103 < full-screen layers (vehicle info, spotlight error card) 2000-2300 <
+      // dialogs/drawers/sheets 2600 < popovers 2700 < Report/confirm 3000+. Everything a visitor
+      // must reach while the cookie banner shows sits above `banner`.
+      zIndex: {
+        banner: "1000",
+        layer: "2000",
+      },
       fontFamily: {
         fredoka: ['Fredoka', 'sans-serif'],
         nunito: ['Nunito', 'sans-serif'],
