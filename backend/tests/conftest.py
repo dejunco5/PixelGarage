@@ -299,14 +299,16 @@ def community_baseline(_shared_accounts):
                              "password_hash": bcrypt.hashpw(TEST_USER_PASSWORD.encode(), bcrypt.gensalt()).decode(), "onboarded": True, "xp": 120 - i * 40,
                              "earned_badges": ["first_scan", "first_art"], "created_at": now})
     tester = db.users.find_one({"email": "mobiletester@example.com"}, {"user_id": 1})
+    admin = db.users.find_one({"email": "mobileadmin@example.com"}, {"user_id": 1})
     specs = [
         (users[0], "Ferrari", "F40", "Car", "Classic Red", {"traits": ["pristine"], "lat": 40.758, "lng": -73.985,
                                                             "location_precision": "exact", "rarity_score": 90}),
         (users[0], "Ford", "F-150", "Truck", "White", {"lat": 34.052, "lng": -118.244, "location_precision": "obscured"}),
         (users[1], "BMW", "M3", "Car", "Black", {"lat": 51.507, "lng": -0.128, "location_precision": "exact",
-                                                 "rarity_score": 40}),
+                                                 "rarity_score": 40, "traits": ["modified"]}),
         (users[1], "Honda", "CB500", "Motorcycle", "Blue", {}),
         (tester["user_id"], "Porsche", "911", "Car", "Silver", {}),
+        (admin["user_id"], "Lotus", "Elise", "Car", "Yellow", {}),
     ]
     ids = []
     for uid, make, model, vtype, color, extra in specs:
@@ -317,14 +319,40 @@ def community_baseline(_shared_accounts):
                                    "collected": True, "visibility": "public", "original_image": _TINY_PNG,
                                    "sprite_image": _TINY_PNG, "sprite_status": "ok", "art_style": "pixel_art",
                                    "created_at": now, **extra})
-    rid = f"cbase_route_{tag}"
-    db.routes.insert_one({"id": rid, "user_id": users[0], "user_name": "TEST Community", "name": "Coastal Cruise",
-                          "visibility": "public", "distance_km": 42.0, "duration_s": 3600, "source": "manual",
-                          "points": [{"lat": 40.0, "lng": -74.0}, {"lat": 40.1, "lng": -74.1}], "created_at": now})
+    # A real stored sprite (local S3 stand-in) on the tester's garage, for media-serving checks.
+    if os.environ.get("TEST_STORAGE_ENDPOINT"):
+        import boto3
+        key = f"pixelgarage-preview/sprites/{tester['user_id']}/cbase_{tag}.png"
+        boto3.client("s3", endpoint_url=os.environ["TEST_STORAGE_ENDPOINT"], region_name="us-east-1",
+                     aws_access_key_id="test", aws_secret_access_key="test").put_object(
+            Bucket=os.environ["STORAGE_BUCKET"], Key=key, ContentType="image/png",
+            Body=base64.b64decode(_TINY_PNG.split(",", 1)[1]))
+        db.car_records.update_one({"id": ids[4]}, {"$set": {"sprite_image": f"/api/media/{key}"}})
+    pts = [{"lat": 40.0, "lng": -74.0}, {"lat": 40.1, "lng": -74.1}]
+    route_ids = []
+    for owner, name in ((users[0], "Coastal Cruise"), (users[1], "Mountain Pass"), (admin["user_id"], "Admin Loop")):
+        route_ids.append(f"cbase_route_{uuid.uuid4().hex[:10]}")
+        db.routes.insert_one({"id": route_ids[-1], "user_id": owner, "user_name": "TEST Community", "name": name,
+                              "visibility": "public", "distance_km": 42.0, "duration_s": 3600, "source": "manual",
+                              "points": pts, "created_at": now})
+    # Hearts: two "loved" vehicles and two trending routes (reactions this week).
+    hearts = [("vehicle", ids[0], users[1]), ("vehicle", ids[0], tester["user_id"]), ("vehicle", ids[2], users[0]),
+              ("route", route_ids[0], users[1]), ("route", route_ids[0], tester["user_id"]),
+              ("route", route_ids[1], users[0])]
+    db.reactions.insert_many([{"target_type": t, "target_id": i, "user_id": u, "reaction": "heart",
+                               "created_at": now, "updated_at": now, "cbase": tag} for t, i, u in hearts])
+    # Encyclopedia entries (one per model) across two types.
+    for make, model, vtype in (("Ferrari", "F40", "Car"), ("BMW", "M3", "Car"), ("Ford", "F-150", "Truck")):
+        db.vehicle_info.insert_one({"key": f"cbase|{make}|{model}|{tag}".lower(), "make": make, "model": model,
+                                    "vehicle_type": vtype, "make_model_key": f"{make}|{model}".lower(),
+                                    "generation": "1st generation", "year_range": "2018-2024",
+                                    "fun_facts": ["TEST fact"], "created_at": now, "cbase": tag})
     yield {"user_ids": users, "emails": [f"cbase_{i}_{tag}@example.com" for i in range(2)],
-           "car_ids": ids, "route_id": rid}
+           "car_ids": ids, "route_id": route_ids[0], "route_ids": route_ids}
     db.car_records.delete_many({"id": {"$in": ids}})
-    db.routes.delete_one({"id": rid})
+    db.routes.delete_many({"id": {"$in": route_ids}})
+    db.reactions.delete_many({"cbase": tag})
+    db.vehicle_info.delete_many({"cbase": tag})
     db.users.delete_many({"user_id": {"$in": users}})
 
 
@@ -351,3 +379,22 @@ def download_export(session: requests.Session, base_url: str = BASE_URL, timeout
 def community_collector(community_baseline):
     """Signed-in session for baseline member A (2 collected vehicles, seeded before any board is cached)."""
     return login_session(community_baseline["emails"][0])
+
+
+@pytest.fixture()
+def demo_garage(demo_client):
+    """Demo-style garage for whichever demo_client the test uses: a collected public Car and
+    Motorcycle (seeded once per account; left for the session, dropped with the throwaway DB)."""
+    uid = demo_client.user_id
+    from pymongo import MongoClient
+    db = MongoClient(MONGO_URL)[DB_NAME]
+    if not db.car_records.count_documents({"user_id": uid, "id": {"$regex": "^demo_garage_"}}):
+        for make, model, vtype, color in (("Toyota", "Supra", "Car", "Orange"),
+                                          ("Ducati", "Monster", "Motorcycle", "Red")):
+            db.car_records.insert_one({
+                "id": f"demo_garage_{uuid.uuid4().hex[:12]}", "user_id": uid, "user_name": "TEST Demo",
+                "make": make, "model": model, "year": "2021", "vehicle_type": vtype, "color": color,
+                "collected": True, "visibility": "public", "original_image": _TINY_PNG,
+                "sprite_image": _TINY_PNG, "sprite_status": "ok", "art_style": "pixel_art",
+                "created_at": datetime.now(timezone.utc).isoformat()})
+    return uid

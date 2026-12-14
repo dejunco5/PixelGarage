@@ -40,6 +40,8 @@ export REACT_APP_BACKEND_URL="$APP_URL"
 export CORS_ORIGINS="http://localhost:3000"
 export SECRET_KEY="test-only-not-a-real-secret"
 export FAKE_AI=1 GEMINI_API_KEY="fake-test-key-not-real"
+# Dummy key: moderation is stubbed in backend_test_server.py; the real key is shared with production.
+export OPENAI_API_KEY="sk-test-dummy-never-valid"
 export RESEND_API_KEY="re_test_dummy_never_sends" PREVIEW_EMAIL_ALLOWLIST="nobody@example.com"
 export ADMIN_INBOX="admin-inbox@example.com" BOOTSTRAP_ADMIN_EMAIL="bootstrap.admin@example.com"
 export REDIS_URL="" REGISTER_MAX_PER_IP=1000 FORGOT_PW_MAX_PER_IP=1000

@@ -236,10 +236,10 @@ class TestAdminDependenciesReport:
             assert k in j, f"admin deps missing '{k}' key; got {list(j.keys())}"
         # After the upgrade all 13 python packages we bumped must be at latest
         # and NOT flagged vulnerable.
+        # cairosvg, oauthlib, filelock, pyjwt, msgpack and black were later removed entirely (CHANGELOG
+        # 2026-12-06d "REMOVED 28 backend packages"; Phase 5 REQ-58 trimmed requirements.txt to imports).
         upgraded = {
-            "pillow", "oauthlib", "filelock", "pyjwt", "certifi", "aiohttp",
-            "urllib3", "pymongo", "dnspython", "msgpack", "pyasn1",
-            "black",  # cairosvg was later removed entirely (CHANGELOG 2026-12-06d "REMOVED 28 backend packages")
+            "pillow", "certifi", "aiohttp", "urllib3", "pymongo", "dnspython", "pyasn1",
         }
         hits = {p["name"].lower(): p for p in j["python"] if p.get("name", "").lower() in upgraded}
         missing = upgraded - set(hits.keys())

@@ -5,7 +5,7 @@ name: backend-tests
 # and the backend (scripts/backend_test_server.py points object storage at it), sets FAKE_AI, a
 # dummy Resend key and loose sign-up limits, runs both folders (two pytest runs: each folder has its
 # own conftest), then drops the database. Test accounts and community data are seeded by fixtures.
-# OpenAI moderation stays real (that endpoint is free) via the OPENAI_API_KEY repo secret.
+# OpenAI moderation is stubbed in the test backend (no OpenAI calls; that key is shared with prod).
 # Only test_iter111_google_gemini_scan.py is excluded: it exists to exercise the REAL Gemini API.
 
 on:
@@ -31,7 +31,6 @@ jobs:
 
     env:
       TEST_MONGO_URL: mongodb://localhost:27017
-      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
       VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
 

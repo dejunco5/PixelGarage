@@ -50,26 +50,30 @@ def _fake_text(prompt, system, json_mode):
 
 gemini._fake_generate_text = _fake_text
 
-import asyncio  # noqa: E402
+import re  # noqa: E402
 
 import services.ai as ai  # noqa: E402
 
-_orig_moderation = ai._openai_moderation_flagged
+# Moderation never calls OpenAI from tests: that key is shared with production and the test volume
+# hits its rate limit (429s make production moderation fail closed). Stand-in: flag the obviously
+# abusive vocabulary the tests use; images are never flagged.
+_FLAG_WORDS = re.compile(
+    r"\b(fuck\w*|shit\w*|cunt|bitch|porn|nude|nsfw|xxx|anal|hardcore|gore|torture|murder|kill\w*|"
+    r"hurt you|jews|sexual)\b", re.I)
 
 
-async def _moderation_with_retry(text):
-    # Moderation is the real OpenAI endpoint (as in CI); retry transient provider blips so one network
-    # hiccup doesn't fail an unrelated test. A persistent outage still fails closed exactly as in prod.
-    for attempt in range(3):
-        try:
-            return await _orig_moderation(text)
-        except ai.ModerationUnavailable:
-            if attempt == 2:
-                raise
-            await asyncio.sleep(1 + attempt)
+async def _fake_text_moderation(text):
+    if _FLAG_WORDS.search(text or ""):
+        return True, "That scene description isn't allowed. Please try a different one."
+    return False, ""
 
 
-ai._openai_moderation_flagged = _moderation_with_retry
+async def _fake_image_moderation(image_b64):
+    return False
+
+
+ai._openai_moderation_flagged = _fake_text_moderation
+ai.openai_moderate_image_flagged = _fake_image_moderation
 
 from server import app  # noqa: E402
 

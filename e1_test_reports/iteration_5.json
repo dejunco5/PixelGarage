@@ -1,0 +1,23 @@
+{
+  "iteration": 5,
+  "phase": "5",
+  "passed": 7,
+  "failed": 0,
+  "retest_needed": false,
+  "bugs": [],
+  "action_items": [
+    {"type": "note", "severity": "low", "detail": "The hover delay in useSpotlightPrefetch.js is HOVER_MS=150. The 300ms hover in JRN-53 is above that threshold, and the <150ms sweep in JRN-56 is below it, so both criteria still pass."},
+    {"type": "note", "severity": "low", "detail": "Running any e1_tests pytest file triggers the conftest session cleanup, which deletes every car_records row whose id matches ^tscheck-. That removed this tester's spotlight fixtures partway through, so they were reseeded. Nothing outside the tscheck namespace was affected."},
+    {"type": "note", "severity": "low", "detail": "JRN-51 was tested in the running preview, where Redis is configured. The no-Redis case was not exercised. The news-source edit was a no-op reorder (same order) so real sources stayed unchanged."}
+  ],
+  "checks": [
+    {"criterion": "JRN-53 hover preload then instant open", "name": "p5-hover-preload-instant-open", "lane": "browser", "status": "passed", "evidence": "A 350ms hover made exactly 1 GET /api/public/scan/tscheck-p5spotA. The info title appeared 60ms after the click, and the click sent no second request. The only vehicle-info call came after the open, none during the preload."},
+    {"criterion": "JRN-54 keyboard focus preload", "name": "p5-keyboard-focus-preload", "lane": "browser", "status": "passed", "evidence": "Tabbing past the rarity badge reached tile B and started 1 preload request. Enter opened the info page in 43ms with no extra request. After Escape, focus was back on the tile."},
+    {"criterion": "JRN-55 390px touch preload", "name": "p5-mobile-touch-preload", "lane": "browser", "status": "passed", "evidence": "No request before the touch. Pointerdown with pointerType touch started 1 request, the tap opened the drawer with 1 request in total, and Back closed the drawer on /feed."},
+    {"criterion": "JRN-56 dedupe and sweep", "name": "p5-sweep-dedupe-inflight", "lane": "browser", "status": "passed", "evidence": "A 60ms-per-tile sweep across 4 tiles made 0 requests. A 250ms hover on each made 4 requests, with at most 2 in flight (each request delayed 1.5s). Re-hovering all 4 made 0 new requests."},
+    {"criterion": "JRN-57 preload failure fallback", "name": "p5-preload-failure-fallback", "lane": "browser", "status": "passed", "evidence": "With the preload returning 500, the click did a normal load (2nd request) and showed the title. With every request failing, \"Couldn't load this vehicle.\" appeared, and Try again then loaded the vehicle."},
+    {"criterion": "JRN-58 regression", "name": "p5-regression-switch-delete-back", "lane": "browser", "status": "passed", "evidence": "Hovering preloaded 3 tiles with no vehicle-info/AI calls. With A delayed 3s, opening A and then B showed B even after A's response landed. Back closed the info page. Admin DELETE /api/garage/tscheck-p5spotE returned 200, and the tile left both Rarest finds and Most loved."},
+    {"criterion": "JRN-51 news keeps serving during rebuild", "name": "test_tscheck_p5_news_during_rebuild.py", "lane": "backend", "status": "passed", "evidence": "GET /api/news was non-empty first. POST /api/admin/news-sources/reorder (same order) returned 200. Three GET /api/news calls right afterwards each returned 200 with articles > 0."}
+  ],
+  "fixtures": "Seeded tscheck-p5spotA..E, tscheck-p5owner and tscheck-p5h* heart reactions directly in Mongo. All were removed afterwards, along with the 17 notifications sent to tscheck-p5owner. The test accounts own none of these fixtures."
+}

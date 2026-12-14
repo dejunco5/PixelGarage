@@ -23,12 +23,16 @@ Car spotters photograph vehicles, collect AI artwork of them and share them with
 | F-8 | Keyboard & screen-reader fixes (focus trap, Escape layering, keyboard hold-confirm) | Member, Admin | 4 |
 | F-9 | Speed & rare cases (indexes, spotlight race, slow stats/leaderboards) | All | 4 |
 | F-10 | Housekeeping (docs for new deployment, remove preview QA data, full backend test run) | Owner | 4 |
+| F-11 | Bug fixes: trim requirements.txt; news keeps serving during rebuild without Redis | Owner, All | 5 |
+| F-12 | Seed data so data-starved skipped tests run | Owner | 5 |
+| F-13 | Spotlight preloading on hover / focus / touch-down | Member, Visitor | 5 |
 
 ## Phases
 - Phase 1 → fix the three open review items → F-1, F-2, F-3. [requirement](phase1/requirement.md) · [journeys](phase1/journeys.md)
 - Phase 2 → comment cleanup for routes, events, event photos → F-4. [requirement](phase2/requirement.md) · [journeys](phase2/journeys.md)
 - Phase 3 → legacy-note removal, visible fixes, accuracy & fairness → F-5, F-6, F-7. [requirement](phase3/requirement.md) · [journeys](phase3/journeys.md)
 - Phase 4 → keyboard/screen-reader, speed & rare cases, housekeeping → F-8, F-9, F-10. [requirement](phase4/requirement.md) · [journeys](phase4/journeys.md)
+- Phase 5 → two bug fixes, fill skipped tests, spotlight preloading → F-11, F-12, F-13. [requirement](phase5/requirement.md) · [journeys](phase5/journeys.md)
 
 ## UI/UX Rules
 - Follow PRD standing rules (button style classes, edge-case policy: skip rare edge cases unless a real security risk, no new features beyond the ask).

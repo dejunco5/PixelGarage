@@ -133,10 +133,9 @@ class TestRoutesCreate:
         assert data["vehicle"] is None
         demo_client.delete(f"{base_url}/api/routes/{data['id']}")
 
-    def test_create_route_with_owned_vehicle_denormalizes(self, demo_client, base_url, sample_points):
+    def test_create_route_with_owned_vehicle_denormalizes(self, demo_client, demo_garage, base_url, sample_points):
         garage = demo_client.get(f"{base_url}/api/garage").json()
-        if not garage:
-            pytest.skip("demo garage has no vehicles to attach")
+        assert garage, "demo_garage seeds vehicles"
         v = garage[0]
         r = demo_client.post(
             f"{base_url}/api/routes",

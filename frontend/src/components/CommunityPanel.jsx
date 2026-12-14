@@ -10,6 +10,7 @@ import RoutePreview from "@/components/RoutePreview";
 import CommunityActivity from "@/components/CommunityActivity";
 import { SkeletonStatGrid, SkeletonRows } from "@/components/Skeleton";
 import CommunityVehicleInfo from "@/components/CommunityVehicleInfo";
+import useSpotlightPrefetch from "@/hooks/useSpotlightPrefetch";
 import { formatDistance } from "@/lib/routeUtils";
 import { ROUTE_TAG_MAP } from "@/lib/routeTags";
 import { traitLabel } from "@/lib/vehicleTraits";
@@ -89,17 +90,22 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
   const [previewFailed, setPreviewFailed] = useState(null); // id whose record failed to load
 
   // Open a spotlight vehicle's info page (shown once its record loads). Only the latest pick wins.
+  // A record preloaded on hover/focus/touch is shown at once; a failed preload loads normally.
   const previewReq = useRef(0);
+  const prefetch = useSpotlightPrefetch();
   const openVehicle = (id) => {
     const token = ++previewReq.current;
-    setPreview(null);
+    const cached = prefetch.take(id);
+    setPreview(cached?.data || null);
     setPreviewSpotlight(null);
     setPreviewFailed(null);
     setPreviewOpen(true);
-    api
-      .get(`/public/scan/${id}`)
-      .then(({ data }) => token === previewReq.current && setPreview(data))
-      .catch(() => token === previewReq.current && setPreviewFailed(id));
+    if (!cached?.data) {
+      const load = () => api.get(`/public/scan/${id}`).then(({ data }) => data);
+      (cached?.promise ? cached.promise.catch(load) : load())
+        .then((data) => token === previewReq.current && setPreview(data))
+        .catch(() => token === previewReq.current && setPreviewFailed(id));
+    }
     api
       .get(`/community/spotlight-flags?ids=${id}`)
       .then(({ data }) => token === previewReq.current && setPreviewSpotlight(data[id] || null))
@@ -426,6 +432,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
                 key={r.id}
                 data-testid={`rarest-${r.id}`}
                 onClick={() => openVehicle(r.id)}
+                {...prefetch.bind(r.id)}
                 title={`${r.make} ${r.model}${r.rarity?.reason ? ` — ${r.rarity.reason}` : ""}`}
                 className="group flex flex-col items-center gap-1 rounded-xl border-2 border-border bg-card p-2 transition-transform hover:-translate-y-0.5"
               >
@@ -461,6 +468,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
                 onClick={() =>
                   t.kind === "route" ? openRoute(t.id, { from: "/feed?view=discover" }) : openVehicle(t.id)
                 }
+                {...(t.kind === "route" ? {} : prefetch.bind(t.id))}
                 title={t.label}
                 className="group flex flex-col items-center gap-1 rounded-xl border-2 border-border bg-card p-2 transition-transform hover:-translate-y-0.5"
               >
@@ -665,6 +673,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
           onClose={() => setPreviewOpen(false)}
           onDeleted={(id) => {
             setPreviewOpen(false);
+            prefetch.drop(id);
             setRarest((list) => list.filter((r) => r.id !== id));
             setTopHearts((list) => list.filter((t) => t.kind === "route" || t.id !== id));
           }}

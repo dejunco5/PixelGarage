@@ -96,7 +96,8 @@ class TestLeaderboardsMe:
             me = data["me"][b]
             if me is None:
                 continue
-            if me["rank"] <= 10:
+            # Boards list the top 5 (routes/community.py `ranked[:5]`); ranks inside the shown rows must match.
+            if me["rank"] <= len(data[b]):
                 match = [r for r in data[b] if r["user_id"] == uid]
                 assert match, f"me claims rank {me['rank']} on {b} but no matching row in top-10"
                 assert match[0]["value"] == me["value"], (

@@ -96,7 +96,10 @@ def test_leaderboards_rows_expose_avatar_frame(admin):
     me_block = data.get("me") or {}
     me_row = me_block.get(tab_with_rows)
     if me_row is not None:
-        assert "avatar_frame" in me_row, f"me.{tab_with_rows} missing avatar_frame"
+        # The "me" standing is just {rank, value}: the client draws the signed-in member's own avatar
+        # and frame from their profile (CommunityPanel uses user.avatar_frame; CHANGELOG "the "me" row").
+        assert set(me_row) == {"rank", "value"}, me_row
+        assert admin.get(f"{BASE_URL}/api/profile").json()["user"].get("avatar_frame") == "prism"
 
 
 # -- 3. framed admin records expose user_avatar_frame in feed ----------------

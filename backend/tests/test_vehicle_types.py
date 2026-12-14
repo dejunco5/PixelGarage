@@ -28,14 +28,13 @@ class TestBadgesCatalog:
 
 # Verify /api/garage exposes vehicle_type
 class TestGarageVehicleType:
-    def test_garage_records_have_vehicle_type(self, demo_client, base_url):
+    def test_garage_records_have_vehicle_type(self, demo_client, demo_garage, base_url):
         r = demo_client.get(f"{base_url}/api/garage")
         assert r.status_code == 200
         items = r.json()
         assert isinstance(items, list)
         # Demo garage should have at least one record (seeded)
-        if len(items) == 0:
-            pytest.skip("Demo garage empty; skipping vehicle_type field check")
+        assert items, "demo_garage seeds vehicles"
         for it in items:
             assert "vehicle_type" in it, f"Missing vehicle_type on: {it.get('id')}"
             # Should not be empty (defaults to Car for legacy)

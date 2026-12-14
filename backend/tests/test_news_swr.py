@@ -202,10 +202,6 @@ class TestGetNewsFeedSWR:
 
 class TestInvalidateCache:
     def test_invalidate_clears_fresh_and_gate_but_keeps_stale(self):
-        if not os.environ.get("REDIS_URL"):
-            pytest.xfail("APP BUG: without Redis, invalidate_news_cache() calls cache.invalidate('news:feed'), "
-                         "a prefix match that also drops the in-process 'news:feed:stale' copy it means to keep")
-
         async def scenario():
             _reset_redis_client_for_fresh_loop()
             snap = await _snapshot_cache()

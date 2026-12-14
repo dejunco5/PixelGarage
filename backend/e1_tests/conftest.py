@@ -18,10 +18,18 @@ _RUN = uuid.uuid4().hex[:8]
 MEMBER, ADMIN = f"tscheck-member-{_RUN}", f"tscheck-admin-{_RUN}"
 MEMBER_EMAIL, ADMIN_EMAIL = f"tscheck-member-{_RUN}@example.com", f"tscheck-admin-{_RUN}@example.com"
 
+# Everything this session creates, so cleanup never touches other runs' rows.
+_CREATED = {}
+
+def _track(col, field, value):
+    _CREATED.setdefault((col, field), set()).add(value)
+    return value
+
 def now():
     return datetime.datetime.now(datetime.timezone.utc).isoformat()
 
 def _seed_user(uid, email, admin=False):
+    _track("users", "user_id", uid)
     mdb.users.insert_one({"user_id": uid, "email": email, "name": "tscheck user", "auth_provider": "email",
         "password_hash": bcrypt.hashpw(PW.encode(), bcrypt.gensalt()).decode(), "email_verified": True,
         "earned_badges": [], "onboarded": True, "created_at": now(), **({"is_admin": True} if admin else {})})
@@ -59,20 +67,24 @@ def admin(): return login(ADMIN_EMAIL)
 @pytest.fixture(scope="session", autouse=True)
 def _cleanup_tscheck_data():
     yield
-    q = {"$regex": "^tscheck-"}
-    for col, field in (("users", "user_id"), ("user_sessions", "user_id"), ("car_records", "id"), ("routes", "id"),
-                       ("events", "id"), ("event_photos", "id"), ("comments", "id"), ("notifications", "id"),
-                       ("content_reports", "id"), ("comment_hearts", "comment_id")):
-        mdb[col].delete_many({field: q})
+    for (col, field), values in _CREATED.items():
+        mdb[col].delete_many({field: {"$in": list(values)}})
+    # Rows the app created for this session's own users (sessions, their records, alerts, comments).
+    uids = list(_CREATED.get(("users", "user_id"), ()))
+    for col in ("user_sessions", "car_records", "routes", "notifications", "comments", "comment_hearts"):
+        mdb[col].delete_many({"user_id": {"$in": uids}})
+    mdb.events.delete_many({"creator_id": {"$in": uids}})
+    mdb.content_reports.delete_many({"reporter_id": {"$in": uids}})
 
 def make_vehicle(slug, owner):
-    vid = f"tscheck-{slug}-{uuid.uuid4().hex[:8]}"
+    vid = _track("car_records", "id", f"tscheck-{slug}-{uuid.uuid4().hex[:8]}")
     mdb.car_records.insert_one({"id": vid, "user_id": owner, "user_name": "tscheck", "make": "tscheck", "model": slug,
         "year": "2020", "vehicle_type": "Car", "collected": True, "visibility": "private", "created_at": now(), "reactions": {}})
     return vid
 
 def make_comment(slug, target_type, target_id, author):
-    cid = f"tscheck-{slug}-c-{uuid.uuid4().hex[:8]}"
+    cid = _track("comments", "id", f"tscheck-{slug}-c-{uuid.uuid4().hex[:8]}")
+    _track("comment_hearts", "comment_id", cid)
     mdb.comments.insert_one({"id": cid, "target_type": target_type, "target_id": target_id, "user_id": author,
         "user_name": "tscheck", "text": "tscheck comment", "status": "visible", "heart_count": 1, "created_at": now()})
     mdb.comment_hearts.insert_one({"comment_id": cid, "user_id": author, "created_at": now()})
@@ -80,7 +92,7 @@ def make_comment(slug, target_type, target_id, author):
 
 # ---- phase 2 helpers (route/event/event_photo cascade) ----
 def tsuser(admin=False):
-    uid = f"tscheck-u-{uuid.uuid4().hex[:10]}"; email = f"tscheck-{uuid.uuid4().hex[:8]}@example.com"
+    uid = _track("users", "user_id", f"tscheck-u-{uuid.uuid4().hex[:10]}"); email = f"tscheck-{uuid.uuid4().hex[:8]}@example.com"
     mdb.users.insert_one({"user_id": uid, "email": email, "name": "tscheck user", "auth_provider": "email",
         "password_hash": bcrypt.hashpw(PW.encode(), bcrypt.gensalt()).decode(), "email_verified": True,
         "earned_badges": [], "onboarded": True, "created_at": now(), **({"is_admin": True} if admin else {})})
@@ -88,20 +100,23 @@ def tsuser(admin=False):
     return c
 
 def mk_route(owner):
-    rid = f"tscheck-route-{uuid.uuid4().hex[:8]}"
+    rid = _track("routes", "id", f"tscheck-route-{uuid.uuid4().hex[:8]}")
     mdb.routes.insert_one({"id": rid, "user_id": owner, "name": "tscheck route", "visibility": "public",
         "path": [[52.5, 13.4], [52.51, 13.41]], "created_at": now()}); return rid
 def mk_event(host):
-    eid = f"tscheck-event-{uuid.uuid4().hex[:8]}"
+    eid = _track("events", "id", f"tscheck-event-{uuid.uuid4().hex[:8]}")
     mdb.events.insert_one({"id": eid, "creator_id": host, "title": "tscheck meet", "visibility": "public",
         "status": "active", "start_at": now(), "created_at": now()}); return eid
 def mk_photo(eid, uploader):
-    pid = f"tscheck-photo-{uuid.uuid4().hex[:8]}"
+    pid = _track("event_photos", "id", f"tscheck-photo-{uuid.uuid4().hex[:8]}")
     mdb.event_photos.insert_one({"id": pid, "event_id": eid, "user_id": uploader, "image": None,
         "heart_count": 0, "created_at": now()}); return pid
 
 def plant(ttype, tid, author, owner=None, mention=None, host_update=None, reporter=None, link="/x"):
     cid = make_comment("p2", ttype, tid, author)
+    for suffix in ("-roll", "-men", "-hu"):
+        _track("notifications", "id", cid + suffix)
+    _track("content_reports", "id", cid + "-rep")
     if owner: mdb.notifications.insert_one({"id": cid+"-roll", "user_id": owner, "type": "comment",
         "dedupe_key": f"comments:{ttype}:{tid}", "link": link, "read": False})
     if mention: mdb.notifications.insert_one({"id": cid+"-men", "user_id": mention, "type": "mention",
@@ -125,7 +140,7 @@ def make_full_vehicle(slug, owner, **extra):
         "make": "Tscheck", "model": "", "year": "2020", "color": "Red", "vehicle_type": "car",
         "original_image": "", "sprite_url": None, "scanned": True, "visibility": "public",
         "confidence": "high", "rarity_tier": "common"}
-    vid = f"tscheck-{slug}-{uuid.uuid4().hex[:8]}"
+    vid = _track("car_records", "id", f"tscheck-{slug}-{uuid.uuid4().hex[:8]}")
     doc = {**src, "id": vid, "user_id": owner, "model": f"tscheck {slug}", "notes": "", "created_at": now(),
            "spot_sort_at": now(), "reactions": {}, **extra}
     doc.pop("qa_seed", None); doc.pop("share_id", None)

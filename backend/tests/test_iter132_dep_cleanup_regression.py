@@ -261,19 +261,18 @@ class TestMediaServing:
         for rec in items or []:
             for key in ("sprite_image", "original_image", "cover_image"):
                 url = rec.get(key)
+                if isinstance(url, str) and url.startswith("/api/media/"):  # stored media is served relative
+                    url = f"{BASE_URL}{url}"
                 if isinstance(url, str) and url.startswith("http"):
                     r = requests.get(url, timeout=30)
                     assert r.status_code == 200, f"media fetch 500/404: {url} -> {r.status_code}"
                     assert len(r.content) > 50
                     return
-        pytest.skip("no media URLs available")
+        pytest.fail("no media URLs in the tester's garage (community_baseline seeds one)")
 
 
 # ---------------- ADMIN dependency report ----------------
 class TestAdminDependencies:
-    @pytest.mark.xfail(strict=True, reason=(
-        "APP BUG: packages removed in CHANGELOG 2026-12-06d (oauthlib, PyJWT, pandas, passlib, jq, httpx2, "
-        "httpcore2, lazy-importer, ...) are back in backend/requirements.txt (re-added by a later pip freeze)"))
     def test_dependencies_report_200_and_cleanup_reflected(self):
         s = _login(ADMIN_EMAIL, ADMIN_PASSWORD)
         r = s.get(f"{API}/admin/dependencies", timeout=60)

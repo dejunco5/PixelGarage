@@ -169,7 +169,8 @@ async def invalidate_news_cache():
     refresh — but keeps the STALE copy so the feed never goes empty mid-rebuild."""
     await cache_mod.cache_del(_FRESH_KEY)
     await cache_mod.cache_del(_REFRESH_GATE)
-    cache_mod.invalidate(_FRESH_KEY)
+    # cache_del already drops the exact in-process keys; a prefix invalidate("news:feed") would also
+    # drop "news:feed:stale" when running without Redis.
     _schedule_forced_refresh()
 
 

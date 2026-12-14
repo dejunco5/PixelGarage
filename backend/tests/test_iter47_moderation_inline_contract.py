@@ -221,12 +221,20 @@ class TestSpriteGateShape:
 
 # --- /api/recognize (scan background) ---------------------------------------
 class TestRecognizeBackground:
-    def test_recognize_background_unsafe(self, mod_user, noise_image_b64):
-        r = mod_user.post(
-            f"{BASE_URL}/api/recognize",
-            json={"image_base64": noise_image_b64,
-                  "background": {"mode": "scene", "prompt": OBSCENE}},
-        )
-        if r.status_code == 403:
-            pytest.skip("own-key gate triggered before background moderation")
-        _assert_structured_reject(r, "background")
+    def test_recognize_background_unsafe(self, noise_image_b64):
+        # Scans need the member's own key (checked before background moderation), so use a throwaway
+        # member with a fake key rather than giving the shared tester one.
+        from conftest import _run, give_gemini_key, login_session
+        email = f"test_iter47_bg_{uuid.uuid4().hex[:8]}@example.com"
+        register_and_verify(email, name="TEST iter47 bg")
+        try:
+            s = login_session(email)
+            give_gemini_key(s)
+            r = s.post(
+                f"{BASE_URL}/api/recognize",
+                json={"image_base64": noise_image_b64,
+                      "background": {"mode": "scene", "prompt": OBSCENE}},
+            )
+            _assert_structured_reject(r, "background")
+        finally:
+            _run(_cleanup_user(email))

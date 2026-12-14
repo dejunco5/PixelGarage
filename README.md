@@ -40,6 +40,10 @@ cp .env.example .env   # at minimum MONGO_URL, DB_NAME, SECRET_KEY, APP_URL
 ```
 
 - Needs a MongoDB instance (local or Atlas) via `MONGO_URL`.
+- `requirements.txt` lists only what the backend imports (plus uvicorn, email-validator for
+  `EmailStr`, tzdata, watchfiles for `--reload`, pytest/pytest-xdist) and their dependencies,
+  pinned. Add a package only with `pip install X` and then add its pin (and any new dependency
+  pins) by hand — don't `pip freeze >` the whole environment, which re-adds unused packages.
 - Image uploads need S3-compatible storage: `STORAGE_ENDPOINT_URL`, `STORAGE_BUCKET`,
   `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY` (use a separate bucket or
   prefix from production).
@@ -133,9 +137,11 @@ moderation — test only with example.com addresses (`memory/test_credentials.md
   (needs MongoDB on `localhost:27017` and `pip install pytest-timeout "moto[server]"`).
   It creates a throwaway database, a local S3 stand-in (moto) and its own backend on
   port 8021 (`scripts/backend_test_server.py`), with FAKE_AI, a dummy Resend key and
-  canned news feeds, so it never sends email or touches the shared R2 bucket. Fixtures
-  seed every account and the community data the tests need; the database is dropped
-  at the end. Takes about 4½ minutes. For a subset:
+  canned news feeds and a moderation stand-in, so it never sends email, never calls OpenAI
+  (that key is shared with production) and never touches the shared R2 bucket. Fixtures
+  seed every account and the community data the tests need (incl. hearts, trending routes,
+  encyclopedia entries, a demo-style garage); the database is dropped at the end. Takes
+  about 3–4 minutes; the only skips have non-data reasons. For a subset:
   `scripts/run_backend_tests.sh tests/test_x.py -k name`. CI
   (`.github/workflows/backend-tests.yml`) runs the same script; only the real-Gemini
   test (`test_iter111_google_gemini_scan.py`) is excluded.

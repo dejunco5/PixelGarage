@@ -143,22 +143,14 @@ class TestQuestNotifications:
         today = fresh_user_client.get(f"{BASE_URL}/api/quests/today").json()
         route_q = next((q for q in today["quests"] if q["cat"] == "route"), None)
         assert route_q, "no route quest today"
-        if route_q["id"] == "route_vehicle":
-            pytest.skip("route_vehicle needs an owned vehicle; fresh user has none")
-        if route_q["id"] in UNSATISFIABLE_ROUTE_KINDS:
-            pytest.skip(f"{route_q['id']} is date/time-gated; can't be satisfied deterministically")
-
-        payload = _make_10km_route()  # base is 20km+, satisfies route_distance
-        kind, _, param = route_q["id"].partition(":")
-        if kind == "route_tag":
-            payload["tags"] = [param]
-        elif kind == "route_source":
-            payload["source"] = param
-        elif kind == "route_loop":
-            # Round trip: first and last point within 0.5km (_check_route).
-            payload["points"] = [{"lat": 40.0, "lng": -73.0}, {"lat": 40.05, "lng": -73.0}, {"lat": 40.001, "lng": -73.001}]
-        elif kind == "route_duration":
-            payload["duration_sec"] = 1900  # needs >= 1800
+        # Today's route quest is random per user/day (some need a vehicle, a date or 50+ km): pin an
+        # open "route_any" so completing it — and the notification it creates — is deterministic.
+        from pymongo import MongoClient
+        from conftest import DB_NAME, MONGO_URL
+        MongoClient(MONGO_URL)[DB_NAME].users.update_one(
+            {"user_id": fresh_user_client.user_id, "quest_state.quests.cat": "route"},
+            {"$set": {"quest_state.quests.$": {"id": "route_any", "cat": "route", "done": False}}})
+        payload = _make_10km_route()
 
         r = fresh_user_client.post(f"{BASE_URL}/api/routes", json=payload)
         assert r.status_code == 200
@@ -244,23 +236,21 @@ class TestSpotlightNotification:
         )
         assert r.status_code == 404
 
-    def test_invalid_kind_returns_400(self, demo_client):
+    def test_invalid_kind_returns_400(self, demo_client, demo_garage):
         # Need a real vehicle id for the user to get past the vehicle check.
         gr = demo_client.get(f"{BASE_URL}/api/garage?limit=1").json()
-        if not gr:
-            pytest.skip("demo has no garage")
+        assert gr, "demo_garage seeds vehicles"
         r = demo_client.post(
             f"{BASE_URL}/api/notifications/spotlight",
             json={"id": gr[0]["id"], "kind": "bogus"},
         )
         assert r.status_code == 400
 
-    def test_valid_vehicle_but_not_spotlighted_returns_ok_false(self, demo_client):
+    def test_valid_vehicle_but_not_spotlighted_returns_ok_false(self, demo_client, demo_garage):
         # Reset notifications so we can assert no spotlight notif was created.
         _reset_notifications(demo_client)
         gr = demo_client.get(f"{BASE_URL}/api/garage?limit=50").json()
-        if not gr:
-            pytest.skip("demo has no garage")
+        assert gr, "demo_garage seeds vehicles"
 
         # Determine current rarest set to pick a vehicle NOT in it.
         rar = demo_client.get(f"{BASE_URL}/api/community/rarest").json()

@@ -140,18 +140,24 @@ class TestQuestsToday:
 # ---------- route quest completion + first badge ----------------------------
 
 class TestRouteQuestCompletion:
-    def test_complete_route_quest_returns_completed_quests_and_updates_total(self, demo_client):
+    def test_complete_route_quest_returns_completed_quests_and_updates_total(self, demo_client, demo_garage):
         today = _today_endpoint(demo_client)
         route_q = next((q for q in today["quests"] if q["cat"] == "route"), None)
         assert route_q, "no route quest for demo user today"
+        if route_q["id"] in UNSATISFIABLE_ROUTE_KINDS or route_q.get("done"):
+            # Today's quest is random per user/day; pin an open, satisfiable one so the test always runs.
+            from pymongo import MongoClient
+            from conftest import DB_NAME, MONGO_URL
+            MongoClient(MONGO_URL)[DB_NAME].users.update_one(
+                {"user_id": demo_client.user_id, "quest_state.quests.cat": "route"},
+                {"$set": {"quest_state.quests.$": {"id": "route_any", "cat": "route", "done": False}}})
+            today = _today_endpoint(demo_client)
+            route_q = next(q for q in today["quests"] if q["cat"] == "route")
 
         # If already done (previous curl by main agent), we still expect endpoint to work
         # but the create-route response's completed_quests will be []. Adjust expectations.
         was_done = bool(route_q.get("done"))
         prev_total = today["total_completed"]
-
-        if route_q["id"] in UNSATISFIABLE_ROUTE_KINDS:
-            pytest.skip(f"{route_q['id']} depends on real date/time, not deterministically satisfiable")
 
         # Try to attach an existing vehicle if quest needs it
         veh_id = None
@@ -225,12 +231,18 @@ class TestScanQuestCompletion:
         today = _today_endpoint(demo_client)
         scan_q = next((q for q in today["quests"] if q["cat"] == "scan"), None)
         assert scan_q
-        if scan_q.get("done"):
-            pytest.skip("scan quest already done today; nothing to complete")
-
         rec = _matching_garage_record(demo_client, scan_q["id"])
-        if not rec:
-            pytest.skip(f"no garage record matches scan quest {scan_q['id']}")
+        if scan_q.get("done") or not rec:
+            # Today's quests are random per user/day and an earlier test may already have completed it:
+            # pin today's scan quest to an open "scan_any" (its own Mongo state) and seed a matching record.
+            from pymongo import MongoClient
+            from conftest import DB_NAME, MONGO_URL, seed_car_record
+            db = MongoClient(MONGO_URL)[DB_NAME]
+            uid = demo_client.get(f"{BASE_URL}/api/auth/me").json()["user_id"]
+            db.users.update_one({"user_id": uid, "quest_state.quests.cat": "scan"},
+                                {"$set": {"quest_state.quests.$": {"id": "scan_any", "cat": "scan", "done": False}}})
+            rec = seed_car_record(uid, make="Subaru", model="BRZ", vehicle_type="Car", collected=False)
+            scan_q = {"id": "scan_any"}
         r = demo_client.post(f"{BASE_URL}/api/garage/{rec['id']}/collect", json={})
         assert r.status_code == 200, r.text
         body = r.json()
@@ -251,11 +263,14 @@ class TestStreakSemantics:
 
         route_q = next(q for q in base["quests"] if q["cat"] == "route")
         veh_id = None
-        if route_q["id"] == "route_vehicle":
-            # fresh user has no garage; skip in that unlikely case
-            pytest.skip("route_vehicle needs an owned vehicle; fresh user has none")
-        if route_q["id"] in UNSATISFIABLE_ROUTE_KINDS:
-            pytest.skip(f"{route_q['id']} depends on real date/time, not deterministically satisfiable")
+        if route_q["id"] == "route_vehicle" or route_q["id"] in UNSATISFIABLE_ROUTE_KINDS:
+            # Random per user/day: pin an open quest a fresh garage-less user can finish.
+            from pymongo import MongoClient
+            from conftest import DB_NAME, MONGO_URL
+            MongoClient(MONGO_URL)[DB_NAME].users.update_one(
+                {"user_id": fresh_user_client.user_id, "quest_state.quests.cat": "route"},
+                {"$set": {"quest_state.quests.$": {"id": "route_any", "cat": "route", "done": False}}})
+            route_q = {"id": "route_any", "cat": "route"}
         payload = _make_route_matching(route_q["id"], existing_vehicle_id=veh_id)
         r = fresh_user_client.post(f"{BASE_URL}/api/routes", json=payload)
         assert r.status_code == 200, r.text
