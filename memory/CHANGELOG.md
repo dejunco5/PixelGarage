@@ -4,13 +4,17 @@
 - **Generation year range:** the details line on vehicle cards and the info page now adds the generation's year range, e.g. "2nd generation (1996–2002)" or "2nd generation (Phase II, 1996–2002)". The range is skipped when missing. On the info page the year span's testid is now `info-year-value`; the line keeps `info-year`.
 - **"#N trending" route pill removed everywhere:** route cards, the route info page badge, and `trending_rank` / `trending_this_week` on `/routes/feed` and `/routes/{id}` (nothing else used them).
 - **Map page:** both the trending routes widget (and its `?trending=` flash) and the new "Most loved routes" section are removed. `MostLovedRoutes.jsx` is deleted. The Most loved sort stays in the Filter & Sort menus.
-- **Kept, pending a decision:** the `/routes/trending` endpoint (which sends the weekly "your route is trending" notification) is still there. The app no longer calls it, so that notification no longer fires.
+- **Trending routes removed completely (approved):**
+  - Removed the `/routes/trending` endpoint, its `_trending_ranked` helper, `notify_trending_route`, and the `trending` → spotlight preference mapping.
+  - No badge, quest or settings toggle depended on it. The shared "Community spotlights" toggle stays for the other spotlight notifications.
+  - Existing `trending` notifications in the database are left untouched. They still render with the generic layout and list under Spotlights, because that filter keeps the legacy `trending` type.
 - **Tests and checks:**
   - `test_phase14.py`: trending test removed.
-  - `test_get_route_trending_rank.py`: rank tests removed. It now asserts that `/routes/{id}` has no rank and that opening a route sends no notification.
-  - `test_iter55_*`: rank test removed.
+  - `test_get_route_trending_rank.py`: deleted.
+  - `test_iter55_*`: rank and endpoint tests removed.
+  - New `test_trending_removed.py`: the endpoint returns 404, and a legacy notification still lists.
   - `p14_checks.py`: now checks that no trending pill shows, and that the details line starts with the type.
-  - Targeted run: 11 passed.
+  - Targeted run: 8 passed.
 
 ## 2026-12-15 — Small batch 2
 - **Most loved sort:** a "Most loved" option (`sort=hearted`) now appears in every vehicle, route and event Filter & Sort menu: Garage vehicles, routes and events; Community feed, Routes and Events. Events' "Most hearted" is renamed to "Most loved". Garage events gained a Sort section (Soonest / Most loved).

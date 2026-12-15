@@ -7,7 +7,7 @@ import { consumeScrollTop } from "@/lib/scrollIntent";
 const DEEP_LINK_PREFIXES = ["/s/", "/gs/", "/u/", "/privacy", "/terms", "/support", "/login", "/verify-email", "/confirm-email-change", "/reset-password"];
 
 // Path routes with a real target id (e.g. /routes/abc — but not /routes/new)
-// are always genuine deep links, matching notify_reaction/notify_trending_route
+// are always genuine deep links, matching notify_reaction
 // links in backend/services/notifications.py.
 const DEEP_LINK_ID_ROUTES = [/^\/routes\/(?!new(?:$|\?|\/))[^/?#]+/, /^\/events\/[^/?#]+/];
 

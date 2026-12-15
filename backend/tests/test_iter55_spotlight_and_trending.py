@@ -1,6 +1,5 @@
 """Iter55 focused checks:
 - GET /api/community/spotlight-flags returns {id: {rarest, top_liked}}
-- GET /api/routes/trending returns {routes:[<=3], route}
 """
 import os
 import uuid
@@ -75,18 +74,3 @@ class TestSpotlightFlags:
         # optional_user-gated: anonymous callers get 200, not 401/403.
         r = api.get(f"{BASE_URL}/api/community/spotlight-flags?ids=x,y")
         assert r.status_code == 200
-
-
-# --- /api/routes/trending ---------------------------------------------------
-class TestRoutesTrending:
-    def test_shape(self, demo_client):
-        r = demo_client.get(f"{BASE_URL}/api/routes/trending")
-        assert r.status_code == 200, r.text
-        data = r.json()
-        assert "routes" in data
-        assert "route" in data
-        assert isinstance(data["routes"], list)
-        assert len(data["routes"]) <= 3
-        if data["routes"]:
-            assert data["route"] is not None
-            assert data["route"]["id"] == data["routes"][0]["id"]

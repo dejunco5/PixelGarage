@@ -87,7 +87,7 @@ class TestUserStatsValues:
 
     def test_guests_online_is_nonnegative(self, demo_client):
         # This suite shares a live dev DB with real usage and other tests'
-        # /api/auth/demo guest sessions (e.g. test_get_route_trending_rank.py) —
+        # /api/auth/demo guest sessions (e.g. the demo-mode tests) —
         # "exactly 0" was only ever a valid invariant against a pristine,
         # single-tenant seeded DB. Just guard the type/sign here.
         r = demo_client.get(f"{BASE_URL}/api/admin/user-stats")

@@ -1,6 +1,6 @@
 import re
 import uuid
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, HTTPException, Depends
 
@@ -14,7 +14,6 @@ from services.geo import path_distance_km, fetch_weather
 from services.gamification import apply_badges, route_trigger
 from services.quests import evaluate_quests
 from services.reactions import attach
-from services.notifications import notify_trending_route
 
 router = APIRouter()
 
@@ -299,77 +298,6 @@ async def routes_for_vehicle(vehicle_id: str, user: dict = Depends(optional_user
     docs = await db.routes.find(query).sort("driven_at", -1).to_list(200)
     return [_with_path(_public(d)) for d in docs]
 
-
-
-async def _trending_ranked(user: dict):
-    """Viewer-aware top-3 most-reacted PUBLIC routes (this week, else all-time).
-    Returns (rows, by_id, this_week). No side effects — safe to call anywhere."""
-    query = route_filter(user, {"visibility": "public"})
-    docs = await db.routes.find(query, {"_id": 0}).limit(1000).to_list(1000)
-    docs = [d for d in docs if d.get("points")]
-    if not docs:
-        return [], {}, False
-    by_id = {d["id"]: d for d in docs}
-    ids = list(by_id.keys())
-
-    async def _top(match_extra):
-        return await db.reactions.aggregate([
-            {"$match": {"target_type": "route", "target_id": {"$in": ids}, **match_extra}},
-            {"$group": {"_id": "$target_id", "c": {"$sum": 1}}},
-            {"$sort": {"c": -1}},
-            {"$limit": 3},
-        ]).to_list(3)
-
-    week_ago = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
-    rows = await _top({"updated_at": {"$gte": week_ago}})
-    this_week = len(rows) > 0
-    if not rows:
-        rows = await _top({})
-    return rows, by_id, this_week
-
-
-@router.get("/routes/trending")
-async def trending_route(user: dict = Depends(optional_user)):
-    """The community's top 3 most-reacted PUBLIC routes this week (viewer-aware).
-    Falls back to the all-time most-reacted routes. Notifies each owner once/week
-    that their route reached the trending leaderboard."""
-    rows, by_id, this_week = await _trending_ranked(user)
-    if not rows:
-        return {"routes": [], "route": None}
-
-    week = datetime.now(timezone.utc).strftime("%G-W%V")
-    out = []
-    for row in rows:
-        d = by_id[row["_id"]]
-        pts = d["points"]
-        # Notify the owner (once per week) that they made the trending board,
-        # unless the owner is a guest.
-        owner_id = d.get("user_id")
-        if owner_id:
-            owner = await db.users.find_one({"user_id": owner_id}, {"_id": 0, "is_guest": 1})
-            if owner is not None and not owner.get("is_guest"):
-                await notify_trending_route(
-                    owner_id, d.get("name") or "route", d["id"],
-                    dedupe_key=f"trending:{d['id']}:{week}",
-                )
-        out.append({
-            "id": d["id"],
-            "name": d.get("name"),
-            "distance_km": d.get("distance_km"),
-            "duration_sec": d.get("duration_sec"),
-            "user_id": d.get("user_id"),
-            "user_name": d.get("user_name"),
-            "user_picture": d.get("user_picture"),
-            "user_avatar_frame": d.get("user_avatar_frame"),
-            "lat": pts[0]["lat"],
-            "lng": pts[0]["lng"],
-            "path": _downsample(pts),
-            "reactions": row["c"],
-            "this_week": this_week,
-        })
-    await attach_live_frames(out)
-
-    return {"routes": out, "route": out[0]}
 
 
 @router.get("/map/routes")

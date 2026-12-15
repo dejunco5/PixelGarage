@@ -33,7 +33,7 @@ const FILTERS = [
   { key: "all", label: "All", type: "" },
   { key: "reaction", label: "Reactions", type: "reaction" },
   { key: "follow", label: "Followers", type: "follow" },
-  { key: "spotlight", label: "Spotlights", type: "spotlight,trending" },
+  { key: "spotlight", label: "Spotlights", type: "spotlight,trending" },  // "trending" = legacy route notifications (no longer sent)
   { key: "leaderboard", label: "Leaderboard", type: "leaderboard" },
   { key: "badge", label: "Badges", type: "badge" },
   { key: "quest", label: "Quests", type: "quest" },

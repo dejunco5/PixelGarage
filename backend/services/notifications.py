@@ -18,7 +18,6 @@ PREF_KEY = {
     "streak": "streaks",
     "streak_risk": "streaks",
     "spotlight": "spotlight",
-    "trending": "spotlight",
     "reaction": "reactions",
     "comment": "comments",
     "leaderboard": "leaderboard",
@@ -226,17 +225,6 @@ async def notify_supporter_badge(user_id):
         user_id, "supporter", "You're a Supporter!",
         "Thank you for backing Art Garage! Your Supporter badge, gold ring and Golden Cruiser avatar are unlocked.",
         "Heart", link="/profile",
-    )
-
-
-async def notify_trending_route(user_id, route_name, route_id, dedupe_key=None):
-    await notify(
-        user_id, "trending",
-        "Trending route!",
-        f'Your route "{route_name}" is the community\'s trending route this week.',
-        "Route",
-        link=f"/routes/{route_id}",
-        dedupe_key=dedupe_key,
     )
 
 
