@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { Gem, Heart } from "lucide-react";
+import { PILL_BASE, PILL_SIZE, PILL_ICON } from "@/components/InfoBlocks";
 
 // Spotlight pills shown when a vehicle currently appears in the community
 // Rarest Finds (diamond) or Most Loved / Top Likes (heart) sections. Each pill
@@ -13,12 +14,12 @@ export default function SpotlightPills({
   vehicleId,
   testidPrefix = "spotlight",
   className = "",
+  size = "sm",
   onNavigate,
 }) {
   const navigate = useNavigate();
   if (!rarest && !topLiked) return null;
-  const pill =
-    "flex items-center gap-1 rounded-full border-2 border-primary bg-primary/15 px-2 py-0.5 font-fredoka text-[10px] font-semibold text-primary transition-transform hover:-translate-y-0.5 active:scale-95";
+  const pill = `${PILL_BASE} ${PILL_SIZE[size]} border-primary bg-primary/15 text-primary transition-transform hover:-translate-y-0.5 active:scale-95`;
   const go = (e, panel) => {
     e.stopPropagation();
     onNavigate?.();
@@ -47,7 +48,7 @@ export default function SpotlightPills({
           className={pill}
           title="See it in the community's Rarest Finds"
         >
-          <Gem className="h-3 w-3 fill-primary/20" /> {rareLabel}
+          <Gem className={`${PILL_ICON[size]} fill-primary/20`} /> {rareLabel}
         </button>
       )}
       {topLiked && (
@@ -58,7 +59,7 @@ export default function SpotlightPills({
           className={pill}
           title="See it in the community's Most Loved"
         >
-          <Heart className="h-3 w-3 fill-primary/20" /> Most loved{lovedRank ? ` · #${lovedRank}` : ""}
+          <Heart className={`${PILL_ICON[size]} fill-primary/20`} /> Most loved{lovedRank ? ` · #${lovedRank}` : ""}
         </button>
       )}
     </div>

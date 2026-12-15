@@ -451,7 +451,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
                     aria-label={`${r.make} ${r.model}${r.rarity?.reason ? ` — ${r.rarity.reason}` : ""}`}
                     thumb={<CompactThumb src={r.sprite_image || r.original_image} alt={`${r.make} ${r.model}`} contain />}>
                     <span className="block truncate font-nunito text-[11px] text-muted-foreground">{r.make}</span>
-                    {r.rarity && <span className="block"><RarityBadge rarity={r.rarity} size="xs" /></span>}
+                    {r.rarity && <span className="block"><RarityBadge rarity={r.rarity} size="sm" /></span>}
                   </CompactCard>
                 ))}
               </div>

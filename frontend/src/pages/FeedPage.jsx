@@ -54,6 +54,7 @@ const FEED_SORTS = [
   { id: "spotted_oldest", label: "Oldest spotted" },
   { id: "make", label: "Make A–Z" },
   { id: "nearest", label: "Nearest me", Icon: LocateFixed },
+  { id: "hearted", label: "Most loved", Icon: Heart },
 ];
 
 const ROUTE_SORTS = [
@@ -62,6 +63,7 @@ const ROUTE_SORTS = [
   { id: "longest", label: "Longest" },
   { id: "shortest", label: "Shortest" },
   { id: "nearest", label: "Nearest me", Icon: LocateFixed },
+  { id: "hearted", label: "Most loved", Icon: Heart },
 ];
 
 const ROUTE_SOURCES = [
@@ -616,7 +618,7 @@ export default function FeedPage() {
       options: [
         { id: "default", label: "Soonest" },
         { id: "nearest", label: "Nearest me", Icon: LocateFixed },
-        { id: "hearted", label: "Most hearted", Icon: Heart },
+        { id: "hearted", label: "Most loved", Icon: Heart },
       ],
     },
   ];

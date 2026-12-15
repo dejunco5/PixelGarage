@@ -11,16 +11,17 @@ import { tierFromScore } from "@/lib/rarity";
 import RelativeDate from "@/components/RelativeDate";
 import { useSettings } from "@/context/SettingsContext";
 import { mediaUrl } from "@/lib/api";
-import { TypeLine } from "@/lib/kind";
-import { CardTitle, CardDetails, CardDetail, CardPills, InfoPill, TYPE_LINE_CLASS } from "@/components/InfoBlocks";
+import { vehicleDetailParts } from "@/lib/kind";
+import { CardTitle, CardDetails, CardDetail, CardPills, InfoPill } from "@/components/InfoBlocks";
 
 // Vehicle card details lines (Garage + Community): "year · colour" and "Spotted (date)", like the info page.
 export function VehicleCardDetails({ item, prefix }) {
   return (
     <CardDetails>
       <CardDetail icon={CarFront} testid={`${prefix}-year-${item.id}`}>
-        {item.year || "Year unknown"}
-        {item.color && <span className="text-muted-foreground"> · {item.color}</span>}
+        {vehicleDetailParts(item).map(([k, v], i) => (
+          <span key={k} className={i ? "text-muted-foreground" : ""}>{i ? " · " : ""}{v}</span>
+        ))}
       </CardDetail>
       <CardDetail icon={Eye} testid={`${prefix}-date-${item.id}`}>
         Spotted{" "}
@@ -90,10 +91,7 @@ function GalleryCard({ item, onOpen, hint = false, spotlight }) {
         </div>
       )}
       <div className="flex flex-1 flex-col gap-2 p-3">
-        <div className="min-w-0">
-          <CardTitle>{item.make} <span className="text-primary">{item.model}</span></CardTitle>
-          <p className={`mt-0.5 ${TYPE_LINE_CLASS}`}><TypeLine item={item} /></p>
-        </div>
+        <CardTitle>{item.make} <span className="text-primary">{item.model}</span></CardTitle>
         <VehicleCardDetails item={item} prefix="gallery" />
         {(rarity || item.is_toy || item.is_fictional || item.owned || isPrivate || (hasLoc && !item.place_name) || spotlight?.rarest || spotlight?.top_liked
           || (item.scanned !== false && item.vehicle_type && item.vehicle_type !== "None")) && (

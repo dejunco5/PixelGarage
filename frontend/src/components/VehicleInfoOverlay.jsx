@@ -12,7 +12,7 @@ import RarityBadge from "@/components/RarityBadge";
 import SignUpNudge from "@/components/SignUpNudge";
 import api, { mediaUrl, moderationReject } from "@/lib/api";
 import { FieldError } from "@/components/FieldError";
-import { InfoSpec, TYPE_LINE_CLASS, InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, ViewOnMapButton, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS } from "@/components/InfoBlocks";
+import { InfoSpec, InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, ViewOnMapButton, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS } from "@/components/InfoBlocks";
 import { MobileDrawer } from "@/components/InfoShell";
 import ReactionBar from "@/components/ReactionBar";
 import CommentsSection from "@/components/CommentsSection";
@@ -27,10 +27,10 @@ import RelativeDate from "@/components/RelativeDate";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import { VehicleTraitChips, VehicleTraitSelector } from "@/components/VehicleTraits";
 import KindPills from "@/components/KindPills";
-import { TypeLine } from "@/lib/kind";
+import { vehicleDetailParts } from "@/lib/kind";
 import VisibilityPicker, { VEHICLE_VISIBILITY_HINTS } from "@/components/VisibilityPicker";
 import { formatDistance, formatDuration } from "@/lib/routeUtils";
-import { formatColorLivery, formatTrim, placeLabelFromAddress } from "@/lib/mapUtils";
+import { formatColorLivery, placeLabelFromAddress } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
@@ -273,14 +273,12 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
     mode === "sprite" && hasSprite ? effectiveSprite : item.original_image
   );
   const colorLivery = formatColorLivery(item);
-  const trimText = formatTrim(item);
   // Photo-based (recognized) values are authoritative in the overlay.
   const bodyType = (() => {
     const b = String(item?.body_type || "").trim();
     return b && !["unknown", "n/a", "na", "none", "null"].includes(b.toLowerCase()) ? b : null;
   })();
   const genLabel = String(item?.generation || info?.generation || "").trim();
-  const rangeLabel = String(item?.year_range || info?.year_range || "").trim();
   // Drop the encyclopedia's generic "Body style" spec — the recognized body_type wins.
   const filteredSpecs = (info?.specs || []).filter(
     (s) => !["body style", "body type", "bodystyle"].includes(String(s?.label || "").trim().toLowerCase())
@@ -384,12 +382,11 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
         <InfoTitle testid="info-title">
           {item.make} <span className="text-primary">{item.model}</span>
         </InfoTitle>
-        <p data-testid="info-type-line" className={`mt-1 ${TYPE_LINE_CLASS}`}><TypeLine item={item} /></p>
         <InfoDetails>
           <InfoDetail icon={CarFront} testid="info-year">
-            {item.year || "Year unknown"}
-            {colorLivery && <span data-testid="info-color" className="text-muted-foreground"> · {colorLivery}</span>}
-            {trimText && <span data-testid="info-trim" className="text-muted-foreground"> · {trimText}</span>}
+            {vehicleDetailParts(item, { generation: genLabel, color: colorLivery }).map(([k, v], i) => (
+              <span key={k} data-testid={`info-${k}`} className={i ? "text-muted-foreground" : ""}>{i ? " · " : ""}{v}</span>
+            ))}
           </InfoDetail>
           <InfoDetail icon={Eye} testid="info-spotted">
             Spotted{" "}
@@ -425,11 +422,8 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
             )}
           </InfoDetail>
         </InfoDetails>
-        {(genLabel || rangeLabel || generationsCollected >= 2 || flags?.rarity || item.is_toy || item.is_fictional || item.scanned !== false || (flags && (flags.rarest || flags.top_liked))) && (
+        {(generationsCollected >= 2 || flags?.rarity || item.is_toy || item.is_fictional || item.scanned !== false || (flags && (flags.rarest || flags.top_liked))) && (
           <InfoPills testid="info-pills">
-            {(genLabel || rangeLabel) && (
-              <InfoPill testid="info-generation">{[genLabel, rangeLabel].filter(Boolean).join(" · ")}</InfoPill>
-            )}
             {generationsCollected >= 2 && (
               <InfoPill testid="info-generations-collected" tone="primary" icon={GitBranch}>{`${generationsCollected} generations collected`}</InfoPill>
             )}
@@ -439,7 +433,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
                 <ScannedTag item={item} testid="info-scanned-tag" />
                 {flags?.rarity && <RarityBadge rarity={flags.rarity} size="md" testid="info-rarity-badge" />}
                 {flags && (flags.rarest || flags.top_liked) && (
-                  <SpotlightPills rarest={flags.rarest} topLiked={flags.top_liked} rarestRank={flags.rarest_rank} lovedRank={flags.loved_rank} vehicleId={item.id} testidPrefix="info" onNavigate={closeNow} />
+                  <SpotlightPills rarest={flags.rarest} topLiked={flags.top_liked} rarestRank={flags.rarest_rank} lovedRank={flags.loved_rank} vehicleId={item.id} testidPrefix="info" size="md" onNavigate={closeNow} />
                 )}
               </span>
             )}

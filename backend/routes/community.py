@@ -184,6 +184,9 @@ async def get_feed(
                 {"$limit": limit},
                 {"$project": {"_id": 0, "geo": 0, "_dist": 0, **_DRAFT_HIDE}},
             ]).to_list(limit)
+    elif sort == "hearted":
+        from services.reactions import most_loved_page
+        docs = await most_loved_page(db.car_records, query, "vehicle", skip, limit, {"_id": 0, "geo": 0, **_DRAFT_HIDE})
     else:
         field, direction = _FEED_SORTS.get(sort, _FEED_SORTS["newest"])
         if sort == "newest" and before:

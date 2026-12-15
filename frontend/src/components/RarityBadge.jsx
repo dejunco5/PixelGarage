@@ -4,6 +4,7 @@ import { Circle, Gem, Sparkles, Crown, Flame, ChevronDown } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { rarityMeta, rarityBlurb } from "@/lib/rarity";
 import RarityLadder from "@/components/RarityLadder";
+import { PILL_BASE, PILL_SIZE, PILL_ICON } from "@/components/InfoBlocks";
 
 const ICONS = { Circle, Gem, Sparkles, Crown, Flame };
 
@@ -16,14 +17,10 @@ export default function RarityBadge({ rarity, showBlurb = false, size = "sm", te
   const Icon = ICONS[meta.icon] || Gem;
   const id = testid || `rarity-${rarity.tier}`;
   const hasInfo = Boolean(rarity.reason) || rarity.score != null;
-  const pad =
-    size === "md"
-      ? "px-2.5 py-1 text-xs tracking-wide"
-      : size === "xs"
-      ? "px-1.5 py-0.5 text-[9px] tracking-normal"
-      : "px-2 py-0.5 text-[10px] tracking-wide";
-  const iconSz = size === "md" ? "h-3.5 w-3.5" : size === "xs" ? "h-2.5 w-2.5" : "h-3 w-3";
-  const pillCls = `flex shrink-0 items-center gap-1 rounded-full border-2 font-fredoka font-bold uppercase shadow-md ring-1 ring-black/10 ${pad} ${meta.cls}`;
+  // Shared pill size (sm = cards, md = info pages); rarity keeps its tier colours.
+  const sz = size === "md" ? "md" : "sm";
+  const iconSz = PILL_ICON[sz];
+  const pillCls = `${PILL_BASE} ${PILL_SIZE[sz]} ring-1 ring-black/10 ${meta.cls}`;
   const content = (
     <>
       <Icon className={iconSz} />

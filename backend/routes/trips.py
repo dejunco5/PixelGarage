@@ -204,10 +204,14 @@ async def my_routes(
     skip = max(0, skip)
     query = _route_name_q(_route_source_cond({"user_id": user["user_id"]}, source), q)
     _route_tag_cond(query, tag)
-    field, direction = _ROUTE_SORTS.get(sort, _ROUTE_SORTS["newest"])
-    docs = await db.routes.find(
-        query, {"_id": 0}
-    ).sort(field, direction).skip(skip).limit(limit).to_list(limit)
+    if sort == "hearted":
+        from services.reactions import most_loved_page
+        docs = await most_loved_page(db.routes, query, "route", skip, limit, {"_id": 0})
+    else:
+        field, direction = _ROUTE_SORTS.get(sort, _ROUTE_SORTS["newest"])
+        docs = await db.routes.find(
+            query, {"_id": 0}
+        ).sort(field, direction).skip(skip).limit(limit).to_list(limit)
     from services.comments import attach_counts
     await attach_counts("route", docs)
     return [_with_path(d) for d in docs]
@@ -251,6 +255,10 @@ async def routes_feed(
 
         rows.sort(key=_rdist)
         docs = [_with_path(_hide_private_vehicle(d, user)) for d in rows[skip:skip + limit]]
+    elif sort == "hearted":
+        from services.reactions import most_loved_page
+        docs = await most_loved_page(db.routes, query, "route", skip, limit, {"_id": 0})
+        docs = [_with_path(_hide_private_vehicle(d, user)) for d in docs]
     else:
         field, direction = _ROUTE_SORTS.get(sort, _ROUTE_SORTS["newest"])
         docs = await db.routes.find(

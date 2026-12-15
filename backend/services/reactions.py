@@ -75,6 +75,25 @@ async def toggle(target_type: str, target_id: str, user_id: str, reaction: str) 
     return {"counts": counts, "my_reaction": my}
 
 
+async def most_loved_page(coll, query: dict, target_type: str, skip: int, limit: int, projection: dict, cap: int = 3000) -> list:
+    """One page of `query` ordered by hearts (most first), newest first on ties ("Most loved" sort)."""
+    light = await coll.find(query, {"_id": 0, "id": 1, "created_at": 1}).limit(cap).to_list(cap)
+    ids = [d["id"] for d in light if d.get("id")]
+    rows = await db.reactions.aggregate([
+        {"$match": {"target_type": target_type, "target_id": {"$in": ids}, "reaction": "heart"}},
+        {"$group": {"_id": "$target_id", "c": {"$sum": 1}}},
+    ]).to_list(len(ids) + 1)
+    hearts = {r["_id"]: r["c"] for r in rows}
+    light.sort(key=lambda d: (str(d.get("created_at") or ""), d.get("id") or ""), reverse=True)
+    light.sort(key=lambda d: -hearts.get(d.get("id"), 0))
+    page = [d["id"] for d in light[skip:skip + limit] if d.get("id")]
+    if not page:
+        return []
+    found = await coll.find({**query, "id": {"$in": page}}, projection).to_list(len(page))
+    by_id = {d["id"]: d for d in found}
+    return [by_id[i] for i in page if i in by_id]
+
+
 async def attach(target_type: str, docs: list, user_id: str) -> list:
     """Mutate a list of dict docs, adding `reactions` counts + `my_reaction`."""
     ids = [d["id"] for d in docs if d.get("id")]

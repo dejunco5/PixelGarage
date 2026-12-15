@@ -11,11 +11,10 @@ import CardCredit from "@/components/CardCredit";
 import RarityBadge from "@/components/RarityBadge";
 import KindPills from "@/components/KindPills";
 import { tierFromScore } from "@/lib/rarity";
-import { TypeLine } from "@/lib/kind";
 import CommentCount from "@/components/CommentCount";
 import CommunityVehicleInfo from "@/components/CommunityVehicleInfo";
 import { VehicleCardDetails } from "@/components/Gallery";
-import { CardTitle, CardPills, CardFooter, TYPE_LINE_CLASS } from "@/components/InfoBlocks";
+import { CardTitle, CardPills, CardFooter } from "@/components/InfoBlocks";
 
 // Community vehicle card. Tapping it opens the same vehicle info page as the Garage,
 // with the owner's notes, routes, hearts and comments.
@@ -88,10 +87,7 @@ export default function FeedCard({ item: initial, hint = false, spotlight, onSpo
             )}
           </div>
           <div className="flex flex-1 flex-col gap-2 p-3">
-            <div className="min-w-0">
-              <CardTitle>{item.make} <span className="text-primary">{item.model}</span></CardTitle>
-              <p className={`mt-0.5 ${TYPE_LINE_CLASS}`}><TypeLine item={item} /></p>
-            </div>
+            <CardTitle>{item.make} <span className="text-primary">{item.model}</span></CardTitle>
             <VehicleCardDetails item={item} prefix="feed" />
             {(rarity || item.is_toy || item.is_fictional || spotlight?.rarest || spotlight?.top_liked) && (
               <CardPills testid={`feed-pills-${item.id}`}>

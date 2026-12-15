@@ -15,11 +15,20 @@ export function kindLabel(item) {
   return "";
 }
 
-// Card type line: type/kind muted, year in the secondary highlight.
-// Type line on vehicle cards / info page: just the vehicle type (year and Toy/Fictional have their own
-// details line and pill — owner-approved D-1..D-4, Phase 14).
-export function TypeLine({ item }) {
-  return item?.vehicle_type || "—";
+const clean = (v) => {
+  const s = v == null ? "" : String(v).trim();
+  return s && !["unknown", "n/a", "na", "none", "null"].includes(s.toLowerCase()) ? s : "";
+};
+
+// Vehicle details line on cards + info page: type · year · generation · trim · colour (missing parts skipped).
+export function vehicleDetailParts(item, { generation, color } = {}) {
+  return [
+    ["type", clean(item?.vehicle_type)],
+    ["year", clean(item?.year)],
+    ["generation", clean(generation ?? item?.generation)],
+    ["trim", clean(item?.trim)],
+    ["color", clean(color ?? item?.color)],
+  ].filter(([, v]) => v);
 }
 
 // Rarity kind for a record: toys are rated on the toy itself.

@@ -22,6 +22,7 @@ import { useRouteDrawer } from "@/context/RouteDrawerContext";
 import { useEventDrawer } from "@/context/EventDrawerContext";
 import { RANK_STYLE } from "@/lib/tier";
 import { FRAME_CLASS } from "@/lib/frames";
+import MostLovedRoutes from "@/components/MostLovedRoutes";
 
 function RoutePopup({ r }) {
   const navigate = useNavigate();
@@ -801,6 +802,8 @@ export default function MapPage() {
           )}
         </div>
       )}
+
+      <MostLovedRoutes />
     </div>
   );
 }

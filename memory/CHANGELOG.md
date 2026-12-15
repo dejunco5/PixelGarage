@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-15 — Small batch 2
+- **Most loved sort:** a "Most loved" option (`sort=hearted`) now appears in every vehicle, route and event Filter & Sort menu: Garage vehicles, routes and events; Community feed, Routes and Events. Events' "Most hearted" is renamed to "Most loved". Garage events gained a Sort section (Soonest / Most loved).
+  - Backend: `services/reactions.most_loved_page` orders a query by heart count, newest first on ties, then pages it. Used by `/garage`, `/feed`, `/routes` and `/routes/feed`. Tests: `tests/test_most_loved_sort.py`.
+- **Map:** a "Most loved routes" section below the map, using the Discover heading and a horizontal row of `CompactCard`s with route minimaps. It reuses `/routes/feed?sort=hearted`, shows hearted routes only, and is hidden when there are none. Tapping a card opens the route.
+- **Vehicle cards + info page:** the separate type line is removed. One details line now reads type · year · generation · trim · colour, skipping missing parts. The info page's generation · year-range pill and its separate trim are removed (approved). "N generations collected" stays. Encyclopedia pages are unchanged.
+- **Pills:** rarity and spotlight pills now use the shared pill sizes (`PILL_SIZE` sm on cards, md on info pages). Rarity text is normal case ("Epic", not "EPIC") and keeps its tier colours.
+
 ## 2026-12-15 — Small batch 1
 - **Home header:** the greeting pill and the Level pill now share one row, with the Level pill pushed right. The row only wraps when the two can't fit side by side (e.g. "Burning the midnight oil" at 320px). No overflow. `home-stats-strip` is now that row.
 - **Log a route:** the entry page shows the daily route quest, using the same `DailyQuests only="route"` card as the vehicle quest on Capture, placed under the first-use tip. Data comes from the existing `/quests/today`; no backend change.

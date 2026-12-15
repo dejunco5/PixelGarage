@@ -245,12 +245,16 @@ async def get_garage(
         query.update(sf)  # $text at top level (uses the record_text index)
     if and_conds:
         query["$and"] = and_conds
-    field, direction = _SORTS.get(sort, _SORTS["newest"])
-    cursor = db.car_records.find(query, {"_id": 0})
-    if sort in ("make", "type"):
-        cursor = cursor.collation({"locale": "en", "strength": 2})  # case-insensitive A–Z
-    order = [(field, direction), ("id", direction)] if sort.startswith("spotted_") else [(field, direction)]
-    docs = await cursor.sort(order).skip(skip).limit(limit).to_list(limit)
+    if sort == "hearted":
+        from services.reactions import most_loved_page
+        docs = await most_loved_page(db.car_records, query, "vehicle", skip, limit, {"_id": 0})
+    else:
+        field, direction = _SORTS.get(sort, _SORTS["newest"])
+        cursor = db.car_records.find(query, {"_id": 0})
+        if sort in ("make", "type"):
+            cursor = cursor.collation({"locale": "en", "strength": 2})  # case-insensitive A–Z
+        order = [(field, direction), ("id", direction)] if sort.startswith("spotted_") else [(field, direction)]
+        docs = await cursor.sort(order).skip(skip).limit(limit).to_list(limit)
     from services.reactions import attach
     await attach("vehicle", docs, user["user_id"])  # heart totals for the owner's info page
     from routes.community import _flag_encyclopedia

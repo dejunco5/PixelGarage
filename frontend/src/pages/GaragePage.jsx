@@ -5,7 +5,7 @@ import {
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
   Zap, Forklift, Mountain, Route as RouteIcon, ToyBrick, CalendarDays,
   Radio, MousePointerClick, Upload, Share2,
-  Rocket,
+  Rocket, Heart,
 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import api from "@/lib/api";
@@ -53,6 +53,7 @@ const SORTS = [
   { id: "spotted_oldest", label: "Oldest spotted" },
   { id: "make", label: "Make A–Z" },
   { id: "type", label: "Type A–Z" },
+  { id: "hearted", label: "Most loved", Icon: Heart },
 ];
 
 const ROUTE_SORTS = [
@@ -60,6 +61,12 @@ const ROUTE_SORTS = [
   { id: "oldest", label: "Oldest" },
   { id: "longest", label: "Longest" },
   { id: "shortest", label: "Shortest" },
+  { id: "hearted", label: "Most loved", Icon: Heart },
+];
+
+const EVENT_SORTS = [
+  { id: "default", label: "Soonest" },
+  { id: "hearted", label: "Most loved", Icon: Heart },
 ];
 
 const ROUTE_SOURCES = [
@@ -84,6 +91,7 @@ export default function GaragePage() {
   const [eventSearch, setEventSearch] = useState("");
   const [eventType, setEventType] = useState([]);
   const [eventTypeCounts, setEventTypeCounts] = useState({});
+  const [eventSort, setEventSort] = useState("default");
   const [typesOpen, setTypesOpen] = useState(false);
   const [items, setItems] = useState(null);
   const [loadError, setLoadError] = useState(false);
@@ -493,6 +501,7 @@ export default function GaragePage() {
         ...EVENT_TYPES.filter((t) => (eventTypeCounts[t] || 0) > 0).map((t) => ({ id: t, label: t, count: eventTypeCounts[t] })),
       ],
     },
+    { key: "sort", label: "Sort", value: eventSort, onChange: setEventSort, defaultId: "default", options: EVENT_SORTS },
   ];
 
   return (
@@ -605,6 +614,7 @@ export default function GaragePage() {
           types={eventType}
           onFacets={handleEventFacets}
           search={eventSearch}
+          sort={eventSort === "hearted" ? "hearted" : ""}
           backTo="/garage?tab=events"
         />
       ) : category === "routes" ? (
