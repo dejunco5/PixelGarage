@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from datetime import datetime, timedelta, timezone
 from pymongo.errors import DuplicateKeyError
+import re
 import uuid
 
 from core.db import db
@@ -124,6 +125,7 @@ async def get_feed(
     color: str = "",
     trim: str = "",
     style: str = "", rarity: str = "", kind: str = "", body: str = "",
+    make: str = "",
     following: bool = False,
     scene: bool = False,
     lat: float = None,
@@ -135,6 +137,8 @@ async def get_feed(
     limit = max(1, min(limit, 50))
     skip = max(0, skip)
     query = known_filter(user)
+    if make.strip():  # exact make, any case (Discover's "Trending Make" opens the feed with it)
+        query["make"] = {"$regex": f"^{re.escape(make.strip())}$", "$options": "i"}
     if scene:
         query["bg_mode"] = "scene"
     if following:
@@ -496,6 +500,16 @@ async def public_scan(record_id: str, user: dict = Depends(optional_user)):
 
 
 _UNKNOWN = ["", "Unknown", "unknown", None]
+_NO_COLOR = _UNKNOWN + ["N/A", "n/a", "None", "none", "null"]
+
+
+def _trending_color_pipeline(match: dict, week: str) -> list:
+    """Most-spotted colour among vehicles added in the last 7 days; ties broken A–Z so it stays put."""
+    return [
+        {"$match": {**match, "created_at": {"$gte": week}, "color": {"$nin": _NO_COLOR}}},
+        {"$group": {"_id": "$color", "count": {"$sum": 1}}},
+        {"$sort": {"count": -1, "_id": 1}}, {"$limit": 1},
+    ]
 
 
 @router.get("/community/stats")
@@ -537,7 +551,7 @@ async def _compute_community_stats(user):
         {"$sample": {"size": 1}},
     ])
     top_color = await one([
-        {"$match": {**known, "color": {"$nin": _UNKNOWN + ["N/A", "n/a", "None", "none", "null"]}}},
+        {"$match": {**known, "color": {"$nin": _NO_COLOR}}},
         {"$group": {"_id": "$color", "count": {"$sum": 1}}},
         {"$sort": {"count": -1}}, {"$limit": 1},
     ])
@@ -548,6 +562,7 @@ async def _compute_community_stats(user):
     ])
     total_scans = await db.car_records.count_documents(known)
     new_week = await db.car_records.count_documents({**known, "created_at": {"$gte": week}})
+    trend_color = await one(_trending_color_pipeline(known, week))
     dist = await db.routes.aggregate([{"$match": rfilter}, {"$group": {"_id": None, "km": {"$sum": "$distance_km"}}}]).to_list(1)
     longest = await db.routes.find(
         {**rfilter, "visibility": "public"}, {"_id": 0, "name": 1, "distance_km": 1, "user_name": 1}
@@ -588,6 +603,7 @@ async def _compute_community_stats(user):
         "total_distance_km": round(dist[0]["km"], 1) if dist and dist[0].get("km") else 0,
         "rarest": {"label": f'{rare["_id"]["make"]} {rare["_id"]["model"]}'} if rare else None,
         "top_color": {"label": top_color["_id"], "count": top_color["count"]} if top_color else None,
+        "trending_color": {"label": trend_color["_id"], "count": trend_color["count"]} if trend_color else None,
         "places": places["n"] if places else 0,
         "new_this_week": new_week,
         "longest_route": {

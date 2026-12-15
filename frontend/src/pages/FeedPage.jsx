@@ -163,6 +163,18 @@ export default function FeedPage() {
     setFilterType([type]);
     setTimeout(() => catchesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
   };
+  const handleMakeClick = (make) => {
+    setView("feed");
+    setCategory("vehicles");
+    setFilterMake(make);
+    setTimeout(() => catchesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  };
+  const handleColorClick = (color) => {
+    setView("feed");
+    setCategory("vehicles");
+    setFilterPaint([`c:${color}`]);  // the existing Livery / Color filter
+    setTimeout(() => catchesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  };
   const handleStyleClick = (style) => {
     setView("feed");
     setCategory("vehicles");
@@ -209,6 +221,10 @@ export default function FeedPage() {
   const [bodyCounts, setBodyCounts] = useState({});
   const bodyRef = useRef([]);
   bodyRef.current = filterBody;
+  // Make filter (exact make), set from Discover's Trending Make or ?make=; shown as a menu section only while set.
+  const [filterMake, setFilterMake] = useState(() => searchParams.get("make") || "");
+  const makeRef = useRef("");
+  makeRef.current = filterMake;
   const [sortBy, setSortBy] = useState("newest");
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -381,7 +397,7 @@ export default function FeedPage() {
             searchTerm || ""
           )}&type=${encodeURIComponent(type)}&sort=${sort}&trait=${encodeURIComponent(
             trait || "all"
-          )}&livery=${encodeURIComponent(livery || "all")}&color=${encodeURIComponent(color || "all")}&trim=${encodeURIComponent(trim || "all")}&style=${encodeURIComponent(style || "all")}&rarity=${encodeURIComponent(rarity || "all")}&kind=${encodeURIComponent(kindRef.current.join(",") || "all")}&body=${encodeURIComponent(bodyRef.current.join(","))}${geo}${foll}${sc}${ks}`
+          )}&livery=${encodeURIComponent(livery || "all")}&color=${encodeURIComponent(color || "all")}&trim=${encodeURIComponent(trim || "all")}&style=${encodeURIComponent(style || "all")}&rarity=${encodeURIComponent(rarity || "all")}&kind=${encodeURIComponent(kindRef.current.join(",") || "all")}&body=${encodeURIComponent(bodyRef.current.join(","))}&make=${encodeURIComponent(makeRef.current)}${geo}${foll}${sc}${ks}`
         );
         if (reqId != null && reqId !== reqRef.current) return; // stale response
         seedReactions(data);
@@ -402,7 +418,7 @@ export default function FeedPage() {
     const p = paintParams(filterPaint);
     load(0, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color, filterTrim, filterStyle, id, me, followingOnly, filterScene === "scene", undefined, filterRarity);
     loadCounts(debouncedSearch, { type: filterType, trait: filterTrait, paint: filterPaint, trim: filterTrim, style: filterStyle, rarity: filterRarity, kind: filterKind, body: filterBody });
-  }, [debouncedSearch, filterType, sortBy, filterTrait, filterPaint, filterTrim, filterStyle, filterRarity, filterKind, filterBody, filterScene, load, loadCounts, me, followingOnly, reloadKey]);
+  }, [debouncedSearch, filterType, sortBy, filterTrait, filterPaint, filterTrim, filterStyle, filterRarity, filterKind, filterBody, filterMake, filterScene, load, loadCounts, me, followingOnly, reloadKey]);
 
   // Scroll to + highlight a card when arriving from the map ("view in feed").
   // If the card isn't on the loaded page, fetch it once and prepend it.
@@ -563,6 +579,10 @@ export default function FeedPage() {
     ...raritySections({ value: filterRarity, onChange: setFilterRarity, counts: rarityCounts }),
     ...kindSections({ value: filterKind, onChange: setFilterKind, counts: kindCounts }),
     ...bodySections({ value: filterBody, onChange: setFilterBody, counts: bodyCounts }),
+    ...(filterMake
+      ? [{ key: "make", label: "Make", value: filterMake, onChange: (v) => setFilterMake(v === "all" ? "" : v), defaultId: "all",
+          options: [{ id: "all", label: "All makes" }, { id: filterMake, label: filterMake }] }]
+      : []),
     {
       key: "scene",
       label: "Background",
@@ -670,7 +690,7 @@ export default function FeedPage() {
       </div>
 
       <div className={view === "discover" ? "" : "hidden"}>
-        <CommunityPanel onVibeClick={handleVibeClick} onTraitClick={handleTraitClick} onTypeClick={handleTypeClick} onStyleClick={handleStyleClick} />
+        <CommunityPanel onVibeClick={handleVibeClick} onTraitClick={handleTraitClick} onTypeClick={handleTypeClick} onStyleClick={handleStyleClick} onMakeClick={handleMakeClick} onColorClick={handleColorClick} />
       </div>
 
       {view === "news" && <NewsPanel />}
@@ -726,7 +746,7 @@ export default function FeedPage() {
             {category === "vehicles" ? (
               <FilterSortMenu
                 testid="feed-filter-sort"
-                activeCount={(followingOnly ? 1 : 0) + filterType.length + filterTrait.length + paintActive(filterPaint) + filterTrim.length + filterStyle.length + filterRarity.length + filterKind.length + filterBody.length + (filterScene !== "all" ? 1 : 0)}
+                activeCount={(followingOnly ? 1 : 0) + filterType.length + filterTrait.length + paintActive(filterPaint) + filterTrim.length + filterStyle.length + filterRarity.length + filterKind.length + filterBody.length + (filterMake ? 1 : 0) + (filterScene !== "all" ? 1 : 0)}
                 sections={feedVehicleSections}
               />
             ) : category === "routes" ? (

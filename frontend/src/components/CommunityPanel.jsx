@@ -2,7 +2,7 @@ import { createPortal } from "react-dom";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
-  TrendingUp, Shapes, Trophy, Zap, Gauge, Gem, MapPin, CalendarPlus,
+  TrendingUp, Shapes, Trophy, Zap, Gauge, Gem, MapPin,
   Route as RouteIcon, Users, Layers, Compass, Award, Flame, Sticker, Palette, Heart, Target, PartyPopper, Sparkles, CalendarHeart,
 } from "lucide-react";
 import api from "@/lib/api";
@@ -39,7 +39,6 @@ const LB_TABS = [
   { id: "collectors", label: "Collectors", Icon: Layers, unit: "rides" },
   { id: "explorers", label: "Explorers", Icon: Compass, distance: true },
   { id: "diverse", label: "Most Diverse", Icon: Shapes, unit: "makes" },
-  { id: "spotters", label: "Brand Spotters", Icon: Sticker, unit: "liveries", singular: "livery" },
   { id: "quests", label: "Questers", Icon: Target, unit: "quests", singular: "quest" },
   { id: "badges", label: "Badges", Icon: Award, unit: "badges" },
 ];
@@ -56,11 +55,15 @@ const groupTrends = (styles) => {
   return Object.entries(merged).map(([id, count]) => ({ id, count })).sort((a, b) => b.count - a.count);
 };
 
-function StatCard({ Icon, label, value, sub, testid }) {
+function StatCard({ Icon, label, value, sub, testid, onClick, title }) {
+  const Tag = onClick ? "button" : "div";
   return (
-    <div
+    <Tag
+      type={onClick ? "button" : undefined}
       data-testid={testid}
-      className="flex flex-col gap-1 rounded-xl border-2 border-border bg-card p-3 transition-transform hover:-translate-y-0.5"
+      onClick={onClick}
+      title={title}
+      className={`flex flex-col gap-1 rounded-xl border-2 border-border bg-card p-3 text-left transition-transform hover:-translate-y-0.5 ${onClick ? "cursor-pointer hover:border-primary" : ""}`}
     >
       <div className="flex items-center gap-1.5">
         <Icon className="h-4 w-4 shrink-0 text-primary" />
@@ -74,11 +77,11 @@ function StatCard({ Icon, label, value, sub, testid }) {
       ) : (
         <p className="font-vt323 text-[11px]">&nbsp;</p>
       )}
-    </div>
+    </Tag>
   );
 }
 
-export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick, onStyleClick }) {
+export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick, onStyleClick, onMakeClick, onColorClick }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { openRoute } = useRouteDrawer();
@@ -240,8 +243,14 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
   const s = stats || {};
   const v = (x) => (x == null ? "—" : x);
   const cards = [
-    { testid: "stat-trending-brand", Icon: TrendingUp, label: "Trending Brand",
-      value: v(s.trending_brand?.label), sub: s.trending_brand ? `${s.trending_brand.count} this week` : null },
+    { testid: "stat-trending-make", Icon: TrendingUp, label: "Trending Make",
+      value: v(s.trending_brand?.label), sub: s.trending_brand ? `${s.trending_brand.count} this week` : null,
+      onClick: s.trending_brand && onMakeClick ? () => onMakeClick(s.trending_brand.label) : undefined,
+      title: s.trending_brand ? `See ${s.trending_brand.label} vehicles in the feed` : undefined },
+    { testid: "stat-trending-color", Icon: Palette, label: "Trending Colour",
+      value: s.trending_color?.label ?? null, sub: s.trending_color ? `${s.trending_color.count} this week` : null,
+      onClick: s.trending_color && onColorClick ? () => onColorClick(s.trending_color.label) : undefined,
+      title: s.trending_color ? `See ${s.trending_color.label} vehicles in the feed` : undefined },
     { testid: "stat-top-type", Icon: Shapes, label: "Top Type",
       value: v(s.top_style?.label), sub: s.top_style ? `${s.top_style.count} spotted` : null },
     { testid: "stat-top-model", Icon: Trophy, label: "Most Collected",
@@ -252,7 +261,6 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
     { testid: "stat-top-color", Icon: Palette, label: "Top Color",
       value: v(s.top_color?.label), sub: s.top_color ? `${s.top_color.count} spotted` : null },
     { testid: "stat-places", Icon: MapPin, label: "Places", value: v(s.places) },
-    { testid: "stat-new-week", Icon: CalendarPlus, label: "New This Week", value: v(s.new_this_week) },
     { testid: "stat-longest", Icon: RouteIcon, label: "Longest Route",
       value: s.longest_route ? formatDistance(s.longest_route.distance_km) : "—",
       sub: s.longest_route ? `${s.longest_route.label} · ${s.longest_route.by || "Anon"}` : null },
@@ -289,7 +297,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
   const vehicleStats = statsOf(["stat-top-model", "stat-top-type", "stat-top-color"]);
   const routeStats = statsOf(["stat-distance", "stat-longest", "stat-places"]);
   const communityStats = statsOf(["stat-total-scans", "stat-drivers"]);
-  const trendStats = statsOf(["stat-trending-brand", "stat-new-week"]);
+  const trendStats = statsOf(["stat-trending-make", "stat-trending-color"]);
   const grid = "grid grid-cols-2 gap-3 sm:grid-cols-3";
 
   return (

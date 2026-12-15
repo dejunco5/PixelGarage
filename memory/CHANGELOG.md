@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-15 — Small batch 6: Discover
+- **Leaderboards:** the "Brand Spotters" tab is removed from Discover (approved). The backend `spotters` board stays for now, because Profile › Standings still shows it and links to it. That link now opens the default tab.
+- **Trending this week:**
+  - "Trending Brand" is renamed "Trending Make" (`stat-trending-make`). Tapping it opens Community › Feed › Vehicles filtered to that make: there was no make filter, so `/feed` gained a minimal `make` param (exact, any case), plus a FeedPage `filterMake` shown as a removable "Make" chip and `?make=`.
+  - The "New this week" box is removed.
+  - A new **"Trending Colour"** box (`stat-trending-color`) takes its place. It shows the most-spotted colour among vehicles added in the last 7 days, with "N this week", ties broken A–Z (`_trending_color_pipeline`). It is hidden when there is no data, and tapping it uses the existing Livery / Color feed filter.
+  - "Top colour" in By the numbers is unchanged.
+- **Tests:** `tests/test_feed_make_filter.py`.
+
 ## 2026-12-15 — Small batch 5: event cards + event info page
 - **Event cards** (removals approved):
   - The "N interested" pill is gone. The count now sits in the footer beside the comment and heart counts, in the same style (people icon, `event-interested-count-*`). The Interested toggle stays.
