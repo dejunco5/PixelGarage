@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { VehicleTitle } from "@/components/InfoBlocks";
 import { Loader2, Check, Share2, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import api, { formatApiError, mediaUrl } from "@/lib/api";
@@ -112,7 +113,7 @@ export function ShareGarageDialog({ open, onOpenChange }) {
                       />
                     </div>
                     <p className="mt-2 truncate font-fredoka text-sm font-semibold text-foreground">
-                      {it.make} {it.model}
+                      <VehicleTitle make={it.make} model={it.model} />
                     </p>
                     <span
                       className={`absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold transition-all ${

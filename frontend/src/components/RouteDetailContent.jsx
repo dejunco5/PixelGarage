@@ -21,7 +21,7 @@ import { routeStatParts } from "@/lib/routeUtils";
 import VisibilityPicker, { VEHICLE_VISIBILITY_HINTS } from "@/components/VisibilityPicker";
 import CommentsSection from "@/components/CommentsSection";
 import { useVehicleDrawer } from "@/context/VehicleDrawerContext";
-import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS } from "@/components/InfoBlocks";
+import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, VehicleTitle } from "@/components/InfoBlocks";
 
 // Owner toggles Private ↔ Public (Private = hidden from feeds, shareable by link).
 const VIS_META = {
@@ -422,7 +422,7 @@ ${trkpts}
               <CarFront className="h-5 w-5 text-muted-foreground" />
               <span>
                 <span className="block font-fredoka text-sm font-semibold text-foreground">
-                  {route.vehicle ? `${route.vehicle.make} ${route.vehicle.model}` : "Vehicle not available"}
+                  {route.vehicle ? <VehicleTitle make={route.vehicle.make} model={route.vehicle.model} /> : "Vehicle not available"}
                 </span>
                 <span className="block font-nunito text-xs text-muted-foreground">This vehicle is private or no longer in the garage.</span>
               </span>
@@ -437,8 +437,8 @@ ${trkpts}
             {route.vehicle.sprite_image && (
               <img src={mediaUrl(route.vehicle.sprite_image)} alt="" className="h-12 w-12 rounded-lg border-2 border-border object-cover" />
             )}
-            <span className="font-fredoka text-base font-bold text-foreground hover:text-primary">
-              {route.vehicle.make} {route.vehicle.model}
+            <span className="font-fredoka text-base font-bold text-foreground">
+              <VehicleTitle make={route.vehicle.make} model={route.vehicle.model} />
             </span>
           </button>
           )}

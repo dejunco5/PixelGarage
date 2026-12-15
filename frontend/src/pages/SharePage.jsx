@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { VehicleTitle } from "@/components/InfoBlocks";
 import { useParams, Link } from "react-router-dom";
 import { Loader2, Download, Sparkles, ScanLine, ArrowRight } from "lucide-react";
 import api from "@/lib/api";
@@ -79,7 +80,7 @@ export default function SharePage() {
               data-testid="share-title"
               className="mt-1 font-fredoka text-4xl font-bold tracking-tight text-foreground sm:text-5xl"
             >
-              {data.make} <span className="text-primary">{data.model}</span>
+              <VehicleTitle make={data.make} model={data.model} />
             </h1>
             <div className="mt-3 flex flex-wrap gap-2 font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
               {data.year && <span className="rounded-full border-2 border-border bg-card px-3 py-1">{data.year}</span>}

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { VehicleTitle } from "@/components/InfoBlocks";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { Loader2, Save, X } from "lucide-react";
@@ -198,7 +199,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
             <SelectItem value="none">No vehicle</SelectItem>
             {vehicles.map((v) => (
               <SelectItem key={v.id} value={v.id}>
-                {v.make} {v.model}
+                <VehicleTitle make={v.make} model={v.model} modelClassName="font-semibold text-primary [[data-highlighted]_&]:text-inherit" />
               </SelectItem>
             ))}
           </SelectContent>

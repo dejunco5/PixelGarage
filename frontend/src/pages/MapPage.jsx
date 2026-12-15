@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { VehicleTitle } from "@/components/InfoBlocks";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, Circle, Popup, useMap } from "react-leaflet";
 import { Map as MapIcon, Loader2, User, Route as RouteIcon, Clock, LocateFixed, CalendarDays, MapPin, Repeat } from "lucide-react";
@@ -123,7 +124,7 @@ function ScanPopup({ point, detail }) {
           )}
         </div>
         <p className="font-fredoka text-sm font-semibold text-foreground hover:text-primary">
-          {point.make} <span className="text-primary">{point.model}</span>
+          <VehicleTitle make={point.make} model={point.model} />
         </p>
       </button>
       <div className="mt-1.5 flex items-center justify-between gap-2">

@@ -12,7 +12,7 @@ import RarityBadge from "@/components/RarityBadge";
 import SignUpNudge from "@/components/SignUpNudge";
 import api, { mediaUrl, moderationReject } from "@/lib/api";
 import { FieldError } from "@/components/FieldError";
-import { InfoSpec, InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS } from "@/components/InfoBlocks";
+import { InfoSpec, InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, VehicleTitle } from "@/components/InfoBlocks";
 import { MobileDrawer } from "@/components/InfoShell";
 import ReactionBar from "@/components/ReactionBar";
 import CommentsSection from "@/components/CommentsSection";
@@ -399,7 +399,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
       {/* 3 Title block */}
       <div className="mt-6">
         <InfoTitle testid="info-title">
-          {item.make} <span className="text-primary">{item.model}</span>
+          <VehicleTitle make={item.make} model={item.model} />
         </InfoTitle>
         {(hasScannedTag || item.is_toy || item.is_fictional) && (
           <div data-testid="info-kind-line" className="mt-2 flex flex-wrap items-center gap-2">

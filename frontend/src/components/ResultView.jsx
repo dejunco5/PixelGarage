@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { VehicleTitle } from "@/components/InfoBlocks";
 import { RotateCcw, Car, Check, Loader2, Key, PenLine, Tag, Pencil, Trash2, Wand2 } from "lucide-react";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import RarityBadge from "@/components/RarityBadge";
@@ -130,7 +131,7 @@ export default function ResultView({
                 data-testid="result-title"
                 className="mt-1 font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl"
               >
-                {result.make} <span className="text-primary">{result.model}</span>
+                <VehicleTitle make={result.make} model={result.model} />
               </h2>
               {!demo && <ScannedTag item={result} className="mt-2" testid="result-scanned-tag" />}
             </>

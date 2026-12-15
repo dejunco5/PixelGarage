@@ -154,8 +154,8 @@ export function ManageButtons({ children }) {
 
 // Standard two-tone vehicle name: make in the normal colour, model in the primary accent.
 // Inline — put it inside CardTitle / InfoTitle / a CompactCard `title` so the header font comes from there.
-export function VehicleTitle({ make, model }) {
-  return <>{make}{make && model ? " " : ""}{model && <span className="text-primary">{model}</span>}</>;
+export function VehicleTitle({ make, model, modelClassName = "text-primary" }) {
+  return <>{make}{make && model ? " " : ""}{model && <span className={modelClassName}>{model}</span>}</>;
 }
 
 export function CardTitle({ testid, truncate = false, small = false, children }) {

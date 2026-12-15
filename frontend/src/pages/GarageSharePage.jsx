@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { VehicleTitle } from "@/components/InfoBlocks";
 import { useParams, Link } from "react-router-dom";
 import { Loader2, Sparkles, ScanLine, ArrowRight, Trophy, Car } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
@@ -99,7 +100,7 @@ export default function GarageSharePage() {
                   />
                 </div>
                 <p className="mt-2 truncate text-center font-fredoka text-sm font-semibold text-foreground">
-                  {s.make} <span className="text-primary">{s.model}</span>
+                  <VehicleTitle make={s.make} model={s.model} />
                 </p>
               </div>
             ))}

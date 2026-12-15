@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-15 — Two-tone vehicle names beyond cards
+- **Already two-tone, now using the shared `VehicleTitle` (drop-in, no visual change):** scan result title, vehicle info page title, map popup, artwork share page (`/s/…`) and garage share page (`/gs/…`).
+- **Changed to two-tone, each at its existing size:**
+  - The route info page "Driven in" vehicle (both the openable button and the "not available" state; the button's whole-name hover colour was removed).
+  - The garage-share dialog's vehicle list.
+  - The route-vehicle picker. The model is semibold primary and turns the row colour when highlighted, so it stays readable on the yellow highlight (`VehicleTitle` gained an optional `modelClassName`).
+- Hall of fame tiles keep the "…" cut-off on phones (owner decision).
+
 ## 2026-12-15 — Shared two-tone vehicle title
 - New shared `VehicleTitle` in InfoBlocks (make in the normal colour, model in the primary accent; inline, so the Fredoka header font comes from `CardTitle` / `CompactCard`). It is now used on every vehicle card:
   - Garage (`Gallery`) and Community (`FeedCard`) cards.
