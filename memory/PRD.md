@@ -108,7 +108,8 @@ It has since grown into the multi-style collecting and community app described b
 - NO FEATURE-ENHANCEMENT LIST: do not maintain or proactively suggest a roadmap/enhancement list (owner, 2026-06).
 - DECLINED — do NOT re-suggest: clickable Top Color tile, Garage read-more affordance, scan-results label consistency audit, admin "reply via email", vehicle wishlist/trading. Also deliberately left out: a "replica" flag (AI can't tell reliably).
 - ALREADY EXISTS — do NOT suggest: new-member onboarding / first-scan guide — `WelcomeTour.jsx` 7-step welcome tour (incl. the Gemini key step), first-use tips (`lib/tips.js` + `lib/tours.js`), `KeyGuidePage`, empty-state create buttons ("Capture a vehicle / Log a route / Host an event"), guest `DemoTour` + demo scan.
-- GIT: the owner saves directly to GitHub `main` from Emergent ("Save to GitHub"); no branch/PR requirement. CI in `.github/workflows` runs on pushes.
+- GIT: the owner saves directly to GitHub `main` from Emergent ("Save to GitHub"); no branch/PR requirement.
+- No GitHub Actions / CI — owner turned it off 2026-12-15; don't re-add. Tests run locally (`scripts/run_backend_tests.sh`, `yarn lint`, `npx playwright test`).
 - PREVIEW vs PRODUCTION are separate: own databases, R2 prefixes and secret values. Never copy preview data into production. When the owner reports a bug, ask whether it's in preview or production.
 - DATA SAFETY (lesson from the 2026-07-18 data incident, see CHANGELOG/history): never mass-delete by a guessed id field. Users key on the string `user_id`; `car_records`, `routes`, `reactions`, `notifications` etc. reference `user_id`. Match the exact field and dry-run counts first.
 - Domain is `artgarage.app` (www → apex). Don't reintroduce `pixelgarage.net`.

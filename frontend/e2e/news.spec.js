@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 const { registerAndLogin } = require('./helpers/auth');
 
 // Mocks /api/news so the spec doesn't depend on live third-party RSS feeds
-// being reachable from CI.
+// being reachable from the test runner.
 const MOCK_ARTICLES = [
   {
     id: 'mock1',

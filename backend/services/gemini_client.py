@@ -18,11 +18,11 @@ logger = logging.getLogger(__name__)
 
 Image = Tuple[str, str]  # (base64 without data-url prefix, mime type)
 
-# CI/test-only stand-in: when set, generate_text/generate_image return
+# Test-only stand-in: when set, generate_text/generate_image return
 # deterministic canned data instead of calling the real Gemini API. Must be an
 # explicit opt-in (never a default) so it can't accidentally activate in prod.
-# See .github/workflows/backend-tests.yml — real Gemini cost/flakiness is the
-# reason this exists rather than just excluding those tests from CI.
+# scripts/run_backend_tests.sh sets it — real Gemini cost/flakiness is the
+# reason this exists rather than just excluding those tests.
 FAKE_AI = os.environ.get("FAKE_AI", "").strip().lower() in ("1", "true", "yes")
 
 _google_client = None
@@ -54,7 +54,7 @@ def _fake_generate_text(prompt: str, system: str, json_mode: bool) -> str:
                 {"label": "Price (MSRP range)", "value": "$22,000-$28,000"},
             ],
             "summary": "A fake-mode placeholder summary standing in for the real "
-                        "encyclopedia entry, used so CI can exercise this endpoint "
+                        "encyclopedia entry, used so the test runner can exercise this endpoint "
                         "without a live Gemini call.",
             "fun_facts": ["Fake fact one.", "Fake fact two."],
             "year_range": "2016-2021", "generation": "10th generation",

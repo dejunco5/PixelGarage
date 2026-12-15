@@ -32,4 +32,4 @@ curl -b jar -H "X-CSRF-Token: $TOKEN" -X PUT {BASE}/api/...
 Notes
 - Guests browse read-only without an account; guest writes are blocked except a small
   allow-list (server.py `_GUEST_WRITE_ALLOW`).
-- AI features need the member's own Gemini key; tests/CI use FAKE_AI=1.
+- AI features need the member's own Gemini key; tests use FAKE_AI=1.

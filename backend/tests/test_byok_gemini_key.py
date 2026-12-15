@@ -3,13 +3,13 @@ validation, the /profile/gemini-key save/remove HTTP flow, non-leakage, and
 that a stored key actually exempts a user from the monthly scan ceiling.
 
 AI-cost note: like the rest of this suite, assumes FAKE_AI=1 on both the test
-process and the server under test (see .github/workflows/backend-tests.yml).
+process and the server under test (scripts/run_backend_tests.sh sets it).
 services.byok.validate_gemini_key respects FAKE_AI and skips the real Gemini
 call it would otherwise make on every /profile/gemini-key save, so running
 this file costs zero real API calls under that convention.
 
 /profile/gemini-key itself only exists when BYOK_FERNET_KEY is configured
-(backend/.env locally, a throwaway CI-only key in backend-tests.yml) — the
+(backend/.env locally, a throwaway test-only key in the test runner) — the
 HTTP-level tests skip gracefully (501) if it isn't, matching this feature's
 documented degrade-safely behavior.
 """

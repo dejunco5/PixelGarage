@@ -23,7 +23,6 @@ Last verified against the tree: 2026-12-14.
 ├── tests/                   Placeholder package (real suites: backend/tests, backend/e1_tests); test_reports/ created by test runs
 ├── backups/                 Local backup artifacts when present (git-ignored)
 ├── design_guidelines.json   Design-system tokens/reference
-├── .github/workflows/       CI: backend-tests, frontend-checks, frontend-e2e
 ├── auth_testing.md, image_testing.md, test_result.md   Testing-agent notes
 └── README.md                Overview + local setup
 ```
@@ -202,7 +201,7 @@ App (guests get a read-only demo session): `/home`, `/capture` (`/scan`), `/gara
 ### 3.4 Testing
 
 - `frontend/e2e/*.spec.js` — Playwright (admin-news-sources, auth, encyclopedia, guest-browsing, news, routes, scan-and-garage; the old Paddle `subscribe.spec.js` was removed 2026-12-14); helpers in `e2e/helpers/` (uses the `mongodb` dev dependency). `scan-and-garage` uses the committed `backend/tests/fixtures/car.jpg` and the manual-details path (new members have no Gemini key).
-- ESLint flat config `eslint.config.js` (run separately in CI; the CRA build ignores it).
+- ESLint flat config `eslint.config.js` (run with `yarn lint`; the CRA build ignores it). No GitHub Actions / CI (removed 2026-12-15) — all tests run locally.
 
 
 ### 3.5 More feature notes

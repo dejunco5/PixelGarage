@@ -21,10 +21,9 @@ module.exports = defineConfig({
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
   ],
-  // In CI, the frontend-e2e workflow starts `yarn start` itself (matching the
-  // backend suite's own "start the server, then run tests against it"
-  // pattern) since it needs the backend to already be up first. Locally,
-  // Playwright can start it for you.
+  // With CI=1 set, the test runner starts `yarn start` itself (after the
+  // backend is up, like the backend suite's "start the server, then run tests
+  // against it" pattern). Otherwise Playwright starts it for you.
   webServer: process.env.CI ? undefined : {
     command: 'yarn start',
     url: 'http://localhost:3000',

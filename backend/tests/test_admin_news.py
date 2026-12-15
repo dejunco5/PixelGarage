@@ -215,7 +215,7 @@ class TestAdminNewsSourcesCacheInvalidation:
         ~95-100 articles even after MAX_ARTICLES_PER_TYPE was raised from 60
         to 150, so a 12th Car-tagged source's freshness has to win a real
         content-competition race against that whole pool — which flaked in
-        CI (confirmed root cause: motorauthority.com's feed proxies through
+        the test runner (confirmed root cause: motorauthority.com's feed proxies through
         Feedburner serving pubDates over a year stale, guaranteeing it lost
         that race) and, it turned out, still flaked locally afterward even
         pointed at a fresh, non-redirected feed (Autoweek) purely from

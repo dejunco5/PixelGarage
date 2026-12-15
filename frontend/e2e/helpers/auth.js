@@ -3,7 +3,7 @@ const { dismissOnboarding } = require('./ui');
 
 // Registers a fresh throwaway user via the real UI, verifies via direct Mongo
 // write (mirrors backend/tests/conftest.py's register_and_verify — there's no
-// UI-only way to click a real emailed link in CI), then logs in via the UI.
+// UI-only way to click a real emailed link in the test runner), then logs in via the UI.
 // Each caller gets its OWN account — never share one across specs, which is
 // exactly the demo_client-contract-violation flakiness the backend suite hit
 // this session (see memory/pixelgarage_ci_deferred.md).

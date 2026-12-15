@@ -12,7 +12,7 @@ const importPlugin = require("eslint-plugin-import");
 // despite the plugins being installed) — it surfaced ~90 real but
 // non-blocking findings (mostly jsx-a11y gaps + a handful of unused vars).
 // Downgrading their severity to "warn" here lets `eslint src` exit 0 and
-// actually be wired into CI now, as a backlog to work through over time,
+// actually be run by `yarn lint` now, as a backlog to work through over time,
 // rather than blocking on a large separate cleanup pass first. True
 // correctness rules (from @eslint/js's recommended set — undefined vars,
 // duplicate keys, etc.) stay at "error".

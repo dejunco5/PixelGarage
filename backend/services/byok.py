@@ -53,7 +53,7 @@ async def validate_gemini_key(api_key: str) -> None:
     worse failure mode is a user only discovering a bad key after a failed
     30-40s scan job, so we reject confidently or not at all.
 
-    Respects services.gemini_client.FAKE_AI (test/CI stand-in) so exercising
+    Respects services.gemini_client.FAKE_AI (test stand-in) so exercising
     this endpoint in tests never costs a real Gemini call.
     """
     from services.gemini_client import FAKE_AI

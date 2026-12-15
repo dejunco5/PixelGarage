@@ -66,7 +66,8 @@ Runs at http://localhost:3000. All API routes are under `/api`.
   for `yarn e2e`). Add a package by hand with `yarn add X` (never npm) and commit the updated
   `yarn.lock`; remove it with `yarn remove X` when the last import goes. Shadcn files in
   `src/components/ui/` are added only when used — delete the file and its `@radix-ui/*` package
-  together when nothing imports it. CI installs with `yarn install --frozen-lockfile`.
+  together when nothing imports it. Install with `yarn install --frozen-lockfile` to check the lock
+  matches.
 
 ## Development
 
@@ -152,13 +153,13 @@ moderation — test only with example.com addresses (`memory/test_credentials.md
   seed every account and the community data the tests need (incl. hearts, trending routes,
   encyclopedia entries, a demo-style garage); the database is dropped at the end. Takes
   about 3–4 minutes and runs with 0 skipped. For a subset:
-  `scripts/run_backend_tests.sh tests/test_x.py -k name`. CI
-  (`.github/workflows/backend-tests.yml`) runs the same script; only the real-Gemini
-  test (`test_iter111_google_gemini_scan.py`) is excluded.
+  `scripts/run_backend_tests.sh tests/test_x.py -k name`.
 - Frontend: `cd frontend && yarn lint && CI=false yarn build`.
 - Browser tests: `cd frontend && npx playwright install chromium && npx playwright test`
-  (`E2E_BASE_URL` defaults to `http://localhost:3000`; see `frontend-e2e.yml`).
-- CI runs all three on every push to `main`.
+  (`E2E_BASE_URL` defaults to `http://localhost:3000`). Point the frontend at a test backend
+  with `FAKE_AI=1` and a throwaway database (e.g. the one `scripts/run_backend_tests.sh` starts)
+  so the specs never reach real OpenAI or email.
+- All tests are run locally; there is no GitHub Actions / CI (turned off 2026-12-15).
 
 ### 4. Hosting requirements
 
