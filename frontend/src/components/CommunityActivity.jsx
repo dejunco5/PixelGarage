@@ -4,6 +4,9 @@ import { MessageCircle, Heart, Camera, CalendarDays } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
 import RoutePreview from "@/components/RoutePreview";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
+import { DiscoverGroup } from "@/components/DiscoverBlocks";
+import { CompactCard, CardTitle, COMPACT_ROW_CLASS, COMPACT_ROW_ITEM, InfoPill } from "@/components/InfoBlocks";
+import { CompactThumb } from "@/components/SimilarVehicles";
 
 // Community → "This week": most discussed posts + most-loved event photo.
 export default function CommunityActivity({ openVehicle }) {
@@ -15,49 +18,35 @@ export default function CommunityActivity({ openVehicle }) {
   const open = (t) => (t.kind === "route" ? openRoute(t.id, { from: "/feed?view=discover" }) : t.kind === "event" ? navigate(`/events/${t.id}`) : openVehicle(t.id));
   const p = data.top_photo;
   return (
-    <div data-testid="community-activity" className="mt-6 grid gap-4 lg:grid-cols-[1fr_minmax(0,18rem)]">
+    <div data-testid="community-activity" className="flex flex-col gap-5">
       {data.most_discussed?.length > 0 && (
-        <div data-testid="most-discussed">
-          <div className="mb-2 flex items-center gap-1.5">
-            <MessageCircle className="h-4 w-4 text-primary" />
-            <span className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">Most discussed this week</span>
-          </div>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+        <DiscoverGroup icon={MessageCircle} title="Most discussed this week" testid="most-discussed">
+          <div className={COMPACT_ROW_CLASS}>
             {data.most_discussed.map((t) => (
-              <button key={`${t.kind}-${t.id}`} type="button" data-testid={`discussed-${t.id}`} onClick={() => open(t)} title={t.label}
-                className="flex flex-col items-center gap-1 rounded-xl border-2 border-border bg-card p-2 transition-transform hover:-translate-y-0.5">
-                <div className="flex h-12 w-full items-center justify-center overflow-hidden rounded-md bg-muted">
-                  {t.kind === "route" ? <RoutePreview path={t.path} className="h-full w-full" />
-                    : t.image ? <img src={mediaUrl(t.image)} alt="" className={`h-full w-full ${t.kind === "event" ? "object-cover" : "object-contain"}`} />
-                    : <CalendarDays className="h-5 w-5 text-primary/50" />}
-                </div>
-                <span className="line-clamp-1 w-full text-center font-fredoka text-[10px] font-semibold text-foreground">{t.label}</span>
-                <span className="flex items-center gap-1 rounded-full bg-primary/15 px-1.5 font-vt323 text-[10px] text-primary">
-                  <MessageCircle className="h-2.5 w-2.5" /> {t.comments}
-                </span>
-              </button>
+              <CompactCard key={`${t.kind}-${t.id}`} testid={`discussed-${t.id}`} onClick={() => open(t)} title={t.label} className={COMPACT_ROW_ITEM}
+                thumb={t.kind === "route" ? <RoutePreview path={t.path} className="h-full w-full" />
+                  : t.image ? <CompactThumb src={t.image} contain={t.kind !== "event"} />
+                  : <span className="flex h-full w-full items-center justify-center"><CalendarDays className="h-5 w-5 text-primary/50" /></span>}>
+                <span className="block"><InfoPill size="sm" tone="primary" icon={MessageCircle}>{t.comments}</InfoPill></span>
+              </CompactCard>
             ))}
           </div>
-        </div>
+        </DiscoverGroup>
       )}
       {p && (
-        <button type="button" data-testid="photo-of-week" onClick={() => navigate(`/events/${p.event_id}?photo=${p.id}`)}
-          className="group overflow-hidden rounded-xl border-2 border-border bg-card text-left transition-transform hover:-translate-y-0.5">
-          <div className="flex items-center gap-1.5 px-3 pt-2">
-            <Camera className="h-4 w-4 text-primary" />
-            <span className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">Most loved event photo</span>
-          </div>
-          <img src={mediaUrl(p.image)} alt="" className="mt-2 aspect-[4/3] w-full object-cover" />
-          <div className="flex items-center justify-between gap-2 px-3 py-2">
-            <span className="min-w-0">
-              <span className="block truncate font-fredoka text-sm font-semibold text-foreground">{p.event_title}</span>
-              <span className="block truncate font-nunito text-xs text-muted-foreground">by {p.user_name}</span>
-            </span>
-            <span className="flex shrink-0 items-center gap-1 rounded-full bg-primary/15 px-2 font-vt323 text-[12px] text-primary">
-              <Heart className="h-3 w-3 fill-primary" /> {p.heart_count}
-            </span>
-          </div>
-        </button>
+        <DiscoverGroup icon={Camera} title="Most loved event photo" testid="photo-of-week-group">
+          <button type="button" data-testid="photo-of-week" onClick={() => navigate(`/events/${p.event_id}?photo=${p.id}`)}
+            className="card-cozy group block w-full max-w-sm overflow-hidden p-0 text-left transition-transform hover:-translate-y-0.5">
+            <img src={mediaUrl(p.image)} alt="" className="aspect-[4/3] w-full object-cover" />
+            <div className="flex items-center justify-between gap-2 px-3 py-2">
+              <span className="min-w-0">
+                <CardTitle small truncate>{p.event_title}</CardTitle>
+                <span className="block truncate font-nunito text-xs text-muted-foreground">by {p.user_name}</span>
+              </span>
+              <InfoPill size="sm" tone="primary" icon={Heart}>{p.heart_count}</InfoPill>
+            </div>
+          </button>
+        </DiscoverGroup>
       )}
     </div>
   );

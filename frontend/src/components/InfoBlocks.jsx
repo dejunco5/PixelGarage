@@ -208,8 +208,8 @@ export function CardPerson({ label, name, picture, frame, linked = false }) {
 }
 
 // Compact vehicle card (Similar vehicles, Spotted in the community): thumbnail, title, details lines.
-export function CompactCard({ testid, to, onClick, thumb, title, children }) {
-  const cls = "card-cozy flex min-w-0 flex-col overflow-hidden p-0 text-left transition-transform duration-150 hover:-translate-y-0.5";
+export function CompactCard({ testid, to, onClick, thumb, title, children, className = "", ...rest }) {
+  const cls = `card-cozy flex min-w-0 flex-col overflow-hidden p-0 text-left transition-transform duration-150 hover:-translate-y-0.5 ${className}`;
   const body = (
     <>
       <span className="relative block aspect-video w-full overflow-hidden bg-muted">{thumb}</span>
@@ -220,8 +220,11 @@ export function CompactCard({ testid, to, onClick, thumb, title, children }) {
     </>
   );
   return to
-    ? <Link to={to} data-testid={testid} className={cls}>{body}</Link>
-    : <button type="button" data-testid={testid} onClick={onClick} className={cls}>{body}</button>;
+    ? <Link to={to} data-testid={testid} className={cls} {...rest}>{body}</Link>
+    : <button type="button" data-testid={testid} onClick={onClick} className={cls} {...rest}>{body}</button>;
 }
 
 export const COMPACT_GRID_CLASS = "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4";
+// Horizontal scroll row of compact cards (Discover: Hall of fame, Most discussed); each card is COMPACT_ROW_ITEM wide.
+export const COMPACT_ROW_CLASS = "-mx-1 flex gap-3 overflow-x-auto px-1 pb-2";
+export const COMPACT_ROW_ITEM = "w-36 shrink-0";

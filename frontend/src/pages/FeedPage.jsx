@@ -25,8 +25,6 @@ import NewsPanel from "@/components/NewsPanel";
 import EncyclopediaBrowser from "@/components/EncyclopediaBrowser";
 import FeedCard from "@/components/FeedCard";
 import SceneGallery from "@/components/SceneGallery";
-import SceneShowcase from "@/components/SceneShowcase";
-import TopEventsRow from "@/components/TopEventsRow";
 import EmptyState from "@/components/EmptyState";
 import LoadError from "@/components/LoadError";
 import { SkeletonFeedGrid } from "@/components/Skeleton";
@@ -670,10 +668,6 @@ export default function FeedPage() {
       </div>
 
       <div className={view === "discover" ? "" : "hidden"}>
-        <div className="mb-8">
-          <TopEventsRow />
-          <SceneShowcase />
-        </div>
         <CommunityPanel onVibeClick={handleVibeClick} onTraitClick={handleTraitClick} onTypeClick={handleTypeClick} onStyleClick={handleStyleClick} />
       </div>
 

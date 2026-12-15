@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CalendarHeart, Heart, Calendar, Image as ImageIcon } from "lucide-react";
 import { CardTitle, CardDetail, InfoPill } from "@/components/InfoBlocks";
+import { DiscoverSection, DiscoverGroup } from "@/components/DiscoverBlocks";
 import api, { mediaUrl } from "@/lib/api";
 import { useEventDrawer } from "@/context/EventDrawerContext";
 import { useReactionStore, reactionKey } from "@/context/ReactionsContext";
@@ -17,12 +18,8 @@ export default function TopEventsRow() {
   }, []);
   if (!events.length) return null;
   return (
-    <section data-testid="top-events-row" className="mb-6">
-      <div className="mb-3 flex items-center gap-2">
-        <h2 className="flex items-center gap-2 font-fredoka text-base font-bold text-foreground">
-          <CalendarHeart className="h-4 w-4 text-primary" /> Top upcoming events
-        </h2>
-      </div>
+    <DiscoverSection icon={CalendarHeart} title="Coming up" testid="discover-coming-up">
+    <DiscoverGroup icon={Heart} title="Top upcoming events" testid="top-events-row">
       <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
         {events.map((ev) => {
           const hearts = (store?.map[reactionKey("event", ev.id)]?.counts || ev.reactions)?.heart ?? 0;
@@ -57,6 +54,7 @@ export default function TopEventsRow() {
           );
         })}
       </div>
-    </section>
+    </DiscoverGroup>
+    </DiscoverSection>
   );
 }

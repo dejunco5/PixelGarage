@@ -5,10 +5,10 @@ import { InfoSection, CompactCard, CardDetail, COMPACT_GRID_CLASS } from "@/comp
 import { TYPE_ICONS } from "@/components/EncyclopediaCard";
 
 // Thumbnail for compact vehicle cards: the image, or the type-icon placeholder (also on load failure).
-export function CompactThumb({ src, alt = "", Icon = Car, imgTestid, placeholderTestid }) {
+export function CompactThumb({ src, alt = "", Icon = Car, imgTestid, placeholderTestid, contain = false }) {
   const [failed, setFailed] = useState(false);
   return src && !failed ? (
-    <img src={mediaUrl(src)} alt={alt} loading="lazy" onError={() => setFailed(true)} data-testid={imgTestid} className="h-full w-full object-cover" />
+    <img src={mediaUrl(src)} alt={alt} loading="lazy" onError={() => setFailed(true)} data-testid={imgTestid} className={`h-full w-full ${contain ? "object-contain p-1" : "object-cover"}`} />
   ) : (
     <span data-testid={placeholderTestid} className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary/10 via-muted to-muted text-primary">
       <Icon className="h-6 w-6" />

@@ -41,6 +41,7 @@ Car spotters photograph vehicles, collect AI artwork of them and share them with
 | F-26 | Persistent preview demo data covering all features, one-step cleanup | Owner | 14 |
 | F-27 | Place name saved at spot time and shown on vehicle cards | Member, Visitor | 14 |
 | F-28 | "#N trending" pill on Community route cards | Member, Visitor | 14 |
+| F-29 | Design pass Step 2: Discover reorganised into separate sections in an owner-set order | Member, Visitor | 15 |
 
 ## Phases
 - Phase 1 → fix the three open review items → F-1, F-2, F-3. [requirement](phase1/requirement.md) · [journeys](phase1/journeys.md)
@@ -57,6 +58,7 @@ Car spotters photograph vehicles, collect AI artwork of them and share them with
 - Phase 12 → top events, similar vehicles/body style, host recaps → F-21, F-22, F-23. [requirement](phase12/requirement.md) · [journeys](phase12/journeys.md)
 - Phase 13 → design pass Step 1 (cards + encyclopedia congruent with info pages) → F-24. [requirement](phase13/requirement.md) · [journeys](phase13/journeys.md)
 - Phase 14 → approval rule + duplicate review, preview demo data, place on cards, trending on cards → F-25–F-28. [requirement](phase14/requirement.md) · [journeys](phase14/journeys.md)
+- Phase 15 → Discover reorganisation → F-29. [requirement](phase15/requirement.md) · [journeys](phase15/journeys.md)
 
 ## UI/UX Rules
 - Follow PRD standing rules (button style classes, edge-case policy: skip rare edge cases unless a real security risk, no new features beyond the ask).

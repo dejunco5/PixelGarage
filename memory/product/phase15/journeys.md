@@ -1,0 +1,46 @@
+# Phase 15 journeys: Discover reorganisation
+
+- **JRN-147**
+  - steps: Open Community › Discover with the demo data.
+  - expected:
+    - The sections appear top to bottom as: Leaderboards, This week's highlights, Trending this week, Coming up, By the numbers (Vehicles / Routes / Community sub-headings), Hall of fame.
+    - Every section uses the same heading style.
+    - There is no "Community Pulse" box.
+- **JRN-148**
+  - steps: Look at Leaderboards while a seasonal board is active, then switch the leaderboard tabs.
+  - expected:
+    - The seasonal board shows first, then the tabbed boards, and both use the same row style.
+    - Signed in, each board has one "You" row style.
+    - Signed out, there is no "You" row.
+- **JRN-149**
+  - steps: Look at This week's highlights.
+  - expected: Scenes of the Week, Most discussed this week and Most loved event photo all show. A scene card opens its popout.
+- **JRN-150**
+  - steps: Look at Trending this week and tap a vibe chip, a trait chip and a type chip.
+  - expected:
+    - It shows the trending brand, the "New this week" count, vibes, traits and the art styles chart.
+    - Each chip filters the feed as before, and all chips share one style.
+- **JRN-151**
+  - steps: Look at By the numbers.
+  - expected:
+    - Vehicles shows Most collected, Top type, Top colour and the type breakdown, with the rarest type highlighted and no "Rarest type: … only N spotted" line.
+    - Routes shows Distance driven, Longest route and Places.
+    - Community shows Artworks and Drivers.
+- **JRN-152**
+  - steps: Look at Coming up and Hall of fame, then tap a tile in each.
+  - expected:
+    - Top upcoming events is unchanged.
+    - Rarest finds and Most loved are horizontal card rows.
+    - Tapping a tile opens the vehicle, route or event.
+- **JRN-153**
+  - steps: Open the `?panel=rarest`, `?panel=loved`, `?panel=seasonal` and `?panel=leaderboards` links, plus a `?focusTile=` link.
+  - expected: Each scrolls to and highlights the right section or tile.
+- **JRN-154**
+  - steps: View Discover with a section that has no data, for example no events or no seasonal board.
+  - expected: That section is hidden completely, with no empty heading.
+- **JRN-155**
+  - steps: Compare the before and after Discover inventory on the demo data.
+  - expected: 0 items are missing, apart from the approved rarest-type text line.
+- **JRN-156**
+  - steps: View Discover at 320, 390, 768 and 1440px, signed in and signed out.
+  - expected: There is no sideways page scroll, nothing is clipped and nothing overlaps.

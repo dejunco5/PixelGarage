@@ -3,19 +3,22 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   TrendingUp, Shapes, Trophy, Zap, Gauge, Gem, MapPin, CalendarPlus,
-  Route as RouteIcon, Users, Layers, Compass, Award, User, Flame, Sticker, Palette, Heart, Target, PartyPopper,
+  Route as RouteIcon, Users, Layers, Compass, Award, Flame, Sticker, Palette, Heart, Target, PartyPopper, Sparkles,
 } from "lucide-react";
-import api, { mediaUrl } from "@/lib/api";
-import { FRAME_CLASS } from "@/lib/frames";
+import api from "@/lib/api";
 import RoutePreview from "@/components/RoutePreview";
 import CommunityActivity from "@/components/CommunityActivity";
+import SceneShowcase from "@/components/SceneShowcase";
+import TopEventsRow from "@/components/TopEventsRow";
+import { DISCOVER_SECTIONS_CLASS, DiscoverSection, DiscoverGroup, DiscoverChip, LeaderboardRow } from "@/components/DiscoverBlocks";
+import { CompactCard, COMPACT_ROW_CLASS, COMPACT_ROW_ITEM, InfoPill } from "@/components/InfoBlocks";
+import { CompactThumb } from "@/components/SimilarVehicles";
 import { SkeletonStatGrid, SkeletonRows } from "@/components/Skeleton";
 import CommunityVehicleInfo from "@/components/CommunityVehicleInfo";
 import useSpotlightPrefetch from "@/hooks/useSpotlightPrefetch";
 import { formatDistance } from "@/lib/routeUtils";
 import { ROUTE_TAG_MAP } from "@/lib/routeTags";
 import { traitLabel } from "@/lib/vehicleTraits";
-import { RANK_STYLE } from "@/lib/tier";
 import { VEHICLE_TYPES } from "@/lib/vehicleTypes";
 import { FILTER_STYLES, isTechnical } from "@/components/StylePicker";
 import RarityBadge from "@/components/RarityBadge";
@@ -130,6 +133,8 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
   // you're already on this page or click the same pill again. When coming from
   // the Feed view the Discover panel is momentarily hidden (display:none), so
   // we retry until the target element is actually visible before scrolling.
+  const settleRef = useRef(0);
+  useEffect(() => () => clearInterval(settleRef.current), []);
   useEffect(() => {
     const panel = searchParams.get("panel");
     if (!panel) return;
@@ -154,9 +159,18 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
       const el = (refFor[panel] || rarestRef).current;
       // offsetParent is null while the panel is display:none (Feed view).
       if (el && el.offsetParent !== null) {
-        el.scrollIntoView({ behavior: "smooth", block: panel === "leaderboards" ? "start" : "center" });
+        const block = panel === "leaderboards" ? "start" : "center";
+        el.scrollIntoView({ behavior: "smooth", block });
         setFlash(panel);
         flashTimer = setTimeout(() => setFlash(null), 2400);
+        // Sections above (highlights, coming up) load on their own and can push the target down: re-aim for ~4s.
+        clearInterval(settleRef.current);
+        let n = 0;
+        settleRef.current = setInterval(() => {
+          const r = el.getBoundingClientRect();
+          if (r.top < 0 || r.top > window.innerHeight * 0.6) el.scrollIntoView({ behavior: "smooth", block });
+          if (++n >= 8) clearInterval(settleRef.current);
+        }, 500);
         return;
       }
       if (tries++ < 30) raf = requestAnimationFrame(attempt);
@@ -252,419 +266,202 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
     return `${val} ${unit}`;
   };
 
+  const lbRow = (r, i, value, prefix) => (
+    <li key={`${r.user_id}-${i}`}>
+      <LeaderboardRow rank={i + 1} picture={r.picture} frame={r.avatar_frame} name={r.name} value={value}
+        isMe={Boolean(r.user_id && r.user_id === myId)} onClick={r.user_id ? () => navigate(`/u/${r.user_id}`) : null}
+        testid={`${prefix}${i}`} />
+    </li>
+  );
+  const card = (c) => c.value != null && <StatCard key={c.testid} {...c} />;
+  const statsOf = (ids) => cards.filter((c) => ids.includes(c.testid) && c.value != null);
+  const vehicleStats = statsOf(["stat-top-model", "stat-top-type", "stat-top-color"]);
+  const routeStats = statsOf(["stat-distance", "stat-longest", "stat-places"]);
+  const communityStats = statsOf(["stat-total-scans", "stat-drivers"]);
+  const trendStats = statsOf(["stat-trending-brand", "stat-new-week"]);
+  const grid = "grid grid-cols-2 gap-3 sm:grid-cols-3";
+
   return (
-    <section data-testid="community-panel" className="mb-10 card-cozy p-5 sm:p-6">
-      <div className="mb-4 flex items-center gap-2">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/15 text-primary">
-          <TrendingUp className="h-4 w-4" />
-        </span>
-        <h2 className="font-fredoka text-xl font-bold text-foreground">Community Pulse</h2>
-      </div>
-
-      {!stats ? (
-        <SkeletonStatGrid count={5} />
-      ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {cards.map((c) => (
-            <StatCard key={c.testid} {...c} />
-          ))}
-        </div>
-      )}
-
-      {/* Trending vibes — quick discovery of the week's popular route moods */}
-      {stats && s.trending_vibes?.length > 0 && (
-        <div className="mt-5" data-testid="trending-vibes">
-          <div className="mb-2 flex items-center gap-1.5">
-            <Flame className="h-4 w-4 text-primary" />
-            <span className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
-              Trending vibes this week
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {s.trending_vibes.map((v) => (
-              <button
-                key={v.tag}
-                data-testid={`trending-vibe-${v.tag}`}
-                onClick={() => onVibeClick?.(v.tag)}
-                className="group flex items-center gap-1.5 rounded-full border-2 border-primary/40 bg-primary/10 px-3 py-1 font-fredoka text-xs font-semibold text-primary transition-transform hover:-translate-y-0.5"
-              >
-                {ROUTE_TAG_MAP[v.tag] || v.tag}
-                <span className="rounded-full bg-primary/20 px-1.5 font-vt323 text-[11px]">{v.count}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Trending traits — quick discovery of the week's popular vehicle traits */}
-      {stats && s.trending_traits?.length > 0 && (
-        <div className="mt-5" data-testid="trending-traits">
-          <div className="mb-2 flex items-center gap-1.5">
-            <Sticker className="h-4 w-4 text-secondary" />
-            <span className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
-              Trending traits this week
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {s.trending_traits.map((t) => (
-              <button
-                key={t.trait}
-                data-testid={`trending-trait-${t.trait}`}
-                onClick={() => onTraitClick?.(t.trait)}
-                className="group flex items-center gap-1.5 rounded-full border-2 border-secondary/40 bg-secondary/10 px-3 py-1 font-fredoka text-xs font-semibold text-secondary transition-transform hover:-translate-y-0.5"
-              >
-                {traitLabel(t.trait)}
-                <span className="rounded-full bg-secondary/20 px-1.5 font-vt323 text-[11px]">{t.count}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Vehicle types breakdown — community-wide catch counts per type */}
-      {communityTypes.length > 0 && (
-        <div className="mt-6" data-testid="community-types">
-          <div className="mb-2 flex items-center gap-1.5">
-            <Shapes className="h-4 w-4 text-primary" />
-            <span className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
-              Vehicle types across the community
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {sortedTypes.map((t) => {
-              const isRarest = rarestType && t.id === rarestType.id && communityTypes.length > 1;
-              return (
-                <button
-                  key={t.id}
-                  data-testid={`community-type-${t.id}`}
-                  onClick={() => onTypeClick?.(t.id)}
-                  title={isRarest ? `Rarest type — only ${t.count} in the community` : `${t.count} in the community`}
-                  className={`group flex items-center gap-1.5 rounded-full border-2 px-3 py-1 font-fredoka text-xs font-semibold transition-transform hover:-translate-y-0.5 ${
-                    isRarest
-                      ? "border-secondary bg-secondary/15 text-secondary"
-                      : "border-primary/40 bg-primary/10 text-primary"
-                  }`}
-                >
-                  <t.Icon className="h-3.5 w-3.5" />
-                  {t.label}
-                  {isRarest && <Gem className="h-3 w-3" />}
-                  <span
-                    className={`rounded-full px-1.5 font-vt323 text-[11px] ${
-                      isRarest ? "bg-secondary/20" : "bg-primary/20"
-                    }`}
-                  >
-                    {t.count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          {rarestType && communityTypes.length > 1 && (
-            <p className="mt-2 font-vt323 text-[11px] uppercase tracking-wider text-secondary">
-              Rarest type: {rarestType.label} · only {rarestType.count} spotted
-            </p>
-          )}
-        </div>
-      )}
-
-      {/* Popular art styles — community-wide artwork counts per style this week */}
-      {styleTrends && styleTrends.styles.length > 0 && (
-        <div className="mt-6" data-testid="community-style-trends">
-          <div className="mb-2 flex items-center gap-1.5">
-            <Palette className="h-4 w-4 text-primary" />
-            <span className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
-              {styleTrends.window === "week" ? "Popular art styles this week" : "Popular art styles"}
-            </span>
-          </div>
-          <div className="flex flex-col gap-2">
-            {groupTrends(styleTrends.styles).map((st, i, rows) => {
-              const meta = STYLE_MAP[st.id] || { label: st.id };
-              const top = rows[0]?.count || 1;
-              const pct = Math.max(Math.round((st.count / top) * 100), 8);
-              return (
-                <button
-                  key={st.id}
-                  type="button"
-                  data-testid={`style-trend-${st.id}`}
-                  onClick={() => onStyleClick?.(st.id)}
-                  title={`See ${meta.label} spots in the feed`}
-                  className="group flex w-full items-center gap-3 rounded-lg px-1.5 py-1 text-left transition-transform hover:-translate-y-0.5 hover:bg-muted/60"
-                >
-                  <span
-                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 border-border bg-primary/15 font-vt323 text-[10px] font-bold text-primary"
-                  >
-                    {i + 1}
-                  </span>
-                  <span className="w-24 shrink-0 truncate font-fredoka text-xs font-semibold text-foreground group-hover:text-primary sm:w-28">
-                    {meta.label}
-                  </span>
-                  <div className="h-3 flex-1 overflow-hidden rounded-full bg-muted">
-                    <div
-                      className="h-full rounded-full bg-primary transition-all duration-500"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                  <span className="w-10 shrink-0 text-right font-vt323 text-[11px] text-muted-foreground">
-                    {st.count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Rarest finds spotlight */}
-      {rarest.length > 0 && (
-        <div
-          ref={rarestRef}
-          className={`mt-6 scroll-mt-[calc(var(--app-header-h)_+_60px)] rounded-2xl transition-shadow duration-500 ${flash === "rarest" ? "ring-4 ring-primary/50 ring-offset-2 ring-offset-background" : ""}`}
-          data-testid="rarest-finds"
-        >
-          <div className="mb-2 flex items-center gap-1.5">
-            <Gem className="h-4 w-4 text-primary" />
-            <span className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
-              Rarest finds
-            </span>
-          </div>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 stagger-children">
-            {rarest.map((r) => (
-              <button
-                key={r.id}
-                data-testid={`rarest-${r.id}`}
-                onClick={() => openVehicle(r.id)}
-                {...prefetch.bind(r.id)}
-                title={`${r.make} ${r.model}${r.rarity?.reason ? ` — ${r.rarity.reason}` : ""}`}
-                className="group flex flex-col items-center gap-1 rounded-xl border-2 border-border bg-card p-2 transition-transform hover:-translate-y-0.5"
-              >
-                <img src={mediaUrl(r.sprite_image || r.original_image)} alt={`${r.make} ${r.model}`} className="h-12 w-full object-contain" />
-                <span className="line-clamp-1 w-full text-center font-fredoka text-[10px] font-semibold text-foreground">
-                  {r.model}
-                </span>
-                {r.rarity && <RarityBadge rarity={r.rarity} size="xs" />}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Most loved — top hearted vehicles & routes across the community */}
-      {topHearts.length > 0 && (
-        <div
-          ref={lovedRef}
-          className={`mt-6 scroll-mt-[calc(var(--app-header-h)_+_60px)] rounded-2xl transition-shadow duration-500 ${flash === "loved" ? "ring-4 ring-primary/50 ring-offset-2 ring-offset-background" : ""}`}
-          data-testid="top-hearts"
-        >
-          <div className="mb-2 flex items-center gap-1.5">
-            <Heart className="h-4 w-4 fill-primary text-primary" />
-            <span className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
-              Most loved
-            </span>
-          </div>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 stagger-children">
-            {topHearts.map((t) => (
-              <button
-                key={`${t.kind}-${t.id}`}
-                data-testid={`top-heart-${t.id}`}
-                onClick={() =>
-                  t.kind === "route" ? openRoute(t.id, { from: "/feed?view=discover" }) : openVehicle(t.id)
-                }
-                {...(t.kind === "route" ? {} : prefetch.bind(t.id))}
-                title={t.label}
-                className="group flex flex-col items-center gap-1 rounded-xl border-2 border-border bg-card p-2 transition-transform hover:-translate-y-0.5"
-              >
-                {t.kind === "route" ? (
-                  <div className="h-12 w-full overflow-hidden rounded-md bg-muted">
-                    <RoutePreview path={t.path} className="h-full w-full" />
-                  </div>
-                ) : (
-                  <img src={mediaUrl(t.sprite_image || t.original_image)} alt={t.label} className="h-12 w-full object-contain" />
-                )}
-                <span className="line-clamp-1 w-full text-center font-fredoka text-[10px] font-semibold text-foreground">
-                  {t.label}
-                </span>
-                <span className="flex items-center gap-1 rounded-full bg-primary/15 px-1.5 font-vt323 text-[10px] text-primary">
-                  <Heart className="h-2.5 w-2.5 fill-primary" /> {t.hearts}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <CommunityActivity openVehicle={openVehicle} />
-
-      {/* Seasonal leaderboard — only while a holiday window is active */}
-      {seasonal && (
-        <div
-          ref={seasonalRef}
-          data-testid="seasonal-leaderboard"
-          className={`mt-7 scroll-mt-[calc(var(--app-header-h)_+_60px)] rounded-2xl border-2 border-b-4 border-primary/50 bg-primary/5 p-4 transition-shadow duration-500 ${
-            flash === "seasonal" ? "ring-4 ring-primary/50 ring-offset-2 ring-offset-background" : ""
-          }`}
-        >
-          <div className="mb-3 flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/15 text-primary">
-              <PartyPopper className="h-4 w-4" />
-            </span>
-            <div>
-              <h3 className="font-fredoka text-lg font-bold leading-tight text-foreground">
-                {seasonal.label}
-              </h3>
-              <p className="font-vt323 text-[11px] uppercase tracking-wider text-secondary">
-                Limited-time board · ends when the holiday does
-              </p>
-            </div>
-          </div>
-          {seasonal.board.length === 0 ? (
-            <p className="py-4 text-center font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
-              No entries yet — be the first to top it!
-            </p>
-          ) : (
-            <ol data-testid="seasonal-lb-list" className="flex flex-col gap-1.5">
-              {seasonal.board.map((r, i) => {
-                const isMe = r.user_id && r.user_id === myId;
-                return (
-                  <li key={`${r.user_id}-${i}`}>
-                    <button
-                      data-testid={`seasonal-lb-row-${i}`}
-                      onClick={() => r.user_id && navigate(`/u/${r.user_id}`)}
-                      disabled={!r.user_id}
-                      className={`flex w-full items-center gap-3 rounded-xl border-2 px-3 py-2 text-left transition-transform hover:-translate-y-0.5 disabled:cursor-default ${
-                        isMe ? "border-primary bg-primary/10" : "border-border bg-card"
-                      }`}
-                    >
-                      <span
-                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 font-fredoka text-xs font-bold ${
-                          RANK_STYLE[i] || "border-border bg-muted text-muted-foreground"
-                        }`}
-                      >
-                        {i + 1}
-                      </span>
-                      {r.picture ? (
-                        <img src={mediaUrl(r.picture)} alt="" className={`h-7 w-7 shrink-0 rounded-full object-cover ${FRAME_CLASS[r.avatar_frame] || ""}`} />
-                      ) : (
-                        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary ${FRAME_CLASS[r.avatar_frame] || ""}`}>
-                          <User className="h-3.5 w-3.5" />
-                        </span>
-                      )}
-                      <span className="min-w-0 flex-1 truncate font-fredoka text-sm font-semibold text-foreground">
-                        {r.name}
-                        {isMe && <span className="ml-1.5 text-primary">(You)</span>}
-                      </span>
-                      <span className="shrink-0 font-fredoka text-sm font-bold text-primary">
-                        {seasonal.metric === "miles" ? formatDistance(r.value) : r.value}
-                      </span>
-                    </button>
+    <div data-testid="community-panel" className={`mb-10 ${DISCOVER_SECTIONS_CLASS}`}>
+      {/* 1. Leaderboards: seasonal (while active) first, then the tabbed boards — one row style */}
+      <DiscoverSection icon={Trophy} title="Leaderboards" testid="discover-leaderboards" sectionRef={leaderboardRef} flash={flash === "leaderboards"}>
+        {seasonal && (
+          <DiscoverGroup icon={PartyPopper} title={seasonal.label} testid="seasonal-leaderboard" groupRef={seasonalRef} flash={flash === "seasonal"}>
+            <p className="-mt-1 mb-2 font-vt323 text-[11px] uppercase tracking-wider text-secondary">Limited-time board · ends when the holiday does</p>
+            {seasonal.board.length === 0 ? (
+              <p className="py-4 text-center font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">No entries yet — be the first to top it!</p>
+            ) : (
+              <ol data-testid="seasonal-lb-list" className="flex flex-col gap-1.5">
+                {seasonal.board.map((r, i) => lbRow(r, i, seasonal.metric === "miles" ? formatDistance(r.value) : r.value, "seasonal-lb-row-"))}
+                {seasonal.me && !seasonal.board.some((r) => r.user_id === myId) && (
+                  <li className="mt-1.5 border-t-2 border-dashed border-border pt-2.5">
+                    <LeaderboardRow me rank={seasonal.me.rank} picture={user?.picture} frame={user?.avatar_frame} name="You"
+                      value={seasonal.metric === "miles" ? formatDistance(seasonal.me.value) : seasonal.me.value} testid="seasonal-lb-me" />
                   </li>
-                );
-              })}
+                )}
+              </ol>
+            )}
+          </DiscoverGroup>
+        )}
+        <DiscoverGroup testid="discover-leaderboard-tabs">
+          <div className="mb-4 flex flex-wrap gap-2">
+            {LB_TABS.map((t) => {
+              const active = tab === t.id;
+              return (
+                <button key={t.id} type="button" data-testid={`lb-tab-${t.id}`} onClick={() => setTab(t.id)}
+                  className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors ${
+                    active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground"}`}>
+                  <t.Icon className="h-3.5 w-3.5" /> {t.label}
+                </button>
+              );
+            })}
+          </div>
+          {!boards ? (
+            <SkeletonRows count={5} />
+          ) : rows.length === 0 ? (
+            <p className="py-6 text-center font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">No rankings yet — be the first!</p>
+          ) : (
+            <ol data-testid={`lb-list-${tab}`} className="flex flex-col gap-1.5 stagger-children">
+              {rows.map((r, i) => lbRow(r, i, unitLabel(r.value), `lb-row-${tab}-`))}
+              {me && !meInTop && (
+                <li data-testid={`lb-me-${tab}`} className="mt-1.5 border-t-2 border-dashed border-border pt-2.5">
+                  <LeaderboardRow me rank={me.rank} picture={user?.picture} frame={user?.avatar_frame} name="You" value={unitLabel(me.value)} />
+                </li>
+              )}
             </ol>
           )}
-          {seasonal.me && (
-            <p data-testid="seasonal-lb-me" className="mt-3 text-center font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">
-              You're #{seasonal.me.rank} · {seasonal.metric === "miles" ? formatDistance(seasonal.me.value) : seasonal.me.value}
-            </p>
+        </DiscoverGroup>
+      </DiscoverSection>
+
+      {/* 2. This week's highlights */}
+      <DiscoverSection icon={Sparkles} title="This week's highlights" testid="discover-highlights" hideEmpty>
+        <SceneShowcase />
+        <CommunityActivity openVehicle={openVehicle} />
+      </DiscoverSection>
+
+      {/* 3. Trending this week */}
+      {stats && (trendStats.length > 0 || s.trending_vibes?.length > 0 || s.trending_traits?.length > 0 || styleTrends?.styles?.length > 0) && (
+        <DiscoverSection icon={TrendingUp} title="Trending this week" testid="discover-trending">
+          {trendStats.length > 0 && <DiscoverGroup testid="discover-trending-stats"><div className={grid}>{trendStats.map(card)}</div></DiscoverGroup>}
+          {s.trending_vibes?.length > 0 && (
+            <DiscoverGroup icon={Flame} title="Trending vibes this week" testid="trending-vibes">
+              <div className="flex flex-wrap gap-2">
+                {s.trending_vibes.map((t) => (
+                  <DiscoverChip key={t.tag} testid={`trending-vibe-${t.tag}`} onClick={() => onVibeClick?.(t.tag)} count={t.count}>
+                    {ROUTE_TAG_MAP[t.tag] || t.tag}
+                  </DiscoverChip>
+                ))}
+              </div>
+            </DiscoverGroup>
           )}
-        </div>
+          {s.trending_traits?.length > 0 && (
+            <DiscoverGroup icon={Sticker} title="Trending traits this week" testid="trending-traits">
+              <div className="flex flex-wrap gap-2">
+                {s.trending_traits.map((t) => (
+                  <DiscoverChip key={t.trait} testid={`trending-trait-${t.trait}`} onClick={() => onTraitClick?.(t.trait)} count={t.count}>
+                    {traitLabel(t.trait)}
+                  </DiscoverChip>
+                ))}
+              </div>
+            </DiscoverGroup>
+          )}
+          {styleTrends?.styles?.length > 0 && (
+            <DiscoverGroup icon={Palette} title={styleTrends.window === "week" ? "Popular art styles this week" : "Popular art styles"} testid="community-style-trends">
+              <div className="flex flex-col gap-2">
+                {groupTrends(styleTrends.styles).map((st, i, list) => {
+                  const meta = STYLE_MAP[st.id] || { label: st.id };
+                  const pct = Math.max(Math.round((st.count / (list[0]?.count || 1)) * 100), 8);
+                  return (
+                    <button key={st.id} type="button" data-testid={`style-trend-${st.id}`} onClick={() => onStyleClick?.(st.id)}
+                      title={`See ${meta.label} spots in the feed`}
+                      className="group flex w-full items-center gap-3 rounded-lg px-1.5 py-1 text-left transition-transform hover:-translate-y-0.5 hover:bg-muted/60">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 border-border bg-primary/15 font-vt323 text-[10px] font-bold text-primary">{i + 1}</span>
+                      <span className="w-24 shrink-0 truncate font-fredoka text-xs font-semibold text-foreground group-hover:text-primary sm:w-28">{meta.label}</span>
+                      <div className="h-3 flex-1 overflow-hidden rounded-full bg-muted">
+                        <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${pct}%` }} />
+                      </div>
+                      <span className="w-10 shrink-0 text-right font-vt323 text-[11px] text-muted-foreground">{st.count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </DiscoverGroup>
+          )}
+        </DiscoverSection>
+      )}
+      {!stats && <SkeletonStatGrid count={5} />}
+
+      {/* 4. Coming up */}
+      <TopEventsRow />
+
+      {/* 5. By the numbers */}
+      {stats && (vehicleStats.length > 0 || communityTypes.length > 0 || routeStats.length > 0 || communityStats.length > 0) && (
+        <DiscoverSection icon={Gauge} title="By the numbers" testid="discover-numbers">
+          {(vehicleStats.length > 0 || communityTypes.length > 0) && (
+            <DiscoverGroup icon={Layers} title="Vehicles" testid="discover-numbers-vehicles">
+              {vehicleStats.length > 0 && <div className={grid}>{vehicleStats.map(card)}</div>}
+              {communityTypes.length > 0 && (<>
+                <p className="mb-2 mt-3 font-nunito text-xs text-muted-foreground">Vehicle types across the community</p>
+                <div className="flex flex-wrap gap-2" data-testid="community-types">
+                  {sortedTypes.map((t) => {
+                    const isRarest = rarestType && t.id === rarestType.id && communityTypes.length > 1;
+                    return (
+                      <DiscoverChip key={t.id} testid={`community-type-${t.id}`} onClick={() => onTypeClick?.(t.id)} icon={t.Icon}
+                        highlight={isRarest} count={t.count}
+                        title={isRarest ? `Rarest type — only ${t.count} in the community` : `${t.count} in the community`}>
+                        {t.label}
+                        {isRarest && <Gem className="h-3 w-3" />}
+                      </DiscoverChip>
+                    );
+                  })}
+                </div>
+              </>)}
+            </DiscoverGroup>
+          )}
+          {routeStats.length > 0 && (
+            <DiscoverGroup icon={RouteIcon} title="Routes" testid="discover-numbers-routes"><div className={grid}>{routeStats.map(card)}</div></DiscoverGroup>
+          )}
+          {communityStats.length > 0 && (
+            <DiscoverGroup icon={Users} title="Community" testid="discover-numbers-community"><div className={grid}>{communityStats.map(card)}</div></DiscoverGroup>
+          )}
+        </DiscoverSection>
       )}
 
-      {/* Leaderboards */}
-      <div
-        ref={leaderboardRef}
-        className={`mt-7 scroll-mt-[calc(var(--app-header-h)_+_60px)] rounded-2xl transition-shadow duration-500 ${flash === "leaderboards" ? "ring-4 ring-primary/50 ring-offset-2 ring-offset-background" : ""}`}
-      >
-        <h3 className="mb-3 font-fredoka text-lg font-bold text-foreground">Leaderboards</h3>
-        <div className="mb-4 flex flex-wrap gap-2">
-          {LB_TABS.map((t) => {
-            const active = tab === t.id;
-            return (
-              <button
-                key={t.id}
-                data-testid={`lb-tab-${t.id}`}
-                onClick={() => setTab(t.id)}
-                className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors ${
-                  active
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-card text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <t.Icon className="h-3.5 w-3.5" /> {t.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {!boards ? (
-          <SkeletonRows count={5} />
-        ) : rows.length === 0 ? (
-          <p className="py-6 text-center font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
-            No rankings yet — be the first!
-          </p>
-        ) : (
-          <ol data-testid={`lb-list-${tab}`} className="flex flex-col gap-1.5 stagger-children">
-            {rows.map((r, i) => {
-              const isMe = r.user_id && r.user_id === myId;
-              return (
-                <li key={`${r.user_id}-${i}`}>
-                  <button
-                    data-testid={`lb-row-${tab}-${i}`}
-                    onClick={() => r.user_id && navigate(`/u/${r.user_id}`)}
-                    disabled={!r.user_id}
-                    className={`flex w-full items-center gap-3 rounded-xl border-2 px-3 py-2 text-left transition-transform hover:-translate-y-0.5 disabled:cursor-default ${
-                      isMe ? "border-primary bg-primary/10" : "border-border bg-card"
-                    }`}
-                  >
-                    <span
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 font-fredoka text-xs font-bold ${
-                        RANK_STYLE[i] || "border-border bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      {i + 1}
-                    </span>
-                    {r.picture ? (
-                      <img src={mediaUrl(r.picture)} alt="" className={`h-7 w-7 shrink-0 rounded-full object-cover ${FRAME_CLASS[r.avatar_frame] || ""}`} />
-                    ) : (
-                      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary ${FRAME_CLASS[r.avatar_frame] || ""}`}>
-                        <User className="h-3.5 w-3.5" />
-                      </span>
-                    )}
-                    <span className="min-w-0 flex-1 truncate font-fredoka text-sm font-semibold text-foreground">
-                      {r.name}
-                      {isMe && <span className="ml-1.5 text-primary">(You)</span>}
-                    </span>
-                    <span className="shrink-0 font-fredoka text-sm font-bold text-primary">
-                      {unitLabel(r.value)}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-            {me && !meInTop && (
-              <li data-testid={`lb-me-${tab}`} className="mt-1.5 border-t-2 border-dashed border-border pt-2.5">
-                <div className="flex w-full items-center gap-3 rounded-xl border-2 border-primary bg-primary/10 px-3 py-2">
-                  <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-primary px-1 font-fredoka text-xs font-bold text-primary-foreground">
-                    {me.rank}
-                  </span>
-                  {user?.picture ? (
-                    <img src={mediaUrl(user.picture)} alt="" className={`h-7 w-7 shrink-0 rounded-full object-cover ${FRAME_CLASS[user.avatar_frame] || ""}`} />
-                  ) : (
-                    <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary ${FRAME_CLASS[user.avatar_frame] || ""}`}>
-                      <User className="h-3.5 w-3.5" />
-                    </span>
-                  )}
-                  <span className="min-w-0 flex-1 truncate font-fredoka text-sm font-semibold text-foreground">
-                    You
-                  </span>
-                  <span className="shrink-0 font-fredoka text-sm font-bold text-primary">
-                    {unitLabel(me.value)}
-                  </span>
-                </div>
-              </li>
-            )}
-          </ol>
-        )}
-      </div>
+      {/* 6. Hall of fame: horizontal rows of shared compact cards */}
+      {(rarest.length > 0 || topHearts.length > 0) && (
+        <DiscoverSection icon={Award} title="Hall of fame" testid="discover-hall-of-fame">
+          {rarest.length > 0 && (
+            <DiscoverGroup icon={Gem} title="Rarest finds" testid="rarest-finds" groupRef={rarestRef} flash={flash === "rarest"}>
+              <div className={`${COMPACT_ROW_CLASS} stagger-children`}>
+                {rarest.map((r) => (
+                  <CompactCard key={r.id} testid={`rarest-${r.id}`} onClick={() => openVehicle(r.id)} {...prefetch.bind(r.id)}
+                    className={COMPACT_ROW_ITEM} title={r.model}
+                    aria-label={`${r.make} ${r.model}${r.rarity?.reason ? ` — ${r.rarity.reason}` : ""}`}
+                    thumb={<CompactThumb src={r.sprite_image || r.original_image} alt={`${r.make} ${r.model}`} contain />}>
+                    <span className="block truncate font-nunito text-[11px] text-muted-foreground">{r.make}</span>
+                    {r.rarity && <span className="block"><RarityBadge rarity={r.rarity} size="xs" /></span>}
+                  </CompactCard>
+                ))}
+              </div>
+            </DiscoverGroup>
+          )}
+          {topHearts.length > 0 && (
+            <DiscoverGroup icon={Heart} title="Most loved" testid="top-hearts" groupRef={lovedRef} flash={flash === "loved"}>
+              <div className={`${COMPACT_ROW_CLASS} stagger-children`}>
+                {topHearts.map((t) => (
+                  <CompactCard key={`${t.kind}-${t.id}`} testid={`top-heart-${t.id}`} className={COMPACT_ROW_ITEM} title={t.label}
+                    onClick={() => (t.kind === "route" ? openRoute(t.id, { from: "/feed?view=discover" }) : openVehicle(t.id))}
+                    {...(t.kind === "route" ? {} : prefetch.bind(t.id))}
+                    thumb={t.kind === "route" ? <RoutePreview path={t.path} className="h-full w-full" />
+                      : <CompactThumb src={t.sprite_image || t.original_image} alt={t.label} contain />}>
+                    <span className="block"><InfoPill size="sm" tone="primary" icon={Heart}>{t.hearts}</InfoPill></span>
+                  </CompactCard>
+                ))}
+              </div>
+            </DiscoverGroup>
+          )}
+        </DiscoverSection>
+      )}
 
       {/* Spotlight vehicle — opens its full info page */}
       {previewOpen && preview && (
@@ -694,6 +491,6 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
         </div>,
         document.body
       )}
-    </section>
+    </div>
   );
 }

@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-15 — Phase 15: Discover reorganised (REQ-174–184)
+- **Structure:** the single Community Pulse box is replaced by six standalone sections, all using the "Top upcoming events" heading style and one 40px gap. In the owner's order:
+  1. **Leaderboards:** the seasonal board first while one is active, then the tabbed boards. They share one `LeaderboardRow`, including the pinned "You" row.
+  2. **This week's highlights:** Scenes of the Week, Most discussed this week, Most loved event photo.
+  3. **Trending this week:** brand, New this week, vibes, traits, art styles chart.
+  4. **Coming up:** Top upcoming events.
+  5. **By the numbers:** Vehicles / Routes / Community sub-headings. The vehicle types sit under Vehicles.
+  6. **Hall of fame:** Rarest finds and Most loved, as horizontal rows of Phase 13 `CompactCard`s. Rarest cards show the model as the title with the make below.
+- **Layout rules:**
+  - One chip style (`DiscoverChip`) for vibes, traits and types. The rarest type keeps its highlighted chip, and the "Rarest type: X · only N spotted" line is removed (approved).
+  - Sections and sub-groups with no data are hidden, including stat cards with no value.
+  - Most discussed uses the same compact cards. The event photo uses the shared card style.
+- **Behaviour kept:**
+  - Every click and every existing fetch. `CommunityPanel` now hosts `SceneShowcase`, `CommunityActivity` and `TopEventsRow`, so FeedPage no longer renders them, and no new API calls.
+  - Deep links `?panel=rarest|loved|seasonal|leaderboards` and `?focusTile=`. The panel scroll now re-aims for ~4s while the sections above it load.
+- **New file:** `components/DiscoverBlocks.jsx` (`DiscoverSection`, `DiscoverGroup`, `DiscoverChip`, `LeaderboardRow`, `DISCOVER_SECTIONS_CLASS`).
+  - `CompactCard` passes extra props (aria and prefetch handlers) and gained `COMPACT_ROW_CLASS` / `COMPACT_ROW_ITEM`.
+  - `CompactThumb` gained `contain`.
+- **Checks:**
+  - Discover inventory (`scripts/info_review/discover_inventory.py`) on the demo data at 1440 and 390, signed in and out: 0 real items missing (`test_reports/phase15/discover_diff_final.md`). The approved line is removed. The "Community Pulse" box title went with the box (REQ-176). The remaining differences are count ties the API orders differently on each call.
+  - `scripts/info_review/p15_checks.py`: 72/72 at 320/390/768/1440, signed in and out.
+  - Lint: 0 errors. No e2e selectors were affected.
+
 ## 2026-12-15 — Duplicate removals D-1–D-8 (owner-approved)
 - **Vehicle cards and the vehicle info page:** the type line (`TypeLine`, `lib/kind.js`) shows just the vehicle type.
   - The year stays in the details line, with "Year unknown" as the fallback.

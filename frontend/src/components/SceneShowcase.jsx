@@ -1,4 +1,5 @@
 import { FRAME_CLASS } from "@/lib/frames";
+import { DiscoverGroup } from "@/components/DiscoverBlocks";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Trophy, Heart, User } from "lucide-react";
@@ -37,12 +38,7 @@ export default function SceneShowcase() {
   if (!scenes || scenes.length === 0) return null;
 
   return (
-    <section data-testid="scene-showcase" className="mb-6">
-      <div className="mb-3 flex items-center gap-2">
-        <h2 className="flex items-center gap-2 font-fredoka text-base font-bold text-foreground">
-          <Trophy className="h-4 w-4 text-amber-500" /> Scenes of the Week
-        </h2>
-      </div>
+    <DiscoverGroup icon={Trophy} title="Scenes of the Week" testid="scene-showcase">
 
       <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
         {scenes.map((s, i) => {
@@ -127,6 +123,6 @@ export default function SceneShowcase() {
         open={Boolean(popScene)}
         onClose={() => setPopScene(null)}
       />
-    </section>
+    </DiscoverGroup>
   );
 }
