@@ -168,7 +168,7 @@ App (guests get a read-only demo session): `/home`, `/capture` (`/scan`), `/gara
 | Folder | Contents |
 |---|---|
 | `pages/` | One file per route; `pages/admin/` tabs (Overview, Users, Reports, Inbox, Holidays, News sources, What's New, Security, System + KeyGenerator, Dependencies; Recent comments) |
-| `components/` | ~130 feature components (flat) + `ui/` (46 shadcn primitives, treat as vendored) + `legal/` |
+| `components/` | ~130 feature components (flat) + `ui/` (13 shadcn primitives actually used: alert-dialog, button, carousel, dialog, drawer, dropdown-menu, input, label, popover, select, switch, tabs, textarea — unused ones were removed 2026-12-15 with their packages) + `legal/` |
 | `context/` | Auth, Theme (`appliedTheme`), Settings, Confirm, Route/Event drawers, Reactions, SignupPrompt |
 | `lib/` | Domain helpers: `api`, `frames` (`FRAME_CLASS`), `themes`, `social` (social links, currently empty), `share`, `rarity`, `badges`, `vehicleTypes`, `routeUtils`, `mapUtils`, … |
 | `hooks/`, `constants/`, `assets/` | Small hooks, e2e test ids, static assets |
@@ -201,7 +201,7 @@ App (guests get a read-only demo session): `/home`, `/capture` (`/scan`), `/gara
 
 ### 3.4 Testing
 
-- `frontend/e2e/*.spec.js` — Playwright (admin-news-sources, auth, encyclopedia, guest-browsing, news, routes, scan-and-garage; the old Paddle `subscribe.spec.js` was removed 2026-12-14); helpers in `e2e/helpers/` (uses the `mongodb` dev dependency).
+- `frontend/e2e/*.spec.js` — Playwright (admin-news-sources, auth, encyclopedia, guest-browsing, news, routes, scan-and-garage; the old Paddle `subscribe.spec.js` was removed 2026-12-14); helpers in `e2e/helpers/` (uses the `mongodb` dev dependency). `scan-and-garage` uses the committed `backend/tests/fixtures/car.jpg` and the manual-details path (new members have no Gemini key).
 - ESLint flat config `eslint.config.js` (run separately in CI; the CRA build ignores it).
 
 

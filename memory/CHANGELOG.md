@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-15 — Website add-ons cleanup (internal, no visible change)
+- `frontend/package.json`: 82 → 45 packages (dependencies 66 → 31, devDependencies 16 → 14). Removed 37 unused ones, incl. `@paddle/paddle-js`, 18 `@radix-ui/*` packages, form/date/chart/command libraries and leftovers (`cra-template`, `lodash`, `autoprefixer` — Tailwind v4 handles prefixes). Removed 33 unused shadcn files in `src/components/ui/` together with their packages.
+- `yarn.lock` regenerated with yarn (11,724 → 11,123 lines); `yarn install --frozen-lockfile` passes from a clean `node_modules`, a second install leaves it unchanged.
+- Build: JS bundles byte-identical (main 581.69 kB + chunk 338.37 kB gzip, same hashes); CSS 34.7 → 31.95 kB gzip (classes only used by the deleted ui files). `yarn lint` clean. Smoke check of 19 pages at 1440/390: no console errors, screenshots unchanged.
+- e2e: `scan-and-garage.spec.js` was stale (missing `test_reports/car.jpg`, and new members can't AI-scan without their own key) — now uses the committed fixture and the "Enter details myself" path, then confirms Collect. All 15 specs pass against an isolated test backend (fake AI, no real OpenAI). Removed the stale Paddle env vars from `.github/workflows/frontend-e2e.yml`.
+
 ## 2026-12-15 — Style pass on Phases 7–9 (no functional changes)
 - Added a "Style conventions" section to CODE_ATLAS (casing, one statement per line, "·" only between numeric metrics, number/date formats, admin row and alert patterns, tone, email layout).
 - Admin → System: the separate "Usage limits" card is gone; OpenAI moderation and Resend are now rows inside the existing storage widget (renamed "Storage and usage") with its exact header/bar/detail-row styling (Resets, Today, 7-day average, Requests, Last checked; admin-key and rate-limit notes as their own sentences). Usage warnings now use the same `AlertBanner` as the critical ops banner, with plain-sentence copy. Resend's % uses `RESEND_MONTHLY_LIMIT` at display time.

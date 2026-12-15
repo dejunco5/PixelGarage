@@ -61,6 +61,13 @@ yarn start
 
 Runs at http://localhost:3000. All API routes are under `/api`.
 
+- `package.json` lists only what the website imports or its build/test tools need (CRA via
+  craco, Tailwind v4 via `@tailwindcss/postcss`, ESLint for `yarn lint`, Playwright + `mongodb`
+  for `yarn e2e`). Add a package by hand with `yarn add X` (never npm) and commit the updated
+  `yarn.lock`; remove it with `yarn remove X` when the last import goes. Shadcn files in
+  `src/components/ui/` are added only when used — delete the file and its `@radix-ui/*` package
+  together when nothing imports it. CI installs with `yarn install --frozen-lockfile`.
+
 ## Development
 
 Development happens in Emergent (preview environment); changes reach GitHub via

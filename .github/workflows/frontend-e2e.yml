@@ -37,7 +37,6 @@ jobs:
       REACT_APP_BACKEND_URL: http://localhost:8001
       SECRET_KEY: ci-only-not-a-real-secret
       CORS_ORIGINS: http://localhost:3000
-      PADDLE_ENV: sandbox
       APP_URL: http://localhost:3000
       STORAGE_ENDPOINT_URL: http://localhost:9000
       STORAGE_BUCKET: pixelgarage-e2e
@@ -51,17 +50,6 @@ jobs:
       FAKE_AI: "1"
       GEMINI_API_KEY: fake-ci-key-not-real
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-      # Paddle sandbox CLIENT token + price IDs — publishable-by-design (see
-      # security checklist Category 15), same values already in frontend/.env.
-      # Pricing/checkout-open are client-side Paddle.js calls (src/lib/paddle.js:
-      # PricePreview / openSubscribeCheckout) hitting Paddle's real sandbox API
-      # directly from the browser — no backend PADDLE_API_KEY needed for this.
-      REACT_APP_PADDLE_ENV: sandbox
-      REACT_APP_PADDLE_CLIENT_TOKEN: test_f7139d339df0b8788d687b794bc
-      REACT_APP_PADDLE_PRO_MONTH_PRICE_ID: pri_01kydmjvqsj1744kpnmy2n5546
-      REACT_APP_PADDLE_PRO_YEAR_PRICE_ID: pri_01kydmjvwh1v3a8hwv282me76q
-      REACT_APP_PADDLE_SUPPORTER_MONTH_PRICE_ID: pri_01kydmjw08wrxm7ma0zyv1fbd0
-      REACT_APP_PADDLE_SUPPORTER_YEAR_PRICE_ID: pri_01kydmjw47g4w52nbgck8ty6fc
 
     steps:
       - uses: actions/checkout@v4
