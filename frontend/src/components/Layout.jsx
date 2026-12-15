@@ -108,8 +108,8 @@ export default function Layout() {
         className="sticky top-0 z-50 w-full border-b-2 border-border bg-card/90 backdrop-blur-xl"
       >
         <DemoBanner />
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-8">
-          <Link to="/home" data-testid="header-logo-link" onClick={markScrollTop} className="flex items-center gap-2">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-8 md:px-4 lg:gap-4 lg:px-8">
+          <Link to="/home" data-testid="header-logo-link" onClick={markScrollTop} className="flex shrink-0 items-center gap-2">
             {/* onClick here is a decorative mouse/touch-only "7 taps" easter
                 egg layered on an image that's already inside the interactive
                 Link above; a keyboard user reaches the same destination via
@@ -123,15 +123,16 @@ export default function Layout() {
               alt="Art Garage"
               onClick={handleLogoTap}
               data-testid="header-logo-img"
-              className="h-9 w-9 rounded-xl border-2 border-border object-cover"
+              className="h-9 w-9 shrink-0 rounded-xl border-2 border-border object-cover"
             />
-            <span className="font-fredoka text-lg font-bold tracking-tight text-foreground sm:text-xl">
+            <span data-testid="header-wordmark" className="whitespace-nowrap font-fredoka text-base font-bold tracking-tight text-foreground min-[360px]:text-lg sm:text-xl">
+
               Art <span className="text-primary">Garage</span>
             </span>
           </Link>
 
           {/* Core destinations (desktop) */}
-          <nav className="hidden items-center gap-1 md:flex">
+          <nav className="hidden min-w-0 items-center gap-0.5 md:flex lg:gap-1">
             {CORE_LINKS.map(({ to, label, icon: Icon, testid }) => {
               if (to === "/capture") {
                 return <DesktopCreateMenu key={to} />;
@@ -143,7 +144,7 @@ export default function Layout() {
                   data-testid={testid}
                   onClick={markScrollTop}
                   className={({ isActive }) =>
-                    `flex items-center gap-2 rounded-xl px-3 py-2 font-fredoka text-sm font-medium transition-colors duration-150 ${
+                    `flex items-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 font-fredoka lg:gap-2 lg:px-3 text-sm font-medium transition-colors duration-150 ${
                       isActive
                         ? "bg-primary text-primary-foreground"
                         : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -158,7 +159,7 @@ export default function Layout() {
           </nav>
 
           {/* Right cluster: Bell + User menu */}
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <NotificationBell />
 
             {useDrawerMenu ? (

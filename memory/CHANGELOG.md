@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-15 — Header wordmark stays on one line
+- The "Art Garage" wordmark no longer wraps.
+  - The logo link and the right cluster (bell and avatar) no longer shrink, and the wordmark is `whitespace-nowrap` (`data-testid="header-wordmark"`). It is slightly smaller below 360px.
+  - Between 768 and 1023px, the header padding and the desktop nav gaps are tighter so the nav fits without horizontal scroll. At 1024px and wider the layout is unchanged (`Layout.jsx`, `CreateMenu.jsx`).
+
 ## 2026-12-15 — Phase 12: top events, similar vehicles, host recaps
 - **Top events:** Discover has a "Top upcoming events" row: up to 5 public events in the next 30 days, most hearts first and sooner on ties. It is hidden when empty, and each event opens the info shell (`components/TopEventsRow.jsx`, `GET /api/events/top`). The Events list has a "Most hearted" sort (`GET /api/events?sort=hearted`).
 - **Similar vehicles:**

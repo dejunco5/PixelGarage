@@ -162,7 +162,7 @@ export function DesktopCreateMenu() {
         data-testid="nav-capture"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={`flex items-center gap-2 rounded-xl px-3 py-2 font-fredoka text-sm font-medium transition-colors duration-150 ${
+        className={`flex items-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 font-fredoka lg:gap-2 lg:px-3 text-sm font-medium transition-colors duration-150 ${
           open ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
         }`}
       >
