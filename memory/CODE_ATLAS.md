@@ -170,8 +170,8 @@ App (guests get a read-only demo session): `/home`, `/capture` (`/scan`), `/gara
 | `pages/` | One file per route; `pages/admin/` tabs (Overview, Users, Reports, Inbox, Holidays, News sources, What's New, Security, System + KeyGenerator, Dependencies; Recent comments) |
 | `components/` | ~130 feature components (flat) + `ui/` (13 shadcn primitives actually used: alert-dialog, button, carousel, dialog, drawer, dropdown-menu, input, label, popover, select, switch, tabs, textarea — unused ones were removed 2026-12-15 with their packages) + `legal/` |
 | `context/` | Auth, Theme (`appliedTheme`), Settings, Confirm, Route/Event drawers, Reactions, SignupPrompt |
-| `lib/` | Domain helpers: `api`, `frames` (`FRAME_CLASS`), `themes`, `social` (social links, currently empty), `share`, `rarity`, `badges`, `vehicleTypes`, `routeUtils`, `mapUtils`, … |
-| `hooks/`, `constants/`, `assets/` | Small hooks, e2e test ids, static assets |
+| `lib/` | Domain helpers: `api`, `frames` (`FRAME_CLASS`), `themes`, `social` (social links, currently empty), `rarity`, `badges`, `vehicleTypes`, `routeUtils`, `mapUtils`, … |
+| `hooks/`, `assets/` | Small hooks (back-close, focus trap, mobile/touch, overlay motion, spotlight prefetch), static assets |
 
 ### 3.3 Where key features live
 

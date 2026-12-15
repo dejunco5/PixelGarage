@@ -1,14 +1,11 @@
 name: frontend-e2e
 
-# Playwright E2E suite reusing the app's existing data-testid infrastructure
-# (originally built for the Emergent "qabot" agent, not available outside
-# that platform — see memory/pixelgarage_ci_deferred.md). Brings up the same
-# Mongo + MinIO + FAKE_AI backend as backend-tests.yml, then drives a real
-# Chromium browser against a real `yarn start` frontend. Deliberately narrow
-# v1 scope: guest browsing, auth (register/verify/login/logout), scan ->
-# collect -> garage, record-a-route -> view detail, and a shallow subscribe-
-# page check (loads + billing toggle + checkout button fires, but never
-# completes an actual purchase, sandbox or not).
+# Playwright E2E suite (frontend/e2e/*.spec.js) built on the app's data-testid attributes.
+# Brings up MongoDB, MinIO (free S3-compatible stand-in for object storage) and the backend
+# with FAKE_AI, then drives Chromium against a real `yarn start` frontend. Specs: guest
+# browsing, auth (register/verify/login/logout), encyclopedia, news, admin news sources,
+# record a route -> view its detail page, and add a photo with its details -> collect ->
+# garage (manual-details path; the photo is backend/tests/fixtures/car.jpg).
 
 on:
   push:

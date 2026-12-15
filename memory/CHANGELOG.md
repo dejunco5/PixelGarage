@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-15 — Removed six unused website source files (internal)
+- Deleted `components/SpriteToggle.jsx`, `components/WallpaperSaveButton.jsx`, `lib/carData.js`, `lib/share.js`, `hooks/use-toast.js` and `constants/testIds/` (auth.js, index.js). Nothing imported them, including e2e specs and dynamic imports. Build OK (JS unchanged, CSS 31.95 → 31.94 kB gzip), lint clean, Home/Garage/Community smoke at 1440/390 with no console errors.
+- Refreshed the header comment of `.github/workflows/frontend-e2e.yml` (current spec list; no subscribe/Paddle page).
+
 ## 2026-12-15 — Website add-ons cleanup (internal, no visible change)
 - `frontend/package.json`: 82 → 45 packages (dependencies 66 → 31, devDependencies 16 → 14). Removed 37 unused ones, incl. `@paddle/paddle-js`, 18 `@radix-ui/*` packages, form/date/chart/command libraries and leftovers (`cra-template`, `lodash`, `autoprefixer` — Tailwind v4 handles prefixes). Removed 33 unused shadcn files in `src/components/ui/` together with their packages.
 - `yarn.lock` regenerated with yarn (11,724 → 11,123 lines); `yarn install --frozen-lockfile` passes from a clean `node_modules`, a second install leaves it unchanged.
