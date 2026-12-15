@@ -69,30 +69,27 @@ async def main():
             feed_mx5 = await text(page, "feed-place-demo-v-mx5") or ""
             check(f"{w} community obscured place says near", "near Berkeley, CA" in feed_mx5, feed_mx5)
             check(f"{w} no /geo/reverse calls on card lists", not geo, str(geo[:3]))
-            # Trending on cards matches the info page (JRN-146).
+            # "#N trending" route pill removed everywhere (batch 2 follow-up).
             await page.goto(f"{BASE}/feed?tab=routes")
             await page.wait_for_selector('[data-testid="route-card-demo-r-twinpeaks"]', timeout=15000)
             await page.wait_for_timeout(1500)
-            card = {r: await text(page, f"route-trending-demo-r-{r}") for r in ("twinpeaks", "pch", "seine", "lakeshore")}
-            check(f"{w} trending pills #1/#2/#3, none on the 4th", card == {"twinpeaks": "#1 trending", "pch": "#2 trending",
-                                                                          "seine": "#3 trending", "lakeshore": None}, str(card))
+            check(f"{w} no trending pill on route cards", await page.locator('[data-testid^="route-trending-"]').count() == 0)
             await page.goto(f"{BASE}/routes/demo-r-pch")
-            await page.wait_for_selector('[data-testid="route-trending-badge"]', timeout=15000)
-            check(f"{w} info page trending matches card", (await text(page, "route-trending-badge")).strip() == "#2 trending")
+            await page.wait_for_selector('[data-testid="route-detail-distance"]', timeout=15000)
+            check(f"{w} no trending badge on the route info page", await page.locator('[data-testid="route-trending-badge"]').count() == 0)
             # Approved duplicate removals D-1..D-8.
             await page.goto(f"{BASE}/garage")
             await page.wait_for_selector('[data-testid="gallery-card-demo-v-boneshaker"]', timeout=15000)
             toy = page.locator('[data-testid="gallery-card-demo-v-boneshaker"]')
-            tl = (await toy.locator("p").nth(0).inner_text()).strip()
-            check(f"{w} D-1/D-2 card type line = type only, Toy pill + year line kept",
-                  tl.upper() == "CAR" and await page.locator('[data-testid="gallery-kind-demo-v-boneshaker-toy"]').count() == 1
-                  and "2006" in (await text(page, "gallery-year-demo-v-boneshaker") or ""), tl)
+            tl = (await text(page, "gallery-year-demo-v-boneshaker") or "").strip()
+            check(f"{w} D-1/D-2 card details line starts with type · year (batch 2), Toy pill kept",
+                  tl.startswith("Car · 2006") and await page.locator('[data-testid="gallery-kind-demo-v-boneshaker-toy"]').count() == 1, tl)
             check(f"{w} D-5 no Located tag when a place is stored; Approx-free", await page.locator('[data-testid="gallery-located-demo-v-911"]').count() == 0
                   and await page.locator('[data-testid="gallery-located-demo-v-mx5"]').count() == 0)
             await page.locator('[data-testid="gallery-card-demo-v-911"]').click()
-            await page.wait_for_selector('[data-testid="info-type-line"]', timeout=15000)
-            check(f"{w} D-3/D-4 info type line = type only; year in details",
-                  (await text(page, "info-type-line")).strip().upper() == "CAR" and "1987" in (await text(page, "info-year") or ""))
+            await page.wait_for_selector('[data-testid="info-year"]', timeout=15000)
+            check(f"{w} D-3/D-4 info details line = type · year (batch 2)",
+                  (await text(page, "info-type")).strip() == "Car" and (await text(page, "info-year") or "").startswith("Car · 1987"))
             await page.goto(f"{BASE}/feed?view=events")
             await page.wait_for_selector('[data-testid="event-card-demo-e-breakfast"]', timeout=15000)
             check(f"{w} D-6 no-cover event card uses the pattern placeholder",

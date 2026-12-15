@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  Loader2, Trash2, Flame,
+  Loader2, Trash2,
   Globe, Lock, Radio, MousePointerClick, Upload, Navigation, Download, PenLine, Flag, Tag, Ruler, Clock, CalendarDays, CarFront,
 } from "lucide-react";
 import api, { mediaUrl, moderationReject } from "@/lib/api";
@@ -263,17 +263,6 @@ ${trkpts}
           {route.weather?.temp_c != null && (
             <InfoPill testid="route-detail-weather" icon={weatherIcon(route.weather.icon)}>
               {formatTemp(route.weather.temp_c)}{route.weather.label ? ` · ${route.weather.label}` : ""}
-            </InfoPill>
-          )}
-          {route.trending_rank && (
-            <InfoPill
-              testid="route-trending-badge"
-              tone="route"
-              icon={Flame}
-              onClick={() => go(`/map?trending=${route.id}`)}
-              title={`See it on the community trending routes (currently #${route.trending_rank})`}
-            >
-              #{route.trending_rank} trending
             </InfoPill>
           )}
         </InfoPills>

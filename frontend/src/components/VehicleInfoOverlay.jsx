@@ -279,6 +279,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
     return b && !["unknown", "n/a", "na", "none", "null"].includes(b.toLowerCase()) ? b : null;
   })();
   const genLabel = String(item?.generation || info?.generation || "").trim();
+  const rangeLabel = String(item?.year_range || info?.year_range || "").trim();
   // Drop the encyclopedia's generic "Body style" spec — the recognized body_type wins.
   const filteredSpecs = (info?.specs || []).filter(
     (s) => !["body style", "body type", "bodystyle"].includes(String(s?.label || "").trim().toLowerCase())
@@ -384,8 +385,8 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
         </InfoTitle>
         <InfoDetails>
           <InfoDetail icon={CarFront} testid="info-year">
-            {vehicleDetailParts(item, { generation: genLabel, color: colorLivery }).map(([k, v], i) => (
-              <span key={k} data-testid={`info-${k}`} className={i ? "text-muted-foreground" : ""}>{i ? " · " : ""}{v}</span>
+            {vehicleDetailParts(item, { generation: genLabel, yearRange: rangeLabel, color: colorLivery }).map(([k, v], i) => (
+              <span key={k} data-testid={k === "year" ? "info-year-value" : `info-${k}`} className={i ? "text-muted-foreground" : ""}>{i ? " · " : ""}{v}</span>
             ))}
           </InfoDetail>
           <InfoDetail icon={Eye} testid="info-spotted">

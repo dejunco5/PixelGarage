@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, Circle, Popup, useMap } from "react-leaflet";
-import { Map as MapIcon, Loader2, User, Route as RouteIcon, Clock, LocateFixed, Flame, Heart, CalendarDays, MapPin, Repeat } from "lucide-react";
+import { Map as MapIcon, Loader2, User, Route as RouteIcon, Clock, LocateFixed, CalendarDays, MapPin, Repeat } from "lucide-react";
 import { toast } from "sonner";
 import api, { mediaUrl } from "@/lib/api";
 import { carIcon, routeIcon, eventIcon, meIcon, haversineKm, themeColor } from "@/lib/mapUtils";
@@ -20,9 +20,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
 import { useEventDrawer } from "@/context/EventDrawerContext";
-import { RANK_STYLE } from "@/lib/tier";
 import { FRAME_CLASS } from "@/lib/frames";
-import MostLovedRoutes from "@/components/MostLovedRoutes";
 
 function RoutePopup({ r }) {
   const navigate = useNavigate();
@@ -282,7 +280,6 @@ export default function MapPage() {
   const [points, setPoints] = useState(null);
   const [routes, setRoutes] = useState([]);
   const [events, setEvents] = useState([]);
-  const [trending, setTrending] = useState([]);
   const [details, setDetails] = useState({});
   const [showScans, setShowScans] = useState(true);
   const [showRoutes, setShowRoutes] = useState(true);
@@ -293,15 +290,12 @@ export default function MapPage() {
   const [flyTarget, setFlyTarget] = useState(null);
   const { setUser, user } = useAuth();
   const { settings } = useSettings();
-  const { openRoute } = useRouteDrawer();
   const { openEvent } = useEventDrawer();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const markerRefs = useRef({});
   const routeRefs = useRef({});
   const eventRefs = useRef({});
-  const boardRef = useRef(null);
-  const [flashTrendId, setFlashTrendId] = useState(null);
 
   const focusLat = parseFloat(searchParams.get("lat"));
   const focusLng = parseFloat(searchParams.get("lng"));
@@ -325,10 +319,6 @@ export default function MapPage() {
       .get("/events/map")
       .then(({ data }) => setEvents(Array.isArray(data) ? data : []))
       .catch(() => setEvents([]));
-    api
-      .get("/routes/trending")
-      .then(({ data }) => setTrending(data?.routes || []))
-      .catch(() => setTrending([]));
   }, [navigate, setUser]); // eslint-disable-line react-hooks/exhaustive-deps -- load once; focusRid only adds the owner's private route
 
   // Reflect route deletions made from the drawer.
@@ -337,21 +327,10 @@ export default function MapPage() {
       const rid = e.detail?.id;
       if (!rid) return;
       setRoutes((prev) => prev.filter((x) => x.id !== rid));
-      setTrending((prev) => prev.filter((x) => x.id !== rid));
     };
     window.addEventListener("pg:route-deleted", onDeleted);
     return () => window.removeEventListener("pg:route-deleted", onDeleted);
   }, []);
-
-  // Scroll to + flash a specific trending row when arriving via ?trending=<id>.
-  useEffect(() => {
-    const tid = searchParams.get("trending");
-    if (!tid || !trending.length || !trending.some((t) => t.id === tid)) return;
-    boardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-    setFlashTrendId(tid);
-    const t = setTimeout(() => setFlashTrendId(null), 2600);
-    return () => clearTimeout(t);
-  }, [searchParams, trending]);
 
   const loadDetail = useCallback((id) => {
     setDetails((prev) => {
@@ -597,58 +576,6 @@ export default function MapPage() {
         </div>
       </div>
 
-      {trending.length > 0 && (
-        <div
-          ref={boardRef}
-          data-testid="trending-routes-board"
-          className="mb-6 scroll-mt-24 rounded-2xl border-2 border-[hsl(var(--route-pin))]/50 bg-[hsl(var(--route-pin))]/10 p-4"
-        >
-          <div className="mb-3 flex items-center gap-2">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[hsl(var(--route-pin))]/20 text-[hsl(var(--route-pin))]">
-              <Flame className="h-4 w-4" />
-            </span>
-            <p className="font-vt323 text-[11px] uppercase tracking-widest text-[hsl(var(--route-pin))]">
-              Trending routes{trending[0]?.this_week ? " · this week" : ""}
-            </p>
-          </div>
-          <ol className="flex flex-col gap-2">
-            {trending.map((t, i) => (
-              <li key={t.id}>
-                <button
-                  data-testid={`trending-route-${i}`}
-                  onClick={() => openRoute(t.id, { from: "/map" })}
-                  className={`flex w-full items-center gap-3 rounded-xl border-2 bg-card p-2.5 text-left transition-all duration-300 hover:-translate-y-0.5 ${
-                    flashTrendId === t.id
-                      ? "border-[hsl(var(--route-pin))] ring-4 ring-[hsl(var(--route-pin))]/40"
-                      : "border-border"
-                  }`}
-                >
-                  <span
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 font-fredoka text-xs font-bold ${
-                      RANK_STYLE[i] || "border-border bg-muted text-muted-foreground"
-                    }`}
-                  >
-                    {i + 1}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-fredoka text-sm font-bold text-foreground">
-                      {t.name || "Untitled route"}
-                    </p>
-                    <p className="truncate font-nunito text-xs text-muted-foreground">
-                      by {t.user_name || "Anon"}
-                      {t.distance_km ? ` · ${formatDistance(t.distance_km)}` : ""}
-                    </p>
-                  </div>
-                  <span className="flex shrink-0 items-center gap-1 rounded-full bg-muted px-2.5 py-1 font-fredoka text-sm font-bold text-foreground">
-                    <Heart className="h-4 w-4 text-destructive" /> {t.reactions}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
-
       {points === null ? (
         <div className="flex justify-center py-20">
           <RetroLoader label="Loading map" size="lg" />
@@ -802,8 +729,6 @@ export default function MapPage() {
           )}
         </div>
       )}
-
-      <MostLovedRoutes />
     </div>
   );
 }

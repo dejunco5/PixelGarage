@@ -1,7 +1,6 @@
 """
 Iter54 backend tests:
-- GET /api/routes/{id} now returns `trending_rank` (1-3 or null) and
-  `trending_this_week` for PUBLIC routes.
+- GET /api/routes/{id} no longer returns `trending_rank` (removed in small batch 2).
 - Calling get_route repeatedly must NOT create 'trending' notifications
   (only /routes/trending fires the owner notification).
 """
@@ -51,57 +50,8 @@ def _get_mongo():
     return AsyncIOMotorClient(os.environ["MONGO_URL"])[os.environ["DB_NAME"]]
 
 
-class TestGetRouteTrendingRank:
-    """GET /api/routes/{id} carries trending_rank/trending_this_week."""
-
-    def test_top_trending_route_has_rank(self, guest_session):
-        # Guests see the same live public routes as everyone; grab top-3 first
-        r = guest_session.get(f"{BASE_URL}/api/routes/trending")
-        assert r.status_code == 200
-        routes = r.json().get("routes", [])
-        if not routes:
-            pytest.skip("No trending routes visible to guest")
-
-        for i, row in enumerate(routes):
-            expected_rank = i + 1
-            rid = row["id"]
-            rr = guest_session.get(f"{BASE_URL}/api/routes/{rid}")
-            assert rr.status_code == 200, f"get_route {rid}: {rr.status_code} {rr.text}"
-            data = rr.json()
-            assert data["id"] == rid
-            assert "trending_rank" in data
-            assert "trending_this_week" in data
-            assert data["trending_rank"] == expected_rank, (
-                f"route {rid}: expected rank {expected_rank}, got {data['trending_rank']}"
-            )
-            assert isinstance(data["trending_this_week"], bool)
-            # visibility should be public for top-3
-            assert data.get("visibility") == "public"
-
-    def test_non_trending_route_has_null_rank(self, demo_session):
-        # Fetch demo's own routes; find one that isn't in top-3
-        r = demo_session.get(f"{BASE_URL}/api/routes", params={"limit": 30})
-        assert r.status_code == 200
-        my_routes = r.json()
-        if not isinstance(my_routes, list) or not my_routes:
-            pytest.skip("Demo has no routes")
-
-        trending = demo_session.get(f"{BASE_URL}/api/routes/trending").json().get("routes", [])
-        trending_ids = {t["id"] for t in trending}
-
-        # pick any route not in trending
-        candidate = next((r for r in my_routes if r["id"] not in trending_ids), None)
-        if candidate is None:
-            pytest.skip("All demo routes are trending")
-
-        rr = demo_session.get(f"{BASE_URL}/api/routes/{candidate['id']}")
-        assert rr.status_code == 200
-        data = rr.json()
-        assert data["id"] == candidate["id"]
-        assert data.get("trending_rank") in (None, 0)
-        # for non-trending we expect explicitly None
-        assert data.get("trending_rank") is None
-        assert data.get("trending_this_week") is False
+class TestGetRoute:
+    """GET /api/routes/{id} no longer carries trending_rank (pill removed, small batch 2)."""
 
     def test_unknown_route_404(self, guest_session):
         rr = guest_session.get(f"{BASE_URL}/api/routes/does-not-exist-1234")
@@ -144,7 +94,7 @@ class TestGetRouteDoesNotNotify:
             for _ in range(4):
                 r = demo_session.get(f"{BASE_URL}/api/routes/{rid}")
                 assert r.status_code == 200
-                assert r.json().get("trending_rank") is not None
+                assert "trending_rank" not in r.json()
 
             # verify NO 'trending' notification was created
             n = await db.notifications.count_documents({

@@ -20,12 +20,19 @@ const clean = (v) => {
   return s && !["unknown", "n/a", "na", "none", "null"].includes(s.toLowerCase()) ? s : "";
 };
 
-// Vehicle details line on cards + info page: type · year · generation · trim · colour (missing parts skipped).
-export function vehicleDetailParts(item, { generation, color } = {}) {
+// "2nd generation (1996–2002)"; an existing "(Phase II)" becomes "(Phase II, 1996–2002)". No range → name only.
+function generationWithRange(gen, range) {
+  const r = range.replace(/\s*[-–]\s*/, "–");
+  if (!gen || !r) return gen;
+  return gen.endsWith(")") ? `${gen.slice(0, -1)}, ${r})` : `${gen} (${r})`;
+}
+
+// Vehicle details line on cards + info page: type · year · generation (range) · trim · colour (missing parts skipped).
+export function vehicleDetailParts(item, { generation, yearRange, color } = {}) {
   return [
     ["type", clean(item?.vehicle_type)],
     ["year", clean(item?.year)],
-    ["generation", clean(generation ?? item?.generation)],
+    ["generation", generationWithRange(clean(generation ?? item?.generation), clean(yearRange ?? item?.year_range))],
     ["trim", clean(item?.trim)],
     ["color", clean(color ?? item?.color)],
   ].filter(([, v]) => v);

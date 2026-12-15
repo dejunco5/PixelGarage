@@ -1,8 +1,7 @@
-"""Phase 14: place name stored once at save (REQ-169..172) and "#N trending" in the route list (REQ-173).
+"""Phase 14: place name stored once at save (REQ-169..172) (the REQ-173 "#N trending" pill was removed in small batch 2).
 The isolated test server stubs the reverse lookup (scripts/backend_test_server.py): lat/lng 0,0 = failed lookup."""
 import base64
 import io
-import uuid
 from datetime import datetime, timezone
 
 from PIL import Image
@@ -40,29 +39,3 @@ def test_place_name_stored_once_at_save():
         for e in emails:
             _run(_cleanup_user(e))
 
-
-def test_route_feed_trending_rank_matches_info_page():
-    emails, (s,) = _users(1)
-    tag = uuid.uuid4().hex[:6]
-    now = datetime.now(timezone.utc).isoformat()
-    pts = [{"lat": 37.77, "lng": -122.45}, {"lat": 37.771, "lng": -122.46}]
-    ids = [f"p14-{tag}-{i}" for i in range(3)]
-    routes = [{"id": rid, "user_id": f"p14-owner-{tag}", "user_name": "P14", "name": f"P14 {tag} {i}", "points": pts,
-               "distance_km": 2.0, "duration_sec": 600, "source": "manual", "visibility": "public", "created_at": now}
-              for i, rid in enumerate(ids)]
-    hearts = [{"target_type": "route", "target_id": ids[i], "user_id": f"p14-fan-{tag}-{i}-{k}", "reaction": "heart",
-               "created_at": now, "updated_at": now} for i, n in ((0, 90), (1, 80)) for k in range(n)]
-    _db(lambda db: db.routes.insert_many([dict(r) for r in routes]))
-    _db(lambda db: db.reactions.insert_many(hearts))
-    try:
-        feed = {r["id"]: r for r in s.get(f"{API}/routes/feed", params={"q": f"P14 {tag}", "limit": 10}).json()}
-        assert set(feed) == set(ids)
-        for rid in ids:
-            info = s.get(f"{API}/routes/{rid}").json()
-            assert feed[rid]["trending_rank"] == info["trending_rank"]
-        assert feed[ids[0]]["trending_rank"] == 1 and feed[ids[1]]["trending_rank"] == 2 and feed[ids[2]]["trending_rank"] is None
-    finally:
-        _db(lambda db: db.routes.delete_many({"id": {"$in": ids}}))
-        _db(lambda db: db.reactions.delete_many({"target_id": {"$in": ids}}))
-        for e in emails:
-            _run(_cleanup_user(e))

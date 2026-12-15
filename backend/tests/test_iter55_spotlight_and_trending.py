@@ -1,8 +1,6 @@
 """Iter55 focused checks:
 - GET /api/community/spotlight-flags returns {id: {rarest, top_liked}}
 - GET /api/routes/trending returns {routes:[<=3], route}
-- GET /api/routes/{id} returns trending_rank (doesn't fire notifications is
-  covered elsewhere; we just verify the shape here).
 """
 import os
 import uuid
@@ -92,19 +90,3 @@ class TestRoutesTrending:
         if data["routes"]:
             assert data["route"] is not None
             assert data["route"]["id"] == data["routes"][0]["id"]
-
-
-# --- /api/routes/{id} carries trending_rank ---------------------------------
-class TestGetRouteTrendingRank:
-    def test_trending_route_has_rank(self, demo_client):
-        trending = demo_client.get(
-            f"{BASE_URL}/api/routes/trending"
-        ).json().get("routes", [])
-        if not trending:
-            pytest.skip("no trending routes to check")
-        rid = trending[0]["id"]
-        r = demo_client.get(f"{BASE_URL}/api/routes/{rid}")
-        assert r.status_code == 200
-        data = r.json()
-        assert "trending_rank" in data
-        assert data["trending_rank"] == 1

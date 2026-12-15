@@ -267,12 +267,6 @@ async def routes_feed(
         docs = [_with_path(_hide_private_vehicle(d, user)) for d in docs]
     await attach("route", docs, user.get("user_id"))
     await attach_live_frames(docs)
-    # Same leaderboard rank (1-3) the route info page shows, so cards can show "#N trending".
-    rows, _by_id, this_week = await _trending_ranked(user)
-    rank = {row["_id"]: i + 1 for i, row in enumerate(rows)}
-    for d in docs:
-        d["trending_rank"] = rank.get(d["id"])
-        d["trending_this_week"] = this_week if d["id"] in rank else False
     return docs
 
 
@@ -432,16 +426,6 @@ async def get_route(route_id: str, user: dict = Depends(optional_user)):
     if v and v.get("id") and not await db.car_records.find_one({"id": v["id"], "user_id": doc.get("user_id")}, {"_id": 1}):
         doc["vehicle_unavailable"] = True
     await attach("route", [doc], user.get("user_id"))
-    # Surface the route's current trending-leaderboard rank (1-3) if it's on it.
-    doc["trending_rank"] = None
-    doc["trending_this_week"] = False
-    if doc.get("visibility") == "public":
-        rows, _by_id, this_week = await _trending_ranked(user)
-        for i, row in enumerate(rows):
-            if row["_id"] == route_id:
-                doc["trending_rank"] = i + 1
-                doc["trending_this_week"] = this_week
-                break
     await attach_live_frames([doc])
     return doc
 

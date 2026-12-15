@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Car, Lock, MapPin, CalendarDays, Ruler, Clock, Flame } from "lucide-react";
+import { Car, Lock, MapPin, CalendarDays, Ruler, Clock } from "lucide-react";
 import { CardTitle, CardDetails, CardDetail, CardPills, CardFooter, InfoPill, CARD_ACTION_CLASS } from "@/components/InfoBlocks";
 import RoutePreview from "@/components/RoutePreview";
 import ReactionBar from "@/components/ReactionBar";
@@ -75,7 +75,6 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
               <span>{formatTemp(r.weather.temp_c)}</span>{r.weather.label ? ` · ${r.weather.label}` : ""}
             </InfoPill>
           )}
-          {r.trending_rank && <InfoPill testid={`route-trending-${r.id}`} size="sm" tone="route" icon={Flame}>#{r.trending_rank} trending</InfoPill>}
         </CardPills>
 
         {r.tags?.length > 0 && <RouteTagChips tags={r.tags} />}
