@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-15 — Small batch 3 (info pages)
+- **Vehicle info page:** the "View on map" button is removed (approved). The clickable place name still opens the map. Route and event pages keep their map buttons.
+- **People row moved up on all three info pages** (vehicle, route, event). The credit and Heart button now sit right under the title block and before the action buttons. Comments haven't moved.
+  - New shared order (documented in InfoBlocks and CODE_ATLAS): media → title block → people → actions (Share last, creator-only) → sections → comments → manage.
+  - `PeopleRow` spacing is tightened for its new spot.
+  - The vehicle page keeps Render / Share artwork / Share photo first, per the PRD exception that vehicle artwork and photo sharing sits right under the media. A brief move of these buttons to the end was reverted.
+- **Vehicle info page:** the Scanned, Toy and Fictional pills now sit on their own line right under the title (`info-kind-line`), Scanned first. The line is hidden when none apply. Rarity and spotlight pills stay in the pill row.
+
 ## 2026-12-15 — Small batch 2 follow-ups
 - **Generation year range:** the details line on vehicle cards and the info page now adds the generation's year range, e.g. "2nd generation (1996–2002)" or "2nd generation (Phase II, 1996–2002)". The range is skipped when missing. On the info page the year span's testid is now `info-year-value`; the line keeps `info-year`.
 - **"#N trending" route pill removed everywhere:** route cards, the route info page badge, and `trending_rank` / `trending_this_week` on `/routes/feed` and `/routes/{id}` (nothing else used them).

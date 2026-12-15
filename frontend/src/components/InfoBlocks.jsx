@@ -4,7 +4,7 @@ import { mediaUrl } from "@/lib/api";
 import { FRAME_CLASS } from "@/lib/frames";
 
 // Shared building blocks for the vehicle, route and event info pages (Phase 10, REQ-110..115).
-// Order on every page: media → title block → main actions → content sections → people → comments → manage.
+// Order on every page: media → title block → people (credit + hearts) → main actions (Share last) → content sections → comments → manage.
 
 export const INFO_ACTION_CLASS =
   "btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-sm disabled:pointer-events-none disabled:opacity-50";
@@ -101,10 +101,10 @@ export function InfoSpec({ label, value, testid, icon: Icon, accent, estimated }
   );
 }
 
-// People row: "Spotted by / Driven by / Hosted by" + avatar + name (opens the profile), hearts on the right.
+// People row, right under the title block: "Spotted by / Driven by / Hosted by" + avatar + name (opens the profile), hearts on the right.
 export function PeopleRow({ label, credit, hearts, testid = "info-people" }) {
   return (
-    <div data-testid={testid} className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t-2 border-dashed border-border pt-6">
+    <div data-testid={testid} className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t-2 border-dashed border-border pt-4">
       {credit ? <PersonCredit label={label} {...credit} /> : <span />}
       {hearts}
     </div>

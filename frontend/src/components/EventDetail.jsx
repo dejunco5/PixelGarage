@@ -186,7 +186,24 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
         </InfoPills>
       </div>
 
-      {/* 3 Main actions */}
+      {/* 3 People: credit + hearts, under the title area */}
+      <PeopleRow
+        label="Hosted by"
+        credit={{
+          testid: "event-detail-host",
+          name: ev.creator_name,
+          picture: ev.creator_picture,
+          frame: ev.creator_avatar_frame,
+          onOpen: ev.creator_id ? () => go(`/u/${ev.creator_id}`) : undefined,
+        }}
+        hearts={(
+          <div data-vaul-no-drag>
+            <ReactionBar targetType="event" targetId={ev.id} counts={ev.reactions} myReaction={ev.my_reaction} ownerId={ev.creator_id} testidPrefix="event" />
+          </div>
+        )}
+      />
+
+      {/* 4 Main actions (Share last) */}
       <InfoActions>
         <button data-testid="event-detail-interested" onClick={toggleInterested} disabled={busy}
           aria-pressed={Boolean(ev.is_interested)} className={INFO_ACTION_CLASS}>
@@ -214,7 +231,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
         message="Save events you're interested in, heart them, check in and share photos with a free account."
       />
 
-      {/* 4 Content sections */}
+      {/* 5 Content sections */}
       <InfoSection icon={Info} title="Details" testid="event-details-section">
         <InfoDetails className="">
           <InfoDetail icon={Calendar}>{eventWhenLong(eventStart(ev), eventEnd(ev), ev.event_tz)}</InfoDetail>
@@ -305,23 +322,6 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
           </div>
         </InfoSection>
       )}
-
-      {/* 5 People */}
-      <PeopleRow
-        label="Hosted by"
-        credit={{
-          testid: "event-detail-host",
-          name: ev.creator_name,
-          picture: ev.creator_picture,
-          frame: ev.creator_avatar_frame,
-          onOpen: ev.creator_id ? () => go(`/u/${ev.creator_id}`) : undefined,
-        }}
-        hearts={(
-          <div data-vaul-no-drag>
-            <ReactionBar targetType="event" targetId={ev.id} counts={ev.reactions} myReaction={ev.my_reaction} ownerId={ev.creator_id} testidPrefix="event" />
-          </div>
-        )}
-      />
 
       {/* 6 Comments */}
       <CommentsSection targetType="event" targetId={ev.id} ownerLabel="Host" className="mt-8" />

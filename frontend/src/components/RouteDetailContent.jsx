@@ -268,7 +268,31 @@ ${trkpts}
         </InfoPills>
       </div>
 
-      {/* 3 Main actions */}
+      {/* 3 People: credit + hearts, under the title area */}
+      <PeopleRow
+        label="Driven by"
+        credit={{
+          testid: "route-driver",
+          name: route.user_name,
+          picture: route.user_picture,
+          frame: route.user_avatar_frame,
+          onOpen: route.user_id ? () => go(`/u/${route.user_id}`) : undefined,
+        }}
+        hearts={(
+          <div data-vaul-no-drag onPointerDown={noDrag}>
+            <ReactionBar
+              targetType="route"
+              targetId={route.id}
+              counts={route.reactions}
+              myReaction={route.my_reaction}
+              ownerId={route.user_id}
+              testidPrefix="route-drawer"
+            />
+          </div>
+        )}
+      />
+
+      {/* 4 Main actions (Share last) */}
       <InfoActions>
         {(route.visibility === "public" || isOwner) && route.points?.[0] && (
           <ViewOnMapButton
@@ -313,7 +337,7 @@ ${trkpts}
         message="Turn-by-turn navigation and GPX export are unlocked with a free account — plus you can record and share your own routes."
       />
 
-      {/* 4 Content sections */}
+      {/* 5 Content sections */}
       {(isOwner || route.tags?.length > 0) && (
         <InfoSection icon={Tag} title="Vibes" testid="route-vibes-section">
           {isOwner ? (
@@ -405,30 +429,6 @@ ${trkpts}
           )}
         </InfoSection>
       )}
-
-      {/* 5 People */}
-      <PeopleRow
-        label="Driven by"
-        credit={{
-          testid: "route-driver",
-          name: route.user_name,
-          picture: route.user_picture,
-          frame: route.user_avatar_frame,
-          onOpen: route.user_id ? () => go(`/u/${route.user_id}`) : undefined,
-        }}
-        hearts={(
-          <div data-vaul-no-drag onPointerDown={noDrag}>
-            <ReactionBar
-              targetType="route"
-              targetId={route.id}
-              counts={route.reactions}
-              myReaction={route.my_reaction}
-              ownerId={route.user_id}
-              testidPrefix="route-drawer"
-            />
-          </div>
-        )}
-      />
 
       {/* 6 Comments */}
       <CommentsSection targetType="route" targetId={route.id} className="mt-8" />

@@ -12,7 +12,7 @@ import RarityBadge from "@/components/RarityBadge";
 import SignUpNudge from "@/components/SignUpNudge";
 import api, { mediaUrl, moderationReject } from "@/lib/api";
 import { FieldError } from "@/components/FieldError";
-import { InfoSpec, InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, ViewOnMapButton, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS } from "@/components/InfoBlocks";
+import { InfoSpec, InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS } from "@/components/InfoBlocks";
 import { MobileDrawer } from "@/components/InfoShell";
 import ReactionBar from "@/components/ReactionBar";
 import CommentsSection from "@/components/CommentsSection";
@@ -279,6 +279,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
     return b && !["unknown", "n/a", "na", "none", "null"].includes(b.toLowerCase()) ? b : null;
   })();
   const genLabel = String(item?.generation || info?.generation || "").trim();
+  const hasScannedTag = item.scanned !== false && item.vehicle_type && item.vehicle_type !== "None";  // matches ScannedTag
   const rangeLabel = String(item?.year_range || info?.year_range || "").trim();
   // Drop the encyclopedia's generic "Body style" spec — the recognized body_type wins.
   const filteredSpecs = (info?.specs || []).filter(
@@ -383,6 +384,12 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
         <InfoTitle testid="info-title">
           {item.make} <span className="text-primary">{item.model}</span>
         </InfoTitle>
+        {(hasScannedTag || item.is_toy || item.is_fictional) && (
+          <div data-testid="info-kind-line" className="mt-2 flex flex-wrap items-center gap-2">
+            <ScannedTag item={item} testid="info-scanned-tag" />
+            <KindPills item={item} testid="info-kind" />
+          </div>
+        )}
         <InfoDetails>
           <InfoDetail icon={CarFront} testid="info-year">
             {vehicleDetailParts(item, { generation: genLabel, yearRange: rangeLabel, color: colorLivery }).map(([k, v], i) => (
@@ -423,15 +430,13 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
             )}
           </InfoDetail>
         </InfoDetails>
-        {(generationsCollected >= 2 || flags?.rarity || item.is_toy || item.is_fictional || item.scanned !== false || (flags && (flags.rarest || flags.top_liked))) && (
+        {(generationsCollected >= 2 || flags?.rarity || (flags && (flags.rarest || flags.top_liked))) && (
           <InfoPills testid="info-pills">
             {generationsCollected >= 2 && (
               <InfoPill testid="info-generations-collected" tone="primary" icon={GitBranch}>{`${generationsCollected} generations collected`}</InfoPill>
             )}
-            {(flags?.rarity || item.is_toy || item.is_fictional || item.scanned !== false || (flags && (flags.rarest || flags.top_liked))) && (
+            {(flags?.rarity || (flags && (flags.rarest || flags.top_liked))) && (
               <span className="contents" data-testid="info-rarity">
-                <KindPills item={item} testid="info-kind" />
-                <ScannedTag item={item} testid="info-scanned-tag" />
                 {flags?.rarity && <RarityBadge rarity={flags.rarity} size="md" testid="info-rarity-badge" />}
                 {flags && (flags.rarest || flags.top_liked) && (
                   <SpotlightPills rarest={flags.rarest} topLiked={flags.top_liked} rarestRank={flags.rarest_rank} lovedRank={flags.loved_rank} vehicleId={item.id} testidPrefix="info" size="md" onNavigate={closeNow} />
@@ -442,7 +447,24 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
         )}
       </div>
 
-      {/* 3 Main actions */}
+      {/* 3 People: credit + hearts, under the title area */}
+      {(!isOwner || item.reactions || !isGuest) && (
+        <PeopleRow
+          label="Spotted by"
+          credit={!isOwner || !isGuest ? {
+            testid: "info-credit",
+            name: item.user_name || (isOwner ? user?.name : null),
+            picture: item.user_picture || (isOwner ? user?.picture : null),
+            frame: item.user_avatar_frame || (isOwner ? user?.avatar_frame : null),
+            onOpen: openProfile,
+          } : null}
+          hearts={item.reactions && (
+            <ReactionBar targetType="vehicle" targetId={item.id} counts={item.reactions} myReaction={item.my_reaction} ownerId={item.user_id} testidPrefix="info" />
+          )}
+        />
+      )}
+
+      {/* 4 Main actions (artwork/photo sharing first: PRD exception) */}
       <InfoActions testid="info-actions">
         {canEdit && (item.original_image || hasSprite) && (
           <div className="contents" data-testid="info-save-row">
@@ -466,9 +488,6 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
         )}
         {item.scanned === false && canEdit && onRecordScanned && item.original_image && (
           <ScanPhotoButton key={item.id} item={item} onScanned={onRecordScanned} />
-        )}
-        {item.lat != null && item.lng != null && (
-          <ViewOnMapButton testid="info-view-map" onClick={() => { closeNow(); navigate(`/map?lat=${item.lat}&lng=${item.lng}&id=${item.id}`); }} />
         )}
         {hasEncyclopedia && (
           <button
@@ -494,7 +513,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
         />
       )}
 
-      {/* 4 Content sections */}
+      {/* 5 Content sections */}
       {(blurb === null || blurb || info?.summary) && (
         <InfoSection icon={Info} title="About this vehicle" testid="info-about-section">
           {blurb === null ? (
@@ -694,23 +713,8 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
         </InfoSection>
       )}
 
-      {/* 5 People + 6 Comments — the same thread in Community and the Garage */}
+      {/* 6 Comments — the same thread in Community and the Garage */}
       <section ref={commentsRef} data-testid="info-comments" className="scroll-mt-6">
-        {(!isOwner || item.reactions || !isGuest) && (
-          <PeopleRow
-            label="Spotted by"
-            credit={!isOwner || !isGuest ? {
-              testid: "info-credit",
-              name: item.user_name || (isOwner ? user?.name : null),
-              picture: item.user_picture || (isOwner ? user?.picture : null),
-              frame: item.user_avatar_frame || (isOwner ? user?.avatar_frame : null),
-              onOpen: openProfile,
-            } : null}
-            hearts={item.reactions && (
-              <ReactionBar targetType="vehicle" targetId={item.id} counts={item.reactions} myReaction={item.my_reaction} ownerId={item.user_id} testidPrefix="info" />
-            )}
-          />
-        )}
         {!isGuest || !isOwner ? <CommentsSection targetType="vehicle" targetId={item.id} className="mt-8" /> : null}
       </section>
 
