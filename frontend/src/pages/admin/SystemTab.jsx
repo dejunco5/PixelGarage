@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
-import { Server, Database, Mail, Activity, AlertTriangle, RefreshCw, Loader2, ShieldAlert, Gauge, Boxes, CheckCircle2, XCircle, AlertCircle, CircleDashed, CircleDot, HardDrive } from "lucide-react";
+import { Server, Database, Mail, Activity, AlertTriangle, RefreshCw, Loader2, Gauge, Boxes, CheckCircle2, XCircle, AlertCircle, CircleDashed, CircleDot, HardDrive } from "lucide-react";
 import api from "@/lib/api";
 import { Badge } from "./shared";
 import KeyGenerator from "./KeyGenerator";
-import { UsageWarnings, UsageLimitsCard } from "./UsageLimits";
+import { AlertBanner, UsageWarnings, UsageRows } from "./UsageLimits";
 
 const CAT_DOT = ["bg-primary", "bg-sky-500", "bg-emerald-500", "bg-amber-500", "bg-violet-500", "bg-rose-500", "bg-teal-500", "bg-orange-500"];
 
@@ -126,17 +126,13 @@ export default function SystemTab() {
           ) : (
             <>
               {health.ops_events.some((e) => e.severity === "critical") && (
-                <div data-testid="admin-ops-critical-banner" className="flex items-start gap-3 rounded-xl border-2 border-destructive/50 bg-destructive/10 p-4">
-                  <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
-                  <div>
-                    <p className="font-fredoka text-sm font-bold text-destructive">Critical operational alert active</p>
-                    <p className="font-nunito text-xs text-muted-foreground">
-                      {health.ops_events.filter((e) => e.severity === "critical")[0]?.subject}. A control may be silently degraded — review the events below.
-                    </p>
-                  </div>
-                </div>
+                <AlertBanner
+                  testid="admin-ops-critical-banner"
+                  title="Critical operational alert active"
+                  lines={[`${health.ops_events.filter((e) => e.severity === "critical")[0]?.subject}. A control may be silently degraded — review the events below.`]}
+                />
               )}
-              <UsageWarnings warnings={usage?.warnings} />
+              <UsageWarnings usage={usage} />
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div data-testid="admin-health-redis" className="rounded-xl border-2 border-border bg-card p-4">
                   <div className="mb-1 flex items-center gap-2 text-muted-foreground"><Server className="h-4 w-4" /><span className="font-fredoka text-sm font-semibold">Redis</span></div>
@@ -164,7 +160,7 @@ export default function SystemTab() {
                 <div data-testid="admin-storage-card" className="rounded-xl border-2 border-border bg-card p-4">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <h2 className="flex items-center gap-2 font-fredoka text-lg font-bold text-foreground">
-                      <HardDrive className="h-5 w-5 text-primary" /> Storage
+                      <HardDrive className="h-5 w-5 text-primary" /> Storage and usage
                     </h2>
                     {storage.total_bytes ? (
                       <span className="font-nunito text-sm text-muted-foreground">
@@ -261,10 +257,9 @@ export default function SystemTab() {
                       )}
                     </div>
                   )}
+                  <UsageRows usage={usage} />
                 </div>
               )}
-
-              {usage && <UsageLimitsCard data={usage} />}
 
               <div data-testid="admin-integrations" className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">

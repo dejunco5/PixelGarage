@@ -77,7 +77,7 @@ def test_q19_service_health_matches_seeded_events():
     assert by["Object storage"]["down_since"] == NOW - timedelta(hours=3)
     assert by["Object storage"]["text"] == "1 outage, total downtime 3h"
     html = hr.health_section_html(rows, {"rows": [], "warnings": []})
-    assert html.index("Down now (since Jun 8, 06:00 UTC)") < html.index("Healthy all week")
+    assert html.index("Object storage is down now.") < html.index("Down since Jun 8, 06:00 UTC.") < html.index("Healthy all week")
     assert hr.count_issues(rows, {"warnings": []}) == 4
 
 
@@ -131,7 +131,7 @@ def test_combined_email_content_and_subject(send_env):
     assert m["to"] == "admin-inbox@example.com" and m["subject"] == "Art Garage weekly health: 4 issues"
     h = m["html"]
     assert "Weekly health update" in h and h.index("Service health") < h.index("Add-ons") < h.index("Backend (Python)")
-    assert "Down now (since" in h and "25.0% (500,000 of 2,000,000)" in h and "27.1% used" in h
+    assert "is down now." in h and "25.0% (500,000 of 2,000,000 tokens)" in h and "Jul 1, 2020" in h and ">27.1%<" in h
 
 
 def test_q20_one_email_per_iso_week_in_production(send_env):

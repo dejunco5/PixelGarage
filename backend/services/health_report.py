@@ -85,25 +85,45 @@ async def usage_snapshot() -> dict:
     return await usage_status(storage)
 
 
-def _fmt_when(iso):
-    if not iso:
-        return ""
-    return datetime.fromisoformat(iso).strftime("%b %-d, %H:%M UTC")
+def _fmt_date(iso):
+    return datetime.fromisoformat(iso).strftime("%b %-d, %Y") if iso else "—"
 
 
-def _usage_line(row):
-    if row.get("percent") is not None and not row.get("windows"):
-        return f"{row['percent']}% used"
-    if row.get("no_data"):
-        return "No data yet" + (" (admin key missing/invalid)" if row.get("admin_key") in ("missing", "invalid") else "")
-    parts = []
-    for w in row["windows"]:
-        used = f"{w['used']:,}" + (f" of {w['limit']:,}" if w.get("limit") else "")
-        pct = f"{w['percent']}%" if w.get("percent") is not None else "used"
-        parts.append(f"{w['window']}: {pct} ({used}) · resets {_fmt_when(w.get('reset_at'))}")
-    if row.get("last_429"):
-        parts.append(f"429 {row['last_429']['type']} in the last hour")
-    return "; ".join(parts) or "No data yet"
+_UNIT = {"openai": "tokens", "resend": "emails"}
+_MAIN = {"openai": "month", "resend": "monthly"}
+_PERIOD = {"month": "this month's budget", "monthly": "this month's limit", "daily": "today's limit"}
+
+
+def _usage_cells(row):
+    """(used text, resets text, note) for one usage row; one fact per cell."""
+    if row["provider"] in ("database", "object_storage"):
+        return (f"{row['percent']}%" if row.get("percent") is not None else "No data yet"), "—", ""
+    note = "Admin key missing or invalid" if row.get("admin_key") in ("missing", "invalid") else ""
+    main = next((w for w in row.get("windows") or [] if w["window"] == _MAIN.get(row["provider"])), None)
+    if not main:
+        return "No data yet", "—", note
+    amount = f"{main['used']:,}" + (f" of {main['limit']:,}" if main.get("limit") else "") + f" {_UNIT[row['provider']]}"
+    used = f"{main['percent']}% ({amount})" if main.get("percent") is not None else f"{amount} used"
+    return used, _fmt_date(main.get("reset_at")), note
+
+
+def _warning_text(w, rows):
+    row = next((r for r in rows if r["provider"] == w["provider"]), {})
+    if w["provider"] in ("database", "object_storage"):
+        title = f"{w['name']} is {'almost full' if w['level'] == 'critical' else 'filling up'}."
+        return title, [f"{w['percent']}% of the space is used.", w.get("hint")]
+    if w.get("kind") == "spike":
+        m = next((x for x in row.get("windows") or [] if x["window"] == "month"), {})
+        return (f"Unusual spike in {w['name']}.",
+                [f"{(m.get('today_tokens') or 0):,} tokens today, more than 5 times the 7-day average of about "
+                 f"{round(m.get('avg7') or 0):,} a day."])
+    if row.get("last_429") and w["level"] == "critical" and w.get("percent") is None:
+        return (f"{w['name']} hit its limit.",
+                [f"The provider refused a request in the last hour ({row['last_429']['type']}).", w.get("hint")])
+    red = w["level"] == "critical"
+    return (f"{w['name']} is {'at' if red else 'close to'} its limit.",
+            [f"{w['percent']}% of {_PERIOD.get(w.get('window'), 'the limit')} is used." if w.get("percent") is not None else None,
+             f"Resets on {_fmt_date(w['reset_at'])}." if w.get("reset_at") else None, w.get("hint") if red else None])
 
 
 def count_issues(health, usage) -> int:
@@ -116,35 +136,51 @@ def subject_for(issues: int) -> str:
 
 
 _COLOR = {"ok": "#2e7d43", "warning": "#8a6d1f", "critical": "#b23b2e"}
+_BOX = {"ok": ("#eaf6ec", "#cfe8d4"), "warning": ("#fdf6e3", "#f0e2b6"), "critical": ("#fdecea", "#f5c6c0")}
+_H2 = 'font-family:Fredoka,Arial,sans-serif;font-size:16px;margin:18px 0 8px;'
+_TH = 'padding:4px 8px;'
+_TD = 'padding:6px 8px;border-bottom:1px solid #eee;'
+
+
+def _box(level, html, small=False):
+    bg, border = _BOX[level]
+    size = "font-size:13px;line-height:1.5;" if small else ""
+    return (f'<div style="background:{bg};border:1px solid {border};border-radius:10px;padding:12px 16px;'
+            f'margin:0 0 12px;color:{_COLOR[level]};{size}">{html}</div>')
 
 
 def health_section_html(health, usage) -> str:
-    parts = ['<h2 style="font-family:Fredoka,Arial,sans-serif;font-size:18px;margin:0 0 10px;">Service health '
-             '<span style="color:#8a8a8a;font-size:13px;">(past 7 days)</span></h2>']
-    for r in (r for r in health if r["down_since"]):
-        parts.append(
-            '<div style="background:#fdecea;border:1px solid #f5c6c0;border-radius:10px;padding:12px 16px;'
-            'margin:0 0 12px;color:#b23b2e;font-weight:700;">'
-            f'&#9888; {_esc(r["label"])}: Down now (since {_esc(r["down_since"].strftime("%b %-d, %H:%M UTC"))})</div>')
+    rows_u, warnings = usage.get("rows") or [], usage.get("warnings") or []
+    parts = ['<p style="margin:0 0 16px;font-size:15px;line-height:1.6;">'
+             'Your weekly look at how Art Garage ran over the past 7 days.</p>']
+    down = [r for r in health if r["down_since"]]
+    for r in down:
+        parts.append(_box("critical", f'<b>&#9888; {_esc(r["label"])} is down now.</b><br>'
+                                      f'Down since {_esc(r["down_since"].strftime("%b %-d, %H:%M UTC"))}.'))
+    if not down and not any(r["outages"] for r in health):
+        parts.append(_box("ok", "<b>&#10003; All services were healthy all week.</b>"))
     rows = ""
     for r in health:
-        color = "#2e7d43" if not r["outages"] else "#b23b2e"
-        rows += (f'<tr><td style="padding:6px 8px;border-bottom:1px solid #eee;">{_esc(r["label"])}</td>'
-                 f'<td style="padding:6px 8px;border-bottom:1px solid #eee;color:{color};font-weight:600;">'
-                 f'{"&#10003; " if not r["outages"] else ""}{_esc(r["text"])}</td></tr>')
-    parts.append(f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;'
-                 f'margin:0 0 16px;">{rows}</table>')
-    parts.append('<h2 style="font-family:Fredoka,Arial,sans-serif;font-size:16px;margin:18px 0 8px;">Usage limits &amp; space</h2>')
+        color = _COLOR["ok"] if not r["outages"] else _COLOR["critical"]
+        rows += (f'<tr><td style="{_TD}">{_esc(r["label"])}</td>'
+                 f'<td style="{_TD}color:{color};font-weight:600;">{_esc(r["text"])}</td></tr>')
+    parts.append(f'<h2 style="{_H2}">Service health <span style="color:#8a8a8a;font-size:13px;">(past 7 days)</span></h2>'
+                 f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;">'
+                 f'<tr style="text-align:left;color:#8a8a8a;"><th style="{_TH}">Service</th><th style="{_TH}">Past 7 days</th></tr>'
+                 f'{rows}</table>')
     rows = ""
-    for row in usage.get("rows") or []:
-        color = _COLOR.get(row.get("level") or "ok", "#2e7d43")
-        rows += (f'<tr><td style="padding:6px 8px;border-bottom:1px solid #eee;">{_esc(row["name"])}</td>'
-                 f'<td style="padding:6px 8px;border-bottom:1px solid #eee;color:{color};">{_esc(_usage_line(row))}</td></tr>')
-    parts.append(f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;">{rows}</table>')
-    for w in usage.get("warnings") or []:
-        title = "Limit reached" if w["level"] == "critical" else ("Unusual spike" if w.get("kind") == "spike" else "Approaching limit")
-        detail = " · ".join(x for x in (f"{w['percent']}% used" if w.get("percent") is not None else "",
-                                        w.get("reason") or "", w.get("hint") or "") if x)
-        parts.append(f'<p style="margin:8px 0 0;font-size:13px;color:{_COLOR[w["level"]]};"><b>{_esc(title)} — '
-                     f'{_esc(w["name"])}</b>{": " + _esc(detail) if detail else ""}</p>')
+    for row in rows_u:
+        used, resets, note = _usage_cells(row)
+        color = _COLOR.get(row.get("level") or "ok", _COLOR["ok"])
+        extra = f'<br><span style="color:#8a8a8a;font-size:12px;">{_esc(note)}</span>' if note else ""
+        rows += (f'<tr><td style="{_TD}">{_esc(row["name"])}</td><td style="{_TD}color:{color};">{_esc(used)}{extra}</td>'
+                 f'<td style="{_TD}color:#8a8a8a;">{_esc(resets)}</td></tr>')
+    parts.append(f'<h2 style="{_H2}">Usage limits and space</h2>'
+                 f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;margin:0 0 12px;">'
+                 f'<tr style="text-align:left;color:#8a8a8a;"><th style="{_TH}">Service</th><th style="{_TH}">Used</th>'
+                 f'<th style="{_TH}">Resets</th></tr>{rows}</table>')
+    for w in warnings:
+        title, lines = _warning_text(w, rows_u)
+        body = "".join(f"<br>{_esc(x)}" for x in lines if x)
+        parts.append(_box(w["level"], f"<b>{_esc(title)}</b>{body}", small=True))
     return "".join(parts)

@@ -246,8 +246,8 @@ export default function ProfilePage() {
           onClick={() => navigate("/garage?tab=types")}
         />
         <StatTile testid="distance-tile" icon={Gauge} label="Distance Driven" value={formatDistance(stats.distance_km || 0)} />
-        <StatTile testid="spotting-streak-tile" icon={ScanLine} label="Spotting Streak" value={`${stats.spotting_streak ?? 0}d`} sub={`Best ${stats.spotting_streak_best ?? 0}d · collect a vehicle each day`} />
-        <StatTile testid="quest-streak-tile" icon={Flame} label="Quest Streak" value={`${stats.quest_streak ?? 0}d`} sub={`Best ${stats.quest_streak_best ?? 0}d · finish both daily quests`} />
+        <StatTile testid="spotting-streak-tile" icon={ScanLine} label="Spotting Streak" value={`${stats.spotting_streak ?? 0}d`} sub={`Best: ${stats.spotting_streak_best ?? 0} ${(stats.spotting_streak_best ?? 0) === 1 ? "day" : "days"}`} />
+        <StatTile testid="quest-streak-tile" icon={Flame} label="Quest Streak" value={`${stats.quest_streak ?? 0}d`} sub={`Best: ${stats.quest_streak_best ?? 0} ${(stats.quest_streak_best ?? 0) === 1 ? "day" : "days"}`} />
         <StatTile testid="quests-done-tile" icon={Target} label="Quests Done" value={stats.quests_completed ?? 0} />
       </div>
 

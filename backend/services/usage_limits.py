@@ -291,6 +291,8 @@ async def usage_status(storage: dict | None = None, now=None) -> dict:
             reset_passed = reset_at is not None and reset_at <= now
             if provider == "openai" and r["window"] == "month":  # budget env applies without a new usage read
                 r["limit"] = _int(os.environ.get("OPENAI_MODERATION_MONTHLY_BUDGET")) or 100000
+            elif provider == "resend" and r["window"] in ("monthly", "daily"):  # same for the Resend plan limits
+                r["limit"] = _int(os.environ.get(f"RESEND_{r['window'].upper()}_LIMIT")) or r.get("limit")
             pct = None if not r.get("limit") else (0.0 if reset_passed else round(r["used"] / r["limit"] * 100, 1))
             long_window = (r.get("reset_seconds") or 0) >= LONG_WINDOW_S
             level = _level(pct, WARN_PCT, CRIT_PCT) if long_window else "ok"

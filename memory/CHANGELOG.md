@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-15 — Style pass on Phases 7–9 (no functional changes)
+- Added a "Style conventions" section to CODE_ATLAS (casing, one statement per line, "·" only between numeric metrics, number/date formats, admin row and alert patterns, tone, email layout).
+- Admin → System: the separate "Usage limits" card is gone; OpenAI moderation and Resend are now rows inside the existing storage widget (renamed "Storage and usage") with its exact header/bar/detail-row styling (Resets, Today, 7-day average, Requests, Last checked; admin-key and rate-limit notes as their own sentences). Usage warnings now use the same `AlertBanner` as the critical ops banner, with plain-sentence copy. Resend's % uses `RESEND_MONTHLY_LIMIT` at display time.
+- Home hero chips read "Spotting streak **3 days**" / "Start a streak"; the tap/focus detail is "Best spotting streak: 3 days" plus one sentence on what counts. Profile tiles show "Best: 3 days". The streak banner lists each streak as its own sentence ("Collect a vehicle before midnight to keep your 3-day spotting streak.").
+- Weekly health email: intro line, green "All services were healthy all week" or red "… is down now" boxes, headed tables (Service | Past 7 days; Service | Used | Resets), and each usage warning as its own box with plain sentences. Add-ons section unchanged.
+- Before/after screenshots: `/app/test_reports/style_review/` (before_*/after_* at 1440 and 390).
+
 ## 2026-12-15 — Phase 9: combined Monday "Weekly health update" email
 - The Monday 09:00 UTC admin email is now one "Weekly health update": Service health first (Database, Object storage, Cache (Redis), Email (Resend), Content checks (OpenAI moderation) — "Healthy all week" or "N outages, total downtime Xh Ym" over the past 7 days from `ops_events` DOWN → recovered pairs, clipped to the window; an unrecovered DOWN shows "Down now (since …)" at the top), then usage limits & space (Phase 7/7b readings incl. OpenAI month-to-date, DB/object storage %), then the unchanged add-ons (dependency) report.
 - Subject states the result: "Art Garage weekly health: all healthy" / "… N issues" (N = services with an outage + active usage warnings; "· N vulnerable add-on(s)" appended when any).

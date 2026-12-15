@@ -27,8 +27,8 @@ export default function StreakRiskBanner() {
   }
 
   const lines = {
-    spotting: `${data.spotting_streak?.current || 0}-day spotting streak — collect a vehicle today`,
-    quest: `${data.quest_streak_current || 0}-day quest streak — finish both daily quests`,
+    spotting: `Collect a vehicle before midnight to keep your ${data.spotting_streak?.current || 0}-day spotting streak.`,
+    quest: `Finish both daily quests before midnight to keep your ${data.quest_streak_current || 0}-day quest streak.`,
   };
 
   const dismiss = () => {
@@ -49,8 +49,8 @@ export default function StreakRiskBanner() {
           {atRisk.length ? "Keep your streaks alive" : "Daily quests still open"}
         </p>
         {atRisk.length ? (
-          <ul data-testid="streak-risk-list" className="font-nunito text-xs text-muted-foreground">
-            {atRisk.map((k) => <li key={k} data-testid={`streak-risk-item-${k}`}>{lines[k]} before midnight.</li>)}
+          <ul data-testid="streak-risk-list" className="mt-0.5 space-y-0.5 font-nunito text-xs text-muted-foreground">
+            {atRisk.map((k) => <li key={k} data-testid={`streak-risk-item-${k}`}>{lines[k]}</li>)}
           </ul>
         ) : (
           <p className="font-nunito text-xs text-muted-foreground">Finish today's quests before midnight to start a streak.</p>
