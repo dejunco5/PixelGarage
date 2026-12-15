@@ -1,0 +1,32 @@
+{
+  "iteration": 10,
+  "phase": "10 (Part 2 - shared order and blocks)",
+  "passed": 7,
+  "failed": 1,
+  "retest_needed": true,
+  "bugs": [
+    {
+      "severity": "minor",
+      "title": "Keyboard focus falls to <body> after the Report dialog closes in the vehicle panel",
+      "criterion": "JRN-92/JRN-99 regression (Report dialog keyboard focus)",
+      "evidence": "Signed in as tscheck-other on /feed?focus=tscheck-veh-911 (desktop). I focused info-report-btn and pressed Enter: report-dialog opened and focus moved inside it (correct). I pressed Escape: the dialog closed and the panel stayed open (correct), but document.activeElement was BODY instead of the Report button or anything else in the panel ({tid:null, tag:'BODY'}). Same result on two runs. This is a frontend-only problem: the backend is healthy (the panel data loaded, and /api/vehicle-info returned 200 on retry). Screenshot: p10b-regression-report-focus-specs-retry-failure.png",
+      "suggested_fix": "When the Report dialog closes, send focus back to the button that opened it (info-report-btn). Also check the route and event Report buttons."
+    }
+  ],
+  "action_items": [
+    {"type": "note", "detail": "In the Garage, the owner's own vehicle People row shows hearts only and no 'Spotted by' credit (VehicleInfoOverlay passes credit=null when isOwner). The owner's own route and event do show 'Driven by'/'Hosted by'. REQ-113 says the creator is shown the same way for all types, so please confirm this is intended."},
+    {"type": "note", "detail": "The route's main-actions button is labelled 'Map'. Vehicle and event use 'View on map'. Please confirm this matches the shared 'View on map' style the spec asks for."},
+    {"type": "note", "detail": "Earlier checks (p10-escape-report-focus-return, p3-specs-failure-retry, p3-signed-out-specs-estimated-labels) depend on old fixtures that have been cleaned up, so they could not be re-run. I replaced them with p10b-regression-report-focus-specs-retry, which uses the seeded fixtures."},
+    {"type": "note", "detail": "No backend lane: this phase has no API-bearing criteria; it is a UI-only restructure. Cleanup: ran seed_info.py clean. member.test and admin.test still exist; tscheck-other and the tscheck routes/events were removed. The notes save was mocked to avoid the real OpenAI moderation call. I posted no comments and uploaded no photos."}
+  ],
+  "checks": [
+    {"criterion": "JRN-90/REQ-110..115 + JRN-94: shared order and owner tools (desktop)", "name": "p10b-owner-order-and-tools", "lane": "browser", "status": "passed", "evidence": "Owner, viewed from the Garage, Community feed and direct links. DOM order was correct for all three: vehicle title -> actions -> about/specs -> people -> Manage; route page -> vibes -> notes -> people ('Driven by') -> comments -> route-controls; event -> details -> people ('Hosted by') -> manage. Delete and visibility are inside Manage. Notes, owned toggle and event Edit are present."},
+    {"criterion": "JRN-95: other member (desktop)", "name": "p10b-other-member-credit-report", "lane": "browser", "status": "passed", "evidence": "tscheck-other saw: 'Spotted by' + info-credit, and info-report-btn in info-controls; 'Driven by' + route-report-btn in route-manage; 'Hosted by' + event-detail-report in event-detail-manage. No notes, owned, delete, visibility or edit controls were present (count 0)."},
+    {"criterion": "JRN-96: admin non-creator", "name": "p10b-admin-report-delete", "lane": "browser", "status": "passed", "evidence": "Admin saw Report + Delete in Manage on all three types: info-report-btn + info-delete-btn, route-report-btn + route-admin-delete-btn, event-detail-report + event-detail-admin-delete. No event Edit and no notes input."},
+    {"criterion": "JRN-97: signed-out route and event links", "name": "p10b-signed-out-nudges", "lane": "browser", "status": "passed", "evidence": "/routes/tscheck-route-ggp and /events/evt_tscheckupcoming rendered with the People row. No owner or Report tools appeared. Sign-up/sign-in nudge text was present."},
+    {"criterion": "JRN-91 + JRN-95 at 390px: all three in drawer", "name": "p10b-mobile-drawer-three-types-other", "lane": "browser", "status": "passed", "evidence": "Vehicle opened from the feed card in vehicle-info-overlay (vaul drawer + backdrop), and the tab bar did not cover the drawer's bottom. Full-size image: Back closed only the image. Report: Escape closed only the dialog. Back then closed the drawer. Route: the backdrop closed it. Event: swiping down closed it. People-row labels and Report in Manage were correct."},
+    {"criterion": "JRN-98: no content removed", "name": "p10b-inventory-spotcheck-owner", "lane": "browser", "status": "passed", "evidence": "Owner variants checked against the inventory_before testids: vehicle 48/48, route 30/30, event 15/15 present. No exact 'Driver' label remains. The first two runs failed only on async-loaded sections (event photos, route comments) before I added waits."},
+    {"criterion": "JRN-92/JRN-99 regression: owner actions + deep links", "name": "p10b-regression-owner-actions", "lane": "browser", "status": "passed", "evidence": "Route notes save fired PUT (mocked). Visibility private -> public: real PUT returned 2xx. GPX download gave a .gpx file. Delete opened confirm-dialog and Cancel kept the page. Event interested toggled on/off (2xx). Calendar clicked. /feed?focus=tscheck-veh-911&comments=1 opened the panel with comments-vehicle in view."},
+    {"criterion": "JRN-99 regression: specs retry, estimated labels, Report keyboard focus", "name": "p10b-regression-report-focus-specs-retry", "lane": "browser", "status": "failed", "evidence": "Passed: the forced 500 on /api/vehicle-info showed info-load-failed; Retry loaded specs with 'estimated' labels; the keyboard opened Report and moved focus inside it; Escape closed only the dialog. Failed: after Escape, activeElement was BODY (focus lost)."}
+  ]
+}

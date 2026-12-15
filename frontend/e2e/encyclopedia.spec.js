@@ -36,6 +36,10 @@ function mockEncyclopediaApi(page) {
     if (path.endsWith('/make-counts')) {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ total: 1, counts: { Ford: 1 } }) });
     }
+    if (path.endsWith('/encyclopedia/community')) {
+      // "Spotted in the community" on entry pages: answer with a list, not the entry detail.
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ vehicles: [], total: 0 }) });
+    }
     if (path === '/api/encyclopedia') {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([MOCK_ENTRY]) });
     }
@@ -58,6 +62,7 @@ test('Encyclopedia tab loads and a card links to its detail page', async ({ page
   await card.click();
   await expect(page).toHaveURL(new RegExp(`/encyclopedia/${encodeURIComponent(MOCK_ENTRY.key)}`));
   await expect(page.getByTestId('encyclopedia-detail')).toBeVisible();
+  await expect(page.getByTestId('encyclopedia-community-empty')).toBeVisible();
   await expect(page.getByText('460 hp')).toBeVisible();
   await expect(page.getByText('A second fun fact.')).toBeVisible();
 });

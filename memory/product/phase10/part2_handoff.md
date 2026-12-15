@@ -1,5 +1,50 @@
 # Phase 10 — Part 2 handoff (Round A, unified info pages)
 
+## STATUS (2026-12-15): Part 2 DONE. Round A complete. Next: Round B (not started)
+Part 2 delivered REQ-110..115: one content order and shared blocks for all three types, and the vehicle phone view on the shared drawer.
+- **Order** (all three types): media → title block → main actions → content sections → people row → comments → Manage.
+- **Where it is in the code** (`{/* N … */}` markers):
+  - `VehicleInfoOverlay.jsx`: 372 / 395 / 462 / 514 / 714 / 728
+  - `RouteDetailContent.jsx`: 236 / 241 / 279 / 325 / 406 / 430 / 433
+  - `EventDetail.jsx`: 146 / 153 / 163 / 183 / 260 / 272 / 275
+- **Shared blocks**: `components/InfoBlocks.jsx` (see CODE_ATLAS "Info shell and info layout").
+- **New wrapper testids**:
+  - `info-actions`, `info-pills`, `info-people`
+  - `info-about-section`, `info-specs-section`, `info-lore-section`
+  - `route-driven-in-section`, `route-manage`
+  - `event-details-section`, `event-description-section`, `event-checkin-block`, `event-detail-manage`
+- **Vehicle phone**: `MobileDrawer` (exported from `InfoShell.jsx`) is a non-modal Vaul drawer with our own backdrop, scroll lock and focus trap. The desktop overlay and its zoom-from-card motion are unchanged.
+- **Layering fixes**:
+  - `lib/openDialog.js` gained `isAbove` / `dialogAbove`, so Escape and focus traps act only on the top layer.
+  - `components/FocusLayer.jsx` (Radix FocusScope, pinned `@radix-ui/react-focus-scope@1.1.16`, the same copy Radix Dialog uses) wraps `ReportDialog` and `RenderSheet`. Vaul's Radix focus trap pauses under them, which fixes keyboard focus in Report over a phone drawer. This bug existed for route/event drawers before Phase 10.
+  - `RenderSheet` is now `role=dialog` at z 2650, above the drawer.
+- **Inventory**: `test_reports/info_unify/part2/` shows 0 missing across 14 variants × 2 widths.
+  - New variants are the other-member views, logged in as `tscheck-other@example.com`, a plain member planted by `seed_info.py`. Their "before" was captured from the Part 1 code via `git stash`.
+  - One documented replacement: "Driver" → "Driven by" (REQ-113), listed in `inventory_allowed.json`.
+- **Checks** (all in `scripts/info_review/`):
+  - `shell_checks.py` 29/29
+  - `part2_checks.py` 42/42: vehicle phone drawer behaviour, inner layers, comments=1, render screen, JRN-94..97 per viewer
+  - `map_close_check.py`: 0 errors
+  - `style_compare.py`: Q-22, 0 differences (pill tones are semantic and excluded)
+- **After screenshots**: `test_reports/info_unify/after_part2/`.
+
+### Left for Round B (not built, by owner's instruction)
+- Event hearts.
+- Route "Driven in" stacking: `go('/garage?focus=…')` still navigates (JRN-93, second half).
+- Encyclopedia changes.
+- Event sign-up nudge.
+- Event visibility in Manage.
+
+### Gotchas (Part 2)
+- Vaul ignores `modal={false}` for Radix: its Dialog.Root is always modal, so Radix FocusScope still traps focus. A custom pop-up portaled to body needs `FocusLayer`, or keyboard focus is pulled back into the drawer.
+- Don't give `jsx-a11y` disable comments to CRA files (see the Part 1 gotchas); use real buttons for backdrops.
+- Many back-to-back browser runs can hit API 429 rate limits (seen once in `shell_checks`). Wait a minute and rerun.
+- `/pw-browsers` may need `playwright install chromium-headless-shell` if the venv's playwright version moved.
+
+---
+(Part 1 notes below are kept for history; the line numbers in section 3 are from before Part 2.)
+
+
 Written 2026-12-15 by the Part 1 agent. Read `overview.md`, `phase10/requirement.md` and `phase10/journeys.md` first.
 Owner's hard rule: **nothing on any info page may be removed**, only reorganised. Keep every existing `data-testid`.
 

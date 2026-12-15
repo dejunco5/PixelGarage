@@ -371,6 +371,10 @@ async def list_events(
         for k in ("_dist", "_ns", "_past"):
             d.pop(k, None)
         out.append(await _public(d, viewer_id))
+    from services.reactions import summarize
+    hearts = await summarize("event", [e["id"] for e in out], viewer_id)
+    for e in out:
+        e["reactions"], e["my_reaction"] = hearts[e["id"]]["counts"], hearts[e["id"]]["my_reaction"]
     return {"events": out}
 
 
@@ -414,7 +418,11 @@ async def get_event(event_id: str, user: dict = Depends(optional_user)):
         user and (user_is_admin(user) or doc.get("creator_id") == viewer_id)
     ):
         raise HTTPException(status_code=404, detail="Event not found.")
-    return await _public(doc, viewer_id)
+    d = await _public(doc, viewer_id)
+    from services.reactions import summarize
+    s = (await summarize("event", [d["id"]], viewer_id))[d["id"]]
+    d["reactions"], d["my_reaction"] = s["counts"], s["my_reaction"]
+    return d
 
 
 @router.put("/events/{event_id}")
@@ -561,6 +569,7 @@ async def delete_event(event_id: str, user: dict = Depends(current_user)):
     from routes.event_photos import purge_event_photos
     await purge_event_photos(event_id)
     await db.event_interest.delete_many({"event_id": event_id})
+    await db.reactions.delete_many({"target_type": "event", "target_id": event_id})
     await db.event_checkins.delete_many({"event_id": event_id})
     # Clear any open flags on the now-deleted event so admin report counts stay accurate.
     await db.content_reports.delete_many({"target_type": "event", "target_id": event_id})

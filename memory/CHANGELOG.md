@@ -1,5 +1,34 @@
 # Changelog
 
+## 2026-12-15 — Phase 11 (Round B): info page gaps and links
+- **Event hearts:** members can heart events in the People row and on event cards. This uses the same reactions model, no-self-heart rule and rolled-up "New heart!" notification (linking to `/events/:id`) as vehicles and routes. Deleting an event removes its hearts. `GET /api/events` and `GET /api/events/:id` now return `reactions` + `my_reaction`.
+- **Route "Driven in":** the vehicle opens on top of the route in the shared shell. Others' vehicles open in the Community view, your own in the Garage view with owner tools, and Back returns to the route. `context/VehicleDrawerContext.jsx` provides `openVehicle(id, { own })`. A private or deleted vehicle shows a "not available" card; for private vehicles the route API now sets `vehicle_unavailable` for non-owners.
+- **Encyclopedia:**
+  - The Garage vehicle info now shows "Encyclopedia entry" whenever an entry exists. `GET /api/garage/:id` now returns `has_encyclopedia` and hearts, and the info page also counts an entry written while it is open.
+  - Entry pages (model and version) have a "Spotted in the community" section listing up to 12 newest public vehicles of that make/model, filtered to the entry's year range on version pages. Each opens in the shell; "See all in Community" opens the filtered feed. Backed by the new `GET /api/encyclopedia/community`.
+- **Events:** signed-out visitors see the sign-up nudge. Hosts get the event visibility picker in Manage (same options as the event form via the shared `EVENT_VISIBILITY_HINTS`), and changes save immediately.
+- **Phase 10 follow-ups:**
+  - Closing Report returns keyboard focus to its Report button on all three types (`FocusLayer` restores focus).
+  - Your own vehicle's People row shows "Spotted by" + your name.
+  - The route action now reads "View on map".
+  - Desktop info panels are portaled, so Escape closes the top one when a vehicle and a route are stacked.
+- **Housekeeping (preview):** `scripts/purge_tscheck_members.py` deleted the leftover `tscheck-member-*@example.com` users through the Admin delete-member path. Those were 11 users, owning 0 vehicles, routes and events. `scripts/purge_tscheck_admins.py` then deleted the other 11 (`^tscheck-admin-.*@example\.com$`), also owning 0 / 0 / 0.
+- e2e: the encyclopedia spec's catch-all mock now answers `/api/encyclopedia/community` with a list and asserts the empty "Spotted in the community" state.
+- **Checks:**
+  - Inventory vs the Phase 10 after-inventory: 0 missing; the "Map" → "View on map" rename is allowed (`test_reports/info_unify/phase11/`).
+  - New scripts: `scripts/info_review/p11_checks.py` (JRN-100..110) and `p11_encyclopedia_empty.py`.
+  - New backend tests: `tests/test_phase11_info_links.py`.
+
+## 2026-12-15 — Phase 10 Part 2: one layout for vehicle, route and event info (no content removed)
+- All three info pages now use the same order: media → title (title, details line, pills) → main actions → content sections → people row → comments → Manage. They are built from shared blocks in `components/InfoBlocks.jsx`: title, details line, pill, section heading (icon + sentence case), "View on map" button, People row ("Spotted by" / "Driven by" / "Hosted by" + hearts), Manage section.
+- Vehicle: View on map and Encyclopedia entry moved up into the main actions. Blurb + summary sit under "About this vehicle", specs under "Specs". Owned / Report / Delete are in Manage.
+- Route: Report moved into Manage. The vehicle card is its own "Driven in" section. The credit reads "Driven by", and hearts moved to the People row.
+- Event: the cover is now the media, type / Ended / interested are pills, and View on map is in the main actions. When, your time, recurrence, location and link sit under "Details"; Description, Photos and Check-in each have a heading. Edit / Delete / Report are in Manage.
+- Phones: vehicle info now opens in the same pull-up drawer as routes and events, so it can be swiped down too. Back, Escape, backdrop and focus behave as before, and inner layers (image pop-out, Report, render screen) close one at a time.
+- Fixed: keyboard focus inside the Report dialog / render screen when they open over a phone drawer (`components/FocusLayer.jsx`; `@radix-ui/react-focus-scope` pinned to the copy Radix already uses). Escape and focus traps now act on the top layer only (`lib/openDialog.js` `dialogAbove` / `isAbove`).
+- Removed `backend/e1_tests/test_tscheck_p10_info_shell.py` (left by the Part 1 test run). It used hard-coded ids from preview data, so it always fails in the isolated suite; the same flows are covered by `scripts/info_review/` checks and the backend tests.
+- Content inventory before/after (14 variants × 1440/390, now including a plain second member): 0 missing (`test_reports/info_unify/part2/inventory_diff.md`). One label replacement is documented there: the route's "Driver" became "Driven by" (REQ-113).
+
 ## 2026-12-15 — Phase 10 Part 1: one info shell for routes and events (no content removed)
 - New `components/InfoShell.jsx`: centred panel with X over the page on desktop (the vehicle overlay's look), the Vaul pull-up drawer on phones (switches on resize). Back, Escape (top layer only), backdrop and X close it; swipe-down on phones.
 - Routes and events now open in the shell on desktop too (before: a separate page). `/routes/:id` and `/events/:id` links open the shell over the routes / events list (`?photo=` deep links still work), so the phone tab bar no longer covers the event page and Community activity's event links land in the shell.

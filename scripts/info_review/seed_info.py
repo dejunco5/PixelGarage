@@ -35,7 +35,13 @@ def iso(dt):
     return dt.isoformat()
 
 
+OTHER_ID, OTHER_EMAIL = "user_tscheckother", "tscheck-other@example.com"
+
+
 async def clean(db, users):
+    await db.users.delete_many({"tscheck": True})
+    for c in ("user_sessions", "notifications", "alert_tokens"):
+        await db[c].delete_many({"user_id": OTHER_ID})
     for c in COLS:
         r = await db[c].delete_many({"tscheck": True})
         if r.deleted_count:
@@ -66,6 +72,13 @@ async def main(mode):
     json.dump({"_started": iso(now), **{e: {f: u.get(f) for f in USER_FIELDS} for e, u in users.items()}},
               open(SNAP, "w"), default=str)
     m, a = users["member.test@example.com"], users["admin.test@example.com"]
+    # A plain (non-admin) second member for the "other member" views; same password as the test accounts.
+    import bcrypt
+    other = {k: v for k, v in m.items() if k != "_id"}
+    other.update({"tscheck": True, "user_id": OTHER_ID, "email": OTHER_EMAIL, "name": "Other Driver", "earned_badges": [], "xp": 0, "level": 1,
+                  "badge_earned_at": {}, "badge_source": {}, "quest_state": {}, "secret_progress": {},
+                  "password_hash": bcrypt.hashpw(b"Velvet-Piston-48z", bcrypt.gensalt()).decode()})
+    await db.users.insert_one(other)
     who = lambda u: {"user_id": u["user_id"], "user_name": u.get("name"), "user_picture": u.get("picture"),  # noqa: E731
                      "user_avatar_frame": u.get("avatar_frame")}
     T = {"tscheck": True}

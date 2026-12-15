@@ -165,13 +165,13 @@ async def notify_spotlight(user_id, kind, make, model, vehicle_id):
 async def notify_reaction(target_type, target_id, reactor_id):
     """Notify a vehicle/route owner that someone reacted, batched into a single
     rolling notification per item ('N people reacted to your X')."""
-    coll = db.car_records if target_type == "vehicle" else db.routes
+    coll = {"vehicle": db.car_records, "route": db.routes, "event": db.events}[target_type]
     doc = await coll.find_one(
-        {"id": target_id}, {"_id": 0, "user_id": 1, "make": 1, "model": 1, "name": 1}
+        {"id": target_id}, {"_id": 0, "user_id": 1, "creator_id": 1, "make": 1, "model": 1, "name": 1, "title": 1}
     )
     if not doc:
         return
-    owner_id = doc.get("user_id")
+    owner_id = doc.get("creator_id") if target_type == "event" else doc.get("user_id")
     if not owner_id or owner_id == reactor_id:
         return
     owner = await db.users.find_one(
@@ -192,6 +192,9 @@ async def notify_reaction(target_type, target_id, reactor_id):
     if target_type == "vehicle":
         label = (f"{doc.get('make', '')} {doc.get('model', '')}".strip()) or "ride"
         link = f"/garage?focus={target_id}"
+    elif target_type == "event":
+        label = doc.get("title") or "event"
+        link = f"/events/{target_id}"
     else:
         label = doc.get("name") or "route"
         link = f"/routes/{target_id}"

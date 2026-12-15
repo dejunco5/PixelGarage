@@ -3,7 +3,7 @@ import { useParams, useLocation, Link } from "react-router-dom";
 import {
   ArrowLeft, BookOpen,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, ToyBrick,
-  Rocket, Users,
+  Rocket,
 } from "lucide-react";
 import api from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
@@ -11,6 +11,7 @@ import EmptyState from "@/components/EmptyState";
 import LoadError from "@/components/LoadError";
 import EncyclopediaMediaCarousel from "@/components/EncyclopediaMediaCarousel";
 import KindPills from "@/components/KindPills";
+import SpottedInCommunity from "@/components/SpottedInCommunity";
 
 const TYPE_ICONS = {
   Car, Motorcycle: Bike, Scooter: Zap, Bicycle: Bike, Truck, Bus, Van: Caravan,
@@ -97,13 +98,9 @@ export default function EncyclopediaDetailPage() {
             </span>
           )}
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <Link
-              to={`/feed?q=${encodeURIComponent(`${entry.make} ${entry.model}`)}`}
-              data-testid="encyclopedia-detail-community"
-              className="btn-pill-cozy inline-flex gap-1.5 px-3 py-1.5 text-xs"
-            >
-              <Users className="h-3.5 w-3.5" /> See all in Community
-            </Link>
+            <div className="order-last basis-full">
+              <SpottedInCommunity make={entry.make} model={entry.model} yearRange={entry.year_range || ""} seeAllTestid="encyclopedia-detail-community" />
+            </div>
             {entry.spotted_by > 0 && (
               <span data-testid="encyclopedia-detail-spotted" className="font-nunito text-sm text-muted-foreground">
                 Spotted by {entry.spotted_by} {entry.spotted_by === 1 ? "member" : "members"}

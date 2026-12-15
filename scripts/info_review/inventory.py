@@ -8,11 +8,13 @@ Writes test_reports/info_unify/inventory_<label>.json + .md; diff writes invento
 import asyncio, json, re, sys
 
 BASE = open("/app/frontend/.env").read().split("REACT_APP_BACKEND_URL=")[1].split()[0]
-OUT = "/app/test_reports/info_unify"
+OUT = __import__("os").environ.get("INV_OUT", "/app/test_reports/info_unify")
 PW = "Velvet-Piston-48z"
+ONLY = __import__("os").environ.get("INV_ONLY")  # optional variant-name filter
 M, A = "member.test@example.com", "admin.test@example.com"
+O = "tscheck-other@example.com"  # plain second member, planted by seed_info.py
 VEH, BEETLE, ROUTE, UP, PAST = "tscheck-veh-911", "tscheck-veh-beetle", "tscheck-route-ggp", "evt_tscheckupcoming", "evt_tscheckpast"
-ROOTS = ['[data-testid="info-shell"]', '[data-testid="vehicle-info-overlay"]', 'main']
+ROOTS = ['[data-testid="vehicle-info-overlay"]', '[data-testid="info-shell"]', 'main']  # vehicle first: its phone drawer wraps an info-shell
 # (name, viewer, how): how = ("card", page, testid) or ("url", path)
 VARIANTS = [
     ("vehicle_garage_owner", M, ("card", "/garage", f"gallery-card-{VEH}")),
@@ -26,6 +28,9 @@ VARIANTS = [
     ("event_upcoming_other_admin", A, ("url", f"/events/{UP}")),
     ("event_past_other_admin", A, ("url", f"/events/{PAST}")),
     ("event_upcoming_guest", None, ("url", f"/events/{UP}")),
+    ("vehicle_community_other_member", O, ("card", "/feed", f"feed-card-{VEH}")),
+    ("route_other_member", O, ("url", f"/routes/{ROUTE}")),
+    ("event_upcoming_other_member", O, ("url", f"/events/{UP}")),
 ]
 NORM = [(re.compile(r"cmt_[a-z0-9]+"), "cmt_X"), (re.compile(r"evp_[a-z0-9]+"), "evp_X"),
         (re.compile(r"\d+ (min|h|d|hours?|days?|minutes?) ago", re.I), "N ago"), (re.compile(r"\b\d{1,2}:\d{2}\b"), "HH:MM"), (re.compile(r"#\d+"), "#N")]
@@ -82,6 +87,8 @@ async def run(label):
         b = await p.chromium.launch()
         for w in (1440, 390):
             for name, who, how in VARIANTS:
+                if ONLY and ONLY not in name:
+                    continue
                 ctx, page = await login(b, w, who)
                 if how[0] == "card":
                     await page.goto(f"{BASE}{how[1]}")

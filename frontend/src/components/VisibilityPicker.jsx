@@ -35,6 +35,11 @@ export default function VisibilityPicker({ value, onChange, options = ["private"
   );
 }
 
+export const EVENT_VISIBILITY_HINTS = {
+  public: "Shown on the map and in the events list for everyone.",
+  private: "Only people you send the link to can see it, RSVP or check in.",
+};
+
 export const VEHICLE_VISIBILITY_HINTS = {
   public: "Shown in the Community feed, map and leaderboards.",
   private: "Hidden from the Community, map and leaderboards — only people with the link can see it.",

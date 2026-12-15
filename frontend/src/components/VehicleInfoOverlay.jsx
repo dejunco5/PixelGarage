@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { X, Loader2, BookOpen, PenLine, Globe, Flag, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert, Wand2 } from "lucide-react";
+import { X, Loader2, BookOpen, PenLine, Globe, Flag, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert, Wand2, CarFront, Eye, Info, Gauge } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import FirstUseTip from "@/components/FirstUseTip";
@@ -12,7 +12,8 @@ import RarityBadge from "@/components/RarityBadge";
 import SignUpNudge from "@/components/SignUpNudge";
 import api, { mediaUrl, moderationReject } from "@/lib/api";
 import { FieldError } from "@/components/FieldError";
-import CardCredit from "@/components/CardCredit";
+import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, ViewOnMapButton, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS } from "@/components/InfoBlocks";
+import { MobileDrawer } from "@/components/InfoShell";
 import ReactionBar from "@/components/ReactionBar";
 import CommentsSection from "@/components/CommentsSection";
 import ReportDialog from "@/components/ReportDialog";
@@ -36,7 +37,7 @@ import { useSettings } from "@/context/SettingsContext";
 import useOverlayMotion from "@/hooks/useOverlayMotion";
 import RenderSheet from "@/components/RenderSheet";
 import useFlipClass from "@/lib/useFlipClass";
-import { openDialog } from "@/lib/openDialog";
+import { dialogAbove } from "@/lib/openDialog";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import useBackClose from "@/hooks/useBackClose";
 import useFocusTrap from "@/hooks/useFocusTrap";
@@ -62,7 +63,7 @@ function Spec({ label, value, testid, Icon, accent, estimated }) {
 // Spec lookups give up after this long and offer "Try again".
 const SPECS_DEADLINE_MS = 30000;
 
-export default function VehicleInfoOverlay({ records, startId, originRect = null, spotlight = {}, focusComments = false, onClose: closeNow, onNotesSaved, onOwnedSaved, onTraitsSaved, onSpriteSaved, onRecordScanned, onDelete }) {
+export default function VehicleInfoOverlay({ records, startId, originRect = null, spotlight = {}, focusComments = false, stacked = false, onClose: closeNow, onNotesSaved, onOwnedSaved, onTraitsSaved, onSpriteSaved, onRecordScanned, onDelete }) {
   const navigate = useNavigate();
   const location = useLocation();
   // "Back" from a route opened here lands on the page this was opened from (feed / Discover / Garage).
@@ -272,7 +273,8 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === "Escape" && !openDialog()) onClose();
+      // Phones: the drawer handles Escape. Desktop: close only when no pop-up sits above.
+      if (e.key === "Escape" && !asDrawer && !dialogAbove(motionRef.current)) onClose();
     };
     window.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
@@ -280,7 +282,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
     };
-  }, [onClose]);
+  }, [onClose, asDrawer, motionRef]);
 
   if (!item) return null;
 
@@ -360,46 +362,19 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
     }
   };
 
-  return createPortal(
-    <>
-    {asDrawer && (
-      <div data-testid="vehicle-info-backdrop" onClick={onClose} className="fixed inset-0 z-[1999] bg-black/70 animate-in fade-in duration-200" />
-    )}
-    <div
-      ref={motionRef}
-      data-testid="vehicle-info-overlay"
-      role="dialog"
-      aria-modal="true"
-      tabIndex={-1}
-      aria-label={`${item.make || ""} ${item.model || ""} details`.trim()}
-      data-no-ptr
-      className={asDrawer
-        ? "fixed inset-x-0 bottom-0 z-[2000] max-h-[92vh] touch-pan-y overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-[20px] border-2 border-b-0 border-border bg-background animate-in slide-in-from-bottom duration-300"
-        : "fixed inset-0 z-[2000] touch-pan-y overflow-y-auto overflow-x-hidden overscroll-x-none bg-background/95 backdrop-blur-sm animate-in fade-in duration-200"}
-    >
-      {asDrawer && (
-        <div data-testid="vehicle-info-handle" className="sticky top-0 z-10 flex items-center justify-center bg-background pb-1 pt-3">
-          <div className="h-2 w-[100px] rounded-full bg-muted" />
-          <button type="button" data-testid="info-sr-close" onClick={onClose}
-            className="sr-only focus:not-sr-only focus:absolute focus:right-3 focus:top-2 focus:rounded-full focus:bg-muted focus:px-3 focus:py-1.5 focus:font-fredoka focus:text-sm">
-            Close
-          </button>
-        </div>
-      )}
-      {/* Close */}
-      {!asDrawer && <button
-        data-testid="info-close-btn"
-        onClick={onClose}
-        title="Close"
-        className="fixed right-4 top-4 z-[2100] flex h-11 w-11 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
-      >
-        <X className="h-5 w-5" />
-      </button>}
+  const ariaLabel = `${item.make || ""} ${item.model || ""} details`.trim();
+  const hasSpecsBlock = bodyType || filteredSpecs.length > 0 || info === null || info?.guest_locked || info?.safety_blocked || info?.load_failed || info?.key_required;
+  const canDelete = (canEdit || canAdminDelete) && Boolean(onDelete);
+  const hasManage = isOwner || canReport || canDelete;
+  const creditId = item.user_id || (isOwner ? user?.user_id : null);
+  const openProfile = creditId && !isGuest ? () => navigate(`/u/${creditId}`) : undefined;
+  // An entry may be written while the info is open (first look-up), after the list flagged it.
+  const hasEncyclopedia = item.has_encyclopedia || Boolean(info && !info.guest_locked && !info.safety_blocked && !info.load_failed && !info.key_required && (info.summary || info.specs?.length));
 
-      <div className={`mx-auto max-w-3xl px-5 pb-10 sm:px-8 ${asDrawer ? "pt-1" : "pt-10"}`}>
-        {/* Media */}
-        <div className={asDrawer ? "mt-2" : "mt-6"}>
-        {/* Image (full, nothing cut off) */}
+  const body = (
+    <div className={`mx-auto max-w-3xl ${asDrawer ? "pb-4" : "px-5 pb-10 pt-10 sm:px-8"}`}>
+      {/* 1 Media */}
+      <div className={asDrawer ? "mt-1" : "mt-6"}>
         <div className="relative flex items-center justify-center rounded-2xl border-2 border-border bg-muted p-2">
           <button type="button" data-testid="info-image-open" onClick={() => setFullImage(true)}
             aria-label="View full size" className="block cursor-zoom-in rounded-xl">
@@ -419,168 +394,151 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
             </div>
           )}
         </div>
+      </div>
 
-        {item.scanned === false && canEdit && onRecordScanned && item.original_image && (
-          <div className="mt-3"><ScanPhotoButton key={item.id} item={item} onScanned={onRecordScanned} /></div>
+      {/* 2 Title block */}
+      <div className="mt-6">
+        <InfoTitle testid="info-title">
+          {item.make} <span className="text-primary">{item.model}</span>
+        </InfoTitle>
+        <InfoDetails>
+          <InfoDetail icon={CarFront} testid="info-year">
+            {item.year || "Year unknown"}
+            {colorLivery && <span data-testid="info-color" className="text-muted-foreground"> · {colorLivery}</span>}
+            {trimText && <span data-testid="info-trim" className="text-muted-foreground"> · {trimText}</span>}
+          </InfoDetail>
+          <InfoDetail icon={Eye} testid="info-spotted">
+            Spotted{" "}
+            <RelativeDate
+              iso={item.spotted_at || item.created_at}
+              testid="info-spotted-date"
+              className="text-secondary hover:text-foreground"
+            />
+            {spotPlace && (
+              <>
+                {" · "}
+                <span
+                  role="button"
+                  tabIndex={0}
+                  data-testid="info-spotted-place"
+                  title="See this spot on the map"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate(`/map?lat=${item.lat}&lng=${item.lng}&id=${item.id}`);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      navigate(`/map?lat=${item.lat}&lng=${item.lng}&id=${item.id}`);
+                    }
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1 text-foreground hover:text-primary hover:underline"
+                >
+                  <MapPin className="h-3.5 w-3.5 text-primary" />
+                  {item.location_precision === "obscured" ? "near " : ""}{spotPlace}
+                </span>
+              </>
+            )}
+          </InfoDetail>
+        </InfoDetails>
+        {(genLabel || rangeLabel || generationsCollected >= 2 || flags?.rarity || item.is_toy || item.is_fictional || item.scanned !== false || (flags && (flags.rarest || flags.top_liked))) && (
+          <InfoPills testid="info-pills">
+            {(genLabel || rangeLabel) && (
+              <InfoPill testid="info-generation">{[genLabel, rangeLabel].filter(Boolean).join(" · ")}</InfoPill>
+            )}
+            {generationsCollected >= 2 && (
+              <InfoPill testid="info-generations-collected" tone="primary" icon={GitBranch}>{`${generationsCollected} generations collected`}</InfoPill>
+            )}
+            {(flags?.rarity || item.is_toy || item.is_fictional || item.scanned !== false || (flags && (flags.rarest || flags.top_liked))) && (
+              <span className="contents" data-testid="info-rarity">
+                <KindPills item={item} testid="info-kind" />
+                <ScannedTag item={item} testid="info-scanned-tag" />
+                {flags?.rarity && <RarityBadge rarity={flags.rarity} size="md" testid="info-rarity-badge" />}
+                {flags && (flags.rarest || flags.top_liked) && (
+                  <SpotlightPills rarest={flags.rarest} topLiked={flags.top_liked} rarestRank={flags.rarest_rank} lovedRank={flags.loved_rank} vehicleId={item.id} testidPrefix="info" onNavigate={closeNow} />
+                )}
+              </span>
+            )}
+          </InfoPills>
         )}
+      </div>
 
+      {/* 3 Main actions */}
+      <InfoActions testid="info-actions">
         {canEdit && (item.original_image || hasSprite) && (
-          <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="info-save-row">
+          <div className="contents" data-testid="info-save-row">
             {canRender && (
               <button
                 type="button"
                 data-testid="info-render-open-btn"
                 onClick={() => setRenderOpen(true)}
-                className="btn-pill-cozy gap-2 border-primary bg-primary px-4 py-2 text-sm text-primary-foreground hover:bg-primary/90"
+                className="btn-primary-cozy flex items-center gap-2 px-4 py-2 text-sm"
               >
                 <Wand2 className="h-4 w-4" /> Render artwork
               </button>
             )}
             {hasSprite && (
-              <ShareSpriteButton
-                recordId={item.id}
-                make={item.make}
-                model={item.model}
-                label="Share artwork"
-                testid="info-share-btn"
-              />
+              <ShareSpriteButton recordId={item.id} make={item.make} model={item.model} label="Share artwork" testid="info-share-btn" />
             )}
             {item.original_image && (
-              <ShareImageButton
-                src={mediaUrl(item.original_image)}
-                filename={vehicleFilename(item, "photo", "jpg")}
-                label="Share photo"
-                testid="info-share-photo-btn"
-              />
+              <ShareImageButton src={mediaUrl(item.original_image)} filename={vehicleFilename(item, "photo", "jpg")} label="Share photo" testid="info-share-photo-btn" />
             )}
           </div>
         )}
-
-        {canEdit && <FirstUseTip id="vehicle_info" {...TIPS.vehicle_info} className="mt-4" />}
-
-        </div>
-
-        {/* Make / model */}
-        <h1
-          data-testid="info-title"
-          className="mt-8 font-fredoka text-4xl font-bold tracking-tight text-foreground sm:text-5xl"
-        >
-          {item.make} <span className="text-primary">{item.model}</span>
-        </h1>
-
-        {/* Year */}
-        <p data-testid="info-year" className="mt-1 font-vt323 text-xl uppercase tracking-widest text-secondary">
-          {item.year || "Year unknown"}
-          {colorLivery && (
-            <span data-testid="info-color" className="text-muted-foreground"> · {colorLivery}</span>
-          )}
-          {trimText && (
-            <span data-testid="info-trim" className="text-muted-foreground"> · {trimText}</span>
-          )}
-        </p>
-
-        {/* Generation bar — directly below year/color/trim */}
-        {(genLabel || rangeLabel || generationsCollected >= 2) && (
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            {(genLabel || rangeLabel) && (
-              <span data-testid="info-generation" className="inline-block rounded-full border-2 border-border bg-card px-3 py-1 font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
-                {[genLabel, rangeLabel].filter(Boolean).join(" · ")}
-              </span>
-            )}
-            {generationsCollected >= 2 && (
-              <span data-testid="info-generations-collected" className="inline-flex items-center gap-1.5 rounded-full border-2 border-primary/50 bg-primary/10 px-3 py-1 font-vt323 text-[13px] uppercase tracking-wider text-primary">
-                <GitBranch className="h-3.5 w-3.5" />{`${generationsCollected} generations collected`}
-              </span>
-            )}
-          </div>
+        {item.scanned === false && canEdit && onRecordScanned && item.original_image && (
+          <ScanPhotoButton key={item.id} item={item} onScanned={onRecordScanned} />
         )}
-
-        <p data-testid="info-spotted" className="mt-2 font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
-          Spotted{" "}
-          <RelativeDate
-            iso={item.spotted_at || item.created_at}
-            testid="info-spotted-date"
-            className="text-secondary hover:text-foreground"
-          />
-          {spotPlace && (
-            <>
-              {" · "}
-              <span
-                role="button"
-                tabIndex={0}
-                data-testid="info-spotted-place"
-                title="See this spot on the map"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  navigate(`/map?lat=${item.lat}&lng=${item.lng}&id=${item.id}`);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    navigate(`/map?lat=${item.lat}&lng=${item.lng}&id=${item.id}`);
-                  }
-                }}
-                className="inline-flex cursor-pointer items-center gap-1 text-foreground hover:text-primary hover:underline"
-              >
-                <MapPin className="h-3.5 w-3.5 text-primary" />
-                {item.location_precision === "obscured" ? "near " : ""}{spotPlace}
-              </span>
-            </>
-          )}
-        </p>
-
-        {(flags?.rarity || item.is_toy || item.is_fictional || item.scanned !== false || (flags && (flags.rarest || flags.top_liked))) && (
-          <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="info-rarity">
-            <KindPills item={item} testid="info-kind" />
-            <ScannedTag item={item} testid="info-scanned-tag" />
-            {flags?.rarity && (
-              <RarityBadge rarity={flags.rarity} size="md" testid="info-rarity-badge" />
-            )}
-            {flags && (flags.rarest || flags.top_liked) && (
-              <SpotlightPills rarest={flags.rarest} topLiked={flags.top_liked} rarestRank={flags.rarest_rank} lovedRank={flags.loved_rank} vehicleId={item.id} testidPrefix="info" onNavigate={closeNow} />
-            )}
-          </div>
+        {item.lat != null && item.lng != null && (
+          <ViewOnMapButton testid="info-view-map" onClick={() => { closeNow(); navigate(`/map?lat=${item.lat}&lng=${item.lng}&id=${item.id}`); }} />
         )}
-
-        {isGuest && (
-          <SignUpNudge
-            testid="vehicle-info-nudge"
-            className="mt-4"
-            message="Sign up to collect your own vehicles, mark them as owned, add notes & traits, and share your artworks."
-          />
-        )}
-
-        {/* This specific vehicle — descriptive paragraph (above the generic summary) */}
-        {blurb === null ? (
-          <div className="mt-8 flex items-center gap-2 font-nunito text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" /> Describing this vehicle…
-          </div>
-        ) : blurb ? (
-          <p
-            data-testid="info-vehicle-blurb"
-            className="mt-8 border-l-4 border-primary/60 pl-4 font-nunito text-base italic leading-relaxed text-foreground"
+        {hasEncyclopedia && (
+          <button
+            type="button"
+            data-testid="info-encyclopedia-btn"
+            onClick={() => {
+              closeNow();
+              navigate(`/encyclopedia/model/${encodeURIComponent(`${item.make}|${item.model}`.toLowerCase())}`);
+            }}
+            className={INFO_ACTION_CLASS}
           >
-            {blurb}
-          </p>
-        ) : null}
-
-        {/* Summary */}
-        {info && info.summary && (
-          <p
-            data-testid="info-summary"
-            className="mt-6 font-nunito text-base leading-relaxed text-foreground"
-          >
-            {info.summary}
-          </p>
+            <BookOpen className="h-4 w-4 text-primary" /> Encyclopedia entry
+          </button>
         )}
+      </InfoActions>
 
-        {/* Spec chips — recognized Body Style first, then encyclopedia specs */}
-        <div className="mt-6">
+      {canEdit && <FirstUseTip id="vehicle_info" {...TIPS.vehicle_info} className="mt-4" />}
+      {isGuest && (
+        <SignUpNudge
+          testid="vehicle-info-nudge"
+          className="mt-4"
+          message="Sign up to collect your own vehicles, mark them as owned, add notes & traits, and share your artworks."
+        />
+      )}
+
+      {/* 4 Content sections */}
+      {(blurb === null || blurb || info?.summary) && (
+        <InfoSection icon={Info} title="About this vehicle" testid="info-about-section">
+          {blurb === null ? (
+            <div className="flex items-center gap-2 font-nunito text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" /> Describing this vehicle…
+            </div>
+          ) : blurb ? (
+            <p data-testid="info-vehicle-blurb" className="border-l-4 border-primary/60 pl-4 font-nunito text-base italic leading-relaxed text-foreground">
+              {blurb}
+            </p>
+          ) : null}
+          {info && info.summary && (
+            <p data-testid="info-summary" className={`font-nunito text-base leading-relaxed text-foreground ${blurb !== "" ? "mt-4" : ""}`}>
+              {info.summary}
+            </p>
+          )}
+        </InfoSection>
+      )}
+
+      {hasSpecsBlock && (
+        <InfoSection icon={Gauge} title="Specs" testid="info-specs-section">
           {(bodyType || filteredSpecs.length > 0) && (
-            <div
-              data-testid="info-specs"
-              className="grid grid-cols-2 gap-3 sm:grid-cols-3"
-            >
+            <div data-testid="info-specs" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {bodyType && <Spec testid="info-body-style" label="Body Style" value={bodyType} Icon={Camera} accent />}
               {filteredSpecs.map((s) => (
                 <Spec key={s.label} label={s.label} value={s.value} estimated={s.estimated === true} />
@@ -593,10 +551,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
             </div>
           )}
           {info?.guest_locked && (
-            <div
-              data-testid="info-guest-locked"
-              className={`card-cozy flex flex-col gap-3 border-l-4 border-primary/60 p-4 ${bodyType ? "mt-4" : ""}`}
-            >
+            <div data-testid="info-guest-locked" className={`card-cozy flex flex-col gap-3 border-l-4 border-primary/60 p-4 ${bodyType ? "mt-4" : ""}`}>
               <div className="flex items-start gap-3">
                 <BookOpen className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
                 <p className="font-nunito text-sm leading-relaxed text-foreground">
@@ -605,20 +560,13 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
                   complete encyclopedia entry.
                 </p>
               </div>
-              <button
-                data-testid="info-guest-locked-signup-btn"
-                onClick={signUp}
-                className="btn-primary-cozy self-start px-4 py-2 text-xs"
-              >
+              <button data-testid="info-guest-locked-signup-btn" onClick={signUp} className="btn-primary-cozy self-start px-4 py-2 text-xs">
                 Create free account
               </button>
             </div>
           )}
           {info?.safety_blocked && (
-            <div
-              data-testid="info-safety-blocked"
-              className={`card-cozy flex items-start gap-3 border-l-4 border-primary/60 p-4 ${bodyType ? "mt-4" : ""}`}
-            >
+            <div data-testid="info-safety-blocked" className={`card-cozy flex items-start gap-3 border-l-4 border-primary/60 p-4 ${bodyType ? "mt-4" : ""}`}>
               <ShieldAlert className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
               <p className="font-nunito text-sm leading-relaxed text-foreground">
                 {info.safety_unavailable
@@ -634,10 +582,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
             </div>
           )}
           {info?.key_required && (
-            <div
-              data-testid="info-key-required"
-              className={`card-cozy flex flex-col gap-3 border-l-4 border-primary/60 p-4 ${bodyType ? "mt-4" : ""}`}
-            >
+            <div data-testid="info-key-required" className={`card-cozy flex flex-col gap-3 border-l-4 border-primary/60 p-4 ${bodyType ? "mt-4" : ""}`}>
               <div className="flex items-start gap-3">
                 <KeyRound className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
                 <p className="font-nunito text-sm leading-relaxed text-foreground">
@@ -645,11 +590,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
                   encyclopedia entry — once it's written, everyone can read it.
                 </p>
               </div>
-              <button
-                data-testid="info-key-required-add-btn"
-                onClick={() => navigate("/settings#ai-key")}
-                className="btn-primary-cozy self-start px-4 py-2 text-xs"
-              >
+              <button data-testid="info-key-required-add-btn" onClick={() => navigate("/settings#ai-key")} className="btn-primary-cozy self-start px-4 py-2 text-xs">
                 Add my key
               </button>
             </div>
@@ -660,263 +601,233 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
               {bodyType ? " — Body Style is read from your photo." : "."}
             </p>
           )}
-        </div>
+        </InfoSection>
+      )}
 
-        {/* Garage Lore */}
-        {info && info.fun_facts.length > 0 && (
-          <div className="mt-10">
-            <div className="mb-4 flex items-center gap-2">
-              <BookOpen className="h-5 w-5 text-primary" />
-              <h2 className="font-fredoka text-2xl font-bold text-foreground">Garage Lore</h2>
-            </div>
-            <div data-testid="info-fun-facts" className="flex flex-col gap-3">
-              {info.fun_facts.map((f, i) => (
-                <div key={f} className="card-cozy flex gap-3 p-4">
-                  <span className="font-vt323 text-2xl leading-none text-primary">{i + 1}</span>
-                  <p className="font-nunito text-sm leading-relaxed text-foreground">{f}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Traits — vehicle character tags (owner-editable), below lore / above notes */}
-        {!canEdit ? (
-          savedTraits.length ? (
-            <div className="mt-10" data-testid="info-traits">
-              <div className="mb-3 flex items-center gap-2">
-                <Tag className="h-4 w-4 text-secondary" />
-                <span className="font-vt323 text-[14px] uppercase tracking-widest text-secondary">Traits</span>
+      {info && info.fun_facts.length > 0 && (
+        <InfoSection icon={BookOpen} title="Garage Lore" testid="info-lore-section">
+          <div data-testid="info-fun-facts" className="flex flex-col gap-3">
+            {info.fun_facts.map((f, i) => (
+              <div key={f} className="card-cozy flex gap-3 p-4">
+                <span className="font-vt323 text-2xl leading-none text-primary">{i + 1}</span>
+                <p className="font-nunito text-sm leading-relaxed text-foreground">{f}</p>
               </div>
-              <VehicleTraitChips traits={savedTraits} />
-            </div>
-          ) : null
-        ) : (
-          <div className="mt-10" data-testid="info-traits">
-            <div className="mb-3 flex items-center gap-2">
-              <Tag className="h-4 w-4 text-secondary" />
-              <span className="font-vt323 text-[14px] uppercase tracking-widest text-secondary">Traits</span>
-            </div>
-            <VehicleTraitSelector
-              value={traitDraft}
-              onChange={setTraitDraft}
-              vehicleType={item.vehicle_type}
-              toy={!!item.is_toy}
-            />
-            {traitDirty && (
+            ))}
+          </div>
+        </InfoSection>
+      )}
+
+      {(canEdit || savedTraits.length > 0) && (
+        <InfoSection icon={Tag} title="Traits" testid="info-traits">
+          {canEdit ? (
+            <>
+              <VehicleTraitSelector value={traitDraft} onChange={setTraitDraft} vehicleType={item.vehicle_type} toy={!!item.is_toy} />
+              {traitDirty && (
+                <button
+                  data-testid="info-traits-save"
+                  onClick={saveTraits}
+                  disabled={savingTraits}
+                  className="btn-primary-cozy mt-3 inline-flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-50"
+                >
+                  {savingTraits && <Loader2 className="h-4 w-4 animate-spin" />} Save traits
+                </button>
+              )}
+            </>
+          ) : (
+            <VehicleTraitChips traits={savedTraits} />
+          )}
+        </InfoSection>
+      )}
+
+      {routesFailed && (
+        <div data-testid="vehicle-routes-error" className="card-cozy mt-10 flex flex-col gap-3 border-l-4 border-primary/60 p-4">
+          <p className="font-nunito text-sm leading-relaxed text-foreground">Couldn&apos;t load routes.</p>
+          <button type="button" data-testid="vehicle-routes-retry" onClick={() => setRoutesRetry((n) => n + 1)} className="btn-ghost-cozy self-start px-4 py-2 text-xs">Try again</button>
+        </div>
+      )}
+      {routes && routes.length > 0 && (
+        <InfoSection icon={RouteIcon} title={routes.length === 1 ? "Drove this route" : `Drove these ${routes.length} routes`} testid="vehicle-routes-section">
+          <div className="flex flex-col gap-2">
+            {routes.map((r) => (
               <button
-                data-testid="info-traits-save"
-                onClick={saveTraits}
-                disabled={savingTraits}
-                className="btn-primary-cozy mt-3 inline-flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-50"
+                key={r.id}
+                data-testid={`vehicle-route-${r.id}`}
+                onClick={() => openRoute(r.id, { from: backTarget })}
+                className="flex items-center justify-between gap-3 rounded-xl border-2 border-border bg-card px-4 py-3 text-left transition-transform hover:-translate-y-0.5"
               >
-                {savingTraits && <Loader2 className="h-4 w-4 animate-spin" />} Save traits
+                <span className="min-w-0">
+                  <span className="block truncate font-fredoka text-sm font-semibold text-foreground">{r.name}</span>
+                  <RelativeDate
+                    iso={r.driven_at || r.created_at}
+                    dateOnly
+                    testid={`vehicle-route-date-${r.id}`}
+                    className="font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground hover:text-foreground"
+                  />
+                </span>
+                <span className="flex shrink-0 items-center gap-2 font-vt323 text-[11px] uppercase tracking-wider text-primary">
+                  <RouteIcon className="h-3.5 w-3.5" /> {formatDistance(r.distance_km)}
+                  {r.duration_sec != null && (
+                    <>
+                      <Clock className="h-3.5 w-3.5" /> {formatDuration(r.duration_sec)}
+                    </>
+                  )}
+                </span>
+              </button>
+            ))}
+          </div>
+        </InfoSection>
+      )}
+
+      {(canEdit || item.notes) && (
+        <InfoSection icon={PenLine} title="Notes" testid="info-notes-section">
+          {canEdit ? (
+            <>
+              <div data-testid="info-notes-privacy" className="mb-3 inline-flex items-center gap-1.5 rounded-full border-2 border-border bg-muted px-2.5 py-0.5 font-fredoka text-xs font-semibold text-muted-foreground">
+                <Globe className="h-3.5 w-3.5" /> Public unless this vehicle is set to Private
+              </div>
+              <textarea
+                data-testid="info-notes-input"
+                value={noteText}
+                onChange={(e) => { setNoteText(e.target.value); setNoteErr(""); }}
+                maxLength={1000}
+                rows={4}
+                placeholder="Where you spotted it, a memory, mods, why it caught your eye…"
+                className="w-full resize-y rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
+              />
+              <FieldError testid="info-notes-error" message={noteErr} appeal={{ field: "notes", text: noteText, context: "Vehicle notes" }} />
+              <div className="mt-3 flex items-center justify-between gap-3">
+                <span className="font-nunito text-xs text-muted-foreground">{noteText.length}/1000</span>
+                <button
+                  data-testid="info-notes-save"
+                  onClick={saveNote}
+                  disabled={!noteDirty || savingNote}
+                  className="btn-primary-cozy flex items-center gap-2 px-5 py-2.5 disabled:opacity-50"
+                >
+                  {savingNote && <Loader2 className="h-4 w-4 animate-spin" />} Save notes
+                </button>
+              </div>
+            </>
+          ) : (
+            <p data-testid="info-notes-readonly" className="whitespace-pre-line rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground">
+              {item.notes}
+            </p>
+          )}
+        </InfoSection>
+      )}
+
+      {/* 5 People + 6 Comments — the same thread in Community and the Garage */}
+      <section ref={commentsRef} data-testid="info-comments" className="scroll-mt-6">
+        {(!isOwner || item.reactions || !isGuest) && (
+          <PeopleRow
+            label="Spotted by"
+            credit={!isOwner || !isGuest ? {
+              testid: "info-credit",
+              name: item.user_name || (isOwner ? user?.name : null),
+              picture: item.user_picture || (isOwner ? user?.picture : null),
+              frame: item.user_avatar_frame || (isOwner ? user?.avatar_frame : null),
+              onOpen: openProfile,
+            } : null}
+            hearts={item.reactions && (
+              <ReactionBar targetType="vehicle" targetId={item.id} counts={item.reactions} myReaction={item.my_reaction} ownerId={item.user_id} testidPrefix="info" />
+            )}
+          />
+        )}
+        {!isGuest || !isOwner ? <CommentsSection targetType="vehicle" targetId={item.id} className="mt-8" /> : null}
+      </section>
+
+      {/* 7 Manage */}
+      {hasManage ? (
+        <ManageSection testid="info-controls">
+          {canEdit && (
+            <div data-testid="info-visibility-section">
+              <p className="mb-2 font-fredoka text-sm font-semibold text-foreground">Who can see this vehicle</p>
+              <VisibilityPicker value={item.visibility || "public"} onChange={saveVisibility} hints={VEHICLE_VISIBILITY_HINTS} disabled={savingVis} testid="info-visibility" />
+            </div>
+          )}
+          <ManageButtons>
+            {isOwner && (
+              <button
+                data-testid="info-owned-toggle"
+                onClick={toggleOwned}
+                disabled={savingOwned || isGuest}
+                title={isGuest ? "Available after signing up" : undefined}
+                className={`btn-toggle-cozy gap-2 px-4 py-2 text-sm disabled:pointer-events-none disabled:opacity-50${item.owned ? " is-on" : ""}`}
+              >
+                {savingOwned ? <Loader2 className="h-4 w-4 animate-spin" /> : <Key className="h-4 w-4" />}
+                {item.owned ? "Owned" : "Mark as owned"}
               </button>
             )}
-          </div>
-        )}
-
-        {routesFailed && (
-          <div data-testid="vehicle-routes-error" className="card-cozy mt-8 flex flex-col gap-3 border-l-4 border-primary/60 p-4">
-            <p className="font-nunito text-sm leading-relaxed text-foreground">Couldn&apos;t load routes.</p>
-            <button type="button" data-testid="vehicle-routes-retry" onClick={() => setRoutesRetry((n) => n + 1)} className="btn-ghost-cozy self-start px-4 py-2 text-xs">Try again</button>
-          </div>
-        )}
-        {routes && routes.length > 0 && (
-          <div className="mt-8" data-testid="vehicle-routes-section">
-            <h3 className="mb-3 flex items-center gap-2 font-fredoka text-lg font-bold text-foreground">
-              <RouteIcon className="h-5 w-5 text-primary" />
-              {routes.length === 1 ? "Drove this route" : `Drove these ${routes.length} routes`}
-            </h3>
-            <div className="flex flex-col gap-2">
-              {routes.map((r) => (
-                <button
-                  key={r.id}
-                  data-testid={`vehicle-route-${r.id}`}
-                  onClick={() => openRoute(r.id, { from: backTarget })}
-                  className="flex items-center justify-between gap-3 rounded-xl border-2 border-border bg-card px-4 py-3 text-left transition-transform hover:-translate-y-0.5"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate font-fredoka text-sm font-semibold text-foreground">
-                      {r.name}
-                    </span>
-                    <RelativeDate
-                      iso={r.driven_at || r.created_at}
-                      dateOnly
-                      testid={`vehicle-route-date-${r.id}`}
-                      className="font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground hover:text-foreground"
-                    />
-                  </span>
-                  <span className="flex shrink-0 items-center gap-2 font-vt323 text-[11px] uppercase tracking-wider text-primary">
-                    <RouteIcon className="h-3.5 w-3.5" /> {formatDistance(r.distance_km)}
-                    {r.duration_sec != null && (
-                      <>
-                        <Clock className="h-3.5 w-3.5" /> {formatDuration(r.duration_sec)}
-                      </>
-                    )}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Notes — follow the vehicle's visibility, like route notes */}
-        {!canEdit ? (
-          item.notes ? (
-            <div className="mt-10" data-testid="info-notes-section">
-              <div className="mb-4 flex items-center gap-2">
-                <PenLine className="h-5 w-5 text-primary" />
-                <h2 className="font-fredoka text-2xl font-bold text-foreground">Notes</h2>
-              </div>
-              <p data-testid="info-notes-readonly" className="whitespace-pre-line rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground">
-                {item.notes}
-              </p>
-            </div>
-          ) : null
-        ) : (
-          <div className="mt-10" data-testid="info-notes-section">
-            <div className="mb-4 flex items-center gap-2">
-              <PenLine className="h-5 w-5 text-primary" />
-              <h2 className="font-fredoka text-2xl font-bold text-foreground">Notes</h2>
-            </div>
-            <div
-              data-testid="info-notes-privacy"
-              className="mb-3 inline-flex items-center gap-1.5 rounded-full border-2 border-border bg-muted px-2.5 py-0.5 font-fredoka text-[11px] font-semibold text-muted-foreground"
-            >
-              <Globe className="h-3 w-3" /> Public unless this vehicle is set to Private
-            </div>
-            <textarea
-              data-testid="info-notes-input"
-              value={noteText}
-              onChange={(e) => { setNoteText(e.target.value); setNoteErr(""); }}
-              maxLength={1000}
-              rows={4}
-              placeholder="Where you spotted it, a memory, mods, why it caught your eye…"
-              className="w-full resize-y rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
-            />
-            <FieldError testid="info-notes-error" message={noteErr} appeal={{ field: "notes", text: noteText, context: "Vehicle notes" }} />
-            <div className="mt-3 flex items-center justify-between gap-3">
-              <span className="font-nunito text-xs text-muted-foreground">
-                {noteText.length}/1000
-              </span>
-              <button
-                data-testid="info-notes-save"
-                onClick={saveNote}
-                disabled={!noteDirty || savingNote}
-                className="btn-primary-cozy flex items-center gap-2 px-5 py-2.5 disabled:opacity-50"
-              >
-                {savingNote && <Loader2 className="h-4 w-4 animate-spin" />} Save notes
+            {canReport && (
+              <button data-testid="info-report-btn" onClick={() => setShowReport(true)} className={`${INFO_ACTION_CLASS} text-muted-foreground hover:text-destructive`}>
+                <Flag className="h-4 w-4" /> Report
               </button>
-            </div>
-          </div>
-        )}
+            )}
+            {canDelete && (
+              <button
+                data-testid="info-delete-btn"
+                onClick={async () => {
+                  const ok = await confirm(isOwner ? {
+                    title: "Remove this vehicle?",
+                    description: `${item.make} ${item.model} will be removed from your garage. This can't be undone.`,
+                    confirmText: "Remove",
+                  } : {
+                    title: "Delete this vehicle? (admin)",
+                    description: `${item.make} ${item.model} will be permanently deleted from ${item.user_name || "this driver"}'s garage. This can't be undone.`,
+                    confirmText: "Delete",
+                    destructive: true,
+                    holdToConfirm: true,
+                  });
+                  if (ok) {
+                    onDelete(item.id);
+                    closeNow();
+                  }
+                }}
+                className="btn-danger-cozy flex items-center gap-1.5 px-4 py-2 text-sm"
+              >
+                <Trash2 className="h-4 w-4" /> {isOwner ? "Delete" : "Delete (admin)"}
+              </button>
+            )}
+          </ManageButtons>
+        </ManageSection>
+      ) : <section data-testid="info-controls" />}
 
-        {/* Hearts + comments — the same thread in Community and the Garage */}
-        <section ref={commentsRef} data-testid="info-comments" className="mt-10 scroll-mt-6 border-t-2 border-dashed border-border pt-6">
-          {(!isOwner || item.reactions) && (
-            <div className="mb-4 flex items-center justify-between gap-3">
-              {!isOwner ? (
-                <CardCredit userId={item.user_id} name={item.user_name} picture={item.user_picture}
-                  frame={item.user_avatar_frame} testid="info-credit" />
-              ) : <span />}
-              {item.reactions && (
-                <ReactionBar targetType="vehicle" targetId={item.id} counts={item.reactions}
-                  myReaction={item.my_reaction} ownerId={item.user_id} testidPrefix="info" />
-              )}
-            </div>
-          )}
-          {!isGuest || !isOwner ? <CommentsSection targetType="vehicle" targetId={item.id} /> : null}
-        </section>
-
-        {/* Your controls (owner only) — same place on every info page */}
-        <section data-testid="info-controls" className="mt-8 border-t-2 border-dashed border-border pt-6">
-        {canEdit && (
-          <div className="mt-4" data-testid="info-visibility-section">
-            <p className="mb-2 font-fredoka text-sm font-semibold text-foreground">Who can see this vehicle</p>
-            <VisibilityPicker
-              value={item.visibility || "public"}
-              onChange={saveVisibility}
-              hints={VEHICLE_VISIBILITY_HINTS}
-              disabled={savingVis}
-              testid="info-visibility"
-            />
-          </div>
-        )}
-
-        {/* Owned toggle + View on map */}
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          {isOwner && <button
-            data-testid="info-owned-toggle"
-            onClick={toggleOwned}
-            disabled={savingOwned || isGuest}
-            title={isGuest ? "Available after signing up" : undefined}
-            className={`btn-toggle-cozy gap-2 px-4 py-2 text-sm disabled:pointer-events-none disabled:opacity-50${item.owned ? " is-on" : ""}`}
-          >
-            {savingOwned ? <Loader2 className="h-4 w-4 animate-spin" /> : <Key className="h-4 w-4" />}
-            {item.owned ? "Owned" : "Mark as owned"}
-          </button>}
-          {item.lat != null && item.lng != null && (
-            <button
-              data-testid="info-view-map"
-              onClick={() => {
-                closeNow();
-                navigate(`/map?lat=${item.lat}&lng=${item.lng}&id=${item.id}`);
-              }}
-              className="btn-pill-cozy gap-2 px-4 py-2 text-sm"
-            >
-              <MapPin className="h-4 w-4 text-primary" /> View on map
-            </button>
-          )}
-          {item.has_encyclopedia && (
-            <button
-              data-testid="info-encyclopedia-btn"
-              onClick={() => {
-                closeNow();
-                navigate(`/encyclopedia/model/${encodeURIComponent(`${item.make}|${item.model}`.toLowerCase())}`);
-              }}
-              className="btn-pill-cozy gap-2 px-4 py-2 text-sm"
-            >
-              <BookOpen className="h-4 w-4 text-primary" /> Encyclopedia entry
-            </button>
-          )}
-          {canReport && (
-            <button data-testid="info-report-btn" onClick={() => setShowReport(true)} className="btn-ghost-cozy gap-2 px-4 py-2 text-sm">
-              <Flag className="h-4 w-4" /> Report
-            </button>
-          )}
-          {(canEdit || canAdminDelete) && onDelete && (
-            <button
-              data-testid="info-delete-btn"
-              onClick={async () => {
-                const ok = await confirm(isOwner ? {
-                  title: "Remove this vehicle?",
-                  description: `${item.make} ${item.model} will be removed from your garage. This can't be undone.`,
-                  confirmText: "Remove",
-                } : {
-                  title: "Delete this vehicle? (admin)",
-                  description: `${item.make} ${item.model} will be permanently deleted from ${item.user_name || "this driver"}'s garage. This can't be undone.`,
-                  confirmText: "Delete",
-                  destructive: true,
-                  holdToConfirm: true,
-                });
-                if (ok) {
-                  onDelete(item.id);
-                  closeNow();
-                }
-              }}
-              className="btn-danger-cozy flex items-center gap-1.5 px-4 py-2 text-sm"
-            >
-              <Trash2 className="h-4 w-4" /> {isOwner ? "Delete" : "Delete (admin)"}
-            </button>
-          )}
-        </div>
-
-        </section>
-
-        <div className="h-6" />
-      </div>
+      <div className="h-6" />
     </div>
+  );
+
+  return createPortal(
+    <>
+    {asDrawer ? (
+      <MobileDrawer testid="vehicle-info-overlay" backdropTestid="vehicle-info-backdrop" handleTestid="vehicle-info-handle" title={ariaLabel} onClose={closeNow}>
+        <button type="button" data-testid="info-sr-close" onClick={closeNow}
+          className="sr-only focus:not-sr-only focus:absolute focus:right-3 focus:top-2 focus:rounded-full focus:bg-muted focus:px-3 focus:py-1.5 focus:font-fredoka focus:text-sm">
+          Close
+        </button>
+        {body}
+      </MobileDrawer>
+    ) : (
+      <div
+        ref={motionRef}
+        data-testid="vehicle-info-overlay"
+        role="dialog"
+        data-state="open"
+        aria-modal="true"
+        tabIndex={-1}
+        aria-label={ariaLabel}
+        data-no-ptr
+        className={`fixed inset-0 ${stacked ? "z-[2200]" : "z-[2000]"} touch-pan-y overflow-y-auto overflow-x-hidden overscroll-x-none bg-background/95 backdrop-blur-sm animate-in fade-in duration-200`}
+      >
+        <button
+          data-testid="info-close-btn"
+          onClick={onClose}
+          title="Close"
+          className="fixed right-4 top-4 z-[2250] flex h-11 w-11 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+        >
+          <X className="h-5 w-5" />
+        </button>
+        {body}
+      </div>
+    )}
 
     <MediaPopout item={item} open={fullImage} onClose={() => setFullImage(false)} mode={mode} setMode={setMode} />
     <ReportDialog

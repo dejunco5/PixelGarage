@@ -292,6 +292,34 @@ async def encyclopedia_make_counts(q: str = "", type: str = "", user: dict = Dep
     return await cached(f"encyclopedia:make-counts:{(q or '').strip().lower()}:{tp.lower()}", 60, _compute)
 
 
+def _year_bounds(year_range: str):
+    """'1974–1989' / '2019-present' / '2005' -> (lo, hi) ints, or None when there is no range."""
+    years = [int(y) for y in re.findall(r"(?:19|20)\d{2}", year_range or "")]
+    if not years:
+        return None
+    open_ended = re.search(r"present|now|current", year_range, re.I)
+    return min(years), 9999 if open_ended else max(years)
+
+
+@router.get("/encyclopedia/community")
+async def encyclopedia_community(make: str, model: str, year_range: str = "", limit: int = 12,
+                                 user: dict = Depends(optional_user)):
+    """Public community vehicles of a make/model (within the entry's year range when it has one), newest first."""
+    limit = max(1, min(limit, 24))
+    q = known_filter(user, {"make": {"$regex": f"^{re.escape(make.strip())}$", "$options": "i"},
+                            "model": {"$regex": f"^{re.escape(model.strip())}$", "$options": "i"}})
+    fields = {"_id": 0, "id": 1, "user_id": 1, "make": 1, "model": 1, "year": 1, "sprite_image": 1, "original_image": 1,
+              "user_name": 1, "created_at": 1}
+    docs = await db.car_records.find(q, fields).sort("created_at", -1).limit(500).to_list(500)
+    bounds = _year_bounds(year_range)
+    if bounds:
+        def in_range(d):
+            m = re.search(r"(?:19|20)\d{2}", str(d.get("year") or ""))
+            return bool(m) and bounds[0] <= int(m.group()) <= bounds[1]
+        docs = [d for d in docs if in_range(d)]
+    return {"vehicles": docs[:limit], "total": len(docs)}
+
+
 @router.get("/encyclopedia/{key}")
 async def get_encyclopedia_entry(key: str, user: dict = Depends(optional_user)):
     doc = await db.vehicle_info.find_one({"key": key}, {"_id": 0})

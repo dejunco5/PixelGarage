@@ -3,10 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Loader2, Trash2, Flame,
-  Globe, Lock, User, Radio, MousePointerClick, Upload, Navigation, Download, MapPinned, PenLine, Flag, Tag, Ruler, Clock,
+  Globe, Lock, Radio, MousePointerClick, Upload, Navigation, Download, PenLine, Flag, Tag, Ruler, Clock, CalendarDays, CarFront,
 } from "lucide-react";
 import api, { mediaUrl, moderationReject } from "@/lib/api";
-import { FRAME_CLASS } from "@/lib/frames";
 import { SkeletonCard } from "@/components/Skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
@@ -21,6 +20,8 @@ import { FieldError } from "@/components/FieldError";
 import { formatDistance, formatDuration, formatTemp, weatherIcon } from "@/lib/routeUtils";
 import VisibilityPicker, { VEHICLE_VISIBILITY_HINTS } from "@/components/VisibilityPicker";
 import CommentsSection from "@/components/CommentsSection";
+import { useVehicleDrawer } from "@/context/VehicleDrawerContext";
+import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, ViewOnMapButton, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS } from "@/components/InfoBlocks";
 
 // Owner toggles Private ↔ Public (Private = hidden from feeds, shareable by link).
 const VIS_META = {
@@ -56,6 +57,8 @@ export default function RouteDetailContent({ id, variant = "page", onClose, onDe
   const [noteErr, setNoteErr] = useState("");
   const [togglingVis, setTogglingVis] = useState(false);
   const [showReport, setShowReport] = useState(false);
+  const [vehicleGone, setVehicleGone] = useState(false);
+  const { openVehicle } = useVehicleDrawer();
 
   const isDrawer = variant === "drawer";
   const go = (to) => {
@@ -227,24 +230,22 @@ ${trkpts}
   const isGuest = user?.is_guest;
   const isOwner = user?.user_id === route.user_id && !isGuest;
   const src = SOURCE_META[route.source] || SOURCE_META.live;
+  const noDrag = isDrawer ? (e) => e.stopPropagation() : undefined;
+  const canReport = !isOwner && !isGuest && Boolean(user);
+  const canAdminDelete = !isOwner && user?.is_admin && !isGuest;
 
   return (
     <div data-testid={isDrawer ? "route-detail-drawer-body" : "route-detail-page"}>
-      <div
-        className="card-cozy mb-5 overflow-hidden p-0"
-        data-vaul-no-drag
-        onPointerDown={isDrawer ? (e) => e.stopPropagation() : undefined}
-        onTouchStart={isDrawer ? (e) => e.stopPropagation() : undefined}
-      >
+      {/* 1 Media */}
+      <div className="card-cozy overflow-hidden p-0" data-vaul-no-drag onPointerDown={noDrag} onTouchStart={noDrag}>
         <RouteMap points={route.points || []} height={isDrawer ? "40vh" : "56vh"} />
       </div>
 
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className={`font-fredoka font-bold leading-tight tracking-tight text-foreground ${isDrawer ? "text-2xl" : "text-3xl sm:text-4xl"}`}>
-            {route.name}
-          </h1>
-          <p data-testid="route-detail-driven" className="mt-1 font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
+      {/* 2 Title block */}
+      <div className="mt-6">
+        <InfoTitle>{route.name}</InfoTitle>
+        <InfoDetails>
+          <InfoDetail icon={CalendarDays} testid="route-detail-driven">
             Driven{" "}
             <RelativeDate
               iso={route.driven_at || route.created_at}
@@ -252,75 +253,46 @@ ${trkpts}
               testid="route-detail-date"
               className="text-secondary hover:text-foreground"
             />
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            {route.visibility !== "public" && (
-              <span data-testid="route-private-pill" className="flex items-center gap-1 rounded-full border-2 border-border bg-muted px-2 py-0.5 font-fredoka text-[11px] font-semibold text-muted-foreground">
-                <Lock className="h-3 w-3" /> Private
-              </span>
-            )}
-            <span className="flex items-center gap-1 rounded-full border-2 border-border bg-muted px-2 py-0.5 font-fredoka text-[11px] font-semibold text-muted-foreground">
-              <src.Icon className="h-3 w-3" /> {src.label}
-            </span>
-            {route.distance_km != null && (
-              <span data-testid="route-detail-distance" className="flex items-center gap-1 rounded-full border-2 border-border bg-muted px-2 py-0.5 font-fredoka text-[11px] font-semibold text-muted-foreground">
-                <Ruler className="h-3 w-3" /> {formatDistance(route.distance_km)}
-              </span>
-            )}
-            {route.duration_sec != null && (
-              <span data-testid="route-detail-duration" className="flex items-center gap-1 rounded-full border-2 border-border bg-muted px-2 py-0.5 font-fredoka text-[11px] font-semibold text-muted-foreground">
-                <Clock className="h-3 w-3" /> {formatDuration(route.duration_sec)}
-              </span>
-            )}
-            {route.weather?.temp_c != null && (() => {
-              const W = weatherIcon(route.weather.icon);
-              return (
-                <span data-testid="route-detail-weather" className="flex items-center gap-1 rounded-full border-2 border-border bg-muted px-2 py-0.5 font-fredoka text-[11px] font-semibold text-muted-foreground">
-                  <W className="h-3 w-3" /> {formatTemp(route.weather.temp_c)}{route.weather.label ? ` · ${route.weather.label}` : ""}
-                </span>
-              );
-            })()}
-            {route.trending_rank && (
-              <button
-                type="button"
-                data-testid="route-trending-badge"
-                onClick={() => go(`/map?trending=${route.id}`)}
-                title={`See it on the community trending routes (currently #${route.trending_rank})`}
-                className="flex items-center gap-1 rounded-full border-2 border-[hsl(var(--route-pin))]/50 bg-[hsl(var(--route-pin))]/10 px-2 py-0.5 font-fredoka text-[11px] font-semibold text-[hsl(var(--route-pin))] transition-transform hover:-translate-y-0.5 active:scale-95"
-              >
-                <Flame className="h-3 w-3" /> #{route.trending_rank} trending
-              </button>
-            )}
-          </div>
-        </div>
-        <div data-vaul-no-drag onPointerDown={isDrawer ? (e) => e.stopPropagation() : undefined}>
-          <ReactionBar
-            targetType="route"
-            targetId={route.id}
-            counts={route.reactions}
-            myReaction={route.my_reaction}
-            ownerId={route.user_id}
-            testidPrefix="route-drawer"
-          />
-        </div>
+          </InfoDetail>
+        </InfoDetails>
+        <InfoPills>
+          {route.visibility !== "public" && <InfoPill testid="route-private-pill" icon={Lock}>Private</InfoPill>}
+          <InfoPill icon={src.Icon}>{src.label}</InfoPill>
+          {route.distance_km != null && <InfoPill testid="route-detail-distance" icon={Ruler}>{formatDistance(route.distance_km)}</InfoPill>}
+          {route.duration_sec != null && <InfoPill testid="route-detail-duration" icon={Clock}>{formatDuration(route.duration_sec)}</InfoPill>}
+          {route.weather?.temp_c != null && (
+            <InfoPill testid="route-detail-weather" icon={weatherIcon(route.weather.icon)}>
+              {formatTemp(route.weather.temp_c)}{route.weather.label ? ` · ${route.weather.label}` : ""}
+            </InfoPill>
+          )}
+          {route.trending_rank && (
+            <InfoPill
+              testid="route-trending-badge"
+              tone="route"
+              icon={Flame}
+              onClick={() => go(`/map?trending=${route.id}`)}
+              title={`See it on the community trending routes (currently #${route.trending_rank})`}
+            >
+              #{route.trending_rank} trending
+            </InfoPill>
+          )}
+        </InfoPills>
       </div>
 
-      <div className="mb-5 flex flex-wrap items-center gap-2">
+      {/* 3 Main actions */}
+      <InfoActions>
         {(route.visibility === "public" || isOwner) && route.points?.[0] && (
-          <button
-            data-testid="route-view-map-btn"
+          <ViewOnMapButton
+            testid="route-view-map-btn"
             onClick={() => go(`/map?lat=${route.points[0].lat}&lng=${route.points[0].lng}&rid=${route.id}`)}
-            className="btn-ghost-cozy flex items-center gap-2 px-4 py-2.5 text-sm"
-          >
-            <MapPinned className="h-4 w-4 text-primary" /> Map
-          </button>
+          />
         )}
         <button
           data-testid="route-navigate-btn"
           onClick={navigateToStart}
           disabled={isGuest}
           title={isGuest ? "Available after signing up" : undefined}
-          className="btn-ghost-cozy flex items-center gap-2 px-4 py-2.5 text-sm disabled:pointer-events-none disabled:opacity-50"
+          className={INFO_ACTION_CLASS}
         >
           <Navigation className="h-4 w-4 text-primary" /> Navigate
         </button>
@@ -329,7 +301,7 @@ ${trkpts}
           onClick={exportGpx}
           disabled={isGuest}
           title={isGuest ? "Available after signing up" : undefined}
-          className="btn-ghost-cozy flex items-center gap-2 px-4 py-2.5 text-sm disabled:pointer-events-none disabled:opacity-50"
+          className={INFO_ACTION_CLASS}
         >
           <Download className="h-4 w-4 text-primary" /> GPX
         </button>
@@ -342,31 +314,19 @@ ${trkpts}
           text={`Check out my "${route?.name}" route on Art Garage`}
           disabled={isGuest}
           tooltip={isGuest ? "Available after signing up" : undefined}
-          className="btn-ghost-cozy flex items-center gap-2 px-4 py-2.5 text-sm disabled:pointer-events-none disabled:opacity-50"
+          className={INFO_ACTION_CLASS}
         />
-        {!isOwner && !isGuest && user && (
-          <button
-            data-testid="route-report-btn"
-            onClick={() => setShowReport(true)}
-            className="btn-ghost-cozy flex items-center gap-2 px-4 py-2.5 text-sm text-muted-foreground hover:text-destructive"
-          >
-            <Flag className="h-4 w-4" /> Report
-          </button>
-        )}
-      </div>
+      </InfoActions>
 
       <SignUpNudge
         testid="route-detail-nudge"
-        className="mb-5"
+        className="mt-5"
         message="Turn-by-turn navigation, GPX export and sharing are unlocked with a free account — plus you can record your own routes."
       />
 
+      {/* 4 Content sections */}
       {(isOwner || route.tags?.length > 0) && (
-        <div className="mt-8" data-testid="route-vibes-section">
-          <div className="mb-3 flex items-center gap-2">
-            <Tag className="h-4 w-4 text-secondary" />
-            <span className="font-vt323 text-[14px] uppercase tracking-widest text-secondary">Vibes</span>
-          </div>
+        <InfoSection icon={Tag} title="Vibes" testid="route-vibes-section">
           {isOwner ? (
             <>
               <RouteTagSelector value={tagsSel} onChange={setTagsSel} />
@@ -384,22 +344,18 @@ ${trkpts}
           ) : (
             <RouteTagChips tags={route.tags} />
           )}
-        </div>
+        </InfoSection>
       )}
 
       {(isOwner || route.description) && (
-        <div className="mt-10" data-testid="route-notes-section">
-          <div className="mb-4 flex items-center gap-2">
-            <PenLine className="h-5 w-5 text-primary" />
-            <h2 className="font-fredoka text-2xl font-bold text-foreground">Notes</h2>
-          </div>
+        <InfoSection icon={PenLine} title="Notes" testid="route-notes-section">
           {isOwner ? (
             <>
               <div
                 data-testid="route-notes-privacy"
-                className="mb-3 inline-flex items-center gap-1.5 rounded-full border-2 border-border bg-muted px-2.5 py-0.5 font-fredoka text-[11px] font-semibold text-muted-foreground"
+                className="mb-3 inline-flex items-center gap-1.5 rounded-full border-2 border-border bg-muted px-2.5 py-0.5 font-fredoka text-xs font-semibold text-muted-foreground"
               >
-                <Globe className="h-3 w-3" /> Public unless this route is set to Private
+                <Globe className="h-3.5 w-3.5" /> Public unless this route is set to Private
               </div>
               <textarea
                 data-testid="route-notes-input"
@@ -428,64 +384,69 @@ ${trkpts}
               {route.description}
             </p>
           )}
-        </div>
+        </InfoSection>
       )}
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
-        {route.vehicle && (
+      {(route.vehicle || route.vehicle_unavailable) && (
+        <InfoSection icon={CarFront} title="Driven in" testid="route-driven-in-section">
+          {!route.vehicle || vehicleGone || !route.vehicle.id ? (
+            <div data-testid="route-vehicle-unavailable" className="flex items-center gap-3 rounded-xl border-2 border-dashed border-border bg-muted/40 px-4 py-2.5">
+              <CarFront className="h-5 w-5 text-muted-foreground" />
+              <span>
+                <span className="block font-fredoka text-sm font-semibold text-foreground">
+                  {route.vehicle ? `${route.vehicle.make} ${route.vehicle.model}` : "Vehicle not available"}
+                </span>
+                <span className="block font-nunito text-xs text-muted-foreground">This vehicle is private or no longer in the garage.</span>
+              </span>
+            </div>
+          ) : (
           <button
             data-testid="route-vehicle"
-            onClick={() =>
-              route.vehicle.id ? go(`/garage?focus=${route.vehicle.id}`) : go("/garage")
-            }
-            title={route.vehicle.id ? "View this vehicle in your garage" : undefined}
+            onClick={async () => { if (!(await openVehicle(route.vehicle.id, { own: isOwner }))) setVehicleGone(true); }}
+            title={isOwner ? "Open this vehicle from your garage" : "Open this vehicle"}
             className="flex items-center gap-3 rounded-xl border-2 border-border bg-card px-4 py-2.5 text-left transition-transform hover:-translate-y-0.5"
           >
             {route.vehicle.sprite_image && (
-              <img
-                src={mediaUrl(route.vehicle.sprite_image)}
-                alt=""
-                className="h-12 w-12 rounded-lg border-2 border-border object-cover"
-              />
+              <img src={mediaUrl(route.vehicle.sprite_image)} alt="" className="h-12 w-12 rounded-lg border-2 border-border object-cover" />
             )}
-            <div>
-              <p className="font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">
-                Driven in
-              </p>
-              <p className="font-fredoka text-base font-bold text-foreground hover:text-primary">
-                {route.vehicle.make} {route.vehicle.model}
-              </p>
-            </div>
+            <span className="font-fredoka text-base font-bold text-foreground hover:text-primary">
+              {route.vehicle.make} {route.vehicle.model}
+            </span>
           </button>
-        )}
-
-        <button
-          data-testid="route-driver"
-          onClick={() => route.user_id && go(`/u/${route.user_id}`)}
-          className="flex items-center gap-2.5"
-        >
-          {route.user_picture ? (
-            <img src={mediaUrl(route.user_picture)} alt="" className={`h-9 w-9 rounded-full object-cover ${FRAME_CLASS[route.user_avatar_frame] || ""}`} />
-          ) : (
-            <span className={`flex h-9 w-9 items-center justify-center rounded-full bg-primary/15 text-primary ${FRAME_CLASS[route.user_avatar_frame] || ""}`}>
-              <User className="h-4 w-4" />
-            </span>
           )}
-          <span className="text-left">
-            <span className="block font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">
-              Driver
-            </span>
-            <span className="block font-fredoka text-sm font-semibold text-foreground hover:text-primary">
-              {route.user_name || "Anon"}
-            </span>
-          </span>
-        </button>
-      </div>
+        </InfoSection>
+      )}
 
-      <CommentsSection targetType="route" targetId={route.id} className="mt-10" />
+      {/* 5 People */}
+      <PeopleRow
+        label="Driven by"
+        credit={{
+          testid: "route-driver",
+          name: route.user_name,
+          picture: route.user_picture,
+          frame: route.user_avatar_frame,
+          onOpen: route.user_id ? () => go(`/u/${route.user_id}`) : undefined,
+        }}
+        hearts={(
+          <div data-vaul-no-drag onPointerDown={noDrag}>
+            <ReactionBar
+              targetType="route"
+              targetId={route.id}
+              counts={route.reactions}
+              myReaction={route.my_reaction}
+              ownerId={route.user_id}
+              testidPrefix="route-drawer"
+            />
+          </div>
+        )}
+      />
 
+      {/* 6 Comments */}
+      <CommentsSection targetType="route" targetId={route.id} className="mt-8" />
+
+      {/* 7 Manage */}
       {isOwner && (
-        <section data-testid="route-controls" className="mt-8 border-t-2 border-dashed border-border pt-6">
+        <ManageSection testid="route-controls">
           <p className="mb-2 font-fredoka text-sm font-semibold text-foreground">Who can see this route</p>
           <VisibilityPicker
             value={route.visibility === "public" ? "public" : "private"}
@@ -494,19 +455,28 @@ ${trkpts}
             disabled={togglingVis}
             testid="route-visibility"
           />
-          <div className="mt-4">
+          <ManageButtons>
             <button data-testid="route-delete-btn" onClick={() => remove()} disabled={deleting} className="btn-danger-cozy flex items-center gap-1.5 px-4 py-2 text-sm disabled:opacity-60">
               {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />} Delete
             </button>
-          </div>
-        </section>
+          </ManageButtons>
+        </ManageSection>
       )}
-      {!isOwner && user?.is_admin && !isGuest && (
-        <section className="mt-8 border-t-2 border-dashed border-border pt-6">
-          <button data-testid="route-admin-delete-btn" onClick={() => remove(true)} disabled={deleting} className="btn-danger-cozy flex items-center gap-1.5 px-4 py-2 text-sm disabled:opacity-60">
-            {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />} Delete (admin)
-          </button>
-        </section>
+      {(canReport || canAdminDelete) && (
+        <ManageSection testid="route-manage">
+          <ManageButtons>
+            {canReport && (
+              <button data-testid="route-report-btn" onClick={() => setShowReport(true)} className={`${INFO_ACTION_CLASS} text-muted-foreground hover:text-destructive`}>
+                <Flag className="h-4 w-4" /> Report
+              </button>
+            )}
+            {canAdminDelete && (
+              <button data-testid="route-admin-delete-btn" onClick={() => remove(true)} disabled={deleting} className="btn-danger-cozy flex items-center gap-1.5 px-4 py-2 text-sm disabled:opacity-60">
+                {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />} Delete (admin)
+              </button>
+            )}
+          </ManageButtons>
+        </ManageSection>
       )}
       <ReportDialog
         open={showReport}

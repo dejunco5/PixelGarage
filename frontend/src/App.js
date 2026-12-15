@@ -41,6 +41,7 @@ import { SettingsProvider } from "@/context/SettingsContext";
 import { ConfirmProvider } from "@/context/ConfirmContext";
 import { RouteDrawerProvider } from "@/context/RouteDrawerContext";
 import { EventDrawerProvider } from "@/context/EventDrawerContext";
+import { VehicleDrawerProvider, VehicleDrawerHost } from "@/context/VehicleDrawerContext";
 import { SignupPromptProvider } from "@/context/SignupPromptContext";
 import { ReactionsProvider } from "@/context/ReactionsContext";
 
@@ -146,14 +147,17 @@ function App() {
                 <SignupPromptProvider>
                   <ReactionsProvider>
                     {/* Drawers render route/event content (ReactionBar), so they sit inside these. */}
+                    <VehicleDrawerProvider>
                     <RouteDrawerProvider>
                       <EventDrawerProvider>
                       <NavigationManager />
+                      <VehicleDrawerHost />
                       <AppRouter />
                       <ConsentBanner />
                       <WhatsNewPopup />
                       </EventDrawerProvider>
                     </RouteDrawerProvider>
+                    </VehicleDrawerProvider>
                   </ReactionsProvider>
                 </SignupPromptProvider>
               </ConfirmProvider>

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import FocusLayer from "@/components/FocusLayer";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import RenderStep from "@/components/RenderStep";
 import { getLastStyle } from "@/lib/bgRecents";
 import { spriteUrls } from "@/lib/spriteUrls";
-import { openDialog } from "@/lib/openDialog";
+import { dialogAbove } from "@/lib/openDialog";
 import useBackClose from "@/hooks/useBackClose";
 
 // Full-screen render screen opened from the garage info overlay. Renders are a
@@ -16,6 +17,7 @@ export default function RenderSheet({ item, onClose, onSpriteSaved }) {
   const [artStyle, setArtStyle] = useState(item.art_style || getLastStyle());
   const [background, setBackground] = useState({ mode: "default" });
   const [saving, setSaving] = useState(false);
+  const sheetRef = useRef(null);
   const leaving = useRef(false);
 
   useEffect(() => {
@@ -47,7 +49,7 @@ export default function RenderSheet({ item, onClose, onSpriteSaved }) {
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key !== "Escape" || openDialog()) return;
+      if (e.key !== "Escape" || dialogAbove(sheetRef.current)) return;
       e.stopImmediatePropagation();
       discard();
     };
@@ -56,10 +58,17 @@ export default function RenderSheet({ item, onClose, onSpriteSaved }) {
   }, [discard]);
 
   return createPortal(
+    <FocusLayer focusRef={sheetRef}>
     <div
+      ref={sheetRef}
       data-testid="info-render-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Render artwork"
+      data-state="open"
+      tabIndex={-1}
       data-no-ptr
-      className="fixed inset-0 z-[2300] overflow-y-auto overflow-x-hidden bg-background animate-in fade-in slide-in-from-bottom-4 duration-200"
+      className="fixed inset-0 z-[2650] outline-none overflow-y-auto overflow-x-hidden bg-background animate-in fade-in slide-in-from-bottom-4 duration-200"
     >
       <div className="mx-auto max-w-5xl px-5 pb-12 pt-8 sm:px-8">
         <RenderStep
@@ -75,7 +84,8 @@ export default function RenderSheet({ item, onClose, onSpriteSaved }) {
           onSpriteSaved={(_id, sprite, st = "ok") => setResult((r) => ({ ...r, sprite_image: sprite, sprite_status: st }))}
         />
       </div>
-    </div>,
+    </div>
+    </FocusLayer>,
     document.body
   );
 }

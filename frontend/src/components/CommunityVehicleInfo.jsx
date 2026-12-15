@@ -6,7 +6,7 @@ import VehicleInfoOverlay from "@/components/VehicleInfoOverlay";
 
 // The Garage vehicle info page, opened from Community (cards, spotlights, comment alerts).
 // onChange lets the card that opened it keep the owner's edits for next time.
-export default function CommunityVehicleInfo({ item, spotlight, originRect, focusComments, onClose, onDeleted, onChange }) {
+export default function CommunityVehicleInfo({ item, spotlight, originRect, focusComments, stacked, onClose, onDeleted, onChange }) {
   const [rec, setRec] = useState(item);
   const merge = (patch) => { setRec((r) => ({ ...r, ...patch })); onChange?.(patch); };
   const rarity = spotlight?.rarity || (rec.rarity_score != null ? {
@@ -30,6 +30,7 @@ export default function CommunityVehicleInfo({ item, spotlight, originRect, focu
       spotlight={{ [rec.id]: { ...(spotlight || {}), rarity } }}
       focusComments={focusComments}
       onClose={onClose}
+      stacked={stacked}
       onDelete={remove}
       onNotesSaved={(id, notes) => merge({ notes })}
       onSpriteSaved={(id, sprite_image, art_style) => merge({ sprite_image, sprite_status: "ok", ...(art_style ? { art_style } : {}) })}

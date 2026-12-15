@@ -45,6 +45,7 @@ def _hide_private_vehicle(doc: dict, user: dict) -> dict:
     """Strip an attached vehicle the owner has since made Private (owner still sees it)."""
     if doc.get("vehicle_private") and doc.get("user_id") != (user or {}).get("user_id"):
         doc["vehicle"] = None
+        doc["vehicle_unavailable"] = True
     return doc
 
 

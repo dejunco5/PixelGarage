@@ -270,10 +270,24 @@ Notable fields: `car_records.spot_sort_at` (spotted_at else created_at; set by C
 
 ---
 
-## Info shell (Phase 10 Part 1)
+## Info shell and info layout (Phase 10)
 
-- `components/InfoShell.jsx` hosts route and event info (via `RouteDrawerContext` / `EventDrawerContext`, `openRoute` / `openEvent`): desktop centred panel (`info-shell`, `info-shell-close`, `info-shell-backdrop`), phone Vaul drawer. Outer testids stay `route-drawer` / `event-drawer`. `useBackClose(open, onClose, skipRef)` — contents get `closeForNav` so navigating away doesn't also pop history.
-- `/routes/:id`, `/events/:id` pages only redirect to a background list and open the shell. The vehicle overlay (`VehicleInfoOverlay.jsx`) is still separate (Part 2 moves its phone sheet onto the shell). Tooling + section map: `memory/product/phase10/part2_handoff.md`.
+- `components/InfoShell.jsx` hosts route and event info (via `RouteDrawerContext` / `EventDrawerContext`, `openRoute` / `openEvent`).
+  - Desktop: centred panel (`info-shell`, `info-shell-close`, `info-shell-backdrop`).
+  - Phone: `MobileDrawer`, a non-modal Vaul drawer with our own backdrop, scroll lock and `useFocusTrap`. The vehicle overlay uses the same `MobileDrawer` on phones (`vehicle-info-overlay`, `vehicle-info-handle`, `vehicle-info-backdrop`), but keeps its own desktop panel and zoom-from-card motion.
+  - Outer testids stay `route-drawer` / `event-drawer`.
+  - `useBackClose(open, onClose, skipRef)`: contents get `closeForNav` so navigating away doesn't also pop history.
+- `/routes/:id` and `/events/:id` pages only redirect to a background list and open the shell. Vehicles keep `?focus=` (+ `comments=1`).
+- **Content order on every info page:** media → title block → main actions → content sections → people row → comments → Manage. Build it from `components/InfoBlocks.jsx`: `InfoTitle`, `InfoDetails`/`InfoDetail` (icon + one statement; `sub` = muted line), `InfoPill` (tones muted/primary/route; `onClick` makes it a button), `InfoPills`, `InfoActions` + `INFO_ACTION_CLASS`, `ViewOnMapButton`, `InfoSection` (icon + sentence-case h2), `PeopleRow` (credit + hearts), `ManageSection` + `ManageButtons`.
+- **Layers:**
+  - A custom pop-up portaled to `<body>` (`ReportDialog`, `RenderSheet`) carries `role="dialog" data-state="open"` and is wrapped in `FocusLayer`, so a drawer's Radix focus trap pauses underneath.
+  - A layer's own Escape handler uses `dialogAbove(el)`; plain `openDialog()` means "any pop-up open".
+- **Info → info links (Phase 11):**
+  - `VehicleDrawerContext` (`openVehicle(id, { own })`) shows `CommunityVehicleInfo` with `stacked` (desktop z 2200, above the route panel). It is used by route "Driven in" and `SpottedInCommunity` (encyclopedia pages).
+  - Its host renders inside the route/event drawer providers; the provider wraps them.
+  - Desktop shells are portaled to `<body>`, so open order = page order for `dialogAbove`.
+- **Event hearts:** `services/reactions.TARGET_TYPES` includes `event`; `/community/react` checks event existence and the host. `notify_reaction` handles events.
+- Tooling and a section map are in `memory/product/phase10/part2_handoff.md`; the scripts are in `scripts/info_review/`.
 
 ## Style conventions (review 2026-12-15)
 

@@ -1,12 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useLocation, Link } from "react-router-dom";
-import { ArrowLeft, ChevronRight, Layers, Users } from "lucide-react";
+import { ArrowLeft, ChevronRight, Layers } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
 import EmptyState from "@/components/EmptyState";
 import LoadError from "@/components/LoadError";
 import { TYPE_ICONS } from "@/components/EncyclopediaCard";
 import EncyclopediaMediaCarousel from "@/components/EncyclopediaMediaCarousel";
+import SpottedInCommunity from "@/components/SpottedInCommunity";
 
 const VARIANT_GROUPS = [["fictional", "Fictional versions"], ["toy", "Toy versions"]];
 
@@ -118,13 +119,7 @@ export default function EncyclopediaModelPage() {
             {model.spotted_by > 0 && <span data-testid="encyclopedia-model-spotted"> · Spotted by {model.spotted_by} {model.spotted_by === 1 ? "member" : "members"}</span>}
             . Pick one to read more.
           </p>
-          <Link
-              to={`/feed?q=${encodeURIComponent(`${model.make} ${model.model}`)}`}
-              data-testid="encyclopedia-model-community"
-              className="btn-pill-cozy mt-3 inline-flex gap-1.5 px-3 py-1.5 text-xs"
-            >
-              <Users className="h-3.5 w-3.5" /> See all in Community
-            </Link>
+          <SpottedInCommunity make={model.make} model={model.model} seeAllTestid="encyclopedia-model-community" />
 
           <div className="mt-6 space-y-6">
             {byGeneration(model.versions).map((g) => (

@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
+import { useRef, useState, useEffect } from "react";
 import { createPortal } from "react-dom";
+import FocusLayer from "@/components/FocusLayer";
 import { Flag, X, Loader2 } from "lucide-react";
 import api from "@/lib/api";
 import { toast } from "sonner";
@@ -8,6 +9,7 @@ const REASONS = ["Spam", "Inappropriate", "Wrong info", "Offensive", "Other"];
 
 // Reusable report/flag dialog for vehicles, routes and events.
 export default function ReportDialog({ open, onClose, targetType, targetId, targetLabel }) {
+  const dialogRef = useRef(null);
   const [submitting, setSubmitting] = useState(false);
 
   // Keyboard equivalent of the backdrop's click-to-dismiss (below) — the
@@ -44,6 +46,7 @@ export default function ReportDialog({ open, onClose, targetType, targetId, targ
     // equivalent — an invisible full-screen overlay shouldn't be a tab stop
     // (jsx-a11y/click-events-have-key-events, no-static-element-interactions
     // disabled for this file in eslint.config.js).
+    <FocusLayer focusRef={dialogRef}>
     <div
       className="pointer-events-auto fixed inset-0 z-[3000] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={onClose}
@@ -52,7 +55,7 @@ export default function ReportDialog({ open, onClose, targetType, targetId, targ
     >
       {/* Stops clicks inside the dialog from bubbling to the backdrop above. */}
       <div
-        ref={(el) => el && !el.contains(document.activeElement) && el.focus({ preventScroll: true })}
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="Report"
@@ -91,7 +94,8 @@ export default function ReportDialog({ open, onClose, targetType, targetId, targ
           ))}
         </div>
       </div>
-    </div>,
+    </div>
+    </FocusLayer>,
     document.body
   );
 }

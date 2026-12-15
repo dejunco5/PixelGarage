@@ -1,9 +1,12 @@
-import { Star, MapPin, Users, Repeat, User, Lock, Camera } from "lucide-react";
+import { Star, MapPin, Users, Repeat, User, Lock, Camera, Heart } from "lucide-react";
+import { useReactionStore, reactionKey } from "@/context/ReactionsContext";
 import { mediaUrl } from "@/lib/api";
 import { eventDateBadge, eventTime, fmtDistanceAway, eventStart, recurrenceLabel, eventTypeIcon } from "@/lib/eventUtils";
 import CommentCount from "@/components/CommentCount";
 
 export default function EventCard({ event, distanceKm, onOpen, onToggleInterested, busy }) {
+  const store = useReactionStore();
+  const hearts = (store?.map[reactionKey("event", event.id)]?.counts || event.reactions)?.heart ?? 0;
   const past = event.is_past;
   const start = eventStart(event);
   const TypeIcon = eventTypeIcon(event.type);
@@ -95,6 +98,9 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
           )}
           <span className="flex items-center gap-1 font-nunito text-xs text-muted-foreground">
             <Users className="h-3.5 w-3.5" /> {event.interested_count}
+          </span>
+          <span data-testid={`event-heart-count-${event.id}`} title="Hearts" className="flex items-center gap-1 font-nunito text-xs text-muted-foreground">
+            <Heart className="h-3.5 w-3.5" /> {hearts}
           </span>
           <span
             role="button"

@@ -45,7 +45,7 @@ Car spotters photograph vehicles, collect AI artwork of them and share them with
 - Phase 8 → spotting streak + hero streaks → F-17. [requirement](phase8/requirement.md) · [journeys](phase8/journeys.md)
 - Phase 9 → combined weekly health update email → F-18. [requirement](phase9/requirement.md) · [journeys](phase9/journeys.md)
 - Phase 10 → Round A unified info pages → F-19. [requirement](phase10/requirement.md) · [journeys](phase10/journeys.md)
-- Phase 11 → Round B info page gaps and links → F-20.
+- Phase 11 → Round B info page gaps and links → F-20. [requirement](phase11/requirement.md) · [journeys](phase11/journeys.md)
 
 ## UI/UX Rules
 - Follow PRD standing rules (button style classes, edge-case policy: skip rare edge cases unless a real security risk, no new features beyond the ask).

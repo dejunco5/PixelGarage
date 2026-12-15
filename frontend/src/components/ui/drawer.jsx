@@ -37,7 +37,7 @@ const keepOpen = (handler) => (e) => {
   else handler?.(e);
 };
 
-const DrawerContent = React.forwardRef(({ className, children, onInteractOutside, onPointerDownOutside, ...props }, ref) => (
+const DrawerContent = React.forwardRef(({ className, children, onInteractOutside, onPointerDownOutside, handleTestid, ...props }, ref) => (
   <DrawerPortal>
     <DrawerOverlay />
     <DrawerPrimitive.Content
@@ -49,7 +49,7 @@ const DrawerContent = React.forwardRef(({ className, children, onInteractOutside
       onInteractOutside={keepOpen(onInteractOutside)}
       onPointerDownOutside={keepOpen(onPointerDownOutside)}
       {...props}>
-      <div className="mx-auto mt-4 h-2 w-[100px] shrink-0 rounded-full bg-muted" />
+      <div data-testid={handleTestid} className="mx-auto mt-4 h-2 w-[100px] shrink-0 rounded-full bg-muted" />
       {/* Hidden for sighted users (swipe/tap outside closes); available to screen readers and keyboard focus. */}
       <DrawerPrimitive.Close
         data-testid="drawer-sr-close"

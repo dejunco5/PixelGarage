@@ -1,8 +1,8 @@
 import { useEffect } from "react";
+import { DIALOGS, isAbove } from "@/lib/openDialog";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
-const DIALOGS = '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]';
 
 // Keyboard focus for a modal layer: moves focus in on open, keeps Tab / Shift+Tab inside,
 // and returns focus to whatever opened it on close. Pop-ups stacked on top manage their own focus.
@@ -14,7 +14,7 @@ export default function useFocusTrap(ref) {
     if (!root.contains(opener)) root.focus({ preventScroll: true });
     const onKey = (e) => {
       if (e.key !== "Tab") return;
-      if ([...document.querySelectorAll(DIALOGS)].some((d) => !root.contains(d))) return;
+      if ([...document.querySelectorAll(DIALOGS)].some((d) => isAbove(d, root))) return;
       const items = [...root.querySelectorAll(FOCUSABLE)].filter((el) => el.getClientRects().length > 0);
       const active = document.activeElement;
       if (!items.length) {

@@ -102,7 +102,7 @@ export default function EventPhotos({ ev, onCountChange }) {
 
   if (data?.failed) {
     return (
-      <section data-testid="event-photos-error" className="mt-5 border-t-2 border-dashed border-border pt-4 font-nunito text-sm text-muted-foreground">
+      <section data-testid="event-photos-error" className="mt-10 font-nunito text-sm text-muted-foreground">
         Couldn't load photos from the meet. <button type="button" onClick={load} className="font-semibold text-primary hover:underline">Try again</button>
       </section>
     );
@@ -111,7 +111,7 @@ export default function EventPhotos({ ev, onCountChange }) {
   const canRemove = (p) => user && (p.user_id === user.user_id || ev.is_mine || user.is_admin);
 
   return (
-    <section data-testid="event-photos" className="mt-5 border-t-2 border-dashed border-border pt-4">
+    <section data-testid="event-photos" className="mt-10">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-fredoka text-lg font-bold text-foreground">
           <Camera className="h-5 w-5 text-primary" /> Photos from the meet

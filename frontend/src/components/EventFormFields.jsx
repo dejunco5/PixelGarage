@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { Loader2, MapPin, X, Search, MapPinned, Crosshair, LocateFixed } from "lucide-react";
 import api, { formatApiError, moderationReject } from "@/lib/api";
 import { placeLabelFromAddress } from "@/lib/mapUtils";
-import VisibilityPicker from "@/components/VisibilityPicker";
+import VisibilityPicker, { EVENT_VISIBILITY_HINTS } from "@/components/VisibilityPicker";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
 import EventLocationPicker from "@/components/EventLocationPicker";
@@ -319,10 +319,7 @@ export default function EventFormFields({ event, onSaved }) {
           value={visibility}
           onChange={setVisibility}
           options={["private", "public"]}
-          hints={{
-            public: "Shown on the map and in the events list for everyone.",
-            private: "Only people you send the link to can see it, RSVP or check in.",
-          }}
+          hints={EVENT_VISIBILITY_HINTS}
           testid="event-visibility"
         />
       </div>

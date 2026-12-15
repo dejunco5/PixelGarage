@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from core.db import db
 
 REACTIONS = ["heart"]  # heart is the only reaction (older rock/eyes migrated to heart)
-TARGET_TYPES = {"vehicle", "route"}
+TARGET_TYPES = {"vehicle", "route", "event"}
 
 
 def _empty_counts() -> dict:

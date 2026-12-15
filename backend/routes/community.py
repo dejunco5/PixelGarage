@@ -819,6 +819,11 @@ async def react(req: ReactRequest, user: dict = Depends(current_user)):
     if req.target_type == "vehicle":
         exists = await db.car_records.find_one({**known_filter(user, listed=False), "id": req.target_id},
                                                {"_id": 1, "user_id": 1})
+    elif req.target_type == "event":
+        # Events are link-visible (private = hidden from lists); hidden / locked ones aren't.
+        ev = await db.events.find_one({"id": req.target_id, "status": {"$ne": "hidden"}, "owner_locked": {"$ne": True}},
+                                      {"_id": 1, "creator_id": 1})
+        exists = ev and {"_id": ev["_id"], "user_id": ev.get("creator_id")}
     else:
         exists = await db.routes.find_one(
             {**route_filter(user, {"visibility": "public"}), "id": req.target_id}, {"_id": 1, "user_id": 1}
