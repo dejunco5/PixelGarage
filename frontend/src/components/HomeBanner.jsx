@@ -81,24 +81,22 @@ export default function HomeBanner({ firstName }) {
         revving ? "banner-rev" : ""
       }`}
     >
-      {/* Progress strip: level at a glance */}
-      {progress && (
-        <div data-testid="home-stats-strip" className="absolute right-4 top-4 z-40 flex items-center gap-2">
-          <span
-            data-testid="home-stat-level"
-            title={progress.title}
-            className="flex items-center gap-1.5 rounded-full border-2 border-border bg-card/80 px-2.5 py-1 font-fredoka text-xs font-bold text-foreground backdrop-blur-sm"
-          >
-            <TrendingUp className="h-3.5 w-3.5 text-primary" /> Lv {progress.level}
-          </span>
-        </div>
-      )}
-
-      {/* Welcome greeting */}
+      {/* Welcome greeting; greeting pill + level pill share one row (wraps only if they can't fit) */}
       <div className="relative z-30 flex flex-col">
-        <span className="mb-3 inline-flex w-fit items-center gap-2 rounded-full border-2 border-border bg-secondary/15 px-3 py-1 font-vt323 text-[11px] uppercase tracking-widest text-secondary">
-          <Sparkles className="h-3.5 w-3.5" /> {greeting.badge}
-        </span>
+        <div data-testid="home-stats-strip" className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex min-w-0 items-center gap-2 rounded-full border-2 border-border bg-secondary/15 px-3 py-1 font-vt323 text-[11px] uppercase tracking-widest text-secondary">
+            <Sparkles className="h-3.5 w-3.5 shrink-0" /> {greeting.badge}
+          </span>
+          {progress && (
+            <span
+              data-testid="home-stat-level"
+              title={progress.title}
+              className="flex shrink-0 items-center gap-1.5 rounded-full border-2 border-border bg-card/80 px-2.5 py-1 font-fredoka text-xs font-bold text-foreground backdrop-blur-sm"
+            >
+              <TrendingUp className="h-3.5 w-3.5 text-primary" /> Lv {progress.level}
+            </span>
+          )}
+        </div>
         <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-5xl">
           {greeting.title}
         </h1>

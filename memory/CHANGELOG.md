@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-15 — Small batch 1
+- **Home header:** the greeting pill and the Level pill now share one row, with the Level pill pushed right. The row only wraps when the two can't fit side by side (e.g. "Burning the midnight oil" at 320px). No overflow. `home-stats-strip` is now that row.
+- **Log a route:** the entry page shows the daily route quest, using the same `DailyQuests only="route"` card as the vehicle quest on Capture, placed under the first-use tip. Data comes from the existing `/quests/today`; no backend change.
+- **Route copy:** wording that pointed to the old Explore feed now says Community › Routes: the save-dialog Public/Private hints, the Private toggle toast on route detail, and the Log-a-route tip.
+
 ## 2026-12-15 — Discover Section Jump Bar
 - A sticky row of shortcut chips sits at the top of Discover, just under the header: Leaderboards, Highlights, Trending, Coming up, By the numbers, Hall of fame.
   - Only sections that are on screen get a chip. Empty sections stay hidden, and so do their chips.

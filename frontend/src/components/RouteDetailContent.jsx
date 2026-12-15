@@ -29,7 +29,7 @@ const VIS_META = {
   public: { label: "Public", Icon: Globe, next: "private" },
 };
 const VIS_TOAST = {
-  private: "Route is now private — hidden from the feed, shareable by link",
+  private: "Route is now private — hidden from Community › Routes, shareable by link",
   public: "Route is now public",
 };
 

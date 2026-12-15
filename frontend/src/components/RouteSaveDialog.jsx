@@ -211,8 +211,8 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
           value={visibility}
           onChange={setVisibility}
           hints={{
-            public: "Anyone can find this in the Explore feed.",
-            private: "Hidden from the Explore feed and map — only people with the link can view this route.",
+            public: "Anyone can find this in Community › Routes.",
+            private: "Hidden from Community › Routes and the map — only people with the link can view this route.",
           }}
           testid="route-vis"
         />
