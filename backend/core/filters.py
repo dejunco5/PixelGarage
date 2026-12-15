@@ -169,3 +169,34 @@ def facet_key(skip, q="", type="", trait="", livery="", color="", trim="", style
         if v and v not in ("all", "|"):
             parts.append(f"{g}={v}")
     return ":".join(parts)
+
+
+# Lowercased "make|model" of a car record, matching vehicle_info.make_model_key.
+_MM_EXPR = {"$toLower": {"$concat": [{"$ifNull": ["$make", ""]}, "|", {"$ifNull": ["$model", ""]}]}}
+
+
+async def body_cond(body):
+    """Vehicles whose make + model has an encyclopedia entry with one of these body styles; no body style = excluded."""
+    styles = split_multi(body)
+    if not styles:
+        return None
+    from core.db import db
+    keys = await db.vehicle_info.distinct("make_model_key", {"body_style": {"$in": styles}})
+    return {"$expr": {"$in": [_MM_EXPR, keys]}}
+
+
+async def body_counts(match):
+    """Body style -> number of car records matching `match`, via each make + model's encyclopedia entry."""
+    from core.db import db
+    rows = await db.car_records.aggregate([{"$match": match}, {"$group": {"_id": _MM_EXPR, "n": {"$sum": 1}}}]).to_list(20000)
+    if not rows:
+        return {}
+    styles = {}
+    async for e in db.vehicle_info.find({"make_model_key": {"$in": [r["_id"] for r in rows]}, "body_style": {"$nin": [None, ""]}},
+                                        {"_id": 0, "make_model_key": 1, "body_style": 1}):
+        styles.setdefault(e["make_model_key"], set()).add(e["body_style"])
+    counts = {}
+    for r in rows:
+        for s in styles.get(r["_id"], ()):
+            counts[s] = counts.get(s, 0) + r["n"]
+    return counts

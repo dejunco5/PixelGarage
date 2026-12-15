@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException, Depends, Query, Request
 
 from core.db import db
 from core.deps import current_user
-from core.filters import KIND_COUNTS_GROUP, VIS_COUNTS_GROUP, apply_vehicle_filters, facet_match
+from core.filters import KIND_COUNTS_GROUP, VIS_COUNTS_GROUP, apply_vehicle_filters, facet_match, body_cond, body_counts
 from services.rarity import TIER_EXPR
 from services.vehicle_types import normalize_vehicle_type
 from core.ratelimit import enforce_ai_rate
@@ -226,7 +226,7 @@ async def get_garage(
     color: str = "",
     trait: str = "",
     trim: str = "",
-    style: str = "", rarity: str = "", kind: str = "", vis: str = "",
+    style: str = "", rarity: str = "", kind: str = "", vis: str = "", body: str = "",
     skip: int = 0,
     limit: int = 24,
     user: dict = Depends(current_user),
@@ -237,6 +237,9 @@ async def get_garage(
     and_conds = []
     apply_vehicle_filters(query, and_conds, type=type, trait=trait, livery=livery,
                           color=color, trim=trim, style=style, rarity=rarity, kind=kind, vis=vis)
+    bc = await body_cond(body)
+    if bc:
+        and_conds.append(bc)
     sf = _search_filter(q)
     if sf:
         query.update(sf)  # $text at top level (uses the record_text index)
@@ -316,6 +319,19 @@ async def garage_kind_counts(q: str = "", type: str = "", trait: str = "", liver
     rows = await db.car_records.aggregate([{"$match": match}, KIND_COUNTS_GROUP]).to_list(1)
     counts = {k: v for k, v in (rows[0] if rows else {}).items() if k != "_id" and v}
     return {"counts": counts}
+
+
+@router.get("/garage/body-counts")
+async def garage_body_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
+                             color: str = "", trim: str = "", style: str = "", rarity: str = "", kind: str = "", vis: str = "",
+                             user: dict = Depends(current_user)):
+    """Body style counts across the user's garage, from each make + model's encyclopedia entry."""
+    match = facet_match({"user_id": user["user_id"], "collected": {"$ne": False}}, skip="body", type=type, trait=trait,
+                        livery=livery, color=color, trim=trim, style=style, rarity=rarity, kind=kind, vis=vis)
+    sf = _search_filter(q)
+    if sf:
+        match.update(sf)
+    return {"counts": await body_counts(match)}
 
 
 @router.get("/garage/visibility-counts")

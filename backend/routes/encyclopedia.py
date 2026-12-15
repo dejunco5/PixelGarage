@@ -128,7 +128,7 @@ async def _model_records(user, make, model, limit=300):
 
 @router.get("/encyclopedia")
 async def list_encyclopedia(
-    q: str = "", type: str = "all", make: str = "all", sort: str = "name",
+    q: str = "", type: str = "all", make: str = "all", sort: str = "name", body: str = "",
     skip: int = 0, limit: int = 30, user: dict = Depends(optional_user),
 ):
     limit = max(1, min(limit, 50))
@@ -141,6 +141,9 @@ async def list_encyclopedia(
     makes = split_multi(make)
     if makes:
         match["make"] = makes[0] if len(makes) == 1 else {"$in": makes}
+    bodies = split_multi(body)
+    if bodies:
+        match["body_style"] = {"$in": bodies}  # entries with no body style drop out
 
     order = {"newest": -1, "_id": 1} if sort == "newest" else {"make": 1, "model": 1, "_id": 1}
     docs = await db.vehicle_info.aggregate([
@@ -292,6 +295,27 @@ async def encyclopedia_make_counts(q: str = "", type: str = "", user: dict = Dep
     return await cached(f"encyclopedia:make-counts:{(q or '').strip().lower()}:{tp.lower()}", 60, _compute)
 
 
+@router.get("/encyclopedia/body-counts")
+async def encyclopedia_body_counts(q: str = "", type: str = "", make: str = "", user: dict = Depends(optional_user)):
+    """Models per body style (respects search, type and make); entries without one are left out."""
+    async def _compute():
+        match = {**_search_filter(q), "body_style": {"$nin": [None, ""]}}
+        types, makes = split_multi(type), split_multi(make)
+        if types:
+            match["vehicle_type"] = {"$in": types}
+        if makes:
+            match["make"] = {"$in": makes}
+        rows = await db.vehicle_info.aggregate([
+            {"$match": match}, _MODEL_FIELDS,
+            {"$group": {"_id": {"mm": "$_mm", "b": "$body_style"}}},
+            {"$group": {"_id": "$_id.b", "count": {"$sum": 1}}},
+        ], collation=_CASELESS).to_list(50)
+        return {"counts": {r["_id"]: r["count"] for r in rows if r["_id"]}}
+
+    key = f"{(q or '').strip().lower()}:{','.join(split_multi(type)).lower()}:{','.join(split_multi(make)).lower()}"
+    return await cached(f"encyclopedia:body-counts:{key}", 60, _compute)
+
+
 def _year_bounds(year_range: str):
     """'1974–1989' / '2019-present' / '2005' -> (lo, hi) ints, or None when there is no range."""
     years = [int(y) for y in re.findall(r"(?:19|20)\d{2}", year_range or "")]
@@ -332,8 +356,11 @@ async def encyclopedia_similar(key: str, limit: int = 6, user: dict = Depends(op
         related = (body and c.get("body_style") == body) or c.get("vehicle_type") == vtype or (c.get("make") or "").lower() == make
         if related and c["score"] >= 2 and c["score"] > best.get(c["make_model_key"], {}).get("score", -1):
             best[c["make_model_key"]] = c
-    ranked = sorted(best.values(), key=lambda c: (-c["score"], c.get("make") or "", c.get("model") or ""))
-    return {"entries": ranked[:max(1, min(limit, 12))]}
+    ranked = sorted(best.values(), key=lambda c: (-c["score"], c.get("make") or "", c.get("model") or ""))[:max(1, min(limit, 12))]
+    images = await _representative_images([(c.get("make"), c.get("model")) for c in ranked], user)
+    for c in ranked:
+        c["image"] = images.get(((c.get("make") or "").lower(), (c.get("model") or "").lower()))
+    return {"entries": ranked}
 
 
 @router.get("/encyclopedia/community")

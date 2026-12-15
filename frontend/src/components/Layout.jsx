@@ -34,6 +34,9 @@ import {
   DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
 
+// Subtle size change for the slim header; off for reduced motion.
+const SHRINK = "transition-[padding,width,height,font-size] duration-200 ease-out motion-reduce:transition-none";
+
 export default function Layout() {
   const { user, logout } = useAuth();
   const { fireThemeEvent } = useSettings();
@@ -80,6 +83,19 @@ export default function Layout() {
     };
   }, []);
 
+  // Slim header once scrolled; hysteresis (in past 64px, out above 8px) keeps it from flickering.
+  const [slim, setSlim] = useState(false);
+  useEffect(() => {
+    let raf = 0;
+    const on = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => setSlim((was) => (was ? window.scrollY > 8 : window.scrollY > 64)));
+    };
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => { window.removeEventListener("scroll", on); cancelAnimationFrame(raf); };
+  }, []);
+
   useEffect(() => {
     if (!user?.is_admin) return;
     const fetchCounts = () =>
@@ -105,10 +121,11 @@ export default function Layout() {
       <header
         ref={headerRef}
         data-testid="app-header"
+        data-slim={slim ? "true" : "false"}
         className="sticky top-0 z-50 w-full border-b-2 border-border bg-card/90 backdrop-blur-xl"
       >
         <DemoBanner />
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-8 md:px-4 lg:gap-4 lg:px-8">
+        <div className={`mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 sm:px-8 md:px-4 lg:gap-4 lg:px-8 ${slim ? "py-1.5" : "py-3"} ${SHRINK}`}>
           <Link to="/home" data-testid="header-logo-link" onClick={markScrollTop} className="flex shrink-0 items-center gap-2">
             {/* onClick here is a decorative mouse/touch-only "7 taps" easter
                 egg layered on an image that's already inside the interactive
@@ -123,9 +140,9 @@ export default function Layout() {
               alt="Art Garage"
               onClick={handleLogoTap}
               data-testid="header-logo-img"
-              className="h-9 w-9 shrink-0 rounded-xl border-2 border-border object-cover"
+              className={`shrink-0 rounded-xl border-2 border-border object-cover ${slim ? "h-7 w-7" : "h-9 w-9"} ${SHRINK}`}
             />
-            <span data-testid="header-wordmark" className="whitespace-nowrap font-fredoka text-base font-bold tracking-tight text-foreground min-[360px]:text-lg sm:text-xl">
+            <span data-testid="header-wordmark" className={`whitespace-nowrap font-fredoka font-bold tracking-tight text-foreground ${slim ? "text-[15px] min-[360px]:text-base sm:text-lg" : "text-base min-[360px]:text-lg sm:text-xl"} ${SHRINK}`}>
 
               Art <span className="text-primary">Garage</span>
             </span>

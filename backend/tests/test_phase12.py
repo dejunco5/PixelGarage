@@ -158,3 +158,35 @@ def test_host_recap_flow_and_single_notification():
         _db(lambda db: db.event_photos.delete_many({"id": {"$regex": "^p12ph"}}))
         for e in emails:
             _run(_cleanup_user(e))
+
+
+def test_body_style_filters_and_similar_images():
+    """Body style filter on Garage, Community and the encyclopedia: no body style = excluded; off = unchanged."""
+    from conftest import seed_car_record
+    tag = uuid.uuid4().hex[:5]
+    vt = f"Car{tag}"
+    emails, (s,) = _users(1)
+    coupe = _entry(f"Mk{tag}", "Alpha", "coupe", vt)
+    _entry(f"Ns{tag}", "Eps", "", vt)
+    recs = [seed_car_record(s.user_id, make=f"Mk{tag}", model="Alpha", vehicle_type=vt, visibility="public"),
+            seed_car_record(s.user_id, make=f"Ns{tag}", model="Eps", vehicle_type=vt, visibility="public"),
+            seed_car_record(s.user_id, make=f"No{tag}", model="Entry", vehicle_type=vt, visibility="public")]
+    ids = {r["id"] for r in recs}
+    try:
+        g = lambda **p: [r["id"] for r in s.get(f"{API}/garage", params={"type": vt, **p}).json()]
+        assert set(g()) == ids and g(body="coupe") == [recs[0]["id"]] and g(body="sedan") == []
+        assert s.get(f"{API}/garage/body-counts", params={"type": vt}).json()["counts"] == {"coupe": 1}
+        f = lambda **p: [r["id"] for r in s.get(f"{API}/feed", params={"type": vt, **p}).json() if r["id"] in ids]
+        assert set(f()) == ids and f(body="coupe,sedan") == [recs[0]["id"]]
+        assert s.get(f"{API}/feed/body-counts", params={"type": vt}).json()["counts"] == {"coupe": 1}
+        e = lambda **p: [r["key"] for r in _db_get(f"{API}/encyclopedia?type={vt}" + "".join(f"&{k}={v}" for k, v in p.items()))]
+        assert len(e()) == 2 and e(body="coupe") == [coupe]
+        assert _db_get(f"{API}/encyclopedia/body-counts?type={vt}")["counts"] == {"coupe": 1}
+        sim = _db_get(f"{API}/encyclopedia/similar?key={coupe}")["entries"]
+        mine = [x for x in sim if tag in x["key"]]
+        assert mine and all("image" in x for x in sim) and mine[0]["image"]  # community artwork of that model
+    finally:
+        _db(lambda db: db.vehicle_info.delete_many({"key": {"$regex": f"^p12\\\\|.*{tag}"}}))
+        _db(lambda db: db.car_records.delete_many({"id": {"$in": list(ids)}}))
+        for em in emails:
+            _run(_cleanup_user(em))

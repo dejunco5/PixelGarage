@@ -7,7 +7,7 @@ import uuid
 from core.db import db
 from core.deps import current_user, optional_user
 from core.feeds import known_filter, route_filter, user_filter, distance_km
-from core.filters import KIND_COUNTS_GROUP, apply_vehicle_filters, facet_match, facet_key
+from core.filters import KIND_COUNTS_GROUP, apply_vehicle_filters, facet_match, facet_key, body_cond, body_counts
 from core.cache import cached
 from holidays import active_window_range, SEASONAL_METRIC
 from services.search import suggest_terms
@@ -123,7 +123,7 @@ async def get_feed(
     livery: str = "",
     color: str = "",
     trim: str = "",
-    style: str = "", rarity: str = "", kind: str = "",
+    style: str = "", rarity: str = "", kind: str = "", body: str = "",
     following: bool = False,
     scene: bool = False,
     lat: float = None,
@@ -149,6 +149,9 @@ async def get_feed(
     and_conds = []
     apply_vehicle_filters(query, and_conds, type=type, trait=trait, livery=livery,
                           color=color, trim=trim, style=style, rarity=rarity, kind=kind)
+    bc = await body_cond(body)
+    if bc:
+        and_conds.append(bc)
     if and_conds:
         query["$and"] = and_conds
     if sort == "nearest" and lat is not None and lng is not None:
@@ -406,6 +409,23 @@ async def feed_kind_counts(q: str = "", type: str = "", trait: str = "", livery:
 
     key = facet_key("kind", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style, rarity=rarity, kind=kind)
     return await cached(f"feed:kind-counts:{key}", 60, _compute)
+
+
+@router.get("/feed/body-counts")
+async def feed_body_counts(q: str = "", type: str = "", trait: str = "", livery: str = "",
+                           color: str = "", trim: str = "", style: str = "", rarity: str = "", kind: str = "",
+                           user: dict = Depends(optional_user)):
+    """Body style counts across the public feed, from each make + model's encyclopedia entry."""
+    async def _compute():
+        match = facet_match(known_filter(user), skip="body", type=type, trait=trait, livery=livery,
+                            color=color, trim=trim, style=style, rarity=rarity, kind=kind)
+        sf = _feed_search(q)
+        if sf:
+            match.update(sf)
+        return {"counts": await body_counts(match)}
+
+    key = facet_key("body", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style, rarity=rarity, kind=kind)
+    return await cached(f"feed:body-counts:{key}", 60, _compute)
 
 
 @router.get("/community/rarest")

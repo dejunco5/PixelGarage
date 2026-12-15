@@ -14,6 +14,7 @@ import FilterSortMenu from "@/components/FilterSortMenu";
 import { FILTER_STYLES, styleCount } from "@/components/StylePicker";
 import { raritySections } from "@/lib/rarityFilter";
 import { kindSections } from "@/lib/kind";
+import { bodySections } from "@/lib/bodyFilter";
 import { CreateButton } from "@/components/CreateMenu";
 import ActiveFilterChips from "@/components/ActiveFilterChips";
 import CategoryToggle from "@/components/CategoryToggle";
@@ -204,6 +205,10 @@ export default function FeedPage() {
   const [kindCounts, setKindCounts] = useState({});
   const kindRef = useRef([]);
   kindRef.current = filterKind;
+  const [filterBody, setFilterBody] = useState([]);
+  const [bodyCounts, setBodyCounts] = useState({});
+  const bodyRef = useRef([]);
+  bodyRef.current = filterBody;
   const [sortBy, setSortBy] = useState("newest");
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -280,7 +285,7 @@ export default function FeedPage() {
   }, [search]);
 
   const loadCounts = useCallback(async (searchTerm, filters = {}) => {
-    const { type = [], trait = [], paint = [], trim = [], style = [], rarity = [], kind = [] } = filters;
+    const { type = [], trait = [], paint = [], trim = [], style = [], rarity = [], kind = [], body = [] } = filters;
     const pp = paintParams(paint);
     // Build a facet query string that applies every active group EXCEPT `skip`,
     // so each facet's counts reflect the other filters you've already chosen.
@@ -297,6 +302,7 @@ export default function FeedPage() {
       if (skip !== "style" && style.length) p.set("style", style.join(","));
       if (skip !== "rarity" && rarity.length) p.set("rarity", rarity.join(","));
       if (skip !== "kind" && kind.length) p.set("kind", kind.join(","));
+      if (skip !== "body" && body.length) p.set("body", body.join(","));
       return p.toString();
     };
     try {
@@ -350,6 +356,12 @@ export default function FeedPage() {
     } catch {
       /* ignore */
     }
+    try {
+      const { data } = await api.get(`/feed/body-counts?${qs("body")}`);
+      setBodyCounts(data.counts || {});
+    } catch {
+      /* ignore */
+    }
   }, []);
 
   const load = useCallback(
@@ -369,7 +381,7 @@ export default function FeedPage() {
             searchTerm || ""
           )}&type=${encodeURIComponent(type)}&sort=${sort}&trait=${encodeURIComponent(
             trait || "all"
-          )}&livery=${encodeURIComponent(livery || "all")}&color=${encodeURIComponent(color || "all")}&trim=${encodeURIComponent(trim || "all")}&style=${encodeURIComponent(style || "all")}&rarity=${encodeURIComponent(rarity || "all")}&kind=${encodeURIComponent(kindRef.current.join(",") || "all")}${geo}${foll}${sc}${ks}`
+          )}&livery=${encodeURIComponent(livery || "all")}&color=${encodeURIComponent(color || "all")}&trim=${encodeURIComponent(trim || "all")}&style=${encodeURIComponent(style || "all")}&rarity=${encodeURIComponent(rarity || "all")}&kind=${encodeURIComponent(kindRef.current.join(",") || "all")}&body=${encodeURIComponent(bodyRef.current.join(","))}${geo}${foll}${sc}${ks}`
         );
         if (reqId != null && reqId !== reqRef.current) return; // stale response
         seedReactions(data);
@@ -389,8 +401,8 @@ export default function FeedPage() {
     const id = ++reqRef.current;
     const p = paintParams(filterPaint);
     load(0, debouncedSearch, filterType, sortBy, filterTrait, p.livery, p.color, filterTrim, filterStyle, id, me, followingOnly, filterScene === "scene", undefined, filterRarity);
-    loadCounts(debouncedSearch, { type: filterType, trait: filterTrait, paint: filterPaint, trim: filterTrim, style: filterStyle, rarity: filterRarity, kind: filterKind });
-  }, [debouncedSearch, filterType, sortBy, filterTrait, filterPaint, filterTrim, filterStyle, filterRarity, filterKind, filterScene, load, loadCounts, me, followingOnly, reloadKey]);
+    loadCounts(debouncedSearch, { type: filterType, trait: filterTrait, paint: filterPaint, trim: filterTrim, style: filterStyle, rarity: filterRarity, kind: filterKind, body: filterBody });
+  }, [debouncedSearch, filterType, sortBy, filterTrait, filterPaint, filterTrim, filterStyle, filterRarity, filterKind, filterBody, filterScene, load, loadCounts, me, followingOnly, reloadKey]);
 
   // Scroll to + highlight a card when arriving from the map ("view in feed").
   // If the card isn't on the loaded page, fetch it once and prepend it.
@@ -550,6 +562,7 @@ export default function FeedPage() {
       : []),
     ...raritySections({ value: filterRarity, onChange: setFilterRarity, counts: rarityCounts }),
     ...kindSections({ value: filterKind, onChange: setFilterKind, counts: kindCounts }),
+    ...bodySections({ value: filterBody, onChange: setFilterBody, counts: bodyCounts }),
     {
       key: "scene",
       label: "Background",
@@ -717,7 +730,7 @@ export default function FeedPage() {
             {category === "vehicles" ? (
               <FilterSortMenu
                 testid="feed-filter-sort"
-                activeCount={(followingOnly ? 1 : 0) + filterType.length + filterTrait.length + paintActive(filterPaint) + filterTrim.length + filterStyle.length + filterRarity.length + filterKind.length + (filterScene !== "all" ? 1 : 0)}
+                activeCount={(followingOnly ? 1 : 0) + filterType.length + filterTrait.length + paintActive(filterPaint) + filterTrim.length + filterStyle.length + filterRarity.length + filterKind.length + filterBody.length + (filterScene !== "all" ? 1 : 0)}
                 sections={feedVehicleSections}
               />
             ) : category === "routes" ? (

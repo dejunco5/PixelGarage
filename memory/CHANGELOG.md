@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-15 — Similar vehicles at the bottom, thumbnails, Body style filter, shrinking header
+- **Similar vehicles:** the section now sits at the very bottom of the encyclopedia entry and model pages.
+  - Cards show a thumbnail instead of the body-style pill: the newest community artwork of that model, else its newest photo. This reuses `_representative_images` from the encyclopedia list, so there are no AI calls.
+  - With no image, the card shows the app's type-icon placeholder (`SimilarVehicles.jsx`, `GET /api/encyclopedia/similar` now returns `image`).
+- **Body style filter:** a "Body style" section was added to the Filter & Sort menus for Garage › Vehicles, Community › Feed › Vehicles and Community › Encyclopedia (`lib/bodyFilter.js`).
+  - Vehicles get their body style from their make + model's encyclopedia entry. Encyclopedia rows use their own.
+  - When the filter is on, anything without a body style is left out; when it's off, nothing changes.
+  - Like Rarity and Kind, the section stays hidden until something has a body style.
+  - Backend: `body=` on `GET /api/garage`, `/api/feed` and `/api/encyclopedia`, plus `GET /api/garage/body-counts`, `/api/feed/body-counts` and `/api/encyclopedia/body-counts` (`core/filters.body_cond` / `body_counts`). The other facet counts don't narrow by body style.
+  - There is no backfill: in the preview, 1 of 1 encyclopedia entries and 0 of 0 vehicles had no body style.
+- **Shrinking header:** after 64px of scrolling, the header slims down. The vertical padding goes from 12 to 6px, the logo from 36 to 28px and the wordmark one size down. It returns to full size above 8px; that gap stops it flickering.
+  - The animation lasts 200ms and is off for reduced motion.
+  - `--app-header-h` follows the height through the existing ResizeObserver, so sticky sub-navs and toasts stay flush. The header exposes `data-slim`.
+- **Tests:** `tests/test_phase12.py::test_body_style_filters_and_similar_images`. Browser seed data is in `scripts/info_review/p12b_seed.py seed|clean`.
+
 ## 2026-12-15 — Header wordmark stays on one line
 - The "Art Garage" wordmark no longer wraps.
   - The logo link and the right cluster (bell and avatar) no longer shrink, and the wordmark is `whitespace-nowrap` (`data-testid="header-wordmark"`). It is slightly smaller below 360px.

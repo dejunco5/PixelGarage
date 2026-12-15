@@ -7,6 +7,7 @@ import ActiveFilterChips from "@/components/ActiveFilterChips";
 import EncyclopediaCard from "@/components/EncyclopediaCard";
 import { SkeletonFeedGrid } from "@/components/Skeleton";
 import EmptyState from "@/components/EmptyState";
+import { bodySections } from "@/lib/bodyFilter";
 import LoadError from "@/components/LoadError";
 
 const PAGE = 30;
@@ -16,6 +17,8 @@ export default function EncyclopediaBrowser() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [filterType, setFilterType] = useState([]);
   const [filterMake, setFilterMake] = useState([]);
+  const [filterBody, setFilterBody] = useState([]);
+  const [bodyCounts, setBodyCounts] = useState({});
   const [sortBy, setSortBy] = useState("name");
   const [items, setItems] = useState(null);
   const [typeCounts, setTypeCounts] = useState({});
@@ -35,7 +38,7 @@ export default function EncyclopediaBrowser() {
     setLoadError(false);
     try {
       const params = new URLSearchParams({
-        q: debouncedSearch, type: filterType.join(","), make: filterMake.join(","), sort: sortBy, skip: "0", limit: String(PAGE),
+        q: debouncedSearch, type: filterType.join(","), make: filterMake.join(","), body: filterBody.join(","), sort: sortBy, skip: "0", limit: String(PAGE),
       });
       const { data } = await api.get(`/encyclopedia?${params.toString()}`);
       setItems(data);
@@ -45,7 +48,7 @@ export default function EncyclopediaBrowser() {
       setItems([]);
       setHasMore(false);
     }
-  }, [debouncedSearch, filterType, filterMake, sortBy]);
+  }, [debouncedSearch, filterType, filterMake, filterBody, sortBy]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -61,6 +64,10 @@ export default function EncyclopediaBrowser() {
     api.get(`/encyclopedia/make-counts?${makeParams.toString()}`)
       .then(({ data }) => setMakeCounts(data.counts || {}))
       .catch(() => setMakeCounts({}));
+    const bodyParams = new URLSearchParams({ q: debouncedSearch, type: filterType.join(","), make: filterMake.join(",") });
+    api.get(`/encyclopedia/body-counts?${bodyParams.toString()}`)
+      .then(({ data }) => setBodyCounts(data.counts || {}))
+      .catch(() => setBodyCounts({}));
   }, [debouncedSearch, filterType, filterMake]);
 
   const loadMore = async () => {
@@ -68,7 +75,7 @@ export default function EncyclopediaBrowser() {
     setLoadingMore(true);
     try {
       const params = new URLSearchParams({
-        q: debouncedSearch, type: filterType.join(","), make: filterMake.join(","), sort: sortBy,
+        q: debouncedSearch, type: filterType.join(","), make: filterMake.join(","), body: filterBody.join(","), sort: sortBy,
         skip: String(items.length), limit: String(PAGE),
       });
       const { data } = await api.get(`/encyclopedia?${params.toString()}`);
@@ -93,6 +100,7 @@ export default function EncyclopediaBrowser() {
       key: "make", label: "Make", multi: true, value: filterMake, onChange: setFilterMake, defaultId: "all",
       options: [{ id: "all", label: "All" }, ...makeEntries.map(([m, c]) => ({ id: m, label: m, count: c }))],
     },
+    ...bodySections({ value: filterBody, onChange: setFilterBody, counts: bodyCounts }),
     {
       key: "sort", label: "Sort", value: sortBy, onChange: setSortBy, defaultId: "name",
       options: [{ id: "name", label: "Name A–Z" }, { id: "newest", label: "Newest added" }],
@@ -114,7 +122,7 @@ export default function EncyclopediaBrowser() {
         </div>
         <FilterSortMenu
           testid="encyclopedia-filter-sort"
-          activeCount={filterType.length + filterMake.length}
+          activeCount={filterType.length + filterMake.length + filterBody.length}
           sections={sections}
         />
       </div>
@@ -129,7 +137,7 @@ export default function EncyclopediaBrowser() {
         <EmptyState
           testid="encyclopedia-empty"
           title="No vehicles found yet"
-          description={debouncedSearch || filterType.length > 0 || filterMake.length > 0
+          description={debouncedSearch || filterType.length > 0 || filterMake.length > 0 || filterBody.length > 0
             ? "Try a different search or filter."
             : "As drivers spot cars, their encyclopedia entries will show up here."}
         />

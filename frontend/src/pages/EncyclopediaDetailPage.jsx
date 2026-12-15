@@ -101,7 +101,6 @@ export default function EncyclopediaDetailPage() {
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <div className="order-last basis-full">
               <SpottedInCommunity make={entry.make} model={entry.model} yearRange={entry.year_range || ""} seeAllTestid="encyclopedia-detail-community" />
-              <SimilarVehicles entryKey={entry.key} />
             </div>
             {entry.spotted_by > 0 && (
               <span data-testid="encyclopedia-detail-spotted" className="font-nunito text-sm text-muted-foreground">
@@ -138,6 +137,8 @@ export default function EncyclopediaDetailPage() {
               </div>
             </div>
           )}
+
+          <SimilarVehicles entryKey={entry.key} />
         </div>
       )}
     </div>
