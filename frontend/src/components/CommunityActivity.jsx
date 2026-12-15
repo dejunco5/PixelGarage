@@ -5,7 +5,7 @@ import api, { mediaUrl } from "@/lib/api";
 import RoutePreview from "@/components/RoutePreview";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
 import { DiscoverGroup } from "@/components/DiscoverBlocks";
-import { CompactCard, CardTitle, COMPACT_ROW_CLASS, COMPACT_ROW_ITEM, InfoPill } from "@/components/InfoBlocks";
+import { CompactCard, CardTitle, VehicleTitle, COMPACT_ROW_CLASS, COMPACT_ROW_ITEM, InfoPill } from "@/components/InfoBlocks";
 import { CompactThumb } from "@/components/SimilarVehicles";
 
 // Community → "This week": most discussed posts + most-loved event photo.
@@ -23,7 +23,8 @@ export default function CommunityActivity({ openVehicle }) {
         <DiscoverGroup icon={MessageCircle} title="Most discussed this week" testid="most-discussed">
           <div className={COMPACT_ROW_CLASS}>
             {data.most_discussed.map((t) => (
-              <CompactCard key={`${t.kind}-${t.id}`} testid={`discussed-${t.id}`} onClick={() => open(t)} title={t.label} className={COMPACT_ROW_ITEM}
+              <CompactCard key={`${t.kind}-${t.id}`} testid={`discussed-${t.id}`} onClick={() => open(t)} className={COMPACT_ROW_ITEM}
+                title={t.kind === "vehicle" && (t.make || t.model) ? <VehicleTitle make={t.make} model={t.model} /> : t.label}
                 thumb={t.kind === "route" ? <RoutePreview path={t.path} className="h-full w-full" />
                   : t.image ? <CompactThumb src={t.image} contain={t.kind !== "event"} />
                   : <span className="flex h-full w-full items-center justify-center"><CalendarDays className="h-5 w-5 text-primary/50" /></span>}>

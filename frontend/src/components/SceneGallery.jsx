@@ -1,4 +1,5 @@
 import { FRAME_CLASS } from "@/lib/frames";
+import { VehicleTitle } from "@/components/InfoBlocks";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Sparkles, ChevronRight, User } from "lucide-react";
@@ -82,7 +83,7 @@ export default function SceneGallery({ onOpenScenes }) {
             </div>
             <div className="px-2 py-1.5 text-left">
               <p className="truncate font-fredoka text-xs font-bold text-foreground">
-                {item.make} {item.model}
+                <VehicleTitle make={item.make} model={item.model} />
               </p>
               <button
                 type="button"

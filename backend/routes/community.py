@@ -1073,6 +1073,7 @@ async def _top_hearts_items_uncached(limit: int = 6, user=None, events: bool = F
                 items.append({
                     "kind": "vehicle", "id": tid, "hearts": hearts,
                     "label": doc.get("model") or doc.get("make") or "Vehicle",
+                    "make": doc.get("make"), "model": doc.get("model"),
                     "sprite_image": doc.get("sprite_image"),
                     "original_image": None if doc.get("sprite_image") else doc.get("original_image"),
                 })

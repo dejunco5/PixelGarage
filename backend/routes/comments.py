@@ -269,7 +269,8 @@ async def community_activity(user: dict = Depends(optional_user)):
         if t == "vehicle":
             d = await db.car_records.find_one({**known_filter(user), "id": tid},
                                               {"_id": 0, "make": 1, "model": 1, "sprite_image": 1, "original_image": 1})
-            item = d and {"label": f"{d.get('make', '')} {d.get('model', '')}".strip(), "image": d.get("sprite_image") or d.get("original_image")}
+            item = d and {"label": f"{d.get('make', '')} {d.get('model', '')}".strip(), "make": d.get("make"), "model": d.get("model"),
+                          "image": d.get("sprite_image") or d.get("original_image")}
         elif t == "route":
             from core.feeds import route_filter
             d = await db.routes.find_one(route_filter(user, {"id": tid, "visibility": "public"}), {"_id": 0, "name": 1, "path": 1})

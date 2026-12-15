@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { VehicleTitle } from "@/components/InfoBlocks";
 import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
@@ -292,8 +293,8 @@ export default function PublicProfilePage() {
                     className="h-full w-full object-cover"
                   />
                 </div>
-                <span className="w-full truncate text-center font-vt323 text-[11px] uppercase leading-tight tracking-wider text-muted-foreground">
-                  {v.make} {v.model}
+                <span className="w-full truncate text-center font-fredoka text-xs font-bold leading-tight text-foreground">
+                  <VehicleTitle make={v.make} model={v.model} />
                 </span>
               </div>
             ))}

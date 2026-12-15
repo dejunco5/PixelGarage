@@ -14,7 +14,7 @@ import { tierFromScore } from "@/lib/rarity";
 import CommentCount from "@/components/CommentCount";
 import CommunityVehicleInfo from "@/components/CommunityVehicleInfo";
 import { VehicleCardDetails } from "@/components/Gallery";
-import { CardTitle, CardPills, CardFooter } from "@/components/InfoBlocks";
+import { CardTitle, VehicleTitle, CardPills, CardFooter } from "@/components/InfoBlocks";
 
 // Community vehicle card. Tapping it opens the same vehicle info page as the Garage,
 // with the owner's notes, routes, hearts and comments.
@@ -87,7 +87,7 @@ export default function FeedCard({ item: initial, hint = false, spotlight, onSpo
             )}
           </div>
           <div className="flex flex-1 flex-col gap-2 p-3">
-            <CardTitle>{item.make} <span className="text-primary">{item.model}</span></CardTitle>
+            <CardTitle><VehicleTitle make={item.make} model={item.model} /></CardTitle>
             <VehicleCardDetails item={item} prefix="feed" />
             {(rarity || item.is_toy || item.is_fictional || spotlight?.rarest || spotlight?.top_liked) && (
               <CardPills testid={`feed-pills-${item.id}`}>

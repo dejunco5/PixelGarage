@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { mediaUrl } from "@/lib/api";
 import KindPills from "@/components/KindPills";
-import { CardTitle, CardDetails, CardDetail, CardPills, InfoPill, TYPE_LINE_CLASS } from "@/components/InfoBlocks";
+import { CardTitle, VehicleTitle, CardDetails, CardDetail, CardPills, InfoPill, TYPE_LINE_CLASS } from "@/components/InfoBlocks";
 
 export const TYPE_ICONS = {
   Car, Motorcycle: Bike, Scooter: Zap, Bicycle: Bike, Truck, Bus, Van: Caravan,
@@ -51,7 +51,7 @@ export default function EncyclopediaCard({ entry }) {
 
       <div className="flex flex-1 flex-col gap-2 p-3">
         <div className="min-w-0">
-          <CardTitle>{entry.make} <span className="text-primary">{entry.model}</span></CardTitle>
+          <CardTitle><VehicleTitle make={entry.make} model={entry.model} /></CardTitle>
           <p className={`mt-0.5 flex items-center gap-1.5 ${TYPE_LINE_CLASS}`}><TypeIcon className="h-3.5 w-3.5 text-primary" /> {entry.vehicle_type}</p>
         </div>
         {!grouped && (entry.year_range || genTrim) && (

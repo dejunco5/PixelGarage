@@ -4,7 +4,7 @@ import { Loader2, Users, CalendarRange, User } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useVehicleDrawer } from "@/context/VehicleDrawerContext";
-import { InfoSection, CompactCard, CardDetail, COMPACT_GRID_CLASS } from "@/components/InfoBlocks";
+import { InfoSection, CompactCard, CardDetail, VehicleTitle, COMPACT_GRID_CLASS } from "@/components/InfoBlocks";
 import { CompactThumb } from "@/components/SimilarVehicles";
 
 // Encyclopedia entry: newest public community vehicles of this make/model (within the entry's
@@ -33,7 +33,7 @@ export default function SpottedInCommunity({ make, model, yearRange = "", member
               key={v.id}
               testid={`encyclopedia-community-vehicle-${v.id}`}
               onClick={() => openVehicle(v.id, { own: Boolean(user && v.user_id === user.user_id && !user.is_guest) })}
-              title={`${v.make} ${v.model}`}
+              title={<VehicleTitle make={v.make} model={v.model} />}
               thumb={<CompactThumb src={v.sprite_image || v.original_image} alt={`${v.make} ${v.model}`} />}
             >
               <CardDetail icon={CalendarRange}>{v.year || "Year unknown"}</CardDetail>

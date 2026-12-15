@@ -12,7 +12,7 @@ import RelativeDate from "@/components/RelativeDate";
 import { useSettings } from "@/context/SettingsContext";
 import { mediaUrl } from "@/lib/api";
 import { vehicleDetailParts } from "@/lib/kind";
-import { CardTitle, CardDetails, CardDetail, CardPills, InfoPill } from "@/components/InfoBlocks";
+import { CardTitle, VehicleTitle, CardDetails, CardDetail, CardPills, InfoPill } from "@/components/InfoBlocks";
 
 // Vehicle card details lines (Garage + Community): "year · colour" and "Spotted (date)", like the info page.
 export function VehicleCardDetails({ item, prefix }) {
@@ -91,7 +91,7 @@ function GalleryCard({ item, onOpen, hint = false, spotlight }) {
         </div>
       )}
       <div className="flex flex-1 flex-col gap-2 p-3">
-        <CardTitle>{item.make} <span className="text-primary">{item.model}</span></CardTitle>
+        <CardTitle><VehicleTitle make={item.make} model={item.model} /></CardTitle>
         <VehicleCardDetails item={item} prefix="gallery" />
         {(rarity || item.is_toy || item.is_fictional || item.owned || isPrivate || (hasLoc && !item.place_name) || spotlight?.rarest || spotlight?.top_liked
           || (item.scanned !== false && item.vehicle_type && item.vehicle_type !== "None")) && (

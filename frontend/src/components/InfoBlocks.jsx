@@ -152,6 +152,12 @@ export function ManageButtons({ children }) {
 // ---- Card variants (Phase 13): the same blocks sized for cards.
 // Card order: media → title (+ type line) → details lines → pills → footer (credit · comments · hearts).
 
+// Standard two-tone vehicle name: make in the normal colour, model in the primary accent.
+// Inline — put it inside CardTitle / InfoTitle / a CompactCard `title` so the header font comes from there.
+export function VehicleTitle({ make, model }) {
+  return <>{make}{make && model ? " " : ""}{model && <span className="text-primary">{model}</span>}</>;
+}
+
 export function CardTitle({ testid, truncate = false, small = false, children }) {
   return (
     <h3 data-testid={testid}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Shapes, Car, CalendarRange } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
-import { InfoSection, CompactCard, CardDetail, COMPACT_GRID_CLASS } from "@/components/InfoBlocks";
+import { InfoSection, CompactCard, CardDetail, VehicleTitle, COMPACT_GRID_CLASS } from "@/components/InfoBlocks";
 import { TYPE_ICONS } from "@/components/EncyclopediaCard";
 
 // Thumbnail for compact vehicle cards: the image, or the type-icon placeholder (also on load failure).
@@ -36,7 +36,7 @@ export default function SimilarVehicles({ entryKey }) {
             key={r.key}
             to={`/encyclopedia/${encodeURIComponent(r.key)}`}
             testid={`encyclopedia-similar-${r.make_model_key}`}
-            title={`${r.make} ${r.model}`}
+            title={<VehicleTitle make={r.make} model={r.model} />}
             thumb={<CompactThumb src={r.image} Icon={TYPE_ICONS[r.vehicle_type] || Car}
               imgTestid={`encyclopedia-similar-img-${r.make_model_key}`} placeholderTestid={`encyclopedia-similar-placeholder-${r.make_model_key}`} />}
           >

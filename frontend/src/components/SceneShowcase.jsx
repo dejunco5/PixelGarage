@@ -1,4 +1,5 @@
 import { FRAME_CLASS } from "@/lib/frames";
+import { VehicleTitle } from "@/components/InfoBlocks";
 import { DiscoverGroup } from "@/components/DiscoverBlocks";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -84,7 +85,7 @@ export default function SceneShowcase() {
               </div>
               <div className="px-2 py-1.5 text-left">
                 <p className="truncate font-fredoka text-xs font-bold text-foreground">
-                  {s.make} {s.model}
+                  <VehicleTitle make={s.make} model={s.model} />
                 </p>
                 <button
                   type="button"

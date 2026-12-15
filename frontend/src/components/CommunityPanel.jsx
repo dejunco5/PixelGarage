@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   TrendingUp, Shapes, Trophy, Zap, Gauge, Gem, MapPin,
-  Route as RouteIcon, Users, Layers, Compass, Award, Flame, Sticker, Palette, Heart, Target, PartyPopper, Sparkles, CalendarHeart, Calendar,
+  Route as RouteIcon, Users, Layers, Compass, Award, Flame, Sticker, Palette, Heart, Target, PartyPopper, Sparkles, CalendarHeart,
 } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
 import RoutePreview from "@/components/RoutePreview";
@@ -11,9 +11,8 @@ import CommunityActivity from "@/components/CommunityActivity";
 import SceneShowcase from "@/components/SceneShowcase";
 import TopEventsRow from "@/components/TopEventsRow";
 import { DISCOVER_SECTIONS_CLASS, DiscoverSection, DiscoverGroup, DiscoverChip, DiscoverJumpBar, LeaderboardRow } from "@/components/DiscoverBlocks";
-import { CompactCard, CardDetail, COMPACT_ROW_CLASS, COMPACT_ROW_ITEM, InfoPill } from "@/components/InfoBlocks";
+import { CompactCard, VehicleTitle, COMPACT_ROW_CLASS, COMPACT_ROW_ITEM, InfoPill } from "@/components/InfoBlocks";
 import { useEventDrawer } from "@/context/EventDrawerContext";
-import { eventDateBadge } from "@/lib/eventUtils";
 
 import { CompactThumb } from "@/components/SimilarVehicles";
 import { SkeletonStatGrid, SkeletonRows } from "@/components/Skeleton";
@@ -455,10 +454,9 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
               <div className={`${COMPACT_ROW_CLASS} stagger-children`}>
                 {rarest.map((r) => (
                   <CompactCard key={r.id} testid={`rarest-${r.id}`} onClick={() => openVehicle(r.id)} {...prefetch.bind(r.id)}
-                    className={COMPACT_ROW_ITEM} title={r.model}
+                    className={COMPACT_ROW_ITEM} title={<VehicleTitle make={r.make} model={r.model} />}
                     aria-label={`${r.make} ${r.model}${r.rarity?.reason ? ` — ${r.rarity.reason}` : ""}`}
                     thumb={<CompactThumb src={r.sprite_image || r.original_image} alt={`${r.make} ${r.model}`} contain />}>
-                    <span className="block truncate font-nunito text-[11px] text-muted-foreground">{r.make}</span>
                     {r.rarity && <span className="block"><RarityBadge rarity={r.rarity} size="sm" /></span>}
                   </CompactCard>
                 ))}
@@ -469,16 +467,16 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
             <DiscoverGroup icon={Heart} title="Most loved" testid="top-hearts" groupRef={lovedRef} flash={flash === "loved"}>
               <div className={`${COMPACT_ROW_CLASS} stagger-children`}>
                 {topHearts.map((t) => (
-                  <CompactCard key={`${t.kind}-${t.id}`} testid={`top-heart-${t.id}`} className={COMPACT_ROW_ITEM} title={t.label}
+                  <CompactCard key={`${t.kind}-${t.id}`} testid={`top-heart-${t.id}`} className={COMPACT_ROW_ITEM}
+                    title={t.kind === "vehicle" && (t.make || t.model)
+                      ? <VehicleTitle make={t.make} model={t.model} /> : t.label}
+                    aria-label={t.kind === "vehicle" ? [t.make, t.model].filter(Boolean).join(" ") || t.label : t.label}
                     onClick={() => (t.kind === "route" ? openRoute(t.id, { from: "/feed?view=discover" })
                       : t.kind === "event" ? openEvent(t.id, { from: "/feed?view=discover" }) : openVehicle(t.id))}
                     {...(t.kind === "vehicle" ? prefetch.bind(t.id) : {})}
                     thumb={t.kind === "route" ? <RoutePreview path={t.path} className="h-full w-full" />
                       : t.kind === "event" ? <EventThumb cover={t.cover_image} />
                       : <CompactThumb src={t.sprite_image || t.original_image} alt={t.label} contain />}>
-                    {t.kind === "event" && (
-                      <CardDetail icon={Calendar}><span className="text-secondary">{eventDateBadge(t.start_at, t.event_tz)}</span></CardDetail>
-                    )}
                     <span className="block"><InfoPill size="sm" tone="primary" icon={Heart}>{t.hearts}</InfoPill></span>
                   </CompactCard>
                 ))}

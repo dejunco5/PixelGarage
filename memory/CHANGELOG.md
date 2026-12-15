@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-15 — Shared two-tone vehicle title
+- New shared `VehicleTitle` in InfoBlocks (make in the normal colour, model in the primary accent; inline, so the Fredoka header font comes from `CardTitle` / `CompactCard`). It is now used on every vehicle card:
+  - Garage (`Gallery`) and Community (`FeedCard`) cards.
+  - Discover › Hall of fame: Most loved, and Rarest finds (now make + model as the title; the separate make line is removed).
+  - Discover › Most discussed vehicle tiles. `/community/activity` vehicle items gained additive `make` / `model` fields.
+  - Scenes of the Week and the Scenes gallery.
+  - Encyclopedia list cards, Similar vehicles cards and "Spotted in the community" cards.
+  - The public profile's owned-vehicle tiles (caption changed from muted VT323 caps to the Fredoka two-tone title).
+- Route and event tiles keep a single-colour Fredoka title. Encyclopedia version rows show the trim, not make/model, so they are unchanged. Discover stat boxes don't link to a vehicle, so they are unchanged.
+
+## 2026-12-15 — Most loved tile titles
+- In Discover › Hall of fame › Most loved, vehicle tiles are now titled with make + model, with the model in the primary accent ("Ford **Bronco**"), like other vehicle cards. `/community/top-hearts` vehicle items gained additive `make` / `model` fields.
+- Route and event tiles already used the same Fredoka `CardTitle`. The Rarest finds row is unchanged (model as title, make below).
+
 ## 2026-12-15 — Small batch 7: Discover
 - **By the numbers › Vehicles:** the "Vehicle types across the community" label and its type chips are removed (approved).
   - A new **Rarest Type** stat box (`stat-rarest-type`) replaces them, e.g. "Motorcycle · only 1 spotted": fewest spotted, ties A–Z, hidden with fewer than 2 types.
@@ -7,7 +21,7 @@
 - **Hall of fame › Most loved:** public events now rank in with vehicles and routes by hearts.
   - Backend: `/community/top-hearts?events=true`. It includes active, non-private, non-unlisted, non-locked events with hearts only, and has its own cache key.
   - Without the flag the list is unchanged (vehicles + routes), so Most Loved spotlight notifications, crowns, standings and spotlight flags behave as before.
-  - Event tiles use `CompactCard`: cover or the striped placeholder, title, date and hearts. They open the event info page, and `?panel=loved` / `?focusTile=` work for them.
+  - Event tiles use `CompactCard`: cover or the striped placeholder, title and hearts. The date was removed in a follow-up (approved); Top upcoming events tiles and event cards still show it. They open the event info page, and `?panel=loved` / `?focusTile=` work for them.
 - **Tests and checks:** new `tests/test_top_hearts_events.py`. `p15_checks.py` now checks the Rarest Type box instead of the type chips.
 
 ## 2026-12-15 — Small batch 6 follow-ups
