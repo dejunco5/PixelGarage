@@ -184,21 +184,23 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
       {/* 3 Main actions */}
       <InfoActions>
         <button data-testid="event-detail-interested" onClick={toggleInterested} disabled={busy}
-          className={`btn-toggle-cozy gap-2 px-4 py-2 text-sm disabled:opacity-60${ev.is_interested ? " is-on" : ""}`}>
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Star className={`h-4 w-4 ${ev.is_interested ? "fill-current" : ""}`} />}
+          aria-pressed={Boolean(ev.is_interested)} className={INFO_ACTION_CLASS}>
+          {busy ? <Loader2 className="h-4 w-4 animate-spin text-primary" /> : <Star className={`h-4 w-4 text-primary ${ev.is_interested ? "fill-current" : ""}`} />}
           {ev.is_interested ? "Interested" : "I'm interested"}
         </button>
         <button data-testid="event-detail-calendar" onClick={addToCalendar} className={INFO_ACTION_CLASS}><CalendarPlus className="h-4 w-4 text-primary" /> Add to calendar</button>
-        <ShareMenu
-          testid="event-detail-share"
-          menuTestid="event-share-menu"
-          label="Share"
-          url={`${window.location.origin}/events/${ev.id}`}
-          title={ev.title}
-          text={`Check out "${ev.title}" on Art Garage`}
-          className={INFO_ACTION_CLASS}
-        />
         <ViewOnMapButton testid="event-detail-view-map" onClick={() => go(`/map?lat=${ev.location?.lat}&lng=${ev.location?.lng}&eid=${ev.id}`)} />
+        {ev.is_mine && (
+          <ShareMenu
+            testid="event-detail-share"
+            menuTestid="event-share-menu"
+            label="Share"
+            url={`${window.location.origin}/events/${ev.id}`}
+            title={ev.title}
+            text={`Check out "${ev.title}" on Art Garage`}
+            className={INFO_ACTION_CLASS}
+          />
+        )}
       </InfoActions>
 
       <SignUpNudge

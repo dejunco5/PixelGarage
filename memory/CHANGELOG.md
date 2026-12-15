@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-15 — Preview test-residue cleanup + e1_tests teardown hardening
+- `scripts/purge_tscheck_users.py` deleted 23 leftover users (`^tscheck-(member|admin|p11-plain)-.*@example\.com$`) through the Admin delete-member path. They owned 0 vehicles, 0 routes and 0 events. It also removed the 3 security_events / login_attempts rows for a `tscheck-<hex>` email. 0 tscheck users are left.
+- `backend/e1_tests/conftest.py`:
+  - The session member/admin are now created inside the session fixture, not at import.
+  - Cleanup runs in `finally` and again at exit (atexit backstop).
+  - Teardown also removes the session users' reactions, event interest, security events and login attempts.
+
+## 2026-12-15 — Info actions: Interested button style, creator-only Share
+- The event "Interested" button now uses the same button as Add to calendar / View on map (`INFO_ACTION_CLASS`). Interested is shown by a filled star and the "Interested" label (`aria-pressed`). The event card's Interested chip now uses `btn-pill-cozy` with the same star cue instead of the orange toggle fill.
+- Share on route and event info shows only to the creator, as the last main action (vehicles already worked this way). Shared links are unchanged. The route sign-up nudge copy was adjusted to match. PRD has a new standing rule.
+
 ## 2026-12-15 — Fix: deleted "Driven in" vehicle shows "not available" straight away
 - `GET /api/routes/:id` sets `vehicle_unavailable` when the linked vehicle no longer exists (the make/model snapshot is kept), so the route opens with the "Vehicle not available" card instead of switching after a tap. Test: `tests/test_phase11_info_links.py`.
 - PRD: new standing rule for verification (light checks by default).

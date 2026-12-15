@@ -131,6 +131,11 @@ It has since grown into the multi-style collecting and community app described b
 - Full backend suite + e2e: only at the end of bigger rounds.
 - Content inventories: only when page structure changes.
 
+**Share is creator-only (standing rule, owner 2026-12-15)**
+- The Share action on vehicle, route and event info pages shows only to the item's creator. It is hidden for other members, for admins who aren't the creator, and for signed-out visitors.
+- Shared links and share pages keep working for everyone.
+- In a main-actions row, Share goes last. The exception is the vehicle's artwork/photo share buttons under the image, which stay where they are.
+
 **Button style (standing rule, owner 2026-12-12/13)**
 - Every new or changed button uses the standard classes in `frontend/src/index.css` — no one-off button styling unless the owner explicitly approves it.
 - Main/structural actions: `btn-primary-cozy` (filled, the main choice) or `btn-ghost-cozy` (secondary, e.g. Cancel/Back/Regenerate), sized like siblings (typically `flex items-center gap-2 px-4 py-2 text-sm`). Buttons in a row share tier and size.

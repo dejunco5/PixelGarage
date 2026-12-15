@@ -305,23 +305,23 @@ ${trkpts}
         >
           <Download className="h-4 w-4 text-primary" /> GPX
         </button>
-        <ShareMenu
-          testid="route-share-btn"
-          menuTestid="route-share-menu"
-          label="Share"
-          url={`${window.location.origin}/routes/${id}`}
-          title={route?.name}
-          text={`Check out my "${route?.name}" route on Art Garage`}
-          disabled={isGuest}
-          tooltip={isGuest ? "Available after signing up" : undefined}
-          className={INFO_ACTION_CLASS}
-        />
+        {isOwner && (
+          <ShareMenu
+            testid="route-share-btn"
+            menuTestid="route-share-menu"
+            label="Share"
+            url={`${window.location.origin}/routes/${id}`}
+            title={route?.name}
+            text={`Check out my "${route?.name}" route on Art Garage`}
+            className={INFO_ACTION_CLASS}
+          />
+        )}
       </InfoActions>
 
       <SignUpNudge
         testid="route-detail-nudge"
         className="mt-5"
-        message="Turn-by-turn navigation, GPX export and sharing are unlocked with a free account — plus you can record your own routes."
+        message="Turn-by-turn navigation and GPX export are unlocked with a free account — plus you can record and share your own routes."
       />
 
       {/* 4 Content sections */}

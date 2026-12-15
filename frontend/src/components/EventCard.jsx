@@ -108,9 +108,10 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
             data-testid={`event-interested-${event.id}`}
             onClick={(e) => { e.stopPropagation(); if (!busy) onToggleInterested(event); }}
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); onToggleInterested(event); } }}
-            className={`btn-toggle-cozy gap-1.5 px-3 py-1.5 text-xs${event.is_interested ? " is-on" : ""}`}
+            aria-pressed={Boolean(event.is_interested)}
+            className="btn-pill-cozy gap-1.5 px-3 py-1.5 text-xs"
           >
-            <Star className={`h-3.5 w-3.5 ${event.is_interested ? "fill-current" : ""}`} />
+            <Star className={`h-3.5 w-3.5 text-primary ${event.is_interested ? "fill-current" : ""}`} />
             {event.is_interested ? "Interested" : "Interested?"}
           </span>
           </span>

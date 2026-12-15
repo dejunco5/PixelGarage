@@ -1,3 +1,4 @@
+import atexit
 import datetime
 import os
 import uuid
@@ -30,12 +31,10 @@ def now():
 
 def _seed_user(uid, email, admin=False):
     _track("users", "user_id", uid)
+    _track("users", "email", email)
     mdb.users.insert_one({"user_id": uid, "email": email, "name": "tscheck user", "auth_provider": "email",
         "password_hash": bcrypt.hashpw(PW.encode(), bcrypt.gensalt()).decode(), "email_verified": True,
         "earned_badges": [], "onboarded": True, "created_at": now(), **({"is_admin": True} if admin else {})})
-
-_seed_user(MEMBER, MEMBER_EMAIL)
-_seed_user(ADMIN, ADMIN_EMAIL, admin=True)
 
 def login(email):
     r = httpx.post(f"{API}/auth/login", json={"email": email, "password": PW})
@@ -64,9 +63,8 @@ def member(): return login(MEMBER_EMAIL)
 @pytest.fixture(scope="session")
 def admin(): return login(ADMIN_EMAIL)
 
-@pytest.fixture(scope="session", autouse=True)
-def _cleanup_tscheck_data():
-    yield
+def _cleanup():
+    """Delete everything this session created. Idempotent; also runs at exit as a backstop."""
     for (col, field), values in _CREATED.items():
         mdb[col].delete_many({field: {"$in": list(values)}})
     # Rows the app created for this session's own users (sessions, their records, alerts, comments).
@@ -75,6 +73,25 @@ def _cleanup_tscheck_data():
         mdb[col].delete_many({"user_id": {"$in": uids}})
     mdb.events.delete_many({"creator_id": {"$in": uids}})
     mdb.content_reports.delete_many({"reporter_id": {"$in": uids}})
+    for col in ("reactions", "event_interest"):
+        mdb[col].delete_many({"user_id": {"$in": uids}})
+    emails = list(_CREATED.get(("users", "email"), ()))
+    for col in ("security_events", "login_attempts"):
+        mdb[col].delete_many({"email": {"$in": emails}})
+
+
+atexit.register(_cleanup)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _cleanup_tscheck_data():
+    # The session's member/admin exist only while tests run (never left behind by collection-only runs).
+    _seed_user(MEMBER, MEMBER_EMAIL)
+    _seed_user(ADMIN, ADMIN_EMAIL, admin=True)
+    try:
+        yield
+    finally:
+        _cleanup()
 
 def make_vehicle(slug, owner):
     vid = _track("car_records", "id", f"tscheck-{slug}-{uuid.uuid4().hex[:8]}")
