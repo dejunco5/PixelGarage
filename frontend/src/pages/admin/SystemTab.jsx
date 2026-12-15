@@ -4,6 +4,7 @@ import { Server, Database, Mail, Activity, AlertTriangle, RefreshCw, Loader2, Sh
 import api from "@/lib/api";
 import { Badge } from "./shared";
 import KeyGenerator from "./KeyGenerator";
+import { UsageWarnings, UsageLimitsCard } from "./UsageLimits";
 
 const CAT_DOT = ["bg-primary", "bg-sky-500", "bg-emerald-500", "bg-amber-500", "bg-violet-500", "bg-rose-500", "bg-teal-500", "bg-orange-500"];
 
@@ -30,6 +31,7 @@ export default function SystemTab() {
   const [busyRetry, setBusyRetry] = useState(null);
   const [scanUsage, setScanUsage] = useState(null);
   const [storage, setStorage] = useState(null);
+  const [usage, setUsage] = useState(null);
   const [integrations, setIntegrations] = useState(null);
   const [intLoading, setIntLoading] = useState(false);
   const filterRef = useRef("");
@@ -52,6 +54,10 @@ export default function SystemTab() {
     try {
       const { data } = await api.get("/admin/storage");
       setStorage(data);
+    } catch { /* non-critical panel */ }
+    try {
+      const { data } = await api.get("/admin/usage-limits");
+      setUsage(data);
     } catch { /* non-critical panel */ }
   }, []);
 
@@ -130,6 +136,7 @@ export default function SystemTab() {
                   </div>
                 </div>
               )}
+              <UsageWarnings warnings={usage?.warnings} />
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div data-testid="admin-health-redis" className="rounded-xl border-2 border-border bg-card p-4">
                   <div className="mb-1 flex items-center gap-2 text-muted-foreground"><Server className="h-4 w-4" /><span className="font-fredoka text-sm font-semibold">Redis</span></div>
@@ -256,6 +263,8 @@ export default function SystemTab() {
                   )}
                 </div>
               )}
+
+              {usage && <UsageLimitsCard data={usage} />}
 
               <div data-testid="admin-integrations" className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">

@@ -155,6 +155,22 @@ async def admin_storage(_: dict = Depends(require_admin)):
     }
 
 
+@router.get("/admin/usage-limits")
+async def admin_usage_limits(_: dict = Depends(require_admin)):
+    """Provider usage vs limits (from passively captured headers) + DB/object-storage gauges, with active warnings."""
+    from services.usage_limits import usage_status, refresh_openai_usage, ENV
+    if ENV == "preview":  # production refreshes hourly in the background
+        try:
+            await refresh_openai_usage()
+        except Exception:
+            pass
+    try:
+        storage = await admin_storage(_)
+    except Exception:
+        storage = None
+    return await usage_status(storage)
+
+
 @router.get("/admin/dependencies")
 async def admin_dependencies(refresh: bool = False, _: dict = Depends(require_admin)):
     """Backend (PyPI) + frontend (npm) dependency versions with an update-needed

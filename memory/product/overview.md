@@ -28,6 +28,9 @@ Car spotters photograph vehicles, collect AI artwork of them and share them with
 | F-13 | Spotlight preloading on hover / focus / touch-down | Member, Visitor | 5 |
 | F-14 | Cookie banner never covers buttons before consent | Visitor | 6 |
 | F-15 | Old synchronous scan tests moved to the background-job flow | Owner | 6 |
+| F-16 | Usage-limit warnings (OpenAI, Resend, DB, object storage) in Admin → System | Owner/Admin | 7 |
+| F-17 | Spotting streak counter + both streaks in the Home hero + shared reminder | Member | 8 |
+| F-18 | Combined Monday "Weekly health update" email (health + add-ons) | Owner | 9 |
 
 ## Phases
 - Phase 1 → fix the three open review items → F-1, F-2, F-3. [requirement](phase1/requirement.md) · [journeys](phase1/journeys.md)
@@ -36,6 +39,9 @@ Car spotters photograph vehicles, collect AI artwork of them and share them with
 - Phase 4 → keyboard/screen-reader, speed & rare cases, housekeeping → F-8, F-9, F-10. [requirement](phase4/requirement.md) · [journeys](phase4/journeys.md)
 - Phase 5 → two bug fixes, fill skipped tests, spotlight preloading → F-11, F-12, F-13. [requirement](phase5/requirement.md) · [journeys](phase5/journeys.md)
 - Phase 6 → cookie banner overlap, scan test refresh → F-14, F-15. [requirement](phase6/requirement.md) · [journeys](phase6/journeys.md)
+- Phase 7 → usage-limit warnings → F-16. [requirement](phase7/requirement.md) · [journeys](phase7/journeys.md)
+- Phase 8 → spotting streak + hero streaks → F-17. [requirement](phase8/requirement.md) · [journeys](phase8/journeys.md)
+- Phase 9 → combined weekly health update email → F-18. [requirement](phase9/requirement.md) · [journeys](phase9/journeys.md)
 
 ## UI/UX Rules
 - Follow PRD standing rules (button style classes, edge-case policy: skip rare edge cases unless a real security risk, no new features beyond the ask).

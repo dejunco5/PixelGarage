@@ -1,0 +1,19 @@
+{
+  "iteration": 7,
+  "phase": "7",
+  "passed": 5,
+  "failed": 0,
+  "bugs": [],
+  "action_items": [
+    {"type": "note", "severity": "low", "detail": "Browser checks run via preview URL (APP_URL): localhost:3000 frontend calls the preview backend and is CORS-blocked from localhost origin. integrations-health was aborted in every page load; no real OpenAI/Resend calls made."},
+    {"type": "note", "severity": "low", "detail": "Planted readings carried an explicit limit (Resend 820/1000) since RESEND_MONTHLY_LIMIT is unset in preview. All planted usage_readings/usage_events (tscheck flag) were removed afterwards; both collections are empty again."}
+  ],
+  "retest_needed": false,
+  "checks": [
+    {"criterion": "JRN-66/67/68/70/71: API access control + warning logic (yellow 85%/82%, red >=95% + 429 with hint, short window ignored, auto-clear)", "name": "backend/e1_tests/test_tscheck_p7_usage_limits.py", "lane": "backend", "status": "passed", "evidence": "4 passed: GET /api/admin/usage-limits 401 signed out, 403 member, 200 admin with rows openai/resend/database/object_storage; warnings levels asserted on planted readings"},
+    {"criterion": "JRN-65/66/68/69: card lists providers; yellow warnings; short window listed not alerted", "name": "usage-limits-yellow-warnings", "lane": "browser", "status": "passed", "evidence": "4 usage rows visible; openai banner data-level=warning 'Approaching limit — OpenAI moderation · 85% used (tokens) · resets ...'; resend 82%; requests row 'short window (not alerted) 99 of 100 used'. Note: a 30s planted window showed 0% after its reset passed (correct behavior)."},
+    {"criterion": "JRN-67: red warning on 429 in last hour", "name": "usage-limits-red-429", "lane": "browser", "status": "passed", "evidence": "usage-warning-openai data-level=critical, 'Limit reached', contains 429 reason, hint text present"},
+    {"criterion": "JRN-70: auto-clear", "name": "usage-limits-auto-clear", "lane": "browser", "status": "passed", "evidence": "After reading set to 10% and event removed: tokens meter 10%, no openai/resend warning banners"},
+    {"criterion": "JRN-72: Admin → System regression, desktop + 390px", "name": "p7-admin-system-regression", "lane": "browser", "status": "passed", "evidence": "system panel, storage card, integrations, ops events, scan usage, outbox list, usage card visible; scrollWidth<=innerWidth at 1280 and 390"}
+  ]
+}

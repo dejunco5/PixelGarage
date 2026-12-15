@@ -34,8 +34,10 @@ def _db():
 
 # --- weekly dependency report ------------------------------------------------
 
-def test_weekly_report_claims_once_per_week():
+def test_weekly_report_claims_once_per_week(monkeypatch):
     from services import dependency_report as dr
+    import core.config
+    monkeypatch.setattr(core.config, "IS_LOCAL_DEV", False)  # automatic send is production-only
 
     async def run():
         db = _db()
@@ -47,7 +49,7 @@ def test_weekly_report_claims_once_per_week():
             assert r2.get("sent") is False and r2.get("reason") == "already_sent_this_week", \
                 f"same-week second call must dedupe: {r2}"
         finally:
-            await db.email_outbox.delete_many({"subject": {"$regex": "dependency report"}})
+            await db.email_outbox.delete_many({"subject": {"$regex": "weekly health"}})
             await db.dep_report_state.delete_one({"_id": "weekly"})
 
     asyncio.run(run())
@@ -66,7 +68,7 @@ def test_weekly_report_force_bypasses_guard():
             state = await db.dep_report_state.find_one({"_id": "weekly"})
             assert state is None, f"force send must not claim the week: {state}"
         finally:
-            await db.email_outbox.delete_many({"subject": {"$regex": "dependency report"}})
+            await db.email_outbox.delete_many({"subject": {"$regex": "weekly health"}})
             await db.dep_report_state.delete_one({"_id": "weekly"})
 
     asyncio.run(run())

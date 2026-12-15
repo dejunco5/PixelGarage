@@ -340,6 +340,24 @@ def _longest_streak(dates):
     return best
 
 
+def _local_collect_dates(records, zone):
+    """Local calendar days with at least one collected, identified vehicle (the streak_3/7/30 rule)."""
+    return {d.date() for d in (_to_local(_parse_dt(r.get("created_at")), zone) for r in _known_records(records)) if d}
+
+
+def spotting_streak(records, tz=None, now=None):
+    """{current, best, today_done} over collected records (caller passes collected != False only).
+    current = run ending today or yesterday (local day); best = the same longest run the badges use."""
+    zone = _resolve_zone(tz)
+    days = _local_collect_dates(records, zone)
+    today = (now or datetime.now(timezone.utc)).astimezone(zone).date()
+    start = today if today in days else today.fromordinal(today.toordinal() - 1)
+    current = 0
+    while start.fromordinal(start.toordinal() - current) in days:
+        current += 1
+    return {"current": current, "best": _longest_streak(days), "today_done": today in days}
+
+
 def _known_records(records):
     return [
         r for r in records
@@ -525,7 +543,7 @@ def _time_badges(known, zone=timezone.utc):
             earned.add("holiday_spirit")
         if d.month == 1:
             earned.add("new_year_rides")
-    streak = _longest_streak([d.date() for d in dts])
+    streak = _longest_streak(_local_collect_dates(known, zone))
     for threshold, bid in ((3, "streak_3"), (7, "streak_7"), (30, "streak_30")):
         if streak >= threshold:
             earned.add(bid)
@@ -830,7 +848,7 @@ _PROGRESS_SPECS = {
 }
 
 
-def _badge_metrics(records, routes, quests_completed, events_created, checkins, rarities, quest_streak_best=0, photo_meets=0, comments=0, comment_hearts=0):
+def _badge_metrics(records, routes, quests_completed, events_created, checkins, rarities, quest_streak_best=0, photo_meets=0, comments=0, comment_hearts=0, tz=None):
     known = _known_records(records)
     known_real = _real_records(known)
     located = [r for r in known if r.get("lat") is not None and r.get("lng") is not None]
@@ -841,7 +859,6 @@ def _badge_metrics(records, routes, quests_completed, events_created, checkins, 
     all_traits = set()
     for r in known:
         all_traits.update([t for t in (r.get("traits") or []) if t])
-    dts = [d for d in (_parse_dt(r.get("created_at")) for r in known) if d]
     routes = routes or []
     return {
         "scans": len(known),
@@ -865,7 +882,7 @@ def _badge_metrics(records, routes, quests_completed, events_created, checkins, 
             and _style_group(_norm(r.get("art_style")) or "pixel_art") in _ART_STYLE_IDS
         }),
         "owned": sum(1 for r in known if r.get("owned")),
-        "streak": _longest_streak([d.date() for d in dts]) if dts else 0,
+        "streak": _longest_streak(_local_collect_dates(records, _resolve_zone(tz))),
         "routes": len(routes),
         "distance": int(sum((r.get("distance_km") or 0) for r in routes)),
         "quests": int(quests_completed or 0),
@@ -881,9 +898,9 @@ def _badge_metrics(records, routes, quests_completed, events_created, checkins, 
     }
 
 
-def badge_progress(records, routes, quests_completed, events_created, checkins, rarities, quest_streak_best=0, photo_meets=0, comments=0, comment_hearts=0):
+def badge_progress(records, routes, quests_completed, events_created, checkins, rarities, quest_streak_best=0, photo_meets=0, comments=0, comment_hearts=0, tz=None):
     """Return {badge_id: {current, target}} for count-based badges."""
-    m = _badge_metrics(records, routes, quests_completed, events_created, checkins, rarities, quest_streak_best, photo_meets, comments, comment_hearts)
+    m = _badge_metrics(records, routes, quests_completed, events_created, checkins, rarities, quest_streak_best, photo_meets, comments, comment_hearts, tz)
     out = {}
     for bid, (metric, target) in _PROGRESS_SPECS.items():
         out[bid] = {"current": int(m.get(metric, 0)), "target": target}

@@ -17,7 +17,7 @@ import { formatDistance } from "@/lib/routeUtils";
 import { caughtTypeCount, VEHICLE_TYPE_COUNT } from "@/lib/vehicleTypes";
 import { SHARE_BTN } from "@/lib/shareButton";
 
-function StatTile({ icon: Icon, label, value, onClick, testid, badgeCount = 0, hero = false }) {
+function StatTile({ icon: Icon, label, value, sub, onClick, testid, badgeCount = 0, hero = false }) {
   const Wrapper = onClick ? "button" : "div";
   return (
     <Wrapper
@@ -45,6 +45,7 @@ function StatTile({ icon: Icon, label, value, onClick, testid, badgeCount = 0, h
         {label}
         {onClick && <span className="text-primary">›</span>}
       </span>
+      {sub && <span data-testid={testid ? `${testid}-sub` : undefined} className="font-nunito text-xs text-muted-foreground">{sub}</span>}
     </Wrapper>
   );
 }
@@ -245,8 +246,9 @@ export default function ProfilePage() {
           onClick={() => navigate("/garage?tab=types")}
         />
         <StatTile testid="distance-tile" icon={Gauge} label="Distance Driven" value={formatDistance(stats.distance_km || 0)} />
+        <StatTile testid="spotting-streak-tile" icon={ScanLine} label="Spotting Streak" value={`${stats.spotting_streak ?? 0}d`} sub={`Best ${stats.spotting_streak_best ?? 0}d · collect a vehicle each day`} />
+        <StatTile testid="quest-streak-tile" icon={Flame} label="Quest Streak" value={`${stats.quest_streak ?? 0}d`} sub={`Best ${stats.quest_streak_best ?? 0}d · finish both daily quests`} />
         <StatTile testid="quests-done-tile" icon={Target} label="Quests Done" value={stats.quests_completed ?? 0} />
-        <StatTile testid="quest-streak-tile" icon={Flame} label="Quest Streak" value={`${stats.quest_streak ?? 0}d`} />
       </div>
 
       {!authUser?.is_guest && authUser?.user_id && (

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Sparkles, TrendingUp, Flame } from "lucide-react";
+import { Sparkles, TrendingUp } from "lucide-react";
+import HeroStreaks from "@/components/HeroStreaks";
 import { useTheme } from "@/context/ThemeContext";
 import { useSettings } from "@/context/SettingsContext";
 import { useAuth } from "@/context/AuthContext";
@@ -28,7 +29,11 @@ export default function HomeBanner({ firstName }) {
     }
     api
       .get("/profile")
-      .then(({ data }) => setProgress({ level: data.level?.level, title: data.level?.title, streak: data.stats?.quest_streak || 0 }))
+      .then(({ data }) => setProgress({
+        level: data.level?.level, title: data.level?.title,
+        quest: data.stats?.quest_streak || 0, questBest: data.stats?.quest_streak_best || 0,
+        spotting: data.stats?.spotting_streak || 0, spottingBest: data.stats?.spotting_streak_best || 0,
+      }))
       .catch(() => setProgress(null));
   }, [user]);
 
@@ -76,7 +81,7 @@ export default function HomeBanner({ firstName }) {
         revving ? "banner-rev" : ""
       }`}
     >
-      {/* Progress strip: level + streak at a glance */}
+      {/* Progress strip: level at a glance */}
       {progress && (
         <div data-testid="home-stats-strip" className="absolute right-4 top-4 z-40 flex items-center gap-2">
           <span
@@ -86,14 +91,6 @@ export default function HomeBanner({ firstName }) {
           >
             <TrendingUp className="h-3.5 w-3.5 text-primary" /> Lv {progress.level}
           </span>
-          {progress.streak > 0 && (
-            <span
-              data-testid="home-stat-streak"
-              className="flex items-center gap-1.5 rounded-full border-2 border-border bg-card/80 px-2.5 py-1 font-fredoka text-xs font-bold text-foreground backdrop-blur-sm"
-            >
-              <Flame className="h-3.5 w-3.5 text-primary" /> {progress.streak}
-            </span>
-          )}
         </div>
       )}
 
@@ -110,6 +107,10 @@ export default function HomeBanner({ firstName }) {
             ? "Turn any car, bike, plane or boat into collectible artwork — then map your drives and build a garage worth showing off."
             : greeting.subtitle}
         </p>
+        {progress && (
+          <HeroStreaks spotting={progress.spotting} spottingBest={progress.spottingBest}
+            quest={progress.quest} questBest={progress.questBest} />
+        )}
         {isGuest && (
           <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
             <button

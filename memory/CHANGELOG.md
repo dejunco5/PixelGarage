@@ -1,5 +1,35 @@
 # Changelog
 
+## 2026-12-15 — Phase 9: combined Monday "Weekly health update" email
+- The Monday 09:00 UTC admin email is now one "Weekly health update": Service health first (Database, Object storage, Cache (Redis), Email (Resend), Content checks (OpenAI moderation) — "Healthy all week" or "N outages, total downtime Xh Ym" over the past 7 days from `ops_events` DOWN → recovered pairs, clipped to the window; an unrecovered DOWN shows "Down now (since …)" at the top), then usage limits & space (Phase 7/7b readings incl. OpenAI month-to-date, DB/object storage %), then the unchanged add-ons (dependency) report.
+- Subject states the result: "Art Garage weekly health: all healthy" / "… N issues" (N = services with an outage + active usage warnings; "· N vulnerable add-on(s)" appended when any).
+- Automatic send is production-only (preview returns `preview_no_auto_send`); the once-per-ISO-week claim in `dep_report_state` is unchanged. The admin "Email report" action (Admin → Dependencies, `POST /api/admin/dependencies/send-report`) sends the combined email to ADMIN_INBOX from any environment. The OpenAI reading is only refreshed if the stored one is > 1 h old.
+- OpenAI row now uses `OPENAI_MODERATION_MONTHLY_BUDGET` at display time (no new usage read needed when the budget changes): currently 55.6 % → green.
+- First real send from preview (2026-12-15 00:55 UTC, delivered): "Art Garage weekly health: 3 issues" (Object storage 1 outage 1h 16m, Redis 1 outage 1h 22m, OpenAI moderation 1 outage 17m — preview's own heartbeat events).
+- Tests: `tests/test_weekly_health_email.py` (12, seeded ops_events + mocked email/report): Q-19 counts/durations incl. repeat DOWN alerts and window clipping, Down-now ordering, subject, combined layout, Q-20 one per ISO week, preview no auto-send, member 403. Existing weekly-claim test now runs in production mode.
+
+## 2026-12-15 — Phase 7b: OpenAI early warnings via the Admin usage API
+- New `OPENAI_ADMIN_KEY` (read usage only): month-to-date moderation tokens/requests from `GET /v1/organization/usage/moderations` (1-day buckets, paginated). Production reads hourly in the background; preview reads when Admin → System loads, at most once per hour (cache shared via the stored check time). Never used for anything else; moderation itself is never called to test.
+- OpenAI row: month tokens vs `OPENAI_MODERATION_MONTHLY_BUDGET` (default 100000), same 80 / 95 % rules, reset = 1st of next month; shows requests and today vs the 7-day average. Yellow "Unusual spike" when today > 5× the previous 7 days' average and ≥ 2,000 tokens. Missing/401 key → "Admin key missing/invalid", 429-only behaviour.
+- Resend % now live via `RESEND_MONTHLY_LIMIT` (owner set 50000, Pro; no daily limit).
+- First real read (preview, 2026-12-15 00:46 UTC): **1,112,515 tokens / 8,950 requests month-to-date** (~140k tokens/day over the last 7 days) — 1,112 % of the default 100k budget, so the row is red until `OPENAI_MODERATION_MONTHLY_BUDGET` is set to a real figure.
+- Tests (mocked HTTP only): +7 in `tests/test_usage_limits.py` — pagination + admin-key header, month start / 7-day look-back, missing/invalid key, month thresholds, spike, 1-h cache, preview never starts the poller. Test runner blanks `OPENAI_ADMIN_KEY` and the limit envs.
+
+## 2026-12-15 — Phase 8: spotting streak + both streaks in the Home hero
+- New spotting streak: local days in a row (ending today or yesterday) with at least one collected vehicle; photo-only scans don't count. Best = the longest run, computed by the same code as the 3/7/30-day badges (`badges.spotting_streak` / `_local_collect_dates`), so counter and badges can't disagree. Badge progress for those badges now also uses the member's time zone (was UTC).
+- Home hero: "Spotting streak" and "Quest streak" chips side by side ("Start a streak" at 0); tap/focus shows the best run and what counts. The old unlabeled flame pill is gone.
+- Profile: Spotting Streak tile next to Quest Streak, each with its best run. Quest streak now reads 0 once it has lapsed (stored count is kept for the next completion).
+- Streak-risk banner → one shared "Keep your streaks alive" reminder listing the streaks at risk (Scan / Route actions kept). The daily notification is replaced, not added to: at most one per day, covering both.
+- `/api/quests/today` adds `spotting_streak`, `quest_streak_current`, `at_risk`; `/api/profile` stats add `spotting_streak`, `spotting_streak_best`, `spotting_today_done`, `quest_streak_best`. Streaks are computed on read, so deleting a vehicle recomputes immediately. No new badges, no XP changes.
+- Tests: `backend/tests/test_spotting_streak.py` (13) — current/best, photo-only exclusion, UTC-8 23:30 edge, deletion recompute, Q-17 consistency over 450 seeded histories, Q-18 one notification/day; streak-risk copy tests updated.
+
+## 2026-12-15 — Phase 7: usage-limit warnings (Admin → System)
+- New "Usage limits" card (OpenAI moderation, Resend email, Database storage, Object storage: % used, reset time, last updated; "No data yet" until a reading arrives) and yellow "Approaching limit" / red "Limit reached" banners under the critical ops banner. Red includes a one-line fix hint.
+- Readings come only from responses we already get (OpenAI moderation + 5-min health probe rate-limit headers, Resend send quota headers) — no extra calls. 429s are recorded (provider, type, time). Only windows resetting in ≥ 1 h warn (per-minute limits recover by themselves); yellow ≥ 80 %, red ≥ 95 % or a 429 in the last hour; warnings clear by themselves. Storage rows reuse the existing gauges (80/90).
+- Stored per environment (preview and production share keys), kept 30 days. Admin-only endpoint `GET /api/admin/usage-limits`. New optional env `RESEND_MONTHLY_LIMIT` / `RESEND_DAILY_LIMIT` (README). No email alerts.
+- Finding: OpenAI moderation replies currently carry **no** `x-ratelimit-*` headers (checked by logging header names on the existing 5-min probe; no extra call). The OpenAI row therefore shows "No data yet" plus a note; a 429 (e.g. `insufficient_quota`) still turns it red. If OpenAI starts sending the headers they are picked up automatically.
+- Tests: `backend/tests/test_usage_limits.py` (26) — header parser incl. "720h3m50s", thresholds, short-window ignore, 429 → red, auto-clear, per-env separation, member 403; synthetic headers only.
+
 ## 2026-12-14 — Docs: PRD notes onboarding already exists (internal)
 - PRD standing rules: added "ALREADY EXISTS — do NOT suggest" for new-member onboarding / first-scan guidance (welcome tour, first-use tips, key guide, empty-state create buttons, guest demo tour).
 

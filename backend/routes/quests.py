@@ -5,6 +5,7 @@ from core.db import db
 from core.deps import current_user
 from services.quests import ensure_today, reroll_quest, local_hour
 from services.notifications import notify_streak_risk
+from services.streaks import spotting_streak_for, quest_streak_current, streaks_at_risk
 
 router = APIRouter()
 
@@ -22,9 +23,15 @@ async def quests_today(user: dict = Depends(current_user)):
     # keyed off the user's LOCAL hour so it fires around their evening. Guarded by
     # a per-day flag in quest_state so clearing the notification doesn't make it
     # repopulate on the next home load (the dedupe row is gone once cleared).
-    if (not user.get("is_guest") and not all_done and local_hour(user) >= 18
+    spot = await spotting_streak_for(user)
+    quest_current = quest_streak_current({**user, **fresh})
+    at_risk = streaks_at_risk(spot, quest_current, all_done)
+    # Late-in-the-day nudge (stored so it lands in the Notification Center too), keyed off the
+    # user's LOCAL hour. One per day covering both streaks; the per-day flag in quest_state keeps a
+    # cleared notification from repopulating on the next home load.
+    if (not user.get("is_guest") and (at_risk or not all_done) and local_hour(user) >= 18
             and not state.get("risk_nudged")):
-        await notify_streak_risk(user["user_id"], state["date"], int(streak.get("count") or 0))
+        await notify_streak_risk(user["user_id"], state["date"], at_risk, spot["current"], quest_current)
         await db.users.update_one(
             {"user_id": user["user_id"]}, {"$set": {"quest_state.risk_nudged": True}}
         )
@@ -33,6 +40,9 @@ async def quests_today(user: dict = Depends(current_user)):
         "quests": state["quests"],
         "total_completed": int(fresh.get("total_quests_completed") or 0),
         "streak": streak,
+        "quest_streak_current": quest_current,
+        "spotting_streak": spot,
+        "at_risk": at_risk,
         "reroll_used": bool(state.get("reroll_used")),
     }
 

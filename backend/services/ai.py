@@ -17,6 +17,7 @@ from core.config import (
 )
 from services.sprites import finalize_sprite
 from services.gemini_client import generate_text, generate_image, ImageBillingRequired, UserKeyProblem, key_problem
+from services import usage_limits
 
 # Bound concurrent AI calls so a burst of scans can't overwhelm the backend or
 # blow past provider rate limits. Distributed (Redis-backed) so the cap is
@@ -561,6 +562,7 @@ async def _openai_moderation_flagged(text: str) -> tuple[bool, str]:
                 headers={"Authorization": f"Bearer {OPENAI_API_KEY}"},
                 json={"model": "omni-moderation-latest", "input": text},
             )
+            usage_limits.note_openai(resp)
             resp.raise_for_status()
             result = _moderation_decision(resp.json())
             if result.get("flagged"):
@@ -603,6 +605,7 @@ async def openai_moderate_image_flagged(image_b64: str) -> bool:
                                "image_url": {"url": f"data:image/jpeg;base64,{image_b64}"}}],
                 },
             )
+            usage_limits.note_openai(resp)
             resp.raise_for_status()
             result = _moderation_decision(resp.json())
             if result.get("flagged"):

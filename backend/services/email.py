@@ -12,6 +12,7 @@ from datetime import datetime, timezone, timedelta
 
 import resend
 
+from services import usage_limits
 from core.config import (RESEND_API_KEY, RESEND_FROM, APP_URL, ADMIN_INBOX, REPLY_TO, SIGNING_SECRET,
                          IS_LOCAL_DEV, BOOTSTRAP_ADMIN_EMAIL)
 
@@ -175,8 +176,11 @@ async def send_email(to, subject: str, html: str, text: str = None,
         # Idempotency key: a retry after a timed-out-but-delivered send can't email twice.
         options = {"idempotency_key": idempotency_key} if idempotency_key else None
         res = await asyncio.wait_for(asyncio.to_thread(resend.Emails.send, params, options), timeout=20)
+        usage_limits.note_resend((res or {}).get("http_headers"))
         return bool(res and res.get("id"))
     except Exception as e:
+        usage_limits.note_resend(getattr(e, "headers", None), getattr(e, "code", None),
+                                 getattr(e, "error_type", None))
         logger.warning("Resend send failed to=%s subject=%r: %s", to, subject, e)
         return False
 

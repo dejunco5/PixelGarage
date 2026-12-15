@@ -16,6 +16,7 @@ import httpx
 
 from core.db import db
 from core import config as cfg
+from services import usage_limits
 
 logger = logging.getLogger("integrations")
 
@@ -59,6 +60,7 @@ async def _check_openai():
             headers={"Authorization": f"Bearer {cfg.OPENAI_API_KEY}"},
             json={"model": "omni-moderation-latest", "input": "ok"},
         )
+        usage_limits.note_openai(r)
         r.raise_for_status()
     return {"status": "ok", "detail": "omni-moderation reachable (safety checks live)"}
 

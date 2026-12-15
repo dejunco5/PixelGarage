@@ -1,0 +1,22 @@
+{
+  "passed": 9, "failed": 0, "retest_needed": false,
+  "bugs": [],
+  "action_items": [
+    {"type": "note", "severity": "low", "detail": "Legacy check feed-back-closes-info fails because it needs >=6 pre-existing feed cards and preview seed data was removed (housekeeping 2026-12-14); not a Phase 8 regression. Back-close regression was verified with garage-back-closes-info instead."},
+    {"type": "note", "severity": "low", "detail": "The web app syncs the browser's time zone to the profile when you log in, so member.test.timezone switched from Etc/GMT+5 to UTC during the browser checks. Browser fixtures were planted relative to UTC. The UTC-8 23:30 rule is covered by a backend test on a tscheck user."},
+    {"type": "note", "severity": "low", "detail": "The browser banner check used a fake browser clock (20:00), because the banner only shows when the browser's local hour is 18 or later. The server-side one-per-day notification was verified in a backend test using an evening fixed-offset zone."},
+    {"type": "note", "severity": "low", "detail": "Before the banner check, every streak_risk notification belonging to member.test was deleted (unfiltered by date), as the seed facts instructed. This may have included notifications that existed before testing and were not created by this run. member.test timezone/quest_state/xp/level/earned_badges were restored from a snapshot; quest_streak/quest_streak_best were unset (absent in snapshot); planted tscheck-p8ui-* records deleted."},
+    {"type": "improvement", "severity": "low", "detail": "At 390px the two hero streak chips wrap onto separate lines rather than sitting side by side; no overflow."}
+  ],
+  "checks": [
+    {"criterion": "JRN-76/JRN-81 counting rules (photo-only excluded, UTC-8 23:30 local day, 4-day/lapsed)", "name": "test_tscheck_p8_counting.py", "lane": "backend", "status": "passed", "evidence": "GET /api/quests/today 200 spotting_streak {current:3,today_done:false} with photo-only today; Etc/GMT+8 23:30 records -> current 2; lapsed -> current 0 best 3; unauth 401/403"},
+    {"criterion": "JRN-74/JRN-79/JRN-80 shared reminder + <=1 notification/day", "name": "test_tscheck_p8_reminder.py", "lane": "backend", "status": "passed", "evidence": "3x GET /api/quests/today at local 19h: at_risk [quest,spotting], exactly 1 streak_risk notification titled 'Keep your streaks alive' mentioning both; only-quest case at_risk ['quest'], body omits spotting"},
+    {"criterion": "JRN-78 Profile current+best", "name": "test_tscheck_p8_profile.py", "lane": "backend", "status": "passed", "evidence": "GET /api/profile stats spotting_streak 2, spotting_streak_best 5, quest_streak_best 5"},
+    {"criterion": "JRN-82 deletion recompute + badge agreement", "name": "test_tscheck_p8_delete_recompute.py", "lane": "backend", "status": "passed", "evidence": "7-day run best 7 == streak_7 progress 7; DELETE /api/garage/{mid} 200 -> current 3 best 3, streak_7 progress 3"},
+    {"criterion": "JRN-73/74/77/78/79 hero labels, shared banner, details, Profile (desktop, preview URL)", "name": "p8-hero-banner-details-profile", "lane": "browser", "status": "passed", "evidence": "'Spotting streak 3' + 'Quest streak 2'; one banner 'Keep your streaks alive' with spotting+quest items; click detail 'best: 3 days' + photo-only note; focus quest detail 'best: 6 days'; Profile tiles 3d/Best 3d, quest 2d; daily-quests visible"},
+    {"criterion": "JRN-73/75/83 390px: Spotting streak 4, quest 0 'Start a streak', no overflow", "name": "p8-mobile-390-hero-fit", "lane": "browser", "status": "passed", "evidence": "values '4' and 'Start a streak'; chips inside home-banner bounds; scrollWidth-innerWidth <= 0 incl. with detail open"},
+    {"criterion": "Regression: cookie banner", "name": "p6-banner-keyboard-dismiss", "lane": "browser", "status": "passed", "evidence": "rerun by name passed; accepted persisted after reload"},
+    {"criterion": "Regression: Back-close", "name": "garage-back-closes-info", "lane": "browser", "status": "passed", "evidence": "rerun by name passed"},
+    {"criterion": "Regression: daily quests render", "name": "p8-hero-banner-details-profile (daily-quests assertion)", "lane": "browser", "status": "passed", "evidence": "data-testid=daily-quests visible on Home desktop and 390px"}
+  ]
+}

@@ -576,6 +576,8 @@ async def _run_startup():
     # Heartbeat: probe every integration periodically + auto-alert on down/degraded.
     from services.integrations_health import start_integrations_heartbeat
     start_integrations_heartbeat()
+    from services.usage_limits import start_openai_usage_poller
+    start_openai_usage_poller()
     # Dependency vulnerability monitor: alert when a new CVE/GHSA lands.
     from services.dependency_report import start_dep_vuln_monitor, start_weekly_dep_report
     start_dep_vuln_monitor()

@@ -16,7 +16,8 @@ from services.rarity import rarity_from_record
 from services.vehicle_types import REAL_ONLY
 from core.feeds import HIDDEN_VISIBILITY
 from services.leveling import level_info, compute_xp, level_from_xp, TIER_XP
-from badges import BADGES, badge_progress
+from badges import BADGES, badge_progress, spotting_streak
+from services.streaks import quest_streak_current
 
 router = APIRouter()
 
@@ -105,7 +106,7 @@ async def get_profile(user: dict = Depends(current_user)):
         {"_id": 0, "make": 1, "model": 1, "vehicle_type": 1, "color": 1, "livery": 1,
          "traits": 1, "owned": 1, "is_toy": 1, "is_fictional": 1, "lat": 1, "lng": 1, "created_at": 1,
          "art_style": 1, "sprite_status": 1, "sprite_image": 1, "rarity_score": 1, "rarity_reason": 1},
-    ).to_list(2000)
+    ).to_list(20000)
     known = [r for r in records if str(r.get("make", "")).lower() not in ("", "unknown")]
     # Toys and fictional vehicles keep their own badge tracks, not the real-vehicle
     # collecting stats — same exclusion as badges.py's type/make/model badges.
@@ -137,10 +138,9 @@ async def get_profile(user: dict = Depends(current_user)):
     from services.comments import badge_metrics
     n_comments, comment_hearts = await badge_metrics(user["user_id"])
     prog = badge_progress(records, routes, quests_completed, events_created, checkins, rarities, int(user.get("quest_streak_best") or 0),
-                          photo_meets, n_comments, comment_hearts)
+                          photo_meets, n_comments, comment_hearts, tz=user.get("timezone"))
+    spot = spotting_streak(records, user.get("timezone"))
     badges = [{**b, "earned": b["id"] in earned, "earned_at": earned_at.get(b["id"]), "source": badge_source.get(b["id"]), "progress": prog.get(b["id"])} for b in BADGES]
-    streak = user.get("quest_streak") or {"count": 0, "last_date": None}
-
     # One-time XP backfill for existing users (computed from data already fetched).
     xp_stored = user.get("xp")
     if xp_stored is None:
@@ -165,7 +165,11 @@ async def get_profile(user: dict = Depends(current_user)):
             "badges_earned": len(earned),
             "badges_total": len(BADGES),
             "quests_completed": quests_completed,
-            "quest_streak": int(streak.get("count") or 0),
+            "quest_streak": quest_streak_current(user),
+            "quest_streak_best": int(user.get("quest_streak_best") or 0),
+            "spotting_streak": spot["current"],
+            "spotting_streak_best": spot["best"],
+            "spotting_today_done": spot["today_done"],
         },
         "badges": badges,
         "rarest_vehicle": await _rarest_vehicle(user["user_id"]),

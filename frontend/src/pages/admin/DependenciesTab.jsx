@@ -129,12 +129,12 @@ export default function DependenciesTab() {
     try {
       const { data } = await api.post("/admin/dependencies/send-report", {}, { timeout: 90000 });
       if (data?.sent) {
-        toast.success(`Report emailed to ${data.email}${data.vulnerable ? ` (${data.vulnerable} vulnerable)` : ""}`);
+        toast.success(`Weekly health update emailed to ${data.email}${data.subject ? ` — “${data.subject}”` : ""}`);
       } else {
         toast.error("Couldn't send the report — no admin inbox configured.");
       }
     } catch {
-      toast.error("Couldn't send the dependency report email.");
+      toast.error("Couldn't send the weekly health update email.");
     } finally {
       setEmailing(false);
     }
@@ -202,7 +202,7 @@ export default function DependenciesTab() {
       </div>
 
       <p className="font-nunito text-xs text-muted-foreground">
-        An automated summary of outdated packages and any new OSV advisories is emailed to the admin inbox every Monday. Use “Email report” to send one now.
+        A weekly health update (service outages, usage limits and space, then outdated packages and any new OSV advisories) is emailed to the admin inbox every Monday from production. Use “Email report” to send one now.
       </p>
 
       {!report ? (

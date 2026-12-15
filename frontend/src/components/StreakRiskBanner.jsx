@@ -17,15 +17,19 @@ export default function StreakRiskBanner() {
   if (!user || user.is_guest || !data) return null;
 
   const allDone = data.quests?.length > 0 && data.quests.every((q) => q.done);
+  const atRisk = data.at_risk || [];
   const late = new Date().getHours() >= 18;
-  if (allDone || !late) return null;
+  if ((allDone && !atRisk.length) || !late) return null;
 
   const dismissKey = `pg-streak-risk-dismissed:${data.date}`;
   if (dismissed || (() => { try { return localStorage.getItem(dismissKey) === "1"; } catch { return false; } })()) {
     return null;
   }
 
-  const streak = data.streak?.count || 0;
+  const lines = {
+    spotting: `${data.spotting_streak?.current || 0}-day spotting streak — collect a vehicle today`,
+    quest: `${data.quest_streak_current || 0}-day quest streak — finish both daily quests`,
+  };
 
   const dismiss = () => {
     setDismissed(true);
@@ -42,11 +46,15 @@ export default function StreakRiskBanner() {
       </span>
       <div className="min-w-0 flex-1">
         <p className="font-fredoka text-sm font-bold text-foreground">
-          {streak > 0 ? `Your ${streak}-day streak is at risk!` : "Daily quests still open"}
+          {atRisk.length ? "Keep your streaks alive" : "Daily quests still open"}
         </p>
-        <p className="font-nunito text-xs text-muted-foreground">
-          Finish today's quests before midnight to {streak > 0 ? "keep your streak alive" : "start a streak"}.
-        </p>
+        {atRisk.length ? (
+          <ul data-testid="streak-risk-list" className="font-nunito text-xs text-muted-foreground">
+            {atRisk.map((k) => <li key={k} data-testid={`streak-risk-item-${k}`}>{lines[k]} before midnight.</li>)}
+          </ul>
+        ) : (
+          <p className="font-nunito text-xs text-muted-foreground">Finish today's quests before midnight to start a streak.</p>
+        )}
         <div className="mt-2 flex flex-wrap gap-2">
           <Link
             to="/capture"

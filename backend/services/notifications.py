@@ -133,20 +133,20 @@ async def notify_streak(user_id, count):
         )
 
 
-async def notify_streak_risk(user_id, date, streak_count):
-    body = (
-        f"Your {streak_count}-day streak is at risk — finish today's quests before the day ends."
-        if streak_count > 0
-        else "You still have daily quests to complete before the day ends."
-    )
-    await notify(
-        user_id, "streak_risk",
-        "Don't lose your streak!" if streak_count > 0 else "Daily quests waiting",
-        body,
-        "AlarmClock",
-        link="/scan",
-        dedupe_key=f"streak_risk:{date}",
-    )
+async def notify_streak_risk(user_id, date, at_risk, spotting=0, quest=0):
+    """At most one per local day (dedupe key) covering every streak at risk."""
+    parts = []
+    if "spotting" in at_risk:
+        parts.append(f"{spotting}-day spotting streak (collect a vehicle)")
+    if "quest" in at_risk:
+        parts.append(f"{quest}-day quest streak (finish both daily quests)")
+    if parts:
+        title = "Keep your streaks alive"
+        body = f"At risk: your {' and your '.join(parts)} — keep {'them' if len(parts) > 1 else 'it'} going before the day ends."
+    else:
+        title, body = "Daily quests waiting", "You still have daily quests to complete before the day ends."
+    await notify(user_id, "streak_risk", title, body, "AlarmClock", link="/scan",
+                 dedupe_key=f"streak_risk:{date}")
 
 
 async def notify_spotlight(user_id, kind, make, model, vehicle_id):

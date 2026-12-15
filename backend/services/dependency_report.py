@@ -318,8 +318,8 @@ def _vuln_rows(rows):
     return [r for r in rows if r.get("vulnerable")]
 
 
-def _dep_report_email_html(data: dict) -> str:
-    from services.email import _shell, _esc
+def _dep_report_body(data: dict) -> str:
+    from services.email import _esc
     from core.config import APP_URL
 
     py, node = data.get("python", []), data.get("node", [])
@@ -406,9 +406,19 @@ def _dep_report_email_html(data: dict) -> str:
         f'text-decoration:none;font-family:Fredoka,Arial,sans-serif;font-weight:700;'
         f'padding:12px 24px;border-radius:10px;">Open dependency dashboard</a></div>'
     )
-    footer = ("This is an automated weekly dependency report for Art Garage admins. "
+    return "".join(parts)
+
+
+def _weekly_email_html(health_html: str, data: dict) -> str:
+    """Combined Monday email: service health first, then the add-ons (dependency) report."""
+    from services.email import _shell
+    body = (health_html
+            + '<hr style="border:none;border-top:1px solid #eee;margin:24px 0;">'
+            + '<h2 style="font-family:Fredoka,Arial,sans-serif;font-size:18px;margin:0 0 10px;">Add-ons</h2>'
+            + _dep_report_body(data))
+    footer = ("This is an automated weekly health update for Art Garage admins. "
               "It is sent to the admin inbox regardless of user email preferences.")
-    return _shell("Weekly dependency report", "".join(parts), footer_html=footer)
+    return _shell("Weekly health update", body, footer_html=footer)
 
 
 async def send_weekly_dep_report(force: bool = False) -> dict:
@@ -421,15 +431,22 @@ async def send_weekly_dep_report(force: bool = False) -> dict:
     from core.config import ADMIN_INBOX
     from services.email import enqueue_email
 
+    from core.config import IS_LOCAL_DEV
+    from services import health_report as hr
+
     week = datetime.now(timezone.utc).strftime("%G-W%V")
 
     if not ADMIN_INBOX:
         return {"sent": False, "reason": "no_admin_inbox"}
+    if IS_LOCAL_DEV and not force:  # preview shares the email account: automatic send is production-only
+        return {"sent": False, "reason": "preview_no_auto_send"}
 
     # Build the report FIRST (network calls to PyPI/npm/OSV). Only claim the week
     # after a successful build, so a transient network failure never burns that
     # week's digest — the next eligible tick simply retries.
     data = await build_report(refresh=True)
+    health, usage = await hr.service_health(), await hr.usage_snapshot()
+    issues = hr.count_issues(health, usage)
     ps, ns = data["summary"]["python"], data["summary"]["node"]
     vuln_n = ps.get("vulnerable", 0) + ns.get("vulnerable", 0)
 
@@ -448,13 +465,13 @@ async def send_weekly_dep_report(force: bool = False) -> dict:
         if not claimed:
             return {"sent": False, "reason": "already_sent_this_week", "week": week}
 
-    subj = "Art Garage weekly dependency report"
+    subj = hr.subject_for(issues)
     if vuln_n:
-        subj = f"\u26a0 {vuln_n} vulnerable dependency(ies) \u2014 Art Garage weekly report"
-    html = _dep_report_email_html(data)
+        subj += f" \u00b7 {vuln_n} vulnerable add-on(s)"
+    html = _weekly_email_html(hr.health_section_html(health, usage), data)
     await enqueue_email(ADMIN_INBOX, subj, html)
-    logger.info("weekly dependency report enqueued to %s (week=%s, vulnerable=%d)", ADMIN_INBOX, week, vuln_n)
-    return {"sent": True, "email": ADMIN_INBOX, "week": week, "vulnerable": vuln_n}
+    logger.info("weekly health update enqueued to %s (week=%s, issues=%d, vulnerable=%d)", ADMIN_INBOX, week, issues, vuln_n)
+    return {"sent": True, "email": ADMIN_INBOX, "week": week, "vulnerable": vuln_n, "issues": issues, "subject": subj}
 
 
 async def _report_loop():
@@ -464,7 +481,7 @@ async def _report_loop():
         try:
             now = datetime.now(timezone.utc)
             if now.weekday() == _REPORT_WEEKDAY and now.hour == _REPORT_HOUR_UTC:
-                await send_weekly_dep_report()
+                await send_weekly_dep_report()  # no-op in preview (production-only auto send)
         except Exception as e:
             logger.error("weekly dep report error: %s", e)
         await asyncio.sleep(_REPORT_CHECK_INTERVAL_SEC)

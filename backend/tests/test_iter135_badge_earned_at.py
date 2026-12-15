@@ -209,7 +209,7 @@ class TestStreakRiskCopy:
             c = AsyncIOMotorClient(MONGO_URL)
             try:
                 dbh = c[DB_NAME]
-                await notify_streak_risk(uid, "2026-12-09", 5)
+                await notify_streak_risk(uid, "2026-12-09", ["quest"], 0, 5)
                 doc = await dbh.notifications.find_one({"user_id": uid, "type": "streak_risk"})
                 assert doc is not None, "streak_risk notification not written"
                 body = doc.get("body") or ""
@@ -227,7 +227,7 @@ class TestStreakRiskCopy:
             c = AsyncIOMotorClient(MONGO_URL)
             try:
                 dbh = c[DB_NAME]
-                await notify_streak_risk(uid, "2026-12-10", 0)
+                await notify_streak_risk(uid, "2026-12-10", [])
                 doc = await dbh.notifications.find_one({"user_id": uid, "type": "streak_risk"})
                 assert doc is not None
                 body = doc.get("body") or ""

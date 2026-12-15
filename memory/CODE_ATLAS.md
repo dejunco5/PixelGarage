@@ -133,6 +133,9 @@ Endpoint counts from a 2026-12-12 grep (scale only).
 | `news.py` | RSS/Atom fetch (public-address-only, DNS-pinned) |
 | `search.py`, `geo.py`, `vehicle_types.py`, `users.py` | Search/suggest, geocoding, vehicle taxonomy, user helpers |
 | `integrations_health.py`, `ops_alerts.py`, `dependency_report.py` | Heartbeat + alerts to admin inbox, OSV dependency monitor + weekly report |
+| `health_report.py` | Phase 9 weekly health section: `service_health()` (ops_events DOWN→recovered pairs per heartbeat integration, 7-day window, clipped; unrecovered = down now), `usage_snapshot()` (Phase 7 `usage_status`), `subject_for`, `health_section_html`. Used by `dependency_report.send_weekly_dep_report` → `_weekly_email_html` (health first, then `_dep_report_body`). Auto send production-only; manual admin send any env |
+| `streaks.py` | Phase 8: `spotting_streak_for(user)` (collected records → `badges.spotting_streak`, same rule as streak_3/7/30), `quest_streak_current` (0 once lapsed), `streaks_at_risk` → used by `/quests/today` (shared risk notification, one per day) and `/profile` stats. UI: `components/HeroStreaks.jsx` (Home hero), `StreakRiskBanner.jsx`, Profile streak tiles |
+| `usage_limits.py` | Phase 7 usage-limit warnings: passively reads OpenAI `x-ratelimit-*` headers (moderation calls + health probe) and Resend `x-resend-monthly/daily-quota` (sends) — zero extra calls. Latest reading per env/provider/window in `usage_readings`, 429s in `usage_events` (both TTL 30 d, `env` = preview/production). `usage_status()` → card rows + warnings (only windows with reset ≥ 1 h; yellow ≥ 80 %, red ≥ 95 % or a 429 in the last hour; DB/object storage 80/90 from `/admin/storage`); recomputed per request so warnings auto-clear. Endpoint `GET /api/admin/usage-limits` (admin). UI: `pages/admin/UsageLimits.jsx` in Admin → System. OpenAI moderation replies carry no rate-limit headers, so OpenAI usage comes from the Admin usage API (Phase 7b): `refresh_openai_usage()` with `OPENAI_ADMIN_KEY` → `month` window (budget `OPENAI_MODERATION_MONTHLY_BUDGET`, spike = today > 5× 7-day avg and ≥ 2k); hourly poller `start_openai_usage_poller()` in production only, on-demand + 1-h cache in preview; key status stored as provider `openai_admin` |
 
 ### 2.5 Other backend files
 
@@ -230,7 +233,8 @@ Indexes are declared in `server.py` startup (and a few route files' `ensure_inde
 `support_rate_events`, `forgot_pw_rate_events`, `resend_verify_rate_events`,
 `ops_events`, `integration_health_state`, `dep_vuln_seen`, `dep_report_state`,
 `launch_checklist` (unused since 2026-12-12), `spotlight_state`, `whats_new`, `app_meta`,
-`comments`, `comment_hearts`, `user_blocks`, `event_photos`, `event_photo_hearts`.
+`comments`, `comment_hearts`, `user_blocks`, `event_photos`, `event_photo_hearts`,
+`usage_readings`, `usage_events` (Phase 7, TTL 30 d, per env).
 
 Notable fields: `car_records.spot_sort_at` (spotted_at else created_at; set by CarRecord validator, backfilled at startup; drives the Newest/Oldest spotted sorts), `car_records.art_style`, `sprite_image`, `sprite_prev`/`art_style_prev`
 (during a redraw), 2dsphere `geo` + text index; `users.avatar_frame`,

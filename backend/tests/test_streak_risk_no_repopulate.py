@@ -141,7 +141,7 @@ class TestStreakRiskNoRepopulate:
         )
         assert risk_after_first[0]["title"] in (
             "Daily quests waiting",
-            "Don't lose your streak!",
+            "Keep your streaks alive",
         )
 
         # Verify server-side flag was persisted

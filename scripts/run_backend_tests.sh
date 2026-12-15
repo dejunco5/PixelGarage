@@ -22,9 +22,12 @@ start_backend() {
   echo "test backend did not start; see $LOG" >&2
   return 1
 }
-stop_backend() {
-  [ -f "$PID_FILE" ] && kill "$(cat "$PID_FILE")" 2>/dev/null
-  for _ in $(seq 1 20); do curl -sf "$APP_URL/api/openapi.json" -o /dev/null || break; sleep 0.5; done
+stop_backend() {  # wait until the old process is really gone (port free) so the new one can bind
+  local pid; pid="$(cat "$PID_FILE" 2>/dev/null)"
+  [ -n "$pid" ] || return 0
+  kill "$pid" 2>/dev/null
+  for _ in $(seq 1 60); do kill -0 "$pid" 2>/dev/null || return 0; sleep 0.5; done
+  kill -9 "$pid" 2>/dev/null; sleep 0.5
 }
 
 if [ "${1:-}" = "__restart" ]; then  # called by restart tests; env is inherited from the run
@@ -42,6 +45,7 @@ export SECRET_KEY="test-only-not-a-real-secret"
 export FAKE_AI=1 GEMINI_API_KEY="fake-test-key-not-real"
 # Dummy key: moderation is stubbed in backend_test_server.py; the real key is shared with production.
 export OPENAI_API_KEY="sk-test-dummy-never-valid"
+export OPENAI_ADMIN_KEY="" OPENAI_MODERATION_MONTHLY_BUDGET="" RESEND_MONTHLY_LIMIT="" RESEND_DAILY_LIMIT=""  # usage reads are mocked in tests
 export RESEND_API_KEY="re_test_dummy_never_sends" PREVIEW_EMAIL_ALLOWLIST="nobody@example.com"
 export ADMIN_INBOX="admin-inbox@example.com" BOOTSTRAP_ADMIN_EMAIL="bootstrap.admin@example.com"
 export REDIS_URL="" REGISTER_MAX_PER_IP=1000 FORGOT_PW_MAX_PER_IP=1000

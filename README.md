@@ -106,7 +106,10 @@ Values are never stored in the repo. Read in `backend/core/config.py` (and a few
 | `PREVIEW_EMAIL_ALLOWLIST` | Preview only (optional, comma-separated): the only addresses that get real mail in preview, besides any `@resend.dev` test address and `ADMIN_INBOX`. Defaults to `BOOTSTRAP_ADMIN_EMAIL`. Everything else is logged and recorded in the outbox as `suppressed`. Ignored in production |
 | `OPENAI_API_KEY` | Content moderation (fails closed when missing) |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Browser push notifications (must be a matching pair) |
-| `DB_QUOTA_MB`, `OBJSTORE_QUOTA_MB` | Storage gauges on the admin dashboard |
+| `DB_QUOTA_MB`, `OBJSTORE_QUOTA_MB` | Storage gauges on the admin dashboard; also the Database/Object storage rows of Admin → System "Usage limits" (warning 80 %, critical 90 %) |
+| `RESEND_MONTHLY_LIMIT`, `RESEND_DAILY_LIMIT` | Optional: your Resend plan's monthly / daily email limits (e.g. `3000` / `100` on Free). Resend's response headers only say how many were *used*; with these set, Admin → System "Usage limits" shows % used and warns at 80 % / 95 %. Leave unset → "used" count only, no % and no warning. The app never calls Resend's `/usage` API |
+| `OPENAI_ADMIN_KEY` | Optional (`sk-admin-…`, read-only usage scope): used **only** to read this month's moderation usage from `GET /v1/organization/usage/moderations` for Admin → System "Usage limits" (hourly in production; on demand in preview, cached 1 h). These reads don't use moderation quota. Missing/rejected → the OpenAI row says "Admin key missing/invalid" and only 429s are tracked |
+| `OPENAI_MODERATION_MONTHLY_BUDGET` | Optional monthly moderation token budget for the OpenAI row's % (default `100000`); warns at 80 % / 95 %. A day above 5× the previous 7-day average (and ≥ 2,000 tokens) shows a yellow "Unusual spike" |
 | `TRUSTED_PROXY_HOPS` | Proxies in front of the app, so real visitor IPs are logged |
 | `REACT_APP_BACKEND_URL` (frontend) | API base address used by the website |
 
@@ -155,6 +158,10 @@ moderation — test only with example.com addresses (`memory/test_credentials.md
 - **Always-on backend.** Background jobs run inside the backend process (email
   outbox, news refresh, scan cleanup, health checks, dependency monitor, digests,
   backups), not as separate scheduled jobs. A host that sleeps idle servers will stop them.
+  The Monday 09:00 UTC "Weekly health update" email to `ADMIN_INBOX` (service outages over the past
+  7 days, usage limits and space, then the add-ons/dependency report; once per ISO week) is sent
+  automatically from **production only**; in preview use Admin → Dependencies → "Email report".
+  The OpenAI usage poller (`OPENAI_ADMIN_KEY`, hourly) also runs in production only.
   Currently runs as a single worker: `uvicorn server:app --host 0.0.0.0 --port 8001 --workers 1`.
 - **One address for site and API.** Serve the website and `/api/*` from the same
   domain so sign-in cookies and CSRF protection work (production is same-site).
