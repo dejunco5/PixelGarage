@@ -971,8 +971,8 @@ def _downsample(points, n=40):
 
 
 @router.get("/community/top-hearts")
-async def top_hearts(limit: int = 6, user: dict = Depends(optional_user)):
-    return await _top_hearts_items(limit, user)
+async def top_hearts(limit: int = 6, events: bool = False, user: dict = Depends(optional_user)):
+    return await _top_hearts_items(limit, user, events)
 
 
 _SCENE_PROJ = {
@@ -1037,19 +1037,25 @@ async def _maybe_notify_scene_winner(doc):
 
 
 
-async def _top_hearts_items(limit: int = 6, user=None):
+async def _top_hearts_items(limit: int = 6, user=None, events: bool = False):
+    """Most-hearted items. Vehicles + public routes; `events=True` (Discover's Hall of fame only)
+    also ranks public events in, so the spotlight/crown callers keep their vehicle-and-route list."""
     limit = max(1, min(limit, 12))
 
     async def _compute():
-        return await _top_hearts_items_uncached(limit, user)
+        return await _top_hearts_items_uncached(limit, user, events)
 
-    return await cached(f"community:loved:{limit}", 60, _compute)
+    return await cached(f"community:loved:{limit}:{int(events)}", 60, _compute)
 
 
-async def _top_hearts_items_uncached(limit: int = 6, user=None):
+_PUBLIC_EVENT = {"status": "active", "owner_locked": {"$ne": True}, "visibility": {"$nin": ["unlisted", "private"]}}
+
+
+async def _top_hearts_items_uncached(limit: int = 6, user=None, events: bool = False):
     limit = max(1, min(limit, 12))
+    kinds = ["vehicle", "route"] + (["event"] if events else [])
     rows = await db.reactions.aggregate([
-        {"$match": {"reaction": "heart"}},
+        {"$match": {"reaction": "heart", "target_type": {"$in": kinds}}},
         {"$group": {"_id": {"t": "$target_type", "id": "$target_id"}, "c": {"$sum": 1}}},
         {"$sort": {"c": -1}},
         {"$limit": limit * 4},
@@ -1080,6 +1086,17 @@ async def _top_hearts_items_uncached(limit: int = 6, user=None):
                     "kind": "route", "id": tid, "hearts": hearts,
                     "label": doc.get("name") or "Route",
                     "path": _downsample(doc.get("points") or []),
+                })
+        elif tt == "event":
+            doc = await db.events.find_one(
+                {**_PUBLIC_EVENT, "id": tid},
+                {"_id": 0, "id": 1, "title": 1, "cover_image": 1, "start_at": 1, "end_at": 1, "event_tz": 1},
+            )
+            if doc:
+                items.append({
+                    "kind": "event", "id": tid, "hearts": hearts, "label": doc.get("title") or "Event",
+                    "cover_image": doc.get("cover_image"), "start_at": doc.get("start_at"),
+                    "end_at": doc.get("end_at"), "event_tz": doc.get("event_tz"),
                 })
         if len(items) >= limit:
             break

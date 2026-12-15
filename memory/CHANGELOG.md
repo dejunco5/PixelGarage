@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-15 — Small batch 7: Discover
+- **By the numbers › Vehicles:** the "Vehicle types across the community" label and its type chips are removed (approved).
+  - A new **Rarest Type** stat box (`stat-rarest-type`) replaces them, e.g. "Motorcycle · only 1 spotted": fewest spotted, ties A–Z, hidden with fewer than 2 types.
+  - Tapping it filters Community › Feed › Vehicles to that type, as the chip did. It uses the existing type counts, so there is no new request.
+- **Hall of fame › Most loved:** public events now rank in with vehicles and routes by hearts.
+  - Backend: `/community/top-hearts?events=true`. It includes active, non-private, non-unlisted, non-locked events with hearts only, and has its own cache key.
+  - Without the flag the list is unchanged (vehicles + routes), so Most Loved spotlight notifications, crowns, standings and spotlight flags behave as before.
+  - Event tiles use `CompactCard`: cover or the striped placeholder, title, date and hearts. They open the event info page, and `?panel=loved` / `?focusTile=` work for them.
+- **Tests and checks:** new `tests/test_top_hearts_events.py`. `p15_checks.py` now checks the Rarest Type box instead of the type chips.
+
 ## 2026-12-15 — Small batch 6 follow-ups
 - **Brand Spotters removed everywhere (approved):**
   - Removed the `spotters` board from `_compute_leaderboard_rows` and `_LB_KEYS`, so `/community/leaderboards` and `/community/standings/{id}` no longer return it. Also removed from Profile › Standings.

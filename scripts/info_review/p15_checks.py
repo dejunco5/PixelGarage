@@ -19,11 +19,11 @@ LAYOUT = """() => {
     for (const e of s.querySelectorAll('*')) { const q = e.getBoundingClientRect(); if (!q.width) continue;
       let clipped = false; for (let a = e.parentElement; a && a !== s; a = a.parentElement) { if (['auto', 'hidden', 'clip', 'scroll'].includes(getComputedStyle(a).overflowX)) { clipped = true; break; } }
       if (!clipped && (q.right > r.right + 5 || q.left < r.left - 5))  /* -mx-1 scroll rows overhang 4px by design */ { bad.push(s.dataset.testid + ' > ' + (e.dataset.testid || e.tagName)); break; } } }
-  const chips = [...document.querySelectorAll('[data-testid^=trending-vibe-]:not([data-testid=trending-vibes]), [data-testid^=trending-trait-]:not([data-testid=trending-traits]), [data-testid^=community-type-]')];
+  const chips = [...document.querySelectorAll('[data-testid^=trending-vibe-]:not([data-testid=trending-vibes]), [data-testid^=trending-trait-]:not([data-testid=trending-traits])')];
   const plain = new Set(chips.filter(c => !c.className.includes('border-secondary')).map(c => c.className));
   const cards = [...document.querySelectorAll('[data-testid^=rarest-]:not([data-testid=rarest-finds]), [data-testid^=top-heart-], [data-testid^=discussed-]')];
   return { order: secs.map(s => s.dataset.testid), gap: getComputedStyle(panel).rowGap, sw: document.documentElement.scrollWidth, vw: innerWidth, bad,
-           chipStyles: plain.size, chips: chips.length, highlighted: chips.filter(c => c.className.includes('border-secondary')).map(c => c.dataset.testid),
+           chipStyles: plain.size, chips: chips.length, rarestType: document.querySelector('[data-testid=stat-rarest-type]')?.innerText || '',
            cardStyles: new Set(cards.map(c => c.className)).size, cards: cards.length, rarestLine: document.body.innerText.includes('Rarest type:'),
            headings: secs.map(s => s.querySelector('h2')?.className).filter((v, i, a) => a.indexOf(v) === i).length };
 }"""
@@ -59,8 +59,8 @@ async def main():
                 check(f"{tag} JRN-147 six sections in the owner's order", r["order"] == ORDER, str(r["order"]))
                 check(f"{tag} one heading style, one 40px gap, no sideways scroll/overflow",
                       r["headings"] == 1 and r["gap"] == "40px" and r["sw"] <= r["vw"] and not r["bad"], str(r))
-                check(f"{tag} JRN-152 one chip style; rarest type chip highlighted; rarest line gone",
-                      r["chipStyles"] == 1 and r["chips"] > 3 and r["highlighted"] == ["community-type-Motorcycle"] and not r["rarestLine"], str(r))
+                check(f"{tag} JRN-152 one chip style; Rarest Type box (batch 7 replaces the type chips); rarest line gone",
+                      r["chipStyles"] == 1 and r["chips"] > 3 and "Motorcycle" in r["rarestType"] and not r["rarestLine"], str(r))
                 check(f"{tag} JRN-153 Hall of fame / Most discussed share one card style", r["cardStyles"] == 1 and r["cards"] >= 6, str(r))
                 if w in (390, 1440):
                     # Deep links (JRN-154) land on their group, flashed.
@@ -98,9 +98,9 @@ async def main():
                     await page.wait_for_selector('[data-testid="event-detail"]', timeout=15000)
                     check(f"{tag} top event tile opens the event", True)
                     await open_discover(page)
-                    await page.locator('[data-testid="community-type-Motorcycle"]').click()
+                    await page.locator('[data-testid="stat-rarest-type"]').click()
                     await page.wait_for_timeout(1500)
-                    check(f"{tag} type chip filters the feed", "view=feed" in page.url or await page.locator('[data-testid="feed-filter-sort-trigger"]').count() == 1, page.url)
+                    check(f"{tag} Rarest Type box filters the feed", "view=feed" in page.url or await page.locator('[data-testid="feed-filter-sort-trigger"]').count() == 1, page.url)
                 check(f"{tag} no page errors", not errors, str(errors))
                 await ctx.close()
         await b.close()

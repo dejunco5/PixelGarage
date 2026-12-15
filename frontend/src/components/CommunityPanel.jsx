@@ -3,15 +3,18 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   TrendingUp, Shapes, Trophy, Zap, Gauge, Gem, MapPin,
-  Route as RouteIcon, Users, Layers, Compass, Award, Flame, Sticker, Palette, Heart, Target, PartyPopper, Sparkles, CalendarHeart,
+  Route as RouteIcon, Users, Layers, Compass, Award, Flame, Sticker, Palette, Heart, Target, PartyPopper, Sparkles, CalendarHeart, Calendar,
 } from "lucide-react";
-import api from "@/lib/api";
+import api, { mediaUrl } from "@/lib/api";
 import RoutePreview from "@/components/RoutePreview";
 import CommunityActivity from "@/components/CommunityActivity";
 import SceneShowcase from "@/components/SceneShowcase";
 import TopEventsRow from "@/components/TopEventsRow";
 import { DISCOVER_SECTIONS_CLASS, DiscoverSection, DiscoverGroup, DiscoverChip, DiscoverJumpBar, LeaderboardRow } from "@/components/DiscoverBlocks";
-import { CompactCard, COMPACT_ROW_CLASS, COMPACT_ROW_ITEM, InfoPill } from "@/components/InfoBlocks";
+import { CompactCard, CardDetail, COMPACT_ROW_CLASS, COMPACT_ROW_ITEM, InfoPill } from "@/components/InfoBlocks";
+import { useEventDrawer } from "@/context/EventDrawerContext";
+import { eventDateBadge } from "@/lib/eventUtils";
+
 import { CompactThumb } from "@/components/SimilarVehicles";
 import { SkeletonStatGrid, SkeletonRows } from "@/components/Skeleton";
 import CommunityVehicleInfo from "@/components/CommunityVehicleInfo";
@@ -55,6 +58,13 @@ const groupTrends = (styles) => {
   return Object.entries(merged).map(([id, count]) => ({ id, count })).sort((a, b) => b.count - a.count);
 };
 
+// Event tile thumb: cover, or the striped placeholder event cards use.
+function EventThumb({ cover }) {
+  return cover ? <img src={mediaUrl(cover)} alt="" loading="lazy" className="h-full w-full object-cover" />
+    : <span aria-hidden="true" className="block h-full w-full"
+        style={{ backgroundImage: "repeating-linear-gradient(135deg, hsl(var(--primary) / 0.10) 0 12px, transparent 12px 24px)" }} />;
+}
+
 function StatCard({ Icon, label, value, sub, testid, onClick, title }) {
   const Tag = onClick ? "button" : "div";
   return (
@@ -85,6 +95,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
   const navigate = useNavigate();
   const { user } = useAuth();
   const { openRoute } = useRouteDrawer();
+  const { openEvent } = useEventDrawer();
   const myId = user?.user_id;
   const [stats, setStats] = useState(null);
   const [boards, setBoards] = useState(null);
@@ -134,7 +145,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
     api.get("/community/leaderboards").then(({ data }) => setBoards(data)).catch(() => setBoards({}));
     api.get("/community/seasonal-leaderboard").then(({ data }) => setSeasonal(data.active || null)).catch(() => setSeasonal(null));
     api.get("/community/rarest?limit=5").then(({ data }) => setRarest(data || [])).catch(() => setRarest([]));
-    api.get("/community/top-hearts?limit=6").then(({ data }) => setTopHearts(data || [])).catch(() => setTopHearts([]));
+    api.get("/community/top-hearts?limit=6&events=true").then(({ data }) => setTopHearts(data || [])).catch(() => setTopHearts([]));
     api.get("/feed/type-counts").then(({ data }) => setTypeCounts(data.counts || {})).catch(() => setTypeCounts({}));
     api.get("/community/style-trends").then(({ data }) => setStyleTrends(data || null)).catch(() => setStyleTrends(null));
   }, []);
@@ -240,6 +251,12 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
     return () => clearInterval(iv);
   }, [focusTile, focusKind, focusNonce]);
 
+  const communityTypes = typeCounts
+    ? VEHICLE_TYPES.map((t) => ({ ...t, count: typeCounts[t.id] || 0 })).filter((t) => t.count > 0)
+    : [];
+  // Rarest type: fewest spotted, ties A–Z; only meaningful with 2+ types.
+  const rarestType = communityTypes.length > 1
+    ? [...communityTypes].sort((a, b) => a.count - b.count || a.label.localeCompare(b.label))[0] : null;
   const s = stats || {};
   const v = (x) => (x == null ? "—" : x);
   const cards = [
@@ -258,6 +275,10 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
     { testid: "stat-total-scans", Icon: Zap, label: "Artworks", value: v(s.total_scans) },
     { testid: "stat-distance", Icon: Gauge, label: "Distance Driven",
       value: s.total_distance_km != null ? formatDistance(s.total_distance_km) : "—" },
+    { testid: "stat-rarest-type", Icon: Gem, label: "Rarest Type",
+      value: rarestType?.label ?? null, sub: rarestType ? `only ${rarestType.count} spotted` : null,
+      onClick: rarestType && onTypeClick ? () => onTypeClick(rarestType.id) : undefined,
+      title: rarestType ? `See ${rarestType.label} vehicles in the feed` : undefined },
     { testid: "stat-top-color", Icon: Palette, label: "Top Colour",
       value: v(s.top_color?.label), sub: s.top_color ? `${s.top_color.count} spotted` : null },
     { testid: "stat-places", Icon: MapPin, label: "Places", value: v(s.places) },
@@ -268,11 +289,6 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
   ];
 
   const rows = (boards && boards[tab]) || [];
-  const communityTypes = typeCounts
-    ? VEHICLE_TYPES.map((t) => ({ ...t, count: typeCounts[t.id] || 0 })).filter((t) => t.count > 0)
-    : [];
-  const sortedTypes = [...communityTypes].sort((a, b) => b.count - a.count);
-  const rarestType = communityTypes.reduce((min, t) => (min == null || t.count < min.count ? t : min), null);
   const activeTab = LB_TABS.find((t) => t.id === tab);
   const me = boards?.me?.[tab];
   const meInTop = rows.some((r) => r.user_id === myId);
@@ -294,7 +310,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
   );
   const card = (c) => c.value != null && <StatCard key={c.testid} {...c} />;
   const statsOf = (ids) => cards.filter((c) => ids.includes(c.testid) && c.value != null);
-  const vehicleStats = statsOf(["stat-top-model", "stat-top-type", "stat-top-color"]);
+  const vehicleStats = statsOf(["stat-top-model", "stat-top-type", "stat-top-color", "stat-rarest-type"]);
   const routeStats = statsOf(["stat-distance", "stat-longest", "stat-places"]);
   const communityStats = statsOf(["stat-total-scans", "stat-drivers"]);
   const trendStats = statsOf(["stat-trending-make", "stat-trending-color"]);
@@ -415,27 +431,11 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
       <TopEventsRow />
 
       {/* 5. By the numbers */}
-      {stats && (vehicleStats.length > 0 || communityTypes.length > 0 || routeStats.length > 0 || communityStats.length > 0) && (
+      {stats && (vehicleStats.length > 0 || routeStats.length > 0 || communityStats.length > 0) && (
         <DiscoverSection icon={Gauge} title="By the numbers" testid="discover-numbers">
-          {(vehicleStats.length > 0 || communityTypes.length > 0) && (
+          {vehicleStats.length > 0 && (
             <DiscoverGroup icon={Layers} title="Vehicles" testid="discover-numbers-vehicles">
               {vehicleStats.length > 0 && <div className={grid}>{vehicleStats.map(card)}</div>}
-              {communityTypes.length > 0 && (<>
-                <p className="mb-2 mt-3 font-nunito text-xs text-muted-foreground">Vehicle types across the community</p>
-                <div className="flex flex-wrap gap-2" data-testid="community-types">
-                  {sortedTypes.map((t) => {
-                    const isRarest = rarestType && t.id === rarestType.id && communityTypes.length > 1;
-                    return (
-                      <DiscoverChip key={t.id} testid={`community-type-${t.id}`} onClick={() => onTypeClick?.(t.id)} icon={t.Icon}
-                        highlight={isRarest} count={t.count}
-                        title={isRarest ? `Rarest type — only ${t.count} in the community` : `${t.count} in the community`}>
-                        {t.label}
-                        {isRarest && <Gem className="h-3 w-3" />}
-                      </DiscoverChip>
-                    );
-                  })}
-                </div>
-              </>)}
             </DiscoverGroup>
           )}
           {routeStats.length > 0 && (
@@ -470,10 +470,15 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
               <div className={`${COMPACT_ROW_CLASS} stagger-children`}>
                 {topHearts.map((t) => (
                   <CompactCard key={`${t.kind}-${t.id}`} testid={`top-heart-${t.id}`} className={COMPACT_ROW_ITEM} title={t.label}
-                    onClick={() => (t.kind === "route" ? openRoute(t.id, { from: "/feed?view=discover" }) : openVehicle(t.id))}
-                    {...(t.kind === "route" ? {} : prefetch.bind(t.id))}
+                    onClick={() => (t.kind === "route" ? openRoute(t.id, { from: "/feed?view=discover" })
+                      : t.kind === "event" ? openEvent(t.id, { from: "/feed?view=discover" }) : openVehicle(t.id))}
+                    {...(t.kind === "vehicle" ? prefetch.bind(t.id) : {})}
                     thumb={t.kind === "route" ? <RoutePreview path={t.path} className="h-full w-full" />
+                      : t.kind === "event" ? <EventThumb cover={t.cover_image} />
                       : <CompactThumb src={t.sprite_image || t.original_image} alt={t.label} contain />}>
+                    {t.kind === "event" && (
+                      <CardDetail icon={Calendar}><span className="text-secondary">{eventDateBadge(t.start_at, t.event_tz)}</span></CardDetail>
+                    )}
                     <span className="block"><InfoPill size="sm" tone="primary" icon={Heart}>{t.hearts}</InfoPill></span>
                   </CompactCard>
                 ))}
@@ -493,7 +498,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
             setPreviewOpen(false);
             prefetch.drop(id);
             setRarest((list) => list.filter((r) => r.id !== id));
-            setTopHearts((list) => list.filter((t) => t.kind === "route" || t.id !== id));
+            setTopHearts((list) => list.filter((t) => t.kind !== "vehicle" || t.id !== id));
           }}
         />
       )}
