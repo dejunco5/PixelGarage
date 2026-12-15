@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-15 — Phase 10 Part 1: one info shell for routes and events (no content removed)
+- New `components/InfoShell.jsx`: centred panel with X over the page on desktop (the vehicle overlay's look), the Vaul pull-up drawer on phones (switches on resize). Back, Escape (top layer only), backdrop and X close it; swipe-down on phones.
+- Routes and events now open in the shell on desktop too (before: a separate page). `/routes/:id` and `/events/:id` links open the shell over the routes / events list (`?photo=` deep links still work), so the phone tab bar no longer covers the event page and Community activity's event links land in the shell.
+- Fixed: closing a route while its map was zooming threw a Leaflet error (`RouteMap` now finishes the zoom before unmount). Check: `scripts/info_review/map_close_check.py`.
+- Vehicle info: phone/desktop layout now reacts to resize; opening one of its routes stacks the route over the vehicle and Back returns to the vehicle.
+- Content inventory before/after (11 variants × 1440/390): 0 items missing (`test_reports/info_unify/inventory_diff.md`). Tooling in `scripts/info_review/`. Part 2 (section order, shared blocks, vehicle sheet on Vaul) handed off in `memory/product/phase10/part2_handoff.md`.
+
 ## 2026-12-15 — Copy tweaks: streak chips at 0, storage widget counts
 - Home hero streak pills toggle their explainer: tap/click (or Enter/Space) opens, the same again closes, the other pill switches, Escape / tap outside / Tab away close; focus alone no longer opens it (on touch a tap focused and clicked, so the 2nd tap reopened). `aria-expanded` follows.
 - Home hero: a 0 streak chip now reads as one phrase, "Start a spotting streak" / "Start a quest streak" (label style, no bold value); non-zero stays "Spotting streak **3 days**". Profile tiles and the streak banner never used that pattern.

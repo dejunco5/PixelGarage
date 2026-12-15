@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { MapContainer, TileLayer, Polyline, Marker, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 
@@ -26,6 +26,11 @@ function FitOrFollow({ points, follow }) {
       map.setView([points[0].lat, points[0].lng], 15);
     }
   }, [points, follow, map]);
+  // Finish any running zoom before the map is removed, or Leaflet's transition-end timer crashes.
+  useLayoutEffect(() => () => {
+    map.stop();
+    if (map._animatingZoom) map._onZoomTransitionEnd();
+  }, [map]);
   return null;
 }
 

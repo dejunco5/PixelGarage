@@ -1,0 +1,43 @@
+{
+  "iteration": 9,
+  "phase": "10 (Part 1: shell + navigation)",
+  "passed": 8,
+  "failed": 0,
+  "flaky": 1,
+  "retest_needed": true,
+  "bugs": [
+    {
+      "severity": "low",
+      "title": "Intermittent uncaught Leaflet TypeError when the route panel closes during the map's zoom animation",
+      "evidence": "First run of p10-desktop-panel-three-types: route opened from Community > Routes, closed right away with the X (info-shell-close). Then the dev overlay showed 'Uncaught runtime errors: TypeError: Cannot read properties of undefined (reading _leaflet_pos) at getPosition / NewClass._getMapPanePos / _getNewPixelOrigin / _move / _onZoomTransitionEnd'. The overlay blocked the next click. Rerun passed. Likely cause: the map is unmounted while its zoom transition is still running, so a zoomend/transitionend handler is left behind. Backend was fine: GET /api/routes/{id} returned 200 (backend test passed). Screenshot: /root/.emergent/automation_output/20261215_041505_546/p10-desktop-panel-three-types-failure.png"
+    }
+  ],
+  "action_items": [
+    {
+      "type": "note",
+      "severity": "low",
+      "detail": "I did not run seed_info.py (plant/clean), because it changes user fields on the test accounts. Instead I made my own tscheck rows: vehicle 'tscheck-p10-veh' (inserted straight into Mongo), route e3cc95e6-... and event evt_1075c010127b (both via the API), plus two comments inserted into Mongo with no OpenAI call. All of them were deleted at the end. The p10-* checks use these fixed ids, so recreate the fixtures with the same ids before rerunning them, or switch the checks to the seed ids."
+    },
+    {
+      "type": "note",
+      "severity": "low",
+      "detail": "JRN-98 was spot-checked by testid presence only, for owner, other/admin and guest on route, event and vehicle at 1440px. info-encyclopedia-btn was left out because it only appears when the vehicle has has_encyclopedia, which the fixture lacks. Owner delete is a plain confirm; hold-to-confirm is admin-only, as before."
+    },
+    {
+      "type": "note",
+      "severity": "low",
+      "detail": "Deferred by spec, not tested: vehicle on phone still uses its own bottom sheet; route 'Driven in' does not stack the vehicle (second half of JRN-93); section re-order and shared pills (REQ-110..115)."
+    }
+  ],
+  "checks": [
+    {"criterion": "API behind the shell (route/event detail, ICS, interested toggle, auth gate)", "name": "backend/e1_tests/test_tscheck_p10_info_shell.py", "lane": "backend", "status": "passed", "evidence": "GET /api/routes/{id} 200 with vehicle.id=tscheck-p10-veh; GET /api/events/{id} 200; GET /ics 200 BEGIN:VCALENDAR; POST /interested 200 twice; anonymous POST /interested 401/403. 2 passed"},
+    {"criterion": "JRN-90 desktop centred panel with X for vehicle/route/event", "name": "p10-desktop-panel-three-types", "lane": "browser", "status": "flaky", "evidence": "Vehicle (feed card), route (Routes tab) and event (Events tab) each opened over /feed; info-shell-close closed each and the list was still visible. Run 1 was blocked by the Leaflet runtime-error overlay (see bugs); rerun passed."},
+    {"criterion": "JRN-91 390px pull-up drawer for route and event", "name": "p10-mobile-drawer-route-event", "lane": "browser", "status": "passed", "evidence": "route-drawer/event-drawer opened with no panel X. Backdrop tap, Back and a swipe down each closed it. elementFromPoint at the drawer's bottom edge was inside the drawer, so the tab bar does not cover it."},
+    {"criterion": "JRN-92 direct links (desktop)", "name": "p10-direct-links-desktop", "lane": "browser", "status": "passed", "evidence": "/routes/<id> showed the panel over Garage>Routes and X returned to that page; /events/<id> then Back closed it; /feed?focus=<veh> then X landed on /feed with the card visible."},
+    {"criterion": "JRN-92 direct links (390px)", "name": "p10-direct-links-mobile", "lane": "browser", "status": "passed", "evidence": "Route drawer then Back gave the background page; event drawer then backdrop tap closed it; focus vehicle then Back landed on /feed."},
+    {"criterion": "JRN-93 first half: vehicle then its route then Back, Back", "name": "p10-vehicle-route-stack-back", "lane": "browser", "status": "passed", "evidence": "vehicle-route-<id> opened route-drawer on top; Back returned to the vehicle (info-title visible); Back again landed on /feed."},
+    {"criterion": "Escape layering and focus return", "name": "p10-escape-report-focus-return", "lane": "browser", "status": "passed", "evidence": "Route and event: Escape closed only report-dialog and the shell stayed open; the next Escape closed the shell; activeElement was the opener card (route-card-<id> / event-card-<id>)."},
+    {"criterion": "JRN-98 no content removed (spot-check owner/other/guest per type)", "name": "p10-inventory-spotcheck-variants", "lane": "browser", "status": "passed", "evidence": "All inventory testids were present for route_guest/owner/other_admin, event_guest/host/other_admin and vehicle_owner/other_admin. Owner-only tools were absent for the non-owner. First run failed on timing (comments load later) and the data-dependent encyclopedia button; after adding waits it passed."},
+    {"criterion": "JRN-99 regression inside the shell", "name": "p10-regression-actions-in-shell", "lane": "browser", "status": "passed", "evidence": "Community activity discussed-<event> opened event-drawer; interested POST 200 x2; calendar ics; share; seeded comment and composer render; comment heart POST 200 x2; route notes PUT 200; visibility private/public 200; GPX download *.gpx; Navigate popup to maps; delete confirm DELETE 200, then GET 404."}
+  ]
+}

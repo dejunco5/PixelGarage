@@ -1,40 +1,34 @@
-import { createContext, useContext, useState, useCallback, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
+import { createContext, useContext, useState, useCallback, useEffect, useRef } from "react";
+import { ArrowLeft } from "lucide-react";
+import InfoShell from "@/components/InfoShell";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import RouteDetailContent from "@/components/RouteDetailContent";
 
 const RouteDrawerContext = createContext({ openRoute: () => {} });
 
 export const useRouteDrawer = () => useContext(RouteDrawerContext);
 
-const MOBILE_QUERY = "(max-width: 767px)";
-
-function isMobile() {
-  return typeof window !== "undefined" && window.matchMedia(MOBILE_QUERY).matches;
-}
-
-// Provides openRoute(id, { from }). On narrow/mobile viewports it opens the route
-// detail inside a bottom drawer (staying on the current page). On larger viewports
-// it navigates to the full /routes/:id page (existing behavior preserved).
+// Provides openRoute(id, { from, backLabel }): opens the route in the shared InfoShell over the
+// current page (centred panel on desktop, pull-up drawer on phones).
 export function RouteDrawerProvider({ children }) {
-  const navigate = useNavigate();
   const [routeId, setRouteId] = useState(null);
   const [open, setOpen] = useState(false);
+  const [backLabel, setBackLabel] = useState(null);
+  const [direct, setDirect] = useState(false);
+  const skipBackRef = useRef(false);
+  const mobile = useIsMobile();
 
-  const openRoute = useCallback(
-    (id, opts = {}) => {
-      if (!id) return;
-      if (isMobile()) {
-        setRouteId(id);
-        setOpen(true);
-      } else {
-        navigate(`/routes/${id}`, opts.from ? { state: { from: opts.from } } : undefined);
-      }
-    },
-    [navigate]
-  );
+  const openRoute = useCallback((id, opts = {}) => {
+    if (!id) return;
+    setRouteId(id);
+    setBackLabel(opts.backLabel || null);
+    setDirect(!!opts.direct);
+    setOpen(true);
+  }, []);
 
   const close = useCallback(() => setOpen(false), []);
+  // Content calls this right before it navigates elsewhere.
+  const closeForNav = useCallback(() => { skipBackRef.current = true; setOpen(false); }, []);
 
   // Clear the mounted content shortly after the drawer closes so the next open
   // starts fresh (and we don't keep a stale map mounted).
@@ -47,24 +41,25 @@ export function RouteDrawerProvider({ children }) {
   return (
     <RouteDrawerContext.Provider value={{ openRoute }}>
       {children}
-      <Drawer open={open} onOpenChange={setOpen}>
-        <DrawerContent
-          data-testid="route-drawer"
-          className="max-h-[92vh] border-2 border-border"
-        >
-          <DrawerTitle className="sr-only">Route details</DrawerTitle>
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-2">
-            {routeId && (
-              <RouteDetailContent
-                id={routeId}
-                variant="drawer"
-                onClose={close}
-                onDeleted={close}
-              />
-            )}
-          </div>
-        </DrawerContent>
-      </Drawer>
+      <InfoShell open={open} onClose={close} title="Route details" testid="route-drawer" skipBackRef={skipBackRef}>
+        {backLabel && (
+          <button type="button" data-testid="info-shell-back" onClick={close}
+            className="mb-4 inline-flex items-center gap-1.5 font-fredoka text-sm font-semibold text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="h-4 w-4" /> {backLabel}
+          </button>
+        )}
+        {routeId && (
+              <div data-testid={direct && mobile ? "route-detail-page" : undefined}>
+                <RouteDetailContent
+                  key={routeId}
+                  id={routeId}
+                  variant={mobile ? "drawer" : "page"}
+                  onClose={closeForNav}
+                  onDeleted={close}
+                />
+              </div>
+        )}
+      </InfoShell>
     </RouteDrawerContext.Provider>
   );
 }

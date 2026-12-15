@@ -1,33 +1,21 @@
-import { useParams, useLocation, useNavigate, Link } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { useEffect } from "react";
+import { useParams, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
-import RouteDetailContent from "@/components/RouteDetailContent";
+import { useRouteDrawer } from "@/context/RouteDrawerContext";
 
-// Full standalone route page — used for direct/shared /routes/:id links and on
-// larger viewports. In-app navigation on mobile uses the bottom drawer instead.
+// Direct/shared /routes/:id links: show the route in the shared info shell over a sensible
+// background page (the routes list), so closing it lands somewhere useful.
 export default function RouteDetailPage() {
   const { id } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const backTo =
-    location.state?.from ||
-    (user?.user_id ? "/garage?tab=routes" : "/feed?tab=routes");
+  const { openRoute } = useRouteDrawer();
+  const backTo = location.state?.from || (user?.user_id ? "/garage?tab=routes" : "/feed?tab=routes");
 
-  return (
-    <div>
-      <Link
-        to={backTo}
-        className="mb-4 inline-flex items-center gap-1.5 font-fredoka text-sm font-semibold text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" /> {backTo.includes("tab=routes") ? "Back to routes" : "Back"}
-      </Link>
-      <RouteDetailContent
-        key={id}
-        id={id}
-        variant="page"
-        onDeleted={() => navigate(backTo)}
-      />
-    </div>
-  );
+  useEffect(() => {
+    navigate(backTo, { replace: true });
+    openRoute(id, { backLabel: backTo.includes("tab=routes") ? "Back to routes" : "Back", direct: true });
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
 }

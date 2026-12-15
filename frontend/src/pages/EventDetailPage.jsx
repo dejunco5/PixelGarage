@@ -1,23 +1,20 @@
-import { useParams, useLocation, Link } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
-import EventDetail from "@/components/EventDetail";
+import { useEffect } from "react";
+import { useParams, useLocation, useNavigate } from "react-router-dom";
+import { useEventDrawer } from "@/context/EventDrawerContext";
 
-// Full standalone event page — used for direct/shared /events/:id links and on
-// larger viewports. In-app navigation on mobile uses the bottom drawer instead.
+// Direct/shared /events/:id links: show the event in the shared info shell over the events
+// list. A ?photo=<id> deep link is carried over so that photo still opens.
 export default function EventDetailPage() {
   const { id } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
+  const { openEvent } = useEventDrawer();
   const backTo = location.state?.from || "/feed?view=events";
 
-  return (
-    <div>
-      <Link
-        to={backTo}
-        className="mb-4 inline-flex items-center gap-1.5 font-fredoka text-sm font-semibold text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" /> Back to Events
-      </Link>
-      <EventDetail key={id} eventId={id} onChanged={() => {}} />
-    </div>
-  );
+  useEffect(() => {
+    const photo = new URLSearchParams(location.search).get("photo");
+    navigate(photo ? `${backTo}${backTo.includes("?") ? "&" : "?"}photo=${encodeURIComponent(photo)}` : backTo, { replace: true });
+    openEvent(id, { backLabel: "Back to Events", direct: true });
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
 }

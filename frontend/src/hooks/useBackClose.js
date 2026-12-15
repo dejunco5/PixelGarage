@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react";
 // closes only the top layer. Closing another way pops the entry again.
 const depthOf = (state) => state?.backLayer || 0;
 
-export default function useBackClose(open, onClose) {
+// skipRef (optional): when .current is true at close time, leave history alone (content navigated away).
+export default function useBackClose(open, onClose, skipRef) {
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
@@ -21,7 +22,8 @@ export default function useBackClose(open, onClose) {
     window.addEventListener("popstate", onPop);
     return () => {
       window.removeEventListener("popstate", onPop);
-      if (!popped && depthOf(window.history.state) === depth) window.history.back();
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- read at close time on purpose
+      if (!popped && !skipRef?.current && depthOf(window.history.state) === depth) window.history.back();
     };
-  }, [open]);
+  }, [open, skipRef]);
 }

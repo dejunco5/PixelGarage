@@ -37,6 +37,7 @@ import useOverlayMotion from "@/hooks/useOverlayMotion";
 import RenderSheet from "@/components/RenderSheet";
 import useFlipClass from "@/lib/useFlipClass";
 import { openDialog } from "@/lib/openDialog";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import useBackClose from "@/hooks/useBackClose";
 import useFocusTrap from "@/hooks/useFocusTrap";
 
@@ -74,7 +75,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
   const startIdx = Math.max(0, records.findIndex((r) => r.id === startId));
   const [index] = useState(startIdx);
   // Phones get a bottom drawer (like routes and events); larger screens the full-screen overlay.
-  const [asDrawer] = useState(() => window.matchMedia("(max-width: 767px)").matches);
+  const asDrawer = useIsMobile(); // reacts to resize / rotation (was decided once at mount)
   const { ref: motionRef, close: onClose } = useOverlayMotion(asDrawer ? null : originRect, closeNow);
   useBackClose(true, onClose);
   useFocusTrap(motionRef);
@@ -732,10 +733,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
                 <button
                   key={r.id}
                   data-testid={`vehicle-route-${r.id}`}
-                  onClick={() => {
-                    closeNow();
-                    openRoute(r.id, { from: backTarget });
-                  }}
+                  onClick={() => openRoute(r.id, { from: backTarget })}
                   className="flex items-center justify-between gap-3 rounded-xl border-2 border-border bg-card px-4 py-3 text-left transition-transform hover:-translate-y-0.5"
                 >
                   <span className="min-w-0">

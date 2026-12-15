@@ -270,6 +270,11 @@ Notable fields: `car_records.spot_sort_at` (spotted_at else created_at; set by C
 
 ---
 
+## Info shell (Phase 10 Part 1)
+
+- `components/InfoShell.jsx` hosts route and event info (via `RouteDrawerContext` / `EventDrawerContext`, `openRoute` / `openEvent`): desktop centred panel (`info-shell`, `info-shell-close`, `info-shell-backdrop`), phone Vaul drawer. Outer testids stay `route-drawer` / `event-drawer`. `useBackClose(open, onClose, skipRef)` — contents get `closeForNav` so navigating away doesn't also pop history.
+- `/routes/:id`, `/events/:id` pages only redirect to a background list and open the shell. The vehicle overlay (`VehicleInfoOverlay.jsx`) is still separate (Part 2 moves its phone sheet onto the shell). Tooling + section map: `memory/product/phase10/part2_handoff.md`.
+
 ## Style conventions (review 2026-12-15)
 
 Derived from `design_guidelines.json`, `index.css` and established screens (Home hero, DailyQuests, Profile tiles, Admin System/Overview, ops/dependency emails). Follow these for any new UI or email copy.
