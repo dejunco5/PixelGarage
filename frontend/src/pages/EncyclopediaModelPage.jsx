@@ -9,6 +9,7 @@ import { TYPE_ICONS } from "@/components/EncyclopediaCard";
 import EncyclopediaMediaCarousel from "@/components/EncyclopediaMediaCarousel";
 import SpottedInCommunity from "@/components/SpottedInCommunity";
 import SimilarVehicles from "@/components/SimilarVehicles";
+import { InfoTitle, InfoDetails, InfoDetail, InfoSection, CardTitle, TYPE_LINE_CLASS } from "@/components/InfoBlocks";
 
 const VARIANT_GROUPS = [["fictional", "Fictional versions"], ["toy", "Toy versions"]];
 
@@ -52,8 +53,8 @@ function VersionRow({ v, backState, Icon }) {
     >
       <VersionThumb src={v.image} Icon={Icon} />
       <div className="min-w-0 flex-1">
-        <p className="font-fredoka text-base font-bold text-foreground">{v.trim || "Standard"}</p>
-        {v.year_range && <p className="font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">{v.year_range}</p>}
+        <CardTitle>{v.trim || "Standard"}</CardTitle>
+        {v.year_range && <p className={TYPE_LINE_CLASS}>{v.year_range}</p>}
         {v.fun_fact && <p className="mt-1 line-clamp-2 font-nunito text-xs text-foreground/80">{v.fun_fact}</p>}
       </div>
       <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
@@ -112,25 +113,34 @@ export default function EncyclopediaModelPage() {
             alt={`${model.make} ${model.model}`}
             Icon={TypeIcon}
           />
-          <h1 className="mt-6 font-fredoka text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-            {model.make} <span className="text-primary">{model.model}</span>
-          </h1>
-          <p data-testid="encyclopedia-model-count" className="mt-2 font-nunito text-sm text-muted-foreground">
-            {model.versions.length} versions in the encyclopedia
-            {model.spotted_by > 0 && <span data-testid="encyclopedia-model-spotted"> · Spotted by {model.spotted_by} {model.spotted_by === 1 ? "member" : "members"}</span>}
-            . Pick one to read more.
-          </p>
-          <SpottedInCommunity make={model.make} model={model.model} seeAllTestid="encyclopedia-model-community" />
-          <div className="mt-6 space-y-6">
-            {byGeneration(model.versions).map((g) => (
-              <section key={g.name} data-testid={`encyclopedia-generation-${g.name}`}>
-                <h2 className="mb-2 font-fredoka text-lg font-semibold text-foreground">{g.name}</h2>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {g.items.map((v) => <VersionRow key={v.key} v={v} backState={backState} Icon={TypeIcon} />)}
-                </div>
-              </section>
-            ))}
+          <div className="mt-6">
+            <InfoTitle testid="encyclopedia-model-title">{model.make} <span className="text-primary">{model.model}</span></InfoTitle>
+            {model.vehicle_type && (
+              <p data-testid="encyclopedia-model-type" className={`mt-1 flex items-center gap-1.5 ${TYPE_LINE_CLASS}`}>
+                <TypeIcon className="h-3.5 w-3.5 text-primary" /> {model.vehicle_type}
+              </p>
+            )}
+            <InfoDetails>
+              <InfoDetail icon={Layers} testid="encyclopedia-model-count">
+                {model.versions.length} versions in the encyclopedia
+                {model.spotted_by > 0 && <span data-testid="encyclopedia-model-spotted"> · Spotted by {model.spotted_by} {model.spotted_by === 1 ? "member" : "members"}</span>}
+                . Pick one to read more.
+              </InfoDetail>
+            </InfoDetails>
           </div>
+          <InfoSection icon={Layers} title="Versions" testid="encyclopedia-versions-section">
+            <div className="space-y-6">
+              {byGeneration(model.versions).map((g) => (
+                <section key={g.name} data-testid={`encyclopedia-generation-${g.name}`}>
+                  <h3 className="mb-2 font-fredoka text-base font-semibold text-foreground">{g.name}</h3>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {g.items.map((v) => <VersionRow key={v.key} v={v} backState={backState} Icon={TypeIcon} />)}
+                  </div>
+                </section>
+              ))}
+            </div>
+          </InfoSection>
+          <SpottedInCommunity make={model.make} model={model.model} seeAllTestid="encyclopedia-model-community" />
           <SimilarVehicles entryKey={model.versions?.[0]?.key} />
         </div>
       )}

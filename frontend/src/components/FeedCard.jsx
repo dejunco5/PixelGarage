@@ -14,6 +14,8 @@ import { tierFromScore } from "@/lib/rarity";
 import { TypeLine } from "@/lib/kind";
 import CommentCount from "@/components/CommentCount";
 import CommunityVehicleInfo from "@/components/CommunityVehicleInfo";
+import { VehicleCardDetails } from "@/components/Gallery";
+import { CardTitle, CardPills, CardFooter, TYPE_LINE_CLASS } from "@/components/InfoBlocks";
 
 // Community vehicle card. Tapping it opens the same vehicle info page as the Garage,
 // with the owner's notes, routes, hearts and comments.
@@ -65,7 +67,7 @@ export default function FeedCard({ item: initial, hint = false, spotlight, onSpo
           openInfo(e.currentTarget);
         }
       }}
-      className={`card-cozy flex h-80 cursor-pointer flex-col overflow-hidden p-0 transition-transform duration-200 hover:-translate-y-1 ${
+      className={`card-cozy flex h-full cursor-pointer flex-col overflow-hidden p-0 transition-transform duration-200 hover:-translate-y-1 ${
         tilt ? "animate-hint-tilt-flat" : ""
       }`}
     >
@@ -86,16 +88,15 @@ export default function FeedCard({ item: initial, hint = false, spotlight, onSpo
             )}
           </div>
           <div className="flex flex-1 flex-col gap-2 p-3">
-            <div className="flex flex-col gap-1">
-              <p className="font-fredoka text-base font-semibold text-foreground">
-                {item.make} <span className="text-primary">{item.model}</span>
-              </p>
-              <p className="font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground"><TypeLine item={item} /></p>
+            <div className="min-w-0">
+              <CardTitle>{item.make} <span className="text-primary">{item.model}</span></CardTitle>
+              <p className={`mt-0.5 ${TYPE_LINE_CLASS}`}><TypeLine item={item} /></p>
             </div>
+            <VehicleCardDetails item={item} prefix="feed" />
             {(rarity || item.is_toy || item.is_fictional || spotlight?.rarest || spotlight?.top_liked) && (
-              <div className="flex flex-wrap items-center gap-1.5" data-testid={`feed-pills-${item.id}`}>
+              <CardPills testid={`feed-pills-${item.id}`}>
                 {rarity && <RarityBadge rarity={rarity} size="sm" testid={`feed-rarity-${item.id}`} />}
-                <KindPills item={item} testid={`feed-kind-${item.id}`} />
+                <KindPills item={item} size="sm" testid={`feed-kind-${item.id}`} />
                 {(spotlight?.rarest || spotlight?.top_liked) && (
                   <SpotlightPills
                     rarest={spotlight?.rarest}
@@ -106,11 +107,11 @@ export default function FeedCard({ item: initial, hint = false, spotlight, onSpo
                     onNavigate={onSpotlightNavigate}
                   />
                 )}
-              </div>
+              </CardPills>
             )}
-            <div className="mt-auto flex items-center justify-between gap-2 border-t-2 border-dashed border-border pt-2">
+            <CardFooter>
               <CardCredit userId={item.user_id} name={item.user_name} picture={item.user_picture}
-                frame={item.user_avatar_frame} testid={`feed-credit-${item.id}`} />
+                frame={item.user_avatar_frame} label="Spotted by" testid={`feed-credit-${item.id}`} />
               <div className="flex items-center gap-2">
                 <CommentCount count={item.comment_count} targetType="vehicle" targetId={item.id} testid={`feed-comments-${item.id}`} />
                 <ReactionBar
@@ -122,7 +123,7 @@ export default function FeedCard({ item: initial, hint = false, spotlight, onSpo
                   testidPrefix={`feed-${item.id}`}
                 />
               </div>
-            </div>
+            </CardFooter>
           </div>
     </div>
     {open && (

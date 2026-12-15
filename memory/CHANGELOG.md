@@ -1,5 +1,40 @@
 # Changelog
 
+## 2026-12-15 — Phase 13 close-out: isolated frontend e2e
+- e2e sign-up helper (`frontend/e2e/helpers/auth.js`) now uses `@example.com` addresses only (was `@pixelgarage.io`).
+- `scripts/run_backend_tests.sh __e2e`: runs `yarn e2e` against the isolated test backend: throwaway DB, moto S3, FAKE_AI and a dummy Resend key, plus a dev server on :3100 pointed at it. Everything is torn down afterwards, including the dev server and the DB. The README is updated.
+- Result: 15/15 specs passed. No spec changes were needed for the Phase 13 card markup.
+- Dropped two leftover `artgarage_test_*` databases from earlier aborted runs.
+
+## 2026-12-15 — Phase 13 Step 1: cards and encyclopedia match the info pages (REQ-140–159)
+- **Card building blocks** in `InfoBlocks.jsx`:
+  - New blocks: `CardTitle`, `CardDetails`/`CardDetail`, `CardPills`, `CardFooter`, `CardPerson`, `CompactCard` (+ `COMPACT_GRID_CLASS`), `CARD_ACTION_CLASS` and `TYPE_LINE_CLASS`.
+  - `InfoPill` gained `size="sm"`.
+  - `InfoSpec` is now the one spec cell shared by vehicle and encyclopedia Specs.
+  - `KindPills` and `ScannedTag` use the shared pill shape (`PILL_BASE` / `PILL_SIZE`) and take a `size`.
+  - `CardCredit` is built on `CardPerson`, and route tags are `InfoPill`s.
+- **Vehicle cards (Garage + Community):**
+  - Order: media → title → type line → "year · colour" ("Year unknown" fallback) → "Spotted (date)" → pills (rarity, Toy/Fictional, spotlight) → footer.
+  - Garage keeps Owned, Private, Scanned and Located/Approx, now shared pills.
+  - The Community footer credit now reads "Spotted by", and the cards are no longer a fixed `h-80`.
+  - Spotted lines show the date only. The place name needs a reverse-geocode call per card, so it stays on the info page.
+- **Vehicle info page:** shows the type line (`info-type-line`).
+- **Route card:** "Driven (date)" and "Driven in (make model)" lines; Private, distance, duration, weather (temp · label) and "#N trending" (when the list has it) as icon pills; tags; a small ghost Map button; "Driven by" footer.
+- **Event card:** "date · time" and location/address lines; type, Ended, Live, repeat, Private and "N interested" pills; recap and description kept; "Hosted by" footer with comments, photos, hearts and the Interested toggle.
+- **Event info page:** Live and Private pills, with the same rules as the cards (`LivePill` is exported from `EventCard.jsx`).
+- **Top events tile:** cover → title → date line → hearts pill (+ photo count).
+- **Encyclopedia:**
+  - List card: shared card style; type line; years and generation · trim lines; Toy/Fictional and "N versions" pills; fun fact.
+  - Entry page: `InfoTitle`, type line, icon lines (years, generation, trim, body style, spotted-by), Toy/Fictional pills. Sections run About → Specs (`InfoSpec`, "estimated" kept) → Garage Lore → Spotted in the community → Similar vehicles.
+  - Model page: same title block; "Versions" section with the generation groups → Spotted → Similar last.
+  - Similar and Spotted cards are `CompactCard`s (thumbnail, make + model, year; Spotted keeps the spotter).
+  - Back links are unchanged.
+- **Checks** (`scripts/info_review`):
+  - The content inventory (`card_inventory.py` + `inventory.py`, seeded by `seed_info.py` + `p13_seed.py`) shows 0 missing for cards/encyclopedia and 0 for info pages. 6 strings count as kept because they were split into parts that are all still present (see `test_reports/phase13/cards_diff.md`).
+  - `p13_checks.py`: 108/108 (JRN-121–133 at 1440/390; layout at 320/390/768/1440, signed in and out).
+  - Lint: 0 errors.
+- **Seed fix:** `p13_seed.py`'s toy entry uses `type_key: "diecast"`, which is how the app marks toys.
+
 ## 2026-12-15 — Similar vehicles at the bottom, thumbnails, Body style filter, shrinking header
 - **Similar vehicles:** the section now sits at the very bottom of the encyclopedia entry and model pages.
   - Cards show a thumbnail instead of the body-style pill: the newest community artwork of that model, else its newest photo. This reuses `_representative_images` from the encyclopedia list, so there are no AI calls.

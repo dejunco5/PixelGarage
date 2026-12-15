@@ -12,7 +12,7 @@ import RarityBadge from "@/components/RarityBadge";
 import SignUpNudge from "@/components/SignUpNudge";
 import api, { mediaUrl, moderationReject } from "@/lib/api";
 import { FieldError } from "@/components/FieldError";
-import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, ViewOnMapButton, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS } from "@/components/InfoBlocks";
+import { InfoSpec, TYPE_LINE_CLASS, InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, ViewOnMapButton, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS } from "@/components/InfoBlocks";
 import { MobileDrawer } from "@/components/InfoShell";
 import ReactionBar from "@/components/ReactionBar";
 import CommentsSection from "@/components/CommentsSection";
@@ -27,6 +27,7 @@ import RelativeDate from "@/components/RelativeDate";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import { VehicleTraitChips, VehicleTraitSelector } from "@/components/VehicleTraits";
 import KindPills from "@/components/KindPills";
+import { TypeLine } from "@/lib/kind";
 import VisibilityPicker, { VEHICLE_VISIBILITY_HINTS } from "@/components/VisibilityPicker";
 import { formatDistance, formatDuration } from "@/lib/routeUtils";
 import { formatColorLivery, formatTrim, placeLabelFromAddress } from "@/lib/mapUtils";
@@ -41,24 +42,6 @@ import { dialogAbove } from "@/lib/openDialog";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import useBackClose from "@/hooks/useBackClose";
 import useFocusTrap from "@/hooks/useFocusTrap";
-
-const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-");
-
-function Spec({ label, value, testid, Icon, accent, estimated }) {
-  return (
-    <div
-      data-testid={testid}
-      className={`card-cozy relative p-3 ${Icon ? "pr-9" : ""} ${accent ? "border-primary border-l-4 ring-2 ring-primary/25" : ""}`}
-    >
-      {Icon && <Icon data-testid={testid ? `${testid}-icon` : undefined} className="absolute right-3 top-3 h-4 w-4 text-primary/90" />}
-      <p className="font-vt323 text-[14px] uppercase tracking-wider text-primary">{label}</p>
-      <p className="mt-1 font-fredoka text-sm font-semibold text-foreground">
-        {value}
-        {estimated && <span data-testid={`spec-estimated-${slug(label)}`} className="ml-1.5 font-nunito text-[11px] font-normal text-muted-foreground">estimated</span>}
-      </p>
-    </div>
-  );
-}
 
 // Spec lookups give up after this long and offer "Try again".
 const SPECS_DEADLINE_MS = 30000;
@@ -401,6 +384,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
         <InfoTitle testid="info-title">
           {item.make} <span className="text-primary">{item.model}</span>
         </InfoTitle>
+        <p data-testid="info-type-line" className={`mt-1 ${TYPE_LINE_CLASS}`}><TypeLine item={item} /></p>
         <InfoDetails>
           <InfoDetail icon={CarFront} testid="info-year">
             {item.year || "Year unknown"}
@@ -539,9 +523,9 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
         <InfoSection icon={Gauge} title="Specs" testid="info-specs-section">
           {(bodyType || filteredSpecs.length > 0) && (
             <div data-testid="info-specs" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {bodyType && <Spec testid="info-body-style" label="Body Style" value={bodyType} Icon={Camera} accent />}
+              {bodyType && <InfoSpec testid="info-body-style" label="Body Style" value={bodyType} icon={Camera} accent />}
               {filteredSpecs.map((s) => (
-                <Spec key={s.label} label={s.label} value={s.value} estimated={s.estimated === true} />
+                <InfoSpec key={s.label} label={s.label} value={s.value} estimated={s.estimated === true} />
               ))}
             </div>
           )}

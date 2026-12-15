@@ -1,24 +1,17 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { Shapes, Car } from "lucide-react";
+import { Shapes, Car, CalendarRange } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
-import { InfoSection } from "@/components/InfoBlocks";
+import { InfoSection, CompactCard, CardDetail, COMPACT_GRID_CLASS } from "@/components/InfoBlocks";
 import { TYPE_ICONS } from "@/components/EncyclopediaCard";
 
-function Thumb({ row }) {
+// Thumbnail for compact vehicle cards: the image, or the type-icon placeholder (also on load failure).
+export function CompactThumb({ src, alt = "", Icon = Car, imgTestid, placeholderTestid }) {
   const [failed, setFailed] = useState(false);
-  const Icon = TYPE_ICONS[row.vehicle_type] || Car;
-  return (
-    <span className="relative h-14 w-20 shrink-0 overflow-hidden rounded-lg border-2 border-border bg-muted">
-      {row.image && !failed ? (
-        <img src={mediaUrl(row.image)} alt="" loading="lazy" onError={() => setFailed(true)}
-          data-testid={`encyclopedia-similar-img-${row.make_model_key}`} className="h-full w-full object-cover" />
-      ) : (
-        <span data-testid={`encyclopedia-similar-placeholder-${row.make_model_key}`}
-          className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary/10 via-muted to-muted text-primary">
-          <Icon className="h-6 w-6" />
-        </span>
-      )}
+  return src && !failed ? (
+    <img src={mediaUrl(src)} alt={alt} loading="lazy" onError={() => setFailed(true)} data-testid={imgTestid} className="h-full w-full object-cover" />
+  ) : (
+    <span data-testid={placeholderTestid} className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary/10 via-muted to-muted text-primary">
+      <Icon className="h-6 w-6" />
     </span>
   );
 }
@@ -37,20 +30,18 @@ export default function SimilarVehicles({ entryKey }) {
   if (!rows.length) return null;
   return (
     <InfoSection icon={Shapes} title="Similar vehicles" testid="encyclopedia-similar-section">
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div className={COMPACT_GRID_CLASS}>
         {rows.map((r) => (
-          <Link
+          <CompactCard
             key={r.key}
             to={`/encyclopedia/${encodeURIComponent(r.key)}`}
-            data-testid={`encyclopedia-similar-${r.make_model_key}`}
-            className="flex items-center gap-3 rounded-xl border-2 border-border bg-card p-2 pr-4 transition-transform hover:-translate-y-0.5"
+            testid={`encyclopedia-similar-${r.make_model_key}`}
+            title={`${r.make} ${r.model}`}
+            thumb={<CompactThumb src={r.image} Icon={TYPE_ICONS[r.vehicle_type] || Car}
+              imgTestid={`encyclopedia-similar-img-${r.make_model_key}`} placeholderTestid={`encyclopedia-similar-placeholder-${r.make_model_key}`} />}
           >
-            <Thumb row={r} />
-            <span className="min-w-0">
-              <span className="block truncate font-fredoka text-sm font-semibold text-foreground">{r.make} {r.model}</span>
-              {r.year_range && <span className="block font-nunito text-xs text-muted-foreground">{r.year_range}</span>}
-            </span>
-          </Link>
+            {r.year_range && <CardDetail icon={CalendarRange}>{r.year_range}</CardDetail>}
+          </CompactCard>
         ))}
       </div>
     </InfoSection>

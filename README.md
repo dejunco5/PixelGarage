@@ -155,7 +155,10 @@ moderation — test only with example.com addresses (`memory/test_credentials.md
   about 3–4 minutes and runs with 0 skipped. For a subset:
   `scripts/run_backend_tests.sh tests/test_x.py -k name`.
 - Frontend: `cd frontend && yarn lint && CI=false yarn build`.
-- Browser tests: `cd frontend && npx playwright install chromium && npx playwright test`
+- Browser tests (isolated, never preview): `scripts/run_backend_tests.sh __e2e` starts the same throwaway
+  backend/DB/fake email+AI, a dev server on :3100 pointed at it, and runs `yarn e2e` (extra args go to Playwright).
+  Sign-up helpers use `@example.com` addresses only.
+- Manual alternative: `cd frontend && npx playwright install chromium && npx playwright test`
   (`E2E_BASE_URL` defaults to `http://localhost:3000`). Point the frontend at a test backend
   with `FAKE_AI=1` and a throwaway database (e.g. the one `scripts/run_backend_tests.sh` starts)
   so the specs never reach real OpenAI or email.

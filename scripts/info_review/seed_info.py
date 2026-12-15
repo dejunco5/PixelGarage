@@ -40,7 +40,7 @@ OTHER_ID, OTHER_EMAIL = "user_tscheckother", "tscheck-other@example.com"
 
 async def clean(db, users):
     await db.users.delete_many({"tscheck": True})
-    for c in ("user_sessions", "notifications", "alert_tokens"):
+    for c in ("user_sessions", "notifications", "alert_tokens", "known_devices", "notification_log"):
         await db[c].delete_many({"user_id": OTHER_ID})
     for c in COLS:
         r = await db[c].delete_many({"tscheck": True})

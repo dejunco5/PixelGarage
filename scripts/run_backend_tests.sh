@@ -83,6 +83,18 @@ trap cleanup EXIT
 : >"$LOG"
 start_backend || exit 1
 START=$(date +%s)
+if [ "${1:-}" = "__e2e" ]; then  # frontend e2e against this isolated backend (never preview)
+  FE_PORT="${TEST_FRONTEND_PORT:-3100}"
+  export CORS_ORIGINS="http://localhost:${FE_PORT}"
+  stop_backend; start_backend || exit 1
+  cd "$ROOT/frontend"
+  PORT="$FE_PORT" BROWSER=none REACT_APP_BACKEND_URL="$APP_URL" WDS_SOCKET_PORT=0 yarn start >/tmp/artgarage_test_frontend.log 2>&1 &
+  FE_PID=$!
+  trap 'kill $FE_PID 2>/dev/null; for p in $(ss -ltnp 2>/dev/null | grep ":${FE_PORT} " | grep -o "pid=[0-9]*" | cut -d= -f2); do kill "$p"; done; cleanup' EXIT
+  for _ in $(seq 1 180); do curl -sf "http://localhost:${FE_PORT}" -o /dev/null && break; sleep 1; done
+  shift
+  E2E_BASE_URL="http://localhost:${FE_PORT}" CI=1 yarn -s playwright test --retries=0 --reporter=line "$@"; exit $?
+fi
 cd "$ROOT/backend"
 if [ $# -gt 0 ]; then  # ad-hoc: run only the given pytest targets/args
   "$PY" -m pytest -n 0 -p no:cacheprovider -q --timeout=120 "$@"; exit $?

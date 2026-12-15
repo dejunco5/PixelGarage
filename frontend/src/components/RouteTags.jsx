@@ -1,3 +1,4 @@
+import { InfoPill } from "@/components/InfoBlocks";
 import { ROUTE_TAGS, ROUTE_TAG_MAP, MAX_ROUTE_TAGS } from "@/lib/routeTags";
 
 // Read-only display of a route's vibe tags.
@@ -6,13 +7,7 @@ export function RouteTagChips({ tags, className = "" }) {
   return (
     <div className={`flex flex-wrap gap-1.5 ${className}`} data-testid="route-tag-chips">
       {tags.map((t) => (
-        <span
-          key={t}
-          data-testid={`route-tag-${t}`}
-          className="rounded-full border-2 border-primary/40 bg-primary/10 px-2 py-0.5 font-fredoka text-[11px] font-semibold text-primary"
-        >
-          {ROUTE_TAG_MAP[t] || t}
-        </span>
+        <InfoPill key={t} testid={`route-tag-${t}`} tone="primary" size="sm">{ROUTE_TAG_MAP[t] || t}</InfoPill>
       ))}
     </div>
   );

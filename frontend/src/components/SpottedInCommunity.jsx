@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Loader2, Users } from "lucide-react";
-import api, { mediaUrl } from "@/lib/api";
+import { Loader2, Users, CalendarRange, User } from "lucide-react";
+import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useVehicleDrawer } from "@/context/VehicleDrawerContext";
-import { InfoSection } from "@/components/InfoBlocks";
+import { InfoSection, CompactCard, CardDetail, COMPACT_GRID_CLASS } from "@/components/InfoBlocks";
+import { CompactThumb } from "@/components/SimilarVehicles";
 
 // Encyclopedia entry: newest public community vehicles of this make/model (within the entry's
 // year range when it has one). Each opens its info in the shared shell; "See all" opens the feed.
@@ -25,19 +26,18 @@ export default function SpottedInCommunity({ make, model, yearRange = "", seeAll
       {data === null ? (
         <p className="flex items-center gap-2 font-nunito text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Looking for spots…</p>
       ) : data.vehicles.length ? (
-        <div className="grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-6">
+        <div className={COMPACT_GRID_CLASS}>
           {data.vehicles.map((v) => (
-            <button
+            <CompactCard
               key={v.id}
-              type="button"
-              data-testid={`encyclopedia-community-vehicle-${v.id}`}
+              testid={`encyclopedia-community-vehicle-${v.id}`}
               onClick={() => openVehicle(v.id, { own: Boolean(user && v.user_id === user.user_id && !user.is_guest) })}
-              className="overflow-hidden rounded-xl border-2 border-border bg-card text-left transition-transform hover:-translate-y-0.5"
+              title={`${v.make} ${v.model}`}
+              thumb={<CompactThumb src={v.sprite_image || v.original_image} alt={`${v.make} ${v.model}`} />}
             >
-              <img src={mediaUrl(v.sprite_image || v.original_image)} alt={`${v.make} ${v.model}`} className="aspect-square w-full bg-muted object-cover" />
-              <span className="block truncate px-2 pt-1.5 font-fredoka text-xs font-semibold text-foreground">{v.year || "Year unknown"}</span>
-              <span className="block truncate px-2 pb-1.5 font-nunito text-[11px] text-muted-foreground">{v.user_name || "Anon"}</span>
-            </button>
+              <CardDetail icon={CalendarRange}>{v.year || "Year unknown"}</CardDetail>
+              <CardDetail icon={User}>{v.user_name || "Anon"}</CardDetail>
+            </CompactCard>
           ))}
         </div>
       ) : (

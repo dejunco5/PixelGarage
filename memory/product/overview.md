@@ -36,6 +36,7 @@ Car spotters photograph vehicles, collect AI artwork of them and share them with
 | F-21 | Top upcoming events row in Discover + "Most hearted" events sort | Member, Visitor | 12 |
 | F-22 | Similar vehicles on encyclopedia pages (AI body style on new entries) | Member, Visitor | 12 |
 | F-23 | Host recaps (note + up to 4 photos) with one notification to interested members | Host, Member | 12 |
+| F-24 | Design pass Step 1: vehicle/route/event cards + encyclopedia pages/cards congruent with info pages (critical subset, same display & order, nothing removed) | Member, Visitor | 13 |
 
 ## Phases
 - Phase 1 → fix the three open review items → F-1, F-2, F-3. [requirement](phase1/requirement.md) · [journeys](phase1/journeys.md)
@@ -49,6 +50,8 @@ Car spotters photograph vehicles, collect AI artwork of them and share them with
 - Phase 9 → combined weekly health update email → F-18. [requirement](phase9/requirement.md) · [journeys](phase9/journeys.md)
 - Phase 10 → Round A unified info pages → F-19. [requirement](phase10/requirement.md) · [journeys](phase10/journeys.md)
 - Phase 11 → Round B info page gaps and links → F-20. [requirement](phase11/requirement.md) · [journeys](phase11/journeys.md)
+- Phase 12 → top events, similar vehicles/body style, host recaps → F-21, F-22, F-23. [requirement](phase12/requirement.md) · [journeys](phase12/journeys.md)
+- Phase 13 → design pass Step 1 (cards + encyclopedia congruent with info pages) → F-24. [requirement](phase13/requirement.md) · [journeys](phase13/journeys.md)
 
 ## UI/UX Rules
 - Follow PRD standing rules (button style classes, edge-case policy: skip rare edge cases unless a real security risk, no new features beyond the ask).

@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Loader2, MapPin, Calendar, Users, Star, Link as LinkIcon, Flag,
-  Pencil, Trash2, User, Repeat, CalendarPlus, MapPinCheck, CheckCircle2, ShieldCheck, Info, AlignLeft, Camera,
+  Pencil, Trash2, User, Repeat, CalendarPlus, MapPinCheck, CheckCircle2, ShieldCheck, Info, AlignLeft, Camera, Lock,
 } from "lucide-react";
 import api, { formatApiError, mediaUrl } from "@/lib/api";
 import { SkeletonCard } from "@/components/Skeleton";
@@ -22,6 +22,7 @@ import ReactionBar from "@/components/ReactionBar";
 import EventRecapEditor from "@/components/EventRecapEditor";
 import SignUpNudge from "@/components/SignUpNudge";
 import VisibilityPicker, { EVENT_VISIBILITY_HINTS } from "@/components/VisibilityPicker";
+import { LivePill } from "@/components/EventCard";
 import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, ViewOnMapButton, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS } from "@/components/InfoBlocks";
 
 export default function EventDetail({ eventId, onChanged, onClose }) {
@@ -179,6 +180,8 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
         <InfoPills>
           <InfoPill icon={TypeIcon} tone="primary">{ev.type}</InfoPill>
           {ev.is_past && <InfoPill>Ended</InfoPill>}
+          {ev.is_happening && !ev.is_past && <LivePill size="md" testid="event-detail-live" />}
+          {ev.visibility === "private" && <InfoPill icon={Lock} testid="event-detail-private">Private</InfoPill>}
           <InfoPill icon={Users}>{ev.interested_count} interested</InfoPill>
         </InfoPills>
       </div>

@@ -1,10 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useLocation, Link } from "react-router-dom";
-import {
-  ArrowLeft, BookOpen,
-  Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, ToyBrick,
-  Rocket,
-} from "lucide-react";
+import { ArrowLeft, BookOpen, Car, CalendarRange, GitBranch, Tag, Shapes, Users, Info, Gauge } from "lucide-react";
 import api from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
 import EmptyState from "@/components/EmptyState";
@@ -13,26 +9,9 @@ import EncyclopediaMediaCarousel from "@/components/EncyclopediaMediaCarousel";
 import KindPills from "@/components/KindPills";
 import SpottedInCommunity from "@/components/SpottedInCommunity";
 import SimilarVehicles from "@/components/SimilarVehicles";
-
-const TYPE_ICONS = {
-  Car, Motorcycle: Bike, Scooter: Zap, Bicycle: Bike, Truck, Bus, Van: Caravan,
-  Aircraft: Plane, Airplane: Plane, Helicopter: Plane, Train: TrainFront, Spacecraft: Rocket, Boat: Ship, Tractor,
-  Utility: Forklift, Recreation: Mountain, Diecast: ToyBrick, Other: Layers,
-};
-
-const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-");
-
-function Spec({ label, value, estimated }) {
-  return (
-    <div className="card-cozy p-3">
-      <p className="font-vt323 text-[14px] uppercase tracking-wider text-primary">{label}</p>
-      <p className="mt-1 font-fredoka text-sm font-semibold text-foreground">
-        {value}
-        {estimated && <span data-testid={`spec-estimated-${slug(label)}`} className="ml-1.5 font-nunito text-[11px] font-normal text-muted-foreground">estimated</span>}
-      </p>
-    </div>
-  );
-}
+import { TYPE_ICONS } from "@/components/EncyclopediaCard";
+import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoSection, InfoSpec, TYPE_LINE_CLASS } from "@/components/InfoBlocks";
+import { bodyLabel } from "@/lib/bodyFilter";
 
 export default function EncyclopediaDetailPage() {
   const { key } = useParams();
@@ -88,45 +67,50 @@ export default function EncyclopediaDetailPage() {
             Icon={TypeIcon}
           />
 
-          <h1 className="mt-6 font-fredoka text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-            {entry.make} <span className="text-primary">{entry.model}</span>
-          </h1>
-
-          <KindPills item={{ is_toy: entry.variant === "toy", is_fictional: entry.variant === "fictional" || !!entry.is_fictional }} testid="encyclopedia-detail-kind" className="mr-2 mt-2" />
-          {(entry.generation || entry.trim || entry.year_range) && (
-            <span className="mt-2 inline-block rounded-full border-2 border-border bg-card px-3 py-1 font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
-              {[entry.generation, entry.trim, entry.year_range].filter(Boolean).join(" · ")}
-            </span>
-          )}
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <div className="order-last basis-full">
-              <SpottedInCommunity make={entry.make} model={entry.model} yearRange={entry.year_range || ""} seeAllTestid="encyclopedia-detail-community" />
-            </div>
-            {entry.spotted_by > 0 && (
-              <span data-testid="encyclopedia-detail-spotted" className="font-nunito text-sm text-muted-foreground">
-                Spotted by {entry.spotted_by} {entry.spotted_by === 1 ? "member" : "members"}
-              </span>
+          {/* Title block: title → type line → details lines → pills (as on the info pages) */}
+          <div className="mt-6">
+            <InfoTitle testid="encyclopedia-detail-title">{entry.make} <span className="text-primary">{entry.model}</span></InfoTitle>
+            {entry.vehicle_type && (
+              <p data-testid="encyclopedia-detail-type" className={`mt-1 flex items-center gap-1.5 ${TYPE_LINE_CLASS}`}>
+                <TypeIcon className="h-3.5 w-3.5 text-primary" /> {entry.vehicle_type}
+              </p>
+            )}
+            <InfoDetails>
+              {entry.year_range && <InfoDetail icon={CalendarRange} testid="encyclopedia-detail-years">{entry.year_range}</InfoDetail>}
+              {entry.generation && <InfoDetail icon={GitBranch} testid="encyclopedia-detail-generation">{entry.generation}</InfoDetail>}
+              {entry.trim && <InfoDetail icon={Tag} testid="encyclopedia-detail-trim">{entry.trim}</InfoDetail>}
+              {entry.body_style && <InfoDetail icon={Shapes} testid="encyclopedia-detail-body">{bodyLabel(entry.body_style)}</InfoDetail>}
+              {entry.spotted_by > 0 && (
+                <InfoDetail icon={Users} testid="encyclopedia-detail-spotted">
+                  Spotted by {entry.spotted_by} {entry.spotted_by === 1 ? "member" : "members"}
+                </InfoDetail>
+              )}
+            </InfoDetails>
+            {(entry.variant === "toy" || entry.variant === "fictional" || entry.is_fictional) && (
+              <InfoPills>
+                <KindPills item={{ is_toy: entry.variant === "toy", is_fictional: entry.variant === "fictional" || !!entry.is_fictional }} testid="encyclopedia-detail-kind" />
+              </InfoPills>
             )}
           </div>
 
           {entry.summary && (
-            <p className="mt-6 font-nunito text-base leading-relaxed text-foreground">{entry.summary}</p>
+            <InfoSection icon={Info} title="About" testid="encyclopedia-about-section">
+              <p className="font-nunito text-base leading-relaxed text-foreground">{entry.summary}</p>
+            </InfoSection>
           )}
 
           {entry.specs?.length > 0 && (
-            <div data-testid="encyclopedia-specs" className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {entry.specs.map((s) => (
-                <Spec key={s.label} label={s.label} value={s.value} estimated={s.estimated === true} />
-              ))}
-            </div>
+            <InfoSection icon={Gauge} title="Specs" testid="encyclopedia-specs-section">
+              <div data-testid="encyclopedia-specs" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {entry.specs.map((s) => (
+                  <InfoSpec key={s.label} label={s.label} value={s.value} estimated={s.estimated === true} />
+                ))}
+              </div>
+            </InfoSection>
           )}
 
           {entry.fun_facts?.length > 0 && (
-            <div className="mt-10">
-              <div className="mb-4 flex items-center gap-2">
-                <BookOpen className="h-5 w-5 text-primary" />
-                <h2 className="font-fredoka text-2xl font-bold text-foreground">Garage Lore</h2>
-              </div>
+            <InfoSection icon={BookOpen} title="Garage Lore" testid="encyclopedia-lore-section">
               <div data-testid="encyclopedia-lore" className="flex flex-col gap-3">
                 {entry.fun_facts.map((f, i) => (
                   <div key={f} className="card-cozy flex gap-3 p-4">
@@ -135,9 +119,10 @@ export default function EncyclopediaDetailPage() {
                   </div>
                 ))}
               </div>
-            </div>
+            </InfoSection>
           )}
 
+          <SpottedInCommunity make={entry.make} model={entry.model} yearRange={entry.year_range || ""} seeAllTestid="encyclopedia-detail-community" />
           <SimilarVehicles entryKey={entry.key} />
         </div>
       )}

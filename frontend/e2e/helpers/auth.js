@@ -8,7 +8,7 @@ const { dismissOnboarding } = require('./ui');
 // exactly the demo_client-contract-violation flakiness the backend suite hit
 // this session (see memory/pixelgarage_ci_deferred.md).
 async function registerAndLogin(page, { name = 'E2E Test User' } = {}) {
-  const email = `e2e_${Date.now()}_${Math.random().toString(36).slice(2, 8)}@pixelgarage.io`;
+  const email = `e2e_${Date.now()}_${Math.random().toString(36).slice(2, 8)}@example.com`;
   const password = `Qa${Math.random().toString(36).slice(2, 10)}!7`;
 
   await page.goto('/login?mode=register');

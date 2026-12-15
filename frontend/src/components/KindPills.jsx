@@ -1,4 +1,5 @@
 import { KINDS } from "@/lib/kind";
+import { PILL_BASE, PILL_SIZE, PILL_ICON } from "@/components/InfoBlocks";
 
 const CLS = {
   toy: "border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-300",
@@ -6,7 +7,7 @@ const CLS = {
 };
 
 // Toy / Fictional labels for a vehicle (renders nothing for ordinary real vehicles).
-export default function KindPills({ item, testid = "kind-pills", className = "" }) {
+export default function KindPills({ item, testid = "kind-pills", className = "", size = "md" }) {
   const ids = [item?.is_toy && "toy", item?.is_fictional && "fictional"].filter(Boolean);
   if (!ids.length) return null;
   return (
@@ -15,9 +16,9 @@ export default function KindPills({ item, testid = "kind-pills", className = "" 
         <span
           key={id}
           data-testid={`${testid}-${id}`}
-          className={`inline-flex items-center gap-1 rounded-full border-2 px-2.5 py-0.5 font-fredoka text-xs font-semibold ${CLS[id]}`}
+          className={`${PILL_BASE} ${PILL_SIZE[size]} ${CLS[id]}`}
         >
-          <Icon className="h-3.5 w-3.5" /> {label}
+          <Icon className={PILL_ICON[size]} /> {label}
         </span>
       ))}
     </span>

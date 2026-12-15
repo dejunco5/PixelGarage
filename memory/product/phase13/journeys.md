@@ -1,0 +1,54 @@
+# Phase 13 journeys: cards and encyclopedia match the info pages
+
+- **JRN-121**
+  - steps: Open Community › Feed › Vehicles and look at a vehicle card, then open it.
+  - expected:
+    - The card shows, in order: image, make + model, the type line, a "year · colour" line, a "Spotted (date) · place" line, rarity/kind/spotlight pills in the info-page pill style, and a footer with the "Spotted by" credit, comment count and hearts.
+    - The info page shows the same values in the same styles.
+- **JRN-122**
+  - steps: Open Garage › Vehicles as the owner and look at an owned private located vehicle.
+  - expected: The card shows the same layout as JRN-121, plus the Owned, Private, Scanned and Located (or Approx) tags in the shared pill style. Nothing the card showed before is missing.
+- **JRN-123**
+  - steps: Open a vehicle info page.
+  - expected: The type line (e.g. "CAR · TOY · 1967") appears in the title/details block, alongside all the content that was there before.
+- **JRN-124**
+  - steps: Look at a vehicle with no year, no colour and no location.
+  - expected: The card shows "Year unknown". The missing parts are left out without empty gaps or stray "·" separators.
+- **JRN-125**
+  - steps: Open Community › Routes and look at a route card with a vehicle and weather, then open it.
+  - expected:
+    - The card shows the minimap, name and "Driven (date)", plus distance, duration, weather and (if trending) "#N trending" pills with the same icons and labels as the route info page.
+    - It also shows a "Driven in (make model)" line, a Map button styled like the info page's, and the driver credit, comments and hearts.
+- **JRN-126**
+  - steps: Open Community › Events and look at an upcoming, a live, an ended and a private event card.
+  - expected:
+    - Each card shows the type pill, the date/time line and location line with icons, the Ended/Live/Private pills where they apply, the interested pill and count, and a "Hosted by" footer with the Interested toggle still working.
+    - Recap photos and the description are still shown.
+- **JRN-127**
+  - steps: Open the info page of a live event, then a private event.
+  - expected: The "Live" and "Private" pills appear in the info-page pill row.
+- **JRN-128**
+  - steps: Open Discover and look at the Top upcoming events row.
+  - expected: The tiles show the cover, date, title and hearts in the shared styles. Tapping one opens the event info page.
+- **JRN-129**
+  - steps: Open an encyclopedia entry page.
+  - expected:
+    - The title uses the info-page size.
+    - Years, generation, trim and body style appear as icon details lines, and Toy/Fictional as pills.
+    - The sections run About → Specs (same cell look as vehicle Specs, "estimated" tags kept) → Garage Lore → Spotted in the community → Similar vehicles, with the info-page heading style.
+    - The back link still works.
+- **JRN-130**
+  - steps: Open an encyclopedia model page.
+  - expected: The title, details and headings match JRN-129. The generation groups, version rows, "Spotted in the community" and Similar vehicles (last) are all still present.
+- **JRN-131**
+  - steps: Open Community › Encyclopedia and look at a single entry card and a grouped (N versions) card.
+  - expected: Both use the shared card style. Toy/Fictional show as pills, and the type line, years and fun fact are still shown.
+- **JRN-132**
+  - steps: Look at the Similar vehicles cards and the "Spotted in the community" cards.
+  - expected: Both use the shared compact vehicle card style (thumbnail, make + model, year), and the community cards keep the spotter name. Tapping one opens the right page or vehicle.
+- **JRN-133**
+  - steps: View all of the above at 320, 390, 768 and 1440px, signed in and signed out.
+  - expected: No overflow, no sideways scroll, no clipped titles, and no overlapping pills.
+- **JRN-134**
+  - steps: Run the before/after content inventory on seeded data.
+  - expected: 0 fields or text items that were present before are missing after, for every card type and encyclopedia page.

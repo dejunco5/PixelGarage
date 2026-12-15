@@ -279,6 +279,24 @@ Notable fields: `car_records.spot_sort_at` (spotted_at else created_at; set by C
   - `useBackClose(open, onClose, skipRef)`: contents get `closeForNav` so navigating away doesn't also pop history.
 - `/routes/:id` and `/events/:id` pages only redirect to a background list and open the shell. Vehicles keep `?focus=` (+ `comments=1`).
 - **Content order on every info page:** media → title block → main actions → content sections → people row → comments → Manage. Build it from `components/InfoBlocks.jsx`: `InfoTitle`, `InfoDetails`/`InfoDetail` (icon + one statement; `sub` = muted line), `InfoPill` (tones muted/primary/route; `onClick` makes it a button), `InfoPills`, `InfoActions` + `INFO_ACTION_CLASS`, `ViewOnMapButton`, `InfoSection` (icon + sentence-case h2), `PeopleRow` (credit + hearts), `ManageSection` + `ManageButtons`.
+- **Card building blocks (Phase 13):** the same `components/InfoBlocks.jsx`, sized for cards. Card order is media → title (+ type line) → details lines → pills → footer (credit · comments · hearts).
+
+  | Block | Use |
+  |---|---|
+  | `CardTitle` | Card title (Fredoka base; `small` / `truncate`) |
+  | `CardDetails` / `CardDetail` | Icon + one statement (Nunito xs, truncates); `sub` = muted line |
+  | `InfoPill size="sm"` + `CardPills` | Card pills. `PILL_BASE` / `PILL_SIZE` / `PILL_ICON` are shared with `KindPills` and `ScannedTag` (both take `size`) |
+  | `CardFooter` | Dashed-top footer row |
+  | `CardPerson` | Avatar + label ("Spotted by / Driven by / Hosted by") + name. `CardCredit.jsx` wraps it in a profile button; EventCard uses it static |
+  | `CARD_ACTION_CLASS` | Small ghost action (route card Map) |
+  | `CompactCard` + `COMPACT_GRID_CLASS` | Thumbnail · title · details. Used by Similar vehicles and Spotted in the community; `CompactThumb` (in `SimilarVehicles.jsx`) is the image / type-icon placeholder |
+  | `TYPE_LINE_CLASS` | "CAR · TOY · 1967" type line on cards, the vehicle info page and the encyclopedia pages |
+  | `InfoSpec` | Spec cell shared by vehicle Specs and encyclopedia Specs, with the "estimated" tag |
+
+  - `Gallery.jsx` exports `VehicleCardDetails` ("year · colour", "Spotted (date)"), used by the Garage card and the Community card.
+  - `EventCard.jsx` exports `LivePill`, also used on the event info page.
+  - The encyclopedia entry and model pages are full routed pages built from `InfoTitle` / `InfoDetail` / `InfoSection`. Entry page order: About → Specs → Garage Lore → Spotted in the community → Similar vehicles.
+  - Content check: `scripts/info_review/card_inventory.py` with `p13_seed.py`.
 - **Layers:**
   - A custom pop-up portaled to `<body>` (`ReportDialog`, `RenderSheet`) carries `role="dialog" data-state="open"` and is wrapped in `FocusLayer`, so a drawer's Radix focus trap pauses underneath.
   - A layer's own Escape handler uses `dialogAbove(el)`; plain `openDialog()` means "any pop-up open".
