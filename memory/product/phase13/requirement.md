@@ -3,7 +3,7 @@
 Version: phase-13
 
 ## Goal
-Make the vehicle, route and event cards, the encyclopedia pages and the encyclopedia cards match the unified info pages from phases 10–12. They should use the same building blocks, the same way of displaying information and the same order, with cards showing a critical subset. This is design only. **No existing content is removed** anywhere. A few card-only items get added to the info pages as well. See `../overview.md` F-24 and the PRD standing rules (share is creator-only and last, button classes, light verification).
+Make the vehicle, route and event cards, the encyclopedia pages and the encyclopedia cards match the unified info pages from phases 10–12. They should use the same building blocks, the same way of displaying information and the same order, with cards showing a critical subset. This is design only. **No existing content may be removed without the owner's approval.** (Updated 2026-12-15; Phase 13 itself removed nothing.) A few card-only items get added to the info pages as well. See `../overview.md` F-24 and the PRD standing rules (share is creator-only and last, button classes, light verification).
 
 ## Decisions (confirmed with the user)
 - Encyclopedia pages stay full routed pages, with shareable links and the back link. They are restyled to match the info pages and do not move into the panel/drawer.

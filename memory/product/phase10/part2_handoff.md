@@ -46,7 +46,7 @@ Part 2 delivered REQ-110..115: one content order and shared blocks for all three
 
 
 Written 2026-12-15 by the Part 1 agent. Read `overview.md`, `phase10/requirement.md` and `phase10/journeys.md` first.
-Owner's hard rule: **nothing on any info page may be removed**, only reorganised. Keep every existing `data-testid`.
+Owner's rule (updated 2026-12-15): **No existing content may be removed without the owner's approval.** Reorganise freely. Keep every existing `data-testid`.
 
 ## 1. Done in Part 1 (verified)
 - **One shell for routes and events**: `frontend/src/components/InfoShell.jsx`.

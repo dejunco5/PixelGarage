@@ -1,0 +1,38 @@
+# Phase 14 journeys: approval rule, preview demo data, place and trending on cards
+
+- **JRN-135**
+  - steps: Read the PRD standing rules.
+  - expected: They say content may not be removed without the owner's approval. The old "remove nothing" wording is gone.
+- **JRN-136**
+  - steps: Read the duplicate-information report.
+  - expected: Each duplicate names the card or page, the repeated information, and a proposed fix. No app content has been removed.
+- **JRN-137**
+  - steps: Run the demo seed in preview, then sign in as a demo member.
+  - expected: Sign-in works, and the Garage, Community, Routes, Events, Encyclopedia, Discover, Home, badges, quests, streaks and leaderboard all show realistic content with working images.
+- **JRN-138**
+  - steps: Sign in as admin.test.
+  - expected: The admin queues show seeded reports, and the System tab works.
+- **JRN-139**
+  - steps: Run the demo seed a second time.
+  - expected: There is no duplicate content.
+- **JRN-140**
+  - steps: Run the demo seed against a non-preview environment (simulated).
+  - expected: It refuses with a clear message.
+- **JRN-141**
+  - steps: Run the backend suite and the review-script cleanup.
+  - expected: The demo data is still in preview afterwards.
+- **JRN-142**
+  - steps: Run the one-step cleanup.
+  - expected: 0 demo records and images remain, and member.test and admin.test are unchanged.
+- **JRN-143**
+  - steps: Spot a vehicle with a location, then view its Garage card and Community card.
+  - expected: Each card shows "Spotted (date) · (place)".
+- **JRN-144**
+  - steps: View a card for a vehicle with an obscured location.
+  - expected: The card shows "near (place)" and reveals nothing more precise than the info page.
+- **JRN-145**
+  - steps: Spot a vehicle while the place lookup fails.
+  - expected: The vehicle saves normally and the card shows only "Spotted (date)".
+- **JRN-146**
+  - steps: Open Community › Routes with a trending route.
+  - expected: Its card shows "#N trending", with the same N as its info page. Routes that aren't trending show no pill.

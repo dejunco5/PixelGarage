@@ -35,7 +35,8 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
         {event.cover_image ? (
           <img src={mediaUrl(event.cover_image)} alt="" loading="lazy" className="h-full w-full object-cover" />
         ) : (
-          <TypeIcon className="h-12 w-12 text-primary/40" />
+          <span data-testid={`event-cover-placeholder-${event.id}`} aria-hidden="true" className="h-full w-full"
+            style={{ backgroundImage: "repeating-linear-gradient(135deg, hsl(var(--primary) / 0.10) 0 12px, transparent 12px 24px)" }} />
         )}
       </div>
       <div className="flex flex-1 flex-col gap-2 p-3">

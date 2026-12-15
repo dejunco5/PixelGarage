@@ -1,4 +1,5 @@
 import uuid
+from routes.geo import place_label
 import asyncio
 import logging
 from typing import Optional
@@ -386,6 +387,7 @@ async def _process_scan(job_id: str, user: dict, req_data: dict, api_key: Option
                 lat_s, lng_s = fuzz_coord(req_data["lat"], req_data["lng"])
             else:
                 lat_s, lng_s = req_data["lat"], req_data["lng"]
+        place = await place_label(lat_s, lng_s)
 
         sprite_full = (sprite or {}).get("sprite") if sprite else None
 
@@ -433,6 +435,7 @@ async def _process_scan(job_id: str, user: dict, req_data: dict, api_key: Option
             lat=lat_s,
             lng=lng_s,
             location_precision=prec,
+            place_name=place,
             spotted_at=req_data.get("spotted_at"),
             collected=False,
         )

@@ -259,6 +259,12 @@ async def routes_feed(
         docs = [_with_path(_hide_private_vehicle(d, user)) for d in docs]
     await attach("route", docs, user.get("user_id"))
     await attach_live_frames(docs)
+    # Same leaderboard rank (1-3) the route info page shows, so cards can show "#N trending".
+    rows, _by_id, this_week = await _trending_ranked(user)
+    rank = {row["_id"]: i + 1 for i, row in enumerate(rows)}
+    for d in docs:
+        d["trending_rank"] = rank.get(d["id"])
+        d["trending_this_week"] = this_week if d["id"] in rank else False
     return docs
 
 

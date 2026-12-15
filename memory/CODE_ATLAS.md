@@ -242,6 +242,10 @@ Notable fields: `car_records.spot_sort_at` (spotted_at else created_at; set by C
 ---
 
 ## 5. Preview vs production
+- **Preview demo data** (`scripts/demo_seed.py plant|clean`, images drawn by `scripts/demo_images.py`): 5 `demo-*@example.com` members plus data shared with member.test and admin.test.
+  - The script refuses any APP_URL that isn't the preview host.
+  - Every record is tagged `demo: true` with an id starting `demo-`. Images live in `<app>/<category>/demo/` and are listed in `demo_meta`. The original test-account fields are snapshotted there and restored by `clean`.
+  - Review and test cleanups never touch `demo` rows (`seed_info.py clean` skips them, and the isolated suite uses a throwaway DB).
 
 | Area | Preview | Production |
 |---|---|---|
@@ -257,6 +261,7 @@ Notable fields: `car_records.spot_sort_at` (spotted_at else created_at; set by C
 ---
 
 ## 6. Cross-cutting rules worth knowing before editing
+- **Content removal:** No existing content may be removed without the owner's approval. Move or restyle freely; list removals (and duplicates) for approval first (PRD §4).
 
 - Keyboard: modal layers use `hooks/useFocusTrap.js` (focus in, Tab trap, focus back to the opener; yields to pop-ups stacked on top); custom pop-ups must carry `role="dialog"` + `data-state="open"` so `lib/openDialog.js` Escape layering sees them (ReportDialog does). Hold-to-confirm (ConfirmContext) also works by holding Space/Enter.
 - Caches: `core/cache.py` `cached()` (TTL) and `cached_swr()` (stale-while-revalidate: Community stats + leaderboard rows refresh in the background after 60s).
@@ -297,6 +302,10 @@ Notable fields: `car_records.spot_sort_at` (spotted_at else created_at; set by C
   - `EventCard.jsx` exports `LivePill`, also used on the event info page.
   - The encyclopedia entry and model pages are full routed pages built from `InfoTitle` / `InfoDetail` / `InfoSection`. Entry page order: About → Specs → Garage Lore → Spotted in the community → Similar vehicles.
   - Content check: `scripts/info_review/card_inventory.py` with `p13_seed.py`.
+- **Place on cards (Phase 14):** `CarRecord.place_name` is looked up once at save (`routes/geo.place_label`, used by scan + manual capture).
+  - It uses the same Nominatim zoom-10 lookup and "City, ST" label as the info page, run on the stored (already fuzzed when obscured) coordinates. A failed lookup returns None.
+  - `VehicleCardDetails` shows "Spotted (date) · place", with "near" when obscured. Cards never do lookups.
+- **Trending on route cards:** `GET /routes/feed` adds `trending_rank` / `trending_this_week` from the same `_trending_ranked` the route info page uses.
 - **Layers:**
   - A custom pop-up portaled to `<body>` (`ReportDialog`, `RenderSheet`) carries `role="dialog" data-state="open"` and is wrapped in `FocusLayer`, so a drawer's Radix focus trap pauses underneath.
   - A layer's own Escape handler uses `dialogAbove(el)`; plain `openDialog()` means "any pop-up open".

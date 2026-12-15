@@ -1,5 +1,36 @@
 # Changelog
 
+## 2026-12-15 — Duplicate removals D-1–D-8 (owner-approved)
+- **Vehicle cards and the vehicle info page:** the type line (`TypeLine`, `lib/kind.js`) shows just the vehicle type.
+  - The year stays in the details line, with "Year unknown" as the fallback.
+  - Toy/Fictional stays as its coloured pill.
+  - The unused `typeLine()` text helper is removed.
+- **Garage card:** the Located/Approx tag shows only when there's no stored place name (D-5).
+- **Event card:** with no cover, it shows a plain striped pattern instead of the type icon (`event-cover-placeholder-<id>`, D-6).
+- **Encyclopedia:**
+  - Model page: the details line is "Spotted by N members" only (D-7). The "N versions in the encyclopedia. Pick one to read more." text and `encyclopedia-model-count` are gone.
+  - Entry page: the "Spotted in the community · N members" heading replaces the separate "Spotted by N members" line (D-8).
+- **Checks:**
+  - `p13_checks.py` JRN-123 now expects a type-only info line, with the year in `info-year`.
+  - `p14_checks.py` gained D-1–D-8 checks: 52/52 at 1440 and 390 on the demo data.
+  - Lint: 0 errors.
+  - No e2e spec referenced the removed text.
+- Approvals are recorded in `product/phase14/duplicates.md`.
+
+## 2026-12-15 — Phase 14: approval rule, preview demo data, place and trending on cards (REQ-160–173)
+- **Rule:** "No existing content may be removed without the owner's approval" replaces the old no-removal rule in the PRD, CODE_ATLAS and the phase 10/13 docs.
+  - Duplicate-information report for approval: `memory/product/phase14/duplicates.md` (8 items). Nothing was removed.
+- **Preview demo data:** `scripts/demo_seed.py plant|clean`, with placeholder images drawn locally by `scripts/demo_images.py` (no AI, moderation or email calls).
+  - 5 demo members (`demo-{ava,ben,chloe,dev,emi}@example.com`; the password is in test_credentials.md). member.test and admin.test take part too.
+  - It seeds 17 vehicles, 18 encyclopedia entries (grouped 911), 5 routes (3 trending), 6 events in every state, check-ins, photos, a host recap, comments, hearts, follows, notifications and 3 admin reports.
+  - Preview-only guard. Re-running replaces the previous copy. `clean` deletes every demo record and image and restores the two test accounts.
+  - `seed_info.py clean` now skips demo notifications.
+- **Place on cards:** new vehicles store `place_name` once at save, with no error if the lookup fails. Garage and Community cards show "Spotted (date) · place", or "near place" when the location is obscured. There are no per-card lookups.
+- **Trending on cards:** the route feed includes `trending_rank`, so Community route cards show "#N trending" with the same N as the info page.
+- **Tests:**
+  - `tests/test_phase14.py` (place stored, obscured, failed lookup; trending card = info page). The isolated test server stubs the reverse lookup.
+  - Browser checks: `scripts/info_review/p14_checks.py`.
+
 ## 2026-12-15 — Phase 13 close-out: isolated frontend e2e
 - e2e sign-up helper (`frontend/e2e/helpers/auth.js`) now uses `@example.com` addresses only (was `@pixelgarage.io`).
 - `scripts/run_backend_tests.sh __e2e`: runs `yarn e2e` against the isolated test backend: throwaway DB, moto S3, FAKE_AI and a dummy Resend key, plus a dev server on :3100 pointed at it. Everything is torn down afterwards, including the dev server and the DB. The README is updated.

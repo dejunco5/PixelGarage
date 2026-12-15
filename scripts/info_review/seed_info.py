@@ -57,7 +57,7 @@ async def clean(db, users):
             sets = {k: v for k, v in fields.items() if v is not None}
             unsets = {k: "" for k, v in fields.items() if v is None}
             await db.users.update_one({"user_id": uid}, {"$set": sets, **({"$unset": unsets} if unsets else {})})
-            n = await db.notifications.delete_many({"user_id": uid, "created_at": {"$gte": since}})
+            n = await db.notifications.delete_many({"user_id": uid, "created_at": {"$gte": since}, "demo": {"$ne": True}})
             print("restored", email, "notifications removed", n.deleted_count)
         os.remove(SNAP)
 

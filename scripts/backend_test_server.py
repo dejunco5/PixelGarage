@@ -75,6 +75,18 @@ async def _fake_image_moderation(image_b64):
 ai._openai_moderation_flagged = _fake_text_moderation
 ai.openai_moderate_image_flagged = _fake_image_moderation
 
+import routes.geo as geo  # noqa: E402
+
+
+async def _fake_place_label(lat, lng):
+    # No live Nominatim in tests: a spot at lat/lng 0,0 stands in for a failed lookup; others get a canned label.
+    if lat is None or lng is None or (abs(lat) < 1e-6 and abs(lng) < 1e-6):
+        return None
+    return f"Testville {lat:.2f}, TS"
+
+
+geo.place_label = _fake_place_label  # before server import: scan/capture bind the name at import
+
 from server import app  # noqa: E402
 
 uvicorn.run(app, host="127.0.0.1", port=int(os.environ["TEST_BACKEND_PORT"]), log_level="warning")

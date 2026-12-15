@@ -15,22 +15,11 @@ export function kindLabel(item) {
   return "";
 }
 
-// "Car · Toy · 1967" style subtitle for cards.
-export function typeLine(item) {
-  return [item?.vehicle_type, kindLabel(item), item?.year].filter(Boolean).join(" · ");
-}
-
 // Card type line: type/kind muted, year in the secondary highlight.
+// Type line on vehicle cards / info page: just the vehicle type (year and Toy/Fictional have their own
+// details line and pill — owner-approved D-1..D-4, Phase 14).
 export function TypeLine({ item }) {
-  const head = [item?.vehicle_type, kindLabel(item)].filter(Boolean).join(" · ");
-  if (!head && !item?.year) return "—";
-  return (
-    <>
-      {head}
-      {item?.year && head && " · "}
-      {item?.year && <span className="text-secondary">{item.year}</span>}
-    </>
-  );
+  return item?.vehicle_type || "—";
 }
 
 // Rarity kind for a record: toys are rated on the toy itself.

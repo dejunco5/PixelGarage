@@ -9,7 +9,7 @@ import { CompactThumb } from "@/components/SimilarVehicles";
 
 // Encyclopedia entry: newest public community vehicles of this make/model (within the entry's
 // year range when it has one). Each opens its info in the shared shell; "See all" opens the feed.
-export default function SpottedInCommunity({ make, model, yearRange = "", seeAllTestid }) {
+export default function SpottedInCommunity({ make, model, yearRange = "", memberCount = 0, seeAllTestid }) {
   const { user } = useAuth();
   const { openVehicle } = useVehicleDrawer();
   const [data, setData] = useState(null);
@@ -22,7 +22,8 @@ export default function SpottedInCommunity({ make, model, yearRange = "", seeAll
   }, [make, model, yearRange]);
 
   return (
-    <InfoSection icon={Users} title="Spotted in the community" testid="encyclopedia-community-section">
+    <InfoSection icon={Users} testid="encyclopedia-community-section"
+      title={memberCount > 0 ? `Spotted in the community · ${memberCount} ${memberCount === 1 ? "member" : "members"}` : "Spotted in the community"}>
       {data === null ? (
         <p className="flex items-center gap-2 font-nunito text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Looking for spots…</p>
       ) : data.vehicles.length ? (

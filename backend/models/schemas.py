@@ -96,6 +96,7 @@ class CarRecord(BaseModel):
     lat: Optional[float] = None
     lng: Optional[float] = None
     location_precision: Optional[str] = None
+    place_name: Optional[str] = None  # "City, ST" looked up once at save (shown on cards; "near …" when obscured)
     collected: bool = False  # only collected scans appear in garage/feed/map
     owned: bool = False  # user marks vehicles they personally own
     notes: Optional[str] = None  # owner notes; visible to whoever can see the vehicle

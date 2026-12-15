@@ -102,6 +102,7 @@ It has since grown into the multi-style collecting and community app described b
 - Admin dashboard: Overview, Users, Reports, Inbox, Holidays, News sources, What's New, Security, System (integrations health, storage/DB gauges, key generator), Dependencies.
 
 ## 4. Owner decisions & standing rules
+- CONTENT REMOVAL (owner, 2026-12-15, replaces the old "nothing may be removed" rule of Phases 10–13): **No existing content may be removed without the owner's approval.** Redesigns may move, regroup or restyle freely. Anything that would disappear (including information shown twice) is listed for the owner first, e.g. `product/phase14/duplicates.md`, and removed only once approved.
 
 **Working rules**
 - DOCS UPKEEP (owner, 2026-12-12/13): keep the documentation current without being asked, in the same change as the code: `memory/CHANGELOG.md` (dated entry, newest first, for every member-visible or behaviour change — What's New drafts read it), `memory/CODE_ATLAS.md` (whenever a route file, service, page, context, folder, DB collection, art style, integration or preview-vs-production behaviour is added, removed or renamed), `README.md` (overview + handoff) and this PRD (owner decisions).

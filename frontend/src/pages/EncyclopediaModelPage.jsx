@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useLocation, Link } from "react-router-dom";
-import { ArrowLeft, ChevronRight, Layers } from "lucide-react";
+import { ArrowLeft, ChevronRight, Layers, Users } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
 import EmptyState from "@/components/EmptyState";
@@ -120,13 +120,13 @@ export default function EncyclopediaModelPage() {
                 <TypeIcon className="h-3.5 w-3.5 text-primary" /> {model.vehicle_type}
               </p>
             )}
-            <InfoDetails>
-              <InfoDetail icon={Layers} testid="encyclopedia-model-count">
-                {model.versions.length} versions in the encyclopedia
-                {model.spotted_by > 0 && <span data-testid="encyclopedia-model-spotted"> · Spotted by {model.spotted_by} {model.spotted_by === 1 ? "member" : "members"}</span>}
-                . Pick one to read more.
-              </InfoDetail>
-            </InfoDetails>
+            {model.spotted_by > 0 && (
+              <InfoDetails>
+                <InfoDetail icon={Users} testid="encyclopedia-model-spotted">
+                  Spotted by {model.spotted_by} {model.spotted_by === 1 ? "member" : "members"}
+                </InfoDetail>
+              </InfoDetails>
+            )}
           </div>
           <InfoSection icon={Layers} title="Versions" testid="encyclopedia-versions-section">
             <div className="space-y-6">

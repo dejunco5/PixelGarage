@@ -1,4 +1,5 @@
 """Capture without AI: save a photo with hand-entered details, and scan such a photo later."""
+from routes.geo import place_label
 import asyncio
 import base64
 import io
@@ -85,10 +86,11 @@ async def capture_manual(req: ManualCaptureRequest, request: Request, user: dict
         # Never publish a plate the person asked us to hide.
         raise HTTPException(status_code=400, detail="We couldn't blur the plates you marked. Please try again, or mark them again.")
 
-    lat_s = lng_s = prec = None
+    lat_s = lng_s = prec = place = None
     if req.lat is not None and req.lng is not None:
         prec = (req.location_precision or "exact").lower()
         lat_s, lng_s = fuzz_coord(req.lat, req.lng) if prec == "obscured" else (req.lat, req.lng)
+    place = await place_label(lat_s, lng_s)
 
     await db.car_records.delete_many({"user_id": user["user_id"], "collected": False})
     record = CarRecord(
@@ -98,7 +100,7 @@ async def capture_manual(req: ManualCaptureRequest, request: Request, user: dict
         is_toy=req.is_toy or looks_toy(req.vehicle_type), is_fictional=req.is_fictional,
         year=fields["year"], trim=fields["trim"], color=fields["color"],
         original_image=f"data:image/jpeg;base64,{stored_b64}", sprite_status="skipped", scanned=False,
-        lat=lat_s, lng=lng_s, location_precision=prec, spotted_at=normalize_spotted_at(req.spotted_at), collected=False,
+        lat=lat_s, lng=lng_s, location_precision=prec, place_name=place, spotted_at=normalize_spotted_at(req.spotted_at), collected=False,
     )
     doc = record.model_dump()
     if lat_s is not None and lng_s is not None:

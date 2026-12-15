@@ -5,7 +5,7 @@ phase-10. See `../overview.md` (F-19). Review evidence: `/app/test_reports/info_
 Goal: vehicle, route and event info pages share one shell, one section order and one set of building blocks, while keeping every piece of content they have today.
 
 ## Owner rules for this phase
-- NO content removal. Every element, field, button, state and message present today on any variant (type × Garage/Community × owner/other/guest/admin, desktop and phone) must still be present after; it may only be moved, regrouped or restyled.
+- No existing content may be removed without the owner's approval. (Updated 2026-12-15; the original wording was "NO content removal".) Every element, field, button, state and message present today on any variant (type × Garage/Community × owner/other/guest/admin, desktop and phone) must still be present after; it may only be moved, regrouped or restyled.
 - Desktop: all three open as a panel over the current page (today's vehicle style). Phone (≤767px): all three open as the same pull-up drawer.
 - Follow "Style conventions" in CODE_ATLAS and the PRD button-style rules.
 

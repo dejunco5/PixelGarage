@@ -29,6 +29,11 @@ export function VehicleCardDetails({ item, prefix }) {
           testid={`${prefix}-date-rel-${item.id}`}
           className="text-secondary hover:text-foreground"
         />
+        {item.place_name && (
+          <span data-testid={`${prefix}-place-${item.id}`}>
+            {" · "}{item.location_precision === "obscured" ? "near " : ""}{item.place_name}
+          </span>
+        )}
       </CardDetail>
     </CardDetails>
   );
@@ -90,7 +95,7 @@ function GalleryCard({ item, onOpen, hint = false, spotlight }) {
           <p className={`mt-0.5 ${TYPE_LINE_CLASS}`}><TypeLine item={item} /></p>
         </div>
         <VehicleCardDetails item={item} prefix="gallery" />
-        {(rarity || item.is_toy || item.is_fictional || item.owned || isPrivate || hasLoc || spotlight?.rarest || spotlight?.top_liked
+        {(rarity || item.is_toy || item.is_fictional || item.owned || isPrivate || (hasLoc && !item.place_name) || spotlight?.rarest || spotlight?.top_liked
           || (item.scanned !== false && item.vehicle_type && item.vehicle_type !== "None")) && (
         <CardPills testid={`gallery-pills-${item.id}`}>
           {rarity && <RarityBadge rarity={rarity} size="sm" testid={`gallery-rarity-${item.id}`} />}
@@ -108,7 +113,7 @@ function GalleryCard({ item, onOpen, hint = false, spotlight }) {
           {item.owned && <InfoPill testid={`owned-chip-${item.id}`} tone="primary" size="sm" icon={Key}>Owned</InfoPill>}
           {isPrivate && <InfoPill testid={`gallery-private-${item.id}`} size="sm" icon={Lock}>Private</InfoPill>}
           <ScannedTag item={item} size="sm" testid={`gallery-scanned-${item.id}`} />
-          {hasLoc && <InfoPill testid={`gallery-located-${item.id}`} size="sm" icon={MapPin}>{obscured ? "Approx" : "Located"}</InfoPill>}
+          {hasLoc && !item.place_name && <InfoPill testid={`gallery-located-${item.id}`} size="sm" icon={MapPin}>{obscured ? "Approx" : "Located"}</InfoPill>}
         </CardPills>
         )}
       </div>

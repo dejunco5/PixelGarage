@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useLocation, Link } from "react-router-dom";
-import { ArrowLeft, BookOpen, Car, CalendarRange, GitBranch, Tag, Shapes, Users, Info, Gauge } from "lucide-react";
+import { ArrowLeft, BookOpen, Car, CalendarRange, GitBranch, Tag, Shapes, Info, Gauge } from "lucide-react";
 import api from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
 import EmptyState from "@/components/EmptyState";
@@ -80,11 +80,6 @@ export default function EncyclopediaDetailPage() {
               {entry.generation && <InfoDetail icon={GitBranch} testid="encyclopedia-detail-generation">{entry.generation}</InfoDetail>}
               {entry.trim && <InfoDetail icon={Tag} testid="encyclopedia-detail-trim">{entry.trim}</InfoDetail>}
               {entry.body_style && <InfoDetail icon={Shapes} testid="encyclopedia-detail-body">{bodyLabel(entry.body_style)}</InfoDetail>}
-              {entry.spotted_by > 0 && (
-                <InfoDetail icon={Users} testid="encyclopedia-detail-spotted">
-                  Spotted by {entry.spotted_by} {entry.spotted_by === 1 ? "member" : "members"}
-                </InfoDetail>
-              )}
             </InfoDetails>
             {(entry.variant === "toy" || entry.variant === "fictional" || entry.is_fictional) && (
               <InfoPills>
@@ -122,7 +117,7 @@ export default function EncyclopediaDetailPage() {
             </InfoSection>
           )}
 
-          <SpottedInCommunity make={entry.make} model={entry.model} yearRange={entry.year_range || ""} seeAllTestid="encyclopedia-detail-community" />
+          <SpottedInCommunity make={entry.make} model={entry.model} yearRange={entry.year_range || ""} memberCount={entry.spotted_by} seeAllTestid="encyclopedia-detail-community" />
           <SimilarVehicles entryKey={entry.key} />
         </div>
       )}
