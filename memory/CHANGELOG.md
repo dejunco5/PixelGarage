@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-15 — People row under the media
+- On the vehicle, route and event info pages, the people row (credit + Heart) now sits right under the media: vehicle artwork/photo, route map or event cover. It comes before the title block, and an event without a cover shows it first.
+- New shared order (InfoBlocks + CODE_ATLAS): media → people → title block → actions → sections → comments → manage. `PeopleRow` now has a dashed rule below it rather than above.
+- The vehicle Render / Share artwork / Share photo buttons stay first among the actions. Comments are unchanged.
+
 ## 2026-12-15 — Small batch 3 (info pages)
 - **Vehicle info page:** the "View on map" button is removed (approved). The clickable place name still opens the map. Route and event pages keep their map buttons.
 - **People row moved up on all three info pages** (vehicle, route, event). The credit and Heart button now sit right under the title block and before the action buttons. Comments haven't moved.

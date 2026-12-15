@@ -174,19 +174,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
         </div>
       )}
 
-      {/* 2 Title block */}
-      <div className={ev.cover_image ? "mt-6" : ""}>
-        <InfoTitle>{ev.title}</InfoTitle>
-        <InfoPills>
-          <InfoPill icon={TypeIcon} tone="primary">{ev.type}</InfoPill>
-          {ev.is_past && <InfoPill>Ended</InfoPill>}
-          {ev.is_happening && !ev.is_past && <LivePill size="md" testid="event-detail-live" />}
-          {ev.visibility === "private" && <InfoPill icon={Lock} testid="event-detail-private">Private</InfoPill>}
-          <InfoPill icon={Users}>{ev.interested_count} interested</InfoPill>
-        </InfoPills>
-      </div>
-
-      {/* 3 People: credit + hearts, under the title area */}
+      {/* 2 People: credit + hearts, right under the media (top of page when there is none) */}
       <PeopleRow
         label="Hosted by"
         credit={{
@@ -202,6 +190,18 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
           </div>
         )}
       />
+
+      {/* 3 Title block */}
+      <div className="mt-6">
+        <InfoTitle>{ev.title}</InfoTitle>
+        <InfoPills>
+          <InfoPill icon={TypeIcon} tone="primary">{ev.type}</InfoPill>
+          {ev.is_past && <InfoPill>Ended</InfoPill>}
+          {ev.is_happening && !ev.is_past && <LivePill size="md" testid="event-detail-live" />}
+          {ev.visibility === "private" && <InfoPill icon={Lock} testid="event-detail-private">Private</InfoPill>}
+          <InfoPill icon={Users}>{ev.interested_count} interested</InfoPill>
+        </InfoPills>
+      </div>
 
       {/* 4 Main actions (Share last) */}
       <InfoActions>

@@ -379,7 +379,24 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
         </div>
       </div>
 
-      {/* 2 Title block */}
+      {/* 2 People: credit + hearts, right under the media (top of page when there is none) */}
+      {(!isOwner || item.reactions || !isGuest) && (
+        <PeopleRow
+          label="Spotted by"
+          credit={!isOwner || !isGuest ? {
+            testid: "info-credit",
+            name: item.user_name || (isOwner ? user?.name : null),
+            picture: item.user_picture || (isOwner ? user?.picture : null),
+            frame: item.user_avatar_frame || (isOwner ? user?.avatar_frame : null),
+            onOpen: openProfile,
+          } : null}
+          hearts={item.reactions && (
+            <ReactionBar targetType="vehicle" targetId={item.id} counts={item.reactions} myReaction={item.my_reaction} ownerId={item.user_id} testidPrefix="info" />
+          )}
+        />
+      )}
+
+      {/* 3 Title block */}
       <div className="mt-6">
         <InfoTitle testid="info-title">
           {item.make} <span className="text-primary">{item.model}</span>
@@ -446,23 +463,6 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
           </InfoPills>
         )}
       </div>
-
-      {/* 3 People: credit + hearts, under the title area */}
-      {(!isOwner || item.reactions || !isGuest) && (
-        <PeopleRow
-          label="Spotted by"
-          credit={!isOwner || !isGuest ? {
-            testid: "info-credit",
-            name: item.user_name || (isOwner ? user?.name : null),
-            picture: item.user_picture || (isOwner ? user?.picture : null),
-            frame: item.user_avatar_frame || (isOwner ? user?.avatar_frame : null),
-            onOpen: openProfile,
-          } : null}
-          hearts={item.reactions && (
-            <ReactionBar targetType="vehicle" targetId={item.id} counts={item.reactions} myReaction={item.my_reaction} ownerId={item.user_id} testidPrefix="info" />
-          )}
-        />
-      )}
 
       {/* 4 Main actions (artwork/photo sharing first: PRD exception) */}
       <InfoActions testid="info-actions">

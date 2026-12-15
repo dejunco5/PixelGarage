@@ -241,7 +241,31 @@ ${trkpts}
         <RouteMap points={route.points || []} height={isDrawer ? "40vh" : "56vh"} />
       </div>
 
-      {/* 2 Title block */}
+      {/* 2 People: credit + hearts, right under the media (top of page when there is none) */}
+      <PeopleRow
+        label="Driven by"
+        credit={{
+          testid: "route-driver",
+          name: route.user_name,
+          picture: route.user_picture,
+          frame: route.user_avatar_frame,
+          onOpen: route.user_id ? () => go(`/u/${route.user_id}`) : undefined,
+        }}
+        hearts={(
+          <div data-vaul-no-drag onPointerDown={noDrag}>
+            <ReactionBar
+              targetType="route"
+              targetId={route.id}
+              counts={route.reactions}
+              myReaction={route.my_reaction}
+              ownerId={route.user_id}
+              testidPrefix="route-drawer"
+            />
+          </div>
+        )}
+      />
+
+      {/* 3 Title block */}
       <div className="mt-6">
         <InfoTitle>{route.name}</InfoTitle>
         <InfoDetails>
@@ -267,30 +291,6 @@ ${trkpts}
           )}
         </InfoPills>
       </div>
-
-      {/* 3 People: credit + hearts, under the title area */}
-      <PeopleRow
-        label="Driven by"
-        credit={{
-          testid: "route-driver",
-          name: route.user_name,
-          picture: route.user_picture,
-          frame: route.user_avatar_frame,
-          onOpen: route.user_id ? () => go(`/u/${route.user_id}`) : undefined,
-        }}
-        hearts={(
-          <div data-vaul-no-drag onPointerDown={noDrag}>
-            <ReactionBar
-              targetType="route"
-              targetId={route.id}
-              counts={route.reactions}
-              myReaction={route.my_reaction}
-              ownerId={route.user_id}
-              testidPrefix="route-drawer"
-            />
-          </div>
-        )}
-      />
 
       {/* 4 Main actions (Share last) */}
       <InfoActions>
