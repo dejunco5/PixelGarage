@@ -102,11 +102,11 @@ LORE = {
     "volvo|240": ("The boxy, unbreakable wagon.", [("Engine", "2.3 L I4", False)], ["Built from 1974 to 1993."]),
 }
 ROUTES = [  # id, owner, name, centre, vehicle, km, min, weather, tags, hearts, visibility
-    ("twinpeaks", "ava", "Twin Peaks sunrise loop", (37.7544, -122.4477, ""), "911", 11.2, 34, (14.5, 0, "Clear sky", "Sun"), ["scenic", "city"], 7, "public"),
-    ("pch", "ben", "Pacific Coast Highway: Malibu run", (34.0480, -118.6900, ""), "countach", 42.8, 61, (21.0, 1, "Mainly clear", "CloudSun"), ["coastal", "epic", "highway"], 5, "public"),
+    ("twinpeaks", "ava", "Twin Peaks sunrise loop", (37.7544, -122.4477, "San Francisco, CA"), "911", 11.2, 34, (14.5, 0, "Clear sky", "Sun"), ["scenic", "city"], 7, "public"),
+    ("pch", "ben", "Pacific Coast Highway: Malibu run", (34.0480, -118.6900, "Malibu, CA"), "countach", 42.8, 61, (21.0, 1, "Mainly clear", "CloudSun"), ["coastal", "epic", "highway"], 5, "public"),
     ("seine", "chloe", "Seine riverside cruise", PARIS, "2cv", 9.6, 38, (9.0, 3, "Overcast", "Cloud"), ["city", "chill"], 3, "public"),
-    ("lakeshore", "dev", "Lake Shore Drive night cruise", (41.8800, -87.6400, ""), None, 18.4, 27, (3.0, 0, "Clear sky", "Moon"), ["city", "highway"], 1, "public"),
-    ("headlands", "member", "Marin Headlands climb", (37.8270, -122.4990, ""), "240z", 14.1, 29, (12.0, 2, "Partly cloudy", "CloudSun"), ["twisty", "scenic"], 0, "private"),
+    ("lakeshore", "dev", "Lake Shore Drive night cruise", (41.8800, -87.6400, "Chicago, IL"), None, 18.4, 27, (3.0, 0, "Clear sky", "Moon"), ["city", "highway"], 1, "public"),
+    ("headlands", "member", "Marin Headlands climb", (37.8270, -122.4990, "Sausalito, CA"), "240z", 14.1, 29, (12.0, 2, "Partly cloudy", "CloudSun"), ["twisty", "scenic"], 0, "private"),
 ]
 
 
@@ -220,6 +220,7 @@ class Seed:
                            "vehicle": {"id": v["id"], "make": v["make"], "model": v["model"], "vehicle_type": v["vehicle_type"],
                                        "color": v["color"], "sprite_image": v["sprite_image"]} if v else None,
                            "vehicle_private": False, "weather": {"temp_c": w[0], "code": w[1], "label": w[2], "icon": w[3]},
+                           "place_name": c[2] or None,  # stored at save, like the app now does
                            "visibility": vis, "owner_private": False, "driven_at": iso(driven), "driven_local_hour": 7 + n,
                            "tags": tags, "created_at": iso(driven + timedelta(hours=2))})
             hearts += [{"target_type": "route", "target_id": f"demo-r-{rid}", "user_id": users[f]["user_id"], "reaction": "heart",

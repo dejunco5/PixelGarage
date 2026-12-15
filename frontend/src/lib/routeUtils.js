@@ -100,3 +100,13 @@ export function parseGpx(text) {
     }))
     .filter((p) => !Number.isNaN(p.lat) && !Number.isNaN(p.lng));
 }
+
+// Route stats line (cards + info page): distance · time · weather, missing parts skipped.
+export function routeStatParts(r) {
+  const w = r?.weather;
+  return [
+    ["distance", r?.distance_km != null ? formatDistance(r.distance_km) : ""],
+    ["duration", r?.duration_sec != null ? formatDuration(r.duration_sec) : ""],
+    ["weather", w?.temp_c != null ? [formatTemp(w.temp_c), w.label].filter(Boolean).join(" ") : ""],
+  ].filter(([, v]) => v);
+}

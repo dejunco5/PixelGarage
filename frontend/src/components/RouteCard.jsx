@@ -1,31 +1,23 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Car, Lock, MapPin, CalendarDays, Ruler, Clock } from "lucide-react";
-import { CardTitle, CardDetails, CardDetail, CardPills, CardFooter, InfoPill, CARD_ACTION_CLASS } from "@/components/InfoBlocks";
+import { Lock, CalendarDays, Ruler } from "lucide-react";
+import { CardTitle, CardDetails, CardDetail, CardPills, CardFooter, InfoPill } from "@/components/InfoBlocks";
 import RoutePreview from "@/components/RoutePreview";
 import ReactionBar from "@/components/ReactionBar";
 import CardCredit from "@/components/CardCredit";
-import { RouteTagChips } from "@/components/RouteTags";
-import {
-  formatDistance, formatDuration, formatTemp, weatherIcon,
-} from "@/lib/routeUtils";
+import { routeStatParts } from "@/lib/routeUtils";
 import RelativeDate from "@/components/RelativeDate";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
-import { useAuth } from "@/context/AuthContext";
 import CommentCount from "@/components/CommentCount";
 
 // Non-flipping route card. The whole card opens the route detail (bottom drawer
 // on mobile, full page on larger viewports). The front shows the OSM minimap
-// plus route stats, date and weather. In the Global Feed (showDriver) it also
+// plus the "Driven (date)" line and a distance · time · weather line. In the Global Feed (showDriver) it also
 // shows the driver.
 export default function RouteCard({ r, showDriver = false, showReactions = false, origin, hint = false }) {
-  const navigate = useNavigate();
   const { openRoute } = useRouteDrawer();
   const [tilt, setTilt] = useState(hint);
-  const WeatherIcon = weatherIcon(r.weather?.icon);
   const isPublic = r.visibility === "public";
-  const { user } = useAuth();
-  const isOwner = !!user && user.user_id === r.user_id;
+  const stats = routeStatParts(r);
 
   return (
     <div
@@ -53,7 +45,7 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
         <RoutePreview path={r.path} className="h-full w-full" />
       </div>
 
-      {/* Details: title → lines → pills → Map → footer, like the route info page */}
+      {/* Details: title → lines → Private pill → footer, like the route info page */}
       <div className="flex flex-1 flex-col gap-2 p-3">
         <CardTitle truncate>{r.name}</CardTitle>
         <CardDetails testid={`route-summary-${r.id}`}>
@@ -61,35 +53,19 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
             Driven{" "}
             <RelativeDate iso={r.driven_at || r.created_at} dateOnly testid={`route-date-${r.id}`} className="text-secondary hover:text-foreground" />
           </CardDetail>
-          {r.vehicle && (
-            <CardDetail icon={Car} testid={`route-vehicle-${r.id}`}>Driven in <span className="font-semibold">{r.vehicle.make} {r.vehicle.model}</span></CardDetail>
+          {stats.length > 0 && (
+            <CardDetail icon={Ruler} testid={`route-stats-${r.id}`}>
+              {stats.map(([k, v], i) => (
+                <span key={k} data-testid={`route-${k}-${r.id}`} className={i ? "text-muted-foreground" : ""}>{i ? " · " : ""}{v}</span>
+              ))}
+            </CardDetail>
           )}
         </CardDetails>
 
-        <CardPills testid={`route-pills-${r.id}`}>
-          {!isPublic && <InfoPill testid={`route-private-${r.id}`} size="sm" icon={Lock}>Private</InfoPill>}
-          {r.distance_km != null && <InfoPill testid={`route-distance-${r.id}`} size="sm" icon={Ruler}>{formatDistance(r.distance_km)}</InfoPill>}
-          {r.duration_sec != null && <InfoPill testid={`route-duration-${r.id}`} size="sm" icon={Clock}>{formatDuration(r.duration_sec)}</InfoPill>}
-          {r.weather?.temp_c != null && (
-            <InfoPill testid={`route-weather-${r.id}`} size="sm" icon={WeatherIcon}>
-              <span>{formatTemp(r.weather.temp_c)}</span>{r.weather.label ? ` · ${r.weather.label}` : ""}
-            </InfoPill>
-          )}
-        </CardPills>
-
-        {r.tags?.length > 0 && <RouteTagChips tags={r.tags} />}
-
-        {(isPublic || isOwner) && r.path?.[0] && (
-          <div>
-            <button
-              type="button"
-              data-testid={`route-view-map-${r.id}`}
-              onClick={(e) => { e.stopPropagation(); navigate(`/map?lat=${r.path[0].lat}&lng=${r.path[0].lng}&rid=${r.id}`); }}
-              className={CARD_ACTION_CLASS}
-            >
-              <MapPin className="h-3.5 w-3.5 text-primary" /> Map
-            </button>
-          </div>
+        {!isPublic && (
+          <CardPills testid={`route-pills-${r.id}`}>
+            <InfoPill testid={`route-private-${r.id}`} size="sm" icon={Lock}>Private</InfoPill>
+          </CardPills>
         )}
 
         {!showDriver && !showReactions && (

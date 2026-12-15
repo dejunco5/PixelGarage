@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-15 — Small batch 4: route cards + route info page
+- **Route cards:** removed (approved) the vibe chips, the Map button and the "Driven in (vehicle)" line. In their place is a plain details line with a ruler icon: distance · time · weather (`routeStatParts`, missing parts skipped). The "Driven (date)" line, the Private pill and the "Driven by" footer with hearts stay.
+- **Route info page:**
+  - The same distance · time · weather line sits under "Driven (date)", replacing the distance, duration and weather pills.
+  - The Drawn / Recorded / Imported pill now sits on its own line right under the route name, in the Scanned-pill style (new `InfoPill` tone `secondary`).
+  - The "View on map" button is removed. The Driven line now ends with a pin and the place name ("Driven 1 day ago · San Francisco, CA"), which opens the route on the map under the old button's rule (public route or owner).
+- **Route place name (approved):** `POST /routes` now looks up the start point once with `routes/geo.place_label`, the same lookup vehicles use, and stores `place_name`. A failed lookup saves the route without one and hides the place. A private route's place shows only where the route itself is visible. Demo routes have place names set in `demo_seed.py` and were re-planted.
+- **Tests and checks:** new `tests/test_route_place_name.py`. `p11_checks` / `p13_checks` updated for the removed Map button and Driven-in line.
+
 ## 2026-12-15 — Share moves to Manage on info pages
 - **Moved:** every Share button on the vehicle, route and event info pages has left the action row and now sits in the **Manage section** at the bottom. On vehicles that is Share artwork and Share photo (in their own row, `info-share-row`, above Owned / Delete); on routes and events it is Share (first in the Manage buttons).
   - Render artwork stays in the action row.

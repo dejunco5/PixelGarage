@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Loader2, Trash2,
-  Globe, Lock, Radio, MousePointerClick, Upload, Navigation, Download, PenLine, Flag, Tag, Ruler, Clock, CalendarDays, CarFront,
+  Globe, Lock, Radio, MousePointerClick, Upload, Navigation, Download, PenLine, Flag, Tag, Ruler, CalendarDays, CarFront, MapPin,
 } from "lucide-react";
 import api, { mediaUrl, moderationReject } from "@/lib/api";
 import { SkeletonCard } from "@/components/Skeleton";
@@ -17,11 +17,11 @@ import ShareMenu from "@/components/ShareMenu";
 import ReportDialog from "@/components/ReportDialog";
 import RelativeDate from "@/components/RelativeDate";
 import { FieldError } from "@/components/FieldError";
-import { formatDistance, formatDuration, formatTemp, weatherIcon } from "@/lib/routeUtils";
+import { routeStatParts } from "@/lib/routeUtils";
 import VisibilityPicker, { VEHICLE_VISIBILITY_HINTS } from "@/components/VisibilityPicker";
 import CommentsSection from "@/components/CommentsSection";
 import { useVehicleDrawer } from "@/context/VehicleDrawerContext";
-import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, ViewOnMapButton, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS } from "@/components/InfoBlocks";
+import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS } from "@/components/InfoBlocks";
 
 // Owner toggles Private ↔ Public (Private = hidden from feeds, shareable by link).
 const VIS_META = {
@@ -233,6 +233,10 @@ ${trkpts}
   const noDrag = isDrawer ? (e) => e.stopPropagation() : undefined;
   const canReport = !isOwner && !isGuest && Boolean(user);
   const canAdminDelete = !isOwner && user?.is_admin && !isGuest;
+  const stats = routeStatParts(route);
+  // The place name opens the route on the map (same rule the old Map button had).
+  const mapUrl = (route.visibility === "public" || isOwner) && route.points?.[0]
+    ? `/map?lat=${route.points[0].lat}&lng=${route.points[0].lng}&rid=${route.id}` : null;
 
   return (
     <div data-testid={isDrawer ? "route-detail-drawer-body" : "route-detail-page"}>
@@ -268,6 +272,9 @@ ${trkpts}
       {/* 3 Title block */}
       <div className="mt-6">
         <InfoTitle>{route.name}</InfoTitle>
+        <div data-testid="route-source-line" className="mt-2 flex flex-wrap items-center gap-2">
+          <InfoPill testid="route-source-pill" tone="secondary" icon={src.Icon}>{src.label}</InfoPill>
+        </div>
         <InfoDetails>
           <InfoDetail icon={CalendarDays} testid="route-detail-driven">
             Driven{" "}
@@ -277,29 +284,48 @@ ${trkpts}
               testid="route-detail-date"
               className="text-secondary hover:text-foreground"
             />
+            {route.place_name && (
+              <>
+                {" · "}
+                {mapUrl ? (
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    data-testid="route-detail-place"
+                    title="See this route on the map"
+                    onClick={(e) => { e.stopPropagation(); go(mapUrl); }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(mapUrl); }
+                    }}
+                    className="inline-flex cursor-pointer items-center gap-1 text-foreground hover:text-primary hover:underline"
+                  >
+                    <MapPin className="h-3.5 w-3.5 text-primary" />{route.place_name}
+                  </span>
+                ) : (
+                  <span data-testid="route-detail-place" className="inline-flex items-center gap-1">
+                    <MapPin className="h-3.5 w-3.5 text-primary" />{route.place_name}
+                  </span>
+                )}
+              </>
+            )}
           </InfoDetail>
-        </InfoDetails>
-        <InfoPills>
-          {route.visibility !== "public" && <InfoPill testid="route-private-pill" icon={Lock}>Private</InfoPill>}
-          <InfoPill icon={src.Icon}>{src.label}</InfoPill>
-          {route.distance_km != null && <InfoPill testid="route-detail-distance" icon={Ruler}>{formatDistance(route.distance_km)}</InfoPill>}
-          {route.duration_sec != null && <InfoPill testid="route-detail-duration" icon={Clock}>{formatDuration(route.duration_sec)}</InfoPill>}
-          {route.weather?.temp_c != null && (
-            <InfoPill testid="route-detail-weather" icon={weatherIcon(route.weather.icon)}>
-              {formatTemp(route.weather.temp_c)}{route.weather.label ? ` · ${route.weather.label}` : ""}
-            </InfoPill>
+          {stats.length > 0 && (
+            <InfoDetail icon={Ruler} testid="route-detail-stats">
+              {stats.map(([k, v], i) => (
+                <span key={k} data-testid={`route-detail-${k}`} className={i ? "text-muted-foreground" : ""}>{i ? " · " : ""}{v}</span>
+              ))}
+            </InfoDetail>
           )}
-        </InfoPills>
+        </InfoDetails>
+        {route.visibility !== "public" && (
+          <InfoPills>
+            <InfoPill testid="route-private-pill" icon={Lock}>Private</InfoPill>
+          </InfoPills>
+        )}
       </div>
 
       {/* 4 Main actions (sharing lives in Manage) */}
       <InfoActions>
-        {(route.visibility === "public" || isOwner) && route.points?.[0] && (
-          <ViewOnMapButton
-            testid="route-view-map-btn"
-            onClick={() => go(`/map?lat=${route.points[0].lat}&lng=${route.points[0].lng}&rid=${route.id}`)}
-          />
-        )}
         <button
           data-testid="route-navigate-btn"
           onClick={navigateToStart}

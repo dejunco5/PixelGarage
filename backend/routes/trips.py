@@ -105,8 +105,10 @@ async def create_route(req: RouteCreate, user: dict = Depends(current_user)):
         if v:
             vehicle = v
 
-    # Weather at the start point (best-effort).
+    # Weather and place name at the start point (best-effort; looked up once, like vehicles).
     weather_info = await fetch_weather(points[0]["lat"], points[0]["lng"])
+    from routes.geo import place_label
+    place = await place_label(points[0]["lat"], points[0]["lng"])
 
     driven_at = req.driven_at or datetime.now(timezone.utc).isoformat()
 
@@ -125,6 +127,7 @@ async def create_route(req: RouteCreate, user: dict = Depends(current_user)):
         "vehicle": vehicle,
         "vehicle_private": bool(vehicle) and vehicle.pop("visibility", None) == "private",
         "weather": weather_info,
+        "place_name": place,
         "visibility": req.visibility,
         "owner_private": (user.get("preferences") or {}).get("profileVisibility") == "private",
         "driven_at": driven_at,

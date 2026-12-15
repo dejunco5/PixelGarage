@@ -36,6 +36,7 @@ const PILL_TONES = {
   muted: "border-border bg-muted text-muted-foreground",
   primary: "border-primary/50 bg-primary/10 text-primary",
   route: "border-[hsl(var(--route-pin))]/50 bg-[hsl(var(--route-pin))]/10 text-[hsl(var(--route-pin))]",
+  secondary: "border-secondary/50 bg-secondary/10 text-secondary",  // the Scanned pill look (route source pill)
 };
 
 // Pill shape shared by InfoPill, KindPills and ScannedTag; `sm` is the card size.

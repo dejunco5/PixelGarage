@@ -79,7 +79,8 @@ async def run(b, w):
         check(f"{d} JRN-108 {rb}: Escape returns focus to Report", opened and back == rb)
     # JRN-110 route map label
     await open_route(page)
-    check(f"{d} JRN-110 route action reads 'View on map'", "View on map" in await wait_text(page, "route-view-map-btn"))
+    await page.wait_for_selector('[data-testid="route-detail-driven"]', timeout=15000)
+    check(f"{d} JRN-110 route Map button removed (batch 4: the place name opens the map)", await page.locator('[data-testid="route-view-map-btn"]').count() == 0)
     await ctx.close()
 
     # Owner: JRN-102, JRN-104, JRN-109, JRN-107, own heart blocked
