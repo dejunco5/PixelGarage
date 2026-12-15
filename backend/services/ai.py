@@ -1224,6 +1224,21 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
 VEHICLE_INFO_TIMEOUT_S = 25  # the info page gives up at 30s
 
 
+# Body styles the encyclopedia stores for "Similar vehicles" (asked for in the same info call).
+BODY_STYLES = ("coupe", "sedan", "hatchback", "wagon", "convertible", "roadster", "suv", "crossover", "pickup",
+               "van", "minivan", "truck", "bus", "motorcycle", "scooter", "aircraft", "boat", "train", "other")
+BODY_STYLE_CLAUSE = (
+    " Also include 'body_style': the body style of the (real) vehicle, exactly one of: "
+    + ", ".join(BODY_STYLES) + "."
+)
+
+
+def parse_body_style(value) -> str:
+    """The AI's body_style if it is one of BODY_STYLES (case/space-insensitive), else ''."""
+    v = str(value or "").strip().lower().replace(" ", "").replace("-", "")
+    return v if v in BODY_STYLES else ""
+
+
 def _truthy(v) -> bool:
     return v is True or str(v).strip().lower() in ("true", "yes", "1")
 
@@ -1350,7 +1365,7 @@ async def generate_vehicle_info(make: str, model: str, year: str, vtype: str,
     resp = await generate_text(
         model_google=GOOGLE_TEXT_MODEL,
         system=system_message,
-        prompt=prompt,
+        prompt=prompt + BODY_STYLE_CLAUSE,
         temperature=0.2,
         json_mode=True,
         api_key=api_key,
@@ -1372,6 +1387,7 @@ async def generate_vehicle_info(make: str, model: str, year: str, vtype: str,
         "fun_facts": facts[:3],
         "year_range": str(data.get("year_range", "")).strip(),
         "generation": str(data.get("generation", "")).strip(),
+        "body_style": parse_body_style(data.get("body_style")),
     }
 
 

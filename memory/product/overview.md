@@ -33,6 +33,9 @@ Car spotters photograph vehicles, collect AI artwork of them and share them with
 | F-18 | Combined Monday "Weekly health update" email (health + add-ons) | Owner | 9 |
 | F-19 | Unified info pages (vehicle/route/event): one panel/drawer shell, shared order and styles, no content removed | Member, Visitor, Admin | 10 |
 | F-20 | Info page gaps: event hearts, correct "Driven in" link, Encyclopedia in Garage + model's Community vehicles, event sign-up nudge, event visibility in Manage | Member, Visitor | 11 |
+| F-21 | Top upcoming events row in Discover + "Most hearted" events sort | Member, Visitor | 12 |
+| F-22 | Similar vehicles on encyclopedia pages (AI body style on new entries) | Member, Visitor | 12 |
+| F-23 | Host recaps (note + up to 4 photos) with one notification to interested members | Host, Member | 12 |
 
 ## Phases
 - Phase 1 → fix the three open review items → F-1, F-2, F-3. [requirement](phase1/requirement.md) · [journeys](phase1/journeys.md)
@@ -61,6 +64,7 @@ None new.
 ## Verification Level (owner decision 2026-12-15)
 - LIGHT by default: small/copy/style fixes → builder runs only the tests touching changed code + lint + a quick browser look; no full suite, no inventories, no screenshot sets, no independent e2e_tester.
 - Full suite + independent e2e_tester only at the end of a bigger round; content inventories only when page structure changes.
+- Builder runs targeted tests only; the orchestrator runs the full backend suite once, and only after significant changes (new features, backend/data changes, shared components). Small copy/style/single-screen fixes: no full suite.
 - Batch small requests into one round where possible.
 
 ## Do Not Suggest

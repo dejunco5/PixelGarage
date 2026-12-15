@@ -287,6 +287,10 @@ Notable fields: `car_records.spot_sort_at` (spotted_at else created_at; set by C
   - Its host renders inside the route/event drawer providers; the provider wraps them.
   - Desktop shells are portaled to `<body>`, so open order = page order for `dialogAbove`.
 - **Event hearts:** `services/reactions.TARGET_TYPES` includes `event`; `/community/react` checks event existence and the host. `notify_reaction` handles events.
+- **Phase 12:**
+  - `GET /events/top` reuses `list_events(sort="hearted")` and keeps events starting within 30 days.
+  - Event `recap` = `{note, photo_ids, updated_at}`, plus `recap_notified`. `_public` exposes `host_recap` and points `recap_photos` at the chosen photos.
+  - `vehicle_info.body_style` is filled in the same info AI call. `GET /encyclopedia/similar?key=` does the scoring (style +4, type +2, overlapping years +2, make +1; needs a shared style/type/make and a score of 2+).
 - Tooling and a section map are in `memory/product/phase10/part2_handoff.md`; the scripts are in `scripts/info_review/`.
 
 ## Style conventions (review 2026-12-15)

@@ -24,6 +24,7 @@ export default function EventsPanel({
   onFacets,
   search = "",
   near = false,
+  sort = "",
   me = null,
   reloadKey = 0,
   backTo = "/feed?view=events",
@@ -45,13 +46,14 @@ export default function EventsPanel({
         params.set("lat", me.lat);
         params.set("lng", me.lng);
       }
+      if (sort) params.set("sort", sort);
       const { data } = await api.get(`/events?${params.toString()}`);
       setEvents(data.events || []);
     } catch {
       setLoadErr(true);
       setEvents([]);
     }
-  }, [scope, near, me]);
+  }, [scope, near, me, sort]);
 
   useEffect(() => { load(); }, [load, reloadKey]);
 

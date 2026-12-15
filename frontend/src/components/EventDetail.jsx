@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Loader2, MapPin, Calendar, Users, Star, Link as LinkIcon, Flag,
-  Pencil, Trash2, User, Repeat, CalendarPlus, MapPinCheck, CheckCircle2, ShieldCheck, Info, AlignLeft,
+  Pencil, Trash2, User, Repeat, CalendarPlus, MapPinCheck, CheckCircle2, ShieldCheck, Info, AlignLeft, Camera,
 } from "lucide-react";
 import api, { formatApiError, mediaUrl } from "@/lib/api";
 import { SkeletonCard } from "@/components/Skeleton";
@@ -19,6 +19,7 @@ import ReportDialog from "@/components/ReportDialog";
 import EventPhotos from "@/components/EventPhotos";
 import CommentsSection from "@/components/CommentsSection";
 import ReactionBar from "@/components/ReactionBar";
+import EventRecapEditor from "@/components/EventRecapEditor";
 import SignUpNudge from "@/components/SignUpNudge";
 import VisibilityPicker, { EVENT_VISIBILITY_HINTS } from "@/components/VisibilityPicker";
 import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, ViewOnMapButton, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS } from "@/components/InfoBlocks";
@@ -35,6 +36,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
   const [editing, setEditing] = useState(false);
   const [showReport, setShowReport] = useState(false);
   const [savingVis, setSavingVis] = useState(false);
+  const [recapOpen, setRecapOpen] = useState(false);
   const isGuest = user?.is_guest;
   const go = (to) => { onClose?.(); navigate(to); };
 
@@ -235,6 +237,21 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
         </InfoSection>
       )}
 
+      {ev.host_recap && (
+        <InfoSection icon={Camera} title="Recap" testid="event-host-recap">
+          {ev.host_recap.note && (
+            <p data-testid="event-host-recap-note" className="whitespace-pre-line border-l-4 border-primary/60 pl-4 font-nunito text-sm leading-relaxed text-foreground">{ev.host_recap.note}</p>
+          )}
+          {ev.host_recap.photos?.length > 0 && (
+            <div className="mt-3 grid grid-cols-4 gap-2">
+              {ev.host_recap.photos.map((p) => (
+                <img key={p.id} data-testid={`event-host-recap-photo-${p.id}`} src={mediaUrl(p.image)} alt="" className="aspect-square w-full rounded-lg border-2 border-border object-cover" />
+              ))}
+            </div>
+          )}
+        </InfoSection>
+      )}
+
       <EventPhotos ev={ev} />
 
       {(ev.can_checkin || ev.checkin_count > 0) && (
@@ -318,6 +335,11 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
         <ManageButtons>
           {ev.is_mine ? (
             <>
+              {ev.is_past && !recapOpen && (
+                <button data-testid="event-recap-btn" onClick={() => setRecapOpen(true)} className={INFO_ACTION_CLASS}>
+                  <Camera className="h-4 w-4 text-primary" /> {ev.host_recap ? "Edit recap" : "Add recap"}
+                </button>
+              )}
               <button data-testid="event-detail-edit" onClick={() => setEditing(true)} className={INFO_ACTION_CLASS}><Pencil className="h-4 w-4 text-primary" /> Edit</button>
               <button data-testid="event-detail-delete" onClick={remove} className="btn-danger-cozy flex items-center gap-1.5 px-4 py-2 text-sm"><Trash2 className="h-4 w-4" /> Delete</button>
             </>
@@ -332,6 +354,9 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
         </ManageButtons>
       </ManageSection>
 
+      {recapOpen && ev.is_mine && ev.is_past && (
+        <EventRecapEditor ev={ev} onSaved={(d) => { setEv((e) => ({ ...e, ...d, host_recap: d.host_recap })); onChanged?.(); }} onClose={() => setRecapOpen(false)} />
+      )}
       <EventForm open={editing} onOpenChange={setEditing} event={ev} onSaved={(d) => { setEv(d); onChanged?.(); }} />
       <ReportDialog open={showReport} onClose={() => setShowReport(false)} targetType="event" targetId={ev.id} targetLabel={ev.title} />
     </div>

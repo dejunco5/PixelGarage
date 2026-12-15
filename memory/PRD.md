@@ -85,6 +85,7 @@ It has since grown into the multi-style collecting and community app described b
 - Streaks (Phase 8): spotting streak (local days in a row with at least one collected vehicle; photo-only scans don't count; same rule as the 3/7/30-day badges) and quest streak (both daily quests done) are kept separate. Both show labeled side by side in the Home hero ("Start a streak" at 0; tap/focus shows best + what counts) and on Profile (current + best). One shared "Keep your streaks alive" banner after 18:00 lists the streaks at risk; at most one streak-risk notification per day covers both. No new badges or XP.
 - Weekly health update (Phase 9): one Monday 09:00 UTC admin email from production — service health for the past 7 days (outages + downtime, "Down now" first), usage limits and space, then the add-ons report; subject says "all healthy" or "N issues". Admin "Email report" sends it on demand to the admin inbox.
 - Info pages (Phase 10 Round A done, 2026-12-15): vehicle, route and event info share one shell and one layout. On desktop they open as a panel over the page; on phones they open as the same pull-up drawer. The order is media → title → main actions → sections → people → comments → Manage. Round B (Phase 11, done 2026-12-15): event hearts, "Driven in" opens the vehicle on top, encyclopedia "Spotted in the community", event sign-up nudge and host visibility in Manage.
+- Phase 12 (done 2026-12-15): Discover "Top upcoming events" + Events "Most hearted" sort; encyclopedia body style (same AI call) + "Similar vehicles"; host recaps on ended events (note + up to 4 photos, one notification per interested member per event).
 - Notifications centre + web push with per-type preferences; email digests.
 - What's New: admins draft release notes (AI on the admin's own Gemini key, from this CHANGELOG since the last published note), publish with auto version numbers; members get a one-time popup.
 
@@ -128,7 +129,7 @@ It has since grown into the multi-style collecting and community app described b
 
 **Verification level (standing rule, owner 2026-12-15)**: light by default.
 - Small fixes, copy and style changes: run only the tests that touch the changed code, `yarn lint`, and one quick browser look. No full backend suite, no inventories, no screenshot sets, and no seeding unless needed.
-- Full backend suite + e2e: only at the end of bigger rounds.
+- The builder runs targeted tests only: the new or changed test files plus tests that directly touch the changed code. The orchestrator runs the full suite (+ e2e) once at the end of a round.
 - Content inventories: only when page structure changes.
 
 **Share is creator-only (standing rule, owner 2026-12-15)**

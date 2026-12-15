@@ -337,6 +337,11 @@ class EventCreate(BaseModel):
     _v_url = field_validator("url")(_validate_web_url)
 
 
+class EventRecap(BaseModel):
+    note: Optional[str] = Field(default="", max_length=280)
+    photo_ids: List[str] = Field(default_factory=list)
+
+
 class EventUpdate(BaseModel):
     visibility: Optional[Literal["public", "private"]] = None
     title: Optional[str] = Field(default=None, min_length=2, max_length=100)

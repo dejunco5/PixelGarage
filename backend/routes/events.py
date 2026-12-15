@@ -20,7 +20,7 @@ from services.users import user_is_admin
 from services.notifications import notify_event_interest
 from services.gamification import apply_badges, event_trigger
 from services.ai import fuzz_coord
-from models.schemas import EventCreate, EventUpdate, EventCheckin
+from models.schemas import EventCreate, EventUpdate, EventCheckin, EventRecap
 
 router = APIRouter()
 
@@ -191,7 +191,16 @@ async def _public(doc: dict, viewer_id):
     d["next_end_at"] = next_end
     d["is_recurring"] = d["recurrence"] != "none"
     d["is_past"] = is_past
-    if is_past and d["photo_count"]:
+    recap = doc.get("recap")
+    if is_past and recap:
+        # Host recap replaces the automatic one; deleted photos simply drop out.
+        ids = recap.get("photo_ids") or []
+        found = {p["id"]: p for p in await db.event_photos.find({"id": {"$in": ids}, "event_id": doc["id"]}, {"_id": 0, "id": 1, "image": 1}).to_list(4)}
+        photos = [found[i] for i in ids if i in found]
+        d["host_recap"] = {"note": recap.get("note", ""), "photos": photos, "photo_ids": [p["id"] for p in photos],
+                           "updated_at": recap.get("updated_at")}
+        d["recap_photos"] = photos
+    elif is_past and d["photo_count"]:
         from routes.event_photos import recap_photos
         d["recap_photos"] = await recap_photos(doc["id"])
 
@@ -321,6 +330,15 @@ async def create_event(req: EventCreate, user: dict = Depends(current_user)):
     return result
 
 
+@router.get("/events/top")
+async def top_events(user: dict = Depends(optional_user)):
+    """Discover "Top upcoming events": up to 5 public events starting in the next 30 days, most hearts first."""
+    res = await list_events(scope="upcoming", type="", lat=None, lng=None, radius_km=None, limit=200, sort="hearted", user=user)
+    horizon = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
+    soon = [e for e in res["events"] if (e.get("next_start_at") or e.get("start_at") or "") <= horizon]
+    return {"events": soon[:5]}
+
+
 @router.get("/events")
 async def list_events(
     scope: str = Query("upcoming", pattern="^(upcoming|past|all|mine)$"),
@@ -329,6 +347,7 @@ async def list_events(
     lng: float | None = None,
     radius_km: float | None = None,
     limit: int = Query(60, le=200),
+    sort: str = Query("", pattern="^(|hearted)$"),
     user: dict = Depends(optional_user),
 ):
     viewer_id = user["user_id"] if user else None
@@ -364,6 +383,10 @@ async def list_events(
         enriched.sort(key=lambda d: d.get("_dist", 1e9))
     else:
         enriched.sort(key=lambda d: d.get("_ns") or "", reverse=(scope == "past"))
+    if sort == "hearted":  # most hearts first, then sooner
+        from services.reactions import summarize
+        h = await summarize("event", [d["id"] for d in enriched], viewer_id)
+        enriched.sort(key=lambda d: (-(h[d["id"]]["counts"].get("heart") or 0), d.get("_ns") or ""))
 
     enriched = enriched[:limit]
     out = []
@@ -665,3 +688,47 @@ async def toggle_interested(event_id: str, user: dict = Depends(current_user)):
         await notify_event_interest(event_id, uid)
     count = await db.event_interest.count_documents({"event_id": event_id})
     return {"is_interested": interested, "interested_count": count}
+
+
+async def _own_past_event(event_id: str, user: dict) -> dict:
+    doc = await db.events.find_one({"id": event_id, "status": {"$ne": "hidden"}}, {"_id": 0})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Event not found.")
+    if doc.get("creator_id") != user["user_id"]:
+        raise HTTPException(status_code=403, detail="Only the host can add a recap.")
+    if not _occurrence(doc, datetime.now(timezone.utc))[2]:
+        raise HTTPException(status_code=400, detail="You can add a recap once the event has ended.")
+    return doc
+
+
+@router.put("/events/{event_id}/recap")
+async def save_recap(event_id: str, req: EventRecap, user: dict = Depends(current_user)):
+    """Host recap on an ended event: a short note + up to 4 of its attendee photos (REQ-136..138)."""
+    doc = await _own_past_event(event_id, user)
+    note = (req.note or "").strip()
+    ids = list(dict.fromkeys(req.photo_ids or []))
+    if len(ids) > 4:
+        raise HTTPException(status_code=400, detail="Pick up to 4 photos.")
+    if ids and await db.event_photos.count_documents({"id": {"$in": ids}, "event_id": event_id}) != len(ids):
+        raise HTTPException(status_code=400, detail="Pick photos from this event.")
+    if not note and not ids:
+        raise HTTPException(status_code=400, detail="Add a note or pick at least one photo.")
+    if note:
+        from services.ai import moderate_user_text, moderation_error
+        allowed, reason = await moderate_user_text(note, "That recap note isn't allowed. Please reword it.")
+        if not allowed:
+            raise moderation_error("note", reason)
+    now = datetime.now(timezone.utc).isoformat()
+    await db.events.update_one({"id": event_id}, {"$set": {"recap": {"note": note, "photo_ids": ids, "updated_at": now}}})
+    if not doc.get("recap_notified"):  # first publish only (edits / re-publish stay quiet)
+        await db.events.update_one({"id": event_id}, {"$set": {"recap_notified": now}})
+        from services.notifications import notify_event_recap
+        await notify_event_recap(doc)
+    return await _public(await db.events.find_one({"id": event_id}, {"_id": 0}), user["user_id"])
+
+
+@router.delete("/events/{event_id}/recap")
+async def delete_recap(event_id: str, user: dict = Depends(current_user)):
+    await _own_past_event(event_id, user)
+    await db.events.update_one({"id": event_id}, {"$unset": {"recap": ""}})
+    return await _public(await db.events.find_one({"id": event_id}, {"_id": 0}), user["user_id"])

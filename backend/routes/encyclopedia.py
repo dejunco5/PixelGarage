@@ -301,6 +301,41 @@ def _year_bounds(year_range: str):
     return min(years), 9999 if open_ended else max(years)
 
 
+@router.get("/encyclopedia/similar")
+async def encyclopedia_similar(key: str, limit: int = 6, user: dict = Depends(optional_user)):
+    """Up to `limit` other models like this entry: same body style (+4), vehicle type (+2), overlapping years (+2),
+    same make (+1); needs a shared style/type/make and a score of 2+. Entries without a body style rank on the
+    rest. One row per make/model."""
+    me = await db.vehicle_info.find_one({"key": key}, {"_id": 0})
+    if not me:
+        raise HTTPException(status_code=404, detail="Entry not found")
+    body, vtype, make = me.get("body_style") or "", me.get("vehicle_type") or "", (me.get("make") or "").lower()
+    ors = [{"vehicle_type": vtype}, {"make": {"$regex": f"^{re.escape(me.get('make') or '')}$", "$options": "i"}}]
+    if body:
+        ors.append({"body_style": body})
+    proj = {"_id": 0, "key": 1, "make": 1, "model": 1, "make_model_key": 1, "body_style": 1, "vehicle_type": 1,
+            "year_start": 1, "year_end": 1, "year_range": 1, "generation": 1, "trim": 1}
+    cands = await db.vehicle_info.find({"$or": ors, "make_model_key": {"$ne": me.get("make_model_key")}}, proj).limit(3000).to_list(3000)
+    ys, ye = me.get("year_start"), me.get("year_end")
+
+    def score(c):
+        s = 4 if body and c.get("body_style") == body else 0
+        s += 2 if vtype and c.get("vehicle_type") == vtype else 0
+        if ys and c.get("year_start") and (c.get("year_end") or 9999) >= ys and c["year_start"] <= (ye or 9999):
+            s += 2
+        s += 1 if make and (c.get("make") or "").lower() == make else 0
+        return s
+
+    best = {}
+    for c in cands:
+        c["score"] = score(c)
+        related = (body and c.get("body_style") == body) or c.get("vehicle_type") == vtype or (c.get("make") or "").lower() == make
+        if related and c["score"] >= 2 and c["score"] > best.get(c["make_model_key"], {}).get("score", -1):
+            best[c["make_model_key"]] = c
+    ranked = sorted(best.values(), key=lambda c: (-c["score"], c.get("make") or "", c.get("model") or ""))
+    return {"entries": ranked[:max(1, min(limit, 12))]}
+
+
 @router.get("/encyclopedia/community")
 async def encyclopedia_community(make: str, model: str, year_range: str = "", limit: int = 12,
                                  user: dict = Depends(optional_user)):

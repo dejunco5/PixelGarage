@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  Rss, Loader2, Users, Compass, LocateFixed, Award, Route as RouteIcon,
+  Rss, Loader2, Users, Compass, LocateFixed, Heart, Award, Route as RouteIcon,
   Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
   Zap, Forklift, Mountain, CalendarDays, ToyBrick,
   Radio, MousePointerClick, Upload, Sparkles, Newspaper, BookOpen, Palette,
@@ -25,6 +25,7 @@ import EncyclopediaBrowser from "@/components/EncyclopediaBrowser";
 import FeedCard from "@/components/FeedCard";
 import SceneGallery from "@/components/SceneGallery";
 import SceneShowcase from "@/components/SceneShowcase";
+import TopEventsRow from "@/components/TopEventsRow";
 import EmptyState from "@/components/EmptyState";
 import LoadError from "@/components/LoadError";
 import { SkeletonFeedGrid } from "@/components/Skeleton";
@@ -604,6 +605,7 @@ export default function FeedPage() {
       options: [
         { id: "default", label: "Soonest" },
         { id: "nearest", label: "Nearest me", Icon: LocateFixed },
+        { id: "hearted", label: "Most hearted", Icon: Heart },
       ],
     },
   ];
@@ -656,6 +658,7 @@ export default function FeedPage() {
 
       <div className={view === "discover" ? "" : "hidden"}>
         <div className="mb-8">
+          <TopEventsRow />
           <SceneShowcase />
         </div>
         <CommunityPanel onVibeClick={handleVibeClick} onTraitClick={handleTraitClick} onTypeClick={handleTypeClick} onStyleClick={handleStyleClick} />
@@ -747,6 +750,7 @@ export default function FeedPage() {
           onFacets={handleEventFacets}
           search={eventSearch}
           near={eventSort === "nearest"}
+          sort={eventSort === "hearted" ? "hearted" : ""}
           me={me}
         />
       ) : category === "routes" ? (

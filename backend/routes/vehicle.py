@@ -148,6 +148,7 @@ async def vehicle_info(req: VehicleInfoRequest, request: Request, user: dict = D
         "specs": info["specs"],
         "summary": info["summary"],
         "fun_facts": info["fun_facts"],
+        "body_style": info.get("body_style", ""),
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.vehicle_info.update_one({"key": doc["key"]}, {"$set": doc}, upsert=True)

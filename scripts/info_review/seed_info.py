@@ -46,7 +46,7 @@ async def clean(db, users):
         r = await db[c].delete_many({"tscheck": True})
         if r.deleted_count:
             print("deleted", c, r.deleted_count)
-    for c, f in (("event_interest", "event_id"), ("reactions", "target_id"), ("comments", "target_id"),
+    for c, f in (("event_interest", "event_id"), ("reactions", "target_id"), ("comments", "target_id"), ("content_reports", "target_id"),
                  ("event_photo_hearts", "photo_id")):  # rows created through the UI during checks
         await db[c].delete_many({f: {"$regex": "tscheck"}})
     if os.path.exists(SNAP):

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-15 — Phase 12: top events, similar vehicles, host recaps
+- **Top events:** Discover has a "Top upcoming events" row: up to 5 public events in the next 30 days, most hearts first and sooner on ties. It is hidden when empty, and each event opens the info shell (`components/TopEventsRow.jsx`, `GET /api/events/top`). The Events list has a "Most hearted" sort (`GET /api/events?sort=hearted`).
+- **Similar vehicles:**
+  - The encyclopedia info call now also asks for `body_style`, one of `services.ai.BODY_STYLES`, in the same Gemini request (no extra call). It is validated by `parse_body_style` (invalid → empty) and stored on the entry.
+  - Existing entries get it when they are next regenerated; there is no backfill.
+  - Entry and model pages show a "Similar vehicles" section with up to 6 models, ranked by body style, type, overlapping years and make, falling back when there's no body style (`GET /api/encyclopedia/similar`, `components/SimilarVehicles.jsx`).
+- **Host recaps:**
+  - On ended events the host gets "Add recap" in Manage: a note of up to 280 chars, moderated, plus up to 4 attendee photos (`PUT` / `DELETE /api/events/:id/recap`, `components/EventRecapEditor.jsx`).
+  - The recap replaces the automatic one on the info page and the card, and chosen photos that are later deleted drop out.
+  - The first publish notifies interested members once per event. Edits and re-publishing stay quiet, via the `recap_notified` flag and the dedupe key `event_recap:<event>:<user>`.
+- **Tests and checks:** backend tests in `tests/test_phase12.py`; browser checks for JRN-112..120 in `scripts/info_review/p12_checks.py` (seeds and cleans its own data, including the notification dedupe ledger).
+
 ## 2026-12-15 — Preview test-residue cleanup + e1_tests teardown hardening
 - `scripts/purge_tscheck_users.py` deleted 23 leftover users (`^tscheck-(member|admin|p11-plain)-.*@example\.com$`) through the Admin delete-member path. They owned 0 vehicles, 0 routes and 0 events. It also removed the 3 security_events / login_attempts rows for a `tscheck-<hex>` email. 0 tscheck users are left.
 - `backend/e1_tests/conftest.py`:

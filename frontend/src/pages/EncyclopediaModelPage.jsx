@@ -8,6 +8,7 @@ import LoadError from "@/components/LoadError";
 import { TYPE_ICONS } from "@/components/EncyclopediaCard";
 import EncyclopediaMediaCarousel from "@/components/EncyclopediaMediaCarousel";
 import SpottedInCommunity from "@/components/SpottedInCommunity";
+import SimilarVehicles from "@/components/SimilarVehicles";
 
 const VARIANT_GROUPS = [["fictional", "Fictional versions"], ["toy", "Toy versions"]];
 
@@ -120,6 +121,7 @@ export default function EncyclopediaModelPage() {
             . Pick one to read more.
           </p>
           <SpottedInCommunity make={model.make} model={model.model} seeAllTestid="encyclopedia-model-community" />
+          <SimilarVehicles entryKey={model.versions?.[0]?.key} />
 
           <div className="mt-6 space-y-6">
             {byGeneration(model.versions).map((g) => (

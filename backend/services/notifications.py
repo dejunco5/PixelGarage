@@ -480,6 +480,16 @@ async def notify_host_update(event, comment_id, text):
                          actor_id=event.get("creator_id"))
 
 
+async def notify_event_recap(event):
+    """Host published a recap → members marked Interested (except the host), once per event."""
+    async for row in db.event_interest.find({"event_id": event["id"]}, {"_id": 0, "user_id": 1}):
+        uid = row.get("user_id")
+        if uid and uid != event.get("creator_id"):
+            await notify(uid, "event", f"Recap: {event.get('title') or 'an event'}", "The host shared a recap of the event.",
+                         "Camera", link=f"/events/{event['id']}", dedupe_key=f"event_recap:{event['id']}:{uid}",
+                         actor_id=event.get("creator_id"))
+
+
 async def notify_event_reminder(user_id, event_id, title, dedupe_key=None):
     await notify(
         user_id, "event", "Event coming up! \U0001F5D3\uFE0F",
