@@ -129,6 +129,12 @@ def test_route_with_private_vehicle_is_flagged_unavailable():
         assert other["vehicle"] is None and other["vehicle_unavailable"] is True
         own = sa.get(f"{API}/routes/{rid}").json()
         assert own["vehicle"]["id"] == rec["id"] and not own.get("vehicle_unavailable")
+        # Deleted vehicle: flagged for everyone (owner too), snapshot name kept.
+        _db_op(lambda db: db.car_records.delete_one({"id": rec["id"]}))
+        _db_op(lambda db: db.routes.update_one({"id": rid}, {"$unset": {"vehicle_private": ""}}))
+        for s in (sa, sb):
+            d = s.get(f"{API}/routes/{rid}").json()
+            assert d["vehicle_unavailable"] is True and d["vehicle"]["make"] == "Porsche"
     finally:
         _run(_cleanup_user(a))
         _run(_cleanup_user(b))

@@ -126,6 +126,11 @@ It has since grown into the multi-style collecting and community app described b
 - Registration enumeration responses are intentionally generic (anti-enumeration).
 - Community vehicle cards don't flip; tapping opens the shared vehicle info page.
 
+**Verification level (standing rule, owner 2026-12-15)**: light by default.
+- Small fixes, copy and style changes: run only the tests that touch the changed code, `yarn lint`, and one quick browser look. No full backend suite, no inventories, no screenshot sets, and no seeding unless needed.
+- Full backend suite + e2e: only at the end of bigger rounds.
+- Content inventories: only when page structure changes.
+
 **Button style (standing rule, owner 2026-12-12/13)**
 - Every new or changed button uses the standard classes in `frontend/src/index.css` — no one-off button styling unless the owner explicitly approves it.
 - Main/structural actions: `btn-primary-cozy` (filled, the main choice) or `btn-ghost-cozy` (secondary, e.g. Cancel/Back/Regenerate), sized like siblings (typically `flex items-center gap-2 px-4 py-2 text-sm`). Buttons in a row share tier and size.

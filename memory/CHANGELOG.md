@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-15 — Fix: deleted "Driven in" vehicle shows "not available" straight away
+- `GET /api/routes/:id` sets `vehicle_unavailable` when the linked vehicle no longer exists (the make/model snapshot is kept), so the route opens with the "Vehicle not available" card instead of switching after a tap. Test: `tests/test_phase11_info_links.py`.
+- PRD: new standing rule for verification (light checks by default).
+
 ## 2026-12-15 — Phase 11 (Round B): info page gaps and links
 - **Event hearts:** members can heart events in the People row and on event cards. This uses the same reactions model, no-self-heart rule and rolled-up "New heart!" notification (linking to `/events/:id`) as vehicles and routes. Deleting an event removes its hearts. `GET /api/events` and `GET /api/events/:id` now return `reactions` + `my_reaction`.
 - **Route "Driven in":** the vehicle opens on top of the route in the shared shell. Others' vehicles open in the Community view, your own in the Garage view with owner tools, and Back returns to the route. `context/VehicleDrawerContext.jsx` provides `openVehicle(id, { own })`. A private or deleted vehicle shows a "not available" card; for private vehicles the route API now sets `vehicle_unavailable` for non-owners.

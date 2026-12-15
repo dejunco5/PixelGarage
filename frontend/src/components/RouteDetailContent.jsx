@@ -389,7 +389,7 @@ ${trkpts}
 
       {(route.vehicle || route.vehicle_unavailable) && (
         <InfoSection icon={CarFront} title="Driven in" testid="route-driven-in-section">
-          {!route.vehicle || vehicleGone || !route.vehicle.id ? (
+          {!route.vehicle || route.vehicle_unavailable || vehicleGone || !route.vehicle.id ? (
             <div data-testid="route-vehicle-unavailable" className="flex items-center gap-3 rounded-xl border-2 border-dashed border-border bg-muted/40 px-4 py-2.5">
               <CarFront className="h-5 w-5 text-muted-foreground" />
               <span>

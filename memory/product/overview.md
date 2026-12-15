@@ -58,6 +58,11 @@ None new.
 - Back from an info page opened by a deep link (notification / `?focus=` link) closes it and stays on the feed.
 - Inner layers (full-size image, report dialog, render screen) close one at a time with Back, same as Escape.
 
+## Verification Level (owner decision 2026-12-15)
+- LIGHT by default: small/copy/style fixes → builder runs only the tests touching changed code + lint + a quick browser look; no full suite, no inventories, no screenshot sets, no independent e2e_tester.
+- Full suite + independent e2e_tester only at the end of a bigger round; content inventories only when page structure changes.
+- Batch small requests into one round where possible.
+
 ## Do Not Suggest
 - Already exists: new-member onboarding / first-scan guide (WelcomeTour, first-use tips, Gemini key guide, empty-state create buttons, guest demo tour). Owner confirmed 2026-12-14.
 - See PRD "DECLINED" list and EDGE-CASE POLICY (no rare edge cases, races or hardening suggestions unless a true security risk).

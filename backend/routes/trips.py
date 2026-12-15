@@ -413,6 +413,10 @@ async def get_route(route_id: str, user: dict = Depends(optional_user)):
             raise HTTPException(status_code=404, detail="Route not found")
     # Private routes are unlisted: hidden from feeds and maps, but open to anyone with the link.
     _hide_private_vehicle(doc, user)
+    # A deleted linked vehicle keeps its make/model snapshot but is shown as not available.
+    v = doc.get("vehicle")
+    if v and v.get("id") and not await db.car_records.find_one({"id": v["id"], "user_id": doc.get("user_id")}, {"_id": 1}):
+        doc["vehicle_unavailable"] = True
     await attach("route", [doc], user.get("user_id"))
     # Surface the route's current trending-leaderboard rank (1-3) if it's on it.
     doc["trending_rank"] = None
