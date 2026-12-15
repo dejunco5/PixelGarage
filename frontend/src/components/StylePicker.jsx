@@ -312,7 +312,7 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
           <div className="flex gap-2">
             {[
               { id: "original", label: "Keep vehicle's palette", hint: "Vehicle stays its true paint colour" },
-              { id: "reference", label: "Use reference palette", hint: "Recolors the vehicle toward the reference image palette" },
+              { id: "reference", label: "Use reference palette", hint: "Recolours the vehicle toward the reference image palette" },
             ].map((pp) => {
               const on = (paletteSource || "original") === pp.id;
               return (

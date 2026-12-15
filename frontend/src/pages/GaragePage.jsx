@@ -423,7 +423,7 @@ export default function GaragePage() {
     ...(paintOpts.length > 1
       ? [{
           key: "paint",
-          label: "Livery / Color",
+          label: "Livery / Colour",
           multi: true,
           value: filterPaint,
           onChange: setFilterPaint,

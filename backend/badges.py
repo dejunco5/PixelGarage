@@ -149,8 +149,8 @@ _add("night_owl", "Night Owl", "Scan a vehicle after midnight.", "Moon", "silver
 _add("early_bird", "Early Bird", "Scan a vehicle at dawn.", "Sunrise", "silver")
 
 # Color rainbow
-_add("rainbow_5", "Color Splash", "Collect vehicles in 5 different colors.", "Palette", "silver")
-_add("rainbow_10", "Full Spectrum", "Collect vehicles in 10 different colors.", "Palette", "diamond")
+_add("rainbow_5", "Colour Splash", "Collect vehicles in 5 different colours.", "Palette", "silver")
+_add("rainbow_10", "Full Spectrum", "Collect vehicles in 10 different colours.", "Palette", "diamond")
 
 # Liveries (branded/service paint schemes — U-Haul, FedEx, Police, etc.)
 _add("livery_1", "Spotter's Eye", "Collect a vehicle with a distinct livery.", "Sparkles", "bronze")
@@ -238,7 +238,7 @@ _HOLIDAY_BADGES = [
     ("oktoberfest", "Autobahn Fest", "Beer"),
     ("kwanzaa", "Heritage Highway", "Flame"),
     ("halloween", "Haunted Hauler", "Ghost"),
-    ("holi", "Color Splash Cruise", "Palette"),
+    ("holi", "Colour Splash Cruise", "Palette"),
     ("midautumn", "Lantern Run", "Moon"),
     ("midsummer", "Midnight Sun Drive", "Sun"),
     ("nye", "Countdown Cruiser", "PartyPopper"),

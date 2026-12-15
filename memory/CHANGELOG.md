@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-15 — Small batch 6 follow-ups
+- **Brand Spotters removed everywhere (approved):**
+  - Removed the `spotters` board from `_compute_leaderboard_rows` and `_LB_KEYS`, so `/community/leaderboards` and `/community/standings/{id}` no longer return it. Also removed from Profile › Standings.
+  - No links or notifications referenced it.
+  - The "Brand Spotter" badge (`livery_5`, collect 5 liveried vehicles) is separate and stays; it never used the leaderboard.
+  - Tests updated: `test_traits_spotters` now asserts the board is gone, and the board lists in five other tests are updated.
+- **Trending Make:** ties are now broken A–Z (`$sort: {count: -1, _id: 1}`), like Trending Colour.
+- **"Colour" in visible text:**
+  - "Top Colour" (Discover) and "Livery / Colour" (Garage and Community filter menus and chips).
+  - The scan result's "Colour" stat and the background picker's "Colour" tab.
+  - The Holi and Carnival home-banner copy, and the style picker hint ("Recolours…").
+  - The badges "Colour Splash" and "Full Spectrum" ("…different colours"), the Holi holiday badge "Colour Splash Cruise", and the "Colour Splash" scavenger hunt title.
+  - Code identifiers, API params, DB fields, CSS and AI prompts are unchanged.
+
 ## 2026-12-15 — Small batch 6: Discover
 - **Leaderboards:** the "Brand Spotters" tab is removed from Discover (approved). The backend `spotters` board stays for now, because Profile › Standings still shows it and links to it. That link now opens the default tab.
 - **Trending this week:**

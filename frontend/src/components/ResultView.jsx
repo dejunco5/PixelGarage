@@ -363,7 +363,7 @@ export default function ResultView({
         <Stat label="Model" value={result.model} />
         {trim && <Stat label="Trim" value={trim} />}
         <Stat label="Year" value={result.year} />
-        <Stat label="Color" value={formatColorLivery(result) || result.color} />
+        <Stat label="Colour" value={formatColorLivery(result) || result.color} />
         <Stat label="Body Style" value={result.body_type} />
         <Stat label="Confidence" value={result.confidence} />
       </div>

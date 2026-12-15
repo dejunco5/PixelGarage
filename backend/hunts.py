@@ -32,7 +32,7 @@ HUNT_DEFS = {
         ],
     },
     "holi": {
-        "title": "Color Splash",
+        "title": "Colour Splash",
         "steps": [
             {"id": "vivid", "text": "Collect 3 red, blue, or green vehicles", "kind": "color", "params": ["red", "blue", "green"], "target": 3},
         ],

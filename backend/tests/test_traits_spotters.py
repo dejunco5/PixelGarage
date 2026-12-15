@@ -1,4 +1,4 @@
-"""Backend tests for the new Traits feature + Brand Spotters leaderboard (iter 36).
+"""Backend tests for the Traits feature (iter 36); the Brand Spotters leaderboard was removed in small batch 6.
 
 Uses a self-seeded throwaway account (module-scoped `demo_client`) instead of
 the old permanently-seeded demo@pixelgarage.app account — one garage record,
@@ -24,30 +24,13 @@ def demo_client():
     _run(_cleanup_user(email))
 
 
-# ---------- Brand Spotters leaderboard ---------- #
-class TestSpottersLeaderboard:
-    def test_leaderboards_returns_spotters(self, demo_client):
-        r = demo_client.get(f"{BASE_URL}/api/community/leaderboards")
-        assert r.status_code == 200
-        data = r.json()
-        # New spotters board must be present alongside the existing 4
-        for k in ("collectors", "explorers", "diverse", "badges", "spotters"):
+# ---------- Brand Spotters leaderboard: removed (small batch 6) ---------- #
+class TestSpottersLeaderboardRemoved:
+    def test_leaderboards_has_no_spotters(self, demo_client):
+        data = demo_client.get(f"{BASE_URL}/api/community/leaderboards").json()
+        for k in ("collectors", "explorers", "diverse", "badges", "quests"):
             assert k in data, f"missing board: {k}"
-        assert isinstance(data["spotters"], list)
-        # me.spotters key present
-        assert "spotters" in data.get("me", {}), "me.spotters missing"
-
-    def test_spotters_value_matches_liveried_count(self, demo_client):
-        """Demo user's spotters value must equal their number of liveried garage vehicles."""
-        me = demo_client.get(f"{BASE_URL}/api/auth/me").json()
-        uid = me.get("user_id")
-        liveried = demo_client.get(f"{BASE_URL}/api/garage?livery=__any__&limit=50").json()
-        expected = len(liveried)
-        boards = demo_client.get(f"{BASE_URL}/api/community/leaderboards").json()
-        row = next((r for r in boards["spotters"] if r["user_id"] == uid), None)
-        me_field = boards["me"]["spotters"]
-        val = (row and row["value"]) or (me_field and me_field["value"]) or 0
-        assert val == expected, f"spotters value {val} != liveried garage count {expected}"
+        assert "spotters" not in data and "spotters" not in data.get("me", {})
 
 
 # ---------- Traits on notes endpoint ---------- #

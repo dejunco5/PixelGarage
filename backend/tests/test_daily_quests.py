@@ -323,7 +323,7 @@ class TestCommunityLeaderboardsQuests:
         r = demo_client.get(f"{BASE_URL}/api/community/leaderboards")
         assert r.status_code == 200, r.text
         data = r.json()
-        for key in ("collectors", "explorers", "diverse", "badges", "spotters", "quests"):
+        for key in ("collectors", "explorers", "diverse", "badges", "quests"):
             assert key in data, f"missing board: {key}"
         assert isinstance(data["quests"], list)
         assert len(data["quests"]) <= 5

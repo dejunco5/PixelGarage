@@ -545,7 +545,7 @@ export default function FeedPage() {
         }]
       : []),
     ...(paintOpts.length > 1
-      ? [{ key: "paint", label: "Livery / Color", multi: true, value: filterPaint, onChange: setFilterPaint, defaultId: "all", options: paintOpts }]
+      ? [{ key: "paint", label: "Livery / Colour", multi: true, value: filterPaint, onChange: setFilterPaint, defaultId: "all", options: paintOpts }]
       : []),
     ...(trimEntries.length > 0
       ? [{

@@ -140,7 +140,7 @@ class TestDiscoverAggregations:
         r = demo_client.get(f"{base_url}/api/community/leaderboards")
         assert r.status_code == 200, r.text
         data = r.json()
-        for k in ("collectors", "explorers", "diverse", "spotters", "badges", "quests", "me"):
+        for k in ("collectors", "explorers", "diverse", "badges", "quests", "me"):
             assert k in data, f"missing leaderboard key: {k}"
 
 

@@ -530,7 +530,7 @@ async def _compute_community_stats(user):
     trend = await one([
         {"$match": {**known, "created_at": {"$gte": week}, "make": {"$nin": _UNKNOWN}}},
         {"$group": {"_id": "$make", "count": {"$sum": 1}}},
-        {"$sort": {"count": -1}}, {"$limit": 1},
+        {"$sort": {"count": -1, "_id": 1}}, {"$limit": 1},
     ])
     style = await one([
         {"$match": known},
@@ -657,7 +657,7 @@ async def _leaderboard_rows(user):
 
 
 async def _compute_leaderboard_rows(user):
-    """The 6 community leaderboard aggregations as sorted (rows, rounding) pairs.
+    """The 5 community leaderboard aggregations as sorted (rows, rounding) pairs.
     Shared by the leaderboards endpoint and per-user standings."""
     known = known_filter(user)
     collectors = await db.car_records.aggregate([
@@ -682,13 +682,6 @@ async def _compute_leaderboard_rows(user):
         {"$sort": {"value": -1}},
     ]).to_list(5000)
 
-    spotters = await db.car_records.aggregate([
-        {"$match": {**known, "user_id": {"$ne": None}, "livery": {"$nin": [None, ""]}}},
-        {"$group": {"_id": "$user_id", "value": {"$sum": 1},
-                    "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}, "avatar_frame": {"$first": "$user_avatar_frame"}}},
-        {"$sort": {"value": -1}},
-    ]).to_list(5000)
-
     users = await db.users.find(
         user_filter(user, {"preferences.profileVisibility": {"$ne": "private"}}),
         {"_id": 0, "user_id": 1, "name": 1, "picture": 1, "avatar_frame": 1,
@@ -708,7 +701,7 @@ async def _compute_leaderboard_rows(user):
     )
     return {
         "collectors": (collectors, False), "explorers": (explorers, True),
-        "diverse": (diverse, False), "spotters": (spotters, False),
+        "diverse": (diverse, False),
         "badges": (champs, False), "quests": (questers, False),
     }
 
@@ -733,7 +726,7 @@ def _rank_in(pair, uid):
     return None
 
 
-_LB_KEYS = ("collectors", "explorers", "diverse", "spotters", "badges", "quests")
+_LB_KEYS = ("collectors", "explorers", "diverse", "badges", "quests")
 
 
 @router.get("/community/leaderboards")

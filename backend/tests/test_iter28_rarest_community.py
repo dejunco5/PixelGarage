@@ -160,7 +160,7 @@ class TestCommunityRegression:
         r = session.get(f"{API}/community/leaderboards", timeout=15)
         assert r.status_code == 200
         data = r.json()
-        for k in ("collectors", "explorers", "diverse", "spotters", "badges", "quests", "me"):
+        for k in ("collectors", "explorers", "diverse", "badges", "quests", "me"):
             assert k in data
 
     def test_stats_ok(self, session):

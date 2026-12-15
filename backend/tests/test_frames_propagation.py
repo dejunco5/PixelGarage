@@ -85,7 +85,7 @@ def test_leaderboards_rows_expose_avatar_frame(admin):
     data = r.json()
     assert isinstance(data, dict)
     tab_with_rows = None
-    for tab in ("collectors", "explorers", "diverse", "spotters", "quests", "badges"):
+    for tab in ("collectors", "explorers", "diverse", "quests", "badges"):
         rows = data.get(tab) or []
         if rows:
             tab_with_rows = tab

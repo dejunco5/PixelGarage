@@ -39,7 +39,7 @@ const VIBES = [
 ];
 const BG_MODES = [
   { key: "default", label: "Default", Icon: Square },
-  { key: "color", label: "Color", Icon: Palette },
+  { key: "color", label: "Colour", Icon: Palette },
   { key: "gradient", label: "Gradient", Icon: Blend },
   { key: "scene", label: "Scenes", Icon: Sparkles },
   { key: "custom", label: "Custom", Icon: Type },

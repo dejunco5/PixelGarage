@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Gem, Heart, Layers, Compass, Shapes, Sticker, Target, Award, Trophy } from "lucide-react";
+import { Gem, Heart, Layers, Compass, Shapes, Target, Award, Trophy } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
 import { formatDistance } from "@/lib/routeUtils";
 import { SkeletonRows } from "@/components/Skeleton";
@@ -9,7 +9,6 @@ const LB_META = [
   { id: "collectors", label: "Collectors", Icon: Layers, unit: "rides", singular: "ride" },
   { id: "explorers", label: "Explorers", Icon: Compass, distance: true },
   { id: "diverse", label: "Most Diverse", Icon: Shapes, unit: "makes", singular: "make" },
-  { id: "spotters", label: "Brand Spotters", Icon: Sticker, unit: "liveries", singular: "livery" },
   { id: "quests", label: "Questers", Icon: Target, unit: "quests", singular: "quest" },
   { id: "badges", label: "Badges", Icon: Award, unit: "badges", singular: "badge" },
 ];
