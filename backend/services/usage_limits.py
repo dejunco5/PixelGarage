@@ -45,8 +45,8 @@ def parse_duration(value) -> float | None:
 
 
 def _int(v):
-    try:
-        return int(float(str(v).strip()))
+    try:  # tolerate "50,000" / "50_000" / " 50000 " in env values
+        return int(float(str(v).strip().replace(",", "").replace("_", "").replace(" ", "")))
     except (TypeError, ValueError):
         return None
 

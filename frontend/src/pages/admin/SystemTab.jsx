@@ -4,6 +4,7 @@ import { Server, Database, Mail, Activity, AlertTriangle, RefreshCw, Loader2, Ga
 import api from "@/lib/api";
 import { Badge } from "./shared";
 import KeyGenerator from "./KeyGenerator";
+import { plural } from "@/lib/utils";
 import { AlertBanner, UsageWarnings, UsageRows } from "./UsageLimits";
 
 const CAT_DOT = ["bg-primary", "bg-sky-500", "bg-emerald-500", "bg-amber-500", "bg-violet-500", "bg-rose-500", "bg-teal-500", "bg-orange-500"];
@@ -200,7 +201,7 @@ export default function SystemTab() {
                             <span className={`inline-block h-2.5 w-2.5 rounded-full ${CAT_DOT[i % CAT_DOT.length]}`} />
                             {c.name}
                           </span>
-                          <span className="font-mono text-xs text-muted-foreground">{fmtBytes(c.bytes)} · {c.count.toLocaleString()} docs</span>
+                          <span className="font-mono text-xs text-muted-foreground">{fmtBytes(c.bytes)} · {plural(c.count, "doc")}</span>
                         </div>
                       ))}
                     </div>
@@ -215,7 +216,7 @@ export default function SystemTab() {
                     <div data-testid="storage-objstore" className="mt-4 border-t-2 border-border pt-3">
                       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                         <p className="flex items-center gap-2 font-fredoka text-sm font-semibold text-foreground">
-                          <Boxes className="h-4 w-4 text-primary" /> Object storage <span className="font-nunito text-xs text-muted-foreground">(images · {storage.object_storage.count.toLocaleString()} files)</span>
+                          <Boxes className="h-4 w-4 text-primary" /> Object storage <span className="font-nunito text-xs text-muted-foreground">({plural(storage.object_storage.count, "file")})</span>
                         </p>
                         <span className="font-nunito text-sm">
                           <span data-testid="objstore-used" className="font-bold text-foreground">{fmtBytes(storage.object_storage.total_bytes)}</span>
@@ -246,7 +247,7 @@ export default function SystemTab() {
                               <span className={`inline-block h-2.5 w-2.5 rounded-full ${CAT_DOT[i % CAT_DOT.length]}`} />
                               {c.name}
                             </span>
-                            <span className="font-mono text-xs text-muted-foreground">{fmtBytes(c.bytes)} · {c.count.toLocaleString()} files</span>
+                            <span className="font-mono text-xs text-muted-foreground">{fmtBytes(c.bytes)} · {plural(c.count, "file")}</span>
                           </div>
                         ))}
                       </div>

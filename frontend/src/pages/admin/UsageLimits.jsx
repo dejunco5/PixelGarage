@@ -1,4 +1,5 @@
 import { AlertTriangle, ShieldAlert, ShieldCheck, Mail } from "lucide-react";
+import { plural } from "@/lib/utils";
 
 const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) : "—");
 const fmtAgo = (iso) => {
@@ -38,7 +39,7 @@ function warningCopy(w, rows) {
     const m = (row.windows || []).find((x) => x.window === "month") || {};
     return {
       title: `Unusual spike in ${w.name}`,
-      lines: [`${num(m.today_tokens)} tokens today, more than 5 times the 7-day average of about ${num(Math.round(m.avg7 || 0))} a day.`],
+      lines: [`${plural(m.today_tokens, "token")} today, more than 5 times the 7-day average of about ${num(Math.round(m.avg7 || 0))} a day.`],
     };
   }
   if (row.last_429 && w.level === "critical" && w.percent == null) {
@@ -118,7 +119,7 @@ function UsageSection({ row }) {
         <div data-testid={`usage-details-${row.provider}`} className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
           <Detail label="Resets" value={fmtDate(main.reset_at)} />
           {main.today_tokens != null && (
-            <Detail label="Today" value={`${num(main.today_tokens)} tokens`} tone={main.spike ? "font-bold text-amber-600" : undefined} />
+            <Detail label="Today" value={plural(main.today_tokens, "token")} tone={main.spike ? "font-bold text-amber-600" : undefined} />
           )}
           {main.avg7 != null && <Detail label="7-day average" value={`${num(Math.round(main.avg7))} a day`} />}
           {main.requests != null && <Detail label="Requests" value={num(main.requests)} />}

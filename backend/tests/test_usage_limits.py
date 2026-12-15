@@ -358,3 +358,8 @@ def test_poller_not_started_in_preview(monkeypatch):
     monkeypatch.setattr(ul, "_usage_task", None)
     ul.start_openai_usage_poller()
     assert ul._usage_task is None
+
+
+@pytest.mark.parametrize("raw,val", [("50,000", 50000), ("2_000_000", 2000000), (" 100000 ", 100000), ("x", None), (None, None)])
+def test_env_limit_parsing_tolerates_separators(raw, val):
+    assert ul._int(raw) == val

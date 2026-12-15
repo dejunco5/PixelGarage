@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-15 — Copy tweaks: streak chips at 0, storage widget counts
+- Home hero streak pills toggle their explainer: tap/click (or Enter/Space) opens, the same again closes, the other pill switches, Escape / tap outside / Tab away close; focus alone no longer opens it (on touch a tap focused and clicked, so the 2nd tap reopened). `aria-expanded` follows.
+- Home hero: a 0 streak chip now reads as one phrase, "Start a spotting streak" / "Start a quest streak" (label style, no bold value); non-zero stays "Spotting streak **3 days**". Profile tiles and the streak banner never used that pattern.
+- Admin → System "Storage and usage": singular/plural via new `plural()` in `lib/utils.js` ("1 doc"/"2 docs", "1 file"/"2 files", "1 token"); Object storage header is just "(N files)" (no "images ·").
+- Fix: env limits with thousands separators (e.g. `RESEND_MONTHLY_LIMIT=50,000`) were ignored, so Resend showed "used" only; `_int` now accepts "50,000" / "2_000_000". Resend now shows 1.4 % (691 of 50,000).
+
 ## 2026-12-15 — GitHub testing turned off (owner decision)
 - Deleted `.github/workflows/` (backend-tests.yml, frontend-checks.yml, frontend-e2e.yml) and the empty `.github/`. Local tooling stays: `scripts/run_backend_tests.sh`, `backend/tests`, `backend/e1_tests`, `frontend/e2e`, `yarn lint`. README, CODE_ATLAS, PRD (standing rule: no GitHub Actions / CI — don't re-add) and "CI" wording in comments/test docstrings updated to "the test runner".
 

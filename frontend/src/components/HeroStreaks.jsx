@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Flame, ScanLine } from "lucide-react";
 
 const ITEMS = [
@@ -7,7 +7,7 @@ const ITEMS = [
 ];
 const days = (n) => `${n} ${n === 1 ? "day" : "days"}`;
 
-function StreakChip({ item, current, open, onOpen, onClose }) {
+function StreakChip({ item, current, open, onToggle, onClose }) {
   const { key, label, Icon } = item;
   return (
     <button
@@ -15,31 +15,45 @@ function StreakChip({ item, current, open, onOpen, onClose }) {
       data-testid={`home-streak-${key}`}
       aria-expanded={open}
       aria-describedby={open ? `home-streak-${key}-detail` : undefined}
-      onClick={(e) => { e.stopPropagation(); onOpen(); }}
+      onClick={(e) => { e.stopPropagation(); onToggle(); }}
       onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Escape") onClose(); }}
-      onFocus={onOpen}
       onBlur={onClose}
       className="btn-pill-cozy gap-2 px-3 py-1.5 text-xs"
     >
       <Icon className="h-3.5 w-3.5 text-primary" />
-      <span className="font-nunito font-semibold text-muted-foreground">{label}</span>
-      <span data-testid={`home-streak-${key}-value`} className="font-bold text-foreground">
-        {current > 0 ? days(current) : "Start a streak"}
-      </span>
+      {current > 0 ? (
+        <>
+          <span className="font-nunito font-semibold text-muted-foreground">{label}</span>
+          <span data-testid={`home-streak-${key}-value`} className="font-bold text-foreground">{days(current)}</span>
+        </>
+      ) : (
+        <span data-testid={`home-streak-${key}-value`} className="font-nunito font-semibold text-muted-foreground">
+          Start a {label.toLowerCase()}
+        </span>
+      )}
     </button>
   );
 }
 
 export default function HeroStreaks({ spotting, spottingBest, quest, questBest }) {
   const [open, setOpen] = useState(null);
+  const box = useRef(null);
+  // Tap/click outside closes (touch browsers don't always move focus, so blur alone isn't enough).
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = (e) => { if (!box.current?.contains(e.target)) setOpen(null); };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
   const values = { spotting: [spotting, spottingBest], quest: [quest, questBest] };
   const shown = ITEMS.find((it) => it.key === open);
   return (
-    <div data-testid="home-streaks" className="mt-4">
+    <div ref={box} data-testid="home-streaks" className="mt-4">
       <div className="flex flex-wrap gap-2">
         {ITEMS.map((it) => (
           <StreakChip key={it.key} item={it} current={values[it.key][0]}
-            open={open === it.key} onOpen={() => setOpen(it.key)} onClose={() => setOpen((o) => (o === it.key ? null : o))} />
+            open={open === it.key} onToggle={() => setOpen((o) => (o === it.key ? null : it.key))}
+            onClose={() => setOpen((o) => (o === it.key ? null : o))} />
         ))}
       </div>
       {shown && (
