@@ -303,7 +303,7 @@ Notable fields: `car_records.spot_sort_at` (spotted_at else created_at; set by C
   - The encyclopedia entry and model pages are full routed pages built from `InfoTitle` / `InfoDetail` / `InfoSection`. Entry page order: About → Specs → Garage Lore → Spotted in the community → Similar vehicles.
   - Content check: `scripts/info_review/card_inventory.py` with `p13_seed.py`.
 - **Discover (Phase 15):** `CommunityPanel.jsx` renders the whole Discover body as six `DiscoverSection`s: Leaderboards → This week's highlights → Trending this week → Coming up → By the numbers → Hall of fame.
-  - The building blocks are in `DiscoverBlocks.jsx`: `DiscoverSection` (h2 + icon; `hideEmpty` uses CSS `has-[[data-discover-item]]`), `DiscoverGroup` (sub-heading, deep-link ref/flash), `DiscoverChip` (the one chip style) and `LeaderboardRow` (seasonal + tabs + "You").
+  - The building blocks are in `DiscoverBlocks.jsx`: `DiscoverSection` (h2 + icon; `hideEmpty` uses CSS `has-[[data-discover-item]]`), `DiscoverGroup` (sub-heading, deep-link ref/flash), `DiscoverChip` (the one chip style; `active` for the jump bar), `DiscoverJumpBar` (sticky section shortcuts; `JUMP_SECTIONS` in `CommunityPanel`; ResizeObserver tracks which sections are on screen, a scroll listener sets the active chip) and `LeaderboardRow` (seasonal + tabs + "You").
   - Hall of fame and Most discussed use `CompactCard` rows (`COMPACT_ROW_CLASS`).
   - It hosts `SceneShowcase`, `CommunityActivity` and `TopEventsRow`, each of which still makes its own fetch.
 - **Place on cards (Phase 14):** `CarRecord.place_name` is looked up once at save (`routes/geo.place_label`, used by scan + manual capture).

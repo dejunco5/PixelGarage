@@ -3,14 +3,14 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   TrendingUp, Shapes, Trophy, Zap, Gauge, Gem, MapPin, CalendarPlus,
-  Route as RouteIcon, Users, Layers, Compass, Award, Flame, Sticker, Palette, Heart, Target, PartyPopper, Sparkles,
+  Route as RouteIcon, Users, Layers, Compass, Award, Flame, Sticker, Palette, Heart, Target, PartyPopper, Sparkles, CalendarHeart,
 } from "lucide-react";
 import api from "@/lib/api";
 import RoutePreview from "@/components/RoutePreview";
 import CommunityActivity from "@/components/CommunityActivity";
 import SceneShowcase from "@/components/SceneShowcase";
 import TopEventsRow from "@/components/TopEventsRow";
-import { DISCOVER_SECTIONS_CLASS, DiscoverSection, DiscoverGroup, DiscoverChip, LeaderboardRow } from "@/components/DiscoverBlocks";
+import { DISCOVER_SECTIONS_CLASS, DiscoverSection, DiscoverGroup, DiscoverChip, DiscoverJumpBar, LeaderboardRow } from "@/components/DiscoverBlocks";
 import { CompactCard, COMPACT_ROW_CLASS, COMPACT_ROW_ITEM, InfoPill } from "@/components/InfoBlocks";
 import { CompactThumb } from "@/components/SimilarVehicles";
 import { SkeletonStatGrid, SkeletonRows } from "@/components/Skeleton";
@@ -24,6 +24,16 @@ import { FILTER_STYLES, isTechnical } from "@/components/StylePicker";
 import RarityBadge from "@/components/RarityBadge";
 import { useAuth } from "@/context/AuthContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
+
+// Jump bar shortcuts, in section order (chips only for sections on screen).
+const JUMP_SECTIONS = [
+  { testid: "discover-leaderboards", label: "Leaderboards", icon: Trophy },
+  { testid: "discover-highlights", label: "Highlights", icon: Sparkles },
+  { testid: "discover-trending", label: "Trending", icon: TrendingUp },
+  { testid: "discover-coming-up", label: "Coming up", icon: CalendarHeart },
+  { testid: "discover-numbers", label: "By the numbers", icon: Gauge },
+  { testid: "discover-hall-of-fame", label: "Hall of fame", icon: Award },
+];
 
 const LB_TABS = [
   { id: "collectors", label: "Collectors", Icon: Layers, unit: "rides" },
@@ -134,6 +144,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
   // the Feed view the Discover panel is momentarily hidden (display:none), so
   // we retry until the target element is actually visible before scrolling.
   const settleRef = useRef(0);
+  const panelRef = useRef(null);
   useEffect(() => () => clearInterval(settleRef.current), []);
   useEffect(() => {
     const panel = searchParams.get("panel");
@@ -282,7 +293,8 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
   const grid = "grid grid-cols-2 gap-3 sm:grid-cols-3";
 
   return (
-    <div data-testid="community-panel" className={`mb-10 ${DISCOVER_SECTIONS_CLASS}`}>
+    <div ref={panelRef} data-testid="community-panel" className={`mb-10 ${DISCOVER_SECTIONS_CLASS}`}>
+      <DiscoverJumpBar sections={JUMP_SECTIONS} panelRef={panelRef} />
       {/* 1. Leaderboards: seasonal (while active) first, then the tabbed boards — one row style */}
       <DiscoverSection icon={Trophy} title="Leaderboards" testid="discover-leaderboards" sectionRef={leaderboardRef} flash={flash === "leaderboards"}>
         {seasonal && (

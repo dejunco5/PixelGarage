@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { User } from "lucide-react";
 import { mediaUrl } from "@/lib/api";
 import { FRAME_CLASS } from "@/lib/frames";
@@ -37,16 +38,65 @@ export function DiscoverGroup({ icon: Icon, title, testid, groupRef, flash, chil
   );
 }
 
-// One chip style for vibes, traits and vehicle types; `highlight` = the rarest type.
-export function DiscoverChip({ testid, onClick, title, icon: Icon, highlight, count, children }) {
+// One chip style for vibes, traits, vehicle types and the jump bar; `highlight` = the rarest type, `active` = current section.
+export function DiscoverChip({ testid, onClick, title, icon: Icon, highlight, active, count, children }) {
+  const tone = active ? "border-primary bg-primary text-primary-foreground"
+    : highlight ? "border-secondary bg-secondary/15 text-secondary" : "border-primary/40 bg-primary/10 text-primary";
   return (
-    <button type="button" data-testid={testid} onClick={onClick} title={title}
-      className={`group flex items-center gap-1.5 rounded-full border-2 px-3 py-1 font-fredoka text-xs font-semibold transition-transform hover:-translate-y-0.5 ${
-        highlight ? "border-secondary bg-secondary/15 text-secondary" : "border-primary/40 bg-primary/10 text-primary"}`}>
+    <button type="button" data-testid={testid} onClick={onClick} title={title} aria-current={active ? "true" : undefined}
+      className={`group flex shrink-0 items-center gap-1.5 rounded-full border-2 px-3 py-1 font-fredoka text-xs font-semibold transition-transform hover:-translate-y-0.5 ${tone}`}>
       {Icon && <Icon className="h-3.5 w-3.5" />}
       {children}
-      <span className={`rounded-full px-1.5 font-vt323 text-[11px] ${highlight ? "bg-secondary/20" : "bg-primary/20"}`}>{count}</span>
+      {count != null && <span className={`rounded-full px-1.5 font-vt323 text-[11px] ${highlight ? "bg-secondary/20" : "bg-primary/20"}`}>{count}</span>}
     </button>
+  );
+}
+
+// Sticky shortcut row under the header: one chip per *visible* Discover section, current one highlighted.
+// Sections carry scroll-mt (header + this bar), so scrollIntoView lands below both header sizes.
+export function DiscoverJumpBar({ sections, panelRef }) {
+  const [shown, setShown] = useState("");  // comma-joined testids of the sections on screen
+  const [active, setActive] = useState(null);
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return undefined;
+    const els = () => sections.map((s) => [s, panel.querySelector(`[data-testid="${s.testid}"]`)]).filter(([, el]) => el && el.offsetParent !== null);
+    const sync = () => setShown(els().map(([s]) => s.testid).join(","));
+    let raf = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const line = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--app-header-h")) || 64) + 72;
+        const list = els();
+        let cur = list[0]?.[0].testid ?? null;
+        for (const [s, el] of list) if (el.getBoundingClientRect().top <= line) cur = s.testid;
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) cur = els().at(-1)?.[0].testid ?? cur;
+        setActive(cur);
+      });
+    };
+    const ro = new ResizeObserver(() => { sync(); onScroll(); });  // sections appear / hide as their data loads
+    ro.observe(panel);
+    sync(); onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { ro.disconnect(); window.removeEventListener("scroll", onScroll); cancelAnimationFrame(raf); };
+  }, [sections, panelRef]);
+  const visible = sections.filter((s) => shown.split(",").includes(s.testid));
+  if (visible.length < 2) return null;
+  const jump = (testid) => {
+    const el = panelRef.current?.querySelector(`[data-testid="${testid}"]`);
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    el?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  };
+  return (
+    <nav data-testid="discover-jump-bar" aria-label="Discover sections"
+      className="sticky top-[var(--app-header-h)] z-30 bg-background/90 py-2 backdrop-blur-md">
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1">
+        {visible.map((s) => (
+          <DiscoverChip key={s.testid} testid={`discover-jump-${s.testid.replace("discover-", "")}`} icon={s.icon}
+            active={active === s.testid} onClick={() => jump(s.testid)}>{s.label}</DiscoverChip>
+        ))}
+      </div>
+    </nav>
   );
 }
 

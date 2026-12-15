@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-15 — Discover Section Jump Bar
+- A sticky row of shortcut chips sits at the top of Discover, just under the header: Leaderboards, Highlights, Trending, Coming up, By the numbers, Hall of fame.
+  - Only sections that are on screen get a chip. Empty sections stay hidden, and so do their chips.
+  - The bar stays pinned under both header sizes. The chip for the section in view is highlighted (`aria-current`); at the top that's the first chip, and at the page end it's the last.
+- Tapping a chip scrolls smoothly so the section lands below the header and the bar (sections keep their `scroll-mt`). With reduced motion on, it jumps instantly.
+- The bar reuses `DiscoverChip`, which gained an `active` state and an optional count. On phones the row scrolls sideways, with no page-level sideways scroll.
+- `?panel=` and `?focusTile=` deep links are unchanged.
+- Checks: lint 0 errors; `scripts/info_review/p15_jump_checks.py` 22/22 at 390 and 1440 (each chip, sticky bar, active highlight, overflow, reduced motion, `?panel=loved`). Demo data kept.
+
 ## 2026-12-15 — Phase 15: Discover reorganised (REQ-174–184)
 - **Structure:** the single Community Pulse box is replaced by six standalone sections, all using the "Top upcoming events" heading style and one 40px gap. In the owner's order:
   1. **Leaderboards:** the seasonal board first while one is active, then the tabbed boards. They share one `LeaderboardRow`, including the pinned "You" row.
