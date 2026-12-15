@@ -15,6 +15,7 @@ export default function ShareImageButton({
   testid = "share-image-btn",
   className = SHARE_BTN,
   iconClassName = "h-4 w-4",
+  menuAlign = "right",
 }) {
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
@@ -76,7 +77,7 @@ export default function ShareImageButton({
       {open && (
         <div
           data-testid={`${testid}-menu`}
-          className="absolute right-0 z-50 mt-2 w-48 overflow-hidden rounded-xl border-2 border-border bg-card p-1 shadow-xl"
+          className={`absolute ${menuAlign === "left" ? "left-0" : "right-0"} z-50 mt-2 w-48 overflow-hidden rounded-xl border-2 border-border bg-card p-1 shadow-xl`}
         >
           <ShareMenuItem onClick={download} icon={Download} tid={`${testid}-download`}>
             Download image

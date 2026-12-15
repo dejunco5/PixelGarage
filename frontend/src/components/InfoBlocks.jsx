@@ -4,7 +4,8 @@ import { mediaUrl } from "@/lib/api";
 import { FRAME_CLASS } from "@/lib/frames";
 
 // Shared building blocks for the vehicle, route and event info pages (Phase 10, REQ-110..115).
-// Order on every page: media → people (credit + hearts) → title block → main actions (Share last; vehicle artwork/photo sharing first) → content sections → comments → manage.
+// Order on every page: media → people (credit + hearts) → title block → main actions → content sections → comments → manage
+// (creator tools incl. Share: Share buttons are creator-only and live in Manage).
 
 export const INFO_ACTION_CLASS =
   "btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-sm disabled:pointer-events-none disabled:opacity-50";

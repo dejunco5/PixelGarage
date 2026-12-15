@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-15 — Share moves to Manage on info pages
+- **Moved:** every Share button on the vehicle, route and event info pages has left the action row and now sits in the **Manage section** at the bottom. On vehicles that is Share artwork and Share photo (in their own row, `info-share-row`, above Owned / Delete); on routes and events it is Share (first in the Manage buttons).
+  - Render artwork stays in the action row.
+- **Style:** all of them now use `INFO_ACTION_CLASS` (`btn-ghost-cozy`) with a primary-coloured icon. The vehicle buttons were pill-shaped before.
+  - The share menus open left-aligned from these buttons (new `menuAlign` prop on `ShareSpriteButton` / `ShareImageButton` / `ShareMenu`; the default is unchanged), so they stay on screen at 390px.
+- **Still creator-only.** A creator always gets the Manage section: vehicle (owner), route (owner) and event (host) Manage was already shown to them. Other members see no Share.
+- **Rules:** PRD and CODE_ATLAS now say "Share buttons are creator-only and live in the Manage section on info pages". The old "Share is the last action" rule and the "vehicle sharing sits right under the media" exception are removed. The InfoBlocks page-order note and the PRD info-page order are updated.
+- **Checks:** no check script or e2e selector asserted the old share position, so none needed changing.
+
 ## 2026-12-15 — People row under the media
 - On the vehicle, route and event info pages, the people row (credit + Heart) now sits right under the media: vehicle artwork/photo, route map or event cover. It comes before the title block, and an event without a cover shows it first.
 - New shared order (InfoBlocks + CODE_ATLAS): media → people → title block → actions → sections → comments → manage. `PeopleRow` now has a dashed rule below it rather than above.

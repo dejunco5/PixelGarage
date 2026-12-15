@@ -292,7 +292,7 @@ ${trkpts}
         </InfoPills>
       </div>
 
-      {/* 4 Main actions (Share last) */}
+      {/* 4 Main actions (sharing lives in Manage) */}
       <InfoActions>
         {(route.visibility === "public" || isOwner) && route.points?.[0] && (
           <ViewOnMapButton
@@ -318,17 +318,6 @@ ${trkpts}
         >
           <Download className="h-4 w-4 text-primary" /> GPX
         </button>
-        {isOwner && (
-          <ShareMenu
-            testid="route-share-btn"
-            menuTestid="route-share-menu"
-            label="Share"
-            url={`${window.location.origin}/routes/${id}`}
-            title={route?.name}
-            text={`Check out my "${route?.name}" route on Art Garage`}
-            className={INFO_ACTION_CLASS}
-          />
-        )}
       </InfoActions>
 
       <SignUpNudge
@@ -445,6 +434,17 @@ ${trkpts}
             testid="route-visibility"
           />
           <ManageButtons>
+            <ShareMenu
+              testid="route-share-btn"
+              menuTestid="route-share-menu"
+              label="Share"
+              url={`${window.location.origin}/routes/${id}`}
+              title={route?.name}
+              text={`Check out my "${route?.name}" route on Art Garage`}
+              className={INFO_ACTION_CLASS}
+              iconClassName="h-4 w-4 text-primary"
+              menuAlign="left"
+            />
             <button data-testid="route-delete-btn" onClick={() => remove()} disabled={deleting} className="btn-danger-cozy flex items-center gap-1.5 px-4 py-2 text-sm disabled:opacity-60">
               {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />} Delete
             </button>

@@ -203,7 +203,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
         </InfoPills>
       </div>
 
-      {/* 4 Main actions (Share last) */}
+      {/* 4 Main actions (sharing lives in Manage) */}
       <InfoActions>
         <button data-testid="event-detail-interested" onClick={toggleInterested} disabled={busy}
           aria-pressed={Boolean(ev.is_interested)} className={INFO_ACTION_CLASS}>
@@ -212,17 +212,6 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
         </button>
         <button data-testid="event-detail-calendar" onClick={addToCalendar} className={INFO_ACTION_CLASS}><CalendarPlus className="h-4 w-4 text-primary" /> Add to calendar</button>
         <ViewOnMapButton testid="event-detail-view-map" onClick={() => go(`/map?lat=${ev.location?.lat}&lng=${ev.location?.lng}&eid=${ev.id}`)} />
-        {ev.is_mine && (
-          <ShareMenu
-            testid="event-detail-share"
-            menuTestid="event-share-menu"
-            label="Share"
-            url={`${window.location.origin}/events/${ev.id}`}
-            title={ev.title}
-            text={`Check out "${ev.title}" on Art Garage`}
-            className={INFO_ACTION_CLASS}
-          />
-        )}
       </InfoActions>
 
       <SignUpNudge
@@ -338,6 +327,17 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
         <ManageButtons>
           {ev.is_mine ? (
             <>
+              <ShareMenu
+                testid="event-detail-share"
+                menuTestid="event-share-menu"
+                label="Share"
+                url={`${window.location.origin}/events/${ev.id}`}
+                title={ev.title}
+                text={`Check out "${ev.title}" on Art Garage`}
+                className={INFO_ACTION_CLASS}
+                iconClassName="h-4 w-4 text-primary"
+                menuAlign="left"
+              />
               {ev.is_past && !recapOpen && (
                 <button data-testid="event-recap-btn" onClick={() => setRecapOpen(true)} className={INFO_ACTION_CLASS}>
                   <Camera className="h-4 w-4 text-primary" /> {ev.host_recap ? "Edit recap" : "Add recap"}

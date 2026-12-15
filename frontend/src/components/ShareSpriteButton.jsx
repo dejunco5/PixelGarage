@@ -30,6 +30,7 @@ export function ShareSpriteButton({
   className = SHARE_BTN,
   label = "Share artwork",
   iconClassName = "h-4 w-4",
+  menuAlign = "right",
   testid = "share-sprite-btn",
 }) {
   const [busy, setBusy] = useState(false);
@@ -98,7 +99,7 @@ export function ShareSpriteButton({
       {open && linksRef.current && (
         <div
           data-testid="share-sprite-menu"
-          className="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-xl border-2 border-border bg-card p-1 shadow-xl"
+          className={`absolute ${menuAlign === "left" ? "left-0" : "right-0"} z-50 mt-2 w-56 overflow-hidden rounded-xl border-2 border-border bg-card p-1 shadow-xl`}
         >
           <ShareOptions
             url={linksRef.current.pageUrl}

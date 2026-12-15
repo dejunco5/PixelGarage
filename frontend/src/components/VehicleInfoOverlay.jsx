@@ -464,27 +464,17 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
         )}
       </div>
 
-      {/* 4 Main actions (artwork/photo sharing first: PRD exception) */}
+      {/* 4 Main actions (sharing lives in Manage) */}
       <InfoActions testid="info-actions">
-        {canEdit && (item.original_image || hasSprite) && (
-          <div className="contents" data-testid="info-save-row">
-            {canRender && (
-              <button
-                type="button"
-                data-testid="info-render-open-btn"
-                onClick={() => setRenderOpen(true)}
-                className="btn-primary-cozy flex items-center gap-2 px-4 py-2 text-sm"
-              >
-                <Wand2 className="h-4 w-4" /> Render artwork
-              </button>
-            )}
-            {hasSprite && (
-              <ShareSpriteButton recordId={item.id} make={item.make} model={item.model} label="Share artwork" testid="info-share-btn" />
-            )}
-            {item.original_image && (
-              <ShareImageButton src={mediaUrl(item.original_image)} filename={vehicleFilename(item, "photo", "jpg")} label="Share photo" testid="info-share-photo-btn" />
-            )}
-          </div>
+        {canEdit && (item.original_image || hasSprite) && canRender && (
+          <button
+            type="button"
+            data-testid="info-render-open-btn"
+            onClick={() => setRenderOpen(true)}
+            className="btn-primary-cozy flex items-center gap-2 px-4 py-2 text-sm"
+          >
+            <Wand2 className="h-4 w-4" /> Render artwork
+          </button>
         )}
         {item.scanned === false && canEdit && onRecordScanned && item.original_image && (
           <ScanPhotoButton key={item.id} item={item} onScanned={onRecordScanned} />
@@ -726,6 +716,20 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
               <p className="mb-2 font-fredoka text-sm font-semibold text-foreground">Who can see this vehicle</p>
               <VisibilityPicker value={item.visibility || "public"} onChange={saveVisibility} hints={VEHICLE_VISIBILITY_HINTS} disabled={savingVis} testid="info-visibility" />
             </div>
+          )}
+          {canEdit && (hasSprite || item.original_image) && (
+            <ManageButtons>
+              <span className="contents" data-testid="info-share-row">
+                {hasSprite && (
+                  <ShareSpriteButton recordId={item.id} make={item.make} model={item.model} label="Share artwork" testid="info-share-btn"
+                    className={INFO_ACTION_CLASS} iconClassName="h-4 w-4 text-primary" menuAlign="left" />
+                )}
+                {item.original_image && (
+                  <ShareImageButton src={mediaUrl(item.original_image)} filename={vehicleFilename(item, "photo", "jpg")} label="Share photo" testid="info-share-photo-btn"
+                    className={INFO_ACTION_CLASS} iconClassName="h-4 w-4 text-primary" menuAlign="left" />
+                )}
+              </span>
+            </ManageButtons>
           )}
           <ManageButtons>
             {isOwner && (

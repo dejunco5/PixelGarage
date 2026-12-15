@@ -23,6 +23,7 @@ export default function ShareMenu({
   label = "Share",
   className = "btn-ghost-cozy flex items-center gap-1.5 px-4 py-2 text-sm",
   iconClassName = "h-4 w-4",
+  menuAlign = "right",
   testid = "share-btn",
   menuTestid = "share-menu",
   disabled = false,
@@ -70,7 +71,7 @@ export default function ShareMenu({
       {open && dataRef.current && (
         <div
           data-testid={menuTestid}
-          className="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-xl border-2 border-border bg-card p-1 shadow-xl"
+          className={`absolute ${menuAlign === "left" ? "left-0" : "right-0"} z-50 mt-2 w-56 overflow-hidden rounded-xl border-2 border-border bg-card p-1 shadow-xl`}
         >
           <ShareOptions
             url={dataRef.current.url}
