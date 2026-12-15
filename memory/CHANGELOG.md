@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-15 — Small batch 5: event cards + event info page
+- **Event cards** (removals approved):
+  - The "N interested" pill is gone. The count now sits in the footer beside the comment and heart counts, in the same style (people icon, `event-interested-count-*`). The Interested toggle stays.
+  - The address line under the place name is removed.
+  - Card dates read "Sun, Dec 20" instead of "SUN, DEC 20". `eventDateBadge` no longer uppercases, so the Top events tiles change too.
+- **Event info page:** the "Details" section heading and wrapper are removed. Its lines (date/time, "your time", recurrence, location + address, link) now sit between the pill row and the action buttons as `InfoDetail` lines. The "View on map" button is removed; the location name, next to the line's pin icon, opens the event on the map.
+
 ## 2026-12-15 — Small batch 4: route cards + route info page
 - **Route cards:** removed (approved) the vibe chips, the Map button and the "Driven in (vehicle)" line. In their place is a plain details line with a ruler icon: distance · time · weather (`routeStatParts`, missing parts skipped). The "Driven (date)" line, the Private pill and the "Driven by" footer with hearts stay.
 - **Route info page:**

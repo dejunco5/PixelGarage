@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Loader2, MapPin, Calendar, Users, Star, Link as LinkIcon, Flag,
-  Pencil, Trash2, User, Repeat, CalendarPlus, MapPinCheck, CheckCircle2, ShieldCheck, Info, AlignLeft, Camera, Lock,
+  Pencil, Trash2, User, Repeat, CalendarPlus, MapPinCheck, CheckCircle2, ShieldCheck, AlignLeft, Camera, Lock,
 } from "lucide-react";
 import api, { formatApiError, mediaUrl } from "@/lib/api";
 import { SkeletonCard } from "@/components/Skeleton";
@@ -23,7 +23,7 @@ import EventRecapEditor from "@/components/EventRecapEditor";
 import SignUpNudge from "@/components/SignUpNudge";
 import VisibilityPicker, { EVENT_VISIBILITY_HINTS } from "@/components/VisibilityPicker";
 import { LivePill } from "@/components/EventCard";
-import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, ViewOnMapButton, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS } from "@/components/InfoBlocks";
+import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS } from "@/components/InfoBlocks";
 
 export default function EventDetail({ eventId, onChanged, onClose }) {
   const { user } = useAuth();
@@ -163,6 +163,8 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
 
   const TypeIcon = eventTypeIcon(ev.type);
   const equiv = eventViewerEquiv(eventStart(ev), ev.event_tz);
+  // The location name opens the event on the map (replaces the old "View on map" button).
+  const mapUrl = ev.location?.lat != null && ev.location?.lng != null ? `/map?lat=${ev.location.lat}&lng=${ev.location.lng}&eid=${ev.id}` : null;
   const isAdminViewer = user?.is_admin && !isGuest;
 
   return (
@@ -201,6 +203,29 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
           {ev.visibility === "private" && <InfoPill icon={Lock} testid="event-detail-private">Private</InfoPill>}
           <InfoPill icon={Users}>{ev.interested_count} interested</InfoPill>
         </InfoPills>
+        <InfoDetails className="mt-3">
+          <InfoDetail icon={Calendar} testid="event-detail-when">{eventWhenLong(eventStart(ev), eventEnd(ev), ev.event_tz)}</InfoDetail>
+          {equiv && <InfoDetail sub>{equiv} your time</InfoDetail>}
+          {ev.is_recurring && (
+            <InfoDetail icon={Repeat} testid="event-detail-recurrence">{recurrenceLabel(ev.recurrence)}</InfoDetail>
+          )}
+          <InfoDetail icon={MapPin} testid="event-detail-location">
+            {mapUrl ? (
+              <span role="button" tabIndex={0} data-testid="event-detail-place" title="See this event on the map"
+                onClick={(e) => { e.stopPropagation(); go(mapUrl); }}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(mapUrl); } }}
+                className="cursor-pointer text-foreground hover:text-primary hover:underline">
+                {ev.location?.name}
+              </span>
+            ) : ev.location?.name}
+            {ev.location?.address && <span className="block text-foreground/70">{ev.location.address}</span>}
+          </InfoDetail>
+          {ev.url && /^https?:\/\//i.test(ev.url) && (
+            <InfoDetail icon={LinkIcon}>
+              <a href={ev.url} target="_blank" rel="noreferrer" className="break-all text-primary underline-offset-2 hover:underline">{ev.url}</a>
+            </InfoDetail>
+          )}
+        </InfoDetails>
       </div>
 
       {/* 4 Main actions (sharing lives in Manage) */}
@@ -211,7 +236,6 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
           {ev.is_interested ? "Interested" : "I'm interested"}
         </button>
         <button data-testid="event-detail-calendar" onClick={addToCalendar} className={INFO_ACTION_CLASS}><CalendarPlus className="h-4 w-4 text-primary" /> Add to calendar</button>
-        <ViewOnMapButton testid="event-detail-view-map" onClick={() => go(`/map?lat=${ev.location?.lat}&lng=${ev.location?.lng}&eid=${ev.id}`)} />
       </InfoActions>
 
       <SignUpNudge
@@ -221,25 +245,6 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
       />
 
       {/* 5 Content sections */}
-      <InfoSection icon={Info} title="Details" testid="event-details-section">
-        <InfoDetails className="">
-          <InfoDetail icon={Calendar}>{eventWhenLong(eventStart(ev), eventEnd(ev), ev.event_tz)}</InfoDetail>
-          {equiv && <InfoDetail sub>{equiv} your time</InfoDetail>}
-          {ev.is_recurring && (
-            <InfoDetail icon={Repeat} testid="event-detail-recurrence">{recurrenceLabel(ev.recurrence)}</InfoDetail>
-          )}
-          <InfoDetail icon={MapPin}>
-            {ev.location?.name}
-            {ev.location?.address && <span className="block text-foreground/70">{ev.location.address}</span>}
-          </InfoDetail>
-          {ev.url && /^https?:\/\//i.test(ev.url) && (
-            <InfoDetail icon={LinkIcon}>
-              <a href={ev.url} target="_blank" rel="noreferrer" className="break-all text-primary underline-offset-2 hover:underline">{ev.url}</a>
-            </InfoDetail>
-          )}
-        </InfoDetails>
-      </InfoSection>
-
       {ev.description && (
         <InfoSection icon={AlignLeft} title="Description" testid="event-description-section">
           <p className="whitespace-pre-line font-nunito text-sm leading-relaxed text-foreground/80">{ev.description}</p>

@@ -49,7 +49,6 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
             {event.location?.name}
             {distanceKm != null && <span className="text-foreground/70"> · {fmtDistanceAway(distanceKm)}</span>}
           </CardDetail>
-          {event.location?.address && <CardDetail sub>{event.location.address}</CardDetail>}
         </CardDetails>
         <CardPills testid={`event-pills-${event.id}`}>
           <InfoPill size="sm" tone="primary" icon={TypeIcon} testid={`event-type-${event.id}`}>{event.type}</InfoPill>
@@ -59,7 +58,6 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
             <InfoPill size="sm" tone="primary" icon={Repeat} testid={`event-recurring-${event.id}`}>{recurrenceLabel(event.recurrence)}</InfoPill>
           )}
           {event.visibility === "private" && <InfoPill size="sm" icon={Lock} testid={`event-private-${event.id}`}>Private</InfoPill>}
-          <InfoPill size="sm" icon={Users} testid={`event-interested-count-${event.id}`}><span>{event.interested_count}</span> interested</InfoPill>
         </CardPills>
         {past && (event.recap_photos?.length > 0 || event.host_recap?.note) && (
           <div data-testid={`event-recap-${event.id}`} className="mt-1">
@@ -96,6 +94,9 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
             )}
             <span data-testid={`event-heart-count-${event.id}`} title="Hearts" className="flex items-center gap-1 font-vt323 text-[13px] text-muted-foreground">
               <Heart className="h-3.5 w-3.5" /> {hearts}
+            </span>
+            <span data-testid={`event-interested-count-${event.id}`} title="Interested" className="flex items-center gap-1 font-vt323 text-[13px] text-muted-foreground">
+              <Users className="h-3.5 w-3.5" /> {event.interested_count ?? 0}
             </span>
             <span
               role="button"

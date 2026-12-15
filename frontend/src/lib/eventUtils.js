@@ -81,8 +81,7 @@ export function eventDateBadge(iso, tz) {
         month: "short",
         day: "numeric",
         ...(tz ? { timeZone: tz } : {}),
-      })
-      .toUpperCase();
+      });
   } catch {
     return "";
   }
