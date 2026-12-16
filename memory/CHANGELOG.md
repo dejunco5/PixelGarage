@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-15 — Encyclopedia model page versions
+- The generation headings and "Other versions" heading are removed (approved). All real versions are one list, newest production first (`encyclopedia-versions-real`). The "Fictional versions" and "Toy versions" headings stay (`encyclopedia-versions-fictional` / `-toy`).
+- Version rows: the title (CardTitle) is the generation, falling back to the trim, then "Standard". Below it, `CardDetail` lines show the trim with `Tag` (when it isn't the title) and the production years with `GitBranch`. The thumbnail, fun fact and chevron are unchanged, and toy and fictional rows use the same format. No check scripts used the old `encyclopedia-generation-*` testids.
+
 ## 2026-12-15 — Route card details order + place
 - On route cards, the Info line (distance · time · weather) now sits above the Driven line. The Driven line reads "Driven (date) · (place)" from the stored `place_name` (`route-place-*`), like the vehicle card's Spotted line, and shows only the date when there is none. No lookups. Route lists already return `place_name`, and cards only show routes the viewer may see, the same rule as the info page.
 

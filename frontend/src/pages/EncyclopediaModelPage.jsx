@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useLocation, Link } from "react-router-dom";
-import { ArrowLeft, ChevronRight, Layers, Users, Car, Shapes } from "lucide-react";
+import { ArrowLeft, ChevronRight, Layers, Users, Car, Shapes, Tag, GitBranch } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
 import EmptyState from "@/components/EmptyState";
@@ -9,23 +9,17 @@ import { TYPE_ICONS } from "@/components/EncyclopediaCard";
 import EncyclopediaMediaCarousel from "@/components/EncyclopediaMediaCarousel";
 import SpottedInCommunity from "@/components/SpottedInCommunity";
 import SimilarVehicles from "@/components/SimilarVehicles";
-import { InfoTitle, InfoDetails, InfoDetail, InfoSection, CardTitle, TYPE_LINE_CLASS } from "@/components/InfoBlocks";
+import { InfoTitle, InfoDetails, InfoDetail, InfoSection, CardTitle, CardDetails, CardDetail, TYPE_LINE_CLASS } from "@/components/InfoBlocks";
 
 const VARIANT_GROUPS = [["fictional", "Fictional versions"], ["toy", "Toy versions"]];
 
-// Real versions grouped by consecutive generation (API returns newest production first),
-// then fictional and toy versions in their own groups.
-function byGeneration(versions) {
-  const groups = [];
-  for (const v of versions.filter((x) => !x.variant)) {
-    const name = v.generation || "Other versions";
-    const last = groups[groups.length - 1];
-    if (last && last.name === name) last.items.push(v);
-    else groups.push({ name, items: [v] });
-  }
+// Real versions in one untitled list (API returns newest production first),
+// then fictional and toy versions under their own headings.
+function versionGroups(versions) {
+  const groups = [{ key: "real", name: null, items: versions.filter((x) => !x.variant) }].filter((g) => g.items.length);
   for (const [variant, name] of VARIANT_GROUPS) {
     const items = versions.filter((x) => x.variant === variant);
-    if (items.length) groups.push({ name, items });
+    if (items.length) groups.push({ key: variant, name, items });
   }
   return groups;
 }
@@ -43,7 +37,9 @@ function VersionThumb({ src, Icon }) {
   );
 }
 
+// Row title: generation, else trim, else "Standard"; trim and production years as detail lines below.
 function VersionRow({ v, backState, Icon }) {
+  const title = v.generation || v.trim || "Standard";
   return (
     <Link
       to={`/encyclopedia/${encodeURIComponent(v.key)}`}
@@ -53,8 +49,15 @@ function VersionRow({ v, backState, Icon }) {
     >
       <VersionThumb src={v.image} Icon={Icon} />
       <div className="min-w-0 flex-1">
-        <CardTitle>{v.trim || "Standard"}</CardTitle>
-        {v.year_range && <p className={TYPE_LINE_CLASS}>{v.year_range}</p>}
+        <CardTitle>{title}</CardTitle>
+        {((v.trim && v.generation) || v.year_range) && (
+          <div className="mt-1">
+            <CardDetails>
+              {v.trim && v.generation && <CardDetail icon={Tag}>{v.trim}</CardDetail>}
+              {v.year_range && <CardDetail icon={GitBranch}>{v.year_range}</CardDetail>}
+            </CardDetails>
+          </div>
+        )}
         {v.fun_fact && <p className="mt-1 line-clamp-2 font-nunito text-xs text-foreground/80">{v.fun_fact}</p>}
       </div>
       <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
@@ -130,9 +133,9 @@ export default function EncyclopediaModelPage() {
           </div>
           <InfoSection icon={Layers} title="Versions" testid="encyclopedia-versions-section">
             <div className="space-y-6">
-              {byGeneration(model.versions).map((g) => (
-                <section key={g.name} data-testid={`encyclopedia-generation-${g.name}`}>
-                  <h3 className="mb-2 font-fredoka text-base font-semibold text-foreground">{g.name}</h3>
+              {versionGroups(model.versions).map((g) => (
+                <section key={g.key} data-testid={`encyclopedia-versions-${g.key}`}>
+                  {g.name && <h3 className="mb-2 font-fredoka text-base font-semibold text-foreground">{g.name}</h3>}
                   <div className="grid gap-3 sm:grid-cols-2">
                     {g.items.map((v) => <VersionRow key={v.key} v={v} backState={backState} Icon={TypeIcon} />)}
                   </div>
