@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16 — Batch 15: Map pop-ups open info pages over the map
+- Vehicle pins, both yours and other members', now open the vehicle info page (`CommunityVehicleInfo`) over the map instead of going to Garage or Community. Closing it with X, Back or Escape leaves you on the map at the same view and zoom. Routes and events already opened in their drawers over the map; the unused `from` option is gone.
+- Route and event pop-ups are trimmed to the image (route minimap or event cover, with stripes when there's no cover), the title, Driven by / Hosted by, and the date and time. Removed from routes: distance, time and weather. Removed from events: the type line, recurrence icon, Live chip, place and "View details". All three pop-ups share `MapPopupCard` (`components/MapPopups.jsx`), using the Fredoka title (two-tone for vehicles), `CardPerson`, and the secondary-accent `INFO_DATE_CLASS` date. The event pop-up stacks its date over its time so the host name has room.
+- `/events/map` pins now include `cover_image` and the creator's id, name, picture and avatar frame.
+
 ## 2026-12-16 — Batch 14: share labels, route save → close
 - The owner's Share button in Manage now reads **Share route** on the route info page, and the host's reads **Share event** on the event info page.
 - After saving a route (recorded, drawn or imported, all through `RouteSaveDialog`), the Log/Draw page is replaced with Garage › Routes (`navigate(..., { replace: true })`) before the info screen opens. Closing it with X, Back or Escape now lands on Garage › Routes, and the route drawer behaves the same as before everywhere else. Checked by saving a drawn route as member.test: X at 1440, Back and Escape at 390 all landed on `/garage?tab=routes`, and the 3 check routes were deleted afterwards.

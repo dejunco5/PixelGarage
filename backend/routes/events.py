@@ -408,7 +408,8 @@ async def events_map(user: dict = Depends(optional_user)):
     docs = await db.events.find(
         {"status": "active", "owner_locked": {"$ne": True}, "visibility": {"$nin": ["unlisted", "private"]}},
         {"_id": 0, "id": 1, "title": 1, "type": 1, "location": 1,
-         "start_at": 1, "end_at": 1, "recurrence": 1, "recurrence_until": 1, "event_tz": 1},
+         "start_at": 1, "end_at": 1, "recurrence": 1, "recurrence_until": 1, "event_tz": 1,
+         "cover_image": 1, "creator_id": 1, "creator_name": 1, "creator_picture": 1, "creator_avatar_frame": 1},
     ).limit(500).to_list(500)
     pins = []
     for d in docs:
@@ -427,6 +428,9 @@ async def events_map(user: dict = Depends(optional_user)):
             "recurrence": d.get("recurrence") or "none",
             "precision": loc.get("precision") or "exact",
             "event_tz": d.get("event_tz"), "place": loc.get("name"),
+            "cover_image": d.get("cover_image"), "creator_id": d.get("creator_id"),
+            "creator_name": d.get("creator_name"), "creator_picture": d.get("creator_picture"),
+            "creator_avatar_frame": d.get("creator_avatar_frame"),
         })
     return pins
 

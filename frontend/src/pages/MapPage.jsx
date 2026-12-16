@@ -1,217 +1,23 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { VehicleTitle } from "@/components/InfoBlocks";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, Circle, Popup, useMap } from "react-leaflet";
-import { Map as MapIcon, Loader2, User, Route as RouteIcon, Clock, LocateFixed, CalendarDays, MapPin, Repeat } from "lucide-react";
+import { Map as MapIcon, Loader2, User, Route as RouteIcon, LocateFixed, CalendarDays } from "lucide-react";
 import { toast } from "sonner";
-import api, { mediaUrl } from "@/lib/api";
+import api from "@/lib/api";
 import { carIcon, routeIcon, eventIcon, meIcon, haversineKm, themeColor } from "@/lib/mapUtils";
-import RelativeDate from "@/components/RelativeDate";
-import RoutePreview from "@/components/RoutePreview";
+import { ScanPopup, RoutePopup, EventPopup } from "@/components/MapPopups";
+import CommunityVehicleInfo from "@/components/CommunityVehicleInfo";
 import RetroLoader from "@/components/RetroLoader";
 import PageHeader from "@/components/PageHeader";
 import FirstUseTip from "@/components/FirstUseTip";
 import { TIPS } from "@/lib/tips";
 import EmptyState from "@/components/EmptyState";
 import { CreateButton } from "@/components/CreateMenu";
-import { Skeleton } from "@/components/Skeleton";
-import { formatDistance, formatDuration, formatTemp, weatherIcon } from "@/lib/routeUtils";
-import { eventWhenLong } from "@/lib/eventUtils";
+import { formatDistance } from "@/lib/routeUtils";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
 import { useEventDrawer } from "@/context/EventDrawerContext";
-import { FRAME_CLASS } from "@/lib/frames";
-
-function RoutePopup({ r }) {
-  const navigate = useNavigate();
-  const { openRoute } = useRouteDrawer();
-  const WeatherIcon = weatherIcon(r.weather?.icon);
-  return (
-    <div
-      data-testid={`map-route-card-${r.id}`}
-      role="button"
-      tabIndex={0}
-      onClick={() => openRoute(r.id, { from: "/feed?tab=routes" })}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          openRoute(r.id, { from: "/feed?tab=routes" });
-        }
-      }}
-      className="w-52 cursor-pointer"
-    >
-      <div className="mb-2 h-28 w-full overflow-hidden rounded-lg border-2 border-border bg-muted p-1">
-        <RoutePreview path={r.path} className="h-full w-full" />
-      </div>
-      <span
-        data-testid={`map-route-title-${r.id}`}
-        className="block w-full truncate text-left font-fredoka text-sm font-semibold text-foreground hover:text-primary"
-      >
-        {r.name}
-      </span>
-      <p className="mt-0.5 flex items-center gap-2 font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">
-        <RouteIcon className="h-3 w-3 text-primary" /> {formatDistance(r.distance_km)}
-        {r.duration_sec != null && (
-          <>
-            <Clock className="h-3 w-3" /> {formatDuration(r.duration_sec)}
-          </>
-        )}
-      </p>
-      {r.weather?.temp_c != null && (
-        <p className="mt-0.5 flex items-center gap-1.5 font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">
-          <WeatherIcon className="h-3 w-3 text-primary" /> {formatTemp(r.weather.temp_c)}
-          {r.weather.label && <span className="normal-case">· {r.weather.label}</span>}
-        </p>
-      )}
-      <div className="mt-1.5 flex items-center justify-between gap-2">
-        <button
-          data-testid={`map-route-driver-${r.id}`}
-          onClick={(e) => {
-            e.stopPropagation();
-            if (r.user_id) navigate(`/u/${r.user_id}`);
-          }}
-          disabled={!r.user_id}
-          className="flex min-w-0 items-center gap-1.5 text-left disabled:cursor-default"
-        >
-          {r.user_picture ? (
-            <img src={mediaUrl(r.user_picture)} alt="driver" className={`h-7 w-7 shrink-0 rounded-full object-cover ${FRAME_CLASS[r.user_avatar_frame] || ""}`} />
-          ) : (
-            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary ${FRAME_CLASS[r.user_avatar_frame] || ""}`}>
-              <User className="h-3.5 w-3.5" />
-            </span>
-          )}
-          <span className="min-w-0 leading-tight">
-            <span className="block font-vt323 text-[10px] uppercase tracking-wider text-muted-foreground">
-              Driven by
-            </span>
-            <span className="block truncate font-fredoka text-xs font-semibold text-foreground hover:text-primary">
-              {r.user_name || "Anon"}
-            </span>
-          </span>
-        </button>
-        <RelativeDate
-          iso={r.driven_at || r.created_at}
-          dateOnly
-          testid={`map-route-date-${r.id}`}
-          className="shrink-0 font-nunito text-[10px] text-muted-foreground hover:text-foreground"
-        />
-      </div>
-    </div>
-  );
-}
-
-function ScanPopup({ point, detail }) {
-  const navigate = useNavigate();
-  const { user } = useAuth();
-  const img = mediaUrl(detail && (detail.sprite_image || detail.original_image));
-  const mine = user && point.user_id && user.user_id === point.user_id;
-  const openCard = () =>
-    navigate(mine ? `/garage?focus=${point.id}` : `/feed?focus=${point.id}`);
-  return (
-    <div className="w-48">
-      <button
-        data-testid={`map-scan-open-${point.id}`}
-        onClick={openCard}
-        title={mine ? "View in your garage" : "View in Community"}
-        className="block w-full text-left"
-      >
-        <div className="mb-2 h-28 w-full overflow-hidden rounded-lg border-2 border-border bg-muted">
-          {img ? (
-            <img src={img} alt="scan" className="h-full w-full object-cover" />
-          ) : (
-            <Skeleton className="h-full w-full rounded-none" />
-          )}
-        </div>
-        <p className="font-fredoka text-sm font-semibold text-foreground hover:text-primary">
-          <VehicleTitle make={point.make} model={point.model} />
-        </p>
-      </button>
-      <div className="mt-1.5 flex items-center justify-between gap-2">
-        <button
-          data-testid={`map-driver-${point.id}`}
-          onClick={() => point.user_id && navigate(`/u/${point.user_id}`)}
-          disabled={!point.user_id}
-          className="flex min-w-0 items-center gap-1.5 text-left disabled:cursor-default"
-          title={point.user_id ? "View driver profile" : undefined}
-        >
-          {point.user_picture ? (
-            <img
-              src={mediaUrl(point.user_picture)}
-              alt="driver"
-              className={`h-7 w-7 shrink-0 rounded-full object-cover ${FRAME_CLASS[point.user_avatar_frame] || ""}`}
-            />
-          ) : (
-            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary ${FRAME_CLASS[point.user_avatar_frame] || ""}`}>
-              <User className="h-3.5 w-3.5" />
-            </span>
-          )}
-          <span className="min-w-0 leading-tight">
-            <span className="block font-vt323 text-[10px] uppercase tracking-wider text-muted-foreground">
-              Spotted by
-            </span>
-            <span className="block truncate font-fredoka text-xs font-semibold text-foreground hover:text-primary">
-              {point.user_name || "Anon"}
-            </span>
-          </span>
-        </button>
-        <RelativeDate
-          iso={point.spotted_at || point.created_at}
-          testid={`map-scan-date-${point.id}`}
-          className="shrink-0 font-nunito text-[10px] text-muted-foreground hover:text-foreground"
-        />
-      </div>
-    </div>
-  );
-}
-
-function EventPopup({ ev, onOpen }) {
-  return (
-    <div
-      data-testid={`map-event-card-${ev.id}`}
-      role="button"
-      tabIndex={0}
-      onClick={() => onOpen(ev.id)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onOpen(ev.id);
-        }
-      }}
-      className="w-52 cursor-pointer"
-    >
-      <div className="flex items-center gap-1.5">
-        <span className="inline-block h-3 w-3 rotate-45 rounded-[2px]" style={{ background: "hsl(var(--event-pin))" }} />
-        <span className="font-vt323 text-[11px] uppercase tracking-[0.15em]" style={{ color: "hsl(var(--event-pin))" }}>{ev.type}</span>
-        {ev.recurrence && ev.recurrence !== "none" && (
-          <Repeat className="h-3 w-3 text-primary" />
-        )}
-        {ev.is_happening && (
-          <span data-testid={`map-event-live-${ev.id}`} className="chip ml-auto !py-0 text-[10px] text-primary">
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
-            </span>
-            Live
-          </span>
-        )}
-      </div>
-      <p className="mt-1 font-fredoka text-sm font-bold leading-tight text-foreground hover:text-primary">{ev.title}</p>
-      <p className="mt-1 flex items-center gap-1.5 font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">
-        <CalendarDays className="h-3 w-3 shrink-0 text-primary" />
-        <span data-testid={`map-event-when-${ev.id}`}>{eventWhenLong(ev.start_at, ev.end_at, ev.event_tz)}</span>
-      </p>
-      {ev.place && (
-        <p data-testid={`map-event-place-${ev.id}`} className="mt-1 flex items-center gap-1.5 truncate font-nunito text-xs text-muted-foreground">
-          <MapPin className="h-3 w-3 shrink-0 text-primary" /> {ev.precision === "obscured" ? "Near " : ""}{ev.place}
-        </p>
-      )}
-      <span className="mt-2 inline-flex items-center gap-1 font-fredoka text-xs font-semibold text-primary">
-        <MapPin className="h-3 w-3" /> View details
-      </span>
-    </div>
-  );
-}
 
 // Smoothly fly to the focused pin when arriving from a "View on map" link.
 function FlyToFocus({ lat, lng, zoom }) {
@@ -292,6 +98,11 @@ export default function MapPage() {
   const { setUser, user } = useAuth();
   const { settings } = useSettings();
   const { openEvent } = useEventDrawer();
+  const { openRoute } = useRouteDrawer();
+  const [vehicle, setVehicle] = useState(null);
+  // Vehicles (yours or anyone's), routes and events all open their info page layered over the map.
+  const openVehicle = (id) =>
+    api.get(`/public/scan/${id}`).then(({ data }) => setVehicle(data)).catch(() => toast.error("Couldn't open that vehicle"));
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const markerRefs = useRef({});
@@ -631,7 +442,7 @@ export default function MapPage() {
                 eventHandlers={{ popupopen: () => loadDetail(p.id) }}
               >
                 <Popup>
-                  <ScanPopup point={p} detail={details[p.id]} />
+                  <ScanPopup point={p} detail={details[p.id]} onOpen={openVehicle} />
                 </Popup>
               </Marker>
             ))}
@@ -645,7 +456,7 @@ export default function MapPage() {
                 }}
               >
                 <Popup>
-                  <RoutePopup r={r} />
+                  <RoutePopup r={r} onOpen={(id) => openRoute(id)} />
                 </Popup>
               </Marker>
             ))}
@@ -669,7 +480,7 @@ export default function MapPage() {
                 }}
               >
                 <Popup>
-                  <EventPopup ev={e} onOpen={(id) => openEvent(id, { from: "/map" })} />
+                  <EventPopup ev={e} onOpen={(id) => openEvent(id)} />
                 </Popup>
               </Marker>
             ))}
@@ -730,6 +541,7 @@ export default function MapPage() {
           )}
         </div>
       )}
+      {vehicle && <CommunityVehicleInfo item={vehicle} onClose={() => setVehicle(null)} onDeleted={() => setVehicle(null)} />}
     </div>
   );
 }
