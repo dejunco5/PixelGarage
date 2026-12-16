@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-15 — Small batch 12: encyclopedia cards + pages
+- **Type lines:** on encyclopedia cards, entry pages and model pages the type is now a shared `CardDetail` / `InfoDetail` line (Nunito + Shapes) instead of the Space Mono `TYPE_LINE_CLASS` line.
+- **Entry page Specs:** a Body Style `InfoSpec` cell (`encyclopedia-spec-body-style`), hidden when empty. Generic "Body style/type" entries in the AI specs are hidden when it shows.
+- **List cards** (fun fact removed, approved):
+  - Single-version: type (Shapes), generation · years (GitBranch, e.g. "G-model · 1974–1989", either part alone) and trim (Tag), then the Fictional / Toy pills.
+  - Multi-version: type, then one pill row with "N versions" followed by the Fictional / Toy pills.
+- **Spotted in the community:** cards show the member's avatar + name (`CardPerson`; `/encyclopedia/community` now also returns `user_picture` / `user_avatar_frame`), and the heading no longer shows the member count.
+- **Similar vehicles:** one GitBranch line reading "generation · years", either part alone. The endpoint already returned `generation`.
+
 ## 2026-12-15 — Version row titles carry the years
 - On encyclopedia model page version rows, the production years are now in the title: "964 (1989–1994)", or "Carrera (1985–1991)" / "Standard (…)" when the title falls back. With no years the title shows alone. The separate GitBranch years line is removed. The Tag trim line stays when the trim isn't the title. Fictional and Toy rows use the same format.
 

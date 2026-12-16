@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import { mediaUrl } from "@/lib/api";
 import KindPills from "@/components/KindPills";
-import { CardTitle, VehicleTitle, CardDetails, CardDetail, CardPills, InfoPill, TYPE_LINE_CLASS } from "@/components/InfoBlocks";
+import { CardTitle, VehicleTitle, CardDetails, CardDetail, CardPills, InfoPill } from "@/components/InfoBlocks";
 
 export const TYPE_ICONS = {
   Car, Motorcycle: Bike, Scooter: Zap, Bicycle: Bike, Truck, Bus, Van: Caravan,
@@ -17,7 +17,9 @@ export default function EncyclopediaCard({ entry }) {
   const TypeIcon = TYPE_ICONS[entry.vehicle_type] || Car;
   const grouped = entry.versions > 1;
   const kind = { is_toy: entry.variant === "toy", is_fictional: entry.variant === "fictional" || !!entry.is_fictional };
-  const genTrim = grouped ? "" : [entry.generation, entry.trim].filter(Boolean).join(" · ");
+  const cardId = grouped ? entry.model_key : entry.key;
+  // Single-version cards: "G-model · 1974–1989" (either part alone when only one exists).
+  const genYears = [entry.generation, String(entry.year_range || "").replace(/\s*[-–]\s*/, "–")].filter(Boolean).join(" · ");
   const to = grouped
     ? `/encyclopedia/model/${encodeURIComponent(entry.model_key)}`
     : `/encyclopedia/${encodeURIComponent(entry.key)}`;
@@ -49,24 +51,17 @@ export default function EncyclopediaCard({ entry }) {
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-3">
-        <div className="min-w-0">
-          <CardTitle><VehicleTitle make={entry.make} model={entry.model} /></CardTitle>
-          <p className={`mt-0.5 flex items-center gap-1.5 ${TYPE_LINE_CLASS}`}><Shapes className="h-3.5 w-3.5 text-primary" /> {entry.vehicle_type}</p>
-        </div>
-        {!grouped && (entry.year_range || genTrim) && (
-          <CardDetails>
-            {entry.year_range && <CardDetail icon={GitBranch}>{entry.year_range}</CardDetail>}
-            {genTrim && <CardDetail icon={entry.generation ? GitBranch : Tag}>{genTrim}</CardDetail>}
-          </CardDetails>
-        )}
+        <CardTitle><VehicleTitle make={entry.make} model={entry.model} /></CardTitle>
+        <CardDetails>
+          {entry.vehicle_type && <CardDetail icon={Shapes} testid={`encyclopedia-card-type-${cardId}`}>{entry.vehicle_type}</CardDetail>}
+          {!grouped && genYears && <CardDetail icon={GitBranch}>{genYears}</CardDetail>}
+          {!grouped && entry.trim && <CardDetail icon={Tag}>{entry.trim}</CardDetail>}
+        </CardDetails>
         {(grouped || kind.is_toy || kind.is_fictional) && (
           <CardPills>
-            <KindPills item={kind} size="sm" testid={`encyclopedia-card-kind-${grouped ? entry.model_key : entry.key}`} />
             {grouped && <InfoPill size="sm" tone="primary" icon={Layers} testid="encyclopedia-card-versions">{entry.versions} versions</InfoPill>}
+            <KindPills item={kind} size="sm" testid={`encyclopedia-card-kind-${cardId}`} />
           </CardPills>
-        )}
-        {entry.fun_fact && (
-          <p className="line-clamp-2 font-nunito text-xs text-foreground/80">{entry.fun_fact}</p>
         )}
       </div>
     </Link>

@@ -9,7 +9,7 @@ import { TYPE_ICONS } from "@/components/EncyclopediaCard";
 import EncyclopediaMediaCarousel from "@/components/EncyclopediaMediaCarousel";
 import SpottedInCommunity from "@/components/SpottedInCommunity";
 import SimilarVehicles from "@/components/SimilarVehicles";
-import { InfoTitle, InfoDetails, InfoDetail, InfoSection, CardTitle, CardDetails, CardDetail, TYPE_LINE_CLASS } from "@/components/InfoBlocks";
+import { InfoTitle, InfoDetails, InfoDetail, InfoSection, CardTitle, CardDetails, CardDetail } from "@/components/InfoBlocks";
 
 const VARIANT_GROUPS = [["fictional", "Fictional versions"], ["toy", "Toy versions"]];
 
@@ -118,16 +118,14 @@ export default function EncyclopediaModelPage() {
           />
           <div className="mt-6">
             <InfoTitle testid="encyclopedia-model-title">{model.make} <span className="text-primary">{model.model}</span></InfoTitle>
-            {model.vehicle_type && (
-              <p data-testid="encyclopedia-model-type" className={`mt-1 flex items-center gap-1.5 ${TYPE_LINE_CLASS}`}>
-                <Shapes className="h-3.5 w-3.5 text-primary" /> {model.vehicle_type}
-              </p>
-            )}
-            {model.spotted_by > 0 && (
+            {(model.vehicle_type || model.spotted_by > 0) && (
               <InfoDetails>
-                <InfoDetail icon={Users} testid="encyclopedia-model-spotted">
-                  Spotted by {model.spotted_by} {model.spotted_by === 1 ? "member" : "members"}
-                </InfoDetail>
+                {model.vehicle_type && <InfoDetail icon={Shapes} testid="encyclopedia-model-type">{model.vehicle_type}</InfoDetail>}
+                {model.spotted_by > 0 && (
+                  <InfoDetail icon={Users} testid="encyclopedia-model-spotted">
+                    Spotted by {model.spotted_by} {model.spotted_by === 1 ? "member" : "members"}
+                  </InfoDetail>
+                )}
               </InfoDetails>
             )}
           </div>

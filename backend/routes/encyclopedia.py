@@ -371,7 +371,7 @@ async def encyclopedia_community(make: str, model: str, year_range: str = "", li
     q = known_filter(user, {"make": {"$regex": f"^{re.escape(make.strip())}$", "$options": "i"},
                             "model": {"$regex": f"^{re.escape(model.strip())}$", "$options": "i"}})
     fields = {"_id": 0, "id": 1, "user_id": 1, "make": 1, "model": 1, "year": 1, "sprite_image": 1, "original_image": 1,
-              "user_name": 1, "created_at": 1}
+              "user_name": 1, "user_picture": 1, "user_avatar_frame": 1, "created_at": 1}
     docs = await db.car_records.find(q, fields).sort("created_at", -1).limit(500).to_list(500)
     bounds = _year_bounds(year_range)
     if bounds:

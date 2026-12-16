@@ -40,7 +40,9 @@ export default function SimilarVehicles({ entryKey }) {
             thumb={<CompactThumb src={r.image} Icon={TYPE_ICONS[r.vehicle_type] || Car}
               imgTestid={`encyclopedia-similar-img-${r.make_model_key}`} placeholderTestid={`encyclopedia-similar-placeholder-${r.make_model_key}`} />}
           >
-            {r.year_range && <CardDetail icon={GitBranch}>{r.year_range}</CardDetail>}
+            {(r.generation || r.year_range) && (
+              <CardDetail icon={GitBranch}>{[r.generation, String(r.year_range || "").replace(/\s*[-–]\s*/, "–")].filter(Boolean).join(" · ")}</CardDetail>
+            )}
           </CompactCard>
         ))}
       </div>

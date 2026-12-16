@@ -10,7 +10,7 @@ import KindPills from "@/components/KindPills";
 import SpottedInCommunity from "@/components/SpottedInCommunity";
 import SimilarVehicles from "@/components/SimilarVehicles";
 import { TYPE_ICONS } from "@/components/EncyclopediaCard";
-import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoSection, InfoSpec, TYPE_LINE_CLASS } from "@/components/InfoBlocks";
+import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoSection, InfoSpec } from "@/components/InfoBlocks";
 import { bodyLabel } from "@/lib/bodyFilter";
 
 export default function EncyclopediaDetailPage() {
@@ -70,12 +70,8 @@ export default function EncyclopediaDetailPage() {
           {/* Title block: title → type line → details lines → pills (as on the info pages) */}
           <div className="mt-6">
             <InfoTitle testid="encyclopedia-detail-title">{entry.make} <span className="text-primary">{entry.model}</span></InfoTitle>
-            {entry.vehicle_type && (
-              <p data-testid="encyclopedia-detail-type" className={`mt-1 flex items-center gap-1.5 ${TYPE_LINE_CLASS}`}>
-                <Shapes className="h-3.5 w-3.5 text-primary" /> {entry.vehicle_type}
-              </p>
-            )}
             <InfoDetails>
+              {entry.vehicle_type && <InfoDetail icon={Shapes} testid="encyclopedia-detail-type">{entry.vehicle_type}</InfoDetail>}
               {entry.year_range && <InfoDetail icon={GitBranch} testid="encyclopedia-detail-years">{entry.year_range}</InfoDetail>}
               {entry.generation && <InfoDetail icon={GitBranch} testid="encyclopedia-detail-generation">{entry.generation}</InfoDetail>}
               {entry.trim && <InfoDetail icon={Tag} testid="encyclopedia-detail-trim">{entry.trim}</InfoDetail>}
@@ -94,10 +90,11 @@ export default function EncyclopediaDetailPage() {
             </InfoSection>
           )}
 
-          {entry.specs?.length > 0 && (
+          {(entry.specs?.length > 0 || entry.body_style) && (
             <InfoSection icon={Gauge} title="Specs" testid="encyclopedia-specs-section">
               <div data-testid="encyclopedia-specs" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {entry.specs.map((s) => (
+                {entry.body_style && <InfoSpec testid="encyclopedia-spec-body-style" label="Body Style" value={bodyLabel(entry.body_style)} />}
+                {(entry.specs || []).filter((s) => !(entry.body_style && ["body style", "body type", "bodystyle"].includes(String(s?.label || "").trim().toLowerCase()))).map((s) => (
                   <InfoSpec key={s.label} label={s.label} value={s.value} estimated={s.estimated === true} />
                 ))}
               </div>
@@ -117,7 +114,7 @@ export default function EncyclopediaDetailPage() {
             </InfoSection>
           )}
 
-          <SpottedInCommunity make={entry.make} model={entry.model} yearRange={entry.year_range || ""} memberCount={entry.spotted_by} seeAllTestid="encyclopedia-detail-community" />
+          <SpottedInCommunity make={entry.make} model={entry.model} yearRange={entry.year_range || ""} seeAllTestid="encyclopedia-detail-community" />
           <SimilarVehicles entryKey={entry.key} />
         </div>
       )}
