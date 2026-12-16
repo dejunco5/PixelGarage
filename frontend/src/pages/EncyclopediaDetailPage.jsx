@@ -75,7 +75,6 @@ export default function EncyclopediaDetailPage() {
               {entry.year_range && <InfoDetail icon={GitBranch} testid="encyclopedia-detail-years">{entry.year_range}</InfoDetail>}
               {entry.generation && <InfoDetail icon={GitBranch} testid="encyclopedia-detail-generation">{entry.generation}</InfoDetail>}
               {entry.trim && <InfoDetail icon={Tag} testid="encyclopedia-detail-trim">{entry.trim}</InfoDetail>}
-              {entry.body_style && <InfoDetail icon={Shapes} testid="encyclopedia-detail-body">{bodyLabel(entry.body_style)}</InfoDetail>}
             </InfoDetails>
             {(entry.variant === "toy" || entry.variant === "fictional" || entry.is_fictional) && (
               <InfoPills>

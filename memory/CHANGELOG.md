@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-15 — Encyclopedia follow-ups
+- The body-style details line under the entry page title is removed (approved). Body Style now shows only in Specs.
+- **Icon audit** of the entry page, model page, list cards, Similar vehicles, Spotted in the community and the encyclopedia filter menu: no other changes were needed.
+  - Type lines use Shapes; per-type icons appear only on image placeholders and type filter options.
+  - Generation and year-range lines use GitBranch; Spotted in the community's plain year uses Calendar.
+  - Trim lines use Tag.
+  - These pages have no traits, colour, Spotted-date or place lines.
+  - Every line icon is primary via the shared `InfoDetail` / `CardDetail`.
+
 ## 2026-12-15 — Small batch 12: encyclopedia cards + pages
 - **Type lines:** on encyclopedia cards, entry pages and model pages the type is now a shared `CardDetail` / `InfoDetail` line (Nunito + Shapes) instead of the Space Mono `TYPE_LINE_CLASS` line.
 - **Entry page Specs:** a Body Style `InfoSpec` cell (`encyclopedia-spec-body-style`), hidden when empty. Generic "Body style/type" entries in the AI specs are hidden when it shows.
