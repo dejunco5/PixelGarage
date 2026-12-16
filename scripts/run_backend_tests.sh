@@ -88,6 +88,8 @@ if [ "${1:-}" = "__e2e" ]; then  # frontend e2e against this isolated backend (n
   export CORS_ORIGINS="http://localhost:${FE_PORT}"
   stop_backend; start_backend || exit 1
   cd "$ROOT/frontend"
+  # Browser binaries can vanish on environment restarts; reinstall the build this @playwright/test needs (no-op when present).
+  yarn -s playwright install chromium --only-shell >/tmp/artgarage_pw_install.log 2>&1 || { echo "playwright browser install failed (see /tmp/artgarage_pw_install.log)"; exit 1; }
   PORT="$FE_PORT" BROWSER=none REACT_APP_BACKEND_URL="$APP_URL" WDS_SOCKET_PORT=0 yarn start >/tmp/artgarage_test_frontend.log 2>&1 &
   FE_PID=$!
   trap 'kill $FE_PID 2>/dev/null; for p in $(ss -ltnp 2>/dev/null | grep ":${FE_PORT} " | grep -o "pid=[0-9]*" | cut -d= -f2); do kill "$p"; done; cleanup' EXIT

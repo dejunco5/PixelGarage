@@ -4,6 +4,11 @@ import { Link } from "react-router-dom";
 import { mediaUrl } from "@/lib/api";
 import { FRAME_CLASS } from "@/lib/frames";
 
+// The one dotted divider style on info pages (people row, Manage, comments): 2px dashed, border colour.
+const INFO_DIVIDER = "border-dashed border-border";
+export const INFO_DIVIDER_TOP = `border-t-2 ${INFO_DIVIDER}`;
+export const INFO_DIVIDER_BOTTOM = `border-b-2 ${INFO_DIVIDER}`;
+
 // Shared building blocks for the vehicle, route and event info pages (Phase 10, REQ-110..115).
 // Order on every page: media → people (credit + hearts) → title block → main actions → content sections → comments → manage
 // (creator tools incl. Share: Share buttons are creator-only and live in Manage).
@@ -116,7 +121,7 @@ export function InfoSpec({ label, value, testid, icon: Icon, accent, estimated }
 // + avatar + name (opens the profile), hearts on the right.
 export function PeopleRow({ label, credit, hearts, testid = "info-people" }) {
   return (
-    <div data-testid={testid} className="mt-4 flex flex-wrap items-center justify-between gap-3 border-b-2 border-dashed border-border pb-4 first:mt-0">
+    <div data-testid={testid} className={`mt-4 flex flex-wrap items-center justify-between gap-3 pb-4 first:mt-0 ${INFO_DIVIDER_BOTTOM}`}>
       {credit ? <PersonCredit label={label} {...credit} /> : <span />}
       {hearts}
     </div>
@@ -145,7 +150,7 @@ function PersonCredit({ label, testid, name, picture, frame, onOpen }) {
 // Manage: creator tools (visibility, owned, Edit, Delete) or Report / Delete (admin) for others.
 export function ManageSection({ testid, children }) {
   return (
-    <section data-testid={testid} className="mt-8 border-t-2 border-dashed border-border pt-6">
+    <section data-testid={testid} className={`mt-8 pt-6 ${INFO_DIVIDER_TOP}`}>
       <h2 className="mb-3 flex items-center gap-2 font-fredoka text-lg font-bold text-foreground">
         <Settings2 className="h-5 w-5 text-primary" /> Manage
       </h2>
@@ -247,12 +252,11 @@ export const COMPACT_GRID_CLASS = "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid
 export const COMPACT_ROW_CLASS = "-mx-1 flex gap-3 overflow-x-auto px-1 pb-2";
 export const COMPACT_ROW_ITEM = "w-36 shrink-0";
 
-// Comments slot on info pages: a dotted divider sits directly above the comments (only rendered with them).
+// Comments slot on info pages: the shared divider sits directly above the comments (only rendered with them).
 export function InfoComments(props) {
   return (
-    <>
-      <hr data-testid="info-comments-divider" className="mb-8 mt-10 border-0 border-t-2 border-dotted border-border" />
+    <div data-testid="info-comments-divider" className={`mt-8 pt-6 ${INFO_DIVIDER_TOP}`}>
       <CommentsSection {...props} />
-    </>
+    </div>
   );
 }

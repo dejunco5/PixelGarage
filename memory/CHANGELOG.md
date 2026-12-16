@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 — e2e browser self-heal
+- `scripts/run_backend_tests.sh __e2e` now runs `yarn playwright install chromium --only-shell` before launching. That reinstalls the headless-shell build `@playwright/test` 1.62.1 needs (`chromium_headless_shell-1234`) whenever an environment restart removes it, and does nothing when it's already there. Run on the isolated backend: 15/15 passed, with no selector changes needed. Afterwards ports 3100/8021 were free and no `artgarage_test_*` DB was left.
+
+## 2026-12-16 — One shared info-page divider style
+- `InfoBlocks.jsx` now has one dotted divider style, `INFO_DIVIDER` (dashed, `border-border`), applied as `INFO_DIVIDER_TOP` / `INFO_DIVIDER_BOTTOM` with 2px width. The people row, the Manage section and the comments divider all use it. The comments divider now copies Manage exactly: it's a top border on the comments wrapper with `mt-8 pt-6`, replacing the earlier dotted `<hr>`. The computed style is identical to the people row and Manage (dashed, 2px, same colour). Checked at 390 and 1440 with the vehicle page scrolled to Comments.
+
 ## 2026-12-16 — Divider above comments on info pages
 - New shared `InfoComments` slot in `InfoBlocks.jsx`: a full-width dotted `border-border` divider (`info-comments-divider`, mt-10/mb-8) directly above `CommentsSection`. Vehicle, route and event info pages all use it. The divider only renders with the comments, so it doesn't appear where comments are hidden (a guest viewing their own vehicle). Event photo comments are unchanged. Checked at 390 and 1440 on demo data: one divider per page.
 
