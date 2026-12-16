@@ -12,10 +12,9 @@ import RarityBadge from "@/components/RarityBadge";
 import SignUpNudge from "@/components/SignUpNudge";
 import api, { mediaUrl, moderationReject } from "@/lib/api";
 import { FieldError } from "@/components/FieldError";
-import { InfoSpec, InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, VehicleTitle, INFO_DATE_CLASS, INFO_LINK_CLASS, INFO_INLINE_ICON_CLASS } from "@/components/InfoBlocks";
+import { InfoSpec, InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, VehicleTitle, INFO_DATE_CLASS, INFO_LINK_CLASS, INFO_INLINE_ICON_CLASS, InfoComments } from "@/components/InfoBlocks";
 import { MobileDrawer } from "@/components/InfoShell";
 import ReactionBar from "@/components/ReactionBar";
-import CommentsSection from "@/components/CommentsSection";
 import ReportDialog from "@/components/ReportDialog";
 import MediaPopout from "@/components/MediaPopout";
 import { vehicleFilename } from "@/lib/download";
@@ -709,7 +708,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
 
       {/* 6 Comments — the same thread in Community and the Garage */}
       <section ref={commentsRef} data-testid="info-comments" className="scroll-mt-6">
-        {!isGuest || !isOwner ? <CommentsSection targetType="vehicle" targetId={item.id} className="mt-8" /> : null}
+        {!isGuest || !isOwner ? <InfoComments targetType="vehicle" targetId={item.id} /> : null}
       </section>
 
       {/* 7 Manage */}

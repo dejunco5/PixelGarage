@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-16 — Divider above comments on info pages
+- New shared `InfoComments` slot in `InfoBlocks.jsx`: a full-width dotted `border-border` divider (`info-comments-divider`, mt-10/mb-8) directly above `CommentsSection`. Vehicle, route and event info pages all use it. The divider only renders with the comments, so it doesn't appear where comments are hidden (a guest viewing their own vehicle). Event photo comments are unchanged. Checked at 390 and 1440 on demo data: one divider per page.
+
 ## 2026-12-16 — What's New back button
 - The What's New page has a "Back" link above the header, in the same style and position as the encyclopedia entry page's back link (`whats-new-back`). It goes back one step in history, or to Home (replacing the entry) when the page was opened from a direct link. Checked at 390 (direct link → Home) and 1440 (Map → What's New → back → Map).
 

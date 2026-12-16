@@ -18,9 +18,8 @@ import RelativeDate from "@/components/RelativeDate";
 import { FieldError } from "@/components/FieldError";
 import { routeStatParts, weatherIcon } from "@/lib/routeUtils";
 import VisibilityPicker, { VEHICLE_VISIBILITY_HINTS } from "@/components/VisibilityPicker";
-import CommentsSection from "@/components/CommentsSection";
 import { useVehicleDrawer } from "@/context/VehicleDrawerContext";
-import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, VehicleTitle, INFO_DATE_CLASS, INFO_LINK_CLASS, INFO_INLINE_ICON_CLASS } from "@/components/InfoBlocks";
+import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, VehicleTitle, INFO_DATE_CLASS, INFO_LINK_CLASS, INFO_INLINE_ICON_CLASS, InfoComments } from "@/components/InfoBlocks";
 
 // Owner toggles Private ↔ Public (Private = hidden from feeds, shareable by link).
 const VIS_META = {
@@ -441,7 +440,7 @@ ${trkpts}
       )}
 
       {/* 6 Comments */}
-      <CommentsSection targetType="route" targetId={route.id} className="mt-8" />
+      <InfoComments targetType="route" targetId={route.id} />
 
       {/* 7 Manage */}
       {isOwner && (

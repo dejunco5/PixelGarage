@@ -1,3 +1,4 @@
+import CommentsSection from "@/components/CommentsSection";
 import { MapPin, Settings2, User } from "lucide-react";
 import { Link } from "react-router-dom";
 import { mediaUrl } from "@/lib/api";
@@ -245,3 +246,13 @@ export const COMPACT_GRID_CLASS = "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid
 // Horizontal scroll row of compact cards (Discover: Hall of fame, Most discussed); each card is COMPACT_ROW_ITEM wide.
 export const COMPACT_ROW_CLASS = "-mx-1 flex gap-3 overflow-x-auto px-1 pb-2";
 export const COMPACT_ROW_ITEM = "w-36 shrink-0";
+
+// Comments slot on info pages: a dotted divider sits directly above the comments (only rendered with them).
+export function InfoComments(props) {
+  return (
+    <>
+      <hr data-testid="info-comments-divider" className="mb-8 mt-10 border-0 border-t-2 border-dotted border-border" />
+      <CommentsSection {...props} />
+    </>
+  );
+}

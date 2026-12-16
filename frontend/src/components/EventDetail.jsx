@@ -17,13 +17,12 @@ import EventForm from "@/components/EventForm";
 import ShareMenu from "@/components/ShareMenu";
 import ReportDialog from "@/components/ReportDialog";
 import EventPhotos from "@/components/EventPhotos";
-import CommentsSection from "@/components/CommentsSection";
 import ReactionBar from "@/components/ReactionBar";
 import EventRecapEditor from "@/components/EventRecapEditor";
 import SignUpNudge from "@/components/SignUpNudge";
 import VisibilityPicker, { EVENT_VISIBILITY_HINTS } from "@/components/VisibilityPicker";
 import { LivePill } from "@/components/EventCard";
-import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, INFO_LINK_CLASS } from "@/components/InfoBlocks";
+import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, INFO_LINK_CLASS, InfoComments } from "@/components/InfoBlocks";
 
 export default function EventDetail({ eventId, onChanged, onClose }) {
   const { user } = useAuth();
@@ -318,7 +317,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
       )}
 
       {/* 6 Comments */}
-      <CommentsSection targetType="event" targetId={ev.id} ownerLabel="Host" className="mt-8" />
+      <InfoComments targetType="event" targetId={ev.id} ownerLabel="Host" />
 
       {/* 7 Manage */}
       <ManageSection testid="event-detail-manage">
