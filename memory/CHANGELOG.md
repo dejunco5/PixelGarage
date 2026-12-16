@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-16 — Map copy: Scan → Capture
+- Visible Map text now says Capture instead of Scan. The layer toggle reads "Captures", the empty-filter hint "try enabling the Captures or Routes filters", the nearby-list kind label "Capture", and the empty-state copy "tag a location on a capture". Identifiers, API params and testids are unchanged.
+- Left on purpose: the signed-out empty state "tag a location when you scan" (it describes the scan action). The map has no legend, counts, tooltips or pop-up text that used Scan.
+
 ## 2026-12-16 — Batch 15: Map pop-ups open info pages over the map
 - Vehicle pins, both yours and other members', now open the vehicle info page (`CommunityVehicleInfo`) over the map instead of going to Garage or Community. Closing it with X, Back or Escape leaves you on the map at the same view and zoom. Routes and events already opened in their drawers over the map; the unused `from` option is gone.
 - Route and event pop-ups are trimmed to the image (route minimap or event cover, with stripes when there's no cover), the title, Driven by / Hosted by, and the date and time. Removed from routes: distance, time and weather. Removed from events: the type line, recurrence icon, Live chip, place and "View details". All three pop-ups share `MapPopupCard` (`components/MapPopups.jsx`), using the Fredoka title (two-tone for vehicles), `CardPerson`, and the secondary-accent `INFO_DATE_CLASS` date. The event pop-up stacks its date over its time so the host name has room.

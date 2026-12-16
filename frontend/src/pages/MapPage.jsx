@@ -67,7 +67,7 @@ function MapEmptyState({ guest, testid }) {
       description={
         guest
           ? "Sign up and tag a location when you scan to drop the very first pin here."
-          : "Pins appear when you tag a location on a scan, share a public route, or host a meetup."
+          : "Pins appear when you tag a location on a capture, share a public route, or host a meetup."
       }
     >
       {!guest && (
@@ -311,7 +311,7 @@ export default function MapPage() {
               borderColor: "hsl(var(--primary))",
             }}
           />
-          Scans
+          Captures
         </button>
         <button
           data-testid="map-filter-routes"
@@ -503,7 +503,7 @@ export default function MapPage() {
           </div>
           {nearest.length === 0 ? (
             <p className="font-nunito text-sm text-muted-foreground">
-              Nothing to show — try enabling the Scans or Routes filters above.
+              Nothing to show — try enabling the Captures or Routes filters above.
             </p>
           ) : (
             <ul className="flex flex-col gap-2">
@@ -525,7 +525,7 @@ export default function MapPage() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block font-vt323 text-[10px] uppercase tracking-widest text-muted-foreground">
-                        {it.kind === "scan" ? "Scan" : it.kind === "route" ? "Route" : "Event"}
+                        {it.kind === "scan" ? "Capture" : it.kind === "route" ? "Route" : "Event"}
                       </span>
                       <span className="block truncate font-fredoka text-sm font-semibold text-foreground">
                         {it.label}
