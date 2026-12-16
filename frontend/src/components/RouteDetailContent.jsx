@@ -2,8 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  Loader2, Trash2,
-  Globe, Lock, Radio, MousePointerClick, Upload, Navigation, Download, PenLine, Flag, Tag, Ruler, CalendarDays, CarFront, MapPin,
+  Loader2, Trash2, Globe, Lock, Radio, MousePointerClick, Upload, Navigation, Download, PenLine, Flag, Tag, CalendarDays, CarFront, MapPin, Info,
 } from "lucide-react";
 import api, { mediaUrl, moderationReject } from "@/lib/api";
 import { SkeletonCard } from "@/components/Skeleton";
@@ -310,7 +309,7 @@ ${trkpts}
             )}
           </InfoDetail>
           {stats.length > 0 && (
-            <InfoDetail icon={Ruler} testid="route-detail-stats">
+            <InfoDetail icon={Info} testid="route-detail-stats">
               {stats.map(([k, v], i) => (
                 <span key={k} data-testid={`route-detail-${k}`} className={i ? "text-muted-foreground" : ""}>{i ? " · " : ""}{v}</span>
               ))}

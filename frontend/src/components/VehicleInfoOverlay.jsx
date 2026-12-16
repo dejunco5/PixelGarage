@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { X, Loader2, BookOpen, PenLine, Globe, Flag, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert, Wand2, Eye, Info, Gauge, Car, Calendar, CalendarRange, Palette } from "lucide-react";
+import { X, Loader2, BookOpen, PenLine, Globe, Flag, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert, Wand2, Eye, Info, Gauge, Car, Calendar, PaintBucket } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import FirstUseTip from "@/components/FirstUseTip";
@@ -414,10 +414,10 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
           )}
           <InfoDetail icon={Calendar} testid="info-year">{cleanValue(item.year) || "Year unknown"}</InfoDetail>
           {generationLine(genLabel, rangeLabel) && (
-            <InfoDetail icon={CalendarRange} testid="info-generation">{generationLine(genLabel, rangeLabel)}</InfoDetail>
+            <InfoDetail icon={GitBranch} testid="info-generation">{generationLine(genLabel, rangeLabel)}</InfoDetail>
           )}
           {cleanValue(item.trim) && <InfoDetail icon={Tag} testid="info-trim">{item.trim}</InfoDetail>}
-          {colorLivery && <InfoDetail icon={Palette} testid="info-color">{colorLivery}</InfoDetail>}
+          {colorLivery && <InfoDetail icon={PaintBucket} testid="info-color">{colorLivery}</InfoDetail>}
           <InfoDetail icon={Eye} testid="info-spotted">
             Spotted{" "}
             <RelativeDate

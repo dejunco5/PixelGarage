@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Shapes, Car, CalendarRange } from "lucide-react";
+import { Shapes, Car, GitBranch } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
 import { InfoSection, CompactCard, CardDetail, VehicleTitle, COMPACT_GRID_CLASS } from "@/components/InfoBlocks";
 import { TYPE_ICONS } from "@/components/EncyclopediaCard";
@@ -40,7 +40,7 @@ export default function SimilarVehicles({ entryKey }) {
             thumb={<CompactThumb src={r.image} Icon={TYPE_ICONS[r.vehicle_type] || Car}
               imgTestid={`encyclopedia-similar-img-${r.make_model_key}`} placeholderTestid={`encyclopedia-similar-placeholder-${r.make_model_key}`} />}
           >
-            {r.year_range && <CardDetail icon={CalendarRange}>{r.year_range}</CardDetail>}
+            {r.year_range && <CardDetail icon={GitBranch}>{r.year_range}</CardDetail>}
           </CompactCard>
         ))}
       </div>

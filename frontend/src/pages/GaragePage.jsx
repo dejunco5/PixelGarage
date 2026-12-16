@@ -1,11 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import {
-  Warehouse, Loader2, Sticker, Tag, Palette, Award, Shapes,
-  Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
-  Zap, Forklift, Mountain, Route as RouteIcon, ToyBrick, CalendarDays,
-  Radio, MousePointerClick, Upload, Share2,
-  Rocket, Heart,
+  Warehouse, Loader2, Sticker, Tag, Palette, Shapes, Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, Route as RouteIcon, ToyBrick, CalendarDays, Radio, MousePointerClick, Upload, Share2, Rocket, Heart, PaintBucket,
 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import api from "@/lib/api";
@@ -428,7 +424,7 @@ export default function GaragePage() {
           value: filterPaint,
           onChange: setFilterPaint,
           defaultId: "all",
-          options: paintOpts.map((o) => ({ ...o, Icon: o.id.startsWith("c:") ? Palette : Sticker })),
+          options: paintOpts.map((o) => ({ ...o, Icon: o.id.startsWith("c:") ? PaintBucket : Sticker })),
         }]
       : []),
     ...(traitEntries.length > 0
@@ -456,8 +452,8 @@ export default function GaragePage() {
           defaultId: "all",
           options: [
             { id: "all", label: "All" },
-            { id: "__any__", label: "Any trim", count: trimTotal, Icon: Award },
-            ...trimEntries.map(([tm, count]) => ({ id: tm, label: tm, count, Icon: Award })),
+            { id: "__any__", label: "Any trim", count: trimTotal, Icon: Tag },
+            ...trimEntries.map(([tm, count]) => ({ id: tm, label: tm, count, Icon: Tag })),
           ],
         }]
       : []),

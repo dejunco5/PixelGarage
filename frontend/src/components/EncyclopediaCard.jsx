@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, ToyBrick,
-  Rocket, CalendarRange, GitBranch,
+  Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, ToyBrick, Rocket, GitBranch, Tag,
 } from "lucide-react";
 import { mediaUrl } from "@/lib/api";
 import KindPills from "@/components/KindPills";
@@ -56,8 +55,8 @@ export default function EncyclopediaCard({ entry }) {
         </div>
         {!grouped && (entry.year_range || genTrim) && (
           <CardDetails>
-            {entry.year_range && <CardDetail icon={CalendarRange}>{entry.year_range}</CardDetail>}
-            {genTrim && <CardDetail icon={GitBranch}>{genTrim}</CardDetail>}
+            {entry.year_range && <CardDetail icon={GitBranch}>{entry.year_range}</CardDetail>}
+            {genTrim && <CardDetail icon={entry.generation ? GitBranch : Tag}>{genTrim}</CardDetail>}
           </CardDetails>
         )}
         {(grouped || kind.is_toy || kind.is_fictional) && (

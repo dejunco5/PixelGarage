@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { HexColorPicker } from "react-colorful";
 import {
-  Square, Palette, Blend, Sparkles, Camera, PartyPopper, Wand2, Pencil, Type, Images, Lock, Loader2,
+  Square, Blend, Sparkles, Camera, PartyPopper, Wand2, Pencil, Type, Images, Lock, Loader2, PaintBucket,
 } from "lucide-react";
 import { getRecentColors, getRecentGradients } from "@/lib/bgRecents";
 import api from "@/lib/api";
@@ -39,7 +39,7 @@ const VIBES = [
 ];
 const BG_MODES = [
   { key: "default", label: "Default", Icon: Square },
-  { key: "color", label: "Colour", Icon: Palette },
+  { key: "color", label: "Colour", Icon: PaintBucket },
   { key: "gradient", label: "Gradient", Icon: Blend },
   { key: "scene", label: "Scenes", Icon: Sparkles },
   { key: "custom", label: "Custom", Icon: Type },

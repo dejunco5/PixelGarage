@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Lock, CalendarDays, Ruler } from "lucide-react";
+import { Lock, CalendarDays, Info } from "lucide-react";
 import { CardTitle, CardDetails, CardDetail, CardPills, CardFooter, InfoPill } from "@/components/InfoBlocks";
 import RoutePreview from "@/components/RoutePreview";
 import ReactionBar from "@/components/ReactionBar";
@@ -54,7 +54,7 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
             <RelativeDate iso={r.driven_at || r.created_at} dateOnly testid={`route-date-${r.id}`} className="text-secondary hover:text-foreground" />
           </CardDetail>
           {stats.length > 0 && (
-            <CardDetail icon={Ruler} testid={`route-stats-${r.id}`}>
+            <CardDetail icon={Info} testid={`route-stats-${r.id}`}>
               {stats.map(([k, v], i) => (
                 <span key={k} data-testid={`route-${k}-${r.id}`} className={i ? "text-muted-foreground" : ""}>{i ? " · " : ""}{v}</span>
               ))}

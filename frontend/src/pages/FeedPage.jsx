@@ -1,12 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  Rss, Loader2, Users, Compass, LocateFixed, Heart, Award, Route as RouteIcon,
-  Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers,
-  Zap, Forklift, Mountain, CalendarDays, ToyBrick,
-  Radio, MousePointerClick, Upload, Sparkles, Newspaper, BookOpen, Palette,
-  CalendarClock, History, User,
-  Rocket,
+  Rss, Loader2, Users, Compass, LocateFixed, Heart, Route as RouteIcon, Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, CalendarDays, ToyBrick, Radio, MousePointerClick, Upload, Sparkles, Newspaper, BookOpen, Palette, CalendarClock, History, User, Rocket, Tag, PaintBucket, Sticker,
 } from "lucide-react";
 import api from "@/lib/api";
 import SearchBox from "@/components/SearchBox";
@@ -545,7 +540,7 @@ export default function FeedPage() {
         }]
       : []),
     ...(paintOpts.length > 1
-      ? [{ key: "paint", label: "Livery / Colour", multi: true, value: filterPaint, onChange: setFilterPaint, defaultId: "all", options: paintOpts }]
+      ? [{ key: "paint", label: "Livery / Colour", multi: true, value: filterPaint, onChange: setFilterPaint, defaultId: "all", options: paintOpts.map((o) => ({ ...o, Icon: o.id.startsWith("c:") ? PaintBucket : Sticker })) }]
       : []),
     ...(trimEntries.length > 0
       ? [{
@@ -557,8 +552,8 @@ export default function FeedPage() {
           defaultId: "all",
           options: [
             { id: "all", label: "All" },
-            { id: "__any__", label: "Any trim", count: trimTotal, Icon: Award },
-            ...trimEntries.map(([tm, count]) => ({ id: tm, label: tm, count, Icon: Award })),
+            { id: "__any__", label: "Any trim", count: trimTotal, Icon: Tag },
+            ...trimEntries.map(([tm, count]) => ({ id: tm, label: tm, count, Icon: Tag })),
           ],
         }]
       : []),

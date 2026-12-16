@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Loader2, Users, CalendarRange, User } from "lucide-react";
+import { Loader2, Users, User, Calendar } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useVehicleDrawer } from "@/context/VehicleDrawerContext";
@@ -36,7 +36,7 @@ export default function SpottedInCommunity({ make, model, yearRange = "", member
               title={<VehicleTitle make={v.make} model={v.model} />}
               thumb={<CompactThumb src={v.sprite_image || v.original_image} alt={`${v.make} ${v.model}`} />}
             >
-              <CardDetail icon={CalendarRange}>{v.year || "Year unknown"}</CardDetail>
+              <CardDetail icon={Calendar}>{v.year || "Year unknown"}</CardDetail>
               <CardDetail icon={User}>{v.user_name || "Anon"}</CardDetail>
             </CompactCard>
           ))}

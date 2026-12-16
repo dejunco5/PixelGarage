@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useLocation, Link } from "react-router-dom";
-import { ArrowLeft, BookOpen, Car, CalendarRange, GitBranch, Tag, Shapes, Info, Gauge } from "lucide-react";
+import { ArrowLeft, BookOpen, Car, GitBranch, Tag, Shapes, Info, Gauge } from "lucide-react";
 import api from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
 import EmptyState from "@/components/EmptyState";
@@ -76,7 +76,7 @@ export default function EncyclopediaDetailPage() {
               </p>
             )}
             <InfoDetails>
-              {entry.year_range && <InfoDetail icon={CalendarRange} testid="encyclopedia-detail-years">{entry.year_range}</InfoDetail>}
+              {entry.year_range && <InfoDetail icon={GitBranch} testid="encyclopedia-detail-years">{entry.year_range}</InfoDetail>}
               {entry.generation && <InfoDetail icon={GitBranch} testid="encyclopedia-detail-generation">{entry.generation}</InfoDetail>}
               {entry.trim && <InfoDetail icon={Tag} testid="encyclopedia-detail-trim">{entry.trim}</InfoDetail>}
               {entry.body_style && <InfoDetail icon={Shapes} testid="encyclopedia-detail-body">{bodyLabel(entry.body_style)}</InfoDetail>}

@@ -3,8 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   TrendingUp, Shapes, Trophy, Zap, Gauge, Gem, MapPin,
-  Route as RouteIcon, Users, Layers, Compass, Award, Flame, Sticker, Palette, Heart, Target, PartyPopper, Sparkles, CalendarHeart,
-} from "lucide-react";
+  Route as RouteIcon, Users, Layers, Compass, Award, Flame, Sticker, Palette, Heart, Target, PartyPopper, Sparkles, CalendarHeart, PaintBucket } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
 import RoutePreview from "@/components/RoutePreview";
 import CommunityActivity from "@/components/CommunityActivity";
@@ -263,7 +262,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
       value: v(s.trending_brand?.label), sub: s.trending_brand ? `${s.trending_brand.count} this week` : null,
       onClick: s.trending_brand && onMakeClick ? () => onMakeClick(s.trending_brand.label) : undefined,
       title: s.trending_brand ? `See ${s.trending_brand.label} vehicles in the feed` : undefined },
-    { testid: "stat-trending-color", Icon: Palette, label: "Trending Colour",
+    { testid: "stat-trending-color", Icon: PaintBucket, label: "Trending Colour",
       value: s.trending_color?.label ?? null, sub: s.trending_color ? `${s.trending_color.count} this week` : null,
       onClick: s.trending_color && onColorClick ? () => onColorClick(s.trending_color.label) : undefined,
       title: s.trending_color ? `See ${s.trending_color.label} vehicles in the feed` : undefined },
@@ -278,7 +277,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
       value: rarestType?.label ?? null, sub: rarestType ? `only ${rarestType.count} spotted` : null,
       onClick: rarestType && onTypeClick ? () => onTypeClick(rarestType.id) : undefined,
       title: rarestType ? `See ${rarestType.label} vehicles in the feed` : undefined },
-    { testid: "stat-top-color", Icon: Palette, label: "Top Colour",
+    { testid: "stat-top-color", Icon: PaintBucket, label: "Top Colour",
       value: v(s.top_color?.label), sub: s.top_color ? `${s.top_color.count} spotted` : null },
     { testid: "stat-places", Icon: MapPin, label: "Places", value: v(s.places) },
     { testid: "stat-longest", Icon: RouteIcon, label: "Longest Route",

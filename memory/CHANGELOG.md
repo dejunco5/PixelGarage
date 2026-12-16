@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-15 — Small batch 9: icon standardisation (type pending)
+- **Generation / production years → `GitBranch`:** vehicle info page generation line, encyclopedia detail years line, encyclopedia card and Similar vehicles year-range lines. Plain year lines use `Calendar` ("Spotted in the community" cards changed from CalendarRange).
+- **Trim → `Tag`:** Garage and Community Filter & Sort trim options (were Award). The encyclopedia card's generation · trim line shows `Tag` when it has only a trim. The info page and encyclopedia detail already used Tag.
+- **Route distance · time · weather line → `Info`:** route cards and the route info page (were Ruler).
+- **Colour → `PaintBucket`:**
+  - vehicle info page colour line
+  - Discover Top Colour and Trending Colour
+  - Garage Livery / Colour colour options; the Community menu now also gets PaintBucket for colours and Sticker for liveries, as in the Garage
+  - the background picker's Colour tab
+  
+  `Palette` stays for artwork (art styles, render progress and similar). The scan result's Colour stat has no icon, so it is unchanged.
+- **Type:** not changed yet. The Garage vehicle-type menu has no single icon (each type shows its own icon), so the icon choice is pending.
+
 ## 2026-12-15 — Small batch 8: vehicle details lines
 - **Community and Garage cards:** the details line now has an info icon and reads type · year · colour (`vehicleCardParts`, year falls back to "Year unknown", missing parts skipped), e.g. "Car · 1999 · Black". Generation and trim are no longer on cards.
 - **Vehicle info page:** the single details line is split into separate lines, each hidden when empty:
