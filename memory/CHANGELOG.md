@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-16 — Batch 14: share labels, route save → close
+- The owner's Share button in Manage now reads **Share route** on the route info page, and the host's reads **Share event** on the event info page.
+- After saving a route (recorded, drawn or imported, all through `RouteSaveDialog`), the Log/Draw page is replaced with Garage › Routes (`navigate(..., { replace: true })`) before the info screen opens. Closing it with X, Back or Escape now lands on Garage › Routes, and the route drawer behaves the same as before everywhere else. Checked by saving a drawn route as member.test: X at 1440, Back and Escape at 390 all landed on `/garage?tab=routes`, and the 3 check routes were deleted afterwards.
+
 ## 2026-12-16 — Batch 13: profile Rarest Finds, stat renames, stale admin alert, Garage pill
 - Profiles (private and public): the "Rarest Find" stat box (`RarestFindCard`, removed) is replaced by a **Rarest Finds** section (`ProfileRarestFinds`, Discover section heading style). It shows the top 3 rated real vehicles, rarest first and then newest, as compact two-tone cards with rarity pills. Tapping a card opens the vehicle. The public profile never includes private vehicles, and the section is hidden when there are none. The API now returns `rarest_vehicles` (a list) instead of `rarest_vehicle`.
 - Private profile: "Total Scans" becomes **Total Captures** (`stats.total_captures`, every collected record whether scanned or added manually, including unknown makes). "Routes Logged" becomes **Routes Driven**, which is the same count, just renamed.

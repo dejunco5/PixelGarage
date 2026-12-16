@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { VehicleTitle } from "@/components/InfoBlocks";
 import { createPortal } from "react-dom";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Loader2, Save, X } from "lucide-react";
 import api, { formatApiError, moderationReject } from "@/lib/api";
@@ -38,6 +39,7 @@ function useIsMobile(breakpoint = 768) {
 
 export default function RouteSaveDialog({ open, onOpenChange, points, durationSec, source }) {
   const { openRoute } = useRouteDrawer();
+  const navigate = useNavigate();
   const isMobile = useIsMobile();
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
@@ -112,6 +114,8 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
       announceQuests(data.completed_quests, data.quest_streak_milestone);
       announceLevelUp(data.level_up);
       onOpenChange(false);
+      // Replace the Log/Draw page so closing the info screen (X, Back, Escape) lands on Garage › Routes.
+      navigate("/garage?tab=routes", { replace: true });
       openRoute(data.id);
     } catch (e) {
       const m = moderationReject(e);

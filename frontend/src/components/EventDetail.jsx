@@ -335,7 +335,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
               <ShareMenu
                 testid="event-detail-share"
                 menuTestid="event-share-menu"
-                label="Share"
+                label="Share event"
                 url={`${window.location.origin}/events/${ev.id}`}
                 title={ev.title}
                 text={`Check out "${ev.title}" on Art Garage`}

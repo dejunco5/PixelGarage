@@ -458,7 +458,7 @@ ${trkpts}
             <ShareMenu
               testid="route-share-btn"
               menuTestid="route-share-menu"
-              label="Share"
+              label="Share route"
               url={`${window.location.origin}/routes/${id}`}
               title={route?.name}
               text={`Check out my "${route?.name}" route on Art Garage`}
