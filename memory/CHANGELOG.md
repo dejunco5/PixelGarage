@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-16 — What's New back button
+- The What's New page has a "Back" link above the header, in the same style and position as the encyclopedia entry page's back link (`whats-new-back`). It goes back one step in history, or to Home (replacing the entry) when the page was opened from a direct link. Checked at 390 (direct link → Home) and 1440 (Map → What's New → back → Map).
+
 ## 2026-12-16 — Map copy: Scan → Capture
 - Visible Map text now says Capture instead of Scan. The layer toggle reads "Captures", the empty-filter hint "try enabling the Captures or Routes filters", the nearby-list kind label "Capture", and the empty-state copy "tag a location on a capture". Identifiers, API params and testids are unchanged.
 - Left on purpose: the signed-out empty state "tag a location when you scan" (it describes the scan action). The map has no legend, counts, tooltips or pop-up text that used Scan.

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Sparkles, Wrench, Rocket, Loader2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Sparkles, Wrench, Rocket, Loader2, ArrowLeft } from "lucide-react";
 import api from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
 import { useAuth } from "@/context/AuthContext";
@@ -39,6 +40,7 @@ export const NoteCard = ({ note, testid }) => (
 
 export default function WhatsNewPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [notes, setNotes] = useState(null);
   useEffect(() => {
     api.get("/whats-new").then(({ data }) => setNotes(data)).catch(() => setNotes([]));
@@ -46,6 +48,15 @@ export default function WhatsNewPage() {
   }, [user?.user_id, user?.is_guest]);
   return (
     <div data-testid="whats-new-page" className="mx-auto max-w-2xl">
+      <button
+        type="button"
+        data-testid="whats-new-back"
+        // React Router's history idx is 0 when this page is the first in-app entry (e.g. a direct link).
+        onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate("/", { replace: true }))}
+        className="mb-4 inline-flex items-center gap-1.5 font-fredoka text-sm font-semibold text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="h-4 w-4" /> Back
+      </button>
       <PageHeader icon={Sparkles} title="What's New" subtitle="The latest updates and improvements to Art Garage." testid="whats-new-header" />
       {notes === null ? (
         <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" />
