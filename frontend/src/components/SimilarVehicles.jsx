@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Shapes, Car, GitBranch } from "lucide-react";
+import { Car, GitBranch, SquareStack } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
 import { InfoSection, CompactCard, CardDetail, VehicleTitle, COMPACT_GRID_CLASS } from "@/components/InfoBlocks";
 import { TYPE_ICONS } from "@/components/EncyclopediaCard";
@@ -29,7 +29,7 @@ export default function SimilarVehicles({ entryKey }) {
   }, [entryKey]);
   if (!rows.length) return null;
   return (
-    <InfoSection icon={Shapes} title="Similar vehicles" testid="encyclopedia-similar-section">
+    <InfoSection icon={SquareStack} title="Similar vehicles" testid="encyclopedia-similar-section">
       <div className={COMPACT_GRID_CLASS}>
         {rows.map((r) => (
           <CompactCard

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-15 — Similar heading icon + combined generation line
+- The "Similar vehicles" heading icon is now `SquareStack` (`Copy` is the copy-to-clipboard icon in the admin and key-guide pages; `Blend` is the background Gradient tab), so Shapes only means type.
+- Encyclopedia entry pages show generation and production years on one GitBranch line (`encyclopedia-detail-years`, e.g. "964 · 1989–1994", either part alone via the shared `generationLine`). The separate generation line is removed. The model page header has no generation/years line, and its version rows keep "Title (years)". `p13_checks` updated.
+
 ## 2026-12-15 — Encyclopedia follow-ups
 - The body-style details line under the entry page title is removed (approved). Body Style now shows only in Specs.
 - **Icon audit** of the entry page, model page, list cards, Similar vehicles, Spotted in the community and the encyclopedia filter menu: no other changes were needed.

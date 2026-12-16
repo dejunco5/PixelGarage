@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { generationLine } from "@/lib/kind";
 import { useParams, useLocation, Link } from "react-router-dom";
 import { ArrowLeft, BookOpen, Car, GitBranch, Tag, Shapes, Info, Gauge } from "lucide-react";
 import api from "@/lib/api";
@@ -72,8 +73,9 @@ export default function EncyclopediaDetailPage() {
             <InfoTitle testid="encyclopedia-detail-title">{entry.make} <span className="text-primary">{entry.model}</span></InfoTitle>
             <InfoDetails>
               {entry.vehicle_type && <InfoDetail icon={Shapes} testid="encyclopedia-detail-type">{entry.vehicle_type}</InfoDetail>}
-              {entry.year_range && <InfoDetail icon={GitBranch} testid="encyclopedia-detail-years">{entry.year_range}</InfoDetail>}
-              {entry.generation && <InfoDetail icon={GitBranch} testid="encyclopedia-detail-generation">{entry.generation}</InfoDetail>}
+              {generationLine(entry.generation, entry.year_range) && (
+                <InfoDetail icon={GitBranch} testid="encyclopedia-detail-years">{generationLine(entry.generation, entry.year_range)}</InfoDetail>
+              )}
               {entry.trim && <InfoDetail icon={Tag} testid="encyclopedia-detail-trim">{entry.trim}</InfoDetail>}
             </InfoDetails>
             {(entry.variant === "toy" || entry.variant === "fictional" || entry.is_fictional) && (

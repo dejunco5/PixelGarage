@@ -115,8 +115,8 @@ async def journeys(b):
         secs = await page.evaluate("""() => ['encyclopedia-about-section','encyclopedia-specs-section','encyclopedia-lore-section','encyclopedia-community-section','encyclopedia-similar-section']
             .map(t => document.querySelector(`[data-testid=${t}]`)?.getBoundingClientRect().top ?? -1)""")
         check(f"{w} JRN-129 sections About→Specs→Lore→Spotted→Similar", all(x >= 0 for x in secs) and secs == sorted(secs), str(secs))
-        dl = [await page.locator(f'[data-testid="{t}"]').count() for t in ("encyclopedia-detail-years", "encyclopedia-detail-generation", "encyclopedia-detail-trim", "encyclopedia-detail-body", "spec-estimated-value-today")]
-        check(f"{w} JRN-129 years/generation/trim/body lines + estimated tag", dl == [1, 1, 1, 1, 1], str(dl))
+        dl = [await page.locator(f'[data-testid="{t}"]').count() for t in ("encyclopedia-detail-years", "encyclopedia-detail-trim", "encyclopedia-spec-body-style", "spec-estimated-value-today")]
+        check(f"{w} JRN-129 generation · years / trim lines, Body Style spec + estimated tag", dl == [1, 1, 1, 1], str(dl))
         last = await page.evaluate("() => { const d=document.querySelector('[data-testid=encyclopedia-detail]'); return d.lastElementChild.dataset.testid }")
         check(f"{w} JRN-129 Similar last", last == "encyclopedia-similar-section", last)
         # JRN-132: spotted card opens vehicle; similar opens entry
