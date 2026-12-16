@@ -11,7 +11,7 @@ import CommentCount from "@/components/CommentCount";
 
 // Non-flipping route card. The whole card opens the route detail (bottom drawer
 // on mobile, full page on larger viewports). The front shows the OSM minimap
-// plus the "Driven (date)" line and a distance · time · weather line. In the Global Feed (showDriver) it also
+// plus a distance · time · weather line and the "Driven (date) · place" line. In the Global Feed (showDriver) it also
 // shows the driver.
 export default function RouteCard({ r, showDriver = false, showReactions = false, origin, hint = false }) {
   const { openRoute } = useRouteDrawer();
@@ -49,10 +49,6 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
       <div className="flex flex-1 flex-col gap-2 p-3">
         <CardTitle truncate>{r.name}</CardTitle>
         <CardDetails testid={`route-summary-${r.id}`}>
-          <CardDetail icon={CalendarDays}>
-            Driven{" "}
-            <RelativeDate iso={r.driven_at || r.created_at} dateOnly testid={`route-date-${r.id}`} className={INFO_DATE_CLASS} />
-          </CardDetail>
           {stats.length > 0 && (
             <CardDetail icon={Info} testid={`route-stats-${r.id}`}>
               {stats.map(([k, v], i) => (
@@ -60,6 +56,11 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
               ))}
             </CardDetail>
           )}
+          <CardDetail icon={CalendarDays}>
+            Driven{" "}
+            <RelativeDate iso={r.driven_at || r.created_at} dateOnly testid={`route-date-${r.id}`} className={INFO_DATE_CLASS} />
+            {r.place_name && <span data-testid={`route-place-${r.id}`}>{" · "}{r.place_name}</span>}
+          </CardDetail>
         </CardDetails>
 
         {!isPublic && (

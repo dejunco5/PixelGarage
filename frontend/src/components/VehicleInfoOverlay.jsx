@@ -12,7 +12,7 @@ import RarityBadge from "@/components/RarityBadge";
 import SignUpNudge from "@/components/SignUpNudge";
 import api, { mediaUrl, moderationReject } from "@/lib/api";
 import { FieldError } from "@/components/FieldError";
-import { InfoSpec, InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, VehicleTitle, INFO_DATE_CLASS, INFO_LINK_CLASS } from "@/components/InfoBlocks";
+import { InfoSpec, InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, VehicleTitle, INFO_DATE_CLASS, INFO_LINK_CLASS, INFO_INLINE_ICON_CLASS } from "@/components/InfoBlocks";
 import { MobileDrawer } from "@/components/InfoShell";
 import ReactionBar from "@/components/ReactionBar";
 import CommentsSection from "@/components/CommentsSection";
@@ -442,9 +442,9 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
                       navigate(`/map?lat=${item.lat}&lng=${item.lng}&id=${item.id}`);
                     }
                   }}
-                  className={`inline-flex items-center gap-1 ${INFO_LINK_CLASS}`}
+                  className={INFO_LINK_CLASS}
                 >
-                  <MapPin className="h-3.5 w-3.5 text-primary" />
+                  <MapPin className={INFO_INLINE_ICON_CLASS} />
                   {item.location_precision === "obscured" ? "near " : ""}{spotPlace}
                 </span>
               </>

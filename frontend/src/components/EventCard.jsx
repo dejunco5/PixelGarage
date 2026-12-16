@@ -1,5 +1,5 @@
 import { Star, MapPin, Users, Repeat, Lock, Camera, Heart, Calendar } from "lucide-react";
-import { CardTitle, CardDetails, CardDetail, CardPills, CardFooter, CardPerson, InfoPill } from "@/components/InfoBlocks";
+import { CardTitle, CardDetails, CardDetail, CardPills, CardFooter, CardPerson, InfoPill, INFO_DATE_CLASS } from "@/components/InfoBlocks";
 import { useReactionStore, reactionKey } from "@/context/ReactionsContext";
 import { mediaUrl } from "@/lib/api";
 import { eventDateBadge, eventTime, fmtDistanceAway, eventStart, recurrenceLabel, eventTypeIcon } from "@/lib/eventUtils";
@@ -43,7 +43,7 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
         <CardTitle>{event.title}</CardTitle>
         <CardDetails testid={`event-summary-${event.id}`}>
           <CardDetail icon={Calendar}>
-            {eventDateBadge(start, event.event_tz)} · {eventTime(start, event.event_tz)}
+            <span className={INFO_DATE_CLASS}>{eventDateBadge(start, event.event_tz)}</span> · {eventTime(start, event.event_tz)}
           </CardDetail>
           <CardDetail icon={MapPin}>
             {event.location?.name}

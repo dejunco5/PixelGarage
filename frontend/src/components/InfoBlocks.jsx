@@ -21,8 +21,11 @@ export function InfoTitle({ testid, children }) {
 // One details line: icon + one statement (Nunito sm). `sub` = the muted line under it.
 // Clickable place (or other link) inside a details line: line colour, primary + underline on hover.
 export const INFO_LINK_CLASS = "cursor-pointer hover:text-primary hover:underline";
-// Dates inside details lines (RelativeDate toggles relative/absolute on click).
-export const INFO_DATE_CLASS = "hover:text-primary";
+// Dates inside details lines (RelativeDate toggles relative/absolute on click): the secondary accent.
+export const INFO_DATE_CLASS = "text-secondary hover:text-foreground";
+// Small icon inside line text (e.g. the place pin): inline, nudged onto the text's centre line, so date · pin · place
+// share one line with the row icon — also when the line wraps (no inline-flex box shifting the baseline).
+export const INFO_INLINE_ICON_CLASS = "mr-1 inline-block h-3.5 w-3.5 shrink-0 align-[-0.15em] text-primary";
 
 export function InfoDetail({ icon: Icon, testid, sub, children }) {
   return (

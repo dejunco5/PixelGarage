@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-15 — Route card details order + place
+- On route cards, the Info line (distance · time · weather) now sits above the Driven line. The Driven line reads "Driven (date) · (place)" from the stored `place_name` (`route-place-*`), like the vehicle card's Spotted line, and shows only the date when there is none. No lookups. Route lists already return `place_name`, and cards only show routes the viewer may see, the same rule as the info page.
+
+## 2026-12-15 — Batch 11 follow-ups
+- **Dates:** the secondary accent is back, now built into the shared `INFO_DATE_CLASS` (`text-secondary hover:text-foreground`). It covers the Spotted / Driven dates on the vehicle and route info pages, Garage cards and route cards, and the event card date. The other batch-11 colour fixes stay.
+- **Alignment:** the place link on the vehicle and route info pages is no longer an `inline-flex` box, which had shifted it off the text baseline. Its pin uses the shared `INFO_INLINE_ICON_CLASS` (inline, `align-[-0.15em]`), so the row icon, date, "·" and place sit on one centre line (measured within 1px at 320, 390 and 1440, including a wrapped line). The event page's place is plain text after the row icon, so it already lines up.
+
 ## 2026-12-15 — Small batch 11: route info details + details-line colours
 - **Route info page:** the distance · time · weather line is now three separate lines, each hidden when empty:
   - Distance (`Ruler`, `route-detail-distance`)

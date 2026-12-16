@@ -20,7 +20,7 @@ import { routeStatParts, weatherIcon } from "@/lib/routeUtils";
 import VisibilityPicker, { VEHICLE_VISIBILITY_HINTS } from "@/components/VisibilityPicker";
 import CommentsSection from "@/components/CommentsSection";
 import { useVehicleDrawer } from "@/context/VehicleDrawerContext";
-import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, VehicleTitle, INFO_DATE_CLASS, INFO_LINK_CLASS } from "@/components/InfoBlocks";
+import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, VehicleTitle, INFO_DATE_CLASS, INFO_LINK_CLASS, INFO_INLINE_ICON_CLASS } from "@/components/InfoBlocks";
 
 // Owner toggles Private ↔ Public (Private = hidden from feeds, shareable by link).
 const VIS_META = {
@@ -296,13 +296,13 @@ ${trkpts}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(mapUrl); }
                     }}
-                    className={`inline-flex items-center gap-1 ${INFO_LINK_CLASS}`}
+                    className={INFO_LINK_CLASS}
                   >
-                    <MapPin className="h-3.5 w-3.5 text-primary" />{route.place_name}
+                    <MapPin className={INFO_INLINE_ICON_CLASS} />{route.place_name}
                   </span>
                 ) : (
-                  <span data-testid="route-detail-place" className="inline-flex items-center gap-1">
-                    <MapPin className="h-3.5 w-3.5 text-primary" />{route.place_name}
+                  <span data-testid="route-detail-place">
+                    <MapPin className={INFO_INLINE_ICON_CLASS} />{route.place_name}
                   </span>
                 )}
               </>
