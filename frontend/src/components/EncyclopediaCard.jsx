@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, ToyBrick, Rocket, GitBranch, Tag,
+  Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, ToyBrick, Rocket, GitBranch, Tag, Shapes,
 } from "lucide-react";
 import { mediaUrl } from "@/lib/api";
 import KindPills from "@/components/KindPills";
@@ -51,7 +51,7 @@ export default function EncyclopediaCard({ entry }) {
       <div className="flex flex-1 flex-col gap-2 p-3">
         <div className="min-w-0">
           <CardTitle><VehicleTitle make={entry.make} model={entry.model} /></CardTitle>
-          <p className={`mt-0.5 flex items-center gap-1.5 ${TYPE_LINE_CLASS}`}><TypeIcon className="h-3.5 w-3.5 text-primary" /> {entry.vehicle_type}</p>
+          <p className={`mt-0.5 flex items-center gap-1.5 ${TYPE_LINE_CLASS}`}><Shapes className="h-3.5 w-3.5 text-primary" /> {entry.vehicle_type}</p>
         </div>
         {!grouped && (entry.year_range || genTrim) && (
           <CardDetails>

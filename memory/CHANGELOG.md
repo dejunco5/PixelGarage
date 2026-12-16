@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-15 — Type icon reversal (owner decision)
+- Discover Top Type is back to `Shapes` and Rarest Type back to `Gem`.
+- The type line on the vehicle info page, encyclopedia entry and model pages and encyclopedia list cards now uses the generic `Shapes` icon.
+- Per-type icons stay on image placeholders and in the Garage, Community and Encyclopedia type filter options.
+
 ## 2026-12-15 — Small batch 9: icon standardisation
 - **Generation / production years → `GitBranch`:** vehicle info page generation line, encyclopedia detail years line, encyclopedia card and Similar vehicles year-range lines. Plain year lines use `Calendar` ("Spotted in the community" cards changed from CalendarRange).
 - **Trim → `Tag`:** Garage and Community Filter & Sort trim options (were Award). The encyclopedia card's generation · trim line shows `Tag` when it has only a trim. The info page and encyclopedia detail already used Tag.

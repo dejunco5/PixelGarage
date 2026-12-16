@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useLocation, Link } from "react-router-dom";
-import { ArrowLeft, ChevronRight, Layers, Users, Car } from "lucide-react";
+import { ArrowLeft, ChevronRight, Layers, Users, Car, Shapes } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
 import EmptyState from "@/components/EmptyState";
@@ -117,7 +117,7 @@ export default function EncyclopediaModelPage() {
             <InfoTitle testid="encyclopedia-model-title">{model.make} <span className="text-primary">{model.model}</span></InfoTitle>
             {model.vehicle_type && (
               <p data-testid="encyclopedia-model-type" className={`mt-1 flex items-center gap-1.5 ${TYPE_LINE_CLASS}`}>
-                <TypeIcon className="h-3.5 w-3.5 text-primary" /> {model.vehicle_type}
+                <Shapes className="h-3.5 w-3.5 text-primary" /> {model.vehicle_type}
               </p>
             )}
             {model.spotted_by > 0 && (

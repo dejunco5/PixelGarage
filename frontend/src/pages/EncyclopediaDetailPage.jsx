@@ -72,7 +72,7 @@ export default function EncyclopediaDetailPage() {
             <InfoTitle testid="encyclopedia-detail-title">{entry.make} <span className="text-primary">{entry.model}</span></InfoTitle>
             {entry.vehicle_type && (
               <p data-testid="encyclopedia-detail-type" className={`mt-1 flex items-center gap-1.5 ${TYPE_LINE_CLASS}`}>
-                <TypeIcon className="h-3.5 w-3.5 text-primary" /> {entry.vehicle_type}
+                <Shapes className="h-3.5 w-3.5 text-primary" /> {entry.vehicle_type}
               </p>
             )}
             <InfoDetails>
